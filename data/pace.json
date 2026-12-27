@@ -43,122 +43,123 @@
 			}
 		},
 		"alum": {
-			"all_steps": 16848,
+			"all_steps": 16777,
 			"most_steps": 233,
 			"samples": 215,
 			"worst": 22.1,
 			"work_all": 365203832671,
-			"work_most": 4404937032,
+			"work_most": 4407702855,
 			"x100": {
 				"all_steps": 4440,
 				"most_steps": 215,
 				"samples": 215,
 				"worst": 26.5,
 				"work_all": 83360326170,
-				"work_most": 4287867074
+				"work_most": 4289982471
 			},
 			"parts": [
 				{
-					"all_steps": 4729,
-					"most_steps": 213,
-					"samples": 71,
-					"work_all": 74486340420,
+					"all_steps": 4613,
+					"most_steps": 215,
+					"samples": 69,
+					"work_all": 72607532188,
 					"work_most": 3414193695,
 					"x100": {
-						"all_steps": 1524,
-						"most_steps": 219,
-						"samples": 71,
-						"work_all": 22535055382,
-						"work_most": 3336249703
+						"all_steps": 1484,
+						"most_steps": 214,
+						"samples": 69,
+						"work_all": 22024626311,
+						"work_most": 3309749228
 					},
-					"points": "a0e3fdf853b6a70a23e832750a65a490abc4"
+					"points": "cb13d739cbae4c66bbed3c3c38ed0d95dc60"
 				},
 				{
-					"all_steps": 3060,
+					"all_steps": 2760,
 					"most_steps": 60,
-					"samples": 51,
-					"work_all": 58303277557,
+					"samples": 46,
+					"work_all": 52400016442,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 574,
+						"all_steps": 503,
 						"most_steps": 10,
-						"samples": 51,
-						"work_all": 10062220355,
+						"samples": 46,
+						"work_all": 9081978759,
 						"work_most": 174498717
 					},
-					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
+					"points": "cb13d739cbae4c66bbed3c3c38ed0d95dc60",
 					"owed": {
-						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
+						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed; and and since Stage 890 (its points cut again on 890's play: part 1 at 100x 24 steps in a sample over the 18 owed, 2.28 of its instructions), under the same debt",
 						"x100": {
-							"most_steps": 18,
-							"work_all": 10414303397,
-							"work_most": 311630058
+							"most_steps": 24,
+							"work_all": 9083739717,
+							"work_most": 397822168
 						}
 					}
 				},
 				{
-					"all_steps": 2886,
+					"all_steps": 3123,
 					"most_steps": 63,
-					"samples": 48,
+					"samples": 52,
 					"work_all": 50816629404,
 					"work_most": 949992938,
 					"x100": {
 						"all_steps": 590,
 						"most_steps": 12,
-						"samples": 48,
+						"samples": 52,
 						"work_all": 10172465007,
 						"work_most": 172873821
 					},
-					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
+					"points": "cb13d739cbae4c66bbed3c3c38ed0d95dc60",
 					"owed": {
-						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
-						"work_all": 50816629404,
-						"work_most": 1341584097,
+						"why": "since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed; and and since Stage 890 (its points cut again on 890's play: part 1 at 100x 24 steps in a sample over the 18 owed, 2.28 of its instructions), under the same debt",
+						"work_all": 54314201544,
+						"work_most": 1353683839,
 						"x100": {
+							"all_steps": 668,
 							"most_steps": 27,
-							"work_all": 11407672945,
-							"work_most": 456896512
+							"work_all": 12343210650,
+							"work_most": 453816069
 						}
 					}
 				},
 				{
-					"all_steps": 6056,
+					"all_steps": 6161,
 					"most_steps": 159,
-					"samples": 43,
+					"samples": 46,
 					"work_all": 112663299198,
 					"work_most": 4325841656,
 					"x100": {
 						"all_steps": 1370,
 						"most_steps": 155,
-						"samples": 43,
+						"samples": 46,
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "a0e3fdf853b6a70a23e832750a65a490abc4",
+					"points": "cb13d739cbae4c66bbed3c3c38ed0d95dc60",
 					"owed": {
-						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
-						"most_steps": 1718,
-						"work_all": 208814716717,
-						"work_most": 71014549355,
+						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed; and and since Stage 890 (its points cut again on 890's play: part 1 at 100x 24 steps in a sample over the 18 owed, 2.28 of its instructions), under the same debt",
+						"most_steps": 1691,
+						"work_all": 209581362120,
+						"work_most": 71374545386,
 						"x100": {
-							"all_steps": 4035,
-							"most_steps": 1718,
-							"work_all": 159538007455,
-							"work_most": 71008338654
+							"all_steps": 3994,
+							"most_steps": 1691,
+							"work_all": 160997556422,
+							"work_most": 71373462490
 						}
 					}
 				}
 			],
 			"owed": {
-				"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed",
-				"most_steps": 1718,
-				"work_all": 394562474158,
-				"work_most": 70985453385,
+				"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed; and and since Stage 890 (its points cut again on 890's play: part 1 at 100x 24 steps in a sample over the 18 owed, 2.28 of its instructions), under the same debt",
+				"most_steps": 1691,
+				"work_all": 391555997556,
+				"work_most": 71404253784,
 				"x100": {
-					"all_steps": 6761,
-					"most_steps": 1718,
-					"work_all": 204506884412,
-					"work_most": 70994556206
+					"all_steps": 6671,
+					"most_steps": 1691,
+					"work_all": 205005318122,
+					"work_most": 71395289513
 				}
 			}
 		},
@@ -410,58 +411,62 @@
 			}
 		},
 		"charles": {
-			"all_steps": 531,
-			"most_steps": 78,
 			"samples": 8,
 			"worst": 236.5,
-			"work_all": 2707502650,
-			"work_most": 376632531,
 			"x100": {
-				"all_steps": 143,
-				"most_steps": 37,
 				"samples": 8,
 				"worst": 458.7,
-				"work_all": 703770187,
-				"work_most": 162878382
+				"work_all": 872619918,
+				"work_most": 243107625,
+				"all_steps": 159,
+				"most_steps": 45
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
-			}
+			},
+			"work_all": 3179389269,
+			"work_most": 468326343,
+			"work_why": "Stage 830: oxygen dissolves in the bath's water, 45 steps for 37 in the worst sample at 100x (the inbox, on the user's behalf, 2026-12-23, request 728; owed to the cost work); Stage 890 with 830: dissolved oxygen is one more gas in each equilibrium solve of water (the inbox, on the user's behalf, 2026-12-25, question 1349, A; owed to the speed work: the dissolved gas in the solver)",
+			"all_steps": 531,
+			"most_steps": 82,
+			"steps_why": "Stage 830: oxygen dissolves in the bath's water; the worst sample 74 to 82 steps, and 40 to 45 at 100x (the user, 2026-12-23, inbox q694); at 100x 143 to 159 in all (the inbox, on the user's behalf, 2026-12-24, question 1059; T-CORE-19)"
 		},
 		"combustion": {
-			"all_steps": 4861,
-			"most_steps": 655,
 			"samples": 15,
 			"worst": 66.2,
-			"work_all": 11343766812,
-			"work_most": 1348463403,
 			"x100": {
-				"all_steps": 4457,
-				"most_steps": 655,
 				"samples": 15,
 				"worst": 66.5,
 				"work_all": 9768819349,
-				"work_most": 1287778976
+				"work_most": 1620162147,
+				"all_steps": 4457,
+				"most_steps": 655
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
-			}
+			},
+			"work_all": 11343766812,
+			"work_most": 1680000000,
+			"work_why": "Stage 890: its worst sample 1.35 to 1.68 G, at 100x 1.29 to 1.62 (the inbox, questions 1203 and 1201, 2026-12-24): some 12 % was on main before Stages 830 and 890, untraced and Speed's to look into; 830's dissolved oxygen some 9 %; 890 under 3 %",
+			"all_steps": 4861,
+			"most_steps": 655
 		},
 		"combustion_ideal": {
 			"all_steps": 2682,
 			"most_steps": 655,
 			"samples": 6,
 			"worst": 35.0,
-			"work_all": 11004507017,
-			"work_most": 2468312434,
+			"work_all": 12443949732,
+			"work_most": 3058106916,
 			"x100": {
 				"all_steps": 2584,
 				"most_steps": 655,
 				"samples": 6,
 				"worst": 38.7,
-				"work_all": 10191570011,
-				"work_most": 2372895600
-			}
+				"work_all": 11573721730,
+				"work_most": 2951331818
+			},
+			"work_why": "Stage 890 with 830: dissolved oxygen is one more gas in each equilibrium solve of water (the inbox, on the user's behalf, 2026-12-25, question 1349, A; owed to the speed work: the dissolved gas in the solver)"
 		},
 		"conductivity": {
 			"all_steps": 974,
@@ -496,10 +501,10 @@
 			"all_steps": 2709,
 			"most_steps": 663,
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back",
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 890 (the inbox, 2026-12-27): +3 steps at 100x, the trace solved against its own solvent",
 				"all_steps": 4683,
 				"x100": {
-					"all_steps": 2680
+					"all_steps": 2683
 				}
 			}
 		},
@@ -519,14 +524,14 @@
 				"work_most": 1731932186
 			},
 			"owed": {
-				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed",
-				"all_steps": 10086,
-				"work_all": 151222279079,
-				"work_most": 1885167605,
+				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed; and since Stage 890 (the inbox, 2026-12-27): 1.11 of what was owed (work_all; at 100x all_steps 1.12), its wash at step 21, under the same debt",
+				"all_steps": 10211,
+				"work_all": 168348671810,
+				"work_most": 2254127692,
 				"x100": {
-					"all_steps": 2813,
-					"work_all": 36214841410,
-					"work_most": 1768718820
+					"all_steps": 3146,
+					"work_all": 44017349910,
+					"work_most": 2134573005
 				}
 			}
 		},
@@ -566,14 +571,14 @@
 			},
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"owed": {
-				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted; and since Stage 1345 (listed for the inbox in its ask, 2026-12-27): demo's filters keep their liquor (Stage 773) and its dried crystals settle at the activity model's edge (step 39)",
-				"all_steps": 10279,
-				"work_all": 91599286846,
-				"work_most": 2775146050,
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted; and since Stage 1345 (listed for the inbox in its ask, 2026-12-27): demo's filters keep their liquor (Stage 773) and its dried crystals settle at the activity model's edge (step 39); and since Stage 890 (the inbox, 2026-12-27): +5 % at step 39, the trace solved against its own solvent",
+				"all_steps": 10273,
+				"work_all": 95604099029,
+				"work_most": 2894677318,
 				"x100": {
-					"all_steps": 4736,
-					"work_all": 34942808092,
-					"work_most": 2569499335
+					"all_steps": 4718,
+					"work_all": 36378422310,
+					"work_most": 2677845352
 				}
 			}
 		},
@@ -1081,12 +1086,12 @@
 				"work_most": 885117983
 			},
 			"owed": {
-				"why": "since Stage 591; Wall owes the fix",
-				"work_all": 16539618368,
-				"work_most": 1220598744,
+				"why": "since Stage 591; Wall owes the fix; and since Stage 890 (the inbox, 2026-12-27): 1.35 of the record (main 1.31), at step 16, under Wall's debt",
+				"work_all": 17259843875,
+				"work_most": 1276752530,
 				"x100": {
-					"work_all": 8685052607,
-					"work_most": 1137369968
+					"work_all": 9276668197,
+					"work_most": 1198321751
 				}
 			}
 		},
@@ -1599,49 +1604,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2330,
+					"all_steps": 2454,
 					"most_steps": 107,
-					"samples": 35,
+					"samples": 37,
 					"work_all": 21123774144,
 					"work_most": 873235320,
 					"x100": {
-						"all_steps": 631,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 35,
+						"samples": 37,
 						"work_all": 4866232804,
 						"work_most": 585686942
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				},
 				{
-					"all_steps": 2297,
+					"all_steps": 2359,
 					"most_steps": 63,
-					"samples": 37,
+					"samples": 38,
 					"work_all": 20368158037,
 					"work_most": 567195403,
 					"x100": {
-						"all_steps": 429,
+						"all_steps": 445,
 						"most_steps": 13,
-						"samples": 37,
+						"samples": 38,
 						"work_all": 3368851657,
 						"work_most": 101078846
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				},
 				{
-					"all_steps": 2484,
+					"all_steps": 2360,
 					"most_steps": 63,
-					"samples": 40,
+					"samples": 38,
 					"work_all": 21113174429,
 					"work_most": 661341256,
 					"x100": {
-						"all_steps": 531,
-						"most_steps": 33,
-						"samples": 40,
+						"all_steps": 506,
+						"most_steps": 32,
+						"samples": 38,
 						"work_all": 3908702892,
 						"work_most": 251453057
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				}
 			]
 		},
@@ -2010,16 +2015,16 @@
 			},
 			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still)",
-				"all_steps": 5134,
-				"most_steps": 649,
-				"work_all": 62598887735,
-				"work_most": 8821768145,
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still); and since Stage 890 (the inbox, 2026-12-27): 1.07 of what was owed (work_most, step 14), under the same debt",
+				"all_steps": 5209,
+				"most_steps": 653,
+				"work_all": 63555644826,
+				"work_most": 9431744807,
 				"x100": {
-					"all_steps": 3092,
-					"most_steps": 649,
-					"work_all": 38435566172,
-					"work_most": 8721264603
+					"all_steps": 3037,
+					"most_steps": 653,
+					"work_all": 38723937319,
+					"work_most": 9321486334
 				}
 			}
 		}
