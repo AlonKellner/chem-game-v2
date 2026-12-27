@@ -108,7 +108,7 @@ auto Ui::Impl::tip_mm(int pipette, int target, float tip_y) const -> std::option
 	const ItemView &p = view.items[static_cast<size_t>(pipette)], &t = view.items[static_cast<size_t>(target)];
 	const glass::Vessel *made = glass::drawing(p.glassware, p.nominal_ml);
 	const glass::Vessel *g = t.kind == "vessel" && !t.glassware.empty() ? glass::find(t.glassware, t.nominal_ml) : nullptr;
-	if (made == nullptr || g == nullptr || p.condensed_ml > made->drained_ml || !(t.liquid_ml > 0.0)) {
+	if (made == nullptr || g == nullptr || p.condensed_ml > made->empty_ml || !(t.liquid_ml > 0.0)) {
 		return std::nullopt;
 	}
 	// its tip at the foot of its drawing; the vessel's floor over the foot of its own, at its drawing's scale
@@ -128,7 +128,7 @@ auto Ui::Impl::tip_in(int pipette, float x, float tip_y) const -> int {
 	}
 	const ItemView &p = view.items[static_cast<size_t>(pipette)];
 	const glass::Vessel *made = glass::drawing(p.glassware, p.nominal_ml);
-	if (made == nullptr || p.condensed_ml > made->drained_ml) {
+	if (made == nullptr || p.condensed_ml > made->empty_ml) {
 		return -1;
 	}
 	const int in = item_at(x, tip_y - 1.0f, pipette, true);

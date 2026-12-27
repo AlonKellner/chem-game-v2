@@ -186,7 +186,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
 			const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
-			if (made != nullptr && !(v.condensed_ml > made->drained_ml)) {
+			if (made != nullptr && !(v.condensed_ml > made->empty_ml)) {
 				// (Stage 474) its tip in the liquid: drawn where it stands
 				const std::optional<double> at = tip_mm(index, target, y - grab_y + rect(index).h); // (its rect's size; it is let go)
 				act(at ? json{ { "do", "fill" }, { "item", v.id }, { "from", t.id }, { "at_mm", *at } } : json{ { "do", "fill" }, { "item", v.id }, { "from", t.id } });

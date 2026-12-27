@@ -20,7 +20,7 @@ The Inbox's design (2026-12-27): one law on the outlet's tip (stage A, 1625), th
 
 - `data/glass_modes.json`: the dropper's row, made by `chem_tool glass-modes --write` on a runner (the review: the table walks every offered
   size; `glass_modes_drift` holds it); the other rows are as they were. The dropper takes a mark (`fill` draws it up to 1 mL, within its row's 0.1 mL: no class named, `classed: false`, so the readout says no "class A");
-  one reading of what draws up (`glass::drawing`: an outlet with a mark) serves the screen and the offers; `drained_ml` (0.005 mL, under a
+  one reading of what draws up (`glass::drawing`: an outlet with a mark) serves the screen and the offers; `empty_ml` (0.005 mL, under a
   drop of any liquid off its tip, ethanol's 0.017 mL too) is what an empty one keeps, where a pipette's is its tolerance; the written procedure says "pressed X N times over Y: what moved" (presses, not drops: an empty press is one too); its
   last drop leaves nothing in the liquid (what the first test run found, 3.5 mg, was the tube's own air). "do drop" is in
   `data/gestures.json`'s `not_played` with its reason, until the screen's half brings the row and script.
