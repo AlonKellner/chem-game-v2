@@ -31,7 +31,7 @@
 				],
 				"ignore": ["steam"],
 				"tolerance": 0.01,
-				"total": 0.999997
+				"total": 0.9999971
 			},
 			"source": ["picard2008cipm"],
 			"rule": "dry air as the CIPM-2007 formula's Table 1 states it: the table's air is nitrogen, oxygen and carbon dioxide (the last the source's assumed background for laboratory air); argon (9.332 mmol/mol) is not a species of the table, and the noble and trace gases are left out, so the fractions are the source's own and do not sum to one"
