@@ -78,11 +78,9 @@ std::optional<lab::a11y::Element> element(lab::Ui &ui, const std::string &name) 
 	return std::nullopt;
 }
 
-// the hand glides 0.5 s from the screen's middle to the name, presses one frame, lets go, rests 10 frames
-void glide_press(lab::Ui &ui, const std::string &what) {
-	float x = 0.0f, y = 0.0f, fx = 960.0f, fy = 540.0f;
-	reach::rest_on_pill(ui, what, fx, fy);
-	reach::rest_on_help(ui, what, fx, fy);
+// the hand glides 0.5 s from (fx, fy) to the name, presses one frame, lets go, rests 10 frames
+void glide_from(lab::Ui &ui, const std::string &what, float fx, float fy) {
+	float x = 0.0f, y = 0.0f;
 	REQUIRE_MESSAGE(ui.locate(what, x, y), "not on the screen: " << what);
 	for (int f = 1; f <= 30; ++f) {
 		const float s = static_cast<float>(f) / 30.0f;
@@ -93,6 +91,14 @@ void glide_press(lab::Ui &ui, const std::string &what) {
 	frames(ui, 1);
 	ui.pointer(x, y, false);
 	frames(ui, 10);
+}
+
+// the same from the screen's middle, by the clock's pill or the help tab where the name is in a panel behind one
+void glide_press(lab::Ui &ui, const std::string &what) {
+	float fx = 960.0f, fy = 540.0f;
+	reach::rest_on_pill(ui, what, fx, fy);
+	reach::rest_on_help(ui, what, fx, fy);
+	glide_from(ui, what, fx, fy);
 }
 
 // puzzle 1 solved by its walk-through's pours, frame by frame; the button's share (of 255) after each frame
@@ -272,7 +278,7 @@ TEST_CASE("puzzle next: the last puzzle, solved by its replayed solution, says s
 	CHECK(drawn_share(*ui, "back to the puzzles") == 0.0f);
 }
 
-TEST_CASE("puzzle next: a menu, the notebook or the open help card covers it (it fades, as the card comes) (Stage 1670)") {
+TEST_CASE("puzzle next: a menu or the notebook covers it; the open help card does not (Stage 1670)") {
 	std::unique_ptr<lab::Ui> ui = opened(false);
 	solve_pour_apart(*ui);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
@@ -342,7 +348,8 @@ TEST_CASE("puzzle next: NX1 on a bench without a chip, in each order, and with o
 		++k;
 	}
 	REQUIRE(chip >= 0);
-	REQUIRE(button >= 0); // (the tree is in reading order: the strip's top row, the button's, comes first)
+	REQUIRE(button >= 0);
+	CHECK(button < chip); // the tree is in reading order: the button's row (y 66) comes before the chips' (y 76)
 }
 
 TEST_CASE("puzzle next: NX1 fires on a button over a goal chip, a booknote or an item of the bench (Stage 1670)") {
@@ -422,4 +429,161 @@ TEST_CASE("puzzle next: the card pinned open does not hide the button; the hand 
 	CHECK(open);
 	CHECK(there(*pinned, "puzzle:next_solved"));
 	CHECK(drawn_share(*pinned, "back to the puzzles") == 255.0f);
+}
+
+// the button's share after each frame, from the hand's move to the end
+std::vector<float> fade_series(lab::Ui &ui, int n) {
+	std::vector<float> out;
+	for (int f = 0; f < n; ++f) {
+		ui.frame(1.0 / 60.0);
+		out.push_back(drawn_share(ui, "next puzzle"));
+	}
+	return out;
+}
+
+std::string falls_smoothly(const std::vector<float> &shares, float from) {
+	float last = from;
+	for (size_t f = 0; f < shares.size(); ++f) {
+		if (std::abs(shares[f] - last) > 255.0f / 9.0f + 2.0f) {
+			return "frame " + std::to_string(f) + " moved the button by " + std::to_string(std::abs(shares[f] - last));
+		}
+		last = shares[f];
+	}
+	return {};
+}
+
+TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades it by the ease's step, takes it out of the tree and gives it no press (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = opened(false);
+	solve_pour_apart(*ui);
+	REQUIRE(there(*ui, "puzzle:next_solved"));
+	float fx = 960.0f, fy = 540.0f;
+	REQUIRE(reach::rest_on_note(*ui, "booknote:storage", "goal:4", fx, fy));
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goal:4", x, y));
+	for (int f = 1; f <= 30; ++f) { // the hand to slot 4's "+ goal" and a press: the editor opens over the strip
+		const float t = static_cast<float>(f) / 30.0f;
+		ui->pointer(fx + (x - fx) * t, fy + (y - fy) * t, false);
+		frames(*ui, 1);
+	}
+	ui->pointer(x, y, true);
+	frames(*ui, 1);
+	ui->pointer(x, y, false);
+	const std::vector<float> shares = fade_series(*ui, 30);
+	bool editor = false;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		editor = editor || e.group == "editor";
+	}
+	REQUIRE(editor); // the cover is real: the editor is up
+	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
+	CHECK(shares.back() == 0.0f);
+	CHECK_MESSAGE(falls_smoothly(shares, 255.0f).empty(), falls_smoothly(shares, 255.0f));
+	// a press where the button stood is the editor's, not the puzzle's
+	ui->pointer(970.0f, 83.0f, true);
+	frames(*ui, 1);
+	ui->pointer(970.0f, 83.0f, false);
+	frames(*ui, 10);
+	CHECK(ui->experiment() == "pour_apart");
+}
+
+TEST_CASE("puzzle next: pushed right by two columns of chips (Supplies pinned open), the notices panel over it fades it and takes its press (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = screen(true);
+	std::string why;
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["make_solids"]})", why));
+	REQUIRE_MESSAGE(ui->choose("make_solids", why), why);
+	frames(*ui, 40);
+	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584
+	away(*ui);
+	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
+	REQUIRE(b);
+	CHECK(b->x > 1240.0f); // right of two columns of chips
+	REQUIRE(chips_in(ui->elements()) == 5);
+	CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
+	glide_press(*ui, "notices"); // 1340 on: over the button's right part
+	const std::vector<float> shares = fade_series(*ui, 30);
+	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
+	CHECK(shares.back() == 0.0f);
+	CHECK_MESSAGE(falls_smoothly(shares, 255.0f).empty(), falls_smoothly(shares, 255.0f));
+}
+
+TEST_CASE("puzzle next: NX1 over every shipped puzzle, each opened with all of them solved (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = screen(true);
+	nlohmann::json progress{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() } };
+	std::vector<std::string> ids;
+	for (const lab::PuzzleView &p : ui->puzzle_list()) {
+		ids.push_back(p.id);
+		progress["done"].push_back(p.id);
+	}
+	REQUIRE(ids.size() >= 60);
+	std::string why;
+	REQUIRE(ui->set_progress(progress.dump(), why));
+	for (const std::string &id : ids) {
+		REQUIRE_MESSAGE(ui->choose(id, why), id << ": " << why);
+		frames(*ui, 45);
+		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
+		REQUIRE_MESSAGE(b, id << ": no button");
+		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), id << ": " << nx1(*b, ui->elements()));
+	}
+}
+
+TEST_CASE("puzzle next: a bench item panned under the button is told covered, not offered, and a press there is the button's (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = slotted();
+	std::string name;
+	float cx = 0.0f, cy = 0.0f;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f && (name.empty() || e.y < cy)) {
+			name = e.name;
+			cx = e.x + e.w / 2.0f;
+			cy = e.y + e.h / 2.0f;
+		}
+	}
+	REQUIRE(!name.empty());
+	ui->zoom(cx, cy, 2.0f);
+	frames(*ui, 60);
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name == name) {
+			cx = e.x + e.w / 2.0f;
+			cy = e.y + e.h / 2.0f;
+		}
+	}
+	ui->pan(970.0f - cx, 83.0f - cy); // the view panned: the item's middle under the button's
+	frames(*ui, 60);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->place_of(name, x, y)); // (the item is where the view puts it)
+	REQUIRE(there(*ui, "puzzle:next_solved"));
+	const lab::a11y::Element b = *element(*ui, "puzzle:next_solved");
+	const bool under = x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
+	REQUIRE_MESSAGE(under, name << " at " << x << ", " << y << " is not under the button");
+	CHECK_FALSE(ui->covered(name).empty()); // told covered, as under the help card
+	CHECK(element(*ui, name) == std::nullopt); // and not offered by the keys
+	ui->pointer(x, y, true);
+	frames(*ui, 1);
+	ui->pointer(x, y, false);
+	frames(*ui, 10);
+	CHECK(there(*ui, "menu:puzzles:order")); // the press on the button wins: the last puzzle's list
+}
+
+TEST_CASE("puzzle next: a press on its place with a vessel in the hand goes where the vessel goes, not to the puzzles (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = opened(false);
+	solve_pour_apart(*ui);
+	std::string held;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (held.empty() && e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+			held = e.name;
+		}
+	}
+	REQUIRE(!held.empty());
+	glide_press(*ui, held); // taken up
+	float x = 970.0f, y = 83.0f;
+	for (int f = 1; f <= 30; ++f) { // carried to the button's place
+		float hx = 0.0f, hy = 0.0f;
+		ui->locate(held, hx, hy);
+		const float t = static_cast<float>(f) / 30.0f;
+		ui->pointer(hx + (x - hx) * t, hy + (y - hy) * t, false);
+		frames(*ui, 1);
+	}
+	ui->pointer(x, y, true);
+	frames(*ui, 1);
+	ui->pointer(x, y, false);
+	frames(*ui, 10);
+	CHECK(ui->experiment() == "pour_apart");
 }
