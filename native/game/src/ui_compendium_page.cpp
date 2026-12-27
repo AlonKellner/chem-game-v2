@@ -460,7 +460,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 	}
 	if (starts(what, "page:cite:")) {
 		r = page_cite_rect();
-		return page_cite_open && "page:cite:" + page_cite == what;
+		return page_cite_open && "page:cite:" + page_cite == what && page_cite_share() >= 1.0f;
 	}
 	if (pred_picking && starts(what, "page:predict:")) { // (Stage 1404) the search, over the page
 		if (what == "page:predict:search") {
@@ -527,7 +527,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 			}
 		}
 	}
-	if (page_cite_open) {
+	if (page_cite_open && page_cite_share() >= 1.0f) {
 		out.push_back("page:cite:" + page_cite);
 	}
 	return out;
@@ -620,16 +620,37 @@ auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
 	return {};
 }
 
-auto Ui::Impl::page_cite_rect() const -> Rect {
+auto Ui::Impl::page_cite_marker(Rect &m) const -> bool {
 	for (const PagePart &p : page_now().parts) {
 		if (p.kind == PagePart::Marker && p.text == page_cite) {
-			const Rect m = page_rect(p);
-			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
-			const float h = 20.0f + 18.0f * static_cast<float>(lines);
-			float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
-			top = std::max(page_view().y, std::min(top, page_view().y + page_view().h - h)); // (Stage 1649, RB1: and held within it, the top the one that stays)
-			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
+			m = page_rect(p);
+			return true;
 		}
+	}
+	return false;
+}
+
+// (Stage 1649, SM1) in the notebook the open source's box is where it was: it goes with its marker, off the view with it. In a tab it is held
+// within the view (RB1), so that it would stay at the view's edge after its marker had left: it shows as much as its marker is in the view
+// (the part's own fade by how far it passes), and is found and pressed no more than that
+auto Ui::Impl::page_cite_share() const -> float {
+	Rect m;
+	if (in_notebook_host() || !page_cite_marker(m)) {
+		return 1.0f;
+	}
+	return page_part_shown(m);
+}
+
+auto Ui::Impl::page_cite_rect() const -> Rect {
+	Rect m;
+	if (page_cite_marker(m)) {
+		const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
+		const float h = 20.0f + 18.0f * static_cast<float>(lines);
+		float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+		if (!in_notebook_host()) {
+			top = std::max(page_view().y, std::min(top, page_view().y + page_view().h - h)); // (RB1: in a tab held within it, the top the one that stays)
+		}
+		return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
 	}
 	return Rect{};
 }
@@ -667,7 +688,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		page_back_to();
 		return true;
 	}
-	if (page_cite_open && page_cite_rect().has(x, y)) {
+	if (page_cite_open && page_cite_share() > 0.0f && page_cite_rect().has(x, y)) {
 		return true; // (its box read: it stays)
 	}
 	const double now = a11y_clock;
@@ -839,7 +860,7 @@ auto Ui::Impl::paint_page() -> void {
 			}
 		}
 	};
-	pred_unmet_boxes.clear();
+	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);
@@ -1006,7 +1027,7 @@ auto Ui::Impl::paint_page() -> void {
 					name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 				}
 				if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-					pred_unmet_boxes[p.name.substr(19)] = hover_box(run, q);
+					(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
 				}
 			}
 			break;
@@ -1082,7 +1103,7 @@ auto Ui::Impl::paint_page() -> void {
 	}
 	pred_paint(k); // (Stage 1404) its search, over the page
 	// the open source's box, over the page, faded as a card is (SM1)
-	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
+	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now) * page_cite_share();
 	if (share > 0.0f && !page_cite.empty()) {
 		const Rect c = page_cite_rect();
 		floating_card(c, share);

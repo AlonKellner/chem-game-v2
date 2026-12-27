@@ -549,6 +549,7 @@ constexpr Rect REF_DESIGN{ NOTEBOOK.x, NOTEBOOK.y + 100, NOTEBOOK.w, NOTEBOOK.h 
 struct RefMap {
 	Rect host; // where the body is shown on the screen
 	float s = 1.0f, ox = 0.0f, dh = NOTEBOOK.h; // its scale, its centring's offset, its design's height (the notebook's)
+	bool notebook = false; // (Stage 1649) the notebook's own host, set by the notebook's own paint and press path alone: not a tab that stands where the notebook's body would
 	bool usable = true; // large enough to show: s at least REF_MIN_S, its design body at least REF_MIN_H tall
 	bool identity() const { return s == 1.0f && ox == 0.0f && host.x == REF_DESIGN.x && host.y == REF_DESIGN.y; }
 	float fx(float x) const { return identity() ? x : host.x + ox + (x - REF_DESIGN.x) * s; }
@@ -557,9 +558,10 @@ struct RefMap {
 	float uy(float y) const { return identity() ? y : REF_DESIGN.y + (y - host.y) / s; }
 	Rect to_host(const Rect &r) const { return identity() ? r : Rect{ fx(r.x), fy(r.y), r.w * s, r.h * s }; }
 };
-inline RefMap ref_map_of(const Rect &host) {
+inline RefMap ref_map_of(const Rect &host, bool notebook = false) {
 	RefMap m;
 	m.host = host;
+	m.notebook = notebook;
 	m.s = host.w >= REF_DESIGN_W ? 1.0f : host.w / REF_DESIGN_W;
 	m.ox = host.w > REF_DESIGN_W ? (host.w - REF_DESIGN_W) / 2.0f : 0.0f;
 	m.dh = 100.0f + host.h / m.s;
@@ -1379,7 +1381,8 @@ struct Ui::Impl {
 	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
 	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
 	void paint_reference_tab(); // where the screen paints it
-	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->identity() : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
+	bool in_notebook_host() const { return ref_cur != nullptr ? ref_cur->notebook : nb_body(); } // (the host in hand is the notebook's: where the base's places are kept as they were)
+	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->notebook : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
 	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
 	Rect ref_panel_at(float x, float y) const; // the panel (the notebook's, the tab's) the body is shown in at a point; empty where none
 	std::string comp_query;
@@ -1571,6 +1574,9 @@ struct Ui::Impl {
 	void page_compute(); // the calculator's other fields, from what is typed
 	std::string page_cite_text(const std::string &fact) const; // a fact's sources, in words
 	Rect page_cite_rect() const; // where the open source's box is drawn
+	bool page_cite_marker(Rect &m) const; // the open source's marker, where the page puts it
+	float page_cite_share() const; // how much of its box shows: in the notebook always (as it was); in a tab as much as its marker is in the view
+	std::map<std::string, Rect> pred_unmet_boxes_tab; // (Stage 1649) the tab's grey names' boxes: each host's own, painted at its own scroll
 	void paint_page();
 	// ---- (Stage 1404, §13.32; ui_predict.cpp) the calculator on a substance's page: what it does with another met,
 	// in conditions, run as a Job off the frame, its result eased in

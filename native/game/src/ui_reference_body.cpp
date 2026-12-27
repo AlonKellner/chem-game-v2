@@ -23,7 +23,7 @@ auto Ui::Impl::ref_dh() const -> float {
 auto Ui::Impl::ref_hosts() const -> std::vector<RefMap> {
 	std::vector<RefMap> out;
 	if (nb_body()) {
-		out.push_back(ref_map_of(REF_DESIGN));
+		out.push_back(ref_map_of(REF_DESIGN, true));
 	}
 	if (tab_live()) {
 		out.push_back(ref_map_of(ref_tab_rect));

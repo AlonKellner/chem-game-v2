@@ -202,7 +202,7 @@ auto Ui::Impl::pred_search_rect() const -> Rect {
 			float top = w.y + w.h + 4.0f;
 			// (Stage 1649, RB1) in the reference tab (not the notebook: there the place is the base's, whatever it is) the list is held in the body's
 			// view: shifted up by what it takes below the view, its top not above the view's. The notebook's own place is unchanged
-			if (const bool in_notebook = ref_cur != nullptr ? ref_cur->identity() : nb_body(); !in_notebook) {
+			if (!in_notebook_host()) {
 				const Rect v = page_view();
 				const float h = FIELD_H + 10.0f + static_cast<float>(std::max<size_t>(1, pred_choices().size())) * PRED_ROW + 22.0f;
 				top = std::max(v.y + 6.0f, std::min(top, v.y + v.h - h + 6.0f));
@@ -288,9 +288,10 @@ auto Ui::Impl::pred_unmet_press(const std::string &species, const Rect &at) -> v
 	// name pressed: its card opens, pinned, beside it, and so it is met (§13.27: a card opened is read); from the next
 	// frame it is drawn as a name of §13.26 where it stood, and its card follows that word
 	const std::string name = "name:" + species;
-	const auto box = pred_unmet_boxes.find(species);
+	const std::map<std::string, Rect> &boxes = in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab; // (each host's, at its own scroll)
+	const auto box = boxes.find(species);
 	// (Stage 1649) the box as painted, and the page's part, are of the host's design: a spot is of the screen
-	const NameSpot word{ name, ref_to_screen(box != pred_unmet_boxes.end() ? box->second : at), 0 };
+	const NameSpot word{ name, ref_to_screen(box != boxes.end() ? box->second : at), 0 };
 	name_spots.push_back(word); // (this frame's: the card's word, until the name is painted there)
 	open_card(word);
 	for (NameCard &c : name_cards) {

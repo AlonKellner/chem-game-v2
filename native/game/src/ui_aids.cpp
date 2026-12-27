@@ -328,7 +328,7 @@ auto Ui::Impl::paint_reference() -> void {
 		}
 		const size_t c0 = list.commands.size(), s0 = name_spots.size();
 		if (k == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
-			const RefMap nb = ref_map_of(REF_DESIGN); // (Stage 1649) the notebook is the body's identity host: its own design
+			const RefMap nb = ref_map_of(REF_DESIGN, true); // (Stage 1649) the notebook is the body's identity host: its own design
 			const RefScope scope(*this, &nb);
 			paint_ref_body(); // the compendium's body: a page, else the list or the table
 		} else if (k == 2) {
