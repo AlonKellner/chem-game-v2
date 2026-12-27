@@ -276,7 +276,7 @@ Critic's read of the sources before the ask.
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests
 `test_mixtures_screen.cpp`: **person-paced**: pour salt into water in a beaker the hand holds, a rest on the brine's name,
 the mixtures list shows brine only after, the page's component names open the cards, a press goes to sodium chloride's
-page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told. **Needs first**: A (the
+page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told; an OPENED lab's room air (read, not typed: lab.cpp's 0.79/0.21 and ROOM_CO2_PPM) matches `air`, and a room with `co2_ppm` 0 (ksp.json, salts_ph.json) is shown as the design decides (Stage 1622's finding). **Needs first**: A (the
 page's component links), B (the tab), C.
 
 **E. Files**: `ui_compendium.cpp` (the search's "also in" line), `compendium.cpp` (a cross-view `search_all`);
