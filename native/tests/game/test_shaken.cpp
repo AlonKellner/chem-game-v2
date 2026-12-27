@@ -58,12 +58,16 @@ double clears(lab::Lab &l, const std::string &shake, double seconds) {
 
 } // namespace
 
-TEST_CASE("shaken: an open vessel is not shaken; a stoppered one's oil is drops of a size, and its clear water's level rises on its scale until it stands as two liquids again (Stage 560)") {
+TEST_CASE("shaken: an open vessel in hand spills instead of being refused (Stage 1637); a stoppered one's oil is drops of a size, and its clear water's level rises on its scale until it stands as two liquids again (Stage 560)") {
 	std::string why;
 	{
+		// (Stage 1637) THIS USED TO BE A REFUSAL: "\"tube\" is open: shaken, it would spill; a stopper in its mouth
+		// first". The lab could not keep that promise, because nothing modelled the spill. It keeps it now -- an open
+		// vessel moved by hand tilts its liquid by atan(a / g) and loses what rides over its lip -- so the command is
+		// taken and the refusal is gone. What it then loses is test_spill.cpp's (Stage 1637).
 		auto l = shaker("", false);
-		CHECK_FALSE(l->command(R"({"do": "shake", "vessel": "tube"})", why));
-		CHECK(why.find("stopper") != std::string::npos);
+		CHECK(l->command(R"({"do": "shake", "vessel": "tube", "m_s2": 1.0})", why));
+		CHECK(why.find("stopper") == std::string::npos);
 	}
 	auto l = shaker();
 	run(*l, 2.0);
@@ -208,7 +212,9 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 	open.pointer(x, y, true);
 	open.pointer(x, y, false);
 	open.key(lab::Ui::KeyText, 's');
-	CHECK(open.message().find("stopper") != std::string::npos);
+	// (Stage 1637) and the key says no more about stoppers either: one motion cannot be a refusal by key and a spill by
+	// hand. Pressing s on an open vessel shakes it, and what rides over its lip is lost
+	CHECK(open.message().find("stopper") == std::string::npos);
 }
 
 TEST_CASE("shaken with a salt in its water, then let be in one run: the first film of oil to clear in a stoppered vessel has a temperature, every invariant held on the way (Stage 560)") {
