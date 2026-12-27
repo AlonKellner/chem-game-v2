@@ -271,6 +271,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1640.0 (2026-12-27, Stage 1640; the Version line settles itself)
+
+- **A merge of main takes main's Version line by itself, and `make ask` refuses a branch that edited it** (tools only;
+  `docs/TDD_1640_THE_VERSION_LINE_SETTLES_ITSELF.md`).
+
 ## 0.1639.0 (2026-12-27, Stage 1639; no review too early)
 
 - **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
