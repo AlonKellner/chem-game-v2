@@ -93,7 +93,9 @@ The notebook's log identifies a reaction by its equation text, so an older file'
 have stayed and gained a second row when the reaction was seen again. `log_from_json` now reads each row's equation through
 `lab::respelt_equation` (each term's formula by `spelt_as_table`, ions and phases left as they are), and two rows that come
 to one equation are one row: the first seen, with the less kept from view (GAME_SPEC §13.29). Test: `the reaction log: a row an
-older file spelt H-first is read as the table spells it ...` (on a74d16910's code it read four rows, the old spelling kept: the
+older file spelt H-first is read as the table spells it ...` Limit: a loaded row is respelt by the built-in table (`log_from_json` has no lab), a sign by its lab's own table, so a lab of
+another table set may log a row that a loaded file's spelt otherwise as a second row; the shipped table is the only one in play
+(GAME_SPEC §13.29 says so, and a comment at the call). (on a74d16910's code it read four rows, the old spelling kept: the
 failing run below).
 
 ## Compendium's owed read (a doc edit from the Inbox, 2026-12-27)

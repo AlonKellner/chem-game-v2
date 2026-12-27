@@ -560,8 +560,9 @@ TEST_CASE("sign truth: RS3 fires on an acid spelt H-first where the table has it
 	lab::ItemView salt = v; // a compound the table has, spelt by atoms the other way round
 	salt.reactions[0].equation = "NaCH3COO(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)";
 	CHECK(lab::check_RS3(salt).find("NaCH3COO") != std::string::npos);
-	lab::ItemView untabled = v; // a salt the table has no row for keeps the pairing's spelling
-	untabled.reactions[0].equation = "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)";
+	lab::ItemView untabled = v; // a pairing's own spelling stands where the table has no ionic species of it: crystal violet's ion
+	// with hydroxide has the atoms of its carbinol, C25H31N3O, made of no ions
+	untabled.reactions[0].equation = "C25H30N3OH(aq) + HCl(aq) -> C25H30N3Cl(aq) + H2O(l)";
 	CHECK(lab::check_RS3(untabled).empty());
 }
 
