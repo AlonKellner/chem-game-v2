@@ -178,7 +178,7 @@ own, as a vessel's glass is rings (Stage 53, 591): the general mechanism, no new
 | the snap-back is smooth in screen frames: a pop at 1x and at 600x, frame by frame at 60 Hz | the torn shape drawn on the 3rd screen frame after the screen first shows the burst and every frame after; each frame's outline moves by no more than 0.5 of the whole move and toward the torn shape; the same frames at 1x and 600x |
 | a heat hole empties at the orifice rate: a slack balloon of carbon dioxide with a hole at its bottom | its loss over the first 10 % of its gas within 5 % of `exchange_flow_turned` at the hole (its diameter, the rubber's thickness, the gas's and the room's densities); air at the room's temperature in it: within 1 % of none |
 | a water-filled balloon over a spirit burner survives: 200 g of water in the palette's balloon, the burner lit under it for 120 s of the lab | never holed nor burst; its patch under 130 C while its water is liquid |
-| the same balloon of air over it | holed or burst within 5 s; holed if slack, burst if taut |
+| the same balloon of air over it | holed or burst; taut burst within 5 s, slack holed within 10.8 s (1.2 times the heat balance's 9.0 s; q1759 (a)), at 1x, 10x, 100x within one step; slack's time over taut's between 2.4 and the patches' latex ratio 3.5 (measured 2.9) |
 | the wall's heat is conserved | V1 and E1 hold over both tests above (the catalogue's checks, every step) |
 | a new invariant in the catalogue (GAME_SPEC §18): a burst bag holds no gas after its burst step | with its self-test: a trace whose burst bag keeps a quantum of gas is caught |
 | at a person's pace: the fizz filling a balloon to its pop at 60 Hz | its box and outline change over 3 frames at the pop and never after; SM1 elsewhere as 1429's (2 %) |
@@ -262,10 +262,14 @@ Screen leads the look (the ask goes through Screen); Chem reviews the physics on
 
 ### Open, asked (2026-12-27)
 
-1. **The slack limit** (the user, through the Inbox): "holed within 5 s" was written before any number and from no law.
-   The slack balloon (half its rest volume, 16 mL) is holed at 9.04 s: its 2 g of rubber gathered on 30 cm² is 0.73 mm
-   thick, its patch 0.42 g against the taut one's 0.12 g (0.072 mm), 3.5 times the heat to 358 C; 9.0 s against 3.1 s.
-   The limit is not changed here.
+1. **The slack limit**, decided (the user, q1759 (a), the Inbox, 2026-12-27): "holed within 5 s" was written before any number
+   and from no law. The slack balloon (half its rest volume, 16 mL) is holed at 9.04 s: its 2 g of rubber gathered on 30 cm²
+   is 0.73 mm thick, its patch 0.42 g against the taut one's 0.12 g (0.072 mm), 3.5 times the heat to 358 C; 9.0 s against
+   3.1 s. The limit is re-set from the law at 1.2 times the heat balance's time, 10.8 s, the 1x/10x/100x agreement kept
+   within one step. Added, independent of the model: slack holes later than taut by about the ratio of the patches' latex.
+   The tolerance is physical: the heat balance has a fixed part (the flame's first seconds warming the wall and gas, the
+   patch's conduction) that does not go by the latex, so the time ratio is below the latex ratio 3.5 (measured 2.9); held
+   to 2.4 to 3.5.
 2. **The hole's rate**, settled (Pack, kernel co-owner, 2026-12-27): the test's reference corrected before landing, its
    5 % limit unchanged. Its carbon dioxide's loss was 0.003073 g against the orifice's 0.002780 g (10.5 %) when the
    reference carried the balloon's gas at its own temperature. The kernel's exchange is two-way, a volume each way

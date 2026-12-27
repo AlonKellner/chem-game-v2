@@ -592,10 +592,14 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 			states[b] = s
 	claims = load(os.path.join(os.path.dirname(d), "peers", "claims.json"), [])
 	cached = load(known_path(), {})
-	if known_reader and now - cached.get("at", 0) > KNOWN_READ_S:
+	fails = lambda known: known_alarms(known, now, claims, lands_since_of, pending or pending_run, reached_by)
+	of_main = None if known_reader and now - cached.get("at", 0) > KNOWN_READ_S else fails(cached.get("known"))
+	# (Stage 1630) one not told yet is told from a list read now: the run waited for may have ended since the list was read
+	# (requests 1767, 1768: read at 08:54, main's run that passed the entries ended at 09:01, the alarm rang at 09:07)
+	told = load(state_path(), {})
+	if known_reader and (of_main is None or any(k not in told and k not in told.get("_quiet", {}) for k, _, _, _ in of_main)):
 		got = known_reader()
-		if got is not None:
-			cached = {"at": now, "known": got}
+		of_main = fails(got if got is not None else cached.get("known"))
 	smooth = load(smooth_path(), {})
 	if smooth_reader and now - smooth.get("at", 0) > KNOWN_READ_S:
 		got = smooth_reader(smooth)
@@ -609,7 +613,7 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 	out = {b: s for b, s in states.items() if s.get("train") in OUT and b not in queued}
 	asked = signed_requests(now)
 	carried = tips_on_main({**{b: {} for b, _, _ in asked}, **out})  # (Stage 1457; and those signed alone, Stage 1614)
-	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run, reached_by) + out_alarms(
+	alarms = (of_main or []) + out_alarms(
 		{b: s for b, s in out.items() if b not in carried}, queued, now, claims, on_main) + held_alarms(states, queued, now, claims) + smooth_alarms(smooth, claims) + unqueued_alarms(
 		[x for x in asked if x[0] not in carried], states, queued, now, claims, on_main)
 	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
@@ -928,6 +932,19 @@ def self_test():
 				later = t0 + ALARM_AGAIN_H * 3600 + 4 * CHECK_EVERY_S
 				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {}, pending=nope)
 				assert reads == [1]
+				# (Stage 1630) a list read half an hour ago, its entry's newer run ended since: read again before it is told, once
+				kept_list = load(known_path(), None)
+				entry = {"lab_tests.late.1": {"workflow": "verify-main.yml", "tree": "asan", "since": "e" * 40, "run_sha": "e" * 40, "run": 5,
+				                              "passed": "", "stages": [], "since_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(later - 9 * 3600))}}
+				save(known_path(), {"at": later - 1800, "known": entry})
+				late = lambda reader: [a for a in gather(later, known_reader=reader, pending=nope)[0] if "late.1" in a[2]]
+				assert late(lambda: reads.append(2) or {}) == [] and reads == [1, 2], "told from the list read before"
+				assert len(late(lambda: entry)) == 1 and len(late(lambda: None)) == 1 and len(late(None)) == 1  # (it still fails; GitHub silent)
+				was = load(state_path(), {})
+				save(state_path(), {**was, late(None)[0][0]: {"raised": later, "id": 1}})
+				assert len(late(lambda: reads.append(3) or {})) == 1 and reads == [1, 2], "told already: read once in KNOWN_READ_S"
+				save(state_path(), was)
+				save(known_path(), kept_list) if kept_list is not None else os.remove(known_path())
 				# (Stage 728) a worktree on older tools rewrote alarms.json without them: the asked file keeps them quiet
 				n = len(asked)
 				save(state_path(), {})

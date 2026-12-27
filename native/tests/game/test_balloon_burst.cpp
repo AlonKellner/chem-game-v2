@@ -229,12 +229,39 @@ TEST_CASE("balloon burst: a taut balloon of air over a spirit burner bursts with
 	}
 }
 
-TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed within 5 s, not burst (Stage 1430)") {
-	const OverFlame slack = over_flame(air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm())), 1, 10.0, false);
+// (the user's word, q1759 (a), the Inbox, 2026-12-27) the plan's "holed within 5 s" was a guess written before reading: re-set
+// from the law at 1.2 times the heat balance's own time. Slack rubber (half the rest volume) is 0.73 mm thick, its patch holds
+// 0.42 g of latex against the taut one's 0.12 g; the heat balance gives 9.0 s, 1.2 times is 10.8 s. The same at 1x, 10x and
+// 100x within one step.
+TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed within 10.8 s, not burst, at 1x, 10x and 100x within one step (Stage 1430, q1759 (a))") {
+	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
+	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
 	MESSAGE("slack: holed at " << slack.holed_s << " s, burst " << slack.burst_s << ", its patch at most " << slack.patch_most_c << " C");
 	CHECK(slack.holed_s >= 0.0);
-	CHECK(slack.holed_s <= 5.0);
+	CHECK(slack.holed_s <= 10.8);
 	CHECK(slack.burst_s < 0.0);
+	for (const int speed : { 10, 100 }) {
+		const OverFlame fast = over_flame(slack_air, speed, 15.0, false);
+		MESSAGE(speed << "x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
+		CHECK(fast.holed_s >= 0.0);
+		CHECK(std::abs(fast.holed_s - slack.holed_s) <= speed / 60.0);
+	}
+}
+
+// (q1759 (a)) model-independent: the heat to the melting patch is the flame's, so the time to hole goes by the patch's latex,
+// 0.42 g slack against 0.12 g taut = 3.5. The heat balance has a fixed part that does not go by the latex (the flame's first
+// seconds warming the flask's wall and the gas, the patch's own conduction), so the ratio of times is under the ratio of
+// latex and over its share: measured 9.0 / 3.1 = 2.9. Held to 2.4 .. 3.5 (a time ratio over the latex ratio would mean heat
+// that no patch took).
+TEST_CASE("balloon burst: a slack balloon holes later than a taut one by about the ratio of their patches latex (Stage 1430, q1759 (a))") {
+	const OverFlame taut = over_flame(air_ml(500.0), 1, 10.0, false);
+	const OverFlame slack = over_flame(air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm())), 1, 15.0, false);
+	REQUIRE(taut.burst_s > 0.0);
+	REQUIRE(slack.holed_s > 0.0);
+	const double ratio = slack.holed_s / taut.burst_s, latex_ratio = 0.42 / 0.12;
+	MESSAGE("slack " << slack.holed_s << " s over taut " << taut.burst_s << " s = " << ratio << " (the patches' latex " << latex_ratio << ")");
+	CHECK(ratio >= 2.4);
+	CHECK(ratio <= latex_ratio);
 }
 
 TEST_CASE("balloon burst: a balloon of water over a spirit burner survives 120 s, its wet patch never past 110 C, at 1x, 10x and 100x (Stage 1430)") {

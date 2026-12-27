@@ -77,7 +77,7 @@ TEST_CASE("puzzles: the game's catalogue opens: every puzzle of a kind in one of
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	const std::string text = pupil::read("data/puzzles.json");
+	const std::string text = pupil::puzzles_from_one();
 	REQUIRE_MESSAGE(ui->puzzles(text, why, data_file), why);
 	REQUIRE_FALSE(ui->sections().empty());
 	const std::vector<lab::PuzzleView> list = ui->puzzle_list();
@@ -150,7 +150,7 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 	REQUIRE(ui->press("booknote:clock")); // (Stage 779) the list's button in the clock's menu: the menu pinned open
 	REQUIRE(ui->press("menu:experiments"));
 	CHECK_FALSE(ui->locate("menu:puzzles", x, y)); // no puzzles, no button
-	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
 	ui->frame(1.0 / 60.0);
 	if (!ui->locate("menu:puzzles", x, y)) {
 		ui->press("menu:experiments");
@@ -194,9 +194,9 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top 
 	p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(p.ui != nullptr, why);
 	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
-	REQUIRE_MESSAGE(p.ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
 	// (Stage 1266) as many as the catalogue holds: a puzzle stage adds its own, and this line is no one's to change
-	const std::string n = std::to_string(nlohmann::json::parse(pupil::read("data/puzzles.json")).at("experiments").size());
+	const std::string n = std::to_string(nlohmann::json::parse(pupil::puzzles_from_one()).at("experiments").size());
 	p.frames(2);
 	const auto click = [&](const std::string &what) {
 		lab::TutorialGesture g;

@@ -255,7 +255,8 @@ repository.
 
 (The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
 review of its commit by Opus or Fable. `make review` (committed, in the background; `AGAIN=1` anew), `make review-show [SHA=]`,
-`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `tools/review/`: `required.json` who needs one
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `make review-audit` (Stage 1632): the day's audit
+by Fable; `make review-card`: what the reviews cost and were worth. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
 alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
 
@@ -269,6 +270,8 @@ the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where 
 fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
 the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`).
 
+(Stage 1627, `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`.) `make ask` looks for the gate that passed on what is asked (`tools/ask_gate.py`):
+none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.

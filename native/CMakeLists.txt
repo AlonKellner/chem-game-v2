@@ -358,6 +358,10 @@ configure_file(game/elements_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/elemen
 file(READ "${CHEM_DATA_DIR}/labels.json" CHEM_LABELS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/labels.json")
 configure_file(game/labels_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/labels_data.hpp" @ONLY)
+# (Stage 1622) The named mixtures (data/mixtures.json, GAME_SPEC §13.27), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/mixtures.json" CHEM_MIXTURES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/mixtures.json")
+configure_file(game/mixtures_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/mixtures_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -1505,8 +1509,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
     # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
+    add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
     add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
+    # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words
+    add_test(NAME ask_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ask_gate.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)

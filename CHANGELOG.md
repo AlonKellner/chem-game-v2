@@ -284,6 +284,103 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1635.0 (2026-12-27, Stage 1635; the audit names its own budget)
+
+- **The daily audit has $15 for its first three runs, then what it asks for itself, within bounds; one runs at a time** (tools only;
+  `docs/TDD_1632_REVIEW_AUDIT.md`, "Its own cost").
+
+## 0.1632.0 (2026-12-27, Stage 1632; the reviews are audited each day)
+
+- **`make review-audit`: once a day Fable looks at landed stages afresh, says what each blocking review was worth, and decides, free of
+  any plan, what would land the most game stages a week** (tools only; `docs/TDD_1632_REVIEW_AUDIT.md`). It changes no rule by itself:
+  each decision is a stage; the user's own two rules on reviews are the user's to change. `make review-card` prints the cost of a game landing by the model
+  that wrote it.
+
+## 0.1630.4 (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
+
+- **The named mixtures are a file of sourced rows** (GAME_SPEC §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+  `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
+  (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
+  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide solution near saturation at 25 C, from nine tenths of 0.0203 mol/kg up; named "near saturation", not "saturated"), each with its works in
+  `data/references.json`. A row with no source, fewer than two components or a component the table lacks is refused by the loader, and no id is a
+  species' or another's (CV2, `check_CV2`, with its self-test). One recognizer for each kind (`recognizes_solution`, `recognizes_gas`), none for a
+  mixture. Nothing on the screen: the view is stage D. Found (the runners' output, run 52054691349): the model's saturated limewater is 0.01981 mol/kg, 2.4 % under the certificate's
+  0.0203. A share is judged by its own relative tolerance (a row's data), so air's carbon dioxide is judged as a small one. Test: `test_mixtures.cpp`. Seawater, alloys, dilute acids and normal saline wait (the TDD names why).
+  Mends to the review and the Inbox's honesty rejection: the cases that could not fail now can (the three-gas air under 0.05 mg in all, a salt under 0.05 mg in a droplet above
+  3.5 %, each shown to fail with the trace checks removed; TDD); the lab's own air is read from an opened lab, so a change to lab.cpp's room is caught; the loader also refuses a gas
+  row with no `total` or one its fractions and omitted do not add to, an omitted constituent twice or without a share, and a solution naming a substance twice or a `gas` part; the brine
+  reading is a stated choice (0.035 by weight, the mg/L page's 0.0342), the limewater shortfall is 2.4 % in every document; stage D's test list names what is owed (a poured vessel with the
+  room's air, the mostly-steam gas, two salts sharing an ion).
+
+## 0.1630.3 (2026-12-27, Stage 1616; a layer is only a depth)
+
+- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
+  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
+  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
+  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
+  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
+  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
+  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
+  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
+  `test_emptied_tube.cpp` (peroxide's landing ends).
+
+## 0.1630.2 (2026-12-27, Stage 1626; alum's cake drained before each wash)
+
+- `docs/TDD_1626_ALUM_DRAINED_CAKE.md`. Alum's tutorial waits for its cake to drain to its pores before and after each
+  ethanol wash, and for it to dry to what its acid holds (0.02 g of water): the gram tipped from it carries 0.002 g of the
+  liquor's water, and the report holds the balance's figures (main's long tier, `alum_lab.4`, after Stage 773).
+
+## 0.1630.1 (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
+
+- A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,
+  Harkins and Brown's factor; the 0.2 mL pipette: 0.042 mL of water), not a wide lip's 0.078 mL; the law is held to the
+  pharmacopoeia's medicine dropper (3 mm tip, 45 to 55 mg: 47 mg). Dropper stage A; no record moves
+  (`docs/TDD_1625_LEAST_POUR_AT_THE_TIP.md`).
+
+## 0.1630.0 (2026-12-27, Stage 1630; a failure of main is told from a list read now)
+
+- **An alarm that main fails a test reads main's failures again before it is told** (tools only; `docs/TDD_1630_READ_BEFORE_TOLD.md`):
+  two rang seven minutes after the run that passed their entries had ended, from a list read before it.
+
+## 0.1629.0 (2026-12-27, Stage 1629; the 400 C crucible written into puzzle 70)
+
+- Docs only: puzzle 70's walk-through entry gains the 400 C crucible the user moved there from 2a ("78 C glass beaker, 400 C crucible to 70", 2026-12-26); built with 70, after the hood. No data, no code, no record (`docs/TDD_1629_CRUCIBLE_TO_70.md`).
+
+## 0.1628.2 (2026-12-26, Stage 1615; puzzle 2a, Carry it safely: the first puzzle)
+
+- The user's first puzzle (2026-12-26): before any pour, move things and meet the safety gear. `data/puzzles/carry_safely.json`: an empty beaker, a beaker of 1 M hydrochloric acid, a glass beaker of hot water (78 C to start; Mishap sets it from the wall's measured temperature, Stage 1551), three yellow marks A, B and C (Stage 1559), the four pieces of gear on the bench (Stages 1550, 1570), three goals (each beaker on its mark for 2 s, with the four bars at least half). It is the game's first puzzle: a new first section "safety" and a first entry number 2a in `data/puzzles.json` (the letter stays until the one renumbering). The first form: nothing can hurt yet: the hot water's burn is Stage 1551's (gloves), the acid's splash the spill stage's (goggles, coat). `test_puzzle_2a.cpp` (the list opens with it, the bench, a person carries the three beakers with gloves on, a wrong mark does not meet a goal), PZ1's steps. No record moves.
+
+## 0.1628.1 (2026-12-27, Stage 1628; a sign-off is signed by main's tools)
+
+- **`make inbox-decide` runs on main's own tools**: an older checkout of main is moved to main first, and from any other tree nothing is
+  signed (tools only; `docs/TDD_1628_SIGNED_BY_MAINS_TOOLS.md`). The inbox's worktree had signed for a morning without the day's rules.
+
+## 0.1627.1 (2026-12-27, Stage 1627; a sign-off's gate is looked for)
+
+- **`make ask` finds the gate that judged what is asked, and says so; a request that claims one that did not pass is refused** (tools
+  only; `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`): Stage 1615 was signed on the words "Branch gate passed", and none had. The inbox's
+  signature looks again.
+
+## 0.1624.1 (2026-12-27, Stage 1623; a balloon's neck rolled onto a mouth, a vessel made where another lay its own to every kept answer)
+
+- **A balloon put on a mouth rolls its neck onto it** (GAME_SPEC §13 "A balloon's shape", SM1;
+  `docs/TDD_1623_BALLOON_EASE.md`): main's smooth walk (run 52005635878) found the fizz balloon, let go on the flask,
+  changed at once (75.3 on the eye over 2 tiles): its neck went from its own 5 mm radius to the mouth's in a frame. It
+  is now drawn rolled from the one to the other over 0.3 s of the screen's clock, as a screw cap is put on.
+- **A vessel made where another lay is its own to every answer kept of its shape** (`glass::Vessel::Serial`): a vessel
+  made or copied is numbered anew, and what is worked out of its shape and kept by its place in memory (the truth's
+  traced shape, its wall's rings, what lies in it and how it pours, the lab's shape of it) is kept by its place and its
+  serial. A balloon's rubber, made afresh as it fills, was taken for the one that lay there before: the walk's halo rows
+  (14 to 17 over 29 to 30 tiles at some 185 mL). Walked to 72 s, no balloon row is left. Tests: `test_sm1_fizz.cpp`.
+- Not built here: the flames walk's Copper rows are the copper beaker crossing the probe cable (Screen's Stage 1616)
+  and the flame as copper enters it (Stage 1575); a chord rule for a sub-pixel shell (not the cause: see the TDD). No
+  record moves.
+
+## 0.1624.0 (2026-12-27, Stage 1624; 55a's whole-cup test holds each pair's own solid)
+
+- The whole-cup test of puzzle 55a names each pair's solid and its goal's own minimum, so a cup handed in whole misses its goal
+  by its water alone for all five pairs (`docs/TDD_1624_WHOLE_CUP_OWN_SOLID.md`). Test only; no record moves.
+
 ## 0.1621.3 (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and

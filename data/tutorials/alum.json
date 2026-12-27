@@ -369,12 +369,8 @@
 					"text": "drained",
 					"wait": true,
 					"when": {
-						"quantity": {
-							"item": "crucible",
-							"what": "condensed_ml"
-						},
-						"compare": "below",
-						"value": 10.5
+						"item": "crucible",
+						"drained": true
 					}
 				}
 			]
@@ -416,12 +412,8 @@
 					"text": "drained",
 					"wait": true,
 					"when": {
-						"quantity": {
-							"item": "crucible",
-							"what": "condensed_ml"
-						},
-						"compare": "below",
-						"value": 10.5
+						"item": "crucible",
+						"drained": true
 					}
 				}
 			]
@@ -462,12 +454,8 @@
 					"text": "drained",
 					"wait": true,
 					"when": {
-						"quantity": {
-							"item": "crucible",
-							"what": "condensed_ml"
-						},
-						"compare": "below",
-						"value": 10.5
+						"item": "crucible",
+						"drained": true
 					}
 				}
 			]
@@ -486,7 +474,7 @@
 							{
 								"item": "crucible",
 								"species": "water",
-								"below_g": 0.1,
+								"below_g": 0.02,
 								"walls": true
 							},
 							{

@@ -25,9 +25,6 @@
 	"not_played": {
 		"do button": "no experiment or puzzle has a safety burner yet; tested in test_safety.cpp",
 		"button": "a safety burner's (do button)",
-		"do wear": "no experiment or puzzle offers gear yet (Stage 1570: each piece \"not on this bench\"); tested in test_gear_pill.cpp and test_gear.cpp",
-		"do take_off": "gear taken off (do wear's): no experiment or puzzle offers gear yet; tested in test_gear_pill.cpp",
-		"gear": "a piece of gear's (do wear, do take_off)",
 		"journal": "the question asked as the game's window is closed: a script closes none",
 		"minimised": "the question asked as the game's window is minimised: a script minimises none",
 		"replay": "a recorded run played back: its list needs a recorded run, which a script has none of; tested in test_library.cpp",
@@ -44,6 +41,8 @@
 	},
 	"rows": [
 		{"id": "take_up", "since": 27, "at": "fizz", "does": "take a thing in hand with a click", "marks": ["click item"]},
+		{"id": "wear_gear", "since": 1615, "at": "carry_safely", "does": "put a piece of gear on, with a click on its pill", "marks": ["click gear", "do wear"]},
+		{"id": "take_off_gear", "since": 1615, "at": "carry_safely", "does": "take a piece of gear off, with a second click on its pill", "marks": ["click gear", "do wear", "do take_off"]},
 		{"id": "put_down", "since": 27, "at": "fizz", "does": "put what is in hand down on a free square, with a second click", "marks": ["click item", "click square", "do place"]},
 		{"id": "drag_a_thing", "since": 1248, "at": "fizz", "does": "drag a thing to another place, the button held", "marks": ["drag item", "do place"]},
 		{"id": "take_from_supplies", "since": 679, "at": "fizz", "does": "open Supplies at the screen's edge, take a thing out and stand it on the bench", "marks": ["click item", "do place"]},
