@@ -599,13 +599,12 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	ui->pointer(x, y, false);
 	frames(*ui, 30);
 	CHECK(ui->experiment() == "pour_apart"); // the press was not the button's
-	// it came to rest under the pointer, that is under the button: told covered by it, offered nowhere else
-	// (at the raw point the room's layout would have carried it away: it came to rest at x 499 there)
-	std::string seen_as;
-	for (const lab::a11y::Element &e : ui->elements()) {
-		if (e.name.find("acid") != std::string::npos || e.name.rfind("held:", 0) == 0) {
-			seen_as += e.name + " (" + std::to_string(static_cast<int>(e.x)) + ", " + std::to_string(static_cast<int>(e.y)) + ") ";
-		}
+	// it came to rest under the pointer, that is under the button (so it is not offered by the keys); its name card stands
+	// beside it, at the pointer (at the raw point the room's layout carried it back to x 499, y 904)
+	const std::optional<lab::a11y::Element> card = element(*ui, "card:" + held.substr(5));
+	REQUIRE(card);
+	CHECK_MESSAGE(std::abs(card->x - x) < 300.0f && card->y < 300.0f, held << "'s card is at " << card->x << ", " << card->y << ", the pointer at " << x << ", " << y);
+}
 	}
 	CHECK_MESSAGE(ui->covered(held).find("next puzzle button") != std::string::npos, held << " is covered by \"" << ui->covered(held) << "\"; the tree has " << seen_as);
 }
