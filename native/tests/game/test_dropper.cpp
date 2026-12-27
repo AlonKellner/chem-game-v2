@@ -12,8 +12,10 @@
 
 #include "lab/drops.hpp"
 #include "lab/glassware.hpp"
+#include "lab/hand_player.hpp"
 #include "lab/lab.hpp"
 #include "lab/procedure.hpp"
+#include "lab/ui.hpp"
 
 #ifndef CHEM_REPO_ROOT
 #error "CHEM_REPO_ROOT must name the repository"
@@ -154,7 +156,7 @@ TEST_CASE("dropper: one law for every outlet: a pipette's and a burette's press 
 	}
 }
 
-TEST_CASE("dropper: the written procedure says how many drops went, and what they moved (Stage 1631)") {
+TEST_CASE("dropper: the written procedure says how many presses, and what they moved (Stage 1631)") {
 	lab::ProcedureEntry e;
 	e.command = R"({"do":"drop","from":"pipette","to":"t1"})";
 	e.count = 20;
@@ -165,7 +167,9 @@ TEST_CASE("dropper: the written procedure says how many drops went, and what the
 			text += r.kind == lab::doc::Run::Value ? lab::doc::quantity_text(r.q) : r.text;
 		}
 	}
-	CHECK(text.find("let 20 drops go from ") != std::string::npos);
+	MESSAGE("the line: " << text);
+	CHECK(text.find("bulb 20 times over") != std::string::npos);
+	CHECK(text.find(": ") != std::string::npos); // (what they moved follows)
 	e.count = 1;
 	text.clear();
 	for (const lab::ProcedureLine &line : lab::procedure_lines({ e })) {
@@ -173,5 +177,51 @@ TEST_CASE("dropper: the written procedure says how many drops went, and what the
 			text += r.kind == lab::doc::Run::Value ? lab::doc::quantity_text(r.q) : r.text;
 		}
 	}
-	CHECK(text.find("let a drop go from ") != std::string::npos);
+	CHECK(text.find("bulb over ") != std::string::npos);
+}
+
+TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn up from it, as a pipette is (Stage 1631)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	json b = json::parse(text.str());
+	json kept = json::array();
+	for (json &i : b.at("items")) {
+		if (i.at("id") == "pipette") {
+			i["glassware"] = "dropper";
+			i["volume_ml"] = 1.0;
+			i.erase("contents");
+			i["at"] = json::array({ 30, 20 });
+			kept.push_back(i);
+		} else if (i.at("id") == "cup_1") {
+			kept.push_back(i);
+		}
+	}
+	b["items"] = kept;
+	b.erase("goals");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::HandPlayer hand(std::move(ui), lab::TextLimits{}, "test");
+	const auto middle = [&](const char *name) {
+		for (const lab::a11y::Element &e : hand.ui().elements()) {
+			if (e.name == name) {
+				return std::to_string(static_cast<int>(e.x + e.w / 2)) + "," + std::to_string(static_cast<int>(e.y + e.h / 2));
+			}
+		}
+		FAIL("not on the screen: " << name);
+		return std::string();
+	};
+	hand.act("move " + middle("item:pipette"));
+	hand.act("click"); // taken up
+	hand.act("move " + middle("item:cup_1"));
+	hand.act("click"); // let go over the cup
+	double held = 0.0;
+	for (const lab::ItemView &v : hand.ui().lab().view().items) {
+		if (v.id == "pipette") {
+			held = v.condensed_ml;
+		}
+	}
+	MESSAGE("the dropper holds " << held << " mL after being carried onto the cup");
+	CHECK(held > 0.5); // (drawn to its mark, 1 mL: not stood on the cup's mouth, drawing nothing)
 }

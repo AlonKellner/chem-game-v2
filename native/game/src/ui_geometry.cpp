@@ -106,7 +106,7 @@ auto Ui::Impl::tip_mm(int pipette, int target, float tip_y) const -> std::option
 		return std::nullopt;
 	}
 	const ItemView &p = view.items[static_cast<size_t>(pipette)], &t = view.items[static_cast<size_t>(target)];
-	const glass::Vessel *made = p.glassware == "pipette" ? glass::find(p.glassware, p.nominal_ml) : nullptr;
+	const glass::Vessel *made = (p.glassware == "pipette" || p.glassware == "dropper") ? glass::find(p.glassware, p.nominal_ml) : nullptr;
 	const glass::Vessel *g = t.kind == "vessel" && !t.glassware.empty() ? glass::find(t.glassware, t.nominal_ml) : nullptr;
 	if (made == nullptr || g == nullptr || p.condensed_ml > made->tolerance_ml || !(t.liquid_ml > 0.0)) {
 		return std::nullopt;
@@ -127,7 +127,7 @@ auto Ui::Impl::tip_in(int pipette, float x, float tip_y) const -> int {
 		return -1;
 	}
 	const ItemView &p = view.items[static_cast<size_t>(pipette)];
-	const glass::Vessel *made = p.glassware == "pipette" ? glass::find(p.glassware, p.nominal_ml) : nullptr;
+	const glass::Vessel *made = (p.glassware == "pipette" || p.glassware == "dropper") ? glass::find(p.glassware, p.nominal_ml) : nullptr;
 	if (made == nullptr || p.condensed_ml > made->tolerance_ml) {
 		return -1;
 	}

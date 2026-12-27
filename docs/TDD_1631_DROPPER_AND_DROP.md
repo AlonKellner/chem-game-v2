@@ -20,9 +20,9 @@ The Inbox's design (2026-12-27): one law on the outlet's tip (stage A, 1625), th
 
 - `data/glass_modes.json`: the dropper's row, made by `chem_tool glass-modes --write` on a runner (the review: the table walks every offered
   size; `glass_modes_drift` holds it); the other rows are as they were. The dropper takes a mark (`fill` draws it up to 1 mL; the screen's
-  "Draw it up" offer reads `dropper` as it reads `pipette`); the written procedure says "let N drops go from X into Y: what moved"; its
+  "Draw it up" offer reads `dropper` as it reads `pipette`); the written procedure says "pressed X's bulb N times over Y: what moved" (presses, not drops: an empty press is one too); its
   last drop leaves nothing in the liquid (what the first test run found, 3.5 mg, was the tube's own air). "do drop" is in
-  `data/gestures.json`'s `not_played` with its reason, until Stage 1632's row and script.
+  `data/gestures.json`'s `not_played` with its reason, until the screen's half brings the row and script.
 
 ## Left to the next stage
 

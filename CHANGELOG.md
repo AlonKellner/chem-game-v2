@@ -4,7 +4,7 @@
 
 - A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
   tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
-  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
+  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 

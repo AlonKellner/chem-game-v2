@@ -2120,15 +2120,19 @@ bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
 		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
 		return true;
 	}
+	if (!(lip_drop_m3(x) > 0.0)) {
+		why = refuse("no_drop_known_for_this_liquid", "\"{id}\" holds a liquid whose drop is not known (no surface tension or density on record)", { { "id", x.id } });
+		return false;
+	}
 	const double drop = std::min(lip_drop_m3(x), there);
 	json pour = { { "do", "pour" }, { "from", c.at("from") } };
 	if (c.contains("to")) {
 		pour["to"] = c.at("to");
 	}
-	if (drop > 0.0 && drop < there) {
+	if (drop < there) {
 		pour["ml"] = drop * 1.0e6;
 	} else {
-		pour["all"] = true; // (the last drop, or a liquid with no drop to give: all it holds)
+		pour["all"] = true; // (the last drop: all it holds)
 	}
 	return cmd_pour(pour, why);
 }

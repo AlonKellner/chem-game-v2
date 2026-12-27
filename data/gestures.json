@@ -24,7 +24,7 @@
 	},
 	"not_played": {
 		"do button": "no experiment or puzzle has a safety burner yet; tested in test_safety.cpp",
-		"do drop": "(Stage 1631) the lab's command, one press of a dropper's bulb; the hand's press, its row and its script, are Stage 1632's (this entry goes when its row lands); tested in test_dropper.cpp",
+		"do drop": "(Stage 1631) the lab's command, one press of a dropper's bulb; the hand's press, its row and its script, are the screen's half, a stage of its own (this entry goes when its row lands); tested in test_dropper.cpp",
 		"button": "a safety burner's (do button)",
 		"journal": "the question asked as the game's window is closed: a script closes none",
 		"minimised": "the question asked as the game's window is minimised: a script minimises none",

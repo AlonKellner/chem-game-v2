@@ -541,9 +541,9 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			}
 			continue;
 		}
-		if (verb == "drop") { // (Stage 1631) drops of what the bench holds: the count of presses, and what they moved
+		if (verb == "drop") { // (Stage 1631) presses of a dropper's bulb: how many, and what they moved
 			const std::string from = str(c, "from");
-			doc::Runs r{ text(e.count == 1 ? "let a drop go from " : "let " + std::to_string(e.count) + " drops go from "), name(from), text(" into "), name(str(c, "to")) };
+			doc::Runs r{ text("pressed "), name(from), text(e.count == 1 ? "'s bulb over " : "'s bulb " + std::to_string(e.count) + " times over "), name(str(c, "to")) }; // (presses, not drops: an empty press is one too)
 			const doc::Runs amount = moved(held_of(e, from), held_of(e, from));
 			if (!amount.empty()) {
 				r.push_back(text(": "));
