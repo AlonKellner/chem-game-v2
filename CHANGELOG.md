@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
+
+- A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,
+  Harkins and Brown's factor; the 0.2 mL pipette: 0.042 mL of water), not a wide lip's 0.078 mL; the law is held to the
+  pharmacopoeia's medicine dropper (3 mm tip, 45 to 55 mg: 47 mg). Dropper stage A; no record moves
+  (`docs/TDD_1625_LEAST_POUR_AT_THE_TIP.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
