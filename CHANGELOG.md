@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1639; no review too early)
-
-- **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
-  only; `docs/TDD_1639_NO_REVIEW_TOO_EARLY.md`).
-
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -275,6 +270,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1639.0 (2026-12-27, Stage 1639; no review too early)
+
+- **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
+  only; `docs/TDD_1639_NO_REVIEW_TOO_EARLY.md`).
 
 ## 0.1638.0 (2026-12-27, Stage 1638; the audit keeps a finished answer)
 
