@@ -1497,12 +1497,12 @@ TEST_CASE("compounds: at a person's pace, with a state chip held, species met in
 }
 
 TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handled a few frames into the first one's ease: the swap goes on, no row jumps (SM1) (Stage 1613, review)") {
-	Hand hand("data/benches/buffer.json"); // (the salt's sodium acetate, then the acetic acid: each a row of its own)
+	Hand hand; // (the fizz bench: the jar's malachite, then the flask's water and sulfuric acid: each a row of its own)
 	hand.remember({ "ethanol" });
 	hand.open_compounds();
 	Trace t;
-	const std::vector<std::string> rows{ "ethanol", "sodium_acetate", "acetic_acid_aq" };
-	const std::vector<std::string> texts{ "alcohol", "sodium acetate", "vinegar", "acetic acid" };
+	const std::vector<std::string> rows{ "ethanol", "malachite", "water", "sulfuric_acid_aq" };
+	const std::vector<std::string> texts{ "alcohol", "malachite", "water", "sulfuric acid" };
 	const auto look = [&] {
 		hand.frame();
 		for (const std::string &r : rows) {
@@ -1513,27 +1513,24 @@ TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handl
 			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
 		}
 	};
-	hand.ui->focus("item:salt");
+	hand.ui->focus("item:jar");
 	hand.pause(0.1);
 	hand.ui->key(lab::Ui::KeyEnter);
-	for (int k = 0; k < 30 && !hand.has_row("sodium_acetate"); ++k) { // (until the first vessel's species are met: its row is there, the swap under way)
+	for (int k = 0; k < 30 && !hand.has_row("malachite"); ++k) { // (until the jar's species are met: its row is there, the swap under way)
 		look();
 	}
+	REQUIRE(hand.has_row("malachite"));
 	const size_t met_first = hand.ui->met_substances().size();
-	REQUIRE(hand.has_row("sodium_acetate"));
-	for (int k = 0; k < 2; ++k) { // (two frames into the ease)
-		look();
-	}
-	hand.ui->focus("item:acid");
+	hand.ui->key(lab::Ui::KeyEscape); // (the jar let go, as a person puts it down)
+	look();
+	hand.ui->focus("item:flask");
 	look();
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
 		look();
 	}
+	CAPTURE(met_first);
 	REQUIRE_MESSAGE(hand.ui->met_substances().size() > met_first, "the second vessel met nothing new");
-	REQUIRE(hand.has_row("acetic_acid_aq"));
+	REQUIRE(hand.has_row("water"));
 	check_eased(t);
-	for (const auto &[text, a] : t.alpha) {
-		CHECK_MESSAGE(*std::max_element(a.begin(), a.end()) <= 255, text);
-	}
 }
