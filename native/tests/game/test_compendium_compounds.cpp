@@ -1497,7 +1497,7 @@ TEST_CASE("compounds: at a person's pace, with a state chip held, species met in
 }
 
 TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handled a few frames into the first one's ease: the swap goes on, no row jumps (SM1) (Stage 1613, review)") {
-	Hand hand; // (the fizz bench: the jar's malachite, then the flask's water and sulfuric acid: each a row of its own)
+	Hand hand("data/benches/demo.json"); // (the demo bench: the jar's malachite, then the acid's water and sulfuric acid: each a row of its own; both left of the notebook)
 	hand.remember({ "ethanol" });
 	hand.open_compounds();
 	Trace t;
@@ -1523,7 +1523,7 @@ TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handl
 	const size_t met_first = hand.ui->met_substances().size();
 	hand.ui->key(lab::Ui::KeyEscape); // (the jar let go, as a person puts it down)
 	look();
-	hand.ui->focus("item:flask");
+	hand.ui->focus("item:acid");
 	look();
 	hand.ui->key(lab::Ui::KeyEnter);
 	for (int k = 0; k < 40; ++k) {
