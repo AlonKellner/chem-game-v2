@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1641; a stacked stage reviewed for what it adds)
+
+- **A stage that stands on another one's passed review is reviewed for what it adds alone; on one not passed it waits** (tools only;
+  `docs/TDD_1641_A_STACKED_STAGE_REVIEWED_ONCE.md`).
+
 ## Unreleased (2026-12-27, Stage 1639; no review too early)
 
 - **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
