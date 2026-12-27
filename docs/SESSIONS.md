@@ -57,7 +57,8 @@ usage is off, so 100 % stops every session).
    and Stage 1393 broke puzzle 40 in one). `make ask` names the run; the inbox is warned where there is none that passed.
    (Stage 1591, the user, 2026-12-26) A stage of Flow's, Puzzle's, Year1's or Speed's, or with a commit of a model other than
    Opus or Fable, needs a review that passes before it is asked: `make review` in the background on the final commit (some
-   minutes; it uses the week's budget, so once, when the gate has passed). Mend every blocker, commit, `make review` again
+   minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
+   blocker and major in the file it names (mended, refuted, or a major left; and how), commit, gate, `make review` again
    (it reads what is new alone). A blocker you hold to be wrong: say why to the inbox, which alone may override it.
 6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask
    SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,

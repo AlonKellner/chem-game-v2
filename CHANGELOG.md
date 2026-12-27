@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1639; no review too early)
+
+- **`make review` spends nothing before the stage's gate has passed and the last review's blockers and majors are answered** (tools
+  only; `docs/TDD_1639_NO_REVIEW_TOO_EARLY.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
