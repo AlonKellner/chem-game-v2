@@ -325,7 +325,11 @@ TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by plac
 	}
 	go("experiment:" + rows[1].id);
 	ui->frame(1.0 / 60.0);
-	CHECK(has(said(*ui, "puzzle:" + rows[1].id), rows[1].title));
+	REQUIRE_FALSE(rows[1].hints.empty());
+	go("hint"); // the first hint asked is the one of the puzzle the row names
+	ui->frame(1.0 / 60.0);
+	CHECK(has(said(*ui, "hint:shown"), rows[1].hints[0]));
+	CHECK_FALSE(has(said(*ui, "hint:shown"), rows[0].hints[0]));
 }
 
 // (Stage 1338, Playtest on bff954172) a pour by hand goes where the hand is: puzzle 1 played by a hand player's lines, the
