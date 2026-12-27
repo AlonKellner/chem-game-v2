@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1649",
+ "kind": "check",
+ "lsf": "test_reference_body.cpp",
+ "made": 1798381344,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_reference_body.cpp",
+ "worktree": "stage-1649"
+}
