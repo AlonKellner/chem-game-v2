@@ -145,6 +145,20 @@ a frame later, and the bar drawn beside it is where a share belongs. Saying none
 ARE down to", which the four bars cannot all take. They live in one place, `Lab::Impl::said_fell`, so
 the screen can never word it differently from the lab.
 
+### A conflict already known, with Screen's S1
+
+Stage 1652 (Screen's one card style, in flight) takes `CHIP_FILL` and `CHIP_EDGE` out of
+`ui_goal_strip.cpp` and replaces them with `INSET_FILL`/`INSET_EDGE` behind `inset_box`, and asks that
+this corner block be drawn with `floating_card(rect, share)` instead -- a chip sits IN the strip, this
+sits OVER the bench. **Neither function exists on this stage's base**, so it cannot be written that way
+today; whichever stage lands second moves the line, and it is one line.
+
+**What matters is not the compile, which fails loudly, but the test.** The person-paced case proves the
+words reach the screen by finding them among the frame's Text commands. A surface that draws its text
+into a child list, or a block that draws no text at all, would have to keep that case passing honestly
+-- and if anyone ever mends that case by reading `view().notices` again, the stage has lost its point
+entirely. The case says so in its own comment.
+
 ## What is left out, named
 
 - **The 1 to 4 s carry still leaves the hands above 0.99 only because it does not touch them at all.**
