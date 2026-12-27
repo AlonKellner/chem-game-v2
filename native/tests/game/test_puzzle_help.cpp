@@ -136,7 +136,7 @@ TEST_CASE("puzzle help: hints revealed one at a time and in order, the button go
 }
 
 TEST_CASE("puzzle help: every listed puzzle has as many hints as puzzle 1, none empty, and a walk-through (Stage 1484)") {
-	std::unique_ptr<lab::Ui> ui = screen();
+	std::unique_ptr<lab::Ui> ui = screen(nlohmann::json::parse(pupil::read("data/puzzles.json"))); // (Stage 1615: all of them, 2a too)
 	const std::vector<lab::PuzzleView> list = ui->puzzle_list();
 	REQUIRE(list.size() >= 2);
 	const size_t n = list[0].hints.size(); // three, the layers every puzzle's card has had since Stage 1302

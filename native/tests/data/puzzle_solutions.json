@@ -8,6 +8,10 @@
 			},
 			{
 				"do": "wear",
+				"gear": "lab_coat"
+			},
+			{
+				"do": "wear",
 				"gear": "gloves"
 			},
 			{

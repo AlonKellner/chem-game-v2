@@ -51,15 +51,15 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "strong hydrochloric acid, 1 M"
+					"text": "concentrated hydrochloric acid, 12 M"
 				}
 			],
 			"contents": {
 				"water": {
-					"g": 150
+					"g": 63
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.15
+					"mol": 1.0
 				}
 			}
 		},
