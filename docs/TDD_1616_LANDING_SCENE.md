@@ -42,6 +42,14 @@ but their ids' key. A body landing ends with its layer switched at once: what ov
 bar by its syringe) is seen past it otherwise from that frame. Proven by a test that fails on it: every landing's end in
 peroxide changes a tile at once, the walk's four rows among them (`test_emptied_tube.cpp`, its last case).
 
+Tried: a support (a stand, a tripod) on the layer of what it holds, as far behind the hand's plane: the clamp's bar
+no longer jumps, but its stand's base and rod do where they meet the bench (13 samples), as each tube's foot does on
+main (5 to 6). So a body's look where it meets the bench depends on its layer itself, not only on what it is seen
+past: on the hand's layer, at the bench's depth (behind_hand eases it there, Stage 557), it is not drawn as on the
+bench until the frame its layer switches. The mend belongs where the pass treats a body of layer 0 against the bench
+(its contact with it, what the bench shows of it) and a body of another layer otherwise: by its depth, not its layer
+number. Not yet found in the shader.
+
 Was: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
 items, before and after), then why a landing changes them.
 
