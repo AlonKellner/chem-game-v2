@@ -6,14 +6,21 @@ One has evenly spaced milliliters as it does today (left), the other has evenly 
 ## After
 
 `paint_bar` draws a second column (`rx = left + BAR_W + BAR_SIDE_GAP`): slots of one height for the bed, each layer and the
-air over them; fills in the layers' colours, a contrasting line between slots, the hovered layer outlined, the target line
-at its place. `Bar::left` remains the mL column (hit tests, `box()` unchanged); a bar left of its vessel is placed by
-`BAR_FULL`. Writing stays out of the pair (for a bar right of its vessel, a stub crosses the layers' column).
+air over them; fills in the layers' colours, a contrasting line between slots (the top layer and the air too), the hovered
+layer outlined, the target line at its place. `Bar::left` remains the mL column (`box()` unchanged; `pair()` both); a bar
+left of its vessel is placed by `BAR_FULL`. Writing stays outside the pair: a bar's notes' stubs start past it. The vessel
+card's text column and the card itself move 36 px (`170 -> 206`) so the notes never lie over its words.
+`paint_bar` records what each slot held (`slot_layers`, by item); the card's hover reads it (`layer_at_slot`), so the
+pointer on the layers' column picks the layer the slot shows, bed and brim included. The standing vessel's press and its
+preview read the mL column only, up to half the gap (S2c reads the layers' column by its own scale).
 
 | Phase | What | Test |
 |---|---|---|
-| 1 | second side, evenly spaced, a line per boundary | `test_bar_boundaries.cpp` (Stage 1665), at a person's pace on the layers bench |
-| 2 | outline on both sides | same test, the pointer on the top layer |
+| 1 | second side, evenly spaced, a line per boundary | `test_bar_boundaries.cpp` (Stage 1665): two layers; three unequal layers (mercury, water, cyclohexane) one slot height each |
+| 2 | outline on both sides | same file, the pointer on the top layer |
+| 3 | the pointer on the layers' column picks its slot's layer; one liquid tells what the mL column tells | same file, at a person's pace |
+| 4 | no word of the card's notes over another word | same file; fails with the old 170 ('max 250 mL' over the pressure line) |
+| 5 | a pour's target bar: a line on each column, 36 px apart | same file |
 
 Fail first: before, no second column (side 1 has no lines). 1658's tests read the mL column (`marks_of(ui, 0)`).
 No record moves. Next: S2c (the target by side, settle, pour stops at a right-side boundary).

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -182,7 +183,16 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 	}
 	const Marks m = marks_of(*ui, -1); // (both bars, both sides)
-	CHECK_MESSAGE(m.lines.size() >= size_t(2), "a boundary line on each of the target bar's two columns: ", m.lines.size());
+	// (a pair: some line's x, and a line of the same height 36 px right of it, one for each column)
+	size_t pairs = 0;
+	for (const lab::DrawCommand &a : m.lines) {
+		for (const lab::DrawCommand &b : m.lines) {
+			if (std::fabs(b.x - a.x - 36.0f) < 0.01f) {
+				++pairs;
+			}
+		}
+	}
+	CHECK_MESSAGE(pairs >= size_t(1), "a boundary line on each of the target bar's two columns, 36 px apart: ", pairs);
 	CHECK_MESSAGE(!m.fills.empty(), "a bar is drawn while the green is poured");
 	CHECK_MESSAGE(!m.lines.empty(), "the target bar of the layered beaker has its boundary line");
 	CHECK_MESSAGE(m.outlines.empty(), "no layer outlined on a pour's bars: ", m.outlines.size());
@@ -298,4 +308,47 @@ TEST_CASE("bar boundaries: at a person's pace, no word of a vessel card's bar no
 			CHECK_MESSAGE(!over, "words over each other: '", a.s, "' and '", b.s, "'");
 		}
 	}
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column over a vessel of one liquid tells what the mL column tells (Stage 1665)") {
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+		"contents": {"water": {"g": 120.0}}})");
+	// the card's bar: the mL column's fills and the layers' (36 px right), the foot the lowest fill's bottom
+	const Marks ml = marks_of(*ui, 0), by = marks_of(*ui, 1);
+	REQUIRE(!ml.fills.empty());
+	REQUIRE(!by.fills.empty());
+	const auto words = [](lab::Ui &u) {
+		std::vector<std::string> w;
+		const lab::DrawList &d = u.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+				const std::string t(d.text.c_str() + c.first);
+				if (t.size() < 3 || t[2] != ':') { // (the clock's own reading moves)
+					w.push_back(t);
+				}
+			}
+		}
+		std::sort(w.begin(), w.end());
+		return w;
+	};
+	const auto point = [&](float x, float y) {
+		for (int k = 0; k < 90; ++k) {
+			ui->pointer(x, y, false);
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+		}
+	};
+	// the pointer first on the mL column in the liquid, then on the layers' column in the liquid's slot (the lower half)
+	const lab::DrawCommand &f = ml.fills[0], &g = by.fills[0];
+	point(f.x + 0.5f * f.w, f.y + 0.5f * f.h);
+	const std::vector<std::string> from_ml = words(*ui);
+	point(g.x + 0.5f * g.w, g.y + 0.5f * g.h);
+	const std::vector<std::string> from_layers = words(*ui);
+	std::vector<std::string> only;
+	std::set_symmetric_difference(from_ml.begin(), from_ml.end(), from_layers.begin(), from_layers.end(), std::back_inserter(only));
+	std::string diff;
+	for (const std::string &w : only) {
+		diff += "[" + w + "]";
+	}
+	CHECK_MESSAGE(from_ml == from_layers, "the same words from either column over the liquid; differing: ", diff);
 }

@@ -745,6 +745,22 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	const size_t slots = edges.size() - 1;
 	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
+	// (Stage 1665) what each slot holds, from the foot, for the pointer to read as drawn: the bed's slot the lowest layer's, a layer's
+	// slot its index in the view's layers (from the top; 0 for one liquid), the air's slot -1
+	{
+		std::vector<int> &held = slot_layers[bar.item];
+		held.assign(slots, -1);
+		const int count = static_cast<int>(layers.size());
+		int lowest = -1;
+		for (const Band &b : bands) {
+			const int at = v.layers.empty() ? 0 : count - 1 - b.k;
+			held[std::min(b.slot, slots - 1)] = at;
+			lowest = lowest < 0 ? at : lowest;
+		}
+		if (bed_ml > 0.0 && !held.empty() && lowest >= 0) {
+			held[0] = lowest;
+		}
+	}
 	const auto layer_y = [&](double ml) {
 		ml = std::clamp(ml, 0.0, capacity);
 		size_t i = 0;
