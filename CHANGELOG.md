@@ -288,6 +288,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1680.0 (2026-12-27, Stage 1680; a spill that takes whole layers no longer stops the lab)
+
+- `docs/TDD_1680_A_SPILL_OF_WHOLE_LAYERS.md`. S pressed on battery's pot (a beaker split by a divider) stopped the lab, and so did
+  shaking a cup of water with a film of oil on it: the step's check read the air's earlier move by the room the spill left after it.
+  The spill tells the room it leaves, and the air is judged by the room it had. Nothing in what spills, or where, changes.
+
+## 0.1679.1 (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
+
+- `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two
+  threads, a screen each; nothing they play is left out. Two tables of the game shared between threads have a guard.
+
 ## 0.1679.0 (2026-12-27, Stage 1679; the Windows build made again)
 
 - `docs/TDD_1679_WINDOWS_BUILDS.md`. Stage 1653's frame log left a parameter unused where the platform has no load average, and
