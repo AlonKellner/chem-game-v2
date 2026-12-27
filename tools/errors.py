@@ -144,6 +144,7 @@ BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold
 TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
               "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
+SHARDED = ("main", "verify-main", "samples")  # (Stage 1659) of them, gate.yml's: their shards' results say what never ran
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
@@ -301,6 +302,12 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
 		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
 		return [KNOWN_ALONE] if known and fails_of and owed_alone(fails_of(r["databaseId"], red), None, known) else else_
+	def incomplete(r, red):
+		"""(Stage 1659) What a red run of main's never ran, by its shards' results: such a run says nothing of those entries, whatever
+		it failed on. (2026-12-27: 1,058 of the sanitizers' 4,750 never started, and the run was read as one known failure.)"""
+		found = fails_of(r["databaseId"], red) if fails_of and r["workflowName"] in SHARDED else {}
+		n, lost = found.get("unended", 0), [w for w in found.get("why") or [] if "shards left no results" in w]
+		return "".join([f"; INCOMPLETE: {n} entries never ended"] * bool(n) + [f"; INCOMPLETE: {w}" for w in lost])
 	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
@@ -341,7 +348,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
+				    f"{fin[0]['headSha'][:9]}{incomplete(fin[0], None)}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -385,7 +392,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
-					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
+					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}{incomplete(r, len(red))}", "?", r["url"],
 					    causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
@@ -841,7 +848,7 @@ def gh_fails(run, red, folder=None, ask=None):
 			import ci
 			ask = lambda r: ci.run_failures(r, cache=red is None)
 		got = ask(run)
-		kept = dict(list(kept.items())[-80:], **{key: {"entries": got.get("entries", {}), "why": got.get("why", [])}})
+		kept = dict(list(kept.items())[-80:], **{key: {"entries": got.get("entries", {}), "why": got.get("why", []), "unended": got.get("unended", 0)}})
 		with open(path + ".new", "w") as f:
 			json.dump(kept, f)
 		os.replace(path + ".new", path)
@@ -1286,6 +1293,14 @@ def self_test():
 	of = lambda *n, **k: [R(rs, js, known=known, fails_of=went(*n, **k))["main_red:main"]["causes"] for rs, js in (([mr], ()), ([mg], rj))]
 	assert of("lab_tests.kept.1") == [[KNOWN_ALONE]] * 2
 	assert all(KNOWN_ALONE not in c for c in of("lab_tests.kept.1", "lab_tests.new.1") + of("lab_tests.kept.1", why=["build: failure"]) + of())
+	# (Stage 1659) a run that left entries unstarted says so, and is not its known failures alone (run 52086438507)
+	cut = lambda *a: {"entries": {"core": ["lab_tests.kept.1"]}, "why": ["1058 entries never ended (4 shards out of time)"], "unended": 1058}
+	dead = lambda *a: {"entries": {}, "why": ["2 of 16 shards left no results"], "unended": 0}
+	for rs, js in (([mr], ()), ([mg], rj)):
+		row = R(rs, js, known=known, fails_of=cut)["main_red:main"]
+		assert "INCOMPLETE: 1058 entries never ended" in row["what"] and KNOWN_ALONE not in row["causes"], row
+		assert "INCOMPLETE: 2 of 16 shards left no results" in R(rs, js, known={}, fails_of=dead)["main_red:main"]["what"]
+		assert "INCOMPLETE" not in R(rs, js, known=known, fails_of=went("lab_tests.kept.1"))["main_red:main"]["what"]
 	for f_ in (went("lab_tests.kept.1", "lab_tests.inspector.3"), went("lab_tests.old.1"), went("chem_tests.x.1"), went(), went("lab_tests.kept.1", why=["build: failure"]),
 	           went("lab_tests.times.2"), went("verify_golden.alum.1")):
 		assert kinds(R([bad], known=known, fails_of=f_)) == ["gate_failed"], "its own, too old, another tree's, unread, a build's, or no train's to make"

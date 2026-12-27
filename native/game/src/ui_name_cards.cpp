@@ -28,7 +28,6 @@ Rect spanning(const Rect &a, const Rect &b) {
 	return Rect{ l, t, r - l, bt - t };
 }
 
-constexpr uint32_t CARD_FILL = 0x2b2f36ffu, CARD_EDGE = 0x5a6270ffu;
 constexpr float FORMULA_PX = 30.0f, TILE = 96.0f, FORMULA_LINE_PX = 18.0f;
 
 // (Stage 1423) an element's colour in a structure's labels (carbon and hydrogen the card's ink)
@@ -453,8 +452,7 @@ auto Ui::Impl::paint_name_cards() -> void {
 				continue;
 			}
 			const CardLaid laid = card_laid(content, c.at.x, c.at.y, c.at.w);
-			rect_fill(c.at, faded(CARD_FILL, a));
-			outline(c.at, faded(CARD_EDGE, a), 1);
+			floating_card(c.at, a);
 			if (c.pinned) {
 				circle(c.at.x + c.at.w - 10.0f, c.at.y + 10.0f, 3.0f, faded(INK, a)); // (pinned, as a booknote shows it)
 			}
@@ -466,17 +464,17 @@ auto Ui::Impl::paint_name_cards() -> void {
 			const Rect &p = laid.picture;
 			if (content.element != nullptr) { // an element's tile, as a periodic table has it
 				const Rect tile{ p.x, p.y, TILE, TILE };
-				outline(tile, faded(CARD_EDGE, a), 1);
+				outline(tile, faded(CARD_BORDER, a), 1);
 				text_in(tile.x + 8.0f, tile.y + 18.0f, std::to_string(content.element->z), faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
 				const float sw = static_cast<float>(typeset::width(content.element->symbol, 36.0f, typeset::Face::Bold));
 				text_in(tile.cx() - sw / 2.0f, tile.cy() + 13.0f, content.element->symbol, faded(cards::ACCENT, a), 36.0f, typeset::Face::Bold);
 				const float mw = static_cast<float>(typeset::width(content.element->mass, 12.0f));
 				text_in(tile.cx() - mw / 2.0f, tile.y + tile.h - 9.0f, content.element->mass, faded(cards::DIM, a), 12.0f, typeset::Face::Regular);
 			} else if (laid.structure != nullptr) { // (Stage 1423, §13.26) its structure, its formula on the line under it
-				outline(p, faded(CARD_EDGE, a), 1);
+				outline(p, faded(CARD_BORDER, a), 1);
 				paint_structure(*laid.structure, p, a);
 			} else if (!content.formula.empty()) { // (no structure: the formula, large, in its place; Stage 1367: a sign's panel has none)
-				outline(p, faded(CARD_EDGE, a), 1);
+				outline(p, faded(CARD_BORDER, a), 1);
 				const float fw = static_cast<float>(typeset::width_of(content.formula, FORMULA_PX));
 				for (const typeset::Placed &q : typeset::lay(content.formula, p.cx() - fw / 2.0f, p.cy() + 0.36f * FORMULA_PX, FORMULA_PX)) {
 					const typeset::Run &r = content.formula[q.run];

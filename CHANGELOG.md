@@ -290,6 +290,80 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1659.0 (2026-12-27, Stage 1659; main's sanitizers in 24 parts, and a run that did not end says so)
+
+- `docs/TDD_1659_SANITIZERS_IN_24.md`. Main's sanitizers are dealt to 24 parts, 16 at once at most: at 16 parts, 1,058 of 4,750 entries
+  never started on 2026-12-27. A run whose shards ran out of time is said as INCOMPLETE in `make errors`, and forgives no train. Tooling only.
+
+## 0.1657.3 (2026-12-27, Stage 1637; an open vessel shaken by the key spills, instead of being refused)
+
+- **A shake lasts the second it was asked for, and the LAB counts it down.** Watch pressed S once and
+  found the vessel still tilted 1 800 frames later: `shake_key`'s open branch returned before setting the
+  key's clock, so nothing ended a carry but letting go -- and the same omission left a vessel shaken
+  *where it stands* doing nothing at all, trading main's honest refusal for silence. The end went in the
+  lab rather than the screen because of the save (Watch's argument): a bench saved mid-shake must load
+  with that much of it left and end it itself, or it stands tilted for good while the bench it was copied
+  from stood level a moment later. `Item::carried_for_s` is saved and spent a step at a time -- after the
+  step it acted in, since the lab's steps are adaptive and one quiet step can be a whole second, which
+  spent first left nothing to spill at all. A bench saved three tenths into a shake and the bench it came
+  from hold 25.61871469694766 mL each. A clock belongs to its motion, too: a stopper put in under a
+  running shake ends it, where before an open vessel's leftover second became a stoppered one's stir and
+  Stage 560's two presses shook for three seconds.
+- **What the command's bound costs, measured, where it was claimed to cost nothing.** A key shake is near
+  4 g and is cut to the bound's 2 g; this stage said in four places that the cut cost nothing, "since
+  past about 1 g a vessel empties whatever the number". Through the same `held_at` the law reads, a 50 mL
+  beaker holding 74.6 mL to the brim holds 21.4 mL at 2 g and 7.0 mL at 4 g: a hand in earnest empties it
+  about three times as far. It is a named simplification toward less spilling, and the test now measures
+  both figures. The bound is still not widened to fit a number already seen.
+- Stage 560 refused to shake an open vessel -- "it is open: shaken, it would spill; a stopper in its
+  mouth first" -- because nothing modelled the spill. The promise is kept now rather than deleted: the
+  hand's acceleration settles the surface at `tan(turn) = a / g`, so what the vessel holds below its lip
+  at that turn (`contents::held_at`, the very function a pour asks) is all it holds, and the difference
+  is what it NO LONGER HOLDS -- a `swell`, as the kernel already means the word. The kernel's own
+  `overflow()` then takes the excess over the brim, the coat runs it down the outside, the floor catches
+  it. **This stage carries no liquid anywhere**: it says only that the vessel holds less. One measurement
+  of the hand's motion, two consequences -- shut it stirs (Stage 560, unchanged), open it spills.
+  Stage 560's two tests that asserted the refusal now assert the spill (`docs/TDD_1637_THE_SPILL.md`,
+  R-SAFE-4).
+- It holds to its own law with nothing fitted: the loss over a half-second carry measured 3.0712 mL
+  against the law's 3.0691 cm³, a tenth of a per cent apart.
+- **The screen's reading of the hand is NOT in this stage, and the gate is why.** The acceleration was
+  read from the pointer's path; a person-paced run of oil_and_water then could not get past its first
+  step, and watching the commands showed why -- an ordinary drag gave 20 m/s², the bound, 2 g, a 63°
+  again and again, flickering to nothing between. A pointer leaves one place and arrives at another with
+  nothing in between, and an arm cannot; no bound on that number mends it, since a one-frame jump
+  saturates whatever bound it is given. **It did not spill the oil**: measured with the volume
+  printed on every telling, the beaker holds 40.0303 mL throughout (40 mL sits low in it, and a swell
+  spills nothing while the liquid still fits under the lip). The oil never LEAVES its beaker, and step 1 asks
+  for 25 g of it in the blue one, so the pour never happens though the gestures are made; why it does not
+  is **not established** (a suspect, untested: the telling refreshed the screen the next click reads). A
+  claim that a command every frame stops the clock was made here and is **withdrawn, measured**: sixty
+  accepted commands over sixty frames take the clock the same sixty steps as an idle bench (70 → 130),
+  so there is no such hazard. The
+  input is wrong, not its size, so it is out:
+  the hand tells the lab nothing about a carry, exactly as before. Measured after: a drag across the
+  bench spills nothing (40.03032 mL before, 40.03033 after). **A carried vessel needs an arm of its
+  own** -- its own speed and acceleration, the cursor pulling it rather than placing it -- which is a
+  stage with a look to approve, and the inbox's to weigh.
+- In main that refusal could be reached only by the shake KEY (a hand's drag never sent a shake for an
+  open vessel at all), so the promise is kept exactly where it was made.
+- Said to the lab, not through `act()`, by Stage 1559's rule that "a hand is no gesture of its own".
+- No golden record moves (measured over the whole catalogue before the carry came out, and the person
+  runs after).
+
+## 0.1657.2 (2026-12-27, Stage 1652; one look for every card)
+
+- **Every card floating over the room has one look** (GAME_SPEC §13.26, "One look for every card";
+  `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27, item 5f): the vessel's hover card, the name card and
+  a source's box in a page or a table share one surface, edge and corner radius (`floating_card`; the hover card
+  loses the shadow it had: a shadow cannot fade with a card); a goal's
+  chip and a page's boxes share one inset look (`inset_box`). Before, four sets of colours and a square name card
+  against a rounded hover card. Test: `test_card_style.cpp`, at a person's pace.
+
+## 0.1657.1 (2026-12-27, Stage 1634; puzzle 25: a stirred unseeded cup starts by itself, and the puzzle says so)
+
+- Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
+
 ## 0.1657.0 (2026-12-27, Stage 1657; make kernel-check runs the boiling layers too)
 
 - `docs/TDD_1599_THE_KERNEL_RUNS_EVERY_PUZZLE.md`. `lab_tests.layers_boil*` joins every puzzle and experiment in the run a kernel stage makes
