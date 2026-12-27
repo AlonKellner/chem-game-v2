@@ -958,3 +958,67 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 		CHECK_MESSAGE(drawn_again, "the second shake drew nothing: the telling is once a bench, not once a shake");
 	}
 }
+
+// THE BENCH THE WORDS BELONG TO (Stage 1663). Watch played the line with every panel shut and found it outliving its
+// bench: shake, wait, press reset, and the old words stood on the FRESH bench at half strength or more for 172 frames,
+// 2.9 s. `held_back_for_s`, `held_back_alpha` and `held_back_shown` were all kept across the new lab. It is the very
+// fault Stage 1644 had an hour earlier, in this very file, from remembering words so they could outlive their line --
+// and I did not think to look for it here. ease_held_back keeps a pointer of its own now (the goal strip's
+// `goal_chips_of` is no use: ease_goal_strip has already moved it on by the time this runs).
+TEST_CASE("at a person's pace: a bench opened again says nothing the last one held back (Stage 1663)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
+
+	const auto says = [&](const std::string &words) {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const float wide = 0.5f * c.h * static_cast<float>(c.count);
+			if (c.x < 0.0f || c.x + wide > 1920.0f || c.y < 64.0f || c.y > 1080.0f || (c.color & 0xffu) < 0x80u) {
+				continue; // (off the screen or too faint is not said: the fault this case's own file was written for)
+			}
+			all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+			all += ' ';
+		}
+		return all.find(words) != std::string::npos;
+	};
+
+	float ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui->locate("item:ice", ix, iy));
+	ui->pointer(ix, iy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ix, iy, false);
+	ui->key(lab::Ui::KeyText, 's');
+	bool told = false;
+	for (int f = 0; f < 120 && !told; ++f) {
+		ui->frame(1.0 / 60.0);
+		told = says("stay packed");
+	}
+	REQUIRE_MESSAGE(told, "nothing was held back, so a reset proves nothing");
+
+	// AND START AGAIN, the way a player does: reset from the clock's menu (Watch's own route). The menu is opened by
+	// HOVERING its pill, which is why "reset" could not be found at all before -- the button is not on the screen
+	// until the card is out (Stage 779; test_a11y_gaps.cpp does the same).
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("booknote:clock", cx, cy));
+	ui->pointer(cx, cy, false);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(ui->locate("reset", rx, ry));
+	ui->pointer(rx, ry, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(rx, ry, false);
+	ui->frame(1.0 / 60.0);
+	CHECK_MESSAGE(!says("stay packed"), "the fresh bench opened with the last one's words still on it");
+	bool came_back = false;
+	for (int f = 0; f < 240 && !came_back; ++f) {
+		ui->frame(1.0 / 60.0);
+		came_back = says("stay packed");
+	}
+	CHECK_MESSAGE(!came_back, "the old words came back on the fresh bench, which held nothing back");
+	CHECK(ui->lab().view().held_back.empty());
+}

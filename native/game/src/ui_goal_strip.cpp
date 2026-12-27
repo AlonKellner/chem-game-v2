@@ -333,6 +333,15 @@ auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goa
 // same way -- and Screen is building one notice line for all of them as their own stage. They asked me not to wait,
 // so this draws its own, and becomes a call to theirs when it exists.
 auto Ui::Impl::ease_held_back(double seconds) -> void {
+	// A BENCH OF ITS OWN: words held back by the last bench say nothing about this one. (Watch played it: shake, wait,
+	// reset, and the old line stood on the fresh bench at half strength or more for 172 frames. The very fault 1644
+	// had an hour before, in the very same file, and I did not think to look for it here.)
+	if (const Lab *whose = lab ? lab.held.get() : nullptr; whose != held_back_of) { // (not `bench`: Impl holds one)
+		held_back_of = whose;
+		held_back_shown.clear();
+		held_back_for_s = 0.0;
+		held_back_alpha = 0.0f;
+	}
 	const std::string &now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
 	held_back_shown = now.empty() ? held_back_shown : now; // (kept while it eases out, as the lost card's words are)
 	// A TIME OF ITS OWN, and not the cap's. The cap passes about a second after the press, and a line that goes with
@@ -342,7 +351,9 @@ auto Ui::Impl::ease_held_back(double seconds) -> void {
 	// line is held three seconds from the last telling, and only then eases out.
 	held_back_for_s = now.empty() ? std::max(0.0, held_back_for_s - seconds) : HELD_BACK_S;
 	const float want = held_back_for_s > 0.0 ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
-	const float step = static_cast<float>(seconds) / 0.5f; // half a second each way: SM1, nothing appears at once
+	// half a second each way: SM1, nothing appears at once. The step is clamped as the goal strip's is (Watch, by
+	// reading): after a hitch of half a second a raw `seconds` would put the line up in one frame, ease or no ease.
+	const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05)) / 0.5f;
 	held_back_alpha = want > held_back_alpha ? std::min(want, held_back_alpha + step) : std::max(want, held_back_alpha - step);
 	if (held_back_alpha <= 0.0f && now.empty()) {
 		held_back_shown.clear();

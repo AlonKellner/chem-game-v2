@@ -1017,6 +1017,10 @@ struct Ui::Impl {
 	std::string held_back_shown;
 	float held_back_alpha = 0.0f;
 	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
+	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
+	// stood on the fresh bench for 2.9 s (Watch's play, 172 frames at half strength or more). The goal strip's own
+	// `goal_chips_of` cannot answer for this, since ease_goal_strip has already moved it on by the time this runs.
+	const Lab *held_back_of = nullptr;
 	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
 	void ease_held_back(double seconds);
 	void paint_held_back();
