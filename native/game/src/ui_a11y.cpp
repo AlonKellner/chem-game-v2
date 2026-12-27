@@ -335,6 +335,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (const std::vector<HelpPart> help = help_layout(); !help.empty()) {
 		out.emplace_back("puzzle help", help.front().at); // (Stage 1171)
 	}
+	if (next_told()) {
+		out.emplace_back("next puzzle button", next_rect()); // (Stage 1670) what lies under it is covered, as under the help card
+	}
 	if (panel) { // (Stage 738: its header and its chips, in a ring about the element, not the element)
 		const ChipRing ring = chip_ring();
 		out.emplace_back("panel", ring.head);
@@ -2016,6 +2019,9 @@ std::string Ui::covered(std::string_view name) const {
 		}
 		if (impl_->help_at(x, y)) {
 			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+		if (impl_->next_at(x, y)) {
+			return "next puzzle button"; // (Stage 1670)
 		}
 	}
 	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();

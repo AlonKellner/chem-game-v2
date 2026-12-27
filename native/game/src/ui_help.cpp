@@ -171,7 +171,7 @@ auto Ui::Impl::help_at(float x, float y) const -> bool {
 
 // a press on the card (the screen's own point) is the card's
 auto Ui::Impl::help_press(float x, float y) -> bool {
-	if (carrying || drag >= 0 || making >= 0) {
+	if (hand_busy()) {
 		return false; // with something in hand, a press is where it goes
 	}
 	const std::vector<HelpPart> parts = help_layout();
@@ -368,6 +368,9 @@ auto Ui::Impl::next_under() const -> bool {
 	if (debug_shown() && over(DEBUG)) {
 		return true;
 	}
+	if (notices_open && over(NOTICES)) {
+		return true;
+	}
 	if (draft.edit != Draft::None && over(EDITOR)) {
 		return true;
 	}
@@ -383,6 +386,10 @@ auto Ui::Impl::next_under() const -> bool {
 		}
 	}
 	return false;
+}
+
+auto Ui::Impl::next_at(float x, float y) const -> bool {
+	return next_told() && next_rect().has(x, y);
 }
 
 auto Ui::Impl::next_wanted() const -> bool {
@@ -439,7 +446,7 @@ auto Ui::Impl::speak_puzzle(int k) -> void {
 // a press on it: the next puzzle in the catalogue's order opened (nothing locks it: this one is solved); on the last, the
 // puzzles' list
 auto Ui::Impl::next_press(float x, float y) -> bool {
-	if (!next_told() || !next_rect().has(x, y)) {
+	if (hand_busy() || !next_told() || !next_rect().has(x, y)) {
 		return false;
 	}
 	const int after = puzzle_beside(shown_k, 1);

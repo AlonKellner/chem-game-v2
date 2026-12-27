@@ -267,7 +267,7 @@ auto Ui::Impl::right_holds(float x, float y) const -> bool {
 }
 
 auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
-	return booknote_at(x, y) || help_at(x, y) || panel_over(x, y, held) != Drawer::None; // (Stage 1171: and the help's card)
+	return booknote_at(x, y) || help_at(x, y) || next_at(x, y) || panel_over(x, y, held) != Drawer::None; // (Stage 1171: and the help's card)
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
