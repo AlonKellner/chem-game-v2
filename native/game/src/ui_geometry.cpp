@@ -70,11 +70,8 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 }
 
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
-	// (Stage 1647) a copy in the Supplies' cabinet bears its bench twin's id: each its own entry, lest the two take turns
-	// overwriting what the other holds (Watch's reading; no test of it here)
 	++balloon_asks;
-	const bool supply = !balloon_hold_legacy && !view.items.empty() && &v >= view.items.data() + supply_base && &v < view.items.data() + view.items.size();
-	const std::string key = supply ? v.id + "\x01" : v.id;
+	const std::string &key = v.id;
 	if (v.kind != "balloon" || v.burst) {
 		balloon_drawn.erase(key);
 		return nullptr;

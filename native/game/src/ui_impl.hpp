@@ -3418,7 +3418,7 @@ struct Ui::Impl {
 	std::shared_ptr<const glass::Vessel> balloon_shape(const ItemView &v) const;
 	// (Stage 1429) each balloon's shape as last drawn: held while no point of its drawn outline has moved by more than a
 	// quarter of the screen's pixel at the view since (what its rays were traced through is kept the while)
-	// (Stage 1647) one entry for each view (a supply's copy its own): what it was last asked at and the answer
+	// (Stage 1647) what each balloon was last asked at and the answer
 	struct BalloonDrawn {
 		double gas = -1.0, mouth = -1.0, rubber = -1.0, quarter = -1.0;
 		std::shared_ptr<const glass::Vessel> held, shape;
