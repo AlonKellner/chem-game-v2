@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1627; a sign-off's gate is looked for)
+
+- **`make ask` finds the gate that judged what is asked, and says so; a request that claims one that did not pass is refused** (tools
+  only; `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`): Stage 1615 was signed on the words "Branch gate passed", and none had. The inbox's
+  signature looks again.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
