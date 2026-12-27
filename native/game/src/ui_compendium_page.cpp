@@ -93,7 +93,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
 	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
-			std::to_string(w.short_form.size()) + pred_key() + seen_key();
+			std::to_string(w.short_form.size()) + pred_key() + seen_key() + (ptable_door() ? "#door" : "#nodoor"); // (Stage 1613: the page:slot chip and an element's label chips stand on the door)
 	PageKept &k = page_kept;
 	if (k.key == key) {
 		return k;
@@ -696,7 +696,10 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			page_fresh = true;
 			return true;
 		}
-		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:") && ptable_door()) { // (Stage 1581) an element's page to its slot: the table
+		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:")) { // (Stage 1581) an element's page to its slot: the table; (Stage 1613) matched on its own: a shut door does nothing, never a label's press
+			if (!ptable_door()) {
+				return true;
+			}
 			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
 			page_trail.clear();
 			page_back_to();

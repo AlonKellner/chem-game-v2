@@ -279,6 +279,40 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1621.0 (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
+
+- **`make review` runs main's review tool, whatever copy the branch has** (tools only; `docs/TDD_1621_MAINS_OWN_TOOL.md`): a branch from
+  before a rule was told of it and not held to it. The lock refuses a review that was not asked about the changed checks.
+
+## 0.1620.3 (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
+
+- **A species met with the list open eases in** (GAME_SPEC 0.1618.1, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+  vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
+  frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
+  new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
+  periodic table and a `page:slot` press with the door shut does nothing; a label only ions have turns "ions" on and lets go of the state
+  filter and the search only where the list would otherwise be empty; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
+  Review: the swap starts only where the list's rows, the label chips or an empty list's lines really change; a species that adds
+  neither a row nor a chip (an element's simple substance, say) moves nothing and shuts no card. The label chips ease by their
+  names as the rows do (a new chip fades in, one that goes fades out, the others glide), so the first ion met with the ions chip
+  off, which adds the "ion" and "cation" chips, eases them in. A row that stays in its place keeps its name's spot through a swap,
+  so a card open on it stays. A label only ions have lets go of the state filter and the search only where they would leave the
+  list empty.
+  Tests: `test_compendium_compounds.cpp`, `test_reference_pages.cpp`, `test_calculator_screen.cpp`.
+
+## 0.1620.1 (2026-12-27, Stage 1620; a loosened test blocks, whatever the reason)
+
+- **A stage's first review blocks a loosened test too, whatever reason is given** (tools only;
+  `docs/TDD_1620_WHATEVER_THE_REASON.md`): every changed check or limit is listed for the reviewer, and one that judges less than
+  before is a blocker; the user's own recorded word alone clears it.
+
+## 0.1619.1 (2026-12-27, Stage 1619; a review goes on from the last one)
+
+- **A stage's next review reads what is new since the last one, over a conflict with main too** (tools only;
+  `docs/TDD_1619_GOING_ON.md`): 13 of 34 repeats had started over because GAME_SPEC's version line conflicts. The reviewer sees how
+  each conflict was settled and what main changed in the stage's files, and says of each changed check or limit whether it judges
+  less: one that does blocks. Over 300 lines, or a change to `known_wrongs.json`, the stage is read whole.
+
 ## 0.1614.6 (2026-12-27, Stage 1600; the joint solve's matrix holds a liquid's own slope)
 
 - `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
@@ -306,7 +340,7 @@
 
 ## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
-- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The
+- `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1609.1) and CV1's list clause (`check_CV1_rows`). The
   compendium's tab reads "compounds" (id unchanged); its list is over substances (`compound_rows`: water, ice and steam one row;
   no element's simple substance; ions behind an "ions" chip, off); the state at 25 C is the facet (replacing the species'
   phase chips and the "elements" chip); a "periodic table" button (`compendium:ptable`) atop the list opens the view the strip's
