@@ -182,3 +182,16 @@ landings smooth before it lands.
 Frame time again, governed, on 04e147ab7 (the re-home by where things meet; frame ms): across 3.79, before another 3.65,
 set down 3.62, close 4.45, to pour 3.65, pour 4.47, upright 4.02: every mark under the baseline (4.69, 4.26, 4.36,
 4.80, 4.10, 5.42, 4.95).
+
+The walk on 50980a85f (the re-home by where things meet), against main's records (bench/smooth):
+
+| experiment | rows on the branch | main's record |
+|---|---|---|
+| peroxide | none | none |
+| crystal_violet | step 8, c1 and c2 (5 to 16 samples) | step 8 c1 118 frames, c2 498 |
+| seed | step 6, stirred (the stir's spin-up, Stage 1610, Chem's law) | step 6 stirred |
+| redox_titration | step 8 flask1, step 19 flask2 | both there |
+| siphon | step 3, bodies 31, 5, 6 | step 3, "the screen's own", 7 frames |
+| solution_heat | step 10 cool (60 samples), steps 11 and 12 warm and cool | steps 9 to 13, one frame each |
+
+Siphon and solution_heat are walked on main's tip (5810b5895a) the same way, to tell what is this stage's.
