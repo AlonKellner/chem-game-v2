@@ -1,0 +1,105 @@
+// (Stage 1625) The least a pour gives, off an outlet's own tip (GAME_SPEC §13 "A pour's least", §11 Drops, Stage 174): a pour
+// request under one drop, from a vessel with an outlet (a pipette), gives the drop that hangs from the outlet's tip (its bore and the
+// glass about it, Tate's law with Harkins and Brown's factor), not the drop of a wide lip: one law for every outlet, a finer tip
+// a smaller drop. Told as a warning once (warn, don't refuse). The expected drop is the law's own, from the glassware's tip.
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+
+#include <nlohmann/json.hpp>
+
+#include "lab/drops.hpp"
+#include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+
+namespace {
+
+using nlohmann::json;
+
+constexpr double TIP_GLASS_CM = 0.1; // (the glass about a tip's bore, lab_impl.hpp's TIP_GLASS)
+
+// 27a's bench with its pipette of `nominal` mL holding `g` grams of `liquid`, over a tube
+std::unique_ptr<lab::Lab> bench(double nominal, const std::string &liquid, double g) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	json b = json::parse(text.str());
+	for (json &i : b.at("items")) {
+		if (i.at("id") == "pipette") {
+			i["volume_ml"] = nominal;
+			i["contents"] = json{ { liquid, json{ { "g", g } } } };
+		}
+	}
+	std::string why;
+	auto l = lab::Lab::open(b.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+// the drop (mL) the lab says one pour under a drop gives from the pipette, and what left it (g)
+struct Drop {
+	double told_ml = 0.0, left_g = 0.0;
+};
+double grams_of(const lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			double g = 0.0;
+			for (const lab::SubstanceView &s : v.contents) {
+				g += s.g;
+			}
+			return g;
+		}
+	}
+	FAIL("no item " << id);
+	return 0.0;
+}
+Drop drop_of(double nominal, const std::string &liquid, double g) {
+	auto l = bench(nominal, liquid, g);
+	const double before = grams_of(*l, "pipette");
+	std::string why;
+	REQUIRE_MESSAGE(l->command(json{ { "do", "pour" }, { "from", "pipette" }, { "to", "t1" }, { "ml", 1e-5 } }.dump(), why), why);
+	Drop d;
+	d.left_g = before - grams_of(*l, "pipette");
+	for (const lab::Notice &x : l->view().notices) {
+		const size_t at = x.says.find("one drop: ");
+		if (x.item == "pipette" && at != std::string::npos) {
+			d.told_ml = std::atof(x.says.c_str() + at + 10);
+		}
+	}
+	return d;
+}
+// Tate's law, corrected, at the glassware's own tip, for water at 20 C (72.8 mN/m, 998.2 kg/m3)
+double law_ml(double nominal, double tension, double density) {
+	const glass::Vessel *g = glass::find("pipette", nominal);
+	REQUIRE(g != nullptr);
+	const drops::Liquid of{ tension, density, 1.0e-3 };
+	return drops::drop_cm3(of, drops::rim_cm(of, 0.5 * g->tip_bore + TIP_GLASS_CM));
+}
+
+} // namespace
+
+TEST_CASE("pour tip: a pour under one drop from a pipette gives the drop of its own tip, finer than a lip's, for each of the three pipettes (Stage 1625)") {
+	for (const double nominal : { 0.2, 5.0, 10.0 }) {
+		CAPTURE(nominal);
+		const glass::Vessel *g = glass::find("pipette", nominal);
+		REQUIRE(g != nullptr);
+		const Drop d = drop_of(nominal, "water", 0.15);
+		MESSAGE(nominal << " mL pipette: tip bore " << g->tip_bore * 10.0 << " mm, drop told " << d.told_ml << " mL, left " << d.left_g * 1000.0 << " mg, law " << law_ml(nominal, 0.0728, 998.2) << " mL");
+		CHECK(d.told_ml > 0.0);
+		CHECK(d.told_ml == doctest::Approx(law_ml(nominal, 0.0728, 998.2)).epsilon(0.03));
+		CHECK(d.left_g * 1000.0 == doctest::Approx(d.told_ml * 998.2e-3 * 1e3).epsilon(0.03)); // (the mass of the drop told: 998 mg per mL)
+		CHECK(d.told_ml < 0.078); // (water's drop off a beaker's lip, 0.078 mL: a tip lets a finer drop go, or at most the lip's)
+	}
+}
+
+TEST_CASE("pour tip: ethanol's drop off the same tip is the law's, smaller than water's by its tension over its density (Stage 1625)") {
+	const double water = drop_of(0.2, "water", 0.15).told_ml;
+	const Drop spirit = drop_of(0.2, "ethanol", 0.12);
+	MESSAGE("ethanol " << spirit.told_ml << " mL against water " << water << " mL");
+	CHECK(spirit.told_ml == doctest::Approx(law_ml(0.2, 0.0223, 789.0)).epsilon(0.05));
+	CHECK(spirit.told_ml < water);
+}
