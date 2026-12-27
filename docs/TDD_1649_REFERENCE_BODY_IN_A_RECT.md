@@ -106,6 +106,18 @@ values). A test that claims a property fails with the check removed: RB1's own t
 "too small" rectangle that drew its body would fail `body.count <= 2`; a press that reached the notebook (opening it) fails
 `CHECK_FALSE(hand.seen("notebook:close"))`.
 
+**The first run of the new tests on the tip** (remote run 78ee49d6b, GitHub 52113058164; the mechanism built, before the two mends below): the
+RB1 test and its self-test, the list in two rectangles, the too-small rectangle and the shut tab passed; the six that press in the tab failed: a
+press there did nothing. Two causes, both found by reading the press's path: (1) `room_at` took the tab's points for the room's, and the
+zoomed view (an experiment opens zoomed to fit) moved the press's point into the room's layout before the screen's presses saw it (the tab's
+rectangle is now no part of the room, as the notebook's is); (2) a press on an open slot is a name's press (`names_press`) that asked
+`pt_at` of a point of the screen, in the design's coordinates (`pt_at_screen`: the host that shows the table at that point). After them:
+run d21ce8bad (GitHub 52114060217), 22 test files, 256 cases, 92948 assertions, all passed, the notebook's pins unchanged; the cut tests (`lab_tests.a11y.(1|3|10)`, `a11y_twins.3`, `secret_log.(2|3)`, six entries) passed in run 0e99107ab (52116488260); the commit gate on the merged tip 70813edef6 (stage.yml run 52116590046) passed.
+
+**The pins are this stage's proof, not a standing record**: they hold the notebook's compendium as 17e1aa5268 painted it (a page of water,
+copper's page and the table's tiles among them), so a later stage that changes what a page says re-pins them in its own TDD, as it
+re-makes any golden; a stage that changes no page moves none.
+
 ## Unproven / open
 
 - The tab's own panel (background, title, the button that opens it) is Screen's: the body's commands are tested within the rectangle given.
