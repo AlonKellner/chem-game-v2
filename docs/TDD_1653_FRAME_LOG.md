@@ -34,28 +34,33 @@ One file a launch, written over each time. `chem-frame-log/1`:
 Ask the user to press F3 at the slow moment (puzzle 35: carrying the balloon or the acid), then F3 again, and send the file
 (F4 says, in the corner, where it wrote it: `saved: <path>`, or why not).
 
-The 8.4 ms a frame at 1920x1080 is the study's figure: `make pass-times` on the study's GPU, nobody playing, the passes
-waited for (Stage 1651's note, on its own branch). It is the study's cost of a frame at rest-to-moving marks, not a
-display-limited frame (a 60 Hz display shows 16.7 ms whatever the cost).
+What the file holds is whole-frame times (ms between frames), the window, the scale and the load: it does NOT say which part
+of a frame was slow (the game's CPU work, the optical pass, the painting), and it cannot tell the pass from the game's own CPU
+work. On a slow GPU the governor also cuts the rays to hold a frame near 8.33 ms, so a frame held there says little. It
+settles what the file's numbers can: the user's frame time, at which window and scale, under which load. A split by part
+(`ui_ms_`, `scene_ms_`, `pass_ms_`, `paint_ms_`, which the host has) is a later stage if this file shows slow frames at a low
+load.
 
-The optical pass is always traced at 1920x1080 (`OpticsCompute::WIDTH` x `HEIGHT`) and only stretched to the window: so
-the window's size does NOT scale the pass. What scales with the window is the stretch and the screen's own painting, which
-are small beside the pass. Read the file by what it separates:
+The study's 8.4 ms a frame at 1920x1080 (Stage 1651's note, on its own branch) is `make pass-times` on the study's GPU, nobody
+playing, the governor off and each pass waited for. Such a frame is longer than a player's (tools/pass_times.py says so) and is
+for comparing marks, so it is NOT a baseline for a governed, unwaited frame, which the governor aims at 8.33 ms. Compare the
+user's file with a file made the same way here (F3 at the same moment of puzzle 35, on the study, then the same reading).
 
-- `mean_ms` and `p95_ms` against 8.4 ms, with `load_per_second` low (well under the core count): the same as the study
-  means the game is as we measured and the slowness the user sees is the display (see below) or a moment our marks miss
-  (look in `samples` for where the slow frames are). Much higher with the load low: the user's GPU or settings are slower
-  than the study's; the pass is the cost, whatever the window.
-- `load_per_second` over the core count while the frames are slow, the same window and a low load elsewhere in the file:
-  the machine, not the game. Frames slow only in the seconds the load is high: load.
-- `window` and `scale` differing from 1920x1080 at 1: a window far larger or at scale 2 costs the stretch and the screen's
-  painting more (a few ms), not a re-traced pass. A frame time that changes with the window between two files of the same
-  play, at the same load, is that cost.
-- p95 and max far over the mean, the mean near 8 ms: a few hitches, not a slow pass.
+The optical pass is always traced at 1920x1080 (`OpticsCompute::WIDTH` x `HEIGHT`) and only stretched to the window: the
+window's size does not scale the pass; it moves the stretch and the screen's painting. Read two files by:
+
+- `load_per_second` over the core count while the frames are slow, and low where they are not: the machine's load, not the
+  game. Frames slow only in the seconds the load is high: load.
+- `mean_ms` and `p95_ms` of the user's file against the study's file of the same play: much higher at a low load means the
+  user's machine or the game's work on it is slower than the study's (GPU, CPU, or the governor held at a lower level);
+  which of these it is, this file does not say.
+- `window` and `scale` differing between two files of the same play at the same load, the frame time moving with them: the
+  window's cost (the stretch and the painting), not a re-traced pass.
+- p95 and max far over the mean: a few hitches, not a steady cost (look in `samples` for where).
 - Frames in 16.7 ms pairs: a 60 Hz display's pacing, not slowness.
 
-So the file separates the pass (slow at a low load, whatever the window), the machine's load (slow where the load is
-high), and the window (frame time moving with `window` and `scale` between files, the pass's own part unmoved).
+F4's message (`saved: <path>`, the tail of a long path) is drawn in the corner while the overlay is on; the file's place is
+`~/Library/Caches/chem-game-v2/frame_log/` on a Mac whichever way it was written.
 
 ## Tests (Stage 1653, `test_frame_log.cpp`)
 
