@@ -6,7 +6,9 @@
   play note 13): the "next" that lived in the help card, folded to a tab and shown only with the order switch on, was never
   seen. Now while the puzzle shown is solved a button stands in the room's top strip, fades in over 0.25 s, and opens the
   next puzzle in the catalogue's order (the last puzzle's reads "back to the puzzles" and opens the list), with the order
-  switch on or off. Tests: `test_puzzle_next_1670.cpp`, at a person's pace.
+  switch on or off. With a thing in the hand the button covers neither the press nor the pointer's own point (a vessel let
+  go over its place on a zoomed view lands under the pointer); a HUD label that meets it is covered as under any card. Tests:
+  `test_puzzle_next_1670.cpp`, at a person's pace.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
