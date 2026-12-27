@@ -7,7 +7,7 @@
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the
   periodic table and a `page:slot` press with the door shut does nothing; a label only ions have turns "ions" on and lets go of the state
-  filter with "ions" already on; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
+  filter and the search only where the list would otherwise be empty; the calculator tab names "compounds"; the 1581 entry's version and `ui_compendium.cpp`'s header corrected.
   Review: the swap starts only where the list's rows, the label chips or an empty list's lines really change; a species that adds
   neither a row nor a chip (an element's simple substance, say) moves nothing and shuts no card. The label chips ease by their
   names as the rows do (a new chip fades in, one that goes fades out, the others glide), so the first ion met with the ions chip

@@ -97,7 +97,7 @@ but the ions (`compendium::kind_of` is Ion), so the vessel's next species are io
 PROOF it needs the comparison: one remote run on a worktree snapshot with `comp_label_keys(memory.met) != before.labels ||` deleted from `meet()`
 (run id `run/stage-1613/9ba81977f`; filters `*chips only*`, `*brings a new label chip*`, `*first ion met with the ions chip off*`). Result: of the three cases `chips only` FAILED (the "anion", "base", "cation" and "ion" chips 0 to 255 in the first frame, "oxide" moved at once; its
 rows-unchanged check held), and the jar test and the acid-bottle test PASSED, as they should (a row starts their swap): 2 passed, 1 failed, 5 assertions failed.
-On the real code all three pass (the wide check below).
+On the real code all three pass (the 14-filter check on the final code, run `run_stage-1613_97a485cec`).
 
 ## The pace hold
 
