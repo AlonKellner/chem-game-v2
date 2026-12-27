@@ -1414,12 +1414,36 @@ TEST_CASE("compounds: at a person's pace, a label only ions have, pressed with t
 // ---- Stage 1613 (review): a species met lays the list anew only where its rows or lines really change; a card open on a row that stays stays
 namespace {
 
-// a row's card pinned open (a press on the row), the jar then handled; the card's share and the rows are traced from the glide to the jar
+// a row's card opened by the pointer resting on its name (a press elsewhere would let go of a card, so the jar is handled by the keyboard:
+// Tab to it, Enter), the rows and the card traced from the Enter on
 Trace handle_jar_with_card(Hand &hand, const std::string &species, const std::vector<std::string> &rows, const std::vector<std::string> &texts) {
-	hand.press("compendium:" + species);
-	hand.pause(0.5);
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:" + species, nx, ny));
+	hand.glide(nx, ny, 0.4);
+	hand.pause(0.8);
 	REQUIRE_MESSAGE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f), "the row's card is open");
-	return handle_jar(hand, rows, texts, 40, "name:" + species);
+	std::string on;
+	for (int k = 0; k < 400 && on != "item:jar"; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		on = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(on == "item:jar", "Tab never came to the jar: " << on);
+	REQUIRE(card_share(*hand.ui, "name:" + species) == doctest::Approx(1.0f)); // (the keys let go of nothing)
+	Trace t;
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		for (const std::string &r : rows) {
+			float px = 0.0f, py = 0.0f;
+			t.y[r].push_back(hand.seen("compendium:" + r, px, py) ? py : -1000.0f);
+		}
+		for (const std::string &s : texts) {
+			t.alpha[s].push_back(std::max(hand.alpha_of(s), 0));
+		}
+		t.card.push_back(card_share(*hand.ui, "name:" + species));
+	}
+	return t;
 }
 
 } // namespace
