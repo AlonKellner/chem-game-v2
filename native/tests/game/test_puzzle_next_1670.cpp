@@ -599,9 +599,7 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	ui->pointer(x, y, false);
 	frames(*ui, 30);
 	CHECK(ui->experiment() == "pour_apart"); // the press was not the button's
-	float hx = 0.0f, hy = 0.0f;
-	const bool seen = ui->locate(held, hx, hy);
-	CHECK_MESSAGE(seen, held << " is not on the screen after the drop");
-	// at the raw point the room's layout would carry it far from the pointer (the view is 2 times about (300, 1000))
-	CHECK_MESSAGE(std::abs(hx - x) < 200.0f, held << " came to rest at " << hx << ", " << hy << ", the pointer at " << x << ", " << y);
+	// it came to rest under the pointer, that is under the button: told covered by it, offered nowhere else
+	// (at the raw point the room's layout would have carried it away: it came to rest at x 499 there)
+	CHECK_MESSAGE(ui->covered(held).find("next puzzle button") != std::string::npos, held << " is covered by \"" << ui->covered(held) << "\"");
 }
