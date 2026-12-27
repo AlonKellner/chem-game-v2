@@ -13,11 +13,9 @@ default). A solved puzzle said nothing on the screen (only the goal chips and th
 
 One mechanism, order on or off. The button `puzzle:next_solved` is wanted while the puzzle shown is in `done` (the fact
 `Ui::Impl::follow` sets when its goals first hold; a solved puzzle opened again has it too, and then the button comes
-again from nothing: the one simple rule) and nothing covers the strip (`next_covered`: a menu, the notebook, a scene, a
-replay, Storage, a circuit, the debug panel, a panel's chips, a card being written, a question). Its share eases up over
-0.25 s and down over 0.15 s (SM1); it starts from nothing for each puzzle opened. It is told (located, in the tree, pressed)
-once its share passes a half. The open help card (a hand resting on its tab) covers its place: it fades while the card is
-open.
+again from nothing: the one simple rule) and nothing covers it (`next_modal`, `next_under`, below). Its share eases up over 0.25 s and down over 0.15 s
+(SM1); it starts from nothing for each puzzle opened. It is told (located, in the tree, pressed) once its share passes a
+half. The open help card does not cover it: the button is painted over the card's blank tab row.
 
 Pressed, it calls `open_in_order(next, why)` (the order switch only locks; this puzzle is solved, so the next is open
 either way), and says the new title and goals (`speak_puzzle`, shared with `open_in_order`; with the order off the press
@@ -41,13 +39,15 @@ the button is painted over it (after `paint_help`) and pressed before it, as a f
 hidden while the card is pinned (review: it was, for the session).
 
 What covers it: `next_modal` (a menu, the notebook, a scene, a replay, a question: another screen, at once), and
-`next_under` (the rects of the debug view, the editor, an open Supplies, Storage, details or circuit, the chip ring, tested
-by intersection with the button's rect: one rule), which fades it over 0.15 s as the goal strip fades. Storage (y 760 down)
+`next_under` (the rects of the debug view, the notices, the editor, an open Supplies, Storage, details or circuit, the chip
+ring, tested by intersection with the button's rect: one rule), which fades it over 0.15 s as the goal strip fades. Storage (y 760 down)
 and the other panels that lie elsewhere do not cover it: they did, outright, before the review.
 
 What NX1 holds, and does not: the button's rect is over no goal chip, booknote, help tab or item of the bench at the first
 view; a bench zoomed in may lie under it: the room's view fills the screen under the bar, and a floating card lies over the
-room. The fade by rects (a details panel over a button pushed right by many chips) is by the rule, not tested.
+room. The fade by rects is tested with the goal editor (opened from Storage's slot 4, over the home) and the notices panel (over a button pushed right by two columns of chips); the chip ring is by the rule alone, not tested. Three columns of chips (9 slot goals; none ships: the most is 5) would push the button past the right-edge tab at 1500 and no rule moves it back.
+
+What lies under the button is covered: `next_at` joins `under_panel`, `Ui::covered` and `a11y_regions`, so a bench item panned or zoomed under it is told covered and left out of the tree as under the help card, and a press there is the button's (it is on top; `next_press` comes first). The press guard is the card's (`hand_busy`: a thing in hand, a drag, a part being made): a press with something in hand goes where the thing goes.
 
 ## Tests (`test_puzzle_next_1670.cpp`, at a person's pace)
 
@@ -60,7 +60,7 @@ room. The fade by rects (a details panel over a button pushed right by many chip
    the line "Solved: the last puzzle. Back to the puzzles opens the list", the label "back to the puzzles", and its press
    shows the puzzles' page and opens nothing.
 4. A menu and the notebook cover it; the open help card does not.
-5. NX1, on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
+5. NX1 over every shipped puzzle opened with all solved (the sweep), and on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
    required present), on a bench with none, both in the tree (which is in reading order: the button's row, the strip's top, comes first); and its self-test, entering each of the
    three families (chip, booknote, item) and requiring it to fire.
 6. The card pinned: the button stands and opens the next puzzle; the hand to Storage's booknote at a person's pace: no frame
