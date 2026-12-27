@@ -137,6 +137,8 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: Marrero and Mason 1972 (J. Phys. Chem. Ref. Data 1, 3), Figure 39, H2-air: pD = 3.64e-5 T^1.750 atm cm2/s (252 to 10 000 K; +-2 %): 0.779 cm2/s at 298.15 K, exponent 1.75 (Incropera's 0.41, as Wikipedia gives it, matches nothing measured) (Stage 92)
 - `species.json`: the entropy that gives MINTEQ v4's constant at 25 C (minteq.v4.dat lines 854 and 862: Cu2+ + 3 H2O = Cu(OH)3- + 3 H+, -26.879; + 4 H2O = Cu(OH)4 2- + 4 H+, -39.98) on the model's copper ion, water and hydrogen ion (Stage 92)
 - `species.json`: MINTEQ gives no heat (its delta_h 0 is none measured): the hydroxide's dissolving in base, Cu(OH)2(s) + OH- -> Cu(OH)3- and + 2 OH- -> Cu(OH)4 2-, taken as nought, so the complexes' solubility hardly moves with temperature (nought for the complex from the free ion would carry water's ionisation heat, four times 55.8 kJ, and leave a thousand times less of it at 90 C than at 20 C); heat capacity and volume their parts' (Stage 92, as Stage 81's)
+- `reactions.json`: (Stage 890) King 1998's apparent constants for Fe2+, FeOH+, Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)- with oxygen, log k -6.40, 0.48, 5.58, 3.68 and 1.86 in 1/(M s) at 25 C and I = 0.1, second hand: Pham and Waite 2008 (Geochim. Cosmochim. Acta 72, 3616), Table 4, p. 3621; the last three by their Table 2, log K -20.6, 7.45 and -4.03, and water's 14.0; a quarter of each, for four iron a reaction
+- `reactions.json`: (Stage 890) Millero, Sotolongo and Izaguirre 1987 (Geochim. Cosmochim. Acta 51, 793), 29 +/- 2 kJ/mol, their abstract alone read, for the law in the hydroxide's square; taken for the other four routes as well (design)
 - `reactions.json`: to Diki, Coulibaly, Kassi and Trokourey 2021 (J. Electrochem. Sci. Eng. 11, 97), Table 4: mild steel in aerated, unstirred 1 M HCl at 298 K, the blank's corrosion current 451.06 uA/cm2 (2.337e-5 mol of iron a m2 a second); first order in H+ (design: none measured) (Stage 92)
 - `reactions.json`: Diki et al. 2021, Table 3: Ea 92.23 kJ/mol for the blank (weight loss, 298 to 318 K) (Stage 92)
 - `reactions.json`: to Abdallah, Al-Gorair et al. 2026 (BMC Chemistry, doi 10.1186/s13065-026-01948-1), Table 3: 99.99 % zinc in 1.0 M HCl at 294 K, the blank's weight loss 12.72 mm/year (4.40e-5 mol a m2 a second, zinc 7.133 g/cm3); first order in H+ (design) (Stage 92)
@@ -494,6 +496,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `solutions.json`: (Stage 605) Szyszkowski's constant, to Verhoeckx, de Bruyn and Overbeek 1987's 2.42 mN/m above the CMC in 0.30 M NaCl (Fig. 9's caption), from Rehfeld's clean 50 mN/m
 - `solutions.json`: (Stage 605) the share at the boundary that keeps its charge, to Urbina-Villalba, Di Scipio and Garcia-Valera 2013's -78.6 mV (arXiv:1401.1088) with 7.5 mM at an ionic strength of 10 mM, Grahame's potential taken for the zeta
 - `reactions.json`: (Stage 605) every soluble salt's growth and nucleation (potassium chloride's, itself copper sulfate's pentahydrate's), a stand-in: no rate read; it dissolves at transport's pace
+- `species.json`: (Stage 830) OBIGT's O2(aq) (Shock, Helgeson and Sverjensky 1989): H -2900 cal/mol, S 26.04 and Cp 56 cal/(mol K), V 30.38 cm3/mol, by 4.184
 - `smell/table.json`: (Stage 684) Nagata 2003 (Ministry of the Environment, Japan), Table 2: odour thresholds by the triangle odour bag method, ppm by volume, read at the source by hand
 - `smell/table.json`: (Stage 684) benzaldehyde, 0.2 mg/m3: OECD SIDS 1996, as Bundesgesundheitsblatt 53, 636 (2010) gives it
 - `boiling.json`: Chang's degassed water in glass, still at 105-106 C and bumping at 107-108 C (held 7 K); Steinke and Kandlikar's (2004) dissolved oxygen, nucleating early at 8.0 ppm and not at 5.4 (of 9.09 at saturation, Benson and Krause 1984: 0.74 between); water's thermal diffusivity at 100 C from IAPWS's conductivity, density and heat capacity (1.68e-7 m^2/s)
@@ -572,6 +575,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `light_names.json`: (Stage 1152) Kelly's names for lights: the hue areas of the CIE 1931 diagram about illuminant C, the boundaries, the unnamed middle and the pinks read from figure 1 of the NIST scan, to about 0.005 in x and y
 - `acid_constants.json`: (Stage 1368) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366
 - `acid_constants.json`: (Stage 1368) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 9 at 298.15 K: (A) SO2(aq) + H2O(l) = H+ + HSO3-, dG 10.60 kJ/mol, and (B) HSO3- = H+ + SO3 2-, 40.94, each over RT ln 10 (5.708 kJ/mol): 1.857 and 7.172
+- `reactions.json`: (Stage 890) to Escalante, Oka and Bertocci 1990 (NISTIR 90-4266), Fig. 15, p. 29: steel in still aerated NaCl solution at 23 C, 7.6 to 10 uA/cm2 from 3.5 to 0.0035 percent; their middle, 8.8, by 4 F a reaction over the oxygen water holds under air there (Benson and Krause); first order in oxygen (design)
 - `optics/chromate.csv`: Haupt 1952 (J. Res. NBS 48, 414), Table 1, the molar absorbancy index of chromate in 0.05 N KOH at 25 C, 380-490 nm; nought from 500 nm (its .000 there)
 - `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
 - `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
@@ -649,6 +653,7 @@ From the U.S. Geological Survey's PHREEQC, free to use, copy, modify and distrib
 
 - `solutions.json`: (Stage 321) PHREEQC v3's pitzer.dat, -THETA and -PSI (Harvie, Moller and Weare 1984's set), every entry whose ions the game has, each its value at 25 C (A0); E-theta by Harvie's fit of J (Pitzer 1991, Appendix B); held to Harned's HCl-NaCl mixtures (Lietzke and Stoughton 1963, ORNL-3471), Ingham's NaCl and Linke's KCl in HCl, Chretien's NaCl with Na2SO4, D'Ans's and Babajewa's K2SO4 in H2SO4
 - `solutions.json`: (Stage 508) caesium chloride's fitted to the NBS tables' heats of dilution and Cohen-Adad's solubilities; (Stage 341) each parameter's change with temperature, A1 to A5: PHREEQC v3's pitzer.dat (16 pairs, 11 mixing terms); Silvester and Pitzer 1978's first derivatives at 25 C (11 pairs, through pytzer, unscaled) and Hoffler 2017's copper sulfate beta', each P' carried as A1 = -P' Tr^2 (a constant heat)
+- `solutions.json`: (Stage 830) PHREEQC v3's phreeqc.dat, O2's -dw, 2.35e-9 m2/s at 25 C
 
 ## The IAPWS releases
 
@@ -786,6 +791,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [dwk2026pressure] DWK Life Sciences (2026). [DURAN laboratory bottles under pressure: standard and pressure plus+ bottles]. (accessed 2026-11-22)
 - [dwk2026testtube] DWK Life Sciences (2026). [PYREX 1624/12M heavy-wall test tube, listing].
 - [elworthy1966cmc] Elworthy; Mysels (1966). [CMC of sodium dodecyl sulfate at 25 C].
+- [escalante1990corrosion] Escalante, E.; Oka, T.; Bertocci, U. (1990). Effect of oxygen transport and resistivity of the environment on the corrosion of steel. National Institute of Standards and Technology, NISTIR 90-4266. https://doi.org/10.6028/nist.ir.90-4266
 - [estradabaltazar2003acetone] Estrada-Baltazar (2003). Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure. Journal of Chemical & Engineering Data 48, 1425-1431. https://doi.org/10.1021/je030102f
 - [fayetmoore2020pink] Fayet-Moore; et al. (2020). An analysis of the mineral composition of pink salt available in Australia. Foods 9(10), 1490. https://doi.org/10.3390/foods9101490
 - [fedorockova2006magnesium] Fedorockova; Raschman (2006). [Kinetics of magnesium oxide's dissolution in acids: a review]. Chem. Listy 100, 337.
@@ -870,6 +876,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [kelly1943lights] Kelly, K. L. (1943). Color designations for lights. Journal of Research of the National Bureau of Standards 31, 271.
 - [kimble2026centrifuge] Kimble (2026). KIMAX 0553832C, 50 mL conical centrifuge tube (Fisher Scientific's listing). (accessed 2026-12-12)
 - [king1931persulfate] King; Jacobs (1931). The oxidation of iodide ion by persulfate ion. IV. Kinetics of the reaction in highly dilute aqueous solution. Journal of the American Chemical Society 53, 1704-1714. https://doi.org/10.1021/ja01356a010
+- [king1998carbonate] King, D. W. (1998). Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems. Environmental Science & Technology 32(19), 2997-3003. https://doi.org/10.1021/es980206o
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
 - [kohler1964nickel] Köhler; Zäske (1964). [Steam pressures over nickel sulfate's hydrates]. Zeitschrift für anorganische und allgemeine Chemie 331, 1.
 - [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
@@ -910,6 +917,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [mhcc2005chlorate] Mt. Hood Community College (2005). Percent Potassium Chlorate in a Mixture (CH 104). https://mhchem.org/104/pdf104Labs/PercentKClO3.pdf
 - [mikron2026emissivity] Mikron (2026). [Infrared thermometry emissivity table].
 - [miller1994model] Miller; Rawlings (1994). Model identification and control strategies for batch cooling crystallizers. AIChE Journal 40, 1312-1327. https://doi.org/10.1002/aic.690400805
+- [millero1987oxidation] Millero, F. J.; Sotolongo, S.; Izaguirre, M. (1987). The oxidation kinetics of Fe(II) in seawater. Geochimica et Cosmochimica Acta 51(4), 793-801. https://doi.org/10.1016/0016-7037(87)90093-7
 - [millero2007activity] Millero; Pierrot (2007). The activity coefficients of Fe(III) hydroxide complexes in NaCl and NaClO4 solutions. Geochimica et Cosmochimica Acta 71, 4825-4833. https://doi.org/10.1016/j.gca.2007.08.005
 - [mills2006tension] Mills; Su (2006). Review of surface tension data for metallic elements and alloys: Part 1 – Pure metals. International Materials Reviews 51, 329-351. https://doi.org/10.1179/174328006x102510
 - [miyamoto1990halates] Miyamoto; Woolley; Salomon (1990). IUPAC Solubility Data Series, volume 44 (Copper and Silver Halates) (44). Pergamon. https://srdata.nist.gov/solubility/IUPAC/SDS-44/SDS-44.pdf
@@ -945,6 +953,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [osborne1913ethanol] Osborne; McKelvy; Bearce (1913). Density and thermal expansion of ethyl alcohol and of its mixtures with water. Bulletin of the Bureau of Standards 9, 327. https://doi.org/10.6028/bulletin.215
 - [pascale2012colorchecker] Pascale (2012). ColorChecker 24 spectral data: the average of 30 ColorChecker Classic charts. BabelColor. https://babelcolor.com/colorchecker-2.htm (accessed 2026-12-26)
 - [pfaudler2026hohlglas] Pfaudler NORMAG (2026). Kapitel 5 Hohlglas (DURAN round bottom flasks, narrow neck, with beaded rim). https://gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf (accessed 2026-12-5)
+- [pham2008oxygenation] Pham, A. N.; Waite, T. D. (2008). Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways. Geochimica et Cosmochimica Acta 72(15), 3616-3630. https://doi.org/10.1016/j.gca.2008.05.032
 - [phreeqc2026pitzer] U.S. Geological Survey (2026). PHREEQC version 3 databases (pitzer.dat, phreeqc.dat). https://github.com/usgs-coupled/phreeqc3 (accessed 2026-11-27)
 - [picard2008cipm] Picard, A.; et al. (2008). Revised formula for the density of moist air (CIPM-2007). Metrologia 45, 149-155. https://doi.org/10.1088/0026-1394/45/2/004 (accessed 2026-12-27)
 - [pitzer1973thermodynamics] Pitzer; Mayorga (1973). Thermodynamics of electrolytes. II. Activity and osmotic coefficients for strong electrolytes with one or both ions univalent. The Journal of Physical Chemistry 77, 2300-2308. https://doi.org/10.1021/j100638a009
