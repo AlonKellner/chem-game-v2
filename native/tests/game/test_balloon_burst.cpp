@@ -607,9 +607,9 @@ TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it w
 		const double step_s = static_cast<double>(fast.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS));
 		MESSAGE(speed << "x: burst at " << fast.burst_s << " s, 1x's " << one.burst_s << "; its longest step " << step_s << " s (1x's " << static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)) << ")");
 		CHECK(fast.burst_s > 0.0);
-		CHECK(fast.longest_ticks >= one.longest_ticks); // (the steps taken at the speed are not shorter than 1x's)
-		// within the steps actually taken (the longest of the two runs') and 2 % of the time
-		CHECK(std::abs(fast.burst_s - one.burst_s) <= 0.02 * one.burst_s + step_s + static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)));
+		WARN_MESSAGE(fast.longest_ticks >= 3 * one.longest_ticks, speed << "x took no step as long as three of 1x's: the in-step search is not exercised"); // (reported, not held: the guide chooses the steps)
+		// 1x's step and 2 % of the time, as before the steps were measured: a burst put at its step's end fails this
+		CHECK(std::abs(fast.burst_s - one.burst_s) <= 0.02 * one.burst_s + 1.0 / 60.0);
 	}
 }
 
@@ -658,4 +658,64 @@ TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, 
 		frames(1, false);
 	}
 	CHECK(of(ui->lab(), "balloon").burst);
+}
+
+// (the review's: keyed by id and place, a balloon popped ON A MOUTH goes from "on" to "bench" in the step it bursts, and the first burst
+// frame found no entry to snap back from: it was drawn torn at once) a balloon filled to its burst by a flask of malachite heated
+// under it, at a person's pace at 600x: its picture snaps back over 3 screen frames
+TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over 3 screen frames, as one on the bench does (Stage 1430)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+		"setup": [{"do": "heat", "burner": "flame", "vessel": "flask"}, {"do": "attach", "item": "bag", "to": "flask"}, {"do": "valve", "burner": "flame", "to": 1}],
+		"items": [
+			{"id": "flask", "at": [4, 8], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"malachite": {"g": 50, "particles": 25000000}}},
+			{"id": "bag", "kind": "balloon", "wall": "latex", "wall_g": 2},
+			{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto box = [&](float b[4]) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == "item:bag") {
+				b[0] = e.x, b[1] = e.y, b[2] = e.w, b[3] = e.h;
+				return true;
+			}
+		}
+		return false;
+	};
+	std::vector<std::array<float, 4>> boxes;
+	ui->frame(1.0 / 60.0);
+	{
+		float b[4] = {};
+		REQUIRE(box(b));
+		REQUIRE_FALSE(of(ui->lab(), "bag").burst);
+		boxes.push_back({ b[0], b[1], b[2], b[3] });
+	}
+	int seen = -1;
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(reach::locate(*ui, "speed:600", sx, sy));
+	for (int f = 1; f < 60 * 60 && (seen < 0 || f < seen + 10); ++f) {
+		if (f == 1) {
+			ui->pointer(sx, sy, true);
+		}
+		ui->frame(1.0 / 60.0);
+		if (f == 1) {
+			ui->pointer(sx, sy, false);
+		}
+		float b[4] = {};
+		REQUIRE(box(b));
+		boxes.push_back({ b[0], b[1], b[2], b[3] });
+		if (seen < 0 && of(ui->lab(), "bag").burst) {
+			seen = f;
+		}
+	}
+	REQUIRE_MESSAGE(seen > 0, "the balloon did not burst in a minute of screen at 600x");
+	const std::array<float, 4> &from = boxes[static_cast<size_t>(seen - 1)], &to = boxes.back();
+	int moved = 0;
+	for (size_t f = static_cast<size_t>(seen); f < boxes.size(); ++f) {
+		moved += boxes[f] != boxes[f - 1] ? 1 : 0;
+		if (f >= static_cast<size_t>(seen) + 2) {
+			CHECK(boxes[f] == to);
+		}
+	}
+	MESSAGE("burst seen at frame " << seen << ", box " << from[2] << " x " << from[3] << " px to " << to[2] << " x " << to[3] << " px over " << moved << " frames");
+	CHECK(moved == 3);
 }

@@ -433,3 +433,11 @@ q1480 chose "the hole shown on precomputed burst shapes". **Not built**: a holed
 slack at its rest lengths (the snap-back of three frames). A hole's edge or a torn neck is an outline change of the glass profile the
 optics trace (an open pole in the rubber's surface, TDD 1430's open question 7, simplification `balloon_tear_undrawn`), well over a
 small addition to `balloon_shape`: it is a stage of its own, for the user to put as a follow-up.
+
+## Open sources (the fourth review)
+
+The paper's table of the latex's break values and Thomas and Whittle's critical temperature are unread: open sources, not
+fetched. `fail_c` stays "estimated, declared upper bound" (§20 row `balloon_fail_upper_bound`). A balloon popped on a mouth
+is keyed by id and place; its first burst frame takes the entry its id had under the place it left, so it snaps back over
+three frames (a test on a malachite flask). The Bunsen in-step test keeps its old limit (2 % + 1/60 s); a longer step at
+speed is reported, not held. The spirit burner's rows keep speed/60 s and the `pop_balloon` MidStep case stays open.

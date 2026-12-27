@@ -70,8 +70,30 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 	return std::max(from(pa, pb), from(pb, pa));
 }
 
+auto Ui::Impl::balloon_entry(const ItemView &v) const -> BalloonSnaps::BalloonDrawn & {
+	const std::string key = balloon_key(v);
+	const auto found = snaps.balloon_last.find(key);
+	if (found != snaps.balloon_last.end()) {
+		return found->second;
+	}
+	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[key];
+	if (v.burst && !balloon_hold_legacy) {
+		const std::string own = v.id + '\x01';
+		for (const auto &[k, e] : snaps.balloon_last) {
+			if (&e != &d && e.ml > 0.0 && !e.burst && k.compare(0, own.size(), own) == 0) {
+				d.ml = e.ml;
+				d.mouth_cm = e.mouth_cm;
+				d.box = e.box;
+				d.boxed = e.boxed;
+				break;
+			}
+		}
+	}
+	return d;
+}
+
 auto Ui::Impl::balloon_snap(const ItemView &v) const -> double {
-	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[balloon_key(v)];
+	BalloonSnaps::BalloonDrawn &d = balloon_entry(v);
 	if (!v.burst) {
 		d.burst = false;
 		return 1.0;
@@ -85,7 +107,7 @@ auto Ui::Impl::balloon_snap(const ItemView &v) const -> double {
 }
 
 auto Ui::Impl::balloon_box(const ItemView &v, const Rect &own) const -> Rect {
-	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[balloon_key(v)];
+	BalloonSnaps::BalloonDrawn &d = balloon_entry(v);
 	if (!v.burst) {
 		d.box = own;
 		d.boxed = true;
@@ -116,7 +138,7 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 		// last drawn whole to that over the screen's SNAP_FRAMES frames (by the volume's cube root, the mouth straight)
 		balloon_drawn.erase(key);
 		const double s = balloon_snap(v);
-		const BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[balloon_key(v)];
+		const BalloonSnaps::BalloonDrawn &d = balloon_entry(v);
 		const double from_ml = d.ml > 0.0 ? d.ml : balloon::torn_ml(), from_mouth = d.ml > 0.0 ? d.mouth_cm : balloon::neck_cm();
 		return balloon::vessel(balloon::between_ml(from_ml, balloon::torn_ml(), s), from_mouth + (balloon::neck_cm() - from_mouth) * s, rubber_g(v));
 	}
@@ -124,7 +146,7 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 	const auto neck = necks.find(v.id);
 	const double mouth = neck != necks.end() ? neck->second.at(clock) : balloon_mouth_cm(v);
 	balloon_snap(v);
-	BalloonSnaps::BalloonDrawn &last = snaps.balloon_last[balloon_key(v)];
+	BalloonSnaps::BalloonDrawn &last = balloon_entry(v);
 	last.ml = v.gas_ml + v.condensed_ml;
 	last.mouth_cm = mouth;
 	const double gas = v.gas_ml + v.condensed_ml, rubber = rubber_g(v);
