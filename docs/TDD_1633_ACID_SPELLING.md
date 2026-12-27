@@ -82,6 +82,10 @@ The review's round (a74d16910, four minors): the log test failed on a74d16910's 
 `spelt_as_table` and `spelling_builds`, which that code does not have: they fail there by not compiling, which proves nothing,
 so they are held by the fix batch alone.
 
+The RS3 self-test's "own spelling stands" case is the crystal violet pairing (`C25H30N3OH(aq) + HCl(aq) -> ...`). Shown failing
+with the ion requirement of the candidates removed (so the carbinol, made of no ions, names the pairing): remote run 52104637860,
+`LTC="sign truth*"` on a snapshot, 2 test cases failed (the self-test's case and the pairing test's isomer check).
+
 ## What did not move
 
 No record: a sign's text is read by the notebook and the screen's badge, not by a digest (the puzzle solutions' tests read the
