@@ -282,7 +282,8 @@ Screen leads the look (the ask goes through Screen); Chem reviews the physics on
 
 `demo` cost 3.2 times its record in instructions (98.8 G against 31.07 G, step counts unchanged) and `fizz` 1.26 times at the
 100x cap: `set_rubbers` and the burner's `reached_m2` each read the balloon's shape every step (`balloon::profile`: 48
-logarithms and two 96-piece profiles). `balloon::step_profile` is that at the held volume to a thousandth, remembered per
+logarithms and two 96-piece profiles). `balloon::step_profile` is that at the held volume to a hundredth (a thousandth was not enough for `fizz`, whose balloon
+fills each step: 1.25 of its record at the 100x cap), remembered per
 thread, and the volume ladder's logarithms are made once.
 
 ### The first gate's failures (2026-12-27), mended and open
