@@ -51,3 +51,8 @@ test_viewer_ui, test_sm1_rows, test_sm1_fizz, test_stream pass; test_flocs_lab o
 Frame time governed on the carry play (`make pass-times PLAY=data/plays/carried.json GOVERNED=1`), frame ms against
 1616's baseline: across 3.88 (4.69), before another 3.63 (4.26), set down 3.57 (4.36), close 4.26 (4.80), to pour
 3.57 (4.10), pour 4.45 (5.42), upright 4.24 (4.95): every mark under it.
+
+The 443 optics entries the gate's cover leaves out (the files that read optics_truth, exact_ray or check_O*), run on
+the runners on the first build (b9834f479, the rule over glassware too; run 52099899298): all passed but next_body.1
+(Stage 83: a tube given in a beaker, then given apart, kept on the bench's layer by the beaker under it), which passes
+on the rule kept to bars.
