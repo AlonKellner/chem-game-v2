@@ -701,7 +701,13 @@ TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over
 			ui->pointer(sx, sy, false);
 		}
 		float b[4] = {};
-		REQUIRE(box(b));
+		if (!box(b)) {
+			std::string names;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				names += e.name + " ";
+			}
+			FAIL("frame " << f << " (burst seen at " << seen << "): no balloon element among " << names);
+		}
 		boxes.push_back({ b[0], b[1], b[2], b[3] });
 		if (seen < 0 && of(ui->lab(), "bag").burst) {
 			seen = f;
