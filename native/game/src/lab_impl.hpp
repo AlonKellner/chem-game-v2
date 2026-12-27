@@ -1211,6 +1211,7 @@ struct Lab::Impl {
 	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
 	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
+	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;
 		return lungs <= 0.0 || breathed_air(harm) <= 0.0;

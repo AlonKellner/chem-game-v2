@@ -893,6 +893,9 @@ def main(argv):
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
             import ask_gate  # (Stage 1627) the gate looked for, not taken from the author's words
+            if hand := ask_gate.heads_changed("HEAD", os.getcwd()):  # (Stage 1640) its land would be refused, hours later
+                print(f"!! ask: {hand}\ninbox: not asked: mend it and ask again (a document alone: no gate again)", file=sys.stderr)
+                return 1
             gate = ask_gate.look("HEAD", os.getcwd())
             if not gate["ok"]:
                 false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())
