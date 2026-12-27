@@ -887,7 +887,7 @@ efficiency:
 	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
-# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Judge to wake them
 sessions-stuck:
 	@python3 -I tools/stuck.py
 inbox:

@@ -33,7 +33,7 @@ nothing). Kinds:
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
-                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
+                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Judge too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
                   (SIGNED_REFUSED_S where its own land did not queue it, with why: Stage 1083)
   land_stalled    branches queued and none that changes the game landed for STALL_S
@@ -41,8 +41,8 @@ nothing). Kinds:
   conductor_down  branches queued, no conductor's process (conductor.lock free) and its log still for CONDUCTOR_S; with
                   its process, for CONDUCTOR_ALIVE_S (Stage 1117: it says nothing while it makes a tip's records)
   lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
-  alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
-  asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
+  alarm_open      an alarm the Judge has not answered in ALARM_OPEN_S
+  asks_open       (Stage 1243) a request the Judge has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
   memory_high     (Stage 1586) a process of our programs over 8 GB, under the slots or not (12-23: one Python, 363 GB)
   checkout_off_main (Stage 1650) the main checkout is not on main: the conductor pushes a train that passed and cannot settle it
@@ -58,7 +58,7 @@ nothing). Kinds:
 
 Its count is two (Stage 1017): failures (something is wrong) and waits (is_wait: a branch held, signed or left out for
 another, known), and beside them what was opened and closed in RATE_S and the failures' median age. What holds the most
-landings comes first. A failure FAILURE_OLD_S old goes to the Inbox with a proposal (a new owner, a split, or why it can
+landings comes first. A failure FAILURE_OLD_S old goes to the Judge with a proposal (a new owner, a split, or why it can
 wait), whatever its owner last answered; its owner is not asked again.
 
   errors.py list [--all]          (make errors) read the sources, print the open errors
@@ -67,8 +67,8 @@ wait), whatever its owner last answered; its owner is not asked again.
   errors.py told KEY [WHO]        its owner has it, with the evidence
   errors.py ack KEY NOTE [--hours H]   the owner answered, or it progressed: the two hours start again (H: what it
                                   waits on is known and takes that long)
-  errors.py escalated KEY         the Inbox has it
-  errors.py proposed KEY NOTE [--hours H]   an old failure's proposal is with the Inbox: not due again for H (12) hours
+  errors.py escalated KEY         the Judge has it
+  errors.py proposed KEY NOTE [--hours H]   an old failure's proposal is with the Judge: not due again for H (12) hours
   errors.py holds KEY N           how many landings it holds, where the queue does not say
   errors.py owner KEY WHO         whose it is, where the ledger does not know
   errors.py report WHAT OWNER [--blocks]    one said by hand (the same WHAT while open: the same error, seen again);
@@ -119,7 +119,7 @@ CONDUCTOR_S = 15 * MIN
 CONDUCTOR_ALIVE_S = HOUR     # (Stage 1117) of 12-22 to 12-24 its longest silence with its process alive was 57 min
 LANE_IDLE_S = 15 * MIN       # (Stage 1117)
 ALARM_OPEN_S = 30 * MIN
-ASKS_OPEN_S = 20 * MIN       # (Stage 1243) signed in a few minutes where the Inbox is awake
+ASKS_OPEN_S = 20 * MIN       # (Stage 1243) signed in a few minutes where the Judge is awake
 REFUSED_MOST = 100
 BEHIND_S = 5 * MIN           # (Stage 1197) from the pushed commit's own time: a land under way queues it itself
 COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
@@ -134,15 +134,16 @@ SOURCE_S = 30 * MIN
 RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
 FAILURE_OLD_S = 12 * HOUR
 WAITS = ("held_in_queue", "signed_idle", "land_held", "known_wrong")   # and out_of_queue once acknowledged: it waits for a train
-ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
-PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
+ANSWER_S = 30 * MIN          # told and no answer: to the Judge
+PROGRESS_S = 2 * HOUR        # answered and still open: to the Judge
 READ_EVERY_S = 150.0
 GONE_READS = 2
+JUDGE = ("Judge", "Inbox")      # (Stage 1661) the signing session's name, and the one before, which rows already kept may have
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle", "checkout_off_main")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle", "checkout_off_main")   # the Judge is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
 TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
-              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
+              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Judge", "asks_open": "Judge", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 SHARDED = ("main", "verify-main", "samples")  # (Stage 1659) of them, gate.yml's: their shards' results say what never ran
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
@@ -810,7 +811,7 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=(), lar
 		    f"holds {h.get('slots') or 'a place beside the'} of the Mac's slots for {ago(s)}, its estimate {ago(h['estimate'])}: is it wanted?")
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
-		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Inbox's standing rule; tell it how much", "Watch")
+		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Judge's standing rule; tell it how much", "Watch")
 	for pid, gb, cmd in large:  # (Stage 1586)
 		out[f"memory_high:{pid}"] = error("memory_high", now, f"pid {pid} takes {gb:.0f} GB of the Mac's memory (over {memory_cap.OURS_MOST_GB:g}): "
 		    f"{cmd} (whose: lsof -a -p PID -d cwd)")
@@ -1043,20 +1044,20 @@ def next_of(h, now):
 		return f"{who} is told by its own wait; look again in {ago(h['at'] + TOLD_S - now)}", False
 	if state == "new":
 		if who == "?":
-			return "name its owner (errors.py owner), then tell them" + (" and the Inbox at once" if blocks else ""), True
-		return f"tell {who}" + (" and the Inbox at once" if blocks and who != "Inbox" else ""), True
+			return "name its owner (errors.py owner), then tell them" + (" and the Judge at once" if blocks else ""), True
+		return f"tell {who}" + (" and the Judge at once" if blocks and who not in JUDGE else ""), True
 	if blocks and not h.get("escalated"):
-		return "tell the Inbox at once", True
-	if not is_wait(h) and now - h["at"] > FAILURE_OLD_S:  # (Stage 1017) no acknowledgement puts it off, the Inbox's own yes does
+		return "tell the Judge at once", True
+	if not is_wait(h) and now - h["at"] > FAILURE_OLD_S:  # (Stage 1017) no acknowledgement puts it off, the Judge's own yes does
 		if now < h.get("proposed_until", 0):
-			return f"the Inbox has its proposal; look again in {ago(h['proposed_until'] - now)}", False
-		return "to the Inbox with a proposal: a new owner, a split, or why it can wait (then errors.py proposed); not to its owner again", True
+			return f"the Judge has its proposal; look again in {ago(h['proposed_until'] - now)}", False
+		return "to the Judge with a proposal: a new owner, a split, or why it can wait (then errors.py proposed); not to its owner again", True
 	last = max(h.get("told", 0), h.get("acked", 0), h.get("escalated", 0))
 	if now < h.get("wait_until", 0):
 		return f"{who} has it; look again in {ago(h['wait_until'] - now)}", False
 	most = PROGRESS_S if h.get("acked") or h.get("escalated") else ANSWER_S
 	if now - last > most:
-		return ("tell the Inbox: " + ("no progress in " if most == PROGRESS_S else "no answer in ") + ago(now - last)), True
+		return ("tell the Judge: " + ("no progress in " if most == PROGRESS_S else "no answer in ") + ago(now - last)), True
 	return f"{who} has it; look again in {ago(last + most - now)}", False
 
 
@@ -1466,7 +1467,7 @@ def self_test():
 	assert who("stage-7", [{"n": 7, "who": "Dev"}]) == "Watch"  # (Stage 1434) retired: its claims are Watch's
 	# (Stage 1434) every fixed owner is a session the user keeps open: on 2026-12-25 71 rows were put to Dev, retired
 	import efficiency
-	open_ = set(efficiency.EXPECTED) | {"Inbox", "?"}
+	open_ = set(efficiency.EXPECTED) | {*JUDGE, "?"}
 	assert not (gone := (set(TOOL_OWNER.values()) | set(RENAMED.values())) - open_), f"owners no session has: {gone}"
 	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
@@ -1519,10 +1520,10 @@ def self_test():
 	led["open"]["main_hold"].pop("causes")
 	merge(led, hold(beer=1.4), ok2, now + 60)
 	assert led["open"]["main_hold"]["state"] == "acked", "acknowledged before this stage: its causes now are the known ones"
-	# what blocks every land goes to the Inbox at once, told or not
+	# what blocks every land goes to the Judge at once, told or not
 	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
-	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]
-	# (Stage 1017) failures and waits told apart, an old failure to the Inbox with a proposal, the rates, what holds most first
+	assert next_of(b, now) == ("tell the Judge at once", True) and not next_of(dict(b, escalated=now), now)[1]
+	# (Stage 1017) failures and waits told apart, an old failure to the Judge with a proposal, the rates, what holds most first
 	mk = lambda kind, what="w", age=0, state="acked", **more: dict(error(kind, now - age, what, "Pack"), seen=now - age, state=state, told=now, acked=now, **more)
 	assert [is_wait(mk(x)) for x in ("held_in_queue", "signed_idle", "land_held", "out_of_queue", "gate_failed", "reported")] == [True] * 4 + [False] * 2
 	assert not is_wait(mk("out_of_queue", state="new"))
@@ -1577,7 +1578,8 @@ def self_test():
 	assert got == [(["stage-780", "stage-880"], [("stage-780", "behind", "stage-880"), ("stage-880", "behind", "stage-780")])], got
 	hc = of_cycles(got, q, lambda b: "Pack")["hold_cycle:stage-780+stage-880"]
 	assert hc["owner"] == "Pack" and hc["at"] == now - 60 - 780 and "stage-880 is behind stage-780" in hc["what"] and "land-out" in hc["what"]
-	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Inbox at once", True)
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Judge at once", True)
+	assert all(next_of(dict(hc, owner=o, seen=now, state="new"), now) == (f"tell {o}", True) for o in JUDGE)
 	assert [a[:2] for a in cycle_alarms(got, lambda b: "Pack")] == [("cycle:stage-780+stage-880", ["stage-780", "stage-880"])]
 	assert not hold_cycles([E(827, 880), E(880)], on(t880="827")), "the conductor's own to end (Stage 1043)"
 	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"

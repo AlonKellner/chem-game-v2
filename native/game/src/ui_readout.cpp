@@ -534,14 +534,14 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		}
 		// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
 		if (v.scale_ml) {
-			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
+			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml))
 									  : text_of("%.3f mL from its zero line", *v.scale_ml),
 					INK, 16);
 		}
 		if (v.mark_ml) {
 			const double off = v.condensed_ml - *v.mark_ml;
 			const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
+			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
 					: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
 								: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
 			if (!(v.condensed_ml > 0.0)) {
