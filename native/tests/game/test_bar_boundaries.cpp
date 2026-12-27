@@ -65,9 +65,14 @@ struct Marks {
 
 Marks marks_of(lab::Ui &ui) {
 	Marks m;
-	for (const lab::DrawCommand &c : ui.draw().commands) {
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
 		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
-			m.lines.push_back(c);
+			// (the bar's own level line is edged by a 3 px rect of the bar's width + 2 about it: not a boundary)
+			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - 28.0f) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
+			if (!level) {
+				m.lines.push_back(c);
+			}
 		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
 			m.fills.push_back(c);
 		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f) {
@@ -90,7 +95,7 @@ TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a cont
 	REQUIRE(layers >= 2);
 	p.reach(vx, vy, 0.7, 0.8);
 	const Marks at_rest = marks_of(*p.ui);
-	CHECK_MESSAGE(at_rest.lines.size() >= layers - 1, "a line between every two of its ", layers, " layers: ", at_rest.lines.size());
+	CHECK_MESSAGE(at_rest.lines.size() == layers - 1, "a line between every two of its ", layers, " layers: ", at_rest.lines.size());
 	// each line is told from the band it divides: its ink differs from the fill beside it by luma
 	for (const lab::DrawCommand &l : at_rest.lines) {
 		bool beside = false;
@@ -113,4 +118,60 @@ TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a cont
 	const Marks bottom = marks_of(*p.ui);
 	REQUIRE_MESSAGE(bottom.outlines.size() == 1, "the bottom layer outlined: ", bottom.outlines.size());
 	CHECK_MESSAGE(bottom.outlines[0].y > top.outlines[0].y + 4.0f, "the outline went down the bar with the pointer");
+}
+
+namespace {
+
+std::unique_ptr<lab::Ui> bench_hovered(const std::string &items) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [)" + items + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	float x = 960.0f, y = 140.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(ui->locate("item:v", tx, ty));
+	const float ax = x, ay = y;
+	for (int k = 1; k <= 150; ++k) {
+		const double t = std::min(1.0, k / 42.0), e = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+		x = ax + (tx - ax) * static_cast<float>(e);
+		y = ay + (ty - ay) * static_cast<float>(e);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: at a person's pace, two layers of one colour have their line, and a bed has one under its liquid (Stage 1658)") {
+	// two layers of nickel sulfate, 0.064 and 0.066 mol in 80 g of water: the same green to the eye
+	std::unique_ptr<lab::Ui> two = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"water": {"g": 80.0}, "nickel_sulfate_aq": {"mol": 0.064}}, {"water": {"g": 80.0}, "nickel_sulfate_aq": {"mol": 0.066}}]})");
+	const Marks a = marks_of(*two);
+	CHECK_MESSAGE(a.lines.size() == 1, "one line between two layers of one colour: ", a.lines.size());
+	// a bed: sand under water
+	std::unique_ptr<lab::Ui> bed = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+		"contents": {"water": {"g": 80.0}, "quartz": {"g": 60.0, "particles": 10000000}}})");
+	const Marks b = marks_of(*bed);
+	CHECK_MESSAGE(b.lines.size() == 1, "one line between the bed and the liquid over it: ", b.lines.size());
+}
+
+TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines and no layer outlined (Stage 1658)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	lab::Play play;
+	// the bottle of green taken by hand to the layered beaker and turned to pour, the button held there
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	const Marks m = marks_of(*ui);
+	CHECK_MESSAGE(!m.fills.empty(), "a bar is drawn while the green is poured");
+	CHECK_MESSAGE(!m.lines.empty(), "the target bar of the layered beaker has its boundary line");
+	CHECK_MESSAGE(m.outlines.empty(), "no layer outlined on a pour's bars: ", m.outlines.size());
 }

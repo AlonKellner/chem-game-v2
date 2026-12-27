@@ -631,7 +631,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 }
 
-auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed) -> void {
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
@@ -729,8 +729,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		const float y = bar.y_of(bounds[k]);
 		rect_fill(Rect{ left + 1, y - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[k], bound_colours[k + 1]));
 	}
-	if (hud_layer >= 0 && hud_layer_of == bar.item && v.layers.size() > 1) {
-		const int want = static_cast<int>(v.layers.size()) - 1 - hud_layer; // (the view's layers are from the top, the bar's from the bottom)
+	if (outlined >= 0 && v.layers.size() > 1) {
+		const int want = static_cast<int>(v.layers.size()) - 1 - outlined; // (the view's layers are from the top, the bar's from the bottom)
 		for (const Band &b : bands) {
 			if (b.k == want && b.lo - b.hi >= 2.0f) {
 				outline(Rect{ left + 2, b.hi + 1, BAR_W - 4, b.lo - b.hi - 1 }, ink_for(b.colour, b.colour), 2.0f);

@@ -13,7 +13,7 @@ The bar's layers were bands of their pass colours: two layers of one colour (or 
 two of its layers (the bed's top and the first liquid included; not the surface). Its ink is dark (24, 28, 34) over
 light layers and light (250, 250, 252) over dark ones, by the mean luma of the two it divides. The layer the pointer is on
 (`hud_layer`, as the card tells it, the view's layers being from the top and the bar's from the bottom) is outlined 2 px
-in its own contrasting ink, in the card's bar only.
+in its own contrasting ink, in the card's bar only (`paint_bar`'s `outlined` argument, given by the hover card alone).
 
 | Phase | What | Test |
 |---|---|---|
@@ -21,7 +21,9 @@ in its own contrasting ink, in the card's bar only.
 | 2 | the outline | the pointer eased to the card's top layer, then its bottom: one layer outlined each time, and it goes down the bar |
 | 3 | 1652's review's minors | `test_card_style.cpp` also reads the burner's knob card (the hover card's look) and a goal's chip (an inset: rounded, edged, no shadow) |
 
-Fail first: before the change the bar has no boundary line and no outline (0 lines).
+Fail first: before the change the bar has no boundary line (the bar's own level line is not counted) and no outline (0 lines).
+
+The review of 2a0ad3000 (Opus, BLOCK) was mended: the level line left out of the count; the outline given by the card alone; tests of two layers of one colour, a bed, and a pour's target bar (lines, no outline).
 
 No behaviour moves a record: the screen's draw list only. SM1: the lines and outline follow the bar's own bands, which ease with the liquid.
 
