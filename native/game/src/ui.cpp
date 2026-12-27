@@ -570,6 +570,36 @@ int64_t Ui::waits() const {
 	return impl_->waits;
 }
 
+int64_t Ui::balloon_solves() const {
+	return impl_->balloon_solves;
+}
+
+void Ui::set_balloon_log(bool on) {
+	impl_->balloon_log = on;
+	impl_->balloon_states.clear();
+}
+
+std::vector<std::string> Ui::balloon_states() const {
+	return { impl_->balloon_states.begin(), impl_->balloon_states.end() };
+}
+
+int64_t Ui::balloon_asks() const {
+	return impl_->balloon_asks;
+}
+
+int64_t Ui::item_asks() const {
+	return impl_->item_asks;
+}
+
+void Ui::set_balloon_hold_legacy(bool on) {
+	impl_->balloon_hold_legacy = on;
+	impl_->balloon_drawn.clear();
+}
+
+int64_t Ui::balloon_compares() const {
+	return impl_->balloon_compares;
+}
+
 int64_t Ui::views_made() const {
 	return impl_->views_made;
 }

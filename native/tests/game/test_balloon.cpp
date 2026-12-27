@@ -6,13 +6,18 @@
 #include "lab/optics_scene.hpp"
 #include "lab/tear.hpp"
 #include "reach.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <memory>
 #include <numbers>
@@ -408,3 +413,54 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 }
 
 
+
+// (Stage 1647, a fault on main since Stage 1429: with a filled balloon on the bench and a burner's card up, a pointer move cost
+// 309 ms) every hit test re-solved and compared outlines (on this bench the cabinet's balloon, the view at place "cabinet", shares the id); a move that changes no balloon's state compares none. Counts, never milliseconds.
+TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in and the burner's card up, a pointer move compares no balloon shape (Stage 1647)") {
+	// Watch's measure (309 ms a pointer move): data/benches/lab.json played by data/tutorials/demo.json through its step 15
+	// (the balloon filled by the breakdown, taken off and handed in at the outbox, the burner lit under a flask); then the
+	// pointer rests on the burner (its card up) and moves. Counts of balloon_moved_cm's calls, never milliseconds
+	int64_t solves = 0;
+	const auto moves = [&solves](bool legacy) {
+		pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
+		p.ui->set_balloon_hold_legacy(legacy);
+		p.last_step = 14;
+		std::string why;
+		CHECK_MESSAGE(lab::follow_through(p, 3600, why), why);
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.kind == "balloon") {
+				std::fprintf(stderr, "[1647] a balloon view: id %s, place %s, %.2f mL\n", v.id.c_str(), v.place.c_str(), v.gas_ml);
+			}
+		}
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*p.ui, "item:burner", x, y));
+		p.ui->pointer(x, y, false);
+		for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
+			p.ui->frame(1.0 / 60.0);
+		}
+		float kx = 0.0f, ky = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("knob:gas:burner@0", kx, ky), "the burner's card is up");
+		p.ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
+		const int64_t before = p.ui->balloon_compares(), swept = p.ui->item_asks(), solved = p.ui->balloon_solves();
+		p.ui->set_balloon_log(true);
+		const auto t0 = std::chrono::steady_clock::now();
+		for (int k = 0; k < 10; ++k) {
+			p.ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
+		}
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10.0;
+		const int64_t compared = p.ui->balloon_compares() - before;
+		solves = p.ui->balloon_solves() - solved;
+		std::fprintf(stderr, "[1647] demo lesson step 15, ten pointer moves (hold of 1429: %d): compared %lld, solved anew %lld, items swept %lld, %.2f ms a move (a runner's, not asserted)\n",
+			legacy ? 1 : 0, static_cast<long long>(compared), static_cast<long long>(solves), static_cast<long long>(p.ui->item_asks() - swept), ms);
+		CHECK(p.ui->balloon_states().size() == 2); // (the cabinet's balloon at 0 mL and the outbox's at 792 mL: one id, two states)
+		for (const std::string &state : p.ui->balloon_states()) {
+			std::fprintf(stderr, "[1647]   state asked at (hold of 1429: %d): %s\n", legacy ? 1 : 0, state.c_str());
+		}
+		return compared;
+	};
+	const int64_t fixed = moves(false);
+	CHECK(solves == 0); // (nothing solved anew on a move that changes no balloon's state)
+	const int64_t legacy = moves(true);
+	CHECK(fixed == 0);
+	CHECK_MESSAGE(legacy > 100, "the hold of Stage 1429 compared " << legacy << " times: the scenario does not reproduce the fault"); // (Watch: hundreds)
+}
