@@ -245,7 +245,7 @@ M one mechanism, L several.
 |---|---|---|---|---|
 | A | T-COMPEND-A | The substance and its kind, engine-free: `kind_of`, `substance_of`, `states_of`, the state at 25 °C, rows over substances with the state facet; CV1, CV5 | M | Year1 |
 | B | T-COMPEND-B | The compounds view: the tab's word, the list over substances, the facet chips, the substance page's states section, the elements' "as a substance" section, the "periodic table" button | M | Year1, Screen reviews |
-| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic reads the sources) |
+| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic may check the brine reading later: the Inbox's word, request 1755; the air and limewater sources' read is stage D's own science review's: see D's "Needs first") |
 | D | T-COMPEND-D | The mixtures view: recognizer, `met_mixtures` in progress, the tab, the page, links in and out; CV3 | M | Year1, Screen reviews |
 | E | T-COMPEND-E | One search over the views and the "also in ..." line; CV4 | S | Year1, Screen reviews |
 | F | T-COMPEND-F | Reactions and phenomena: its own design first (kinds, the phenomena log), then the view | L | Year1, after A to E |
@@ -270,14 +270,14 @@ rows, `schema_tables.cpp`, `native/game/src/mixtures.cpp`/`include/lab/mixtures.
 embed; tests `native/tests/game/test_mixtures.cpp`: each row at its source's conditions (dry air's fractions; a named
 solution's range makeable by the model), the id space unique over species and mixtures, a row without source or with a
 component the table lacks refused, the CV2 self-test. **Needs first**: nothing of A (the file reads species only);
-Critic's read of the sources before the ask.
+Critic may check the brine reading later (the Inbox's rejection of request 1755, 2026-12-27: "Critic may check it later"); the air and limewater sources' owed read is made by stage D's own science review (see D's "Needs first"); Critic was not reachable when stage C was asked.
 
 **D. Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests
 `test_mixtures_screen.cpp`: **person-paced**: pour salt into water in a beaker the hand holds, a rest on the brine's name,
 the mixtures list shows brine only after, the page's component names open the cards, a press goes to sodium chloride's
-page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told. **Needs first**: A (the
-page's component links), B (the tab), C.
+page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told; **owed by stage C's honesty mends (written here, not mended in C)**: a lab-opening case passing a real poured vessel (not hand-typed contents) and the room's air to `recognizes`; the mostly-steam gas (a gas that is mostly water vapour: is it air? the dry basis ignores steam and has no limit: a flask of steam with over 0.05 mg of residual air reads as `air`); two salts sharing an ion (sodium chloride and potassium chloride: each solute is read as formula units of the whole dissolved matter, so the shared ion is counted twice) before any multi-solute row; an OPENED lab's room air (read, not typed: lab.cpp's 0.79/0.21 and ROOM_CO2_PPM) matches `air`, and a room with `co2_ppm` 0 (ksp.json, salts_ph.json) is shown as the design decides (Stage 1622's finding). **Needs first**: A (the
+page's component links), B (the tab), C. Also owed before D shows a name: the owed read of stage C's two sources is made by stage D's own science review (Fable), on two conditions: (1) stage D's review is asked to check the two sources by name, CIPM-2007 for air and NIST SRM 2193b for limewater, each held to its row in data/mixtures.json, together with the 2.4 % limewater shortfall and the brine reading; (2) stage D's TDD says the owed read was made there, with the review's SHA. If that review finds a fault in either source, it is mended in stage D before any name shows (the Inbox's word, request 1775 follow-up, 2026-12-27).
 
 **E. Files**: `ui_compendium.cpp` (the search's "also in" line), `compendium.cpp` (a cross-view `search_all`);
 **person-paced test**: type "iron" in compounds, the line "also in elements (1)" appears one frame after the typing, a

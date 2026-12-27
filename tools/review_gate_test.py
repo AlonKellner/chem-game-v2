@@ -75,11 +75,11 @@ class Bench:
         self.runs += 1
         sid = f"{RUN}{self.runs % 10}"[:36] if self.runs < 10 else f"44444444-4444-4444-4444-4444444444{self.runs:02d}"
         routing = R.rules("routing.json")
-        route = route or R.route_of(R.changed(since, tip), routing)
+        route = route or R.route_of(R.changed(since or over.get("on", ""), tip), routing)
         model = model or routing["routes"][route]["model"]
         if said:
             self.session(sid, model, f"the commit {tip}")
-        rec = {"format": 1, "sha": tip, "branch": "b", "base": "b", "since": since, "verdict": verdict, "summary": "s", "findings": list(findings),
+        rec = {"format": 1, "sha": tip, "branch": f"stage-{self.stage}", "base": "b", "since": since, "verdict": verdict, "summary": "s", "findings": list(findings),
                "prompt": "v1", "prompt_sha256": R.prompts()["v1"][0], "route": route, "model": model, "effort": "high", "session": sid,
                "usage": {}, "cost_usd": 1.0, "duration_s": 60.0, "at": time.time(), **over}
         R.save(rec)
@@ -166,7 +166,11 @@ def goes_on(t, d, refused, taken):
     try:
         with contextlib.redirect_stdout(out):
             assert R.run() == 0, out.getvalue()
+            not_yet(t, d, out)
             blocked = t.put("wider", {"native/tests/a.cpp": "CHECK(x < 0.9);\nCHECK(y);\nCHECK(z);\n"})
+            assert R.run() == 2 and "not answered" in out.getvalue() and str(tip) in out.getvalue(), out.getvalue()
+            kept = json.load(open(R.answers_path(tip)))
+            json.dump([{**k, "answer": "refuted", "how": "the reading is measured, not chosen"} for k in kept], open(R.answers_path(tip), "w"))
             assert R.run() == 1, out.getvalue()
             refused(t.ask(), "blocks it (1 blocker)")
             # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
@@ -176,6 +180,7 @@ def goes_on(t, d, refused, taken):
         os.environ["PATH"] = path
     told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
     assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
+    assert "The author's answers" in told[2] and "measured, not chosen" in told[2] and "The author's answers" not in told[0]
     rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
     assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
                                                                               ("", True, 0, "block")], rows
@@ -197,6 +202,114 @@ def goes_on(t, d, refused, taken):
     with contextlib.redirect_stdout(io.StringIO()):
         assert R.run(again=True) == 7 and open(os.path.join(d, "ran")).read() == "run --again"
     t.main("taken back", {"tools/review_gate.py": ""})
+    stacked(t, d, refused, taken)
+
+
+def stacked(t, d, refused, taken):
+    """(Stage 1641) A stage on another: read for what it adds, once the other's own review is a pass; and held to that at the signature."""
+    below = t.branch({"tools/x.py": "below\n", "native/tests/b.cpp": "CHECK(b);\n"})
+    lower = f"stage-{t.stage}"
+    upper_tip = t.branch({"tools/y.py": "above\n"})
+    upper = f"stage-{t.stage}"
+    # a merge of the other's commit, as a stage takes another's work in: not on its first-parent line
+    t.git("merge", "-q", "--no-edit", below)
+    tip = t.git("rev-parse", "HEAD")
+    assert R.stands_on(tip, upper) == ("", []), "a stage never reviewed is read with this one, as before"
+    ran = lambda: len([f for f in os.listdir(d) if f.startswith("told")])
+    path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
+    out, said, n = io.StringIO(), json.load(open(os.path.join(d, "answers.json"))), ran()
+    json.dump([*said[:n], {"judged": []}, {"judged": []}, {"judged": []}], open(os.path.join(d, "answers.json"), "w"))
+    told = lambda k: open(os.path.join(d, f"told{k}")).read()
+    try:
+        with contextlib.redirect_stdout(out):
+            t.reviewed(below, "block", [BLOCKER], branch=lower)
+            assert R.stands_on(tip, upper) == ("", [(lower, below, "its review blocks it")])
+            assert R.run() == 2 and ran() == n and f"{lower} at {below[:9]}: its review blocks it" in out.getvalue(), out.getvalue()
+            # read now, by its author's word: the other's work with it
+            assert R.run(again=True) == 0 and "tools/x.py" in told(n) and "stands on another" not in told(n) and "on" not in R.load(tip), out.getvalue()
+            # passed: this one's own change alone
+            os.remove(os.path.join(R.folder(), f"{tip}.json"))
+            t.reviewed(below, branch=lower)
+            assert R.run() == 0 and "+above" in told(n + 1) and "+below" not in told(n + 1) and f"{lower} at {below[:9]}" in told(n + 1), out.getvalue()
+    finally:
+        os.environ["PATH"] = path
+    rec = R.load(tip)
+    assert rec["on"] == below and not rec["since"]
+    taken(t.ask())
+    # the signature holds it to that, whatever was so when it was read
+    t.reviewed(below, "block", [BLOCKER], branch=lower)
+    refused(t.ask(), f"it stands on {lower} at {below[:9]}, and there: its review blocks it")
+    t.reviewed(below, said=False, branch=lower)
+    refused(t.ask(), "and there: no run of")
+    os.remove(os.path.join(R.folder(), f"{below}.json"))
+    refused(t.ask(), "is gone")
+    t.reviewed(below, branch=upper)
+    refused(t.ask(), "is its own")
+    t.reviewed(below, branch=lower)
+    taken(t.ask())
+    for bad in (dict(on=upper_tip), dict(on=t.git("rev-parse", "main^")) if t.git("rev-parse", "main^") else {}):
+        t.reviewed(tip, **{"route": rec["route"], **bad})
+        refused(t.ask(), "is gone")
+    # a commit of the other's that this one does not hold; the other's own last commit, mended after: this one still stands on the first
+    t.git("checkout", "-q", lower)
+    later = t.put("mended", {"tools/x.py": "below, mended\n"})
+    t.reviewed(later, branch=lower)
+    t.git("checkout", "-q", upper)
+    assert R.stands_on(tip, upper) == (below, [])
+    t.reviewed(tip, route=rec["route"], on=later)
+    refused(t.ask(), "not under it")
+    t.reviewed(tip, on=below)
+    taken(t.ask())
+    # the other lands, by a review that went on from an earlier one (nothing is left for it to have read): this one's still counts,
+    # and so it does with that main merged in
+    before = t.git("rev-parse", f"{below}^")
+    t.reviewed(below, branch=lower, since=before, route="full")
+    refused(t.ask(), "and there: ")
+    t.git("checkout", "-q", "main")
+    t.git("merge", "-q", "--no-ff", "-m", "Merge the other", lower)
+    t.git("update-ref", "refs/remotes/origin/main", "main")
+    t.git("checkout", "-q", upper)
+    taken(t.ask())
+    t.git("merge", "-q", "--no-edit", "main")
+    assert R.changed(below, t.git("rev-parse", "HEAD")) == ["tools/y.py"]
+    taken(t.ask())
+    more = t.put("more of its own", {"tools/y.py": "above, and more\n"})
+    refused(t.ask(), "stale")
+    t.reviewed(more, since=tip)
+    taken(t.ask())
+
+
+def not_yet(t, d, out):
+    """(Stage 1639) A review is not spent before a gate has passed, nor on findings nobody answered."""
+    import ask_gate
+    sha, runs = R.git("rev-parse", "HEAD"), lambda: len(open(os.path.join(R.folder(), "runs.jsonl")).readlines())
+    n, was = runs(), ask_gate.look
+    finding = lambda severity, line: {"severity": severity, "category": "c", "file": "a", "line": line, "text": f"wrong {line}"}
+    rec = {"sha": "e" * 40, "findings": [finding("blocker", 1), finding("major", 2), finding("minor", 3)]}
+    path = R.answers_path(rec["sha"])
+    try:
+        ask_gate.look = lambda tip, root=None, **k: {"ok": False, "said": "no gate judges what is asked"} if (tip, root) == (sha, R.REPO) else 1 / 0
+        assert R.run(again=True) == 2 and runs() == n and "nothing spent" in out.getvalue(), out.getvalue()
+        assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
+    finally:
+        ask_gate.look = was
+    assert not R.not_ready(sha, None) and not R.not_ready(sha, {"sha": "d" * 40, "findings": [finding("minor", 1)]})
+    why, = R.not_ready(sha, rec)
+    assert path in why and "blocker a:1: not answered" in why and "major a:2: not answered" in why and "a:3" not in why, why
+    kept = json.load(open(path))
+    assert [(a["text"], a["answer"]) for a in kept] == [("wrong 1", ""), ("wrong 2", "")], kept
+
+    def answer(*said):
+        json.dump([{**a, "answer": s, "how": how} for a, (s, how) in zip(kept, said)], open(path, "w"))
+        return R.unanswered(rec)
+    long = "the test at line 9 holds it now"
+    assert answer(("mended", long), ("left", long)) == [] and long in R.said_of(rec) and R.said_of({"sha": "c" * 40}) == ""
+    assert answer(("left", long), ("refuted", "no")) == ["blocker a:1: a blocker is mended or refuted, not left", "major a:2: refuted, and not how or why"]
+    # an answer to another finding is none; what is there is kept, what lacks is added
+    json.dump([{**kept[0], "text": "another", "answer": "mended", "how": long}, {**kept[1], "answer": "mended", "how": long}], open(path, "w"))
+    assert R.unanswered(rec) == ["blocker a:1: not answered"] and len(json.load(open(path))) == 3
+    open(path, "w").write("{")
+    assert "cannot be read" in R.unanswered(rec)[0] and open(path).read() == "{"
 
 
 def self_test():

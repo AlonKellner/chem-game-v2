@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-mixtures/1",
+  "$ref": "#/$defs/mixtures",
+  "$defs": {
+    "mixtures": {
+      "type": "object",
+      "description": "chem-mixtures/1 (GAME_SPEC §13.27; Stage 1622)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-mixtures/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "mixtures": {
+          "description": "the named blends",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mixture"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "mixtures"
+      ],
+      "additionalProperties": false
+    },
+    "mixture": {
+      "type": "object",
+      "description": "a mixture",
+      "properties": {
+        "id": {
+          "description": "its slug: no species' id, no other mixture's",
+          "type": "string"
+        },
+        "everyday": {
+          "description": "its everyday name",
+          "type": "string"
+        },
+        "scientific": {
+          "description": "its scientific name",
+          "type": "string"
+        },
+        "kind": {
+          "description": "its recognizer's shape",
+          "type": "string",
+          "enum": [
+            "solution",
+            "gas"
+          ]
+        },
+        "components": {
+          "description": "two or more, each a species of the table",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/component_of_a_mixture"
+          }
+        },
+        "proportions": {
+          "description": "how the blend is made, by its kind",
+          "$ref": "#/$defs/mixture_s_proportions"
+        },
+        "source": {
+          "description": "the works of data/references.json it stands on",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rule": {
+          "description": "the definition in a line, as the source states it",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "scientific",
+        "kind",
+        "components",
+        "proportions",
+        "source",
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    "component_of_a_mixture": {
+      "type": "object",
+      "description": "a component of a mixture",
+      "properties": {
+        "species": {
+          "description": "a species id of the table",
+          "type": "string"
+        },
+        "part": {
+          "description": "what it is in the blend",
+          "type": "string",
+          "enum": [
+            "solvent",
+            "solute",
+            "gas"
+          ]
+        }
+      },
+      "required": [
+        "species",
+        "part"
+      ],
+      "additionalProperties": false
+    },
+    "mixture_s_proportions": {
+      "type": "object",
+      "description": "a mixture's proportions",
+      "properties": {
+        "solute": {
+          "description": "a solution's named solute, a component's species id",
+          "type": "string"
+        },
+        "basis": {
+          "description": "a solution's range is of the solute's mass over the solution's, or of its mol per kg of solvent",
+          "type": "string",
+          "enum": [
+            "mass_fraction",
+            "molality"
+          ]
+        },
+        "min": {
+          "description": "a solution's lower end, where the source states one",
+          "type": "number"
+        },
+        "max": {
+          "description": "a solution's upper end, where the source states one",
+          "type": "number"
+        },
+        "fractions": {
+          "description": "a gas's components' mole fractions",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stated_fraction"
+          }
+        },
+        "omitted": {
+          "description": "the source's other constituents, left out of the components",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/constituent_left_out"
+          }
+        },
+        "ignore": {
+          "description": "a gas's species not counted (the dry basis)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "foreign": {
+          "description": "the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)",
+          "type": "number"
+        },
+        "total": {
+          "description": "a gas's, required of a gas row: the source's own sum of its fractions and the omitted, which they add to within 1e-6 (a row that does not is refused when the game starts)",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stated_fraction": {
+      "type": "object",
+      "description": "a stated fraction",
+      "properties": {
+        "species": {
+          "description": "a component's species id",
+          "type": "string"
+        },
+        "x": {
+          "description": "its mole fraction as the source states it",
+          "type": "number"
+        },
+        "tolerance": {
+          "description": "how far a vessel's share of it may lie from the row's, relative to the row's (a stated choice)",
+          "type": "number"
+        }
+      },
+      "required": [
+        "species",
+        "x",
+        "tolerance"
+      ],
+      "additionalProperties": false
+    },
+    "constituent_left_out": {
+      "type": "object",
+      "description": "a constituent left out",
+      "properties": {
+        "constituent": {
+          "description": "the source's name for it",
+          "type": "string"
+        },
+        "x": {
+          "description": "its mole fraction as the source states it",
+          "type": "number"
+        }
+      },
+      "required": [
+        "constituent",
+        "x"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

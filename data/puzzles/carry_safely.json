@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 2a (Stage 1615; PUZZLE_WALKTHROUGHS.md, 'Move things, and wear the gear'): the first puzzle, before any pour: carry an empty beaker, a beaker of 1 M hydrochloric acid and a beaker of hot water, each to its marked place, with the four bars (eyes, body, hands, lungs) kept above half. The first form (Stages 1550, 1559, 1570): nothing here can hurt yet; the hot water's burn is Stage 1551's, the acid's splash the spill stage's, and the start temperature of the hot beaker is Mishap's to set from the wall's measured temperature.",
+	"note": "Puzzle 2a (Stage 1615; PUZZLE_WALKTHROUGHS.md, 'Move things, and wear the gear'): the first puzzle, before any pour: carry an empty beaker, a beaker of 1 M hydrochloric acid and a beaker of hot water, each to its marked place, with the four bars (eyes, body, hands, lungs) kept above half. The first form (Stages 1550, 1559, 1570): nothing here can hurt yet; the hot water's burn is Stage 1551's, the acid's splash the spill stage's, and the hot beaker's water is 82 C, which Stage 1551 set from its gripped wall's own measured 82.0 C, under the 83.8 C its design bounds.",
 	"grid": [
 		40,
 		20
@@ -79,7 +79,7 @@
 				11
 			],
 			"label": "hot water",
-			"celsius": 78,
+			"celsius": 82,
 			"labels": [
 				{
 					"type": "given",

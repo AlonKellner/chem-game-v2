@@ -353,3 +353,25 @@ TEST_CASE("the reaction log: at a person's pace: the notebook's close, a 40 by 3
 	CHECK_FALSE(reach::locate(*ui, "notebook:tab:reactions", x, y));
 	CHECK(reach::locate(*ui, "notebook", x, y)); // (its button back where it opens from, to open it again: Stage 779, in the clock's menu)
 }
+
+TEST_CASE("the reaction log: a row an older file spelt H-first is read as the table spells it, one row with the new spelling (Stage 1633)") {
+	// before the stage a sign wrote CaCO3(s) + 2 HCH3COO(aq) -> ...: a file with that row, and the row the same reaction is now
+	// seen as, holds one reaction; a row of any other text is as it was
+	const nlohmann::json rows = nlohmann::json::array({
+		{ { "equation", "CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)" }, { "heat_kj_mol", -20.0 }, { "vessel", "flask" }, { "bench", "" }, { "ticks", 5 }, { "hidden", "all" } },
+		{ { "equation", "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)" }, { "heat_kj_mol", -20.0 }, { "vessel", "cup" }, { "bench", "" }, { "ticks", 9 } },
+		{ { "equation", "NaCH3COO(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)" }, { "heat_kj_mol", nullptr }, { "vessel", "cup" }, { "bench", "" }, { "ticks", 11 } },
+		{ { "equation", "X(s) -> Y(g)" }, { "heat_kj_mol", nullptr }, { "vessel", "tube" }, { "bench", "" }, { "ticks", 12 } },
+	});
+	lab::ReactionLog log;
+	std::string why;
+	REQUIRE_MESSAGE(lab::log_from_json(rows, log, why), why);
+	REQUIRE(log.rows.size() == 3);
+	CHECK(log.rows[0].equation == "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)");
+	CHECK(log.rows[0].vessel == "flask"); // (the first seen is kept, where and when it was)
+	CHECK(log.rows[0].hidden == lab::Hidden::None); // (the less kept of the two)
+	CHECK(log.rows[1].equation == "CH3COONa(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)");
+	CHECK(log.rows[2].equation == "X(s) -> Y(g)");
+	CHECK(log.has("CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)"));
+	CHECK_FALSE(log.has("CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)"));
+}
