@@ -1394,9 +1394,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			return b.shape == OpticsBody::Bar ? std::array<float, 4>{ std::min(b.x0, b.x1) - b.size, std::min(b.y0, b.y1) - b.size, std::max(b.x0, b.x1) + b.size, std::max(b.y0, b.y1) + b.size } : box_of(i);
 		};
 		const auto meets = [&](size_t i, size_t j) {
+			// (seen from above, a round body's foot a disc about its axis; a bar's a box: where they could touch in the room)
 			const std::array<float, 4> a = box(i), b = box(j);
-			const bool over = (resolved[i].shape == OpticsBody::Bar || resolved[j].shape == OpticsBody::Bar) ? (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) : overlaps(i, j);
-			return std::fabs(z_of(i) - z_of(j)) < deep(i) + deep(j) && over;
+			const bool bars = resolved[i].shape == OpticsBody::Bar || resolved[j].shape == OpticsBody::Bar;
+			if (bars ? !(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) : !overlaps(i, j)) {
+				return false;
+			}
+			const double dz = std::fabs(z_of(i) - z_of(j)), dx = 0.5 * (static_cast<double>(a[0]) + a[2] - b[0] - b[2]);
+			return bars ? dz < deep(i) + deep(j) : std::hypot(dx, dz) < deep(i) + deep(j);
 		};
 		std::vector<char> down(many, 0);
 		for (bool more = true; more;) {
@@ -4360,6 +4365,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// stands behind (below), as a mirror's is
 			// (Stage 564) and where its liquid's index alone has moved, slightly: its tag as it was, which the tiles whose turn has
 			// not come go on by; until every one has taken the new one up
+			// (Stage 1616) its layer, and the bodies of its complex (one carried may join it, or leave it, where it meets it)
+			h = fnv(&t[at + REFRACT * 4 + 1], sizeof(float), h);
+			for (int c = 0; c < count; ++c) {
+				const double within = lie_of(lies, c)[WITHIN_LIE];
+				if (c != b && within > 0.5 && static_cast<int>(within - 1.0 + 0.5) % 1024 == b) {
+					h = fnv(&c, sizeof c, h);
+				}
+			}
 			shape_rest[static_cast<size_t>(b)] = h;
 			shape_tag[static_cast<size_t>(b)] = tag(fnv(&bent, sizeof bent, h));
 			if (o >= 0 && static_cast<size_t>(o) < scene.shape_rest.size() && scene.shape_rest[static_cast<size_t>(o)] == h) {
@@ -4399,7 +4412,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// whose bodies did is all in it, with those it had: a ray inside it may meet any of them.
 		bool stood = had && static_cast<int>(scene.table[0]) == count && scene.table[3 * 4 + 1] == t[3 * 4 + 1] && scene.table[3 * 4] == t[3 * 4] && scene.table[2 * 4] == t[2 * 4];
 		for (int b = 0; b < count && stood; ++b) {
-			stood = before[static_cast<size_t>(b)] == b;
+			const size_t layer_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1;
+			stood = before[static_cast<size_t>(b)] == b && scene.table[layer_at] == t[layer_at]; // (Stage 1616: and on the layer it was)
 		}
 		std::array<double, 4> moved_in = { 1.0e30, 1.0e30, -1.0e30, -1.0e30 };
 		const double gap = t[3 * 4], front = t[3 * 4 + 1], deep = FRONT_DEEP * gap;
