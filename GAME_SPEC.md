@@ -11228,8 +11228,9 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
 **One look for every card** (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`; the user's play of 2026-12-27: "many style
 mismatches"): a card that floats over the room (a vessel's hover card, a name card, a source's box in a page or a table,
 and what the information design adds: a layer's card, a page's preview) is drawn by `Ui::Impl::floating_card`: one
-surface, one edge, one corner radius and one shadow, all faded with the card as it eases in or out. A box inset in a
-card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. No file keeps a card colour of its own.
+surface, one edge and one corner radius, all faded with the card as it eases in or out (no shadow: the host paints a shadow at a
+fixed strength, so one under a card fading in would stand at once). A box inset in a
+card (a goal's chip, a page's boxes) is drawn by `inset_box`: one fill, one edge. The prediction page's search list keeps its own accent edge: it marks the list in use, not a card.
 
 ### 13.27 The compendium
 

@@ -1,4 +1,4 @@
-// One look for every card that floats over the room (Stage 1652, GAME_SPEC §13.28; docs/TDD_1652_CARD_STYLE.md; the
+// One look for every card that floats over the room (Stage 1652, GAME_SPEC §13.26; docs/TDD_1652_CARD_STYLE.md; the
 // user's play, 2026-12-27: "many style mismatches"): the hover card beside a vessel and a name card beside a word are
 // drawn with the same fill, the same rounded corners and shadow, and the same edge, read off the screen's own draw list
 // at a person's pace (the pointer eased onto its mark, then at rest).
@@ -9,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -116,7 +117,26 @@ TEST_CASE("card style: at a person's pace, a vessel's hover card and a word's na
 		p.reach(nx, ny, 0.6, 0.2); // (rested on the tab: the details open)
 		p.reach(nx - 140.0f, ny, 0.3, 0.3);
 		REQUIRE_MESSAGE(p.ui->locate("name:malachite", nx, ny), "malachite named on the tutorial's card");
-		p.reach(nx, ny, 0.6, 0.8);
+		// (onto the word, frame by frame: while the card fades in its surface is weaker than at rest and it has no shadow)
+		float weakest = 255.0f;
+		bool shadowed = false;
+		for (int k = 1; k <= 36; ++k) {
+			p.x += (nx - p.x) * 0.2f;
+			p.y += (ny - p.y) * 0.2f;
+			p.frame();
+			const std::vector<lab::Ui::NameCardView> now = p.ui->name_cards();
+			if (now.empty()) {
+				continue;
+			}
+			const Look l = look_at(*p.ui, now.front().x, now.front().y, now.front().w, now.front().h);
+			if (l.found) {
+				weakest = std::min(weakest, static_cast<float>(l.fill & 0xffu));
+				shadowed = shadowed || l.shadow > 0;
+			}
+		}
+		CHECK_FALSE(shadowed);
+		CHECK(weakest < 255.0f);
+		p.reach(nx, ny, 0.3, 0.8);
 		const std::vector<lab::Ui::NameCardView> cards = p.ui->name_cards();
 		REQUIRE_MESSAGE(!cards.empty(), "a name card for malachite");
 		named = look_at(*p.ui, cards.front().x, cards.front().y, cards.front().w, cards.front().h);

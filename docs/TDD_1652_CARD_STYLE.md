@@ -12,8 +12,9 @@ GAME_SPEC §13.26 "One look for every card". The user's play of 2026-12-27, item
 
 ## After
 
-`ui_impl.hpp` holds the one look: `CARD_SURFACE`, `CARD_BORDER`, `CARD_RADIUS`, `CARD_SHADOW` for a card floating over
-the room (`floating_card(rect, share)`: surface, shadow and edge, each at `share` for a card easing in or out), and
+`ui_impl.hpp` holds the one look: `CARD_SURFACE`, `CARD_BORDER`, `CARD_RADIUS` for a card floating over
+the room (`floating_card(rect, share)`: surface and edge, each at `share` for a card easing in or out; no shadow: the host
+paints one at a fixed strength, so under a card fading in it would stand at once, Opus review of a85b04a81), and
 `INSET_FILL`, `INSET_EDGE`, `INSET_RADIUS` for a box inside one (`inset_box(rect, share, fill, edge)`). The hover card,
 the name card (and its inner edges), the page's and the table's source boxes use the first; the goal chip (its edge
 still mixing toward green as the goal is met) and the page's boxes use the second. The panels (cabinet, menu, details,
@@ -24,3 +25,13 @@ pointer eased onto it and at rest) and the name card (malachite on fizz's tutori
 corner radius, shadow and edge colour are equal. Before, the hover card had `BACKGROUND`, no edge.
 
 Next: S2 the layers bar's boundaries, then S5, S3, S4, S6, S7, S8 (q1792).
+
+## The review of a85b04a81 (Opus, BLOCK), and how it was mended
+
+- The burner's knob card (`ui_booknotes.cpp`) kept the old `card(BACKGROUND)`: now `floating_card`.
+- The shadow did not fade with the card (the host paints it at 0.28 always): `floating_card` has none; the hover card
+  loses the shadow it had, which is the price of one look that can fade.
+- A chosen toggle's accent outline is rounded to the inset's corners.
+- The test now also reads a name card part way through its fade: its surface is weaker than at rest, and it draws no shadow.
+- The prediction search list keeps its accent edge (it marks the list in use): the spec says so.
+- The section is §13.26 (the comment and the test header said §13.28).

@@ -1005,7 +1005,7 @@ auto Ui::Impl::paint_page() -> void {
 				rect_fill(r, faded(BUTTON, a));
 			}
 			if (on) {
-				outline(r, faded(cards::ACCENT, a), 2);
+				rounded_outline(r, faded(cards::ACCENT, a), INSET_RADIUS, 2);
 			}
 			const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
 			text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);

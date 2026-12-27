@@ -781,7 +781,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const ItemView &b = view.items[static_cast<size_t>(c.burner)];
 		const Rect r = on_screen(drawn(c.burner));
 		line(c.left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, c.left ? c.card.x + c.card.w : c.card.x, c.card.y + c.card.h / 2.0f, rgba(60, 62, 66), 2.0f);
-		card(c.card, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		floating_card(c.card);
 		hud_cards.emplace_back(i, c.card);
 		paint_knob(c.gas_x, c.knob_y, b.valve, "gas", b.valve > 0.0);
 		if (b.gas) {
