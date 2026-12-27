@@ -361,18 +361,24 @@ auto Lab::Impl::swell_room(const Item &x) const -> double {
 // keeps back is room the liquid above the solids does not spill from, so the share is a cost as well as a guard.
 	// (the walls' own glass runs nowhere either, Stage 441, and `solid_m3` counts it with the solids)
 	//
-	// THE WHOLE COLUMN, not the top cell (found in review). `x.cell` is only the column's top, so a vessel with layers
-	// -- ice under its water, a split vessel's two sides -- had its solids counted as those of the top layer alone,
-	// which is nought where the ice lies beneath. The room is the whole vessel's, and the solids are every cell's.
-	double packed = 0.0, inside = 0.0; // (not `room`: Impl's own field of that name is the lab's room cell)
+	// THE WHOLE COLUMN, not the top cell (found in review, twice). `x.cell` is only the column's top, so a vessel with
+	// layers -- ice under its water, a split vessel's two sides -- had its solids counted as those of the top layer
+	// alone, which is nought where the ice lies beneath. The room is the whole vessel's, and the solids are every
+	// cell's.
+	//
+	// The room is `column_volume`, which the TOP cell carries for the whole column (world.cpp:256, 828: the top's own
+	// `volume` is only what is left above the layers). Summing every cell's `volume` instead reads nearly nothing:
+	// `World::refresh_sealed` (world.cpp:3586-3594) sets an unpressed layer's volume to 0, and a layer is pressed only
+	// in a sealed vessel, so in an open one every layer below the top reads 0 -- the first mend made the room SMALLER
+	// than the top cell alone, since it still took the layers' solids off. Found in review; the number is measured in
+	// the TDD.
+	double packed = solid_m3(x.cell); // (not `room`: Impl's own field of that name is the lab's room cell)
 	for (const std::vector<CellId> &chain : chains_of(x)) {
 		for (const CellId &c : chain) {
 			packed += solid_m3(c);
-			inside += world().meta(c).volume;
 		}
 	}
-	packed += solid_m3(x.cell);
-	inside += meta.volume;
+	const double inside = meta.column_volume > 0.0 ? meta.column_volume : meta.volume;
 	return std::max(inside - packed * (1.0 + SOLID_ROOM_SHARE), 0.0);
 }
 

@@ -14,6 +14,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -1055,10 +1056,21 @@ TEST_CASE("a shake at the fastest clock leaves the solids' room enough (Stage 16
 			ui->frame(1.0 / 60.0);
 			ui->pointer(ix, iy, false);
 			ui->key(lab::Ui::KeyText, 's');
+			// count a shake only where the vessel really tilted: a press that did nothing would otherwise pass
+			// (found in review)
+			double most_tilt = 0.0;
+			const std::string id = it.id;
 			for (int f = 0; f < 60; ++f) {
 				ui->frame(1.0 / 60.0);
+				for (const lab::ItemView &y : ui->lab().view().items) {
+					if (y.id == id) {
+						most_tilt = std::max(most_tilt, std::abs(y.tilt));
+					}
+				}
 			}
-			++shaken;
+			if (most_tilt > 0.1) {
+				++shaken;
+			}
 			ui->pointer(ix, iy, true); // (set it down again before the next one)
 			ui->frame(1.0 / 60.0);
 			ui->pointer(ix, iy, false);
@@ -1082,6 +1094,7 @@ TEST_CASE("the battery bench holds no solid, so the cap for solids never touches
 	std::unique_ptr<lab::Ui> ui = open("data/benches/battery.json");
 	double solid_ml = 0.0;
 	int vessels = 0, shaken = 0;
+	bool line_ever = false;
 	for (const lab::ItemView &it : ui->lab().view().items) {
 		if (it.kind != "vessel") {
 			continue;
@@ -1096,8 +1109,13 @@ TEST_CASE("the battery bench holds no solid, so the cap for solids never touches
 		ui->frame(1.0 / 60.0);
 		ui->pointer(ix, iy, false);
 		ui->key(lab::Ui::KeyText, 's');
+		// every frame of the shake, not once after it: `Lab::view` clears the line once the cap passes, so a single
+		// reading 120 frames later cannot fail (found in review)
 		for (int f = 0; f < 120; ++f) {
 			ui->frame(1.0 / 60.0);
+			if (!ui->lab().view().held_back.empty()) {
+				line_ever = true;
+			}
 		}
 		++shaken;
 		ui->pointer(ix, iy, true);
@@ -1105,12 +1123,85 @@ TEST_CASE("the battery bench holds no solid, so the cap for solids never touches
 		ui->pointer(ix, iy, false);
 		ui->frame(1.0 / 60.0);
 	}
-	MESSAGE("battery: " << vessels << " vessels, " << shaken << " shaken, solid " << solid_ml << " mL, held back ["
-			  << ui->lab().view().held_back << "], failed=" << ui->lab().failed());
+	MESSAGE("battery: " << vessels << " vessels, " << shaken << " shaken, solid " << solid_ml << " mL, line ever "
+			  << line_ever << " [" << ui->lab().view().held_back << "], failed=" << ui->lab().failed());
 	CHECK(shaken > 0);
 	CHECK_MESSAGE(solid_ml == doctest::Approx(0.0).epsilon(1e-9), "battery holds solids after all: the account below is wrong");
-	CHECK_MESSAGE(ui->lab().view().held_back.empty(), "the solids' line was told of a bench with no solids in it");
+	CHECK_MESSAGE(!line_ever, "the solids' line was told of a bench with no solids in it");
 	// NOT a claim that the bench is sound: if T1 returns here it is its own fault, owned and diagnosed on its own
 	INFO("if this fails by T1, that is the fault the cap was masking: " << ui->lab().failure());
 	CHECK(!ui->lab().failed());
+}
+
+// WHAT A SHAKE TAKES OUT OF A SPLIT OR LAYERED VESSEL (Stage 1663, found in review, third round). Two rounds of this
+// stage reckoned the swell's room from the top cell alone and then from every cell's `volume`, and neither is the
+// vessel's room: an unpressed layer's volume is nought (world.cpp:3586-3594, a layer is pressed only in a sealed
+// vessel), so the second reading made the room SMALLER than the first while still taking the layers' solids off it.
+// The room a column has is `column_volume`, which its top cell carries for the whole of it. This probe reads the
+// numbers rather than the outcome: what each vessel holds, what its swell is capped at, and how much liquid a shake
+// takes out of it. It asserts only what was written before the numbers were seen:
+//
+//   a vessel whose column holds no solid is never capped by the solids' rule (its swell is what it asked for), and
+//   a 64 degree tilt of a part-full vessel takes liquid OUT of it (the tilted glass holds less than it did).
+//
+// If the lab stops here, its failure is printed: a stop is a fault of its own, not a pass.
+TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no room for (Stage 1663)") {
+	for (const char *bench : { "data/benches/battery.json", "data/benches/oil_and_water.json" }) {
+		CAPTURE(bench);
+		std::unique_ptr<lab::Ui> ui = open(bench);
+		for (const lab::ItemView &it : ui->lab().view().items) {
+			if (it.kind != "vessel" || it.liquid_ml <= 1.0) {
+				continue;
+			}
+			float ix = 0.0f, iy = 0.0f;
+			if (!ui->locate(std::string("item:") + it.id, ix, iy)) {
+				continue;
+			}
+			const std::string id = it.id;
+			const double was_ml = it.liquid_ml, solid_ml = it.solid_ml, volume_ml = it.volume_ml;
+			const double split = it.split;
+			const size_t layers = it.layers.size();
+			ui->pointer(ix, iy, true);
+			ui->frame(1.0 / 60.0);
+			ui->pointer(ix, iy, false);
+			ui->key(lab::Ui::KeyText, 's');
+			// read the line and the swell on EVERY frame of the shake: `held_back` is cleared once the cap passes, so
+			// one reading after the shake cannot fail (found in review)
+			bool line_ever = false;
+			double least_swell = 1e9, most_tilt = 0.0;
+			for (int f = 0; f < 120; ++f) {
+				ui->frame(1.0 / 60.0);
+				if (!ui->lab().view().held_back.empty()) {
+					line_ever = true;
+				}
+				for (const lab::ItemView &y : ui->lab().view().items) {
+					if (y.id == id) {
+						least_swell = std::min(least_swell, y.swell_ml);
+						most_tilt = std::max(most_tilt, std::abs(y.tilt));
+					}
+				}
+			}
+			double now_ml = was_ml;
+			for (const lab::ItemView &y : ui->lab().view().items) {
+				if (y.id == id) {
+					now_ml = y.liquid_ml;
+				}
+			}
+			MESSAGE(bench << " " << id << ": volume " << volume_ml << " mL, solid " << solid_ml << " mL, split "
+				      << split << ", layers " << layers << ", liquid " << was_ml << " -> " << now_ml << " mL, tilted to "
+				      << most_tilt << ", least swell " << least_swell << " mL, line ever [" << ui->lab().view().held_back
+				      << "] " << line_ever << ", failed=" << ui->lab().failed());
+			CHECK_MESSAGE(!ui->lab().failed(), "the lab stopped on " << bench << " at " << id << ": " << ui->lab().failure());
+			if (solid_ml <= 0.0) {
+				CHECK_MESSAGE(!line_ever, "the solids' line was told of a vessel whose column holds no solid");
+			}
+			if (most_tilt > 0.5 && was_ml > 0.2 * volume_ml) {
+				CHECK_MESSAGE(now_ml < was_ml, "a 64 degree tilt of a part-full vessel took no liquid out of it");
+			}
+			ui->pointer(ix, iy, true);
+			ui->frame(1.0 / 60.0);
+			ui->pointer(ix, iy, false);
+			ui->frame(1.0 / 60.0);
+		}
+	}
 }
