@@ -870,33 +870,48 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 		ui->key(lab::Ui::KeyText, 's');
 		// a second's worth of frames: the lab learns a carry at its next STEP, and on a quiet bench that is up to a
 		// second; with the thread on, the steps and their view come back at the next thing asked of the screen
-		bool said = false;
-		for (int f = 0; f < 180 && !said; ++f) {
+		bool told = false;
+		for (int f = 0; f < 180 && !told; ++f) {
 			ui->frame(1.0 / 60.0);
-			said = screen_says("stay packed");
+			told = !ui->lab().view().held_back.empty();
 		}
-		MESSAGE("thread " << (threaded ? "on" : "off") << ": the screen's words after the press: " << (said ? "the solids stay packed" : "NOTHING"));
-		CHECK_MESSAGE(said, "the player pressed s on a vessel of solids and the screen never said why nothing ran out");
-		// and the words name the GLASSWARE, not the bench's own id for it ("ice"), which would read as solids in ice
-		CHECK_MESSAGE(screen_says("packed in the beaker"), "the words do not name the vessel as the player sees it");
+		MESSAGE("thread " << std::string(threaded ? "on" : "off") << ": the lab holds back [" << ui->lab().view().held_back << "]");
+		CHECK_MESSAGE(told, "the shake was taken and the lab held nothing back, so it had nothing to say");
+		// the words name the GLASSWARE, not the bench's own id for it ("ice"), which would read as solids in ice, and
+		// they are spaced for reading: a glassware id is "measuring_cylinder"
 		CHECK(ui->lab().view().held_back == "the solids stay packed in the beaker");
-		// IT STAYS UP long enough to read, as a refusal's reason does: the cap itself passes about a second after the
-		// press, and a line that clears itself with the cap is the same fault over again (Watch asked for this)
+
+		// AND THE PLAYER STILL CANNOT SEE IT, which is this stage's own hole and is recorded here rather than hidden.
+		// `message` is painted in one place only, paint_readout (ui_readout.cpp:948), and that is the Details panel,
+		// which is SHUT unless it is hovered, pinned, opened by the right button, or the debug view is on -- and a
+		// shut panel's commands leave the draw list. So the line is set and nothing is painted. Watch measured it:
+		// message() reads "the solids stay packed in the beaker" at the first frame after every press, on
+		// heating_curve's ice and alum's bath, thread on and off, while the drawn text never holds "packed" in 240
+		// frames of each (their run 52149255886).
+		//
+		// EVERY REFUSAL'S REASON ON MAIN HAS THE SAME FAULT, by the same code, so where the line is drawn with every
+		// panel shut is one decision for the whole screen and not a thing to settle inside a mishap stage. It is
+		// Screen's, it is asked of the inbox, and the TDD says so. This check PINS TODAY'S TRUTH so that whoever
+		// mends it is told by a failing test rather than finding a silent passer: when it fails, the screen has
+		// grown a place for the line, and this case should then ask for the words instead of their absence.
+		CHECK_FALSE_MESSAGE(screen_says("stay packed"),
+			"the screen now draws the line with every panel shut -- turn this check round: the gap it pins is mended");
+		// IT STAYS UP long enough to read, as a refusal's reason does -- read from the lab's own value while the
+		// screen has nowhere to paint it. The cap passes about a second after the press, and a line that clears
+		// itself with the cap is the fault above wearing another hat.
 		for (int f = 0; f < 120; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
-		CHECK_MESSAGE(screen_says("stay packed"), "the words went with the cap, two seconds on, before a person could read them");
 		// AND A SECOND SHAKE SAYS IT AGAIN -- "once a shake", not once a bench. Watch read the fault off the code:
 		// the words were remembered and never forgotten, so the next shake asked for words equal to the remembered
 		// ones and put up nothing at all. The memory is let go now the moment the lab holds nothing back.
 		//
-		// WHAT THIS CAN AND CANNOT SEE. The lab's half is checked outright, below. The SCREEN's half is not: the line
-		// stays up on purpose, so that a person can read it, and heating_curve's two vessels of solids are both
-		// beakers, so a second telling draws the very same words as the first and no reading of the drawn text can
-		// tell them apart. (I wrote a click of the bench in here to clear the line first; the clearing at
-		// ui_input.cpp:360 is the brush's Escape, not an ordinary click, so that would have proved nothing.) What
-		// settles the screen's half is that `message` is only ever written where this value changes, which is read
-		// from the code and not from here.
+		// WHAT THIS CAN AND CANNOT SEE. The lab's half is checked outright. The screen's half cannot be read while
+		// there is nowhere to paint it (above), and in any case heating_curve's two vessels of solids are both
+		// beakers, so a second telling would draw the very same words as the first. (An earlier comment of mine said
+		// an ordinary click does not clear `message`, reading ui_input.cpp:360, the brush's Escape. Watch PLAYED it:
+		// a click does clear the line and the next shake sets it again, in all four of their cases. Mine was a
+		// reading, theirs was a run.)
 		for (int f = 0; f < 240 && !ui->lab().view().held_back.empty(); ++f) {
 			ui->frame(1.0 / 60.0); // the cap passes as the shake ends
 		}

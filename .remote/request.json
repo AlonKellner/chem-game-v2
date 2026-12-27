@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1663",
+ "kind": "check",
+ "ltc": "*the screen says why a shake left the solids*",
+ "made": 1798395339,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=*the screen says why a shake left the solids*",
+ "worktree": "mishap-solids"
+}
