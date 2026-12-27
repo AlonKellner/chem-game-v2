@@ -165,8 +165,8 @@ void read_down(Hand &hand) {
 	}
 }
 
-// the pins of the search over the notebook's page, made on origin/main before the stage's list was touched: the button (a) as it stands as the page opens, (b) the page read down
-constexpr uint64_t PIN_WITH_HIGH = 0x0ull, PIN_WITH_LOW = 0x0ull;
+// the pins of the search over the notebook's page, made on origin/main (the stage's sources replaced by main's, the notebook's test file alone): the button (a) as it stands as the page opens, (b) the page read down
+constexpr uint64_t PIN_WITH_HIGH = 0x4b9e369161566ceaull, PIN_WITH_LOW = 0x328b7d13766a880cull; // (remote run 4547ede90 on origin/main's sources: 112 and 109 commands; the button at 265, 918 and at 265, 563 from the notebook's corner)
 
 } // namespace
 
