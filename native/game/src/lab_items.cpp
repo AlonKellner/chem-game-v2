@@ -6,6 +6,7 @@
 #include "state_tables.hpp"
 
 #include <bit>
+#include <cstdio>
 #include <map>
 #include <set>
 
@@ -570,8 +571,11 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 		// 330 s of standing still took every goal back to met. What a safety goal asks is that nothing reached the
 		// person AT ALL, so it asks of the worst. Only the person's bars: a beaker lifted off its mark and put back
 		// is not a mistake remembered for ever.
-		const double judged = safety_bar(t.quantity.what) && t.worst >= 0.0 ? std::min(*v, t.worst) : v.value_or(0.0);
-		if (!v || !meets(t.comparison, judged, std::nullopt)) {
+		if (!v) {
+			return false; // (read it before reading from it: `worst` may be kept where nothing reads now)
+		}
+		const double judged = safety_bar(t.quantity.what) && t.worst >= 0.0 ? std::min(*v, t.worst) : *v;
+		if (!meets(t.comparison, judged, std::nullopt)) {
 			return false;
 		}
 	}
@@ -654,13 +658,20 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	}
 }
 
+// (Stage 1644) a bar's share as the screen says it ("89 %"), so the lab's words and the bar's own agree
+auto Lab::Impl::said_share(double share) -> std::string {
+	char at[16] = { 0 };
+	std::snprintf(at, sizeof at, "%.0f %%", 100.0 * share);
+	return std::string(at);
+}
+
 // (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
 auto Lab::Impl::safety_bar(const std::string &what) -> bool {
 	return what == "hands" || what == "eyes" || what == "body" || what == "lungs";
 }
 
 // (Stage 1644) every safety term's worst reading kept, before the goals and spoils are judged by it
-auto Lab::Impl::keep_worst(Goal &g) -> void {
+auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell) -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (GoalTerm &t : g.terms) {
@@ -668,18 +679,40 @@ auto Lab::Impl::keep_worst(Goal &g) -> void {
 			continue;
 		}
 		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
-		if (v) {
-			t.worst = t.worst < 0.0 ? *v : std::min(t.worst, *v);
+		if (!v) {
+			continue;
 		}
+		const double was = t.worst;
+		t.worst = was < 0.0 ? *v : std::min(was, *v);
+		// (Stage 1644) whether this bar has fallen past what is asked of it, and whether it had already: ONE bar can
+		// carry a term in every goal on the bench (2a's three all ask of all four), so the telling below is per bar
+		// and not per term, or a player would be told the same thing three times in the same frame.
+		std::pair<bool, bool> &seen = fell[t.quantity.what];
+		seen.first = seen.first || (was >= 0.0 && !meets(t.comparison, was, std::nullopt));
+		seen.second = seen.second || !meets(t.comparison, t.worst, std::nullopt);
 	}
 }
 
 auto Lab::Impl::detect_goals(bool quiet) -> void {
+	// (Stage 1644) the worsts kept, and the player told ONCE for each of their bars that has just fallen past what
+	// the bench asks of it. Without the telling a player who has failed sees every bar back at 100 %, every vessel on
+	// its mark, every goal "not met" and nothing said at all, which in one of the first puzzles reads as a broken
+	// game (Watch played exactly that). The bars fill again; the goals do not forget; so the lab says so.
+	std::map<std::string, std::pair<bool, bool>> fell;
 	for (Goal &g : spoils) {
-		keep_worst(g);
+		keep_worst(g, fell);
 	}
 	for (Goal &g : goals) {
-		keep_worst(g);
+		keep_worst(g, fell);
+	}
+	for (const auto &[what, seen] : fell) {
+		const auto &[before, now] = seen;
+		if (now && !before && !quiet) {
+			const std::optional<double> v = reading(Quantity{ std::string(), what, std::string() });
+			note(Notice::Warning, std::string(),
+					"Your " + what + " are down to " + said_share(v.value_or(0.0))
+							+ ", and this puzzle asks that nothing reaches them. Waiting does not take it back. Start the puzzle again.");
+		}
 	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is
 	// opened afresh), said once

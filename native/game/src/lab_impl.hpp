@@ -1371,7 +1371,10 @@ struct Lab::Impl {
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	static bool safety_bar(const std::string &what); // (Stage 1644) one of the person's four bars
-	void keep_worst(Goal &g); // (Stage 1644) its safety terms' worst readings kept
+	// (Stage 1644) its safety terms' worst readings kept; `fell` gathers, per bar, whether it had already fallen past
+	// what is asked of it and whether it has now, so the telling is once for the bench and not once for every goal
+	void keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell);
+	static std::string said_share(double share); // (Stage 1644) a bar's share as the screen says it
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);

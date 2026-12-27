@@ -540,6 +540,9 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 1644 (a safety goal judged by its bar's worst, `docs/TDD_1644_THE_WORST_BAR.md`): `GoalTerm::worst` keeps the least
   one of the person's four bars has read while the bench has been open, `Lab::Impl::keep_worst` and `safety_bar`
   (`src/lab_items.cpp`) fill it before the goals and spoils are judged, and `goal_holds` judges a safety term by it. The
+  `keep_worst` also gathers, per bar, whether it had already fallen past what is asked and whether it has now, so
+  `detect_goals` tells the player once for the bench ("Your hands are down to 89 %... Start the puzzle again.") and not
+  once for every goal that names that bar. The
   same function now lets a goal or spoil that names neither item nor slot hold, reading its terms with no item: those are
   the person's own quantities, and such a goal could never hold before.
   Stage 1551 (the burn, and why gloves matter, `docs/TDD_1551_THE_BURN.md`): `burn.hpp` (new, pure: `burn::Material`, `burn::Skin`, `burn::Damage`, `effusivity`, `contact_celsius`, `damage_rate`, `hands_rate`, `threshold_celsius`, `gloves_stop`, over `data/burn.json`), `burn.cpp`; `lab_safety.cpp`'s `held_burn` (the hottest thing in the hand, its harm fed to the one bar law); `native/CMakeLists.txt` embeds `data/burn.json` as `lab/burn_data.hpp`

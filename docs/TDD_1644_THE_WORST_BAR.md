@@ -75,6 +75,33 @@ runs differ in the GEAR and not in how fast I chose to move -- reads the goals, 
 400 s and reads them again. Bare-handed the hands read 89 % and the goals are unmet; after the wait
 the bar is whole again and the goals are **still** unmet; gloved, they are met. It fails on main.
 
+## The player is told, once
+
+A player who had failed saw four bars at 100 %, every beaker on its mark, three goals "not met" and
+nothing said at all. In one of the first puzzles that reads as a broken game, so the lab says it once,
+where a bar first falls past what is asked of it:
+
+> Your hands are down to 89 %, and this puzzle asks that nothing reaches them. Waiting does not take
+> it back. Start the puzzle again.
+
+An ordinary warning notice, no card. The share is formatted by the same `"%.0f %%"` the bar itself
+uses, so the lab's words and the bar's own never disagree.
+
+**Once for the bench, not once for each goal.** All three of 2a's goals carry a term for all four bars,
+so a telling per term would have said the same thing three times in one frame. `keep_worst` gathers,
+per bar, whether it had already fallen and whether it has now, and `detect_goals` tells once for each
+bar that has just crossed. The test counts the notices and holds it to exactly one.
+
+**And it does not offer an undo, because an undo does not work.** It was to say "start it again, or
+undo"; that was played before it was written down, and it is false: after eight presses of undo the
+beaker is still on its mark (`spot_c` reads "on it: hot" every time) and the hands' worst never moves
+off 0.8587. Undoing an action is Stage 1436, which is not built. Keeping `worst` in the save was sound
+reasoning about a mechanism that does not yet exist. So the words promise only what there is, the
+wording is "does not take it back" rather than "does not undo it" so that any mention of undo at all
+is an offer of it, and a test asserts the lab stays silent about undo until the offer can be kept.
+Why the undo key is inert -- unwired, not delivered by the harness, or simply without an entry for a
+move -- is not settled here; it bears on 1436, which is mine, and will be found out there.
+
 ## What is left out, named
 
 - **The 1 to 4 s carry still leaves the hands above 0.99 only because it does not touch them at all.**

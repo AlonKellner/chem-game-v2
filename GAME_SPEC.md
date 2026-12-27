@@ -9057,7 +9057,9 @@ puzzle could be passed by standing still. What a safety goal asks is that nothin
 the worst (`GoalTerm::worst`, saved). Only the person's bars: a beaker lifted off its mark and set back is no mistake
 remembered for ever. A goal or a spoil that names neither an item nor a slot is about the PERSON, and its terms are read
 with no item -- before Stage 1644 such a goal could never hold at all, a bench being able to declare "no heat reaches the
-hands" and be told nothing.
+hands" and be told nothing. Where a bar first falls past what is asked of it the lab says so ONCE for the bench, naming
+the bar and its share, since otherwise a player who has failed sees every bar whole, every vessel on its mark, every goal
+unmet and nothing said. It offers only what exists: not an undo, while undoing an action is unbuilt.
 
 **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may

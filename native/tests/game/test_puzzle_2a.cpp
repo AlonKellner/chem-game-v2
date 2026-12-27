@@ -222,9 +222,59 @@ TEST_CASE("puzzle 2a: carried bare-handed at a person's pace, the hot beaker lea
 	for (const lab::Goal &g : ui->lab().view().goals) {
 		all_healed = all_healed && g.met;
 	}
-	// The GOALS read the bar as it is NOW, and healed it is whole again, so they are met. That is the goals' own
-	// nature and not the bug. What must not be forgotten is that heat DID reach the hands, and the bench's spoils
-	// are the lab's memory of exactly that: "met once, the bench spoilt for good" (Stage 1209), which puts a card
-	// over the goal strip (Stage 1438). So the puzzle is failed and cannot be un-failed by standing still.
+	// THE BAR IS WHOLE AGAIN AND THE GOALS ARE STILL UNMET, which is the whole point of the stage: a safety term is
+	// judged by the worst its bar has read, so standing still cannot undo what reached the person. (This comment once
+	// said the opposite -- it was written for the `spoils` attempt, which was measured and dropped, and it survived
+	// the change. Watch caught it saying the reverse of the CHECK beneath it.)
 	CHECK_FALSE_MESSAGE(all_healed, "the goals were met again once the bar healed: waiting passed the puzzle");
+
+	// AND THE PLAYER IS TOLD WHY, ONCE. Without this the screen shows four bars at 100 %, every beaker on its mark,
+	// three goals "not met" and nothing said at all, which in one of the first puzzles reads as a broken game
+	// (Watch played exactly that). The words name the bar, what the goal asks, and the two ways out.
+	int told = 0; // (counted, not flagged: one bar carries a term in each of 2a's three goals)
+	for (const lab::Notice &n : ui->lab().view().notices) {
+		told += (n.says.find("Your hands are down to") != std::string::npos && n.says.find("Start the puzzle again") != std::string::npos) ? 1 : 0;
+	}
+	MESSAGE("the lab said it " << told << " time(s)");
+	CHECK_MESSAGE(told > 0, "nothing on the screen says why the goals cannot be met");
+	CHECK_MESSAGE(told == 1, "said once for each of the three goals instead of once for the bench");
+}
+
+// (Stage 1644) AN UNDO DOES NOT TAKE IT BACK, MEASURED. Watch expected it would -- `GoalTerm::worst` is saved, so a
+// restored bench should remember what it remembered -- and asked for a test. The test says otherwise: after eight
+// presses of undo the beaker is still on its mark ("on it: hot") and the worst still reads 0.859, so the undo moves
+// nothing here at all. Undoing any action is Stage 1436, which is not built. So the lab's own words promise only what
+// exists -- "Start the puzzle again" and no mention of undo -- and this case stands as the proof of that, to be
+// rewritten the day undo arrives.
+TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab does not offer it (Stage 1644)") {
+	auto ui = opened();
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:hot", ix, iy));
+	REQUIRE(ui->locate("item:spot_c", mx, my));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	walk(*ui, px, py, mx, my, 50);
+	click(*ui, mx, my);
+	for (int f = 0; f < 200; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	for (int i = 0; i < 8; ++i) {
+		ui->key(lab::Ui::KeyUndo, 0);
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::LabView after = ui->lab().view();
+	double worst = -2.0;
+	for (const lab::GoalTerm &t : after.goals.front().terms) {
+		worst = t.quantity.what == "hands" ? t.worst : worst;
+	}
+	MESSAGE("after eight undos the hands' worst reads " << worst);
+	CHECK(worst < 0.99); // (it is NOT taken back; the day undo arrives this check is the one to turn round)
+	// (the word itself, strictly: the notice is worded "does not take it back" precisely so that any mention of undo
+	// at all is an OFFER of it, and this check can stay strict until Stage 1436 makes the offer true)
+	bool told_of_undo = false;
+	for (const lab::Notice &n : after.notices) {
+		told_of_undo = told_of_undo || n.says.find("undo") != std::string::npos;
+	}
+	CHECK_FALSE_MESSAGE(told_of_undo, "the lab offered an undo that does not take this back");
+
 }

@@ -19,6 +19,12 @@
   injury (`data/burn.json` puts reversible injury at a bar of 47 %). Puzzle's half, merged.
 - The inbox's data-only route was tried first and does not fit: four spoils at 0.99 fire on the FIRST
   touch, and the spoilt card then covers the screen mid-carry, hiding the goal strip and the bars.
+- **The player is told once, where a bar first falls past what is asked**: "Your hands are down to
+  89 %, and this puzzle asks that nothing reaches them. Waiting does not take it back. Start the puzzle
+  again." Once for the bench, not once for each of 2a's three goals, which all carry terms for all four
+  bars. It does NOT offer an undo: played, eight presses of undo leave the beaker on its mark and the
+  worst unmoved, because undoing an action is Stage 1436 and is not built. A test holds the lab silent
+  about undo until that offer can be kept.
 - Bare-handed the hands read 89 % and the goals are unmet; after 400 s standing still the bar is whole
   and the goals are still unmet; gloved, they are met. The other puzzle suites pass unchanged (38
   cases, 7316 assertions).
