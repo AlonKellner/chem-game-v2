@@ -1297,7 +1297,7 @@ struct Ui::Impl {
 	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
 	std::string comp_query;
 	bool comp_focus = false; // the search field typed into
-	int comp_filter = 0; // compendium::FILTERS'
+	int comp_filter = 0; // compendium::STATE_FILTERS' (Stage 1581)
 	std::string comp_label; // a label chip chosen; "" none
 	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
 	double comp_since = 0.0;
@@ -1313,10 +1313,13 @@ struct Ui::Impl {
 	};
 	struct CompKept {
 		uint64_t stamp = ~0ull, serial = 0;
+		bool door = true; // (mend) the periodic table's door when it was made: the hint names it
 		std::vector<compendium::Row> rows;
 		std::vector<CompEntry> entries;
 		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
-		size_t met = 0; // the substances met that a row may show
+		size_t met = 0; // the compounds met (ions not counted, whatever the chip: the title's number)
+		std::string empty_hint; // (and under it, where what matches is an element or an ion: where it is)
+		std::string empty_line; // what an empty list says (Stage 1581, review): of compounds, and where the met elements and ions are
 		float height = 0.0f;
 	};
 	mutable CompKept comp_kept;
@@ -1333,11 +1336,34 @@ struct Ui::Impl {
 	bool comp_press(float x, float y);
 	bool type_compendium(Ui::Key key, uint32_t codepoint);
 	void paint_compendium();
+	// ---- (Stage 1581, §13.27, docs/TDD_1581_COMPENDIUM_COMPOUNDS.md) the compounds view: the list over substances; the state at 25 C a facet
+	// (comp_filter indexes compendium::STATE_FILTERS), ions a chip ("compendium:filter:ions", off), the periodic table a button
+	// atop the list ("compendium:ptable": the table, eased as the reference's "elements" entry eases it); a change of rows
+	// (a search, a chip) is a crossfade of the list that was into the list that is (SM1: nothing changes at once)
+	bool comp_ions = false;
+	CompKept comp_prev; // the list as it stood when its rows last changed, painted fading out while the new one fades in
+	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
+	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
+	// (SM1, mend) the empty list's lines, each by its own words: what the list that was showed (its message, slot 0, and hint, slot 1), at the alpha
+	// each had when the rows last changed. A line the list now says too eases on from that alpha, one it no longer says eases out from it, a new one in from 0
+	struct CompLine {
+		std::string text;
+		int slot = 0;
+		float a0 = 0.0f;
+	};
+	std::vector<CompLine> comp_lines;
+	double comp_swap_since = -1.0e9;
+	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
+	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title
+	void paint_comp_entry(const CompKept &k, const CompEntry &e, const Rect &r, float a, bool spots); // one entry of a list, at R, its alpha A
+	static std::string comp_key(const CompKept &k, const CompEntry &e); // a row's species, a letter's head "#L": what an easing list matches
+	static const char *page_word(int page) { return page == 1 ? "compounds" : PAGES[page]; } // the strip's word (the id of the compendium's tab stays "compendium")
 	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by the reference's entries (Stage 1487: no switch)
 	bool comp_table = false; // the entry's choice: "elements" the table, "compendium" the list
 	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
 	double comp_view_since = -1.0e9;
 	bool comp_views_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list or the table: no page over them)
+	bool ptable_door() const { return ref_given(0); } // (review) the doors to the periodic table (its button, an element's slot link, an element's label chip) are the strip's "elements" entry's: not given in a puzzle
 	bool ptable_shown() const { return comp_views_shown() && comp_table; }
 	float comp_view_share() const; // the table's share shown now
 	// (Stage 1487) the list or the table chosen, by the reference's "compendium" and "elements" entries: eased
