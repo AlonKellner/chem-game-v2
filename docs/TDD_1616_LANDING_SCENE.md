@@ -194,4 +194,7 @@ The walk on 50980a85f (the re-home by where things meet), against main's records
 | siphon | step 3, bodies 31, 5, 6 | step 3, "the screen's own", 7 frames |
 | solution_heat | step 10 cool (60 samples), steps 11 and 12 warm and cool | steps 9 to 13, one frame each |
 
-Siphon and solution_heat are walked on main's tip (5810b5895a) the same way, to tell what is this stage's.
+Siphon and solution_heat walked on main's tip (5810b5895a) the same way: every row the branch has, main has (siphon's
+step 3 bodies 5 and 6, solution_heat's step 10 cool by 69.9 over 60 samples, its steps 11 and 12); main has more (siphon's
+step 3 body 33 by 74.1 and step 4 s; solution_heat's steps 7 and 9, the stirred body 40 and the salts). The stage adds no
+row; the rows left are main's, older than its records (bench/smooth, 2026-12-21), each to its owner's smoothing.
