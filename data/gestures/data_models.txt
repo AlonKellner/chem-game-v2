@@ -1,0 +1,8 @@
+move <booknote:clock>
+move <menu:experiments>
+click
+move <menu:models>
+click
+move <models:dev>
+click
+says dev

@@ -1,0 +1,5 @@
+given {"do": "probe", "viewer": "viewer", "on": "sodium", "at": [0.5, 0.7]}
+move <item:viewer>
+click right
+move <readout:probe:holder>
+click

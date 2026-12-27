@@ -1,0 +1,6 @@
+move <booknote:clock>
+move <menu:experiments>
+click
+move <menu:puzzles>
+click
+says The top layer first

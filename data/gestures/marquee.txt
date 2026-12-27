@@ -1,0 +1,5 @@
+move <square:15,20>
+press
+move <square:23,28>
+release
+key backspace
