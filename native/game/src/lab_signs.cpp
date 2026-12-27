@@ -3,6 +3,7 @@
 // slot, and read as a view is made
 #include "lab_impl.hpp"
 #include "lab/calculator.hpp"
+#include "chem/formula.hpp"
 
 #include <array>
 #include <cmath>
@@ -36,7 +37,7 @@ std::string part(const std::string &ion, int64_t count) {
 
 // (Stage 1531) a salt's or acid's formula, its cation first: hydrogen's count joins the hydrogens an anion already names
 // (H+ with HCO3-: H2CO3, never HHCO3; two H+ with HPO4 2-: H3PO4)
-std::string salt_text(const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
+std::string salt_spelt(const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
 	if (cation == "H" && n_anion == 1 && anion.size() > 1 && anion[0] == 'H' && !(anion[1] >= 'a' && anion[1] <= 'z')) {
 		size_t at = 1;
 		while (at < anion.size() && anion[at] >= '0' && anion[at] <= '9') {
@@ -48,6 +49,139 @@ std::string salt_text(const std::string &cation, int64_t n_cation, const std::st
 	}
 	return part(cation, n_cation) + part(anion, n_anion);
 }
+
+} // namespace
+
+// (Stage 1633) how the species table spells a compound a sign pairs from two ions, per table (made once a table: a sign is laid each
+// frame; keyed by its serial, as reaction_log.cpp's and sign_cards.cpp's caches are). A candidate is a neutral dissolved species
+// made of ions: a retired formula unit, or an acid by its basis. By its masters (the master ions it is made of, counted) and by
+// its atoms: a covalent isomer of a pairing (crystal violet's carbinol, C25H31N3O, has the atoms of its ion with OH-) is made
+// of no ions and is never one.
+namespace {
+
+struct Spelling {
+	const SpeciesTable *table = nullptr;
+	uint64_t serial = 0;
+	std::set<std::string> formulas; // every formula the table has
+	std::map<chemdata::AtomCounts, std::string> by_atoms; // a candidate's
+	std::map<std::map<int32_t, int32_t>, std::pair<chemdata::AtomCounts, std::string>> by_masters;
+};
+
+// a species' masters, each counted `n` times: its basis, a retired unit's ions' masters, else itself
+void masters_of(const SpeciesTable &table, SpeciesId id, int32_t n, std::map<int32_t, int32_t> &into, int depth = 0) {
+	const SpeciesDef &d = table.species(id);
+	if (d.basis[0].count != 0) {
+		for (const BasisCount &b : d.basis) {
+			if (b.count != 0) {
+				into[b.species] += n * b.count;
+			}
+		}
+	} else if (d.retired && depth < 4) {
+		for (const auto &[sp, c] : table.as_species(id)) {
+			masters_of(table, sp, n * c, into, depth + 1);
+		}
+	} else {
+		into[id.index] += n;
+	}
+}
+
+std::map<int32_t, int32_t> nonzero(std::map<int32_t, int32_t> m) {
+	for (auto at = m.begin(); at != m.end();) {
+		at = at->second == 0 ? m.erase(at) : std::next(at);
+	}
+	return m;
+}
+
+thread_local size_t spelling_made = 0;
+
+const Spelling &spelling_of(const SpeciesTable &table) {
+	thread_local Spelling cache;
+	if (cache.table != &table || cache.serial != table.serial()) {
+		cache = Spelling{ &table, table.serial(), {}, {}, {} };
+		++spelling_made;
+		for (int k = 0; k < table.species_count(); ++k) {
+			const SpeciesDef &d = table.species(SpeciesId{ k });
+			cache.formulas.insert(std::string(d.formula));
+			if (d.charge != 0 || d.phase != Phase::Aqueous || d.wall || !(d.retired || d.basis[0].count != 0)) {
+				continue;
+			}
+			chemdata::AtomCounts a;
+			std::string why;
+			if (!chemdata::parse_formula(d.formula, a, why)) {
+				continue;
+			}
+			std::map<int32_t, int32_t> m;
+			masters_of(table, SpeciesId{ k }, 1, m);
+			cache.by_atoms.emplace(a, std::string(d.formula)); // (the first row of its atoms)
+			cache.by_masters.emplace(nonzero(std::move(m)), std::make_pair(a, std::string(d.formula)));
+		}
+	}
+	return cache;
+}
+
+} // namespace
+
+std::string spelt_as_table(const SpeciesTable &table, const std::string &formula) {
+	const Spelling &k = spelling_of(table);
+	if (k.formulas.count(formula)) {
+		return formula;
+	}
+	chemdata::AtomCounts a;
+	std::string why;
+	if (!chemdata::parse_formula(formula, a, why)) {
+		return formula;
+	}
+	const auto at = k.by_atoms.find(a);
+	return at != k.by_atoms.end() ? at->second : formula;
+}
+
+size_t spelling_builds() {
+	return spelling_made;
+}
+
+std::string pairing_text(const SpeciesTable &table, SpeciesId cation, int64_t n_cation, SpeciesId anion, int64_t n_anion) {
+	const std::string spelt = salt_spelt(bare(std::string(table.species(cation).formula)), n_cation, bare(std::string(table.species(anion).formula)), n_anion);
+	std::map<int32_t, int32_t> m;
+	masters_of(table, cation, static_cast<int32_t>(n_cation), m);
+	masters_of(table, anion, static_cast<int32_t>(n_anion), m);
+	const Spelling &k = spelling_of(table);
+	const auto at = k.by_masters.find(nonzero(std::move(m)));
+	chemdata::AtomCounts a;
+	std::string why;
+	return at != k.by_masters.end() && chemdata::parse_formula(spelt, a, why) && a == at->second.first ? at->second.second : spelt;
+}
+
+std::string respelt_equation(const SpeciesTable &table, const std::string &equation) {
+	std::string out;
+	for (size_t at = 0; at < equation.size();) {
+		// a term: from here to the next " + " or " -> " (or the end)
+		size_t end = equation.size();
+		for (const char *sep : { " + ", " -> " }) {
+			const size_t f = equation.find(sep, at);
+			end = f != std::string::npos ? std::min(end, f) : end;
+		}
+		std::string term = equation.substr(at, end - at);
+		size_t digits = 0;
+		while (digits < term.size() && ((term[digits] >= '0' && term[digits] <= '9') || term[digits] == '.')) {
+			++digits;
+		}
+		const size_t first = digits > 0 && digits < term.size() && term[digits] == ' ' ? digits + 1 : 0;
+		const size_t paren = term.rfind('(');
+		if (paren != std::string::npos && paren > first) {
+			const std::string formula = term.substr(first, paren - first);
+			if (formula.back() != '+' && formula.back() != '-') {
+				term = term.substr(0, first) + spelt_as_table(table, formula) + term.substr(paren);
+			}
+		}
+		out += term;
+		const size_t sep_end = equation.compare(end, 4, " -> ") == 0 ? end + 4 : end + 3;
+		out += end < equation.size() ? equation.substr(end, sep_end - end) : std::string();
+		at = end < equation.size() ? sep_end : equation.size();
+	}
+	return out;
+}
+
+namespace {
 
 const char *phase_text(Phase p) {
 	return p == Phase::Solid ? "s" : p == Phase::Liquid ? "l" : p == Phase::Gas ? "g" : "aq";
@@ -141,7 +275,7 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		}
 		const SpeciesDef &p = table.species(SpeciesId{ partner });
 		const int64_t z = std::abs(t.charge), zp = std::abs(p.charge), l = std::lcm(z, zp);
-		const std::string salt = t.charge > 0 ? salt_text(bare(t.formula), l / z, bare(p.formula), l / zp) : salt_text(bare(p.formula), l / zp, bare(t.formula), l / z);
+		const std::string salt = t.charge > 0 ? pairing_text(table, SpeciesId{ t.species.front() }, l / z, SpeciesId{ partner }, l / zp) : pairing_text(table, SpeciesId{ partner }, l / zp, SpeciesId{ t.species.front() }, l / z);
 		const double units = t.n / static_cast<double>(l / z);
 		const auto have = [&](int32_t sp) { return held.count(sp) ? held.at(sp) : 0.0; };
 		if (t.hub && s == 0 && !(have(t.species.front()) >= ReactionSign::TOLD_SHARE * have(partner) || std::fabs(t.mol_s) * seconds >= ReactionSign::TURNED_SHARE * have(partner))) {
@@ -173,12 +307,13 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		const auto c = extra[s].begin(), a = std::next(c);
 		const SpeciesDef &one = table.species(SpeciesId{ c->first }), &two = table.species(SpeciesId{ a->first });
 		const SpeciesDef &cat = one.charge > 0 ? one : two, &an = one.charge > 0 ? two : one;
+		const int32_t cat_id = one.charge > 0 ? c->first : a->first, an_id = one.charge > 0 ? a->first : c->first;
 		const double n_cat = one.charge > 0 ? c->second : a->second;
 		const int64_t zc = std::abs(cat.charge), za = std::abs(an.charge), l = std::lcm(zc, za);
 		if ((cat.charge > 0) == (an.charge > 0) || std::fabs(n_cat * static_cast<double>(zc) - (one.charge > 0 ? a->second : c->second) * static_cast<double>(za)) > 1e-9 * n_cat) {
 			return {};
 		}
-		sides[s].push_back(Piece{ salt_text(bare(cat.formula), l / zc, bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
+		sides[s].push_back(Piece{ pairing_text(table, SpeciesId{ cat_id }, l / zc, SpeciesId{ an_id }, l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
 	}
 	// alike pieces together on a side, and what both sides have taken off both
 	for (std::vector<Piece> &side : sides) {
@@ -928,6 +1063,16 @@ std::string check_RS3(const ItemView &v) {
 						if (term.substr(0, term.rfind('(')) == other.substr(0, other.rfind('('))) {
 							return "RS3: " + v.id + "'s sign \"" + text + "\" holds " + term.substr(0, term.rfind('(')) + " on both sides, in two phases";
 						}
+					}
+				}
+			}
+			// (Stage 1633) a formula as the species table spells it where the table has the compound: "HCH3COO" is acetic acid's
+			// CH3COOH, whatever order its ions were paired in
+			for (const auto &side : sides) {
+				for (const auto &[n, term] : side) {
+					const std::string formula = term.substr(0, term.rfind('('));
+					if (!formula.empty() && formula.back() != '+' && formula.back() != '-' && spelt_as_table(builtin_table(), formula) != formula) {
+						return "RS3: " + v.id + "'s sign \"" + text + "\" spells " + formula + " as the table does not (" + spelt_as_table(builtin_table(), formula) + ")";
 					}
 				}
 			}
