@@ -3598,7 +3598,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
 	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
-	const bool pours = source.kind != "burner" && source.liquid_ml > 0.0; // (Stage 783: a burner's fuel is not poured)
+	const bool pours = source.kind != "burner" && !m.has_chip("drop") && source.liquid_ml > 0.0; /* (Stage 1664: nor a dropper's, which lets drops go: no slider) */ // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());

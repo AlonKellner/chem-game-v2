@@ -301,7 +301,7 @@ struct Held {
 		return false;
 	}
 };
-Held held_over_cup(double g) {
+Held held_over_cup(double g, bool lift = true) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
 	std::ostringstream text;
 	text << in.rdbuf();
@@ -325,9 +325,11 @@ Held held_over_cup(double g) {
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	Held h;
 	h.hand = std::make_unique<lab::HandPlayer>(std::move(ui), lab::TextLimits{}, "test");
-	h.told = h.hand->act("move " + h.middle("item:pipette"));
-	h.told = h.hand->act("click"); // taken up
-	h.told = h.hand->act("move " + h.middle("item:cup_1"));
+	if (lift) {
+		h.told = h.hand->act("move " + h.middle("item:pipette"));
+		h.told = h.hand->act("click"); // taken up
+		h.told = h.hand->act("move " + h.middle("item:cup_1"));
+	}
 	return h;
 }
 } // namespace
@@ -350,12 +352,25 @@ TEST_CASE("dropper: at a person's pace: a dropper in hand over a cup, the right 
 	}
 }
 
-TEST_CASE("dropper: at a person's pace: pointed at, a full dropper's readout gives its volume and names no class (Stage 1664)") {
-	Held h = held_over_cup(1.0);
-	h.hand->act("move " + h.middle("item:cup_1")); // (away from the dropper: it is in hand over the cup)
-	h.hand->act("click"); // let go: it stands on the bench again, or drains
+TEST_CASE("dropper: at a person's pace: standing at its mark by instruments, its readout gives its spread \"(+-0.10)\" and no class (Stage 1664)") {
+	Held h = held_over_cup(0.998, false); // (1.000 mL of water: at its mark within an eye's 0.002), standing
 	const std::string told = h.hand->act("move " + h.middle("item:pipette"));
 	MESSAGE("told over the dropper: " << told);
+	CHECK(told.find("at its mark") != std::string::npos);
+	CHECK(told.find("(+-0.10)") != std::string::npos);
 	CHECK(told.find("class A") == std::string::npos);
-	CHECK(told.find("mL") != std::string::npos);
+}
+
+TEST_CASE("dropper: at a person's pace: the last drop closes the chips, and with them goes any slider or amount to type (Stage 1664)") {
+	Held h = held_over_cup(0.07); // (one drop and some: two presses)
+	h.hand->act("click right");
+	CHECK(h.on_screen("panel:drop"));
+	CHECK_FALSE(h.on_screen("panel:slider@0.5")); // (one rule: no amount for a dropper's drops, drawn, located, pressed or typed)
+	CHECK_FALSE(h.on_screen("panel:amount"));
+	for (int press = 0; press < 3 && h.on_screen("panel:drop"); ++press) {
+		h.hand->act("move " + h.middle("panel:drop"));
+		h.hand->act("click");
+	}
+	CHECK_FALSE(h.on_screen("panel:drop"));
+	CHECK_FALSE(h.on_screen("panel:cancel")); // (not a panel left asking with "cancel" alone)
 }
