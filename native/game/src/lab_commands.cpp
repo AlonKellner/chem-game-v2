@@ -2098,8 +2098,11 @@ bool Lab::Impl::cmd_pump(const json &c, std::string &why) {
 // its tip's law (`lip_drop_m3`, Stage 1625), or all it holds if less, no warning; an empty one warns and does nothing (the user's
 // rule: warn, don't refuse). A press of a vessel with no delivery outlet is refused: no tip to hold a drop.
 bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
-	int from = -1;
+	int from = -1, to = -1;
 	if (!item(c, "from", Kind::Vessel, from, why)) {
+		return false;
+	}
+	if (c.contains("to") && !item(c, "to", Kind::Vessel, to, why)) { // (named, whether it holds anything or not: an empty press answers as a full one)
 		return false;
 	}
 	const Item &x = items[static_cast<size_t>(from)];
@@ -2108,21 +2111,24 @@ bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
 		why = refuse("has_no_tip_to_drop_from", "\"{id}\" has no tip to let a drop go from", { { "id", x.id } });
 		return false;
 	}
+	if (to < 0 && x.pours_into < 0) {
+		why = refuse("not_over_vessel_name_one", "\"{id}\" is not over a vessel: name one, \"to\"", { { "id", x.id } });
+		return false;
+	}
 	const double there = liquid_m3(x) - bed_keeps_m3(x);
 	if (!(there > 0.0)) {
 		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
 		return true;
 	}
 	const double drop = std::min(lip_drop_m3(x), there);
-	json pour = { { "do", "pour" }, { "from", c.at("from") }, { "ml", drop * 1.0e6 } };
+	json pour = { { "do", "pour" }, { "from", c.at("from") } };
 	if (c.contains("to")) {
 		pour["to"] = c.at("to");
 	}
-	if (drop >= there) {
-		pour = { { "do", "pour" }, { "from", c.at("from") }, { "all", true } };
-		if (c.contains("to")) {
-			pour["to"] = c.at("to");
-		}
+	if (drop > 0.0 && drop < there) {
+		pour["ml"] = drop * 1.0e6;
+	} else {
+		pour["all"] = true; // (the last drop, or a liquid with no drop to give: all it holds)
 	}
 	return cmd_pour(pour, why);
 }

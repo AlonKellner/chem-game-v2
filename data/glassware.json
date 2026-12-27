@@ -130,7 +130,7 @@
 			"cap_bore_mm": 4,
 			"burst_kpa": 200,
 			"outlet": true,
-			"mark": false
+			"mark": true
 		},
 		{
 			"name": "volumetric_flask",
