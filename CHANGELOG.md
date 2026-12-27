@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1643.1 (2026-12-27, Stage 1642; the shadow)
+
+- **`make review-shadow`: twenty Opus game stages that landed with no review are read by Opus after they land, blocking nothing**, to
+  learn whether such a review is worth its cost; the scorecard says which reviews were made before a gate (tools only;
+  `docs/TDD_1642_THE_SHADOW.md`).
+
 ## 0.1643.0 (2026-12-27, Stage 1643; an endless measuring loses no other's)
 
 - **After a land, one experiment whose shares never end is stopped at 45 min, loses no other's result, and is said in the error ledger**
