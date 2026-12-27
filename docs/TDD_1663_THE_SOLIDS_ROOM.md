@@ -336,7 +336,11 @@ Watch mend the T1 as the next kernel stage, since it is a fault a player meets):
 > 250 mL beaker, 330.39 mL to the brim, split 0.5 by a porous divider, two layers, no solid.
 
 What tells the split from the layers: oil_and_water's beaker is layered and not split, spills 14.41 mL of its 40.03 mL
-of oil, and stays quiet. So the fault is in the spill of a SPLIT vessel.
+of oil, and stays quiet. I read that as "the fault is in the spill of a SPLIT vessel"; **Watch, who owns the mend as
+Stage 1680, says it is not the split**, and their word stands over mine here: any spill that takes liquid from under
+the top layer stops main the same way, in a step where the air had moved before -- a cup of water under a film of oil
+does it with no divider at all. Why oil_and_water stays quiet is then a matter of which layer the tilt takes from, not
+of the divider. The diagnosis is theirs; this stage records the repro and leaves it alone.
 
 **What this stage's tests now hold, and what they leave out.** The twelve benches that stopped by V2, and
 oil_and_water, are held to not stopping. Battery is left out of that case and of the all-benches sweep BY NAME, with
@@ -352,7 +356,18 @@ this tip counting which benches were ever capped and how much solid each held, s
 1x, where a step is at most 1/60 s, and the longest step grows with the clock's speed. A drift of 1.4e-5 a step would
 pass a thousandth at 600x if it grows with the step, and a vessel of solids alone has no brim to absorb what does not
 fit -- which is how V2 stopped these benches in the first place. A case now shakes heating_curve and alum at the
-clock's fastest speed and holds the lab to not stopping.
+clock's fastest speed and holds the lab to not stopping. Measured on this machine at 600x: 3 vessels shaken on
+heating_curve, 8 on alum, the lab standing in both.
+
+**What counts as "a vessel was shaken", twice wrong before it was right.** The guard against a press that does nothing
+read `tilt` first (a measured run showed it is 0 throughout a shake: a shake is not a tilt of the vessel on the bench),
+then `shaken_w_kg` -- which read 0 for every vessel of both benches at 600x and failed the case on the runner. The
+reason is in `cmd_shake`: `x.shaken = on && shut(x) ? per_s * m_s * m_s : 0.0`, so the field is the SHUT vessel's
+stirring work, and an open vessel's shake becomes `carried_m_s2` instead. Every vessel on these benches is open. The
+sign is now the lab's own record, `view().controls` -- "shake" for a stoppered vessel, "carry" for an open one, both
+written by that same command. Watch then found the same blind count in the oil_and_water case, where it had skipped
+the spill's own check for every vessel and the case passed having asserted nothing: it counts the same way now and
+ends with `REQUIRE(judged > 0)`, so a blind count fails loudly instead of passing quietly.
 
 **Three smaller corrections, each a sentence I could not support.** The spare thousandth was explained, in the spec
 and in the code, by "ice warms and expands": in this kernel a solid's molar volume is the table's at every

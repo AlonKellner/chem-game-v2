@@ -24,7 +24,14 @@
   lie under it) and not the sum of the cells' (an unpressed layer's reads nought), each of which this stage tried first.
   With the room read truly a shake takes 98.57 mL out of battery's pot1 and 14.41 mL of oil_and_water's oil, where the
   broken room spilled nothing -- and battery's T1 returns, which the earlier rounds of this stage had credited to the
-  cap as a cure. It is a fault older than this stage, in the spill of a split vessel, and it is recorded as that.
+  cap as a cure. It is a fault older than this stage; Watch owns the mend as Stage 1680 and says it is not the split
+  at all, but any spill that takes liquid from under the top layer in a step where the air had moved before. It is
+  recorded as that, with the repro, and battery is left out of this stage's two sweeps by name.
+- Two of this stage's own cases were counting a shake by a field that is always 0 here, and one of them asserted
+  nothing at all because of it: `cmd_shake` sets `shaken_w_kg` only for a SHUT vessel, and an open vessel's shake
+  becomes `carried_m_s2`. Both now count by the lab's own record, `view().controls` ("shake" or "carry", written by
+  that same command), and the spill's case ends with `REQUIRE(judged > 0)` so a blind count fails loudly. Found by the
+  review (the 600x case, which failed on a runner) and by Watch (the spill's case, which passed).
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
   (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made

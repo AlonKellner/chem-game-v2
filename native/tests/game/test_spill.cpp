@@ -1175,6 +1175,8 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 	for (const char *bench : { "data/benches/oil_and_water.json" }) {
 		CAPTURE(bench);
 		std::unique_ptr<lab::Ui> ui = open(bench);
+		int judged = 0; // how many vessels the spill was actually asserted of: nought means the case proved nothing
+		double most_lost = 0.0; // the most any one vessel lost, mL: the spill itself, and the case's own teeth
 		for (const lab::ItemView &it : ui->lab().view().items) {
 			if (it.kind != "vessel" || it.liquid_ml <= 1.0) {
 				continue;
@@ -1195,6 +1197,14 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 			// one reading after the shake cannot fail (found in review)
 			bool line_ever = false;
 			double least_swell = 1e9, most_work = 0.0;
+			// (found in review, Watch) the shake is counted by the lab's OWN RECORD, as the 600x case counts it:
+			// `shaken_w_kg` is set only for a shut vessel, and every vessel here is open, so counting by it left
+			// `most_work` at 0 for all of them and the spill below was never asserted at all.
+			for (const lab::ControlSetting &c : ui->lab().view().controls) {
+				if (c.item == id && (c.control == "carry" || c.control == "shake")) {
+					most_work = std::max(most_work, c.value);
+				}
+			}
 			for (int f = 0; f < 120; ++f) {
 				ui->frame(1.0 / 60.0);
 				if (!ui->lab().view().held_back.empty()) {
@@ -1203,7 +1213,6 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 				for (const lab::ItemView &y : ui->lab().view().items) {
 					if (y.id == id) {
 						least_swell = std::min(least_swell, y.swell_ml);
-						most_work = std::max(most_work, y.shaken_w_kg);
 					}
 				}
 			}
@@ -1221,13 +1230,25 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 			if (solid_ml <= 0.0) {
 				CHECK_MESSAGE(!line_ever, "the solids' line was told of a vessel whose column holds no solid");
 			}
-			if (most_work > 0.0 && was_ml > 0.2 * volume_ml) {
-				CHECK_MESSAGE(now_ml < was_ml, "a shake of a part-full vessel took no liquid out of it");
+			if (most_work > 0.0) {
+				++judged;
+				// a vessel never GAINS liquid from being shaken, whatever the tilt leaves it room for. The margin is
+				// 0.01 mL because a step's own arithmetic moves a standing vessel by some 3e-5 mL either way (read off
+				// both this run and the counterfactual): a tighter line would be testing the drift, not the spill.
+				CHECK_MESSAGE(now_ml <= was_ml + 0.01, "a shake put liquid into a vessel: " << was_ml << " -> " << now_ml);
+				most_lost = std::max(most_lost, was_ml - now_ml);
 			}
 			ui->pointer(ix, iy, true);
 			ui->frame(1.0 / 60.0);
 			ui->pointer(ix, iy, false);
 			ui->frame(1.0 / 60.0);
 		}
+		// (found in review, Watch) and the spill really was judged of something: with the count blind every `if` above
+		// was skipped and the case passed having asserted nothing of a spill at all
+		REQUIRE_MESSAGE(judged > 0, "no vessel on " << bench << " was judged: the shake was not counted");
+		// AND SOMETHING REALLY SPILLED. A fall of 3e-5 mL is the step's own arithmetic, not a spill: the water in a
+		// 330 mL beaker is nowhere near what the tilt leaves it, and only the oil (40.03 mL of a 74.55 mL beaker)
+		// rides over the lip. With `carry_swell` forced to 0 this is the line that fails, and nothing else does.
+		CHECK_MESSAGE(most_lost > 0.5, "the shake took nothing out of any vessel on " << bench << ": most lost " << most_lost << " mL");
 	}
 }
