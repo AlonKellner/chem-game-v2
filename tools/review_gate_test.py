@@ -166,7 +166,11 @@ def goes_on(t, d, refused, taken):
     try:
         with contextlib.redirect_stdout(out):
             assert R.run() == 0, out.getvalue()
+            not_yet(t, d, out)
             blocked = t.put("wider", {"native/tests/a.cpp": "CHECK(x < 0.9);\nCHECK(y);\nCHECK(z);\n"})
+            assert R.run() == 2 and "not answered" in out.getvalue() and str(tip) in out.getvalue(), out.getvalue()
+            kept = json.load(open(R.answers_path(tip)))
+            json.dump([{**k, "answer": "refuted", "how": "the reading is measured, not chosen"} for k in kept], open(R.answers_path(tip), "w"))
             assert R.run() == 1, out.getvalue()
             refused(t.ask(), "blocks it (1 blocker)")
             # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
@@ -176,6 +180,7 @@ def goes_on(t, d, refused, taken):
         os.environ["PATH"] = path
     told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
     assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
+    assert "The author's answers" in told[2] and "measured, not chosen" in told[2] and "The author's answers" not in told[0]
     rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
     assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
                                                                               ("", True, 0, "block")], rows
@@ -197,6 +202,39 @@ def goes_on(t, d, refused, taken):
     with contextlib.redirect_stdout(io.StringIO()):
         assert R.run(again=True) == 7 and open(os.path.join(d, "ran")).read() == "run --again"
     t.main("taken back", {"tools/review_gate.py": ""})
+
+
+def not_yet(t, d, out):
+    """(Stage 1639) A review is not spent before a gate has passed, nor on findings nobody answered."""
+    import ask_gate
+    sha, runs = R.git("rev-parse", "HEAD"), lambda: len(open(os.path.join(R.folder(), "runs.jsonl")).readlines())
+    n, was = runs(), ask_gate.look
+    finding = lambda severity, line: {"severity": severity, "category": "c", "file": "a", "line": line, "text": f"wrong {line}"}
+    rec = {"sha": "e" * 40, "findings": [finding("blocker", 1), finding("major", 2), finding("minor", 3)]}
+    path = R.answers_path(rec["sha"])
+    try:
+        ask_gate.look = lambda tip, root=None, **k: {"ok": False, "said": "no gate judges what is asked"} if (tip, root) == (sha, R.REPO) else 1 / 0
+        assert R.run(again=True) == 2 and runs() == n and "nothing spent" in out.getvalue(), out.getvalue()
+        assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
+    finally:
+        ask_gate.look = was
+    assert not R.not_ready(sha, None) and not R.not_ready(sha, {"sha": "d" * 40, "findings": [finding("minor", 1)]})
+    why, = R.not_ready(sha, rec)
+    assert path in why and "blocker a:1: not answered" in why and "major a:2: not answered" in why and "a:3" not in why, why
+    kept = json.load(open(path))
+    assert [(a["text"], a["answer"]) for a in kept] == [("wrong 1", ""), ("wrong 2", "")], kept
+
+    def answer(*said):
+        json.dump([{**a, "answer": s, "how": how} for a, (s, how) in zip(kept, said)], open(path, "w"))
+        return R.unanswered(rec)
+    long = "the test at line 9 holds it now"
+    assert answer(("mended", long), ("left", long)) == [] and long in R.said_of(rec) and R.said_of({"sha": "c" * 40}) == ""
+    assert answer(("left", long), ("refuted", "no")) == ["blocker a:1: a blocker is mended or refuted, not left", "major a:2: refuted, and not how or why"]
+    # an answer to another finding is none; what is there is kept, what lacks is added
+    json.dump([{**kept[0], "text": "another", "answer": "mended", "how": long}, {**kept[1], "answer": "mended", "how": long}], open(path, "w"))
+    assert R.unanswered(rec) == ["blocker a:1: not answered"] and len(json.load(open(path))) == 3
+    open(path, "w").write("{")
+    assert "cannot be read" in R.unanswered(rec)[0] and open(path).read() == "{"
 
 
 def self_test():
