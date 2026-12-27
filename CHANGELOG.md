@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1630; a failure of main is told from a list read now)
+
+- **An alarm that main fails a test reads main's failures again before it is told** (tools only; `docs/TDD_1630_READ_BEFORE_TOLD.md`):
+  two rang seven minutes after the run that passed their entries had ended, from a list read before it.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
