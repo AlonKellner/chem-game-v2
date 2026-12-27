@@ -1218,6 +1218,7 @@ header. The clauses stage by stage follow, a section a layer.
   Tests: `test_reaction_signs_screen.cpp`.
 - (Stage 1652, `docs/TDD_1652_CARD_STYLE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `CARD_SURFACE`, `CARD_BORDER`, `INSET_FILL`, `INSET_EDGE`; `floating_card` and `inset_box`, the one look of every card and its boxes (name cards, hover card, the burner's knob card, source boxes, goal chips, page boxes).
 - (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`, GAME_SPEC §13.26) `ui_paint.cpp` `paint_bar`: a 1 px contrasting line at every boundary between two layers of a bar, and the pointer's layer outlined (`hud_layer`, `hud_layer_of`).
+- (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_SIDE_GAP`, `BAR_FULL`; `paint_bar` draws the layers' column (`rx`, `layer_y`) beside the mL column (`Bar::left` stays the mL column).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
@@ -2047,8 +2048,12 @@ header. The clauses stage by stage follow, a section a layer.
   a directory hold the files of `data/` added since the map; `tools/gate_cache.py` runs the readers of changed data beside the cover
 - (Stage 1672, `docs/TDD_1672_THE_QUICK_ONES_RUN.md`) `tools/gate_cache.py`'s `quick_first`: a branch's gate runs every test
   case of 1 s or less the change reaches, whatever its cover holds (`GATE_COVER_QUICK_S`).
+- (Stage 1675, `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`) `tools/review_gate.py`'s `save` keeps a review read-only; its author's
+  answers go in `reviews/answers/`.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
+- (Stage 1676, `docs/TDD_1676_A_SCREEN_A_THREAD.md`) `native/tests/support/part.hpp`'s `dealt`: a test's loop whose items share nothing,
+  dealt between the case's threads.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what
   they need; there is no libchem_lab.a. `native/cmake/fp.cmake`: `CHEM_DEBUG_INFO`, `lines` or `full`
 - (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them

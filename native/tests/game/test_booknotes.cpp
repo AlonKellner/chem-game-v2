@@ -512,17 +512,19 @@ Whites whites_of(lab::Ui &ui) {
 	// (Stage 779, inbox request 587) a card's bar is the pour's, its marks and lines white: not the outline's (where the
 	// draw just made put it)
 	const lab::DrawList &d = ui.draw();
-	std::vector<std::array<float, 4>> bars;
+	std::vector<std::array<float, 4>> bars, lines;
 	for (const lab::ItemView &v : ui.lab().view().items) {
 		float bx = 0.0f, foot = 0.0f, top = 0.0f;
 		if (ui.locate("card-bar:" + v.id + "@0", bx, foot) && ui.locate("card-bar:" + v.id + "@1", bx, top)) {
 			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
+			lines.push_back({ bx + 23.0f, top - 6.0f, 26.0f, foot - top + 12.0f }); // (Stage 1665: the layers' column's own lines, 26 px wide, 36 px on; each is 1 px tall, see below)
 		}
 	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar) {
+		const bool on_line = c.h <= 1.01f && std::any_of(lines.begin(), lines.end(), [&](const auto &b) { return std::fabs(c.x - b[0]) < 0.01f && std::fabs(c.w - b[2]) < 0.01f && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar && !on_line) {
 			out.rects.push_back({ c.x, c.y, c.w, c.h });
 			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
 		}
