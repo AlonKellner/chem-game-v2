@@ -61,7 +61,7 @@ test_mixtures.cpp:154: MESSAGE: limewater in the model: 0.019809966920999907 mol
 - **The lab's own air is not the row's.** The two-gas 79/21 air (nitrogen and oxygen alone) does not match `air`: with no carbon dioxide the row, as the source states it, is
   not it, and a row that accepted 25 times the source's carbon dioxide (the first version's absolute tolerance, which the review found) would not be CIPM-2007's. The lab's own air
   as `lab.cpp` makes it with a room's 420 ppm of carbon dioxide (0.79 and 0.21 of what the carbon dioxide leaves) matches, and the test holds it, so a change to the tolerances is caught (the
-  numbers are typed into the test, not read from an opened lab: a change to the room itself is not caught here, and nothing holds it yet: stage D's test list in COMPENDIUM_VIEWS.md now names it). Rooms with `co2_ppm` 0 (`ksp.json`, `salts_ph.json`) hold no carbon dioxide, so no `air`: what the player is shown there is stage D's to decide.
+  numbers are typed into the test, not read from an opened lab: a change to the room itself is not caught here, ; `test_compendium_substances.cpp` (Stage 1563, lines ~395-413) already opens a lab and holds its air at 79/21 and the 420 ppm it sets, so a change to lab.cpp's shares is caught there; what nothing holds yet is that an opened room's air matches the `air` row: stage D's test list in COMPENDIUM_VIEWS.md now names it). Rooms with `co2_ppm` 0 (`ksp.json`, `salts_ph.json`) hold no carbon dioxide, so no `air`: what the player is shown there is stage D's to decide.
 
 ## Tests
 
