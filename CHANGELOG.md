@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1631; a dropper and its drop)
-
-- A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
-  tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
-  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1662.1 (2026-12-27, Stage 1631; a dropper and its drop)
+
+- A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
+  tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
+  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
 
 ## 0.1662.0 (2026-12-27, Stage 1662; CLAUDE.md names the Front and the Judge)
 
