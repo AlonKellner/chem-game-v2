@@ -21,6 +21,7 @@ this one, and it hung: run 52146829596.) In copper_cycle the layer was dry alrea
 and without gas the same amounts move as before. So no record should move; `make kernel-check` holds it to that.
 
 **Not known.** Whether a player met it. It needs no model switched off: a cool wet layer with a trace of its own vapour and nothing over it is
-enough, as the test has it; whether a bench comes to that state in play has not been looked for.
+enough, as the test has it; no bench or puzzle comes to it by its own written steps, since the loop never ends once met and main's runs of
+them all end. What a player does beside those steps (a small warm layer left under a vessel's emptied top) has not been searched.
 
 After the land copper_cycle's shares are measured again (Watch).
