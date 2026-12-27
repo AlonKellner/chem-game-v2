@@ -193,6 +193,25 @@ TEST_CASE("balloon burst: filled past its burst on its mouth, it bursts in that 
 	}
 }
 
+// (docs/DATA_SOURCES.md "A balloon bursts (Stage 1430)") the film's numbers held to their sources at the sources' own conditions:
+// Chang-In et al. 2026 (ASTM D412 type C, 500 mm/min: 22.13 MPa, 1153 %; thermogravimetry at 10 K/min: onset 357.75 C) and
+// The Engineering ToolBox's 0.13 W/m K for natural rubber.
+TEST_CASE("sources: a balloon's rubber is held to its sources at their own conditions (Stage 1430)") {
+	const nlohmann::json film = repo_json("data/balloon.json").at("film");
+	CHECK(film.at("break_pct").get<double>() == doctest::Approx(1153.0));
+	CHECK(film.at("strength_mpa").get<double>() == doctest::Approx(22.13));
+	CHECK(film.at("fail_c").get<double>() == doctest::Approx(357.75));
+	CHECK(lab::balloon::fail_kelvin() == doctest::Approx(357.75 + 273.15));
+	const nlohmann::json species = repo_json("data/species.json");
+	double k = 0.0;
+	for (const nlohmann::json &sp : species.at("species")) {
+		if (sp.at("id") == "latex") {
+			k = sp.at("conductivity").get<double>();
+		}
+	}
+	CHECK(k == doctest::Approx(0.13));
+}
+
 TEST_CASE("balloon burst: BB1 catches a burst balloon that still holds a quantum of gas (Stage 1430)") {
 	using lab::balloon::BurstRow;
 	CHECK(lab::balloon::check_BB1({ BurstRow{ "a", true, 0 }, BurstRow{ "b", false, 900 } }).empty());

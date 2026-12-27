@@ -6669,7 +6669,7 @@ GAME_SPEC §13 "A balloon bursts". Read 2026-12-25 to 2026-12-27. `data/balloon.
   100 to 130 C for a balloon's latex, a stretched balloon fails there, not at 358 C; a balloon of water stays safe only if
   its wet patch stays under it (the gate: never past 110 C).
 - **Latex's conductivity**: The Engineering ToolBox, *Thermal conductivity of common materials*, "polyisoprene natural
-  rubber 0.13" W/m K [@toolbox2026conductivity]; its specific heat table's 1880 J/kg K agrees with NETZSCH's 1.91 J/g K
+  rubber 0.13" W/m K (taken as 0.13 W/m K) [@toolbox2026conductivity]; its specific heat table's 1880 J/kg K agrees with NETZSCH's 1.91 J/g K
   (latex's cp, already the species'). **Its emittance** 0.95, Fluke's rubber [@fluke2017emissivity] (calibrated: none read
   hot).
 
