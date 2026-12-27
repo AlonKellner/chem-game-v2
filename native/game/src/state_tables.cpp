@@ -547,11 +547,6 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 	f.push_back(num<Item>("shaken", ITEM(shaken)).when([](const Item &x) { return x.shaken > 0.0; }).since(560)); // a hand's shake, W/kg
 	// (Stage 1637) and how hard the hand carrying it accelerates it, m/s^2: its liquid tilts by atan(a / g) and what rides over its lip is lost
-	// (Stage 1637) HOW HARD A HAND CARRIES IT IS NOT THE BENCH'S STATE, so it is not saved: it is the hand's motion in
-	// this moment, told afresh by the screen every frame the carry goes on, and a loaded bench is being carried by nobody.
-	// Saved, it would outlive the hand -- a bench saved mid-shake would load with a vessel tilted for good, since what
-	// ends the carry is the screen's own key clock and the screen's state is not in the save (Watch's review of 1637).
-	// What the carry DID is saved, because it is the bench's: the liquid that went over the lip and down the coat
 	// (Stage 1637) a hand's carry IS the bench's own, because the lab carries it out: told once, with how long it lasts,
 	// and counted down each step. So a bench saved in the middle of one loads with that much left and ends it itself
 	// (Watch's review: dropped from the save, a loaded bench would stand level where the one never saved stays tilted,

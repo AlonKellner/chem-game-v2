@@ -257,7 +257,16 @@ mouth first" could be reached only from `shake_key`: a hand's drag never sent a 
 vessel at all. So the promise Stage 560 could not keep is kept exactly where it was made, and the
 experiment the gate stopped on is untouched by this stage.
 
-### What is owed, and to whom
+### What is owed
+
+**A press of S while the clock stands is lost, and nothing is said.** Watch found it playing this stage,
+and by reading it is no newer than Stage 560: a stoppered vessel's press goes the same way. It is left
+alone here because it is not this stage's, and because mending it is a choice, not a repair -- a press
+could be refused out loud ("the clock stands"), or kept and spent when the clock runs again. Kept is
+probably right, since a player who presses while paused means to shake, but it is a design question for
+the inbox and it touches every key, not only this one. Written down rather than quietly widened.
+
+, and to whom
 
 **A carried vessel needs an arm of its own**: its own speed and acceleration, the cursor pulling it
 rather than placing it, so that what the screen reports is a motion an arm could make. That is a stage
