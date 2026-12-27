@@ -4945,6 +4945,21 @@ int group_count(int root) {
 #endif
 }
 
+// (Stage 1616) whether a complex stands off its layer's plane: one of its first bodies at a depth of its own (what was let
+// go onto the bench's layer stands as far in front of it as it was held). Its layer's flat things are met by their depth
+// against such a complex; against one on the plane, where the line as it arrives crosses them, as before: a flat thing
+// is drawn as a plane at its layer's, and what stands under a vessel on it (a burner's ring, the bench's front) is behind
+// no vessel's floor there
+bool stands_apart(int root) {
+	for (int k = 0; k < group_count(root) && k < 4; k++) {
+		if (abs(depth_of(root + k)) > 1.0e-3) {
+			return true;
+		}
+	}
+	return false;
+}
+
+
 // A body's frame on the screen: its pivot (x, y) and its turn's cosine and sine (a); its axis's x, its foot's y, its cm
 // a pixel, its axis's z (b)
 struct Frame {
@@ -6774,6 +6789,18 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		reach = 1.01 * box.x + 0.1;
 		middle = vec3(0.0, box.z, box.w);
 	}
+	if (!alone && body >= 0) {
+		// (Stage 1616) a complex's members where they stand in the room, one in front of another by as much as a layer's gap:
+		// from before the nearest of them
+		for (int k = 1; k < group_count(body) && k < 4; k++) {
+			int m = body + k;
+			vec4 mr = scene_vec(HEADER_VECS + m * BODY_VECS);
+			float mz = -scene_vec(HEADER_VECS + m * BODY_VECS + 5).y * scene_vec(3).x + depth_of(m);
+			if (abs(mz - z_axis) > 1.0e-3) {
+				reach = max(reach, 1.01 * (abs(mz - z_axis) + sqrt(mr.z * mr.z * 0.25 + mr.w * mr.w * 0.25)) * cm + 0.1);
+			}
+		}
+	}
 	float back = reach - dot3(vec3(middle.x - p.x, middle.y - p.y, middle.z - p.z), u);
 	vec3 o = vec3(p.x - back * u.x, p.y - back * u.y, p.z - back * u.z);
 	if (from_here.x > -0.5) {
@@ -7077,6 +7104,17 @@ bool trace_bends(int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float shape = scene_vec(at + 1).x;
 	return scene_vec(at + 5).w > 0.5 && (shape < 0.5 || shape > 1.5) && shape < 2.5;
+}
+
+// (Stage 1616) whether glassware of a layer's bodies (first to hi) stands off its plane: a reflected or branched ray from
+// it meets its own layer's flat things by their depth there alone
+bool layer_apart(int first, int hi) {
+	for (int k = first; k <= hi; k++) {
+		if (trace_bends(k) && abs(depth_of(k)) > 1.0e-3) {
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -7582,7 +7620,10 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
 		bool back = leg >= 1 && !from_fork && lu.z <= 0.05;
 		bool done = false;
-		int last = leg == 0 ? count - 1 : (leg == 1 ? m_first : b_first) - 1; // heading away: the last body of the layer it comes to next
+		// (Stage 1616, inbox q1736: a layer only a depth) a reflected ray heading away meets first its own layer's flat things
+		// behind where it starts, by their depth, as one of the layer in front of them would
+		bool own_flats = leg >= 1 && !from_fork && !back && (leg == 1 ? layer_apart(m_first, m_hi) : layer_apart(b_first, b_hi));
+		int last = leg == 0 ? count - 1 : (own_flats ? (leg == 1 ? m_hi : b_hi) : (leg == 1 ? m_first : b_first) - 1); // heading away: the last body of the layer it comes to next
 		int next_up = leg == 0 ? count : (leg == 1 ? m_hi : b_hi) + 1; // turned back: the first body of the layer in front it comes to next
 		if (back) {
 			lands = false;
@@ -7666,6 +7707,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					continue; // (a complex is met by its first; a branch, by its own)
 				}
 #endif
+				if (own_flats) {
+					continue; // (Stage 1616: its own layer's flat things alone)
+				}
 				if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
 					continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
 				}
@@ -7755,7 +7799,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					r.x = 100000.0;
 					r.y = lp.y;
 				} else {
-					last = b_first - 1; // it leaves heading away: the layers behind
+					// it leaves heading away: its own layer's flat things behind where it left (Stage 1616), then the layers behind
+					own_flats = layer_apart(b_first, b_hi);
+					last = own_flats ? b_hi : b_first - 1;
 				}
 				continue;
 			}
@@ -7882,7 +7928,27 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					break;
 				}
 				float zk = z + depth_of(k);
+				if (own_flats && (trace_bends(k) || !(zk > ap.z + 1.0e-3))) {
+					continue;
+				}
 				vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
+				// (Stage 1616, inbox q1736: a layer only a depth) a flat thing of the layer met by its depth against the complex
+				// the ray met there, as one of another layer is: in front of where the ray went in, on the line as it arrives;
+				// within it, on the line the ray has inside it, from where it went in to where it came out (as what stands in a
+				// vessel not traced is, Stage 465); behind where it came out, on the line it left by, and not at all where it
+				// never comes out that way (it ended in the complex, or left it turned back or sideways)
+				if (hit >= 0 && k != hit && !trace_bends(k) && stands_apart(hit)) {
+					vec3 in_at = ray_point(ap, au, met.entry);
+					if (zk > in_at.z && zk < met.at.z) {
+						float along_it = clamp((zk - in_at.z) / max(met.at.z - in_at.z, 1.0e-6), 0.0, 1.0);
+						at_k = vec2(mix(in_at.x, met.at.x, along_it), mix(in_at.y, met.at.y, along_it));
+					} else if (zk >= met.at.z && zk > in_at.z) {
+						if (!met.left || met.solid || met.toward.z <= 0.05) {
+							continue;
+						}
+						at_k = vec2(met.at.x + (zk - met.at.z) * met.toward.x / met.toward.z, met.at.y + (zk - met.at.z) * met.toward.y / met.toward.z);
+					}
+				}
 				if (k == hit) {
 #ifdef OPTICS_BENT_MOST_ASKED
 					bent_bodies = bent_bodies + 1;
@@ -8147,6 +8213,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			alone_count = 0;
 #endif
 			last = first - 1;
+			own_flats = false;
 		}
 		if (!ended_in && !cut_off) {
 			// (Stage 518) on to the wall, or back past the nearest layer's front (where a ray from the eye sets out)

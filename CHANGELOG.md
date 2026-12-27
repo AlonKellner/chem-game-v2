@@ -278,6 +278,40 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.4 (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
+
+- **The named mixtures are a file of sourced rows** (GAME_SPEC §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+  `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
+  (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
+  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide solution near saturation at 25 C, from nine tenths of 0.0203 mol/kg up; named "near saturation", not "saturated"), each with its works in
+  `data/references.json`. A row with no source, fewer than two components or a component the table lacks is refused by the loader, and no id is a
+  species' or another's (CV2, `check_CV2`, with its self-test). One recognizer for each kind (`recognizes_solution`, `recognizes_gas`), none for a
+  mixture. Nothing on the screen: the view is stage D. Found (the runners' output, run 52054691349): the model's saturated limewater is 0.01981 mol/kg, 2.4 % under the certificate's
+  0.0203. A share is judged by its own relative tolerance (a row's data), so air's carbon dioxide is judged as a small one. Test: `test_mixtures.cpp`. Seawater, alloys, dilute acids and normal saline wait (the TDD names why).
+  Mends to the review and the Inbox's honesty rejection: the cases that could not fail now can (the three-gas air under 0.05 mg in all, a salt under 0.05 mg in a droplet above
+  3.5 %, each shown to fail with the trace checks removed; TDD); the lab's own air is read from an opened lab, so a change to lab.cpp's room is caught; the loader also refuses a gas
+  row with no `total` or one its fractions and omitted do not add to, an omitted constituent twice or without a share, and a solution naming a substance twice or a `gas` part; the brine
+  reading is a stated choice (0.035 by weight, the mg/L page's 0.0342), the limewater shortfall is 2.4 % in every document; stage D's test list names what is owed (a poured vessel with the
+  room's air, the mostly-steam gas, two salts sharing an ion).
+
+## 0.1630.3 (2026-12-27, Stage 1616; a layer is only a depth)
+
+- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
+  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
+  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
+  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
+  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
+  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
+  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
+  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
+  `test_emptied_tube.cpp` (peroxide's landing ends).
+
+## 0.1630.2 (2026-12-27, Stage 1626; alum's cake drained before each wash)
+
+- `docs/TDD_1626_ALUM_DRAINED_CAKE.md`. Alum's tutorial waits for its cake to drain to its pores before and after each
+  ethanol wash, and for it to dry to what its acid holds (0.02 g of water): the gram tipped from it carries 0.002 g of the
+  liquor's water, and the report holds the balance's figures (main's long tier, `alum_lab.4`, after Stage 773).
+
 ## 0.1630.1 (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
 
 - A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,

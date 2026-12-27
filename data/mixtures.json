@@ -1,0 +1,66 @@
+{
+	"format": "chem-mixtures/1",
+	"note": "Compendium stage C (Stage 1622, docs/TDD_1622_MIXTURES_DATA.md, docs/roadmap/COMPENDIUM_VIEWS.md section 3): the named blends with no single formula, each a row with a source and two or more components that are species of the table. A row with no source, with fewer than two components or with a component the table lacks is refused when the file is read (lab/mixtures.hpp). An id is no species' id. kind solution: the solvent is the vessel's liquid, the solutes are among the components, the named solute's amount in its range, by basis mass_fraction (solute over solute and solvent) or molality (mol per kg of solvent). kind gas: each component's mole fraction (fractions, the source's own) within its own relative tolerance of its share of the components' total, the gases in ignore left out of the count (the dry basis), the other gases at most foreign of what is held; a solution's dissolved matter other than its solutes at most foreign of the dissolved mass; omitted are the source's other constituents, left out of the components because the table lacks them (argon) or a vessel of air is not asked to hold a part in a million of them (helium, hydrogen, methane: species of the table), never renormalised; total is the source's own sum of all of them. Waiting, not invented: seawater (its ions are in the table, a source's composition is not yet read), alloys (steel, brass and bronze: no kernel material), the dilute acids and normal saline (their sources state per volume). Alloys and others come with their own stages.",
+	"mixtures": [
+		{
+			"id": "air",
+			"everyday": "air",
+			"scientific": "dry air",
+			"kind": "gas",
+			"components": [
+				{"species": "nitrogen", "part": "gas"},
+				{"species": "oxygen", "part": "gas"},
+				{"species": "carbon_dioxide", "part": "gas"}
+			],
+			"proportions": {
+				"fractions": [
+					{"species": "nitrogen", "x": 0.780848, "tolerance": 0.01},
+					{"species": "oxygen", "x": 0.209390, "tolerance": 0.03},
+					{"species": "carbon_dioxide", "x": 0.000400, "tolerance": 0.5}
+				],
+				"omitted": [
+					{"constituent": "argon", "x": 0.009332},
+					{"constituent": "neon", "x": 0.0000182},
+					{"constituent": "helium", "x": 0.0000052},
+					{"constituent": "methane", "x": 0.0000015},
+					{"constituent": "krypton", "x": 0.0000011},
+					{"constituent": "hydrogen", "x": 0.0000005},
+					{"constituent": "nitrous oxide", "x": 0.0000003},
+					{"constituent": "carbon monoxide", "x": 0.0000002},
+					{"constituent": "xenon", "x": 0.0000001}
+				],
+				"ignore": ["steam"],
+				"foreign": 0.01,
+				"total": 0.9999971
+			},
+			"source": ["picard2008cipm"],
+			"rule": "dry air as the CIPM-2007 formula's Table 1 states it: the table's air is nitrogen, oxygen and carbon dioxide (the last the source's assumed background for laboratory air); argon (9.332 mmol/mol) is not a species of the table, and the noble and trace gases are left out, so the fractions are the source's own and do not sum to one"
+		},
+		{
+			"id": "brine",
+			"everyday": "brine",
+			"scientific": "sodium chloride solution above 35 g per kg",
+			"kind": "solution",
+			"components": [
+				{"species": "water", "part": "solvent"},
+				{"species": "sodium_chloride", "part": "solute"}
+			],
+			"proportions": {"solute": "sodium_chloride", "basis": "mass_fraction", "min": 0.035, "foreign": 0.01},
+			"source": ["usgs2025brine", "usgs2025saline"],
+			"rule": "water with more than 35,000 ppm by weight of dissolved salt (USGS), here sodium chloride, the most common salt of it: a solution of table salt in water above 3.5 % by mass, up to saturation"
+		},
+		{
+			"id": "limewater",
+			"everyday": "limewater",
+			"scientific": "calcium hydroxide solution, near saturation at 25 C",
+			"kind": "solution",
+			"components": [
+				{"species": "water", "part": "solvent"},
+				{"species": "calcium_hydroxide", "part": "solute"}
+			],
+			"proportions": {"solute": "calcium_hydroxide", "basis": "molality", "min": 0.01827, "foreign": 0.01},
+			"source": ["nist2024srm2193b"],
+			"rule": "water near saturation with calcium hydroxide, which is 0.0203 mol per kg at 25 C (NIST SRM 2193b's certificate): a solution from nine tenths of that up, the lime lying or not; one that is not saturated is not called so"
+		}
+	]
+}
