@@ -941,9 +941,12 @@ auto Ui::Impl::gear_press(float x, float y) -> bool {
 		}
 		if (gear_offered(k)) {
 			std::string why;
-			const std::string c = std::string(R"({"do": ")") + (gear_worn(k) ? "take_off" : "wear") + R"(", "gear": ")" + GEAR[k].piece + "\"}";
+			const char *verb = gear_worn(k) ? "take_off" : "wear";
+			const std::string c = std::string(R"({"do": ")") + verb + R"(", "gear": ")" + GEAR[k].piece + "\"}";
 			if (!lab->command(c, why)) {
 				message = why;
+			} else if (commands_seen) {
+				commands_seen->insert(verb); // (Stage 1615) a command the hand gave, told as the others (Stage 1438)
 			}
 			refresh();
 		}

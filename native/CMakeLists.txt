@@ -1507,6 +1507,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
     add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
+    # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words
+    add_test(NAME ask_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ask_gate.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)
@@ -1518,6 +1520,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME usage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/usage.py --self-test)
     # (Stage 849) tools/errors.py: the ledger of what is red, stuck or wasting: every kind fires on its signal alone
     add_test(NAME errors_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/errors.py --self-test)
+    # (Stage 1438) tools/gestures.py: what is owed and since when, and data/gestures.json as it writes it
+    add_test(NAME gestures_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py --self-test)
+    add_test(NAME gestures_list COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gestures.py check)
     # (Stage 1125) one maintenance of the shared repository at a time
     add_test(NAME git_upkeep_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/git_upkeep.py --self-test)
     # (Stage 686) the game kept open between a session's shell calls, played by text

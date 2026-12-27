@@ -1,0 +1,6 @@
+move <item:lamp>
+click
+move <item:flask>
+click right
+move <panel:heat>
+click

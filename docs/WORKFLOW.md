@@ -269,6 +269,8 @@ the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where 
 fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
 the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`).
 
+(Stage 1627, `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`.) `make ask` looks for the gate that passed on what is asked (`tools/ask_gate.py`):
+none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.
@@ -1431,6 +1433,13 @@ python3 -I tools/play.py close                  # what was told, the report and 
 each thing as a screen reader would, with its middle and its size; `move 640,512`, `click`, `press`, `move 700,300 in 2`,
 `release`. Use it to find what the screen does not tell: what can be done by name and not by hand is a gap of the element
 tree's.
+
+**A gesture made or changed** (Stage 1438; GAME_SPEC §13.21, Every gesture). In the same stage, its row in `data/gestures.json`
+(`since` your stage; a changed gesture's `since` is raised, and it is owed a beginner's play again) and its script
+`data/gestures/<id>.txt`: lines of the player by hand, a place written `<item:flask>` or `<item:flask+10,-4>`, `given {...}` first for
+what the lab must already be, `says WORDS` for what must be told. Try it: `chem_tool gestures ID --say`, or unlisted, `chem_tool gestures
+--at fizz --script FILE --say`; the marks its hand left are told. A few seconds of the lab's time at most: every gate plays it.
+`make gestures` tells what a beginner has still to play; Playtest plays it and records it (`make gestures PLAYED='a,b' RESULT=passed`).
 
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it

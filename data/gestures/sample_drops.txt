@@ -1,0 +1,5 @@
+given {"do": "fill", "item": "micro1", "from": "tube_a"}
+move <item:micro1>
+click
+move <item:refractometer>
+click

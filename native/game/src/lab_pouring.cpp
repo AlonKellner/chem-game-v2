@@ -1,6 +1,7 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/grades.hpp"
+#include "chem/conduit.hpp"
 #include "chem/math.hpp"
 
 #include <cstdio>
@@ -162,6 +163,13 @@ auto Lab::Impl::sediment_m3(const Item &x, double solid_m3) const -> double {
 		m3 += d.m3;
 	}
 	return m3;
+}
+
+auto Lab::Impl::drop_across(const Item &x, double depth_m) const -> double {
+	// (Stage 773) the bed's own liquid's weight over its depth, and a suction flask's pump under a frit it stands on
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double sucked = g != nullptr && g->frit_area > 0.0 && x.drains_to >= 0 && x.place == Place::On ? g->suction_bar * 1e5 : 0.0;
+	return sucked + chem::liquid_density(table(), world().snapshot_cell(x.cell)) * chem::STANDARD_GRAVITY * depth_m;
 }
 
 auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
@@ -4034,11 +4042,24 @@ auto Lab::Impl::lip_drop_m3(const Item &x) const -> double {
 	return drops::drop_cm3(of, drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)))) * 1.0e-6;
 }
 
+auto Lab::Impl::solids_keep_m3(const Item &x) const -> double {
+	// (Stage 773, GAME_SPEC §11 A wet solid) a filter's paper and frit hold their own and their cake's pores by their
+	// drain's rule (the pump's suction on a frit, Wakeman's curve); in any other vessel, its bed's by Stage 1167's
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const double liquid = x.cell.index >= 0 ? liquid_m3(x) : 0.0;
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	if (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0)) {
+		return std::clamp(cake_keeps_m3(x, *g) - g->holds_ml * 1e-6, 0.0, liquid); // (no more than it holds: off its pump, all its pores)
+	}
+	return bed_keeps_m3(x);
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
-	// (a filter's paper and frit hold their cake's liquid by their own rules: scraped off, it leaves them as it did)
-	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
-	const double all = solid_m3(x), keeps = bed_keeps_m3(x), liquid = liquid_m3(x.cell);
-	if (!(solids_m3 > 0.0) || !(all > 0.0) || !(keeps > 0.0) || !(liquid > 0.0) || (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0))) {
+	// (Stage 773: a filter's paper or frit keeps its own; its cake scraped off takes its pores' share, as a bed's does)
+	const double all = solid_m3(x), keeps = solids_keep_m3(x), liquid = liquid_m3(x.cell);
+	if (!(solids_m3 > 0.0) || !(all > 0.0) || !(keeps > 0.0) || !(liquid > 0.0)) {
 		return;
 	}
 	const double part = keeps * std::min(solids_m3 / all, 1.0) / liquid;
@@ -4064,7 +4085,7 @@ auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> boo
 		return false; // (as by_hand: nothing runs)
 	}
 	struct Held {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, holds = 0.0;
 	};
 	thread_local Held last;

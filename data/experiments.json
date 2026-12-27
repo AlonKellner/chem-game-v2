@@ -6,7 +6,7 @@
 		{
 			"id": "demo",
 			"title": "Copper from malachite (the demo)",
-			"summary": "Decomposition, a gas caught in a balloon, an oxide dissolved in acid, distillation and crystals: the whole demo in 36 steps, with a monitor, a rig and an alarm.",
+			"summary": "Decomposition, a gas caught in a balloon, an oxide dissolved in acid, distillation and crystals, filtered on a suction flask, washed with ice-cold water and dried by its pump's air: the whole demo in 50 steps, with a monitor, a rig and an alarm.",
 			"bench": "benches/lab.json",
 			"tutorial": "tutorials/demo.json"
 		},
@@ -181,14 +181,14 @@
 		{
 			"id": "separate",
 			"title": "Separating a mixture",
-			"summary": "Measured: blue copper sulfate crystals mixed with black copper oxide; water dissolves the one and not the other, a filter paper keeps the powder, and the balance weighs it. A guess first.",
+			"summary": "Measured: blue copper sulfate crystals mixed with black copper oxide; water dissolves the one and not the other, a filter paper keeps the powder, water washes it, an oven dries it, and the balance weighs it. A guess first.",
 			"bench": "benches/separate.json",
 			"tutorial": "tutorials/separate.json"
 		},
 		{
 			"id": "yield",
 			"title": "Limiting reagent and percent yield",
-			"summary": "Planned and measured: the planner works out the crystals and the base for 0.600 g of copper hydroxide; the crystals are weighed and dissolved, the base added in excess, the precipitate filtered and weighed, and its yield worked out. A guess first.",
+			"summary": "Planned and measured: the planner works out the crystals and the base for the oxide of 0.600 g of copper hydroxide; the crystals are weighed and dissolved, the base added in excess, the precipitate turned into copper oxide in the hot base, filtered, washed, dried and weighed, and its yield worked out. A guess first.",
 			"bench": "benches/yield.json",
 			"tutorial": "tutorials/yield.json"
 		},
@@ -669,7 +669,7 @@
 		{
 			"id": "copper_cycle",
 			"title": "The copper cycle",
-			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered and weighed: the percent recovered. A guess first.",
+			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered, washed, dried and weighed: the percent recovered. A guess first.",
 			"bench": "benches/copper_cycle.json",
 			"tutorial": "tutorials/copper_cycle.json"
 		},

@@ -1,4 +1,5 @@
 // The game played by hand, by text (Stage 1039, GAME_SPEC §13.21; lab/hand_player.hpp)
+#include "chem/error.hpp"
 #include <algorithm>
 #include "lab/a11y.hpp"
 #include "lab/hand_player.hpp"
@@ -8,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <sstream>
@@ -287,4 +289,45 @@ TEST_CASE("hand player: at a person's pace: the press on a booknote that pins it
 	INFO("pressed again: " << unpinned);
 	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
 	CHECK(has(unpinned, "not pinned"));
+}
+
+TEST_CASE("hand player: pointed at, a vessel's label is told, not the bench's square behind it, and pressed it opens what it has to say (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogued(*ui);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const std::vector<lab::a11y::Element> tree = t.ui().elements();
+	const auto goal = std::find_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "label:cup_c:goal"; });
+	REQUIRE(goal != tree.end());
+	const std::string there = t.act("move " + std::to_string(static_cast<int>(goal->x + goal->w / 2)) + "," + std::to_string(static_cast<int>(goal->y + goal->h / 2)));
+	CHECK_MESSAGE(has(there, "over label \"cup c label\", goal, not met"), there);
+	const std::string opened = t.act("click");
+	CHECK_MESSAGE(has(opened, "what counts"), opened);
+}
+
+TEST_CASE("hand player: the last thing pointed at gone with Supplies' tab, the details read no thing past the screen's own (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<std::string> wrong;
+	const struct Sink {
+		~Sink() { chem::set_error_sink({}); }
+	} sink;
+	chem::set_error_sink([&](const char *message) { wrong.emplace_back(message); });
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const auto to = [&](const std::string &name) {
+		const std::vector<lab::a11y::Element> tree = t.ui().elements();
+		const auto e = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &x) { return x.name == name; });
+		REQUIRE_MESSAGE(e != tree.end(), name);
+		t.act("move " + std::to_string(static_cast<int>(e->x + e->w / 2)) + "," + std::to_string(static_cast<int>(e->y + e->h / 2)));
+	};
+	to("booknote:supplies");
+	t.act("wait 1"); // (Stage 1326: a rested booknote opens after its rest, and slides)
+	to("tab:parts");
+	const std::string parts = t.act("click");
+	CHECK_MESSAGE(has(parts, "monitor"), parts);
+	CHECK_MESSAGE(wrong.empty(), (wrong.empty() ? std::string() : wrong.front()));
 }

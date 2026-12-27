@@ -1,0 +1,5 @@
+given {"do": "part", "kind": "monitor", "at": [12, 24]}
+move <sense:monitor1>
+press
+move <item:flask>
+release

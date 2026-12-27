@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1616; a layer is only a depth)
 
-- **A layer is only a depth** (GAME_SPEC 0.1621.2, §12 "A ray is followed layer by layer";
+- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
   `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
   room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
   depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
@@ -11,6 +11,13 @@
   play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
   not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
   `test_emptied_tube.cpp` (peroxide's landing ends).
+
+## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
+
+- `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
+  pores full), on Stage 1167's rule for any other bed; a wash takes its share out; the pump's air dries it. The demo's
+  crystals are filtered on a suction flask's crucible, washed three times with ice-cold water and dried before they are
+  handed in; separate and copper_cycle dry their residue in an oven to constant mass; yield weighs copper oxide.
 
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
@@ -275,6 +282,81 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1628.2 (2026-12-26, Stage 1615; puzzle 2a, Carry it safely: the first puzzle)
+
+- The user's first puzzle (2026-12-26): before any pour, move things and meet the safety gear. `data/puzzles/carry_safely.json`: an empty beaker, a beaker of 1 M hydrochloric acid, a glass beaker of hot water (78 C to start; Mishap sets it from the wall's measured temperature, Stage 1551), three yellow marks A, B and C (Stage 1559), the four pieces of gear on the bench (Stages 1550, 1570), three goals (each beaker on its mark for 2 s, with the four bars at least half). It is the game's first puzzle: a new first section "safety" and a first entry number 2a in `data/puzzles.json` (the letter stays until the one renumbering). The first form: nothing can hurt yet: the hot water's burn is Stage 1551's (gloves), the acid's splash the spill stage's (goggles, coat). `test_puzzle_2a.cpp` (the list opens with it, the bench, a person carries the three beakers with gloves on, a wrong mark does not meet a goal), PZ1's steps. No record moves.
+
+## 0.1628.1 (2026-12-27, Stage 1628; a sign-off is signed by main's tools)
+
+- **`make inbox-decide` runs on main's own tools**: an older checkout of main is moved to main first, and from any other tree nothing is
+  signed (tools only; `docs/TDD_1628_SIGNED_BY_MAINS_TOOLS.md`). The inbox's worktree had signed for a morning without the day's rules.
+
+## 0.1627.1 (2026-12-27, Stage 1627; a sign-off's gate is looked for)
+
+- **`make ask` finds the gate that judged what is asked, and says so; a request that claims one that did not pass is refused** (tools
+  only; `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`): Stage 1615 was signed on the words "Branch gate passed", and none had. The inbox's
+  signature looks again.
+
+## 0.1624.1 (2026-12-27, Stage 1623; a balloon's neck rolled onto a mouth, a vessel made where another lay its own to every kept answer)
+
+- **A balloon put on a mouth rolls its neck onto it** (GAME_SPEC §13 "A balloon's shape", SM1;
+  `docs/TDD_1623_BALLOON_EASE.md`): main's smooth walk (run 52005635878) found the fizz balloon, let go on the flask,
+  changed at once (75.3 on the eye over 2 tiles): its neck went from its own 5 mm radius to the mouth's in a frame. It
+  is now drawn rolled from the one to the other over 0.3 s of the screen's clock, as a screw cap is put on.
+- **A vessel made where another lay is its own to every answer kept of its shape** (`glass::Vessel::Serial`): a vessel
+  made or copied is numbered anew, and what is worked out of its shape and kept by its place in memory (the truth's
+  traced shape, its wall's rings, what lies in it and how it pours, the lab's shape of it) is kept by its place and its
+  serial. A balloon's rubber, made afresh as it fills, was taken for the one that lay there before: the walk's halo rows
+  (14 to 17 over 29 to 30 tiles at some 185 mL). Walked to 72 s, no balloon row is left. Tests: `test_sm1_fizz.cpp`.
+- Not built here: the flames walk's Copper rows are the copper beaker crossing the probe cable (Screen's Stage 1616)
+  and the flame as copper enters it (Stage 1575); a chord rule for a sub-pixel shell (not the cause: see the TDD). No
+  record moves.
+
+## 0.1624.0 (2026-12-27, Stage 1624; 55a's whole-cup test holds each pair's own solid)
+
+- The whole-cup test of puzzle 55a names each pair's solid and its goal's own minimum, so a cup handed in whole misses its goal
+  by its water alone for all five pairs (`docs/TDD_1624_WHOLE_CUP_OWN_SOLID.md`). Test only; no record moves.
+
+## 0.1621.3 (2026-12-25, Stage 1345; a dried film settles in a few rounds)
+
+- `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and
+  held there, not past it and back; a dish's drying passes stop once a pass moves nothing the step guide would see (at
+  the edge still, its solvent boiled out with its salt first, as the passes' last two did: puzzle 71's brine kept its
+  sal ammoniac dissolved at 185 C without it, 0.45 g of 1 g left; with it 0.80 g, main's); a
+  speck of liquid with ions in it is left to the step's own settling (one of neutral solutes alone, an acetone
+  puddle's last quanta, is solved, and goes at once). copper_cycle's cooling dish settles in 21 to 26 rounds, not 470 to
+  640; Stage 773's dearer steps are paid back for copper_cycle and separate, most of yield's.
+- A cell held at the activity model's edge whose hold pulls the other way is let go once at the crawl's end; with
+  Chem's slope share (a species' activity slope credited by its own move), separate's dried dish comes to rest.
+- yield's step 14 is slower by an honest count: the liquor 773 leaves in the cake flashes off the hot beaker's floor,
+  and every solve there settles (with the slopes held at 1, 120 of 169 gave up).
+- copper_ore: a filtered solid now stays wet. Its funnels wait on 773's own "drained", and by Chem's word its copper is
+  washed on the funnel and dried in a 110 C oven before it is weighed (0.4714 g; the truth 0.4794 and its tolerance
+  unchanged).
+- alum's and ammine's cakes dry on the suction about an hour sooner: 773's measured frit air, capped by the pump, is
+  some 6 to 7 times what main's water chart gave.
+- Puzzle 55a's goals (Puzzle's, changed with Puzzle's word): the water on a handed-in item is read as `free_ml`, the
+  liquid over what its paper, residue or settled bed keep (what `drained` reads), at most 1 as before; a filter paper's
+  wet pores (some 1.3 g) no longer refuse a solid separated on it.
+- Pace (owed, listed for the inbox): yield 1138 to 5134 steps (step 14's flash), demo 6433 to 10279, copper_ore 7990 to
+  10086 (the wash and the oven); ammine's step 22 at most 350 to 445 steps and gravimetric's step 14 at most 186 to 255,
+  both a cake on the suction under 773's air (the train's run 52059101898 found them).
+
+## 0.1621.2 (2026-12-25, Stage 1438; every gesture of the screen listed and played by hand)
+
+- **Every gesture has a row and a script** (the user, 2026-12-25: "every single hand gesture feature is tested by a
+  playtester"): `data/gestures.json`, `data/gestures/`. A command of the lab's or a control of the screen's in no row
+  fails a gate (GAME_SPEC §13.21, D36), and so does a script whose gesture no longer works.
+- **What a beginner has still to play** is told by `make gestures`, and is an error of the ledger after three days (seven for the
+  gestures the list lands with).
+- **A spoilt puzzle's card is told** to who plays by the keyboard, a screen reader or by hand: it takes every press, and
+  until now nothing said that it was there.
+- **A crash mended**: another tab of Supplies chosen, or another bench opened, after pointing at a thing late in the list
+  made the details read past the list's end.
+- The player by hand is told a label, a puzzle's hint and its walk-through where it points at them (they were told as the
+  bench's square behind them), and can click with the shift key held (`click shift`).
+- No record moves: a game played by a person keeps no marks.
 
 ## 0.1621.0 (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
 

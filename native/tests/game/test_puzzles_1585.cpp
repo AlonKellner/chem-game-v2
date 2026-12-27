@@ -148,19 +148,18 @@ TEST_CASE("puzzles: 55a, make these solids: two pairs in one cup (a flask, with 
 TEST_CASE("puzzles: 55a, make these solids: a mixed cup handed in whole, with its water, meets no goal, whichever pair it is (Stage 1585)") {
 	// (the goals hold the solid apart from its water, at most a gram of it, as puzzle 71's `base_leaves` salt goal holds a dried cup's)
 	struct Pair {
-		const char *from, *to, *goal;
+		const char *from, *to, *goal, *solid;
 		int slot;
+		double least_g; // (the goal's own minimum of its solid, data/puzzles/make_solids.json)
 	};
-	for (const Pair &p : { Pair{ "soda_water", "calcium", "chalk", 1 }, Pair{ "baryta", "sulfuric", "barium_white", 2 }, Pair{ "soda_1", "blue", "blue_flakes", 3 },
-			 Pair{ "soda_2", "brown", "rust", 4 }, Pair{ "soda_3", "zinc", "zinc_white", 5 } }) {
+	for (const Pair &p : { Pair{ "soda_water", "calcium", "chalk", "calcium_carbonate", 1, 0.32 }, Pair{ "baryta", "sulfuric", "barium_white", "barium_sulfate", 2, 0.37 },
+			 Pair{ "soda_1", "blue", "blue_flakes", "copper_hydroxide", 3, 0.31 }, Pair{ "soda_2", "brown", "rust", "iron_iii_hydroxide", 4, 0.22 },
+			 Pair{ "soda_3", "zinc", "zinc_white", "zinc_hydroxide", 5, 0.31 } }) {
 		CAPTURE(p.goal);
 		auto l = bench();
 		mixed(*l, p.from, p.to);
-		double solid = 0; // (the cup holds its solid, so the water is why it is not met)
-		for (const char *sp : SOLIDS) {
-			solid += grams_in(*l, p.to, sp);
-		}
-		CHECK(solid > 0.27);
+		// (the cup holds its own solid at the goal's own minimum, so the water is why it is not met)
+		CHECK(grams_in(*l, p.to, p.solid) >= std::max(p.least_g, 0.27)); // (never under the old floor of 0.27 g: the rust goal's own 0.22 g alone would loosen it)
 		must(*l, nlohmann::json{ { "do", "submit" }, { "item", p.to }, { "slot", p.slot } });
 		CHECK_FALSE(met(*l, p.goal));
 	}
@@ -175,4 +174,26 @@ TEST_CASE("puzzles: 55a, make these solids: the solid settled and its water pour
 	MESSAGE("the blue cup poured off: " << grams_in(*l, "blue", "copper_hydroxide") << " g of blue flakes, " << grams_in(*l, "blue", "water") << " g of water left");
 	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "blue" }, { "slot", 3 } });
 	CHECK(met(*l, "blue_flakes"));
+}
+
+TEST_CASE("puzzles: 55a, make these solids: a funnel handed in with its liquor still standing on the paper meets no goal; drained, the same funnel does, the paper's pores still wet (Stage 1345)") {
+	// (Stage 1345, with Puzzle's word: the goals' water is the liquid over what the paper, its residue's pores or a settled bed
+	// keep, `free_ml`, what `drained` reads: since Stage 773 a filter paper keeps its pores' liquor, some 1.3 g)
+	auto l = bench();
+	mixed(*l, "soda_3", "zinc");
+	must(*l, nlohmann::json{ { "do", "attach" }, { "item", "funnel_5" }, { "to", "flask_2" } });
+	must(*l, pour("zinc", "funnel_5"));
+	must(*l, tip("zinc", "funnel_5", "zinc_hydroxide"));
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel_5" } });
+	const double flooded = grams_in(*l, "funnel_5", "water");
+	MESSAGE("the funnel lifted off flooded: " << flooded << " g of water");
+	CHECK(flooded > 3.0); // (its liquor still standing on the paper)
+	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "funnel_5" }, { "slot", 5 } });
+	CHECK_FALSE(met(*l, "zinc_white"));
+
+	auto drained = bench();
+	mixed(*drained, "soda_3", "zinc");
+	filtered_and_handed_in(*drained, "zinc", "funnel_5", "flask_2", 5);
+	CHECK(grams_in(*drained, "funnel_5", "water") > 1.0); // (the paper's pores keep more than 1 g: the water alone would refuse it)
+	CHECK(met(*drained, "zinc_white"));
 }

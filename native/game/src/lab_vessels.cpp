@@ -109,6 +109,10 @@ auto Lab::Impl::set_outlets() -> void {
 				const double a = g->cone_half_angle;
 				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
+			// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) its paper's pores and its residue's keep their liquid:
+			// through the paper or out of its stem, no step takes it under what they hold (what a drop at its tip already
+			// owes counted gone)
+			rate = std::min(rate, std::max(liquid_m3(x.cell) - x.owed_m3 - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
 		}
 		// (Stage 174, GAME_SPEC §11 Drops) from its tip: in drops while its law passes less than a stream's rate. Its
 		// tip's rim, where a drop hangs, is its bore and its glass about it (TIP_GLASS each side). A
@@ -129,18 +133,18 @@ auto Lab::Impl::set_outlets() -> void {
 }
 
 auto Lab::Impl::shape_of(const glass::Vessel *g) -> const Shape & {
-	static thread_local std::map<const glass::Vessel *, Shape> cut;
+	static thread_local std::map<const glass::Vessel *, std::pair<uint64_t, Shape>> cut;
 	auto found = cut.find(g);
-	if (found == cut.end()) {
+	if (found == cut.end() || found->second.first != g->serial.id) { // (Stage 1623: another vessel made where one lay is not it)
 		Shape shape;
 		shape.rings = walls::rings_of(*g);
 		shape.rise = g->height / 255.0;
 		for (int k = 0; k < 256; ++k) {
 			shape.volume.push_back(g->volume_below(k * shape.rise));
 		}
-		found = cut.emplace(g, std::move(shape)).first;
+		found = cut.insert_or_assign(g, std::make_pair(g->serial.id, std::move(shape))).first;
 	}
-	return found->second;
+	return found->second.second;
 }
 
 auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
@@ -2530,23 +2534,37 @@ auto Lab::Impl::set_exchanges() -> void {
 }
 
 auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> double {
-	double solid_m3 = 0.0;
+	double solid_m3 = 0.0, grains = 0.0;
 	const CellState &held = world().snapshot_cell(x.cell);
 	for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
 		const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (def.phase == Phase::Solid && !def.wall && held.amount[s] > 0) {
 			solid_m3 += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+			grains += s < held.particles.size() ? static_cast<double>(held.particles[s]) : 0.0;
 		}
 	}
-	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity);
+	// (Stage 773, GAME_SPEC §11) its pores as far as the pressure across the cake leaves them full (cake_saturation): a
+	// cake sucked dry of all but its irreducible share
+	const double grain_m = grains > 0.0 ? chem::portable::cbrt(solid_m3 / grains * 6.0 / 3.14159265358979323846) : 0.0;
+	const double depth_m = g.frit_area > 0.0 ? solid_m3 / (1.0 - g.cake_porosity) / (g.frit_area * 1e-4) : 0.0; // (its frit_area in cm2)
+	const double saturated = glass::cake_saturation(grain_m, depth_m, g.cake_porosity, drop_across(x, depth_m), chem::surface_tension(kelvin(x.cell)), glass::cake_dewatering().breakthrough, 1.0); // (wetted: cos 0)
+	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity) * saturated;
 }
 
 auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> double {
-	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On || liquid_m3(x.cell) > cake_keeps_m3(x, g)) {
+	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On) {
 		return 0.0;
 	}
-	const double eta_air = chem::gas_viscosity(table(), kelvin(x.cell)), eta_water = chem::solvent_viscosity(table(), 293.15);
-	return x.cap * g.frit_ml_min_cm2_bar / 60.0 * g.frit_area * g.suction_bar * 1e-6 * eta_water / eta_air;
+	// (Stage 773) drained: what is left over its cake's keeping the frit passes within a step (its keeping moves with its
+	// temperature, its surface tension's, so a drain that takes the rest each step can leave a hair over it for good)
+	const double water = x.cap * g.frit_ml_min_cm2_bar / 60.0 * g.frit_area * g.suction_bar * 1e-6; // m3/s of water at 20 C
+	if (liquid_m3(x.cell) > cake_keeps_m3(x, g) + water * sim->step_seconds()) {
+		return 0.0;
+	}
+	// (Stage 773) the air: what its frit passes under the pump's suction (its maker's dry-air chart), as far as the pump
+	// draws it (its free-air flow: the frit passes several times that, so the pump sets the flow)
+	const double frit = x.cap * g.frit_air_l_min_cm2_bar * g.frit_area * g.suction_bar, pump = g.pump_l_min; // L/min
+	return std::min(frit, pump) * 1e-3 / 60.0;
 }
 
 auto Lab::Impl::gas_density(CellId cell) const -> double {
