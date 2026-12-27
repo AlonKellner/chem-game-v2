@@ -168,8 +168,8 @@ TEST_CASE("dropper: the written procedure says how many presses, and what they m
 		}
 	}
 	MESSAGE("the line: " << text);
-	CHECK(text.find("bulb 20 times over") != std::string::npos);
-	CHECK(text.find(": ") != std::string::npos); // (what they moved follows)
+	CHECK(text.find("pipette 20 times over t1") != std::string::npos);
+	CHECK(text.find("0.900 mL of water") != std::string::npos); // (what they moved follows)
 	e.count = 1;
 	text.clear();
 	for (const lab::ProcedureLine &line : lab::procedure_lines({ e })) {
@@ -177,7 +177,7 @@ TEST_CASE("dropper: the written procedure says how many presses, and what they m
 			text += r.kind == lab::doc::Run::Value ? lab::doc::quantity_text(r.q) : r.text;
 		}
 	}
-	CHECK(text.find("bulb over ") != std::string::npos);
+	CHECK(text.find("pipette over t1") != std::string::npos);
 }
 
 TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn up from it, as a pipette is (Stage 1631)") {

@@ -850,6 +850,11 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	return made.back().get();
 }
 
+const Vessel *drawing(std::string_view kind, double nominal_ml) {
+	const Vessel *v = find(kind, nominal_ml);
+	return v != nullptr && v->outlet && v->mark ? v : nullptr;
+}
+
 namespace {
 
 // its kind's row and its size's in data/glassware.json; null where there is none

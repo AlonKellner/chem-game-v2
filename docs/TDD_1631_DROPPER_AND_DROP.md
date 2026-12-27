@@ -12,7 +12,7 @@ The Inbox's design (2026-12-27): one law on the outlet's tip (stage A, 1625), th
 - `drop` (`Lab::Impl::cmd_drop`, `lab_commands.cpp`): from a vessel with a delivery outlet (`outlet`, `delivery_s`): one drop, the
   drop of `lip_drop_m3` (Stage 1625), or all it holds if less (`all`), by the pour that the lab already runs (`cmd_pour`), told nothing.
   An empty press is a warning, "is empty: nothing to drop", and nothing moves (the user's rule: warn, don't refuse). A vessel with no
-  outlet: refused. Schema (`schema_tables.cpp`; `data/schema/*`) and the written procedure (`procedure.cpp`: "let a drop go from ...").
+  outlet: refused. Schema (`schema_tables.cpp`; `data/schema/*`) and the written procedure (`procedure.cpp`: "pressed X N times over Y: what moved").
 - Tests (`native/tests/game/test_dropper.cpp`): five presses, each the law's 46 mg within 3 %, the tube gaining what the dropper loses,
   nothing told; the last press of less than a drop gives all of it, leaves none of the liquid,
   the next press warns and moves nothing; a tube is no dropper; a press names its target, full or empty; a pipette and a burette give
@@ -20,7 +20,7 @@ The Inbox's design (2026-12-27): one law on the outlet's tip (stage A, 1625), th
 
 - `data/glass_modes.json`: the dropper's row, made by `chem_tool glass-modes --write` on a runner (the review: the table walks every offered
   size; `glass_modes_drift` holds it); the other rows are as they were. The dropper takes a mark (`fill` draws it up to 1 mL; the screen's
-  "Draw it up" offer reads `dropper` as it reads `pipette`); the written procedure says "pressed X's bulb N times over Y: what moved" (presses, not drops: an empty press is one too); its
+  "Draw it up" offer reads `dropper` as it reads `pipette`); the written procedure says "pressed X N times over Y: what moved" (presses, not drops: an empty press is one too); its
   last drop leaves nothing in the liquid (what the first test run found, 3.5 mg, was the tube's own air). "do drop" is in
   `data/gestures.json`'s `not_played` with its reason, until the screen's half brings the row and script.
 

@@ -223,6 +223,9 @@ double burst_default();
 std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string &why);
 // The same, made once and kept: null if there is no such row.
 const Vessel *find(std::string_view kind, double nominal_ml);
+// (Stage 1631) the glassware that is drawn up to its one mark through its tip (a pipette, a dropper: an outlet with a mark; a burette has no mark,
+// a volumetric flask no outlet), or null: the one reading of the data that the screen and the offers share
+const Vessel *drawing(std::string_view kind, double nominal_ml);
 // (Stage 591) whether `v` is one `find` made and keeps: its shape never changes and its address is never another's (what
 // is worked out of its shape may be kept by its address)
 bool kept(const Vessel *v);

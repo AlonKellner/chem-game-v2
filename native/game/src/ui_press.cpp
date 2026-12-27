@@ -185,7 +185,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
-			const glass::Vessel *made = (v.glassware == "pipette" || v.glassware == "dropper") ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+			const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
 			if (made != nullptr && !(v.condensed_ml > made->tolerance_ml)) {
 				// (Stage 474) its tip in the liquid: drawn where it stands
 				const std::optional<double> at = tip_mm(index, target, y - grab_y + rect(index).h); // (its rect's size; it is let go)
