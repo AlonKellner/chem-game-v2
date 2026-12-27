@@ -316,6 +316,7 @@ TEST_CASE("over the brim: a lab saved with liquid on a wall loads and goes on as
 TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream reaches the dish every frame, without a jump, and its rivulet runs from the brim to the bench every frame it pours over (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -443,6 +444,7 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is drawn joined to the surface while it comes, and its top, once it has stopped, runs down from the brim as its front does, never jumping down the wall (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
