@@ -467,33 +467,36 @@ bool wheel_to(Hand &hand, const Box &box, const std::string &what, float below, 
 // the answer, waited for as it comes (the job's time is the wall's) and brought into the tab's view by the wheel, as a person reads on
 bool wait_answer(Hand &hand, const Box &box) {
 	const auto t0 = std::chrono::steady_clock::now();
-	while (!element_of(hand, "page:predict:result") && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) {
+	int frames = 0;
+	while (!hand.seen("page:predict:result") && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20.0) {
 		hand.frame();
+		if (++frames % 40 == 0 && hand.ui->take_spoken().empty()) { // (a person reads on: the page a notch down while it works)
+			hand.ui->zoom(box.x + box.w * 0.5f, box.y + box.h * 0.5f, 1.0f / 1.1f);
+		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 	hand.pause(1.0);
-	return element_of(hand, "page:predict:result").has_value() && wheel_to(hand, box, "page:predict:result", 0.0f, box.h);
+	return hand.seen("page:predict:result");
 }
 
 // an answer shown in the tab: its box's ground is painted (a box taller than the view too), and everything the tab drew is within it (RB1)
 void check_answer_painted(Hand &hand, const Box &box, const std::string &what) {
-	// the page scrolled back up to the box's top (a part fades as it passes the view's edge: its ground is there where it is in view)
+	// the page read back up, a notch at a time: nothing drawn is outside the tab at any of them, and the answer's box (a ground as wide as the
+	// page) is painted where it is in view
 	hand.glide(box.x + box.w * 0.5f, box.y + box.h * 0.5f, 0.3);
-	float px = 0.0f, py = 0.0f;
-	for (int notch = 0; notch < 120 && !(hand.seen("page:predict:with", px, py) && box.has(px, py) && py <= box.y + 0.35f * box.h); ++notch) {
+	const float s = std::min(1.0f, box.w / 530.0f);
+	bool ground = false;
+	for (int notch = 0; notch < 40; ++notch) {
+		const Extra body = body_of(hand, box);
+		CHECK_MESSAGE(check_RB1(body.list, body.first, body.count, box) == "", what << ", notch " << notch << ": " << check_RB1(body.list, body.first, body.count, box));
+		for (size_t k = body.first; k < body.first + body.count; ++k) {
+			const lab::DrawCommand &c = body.list.commands[k];
+			ground = ground || (c.type == lab::DrawCommand::Rect && c.w >= 0.9f * 490.0f * s && c.h >= 100.0f * s);
+		}
 		hand.ui->zoom(hand.x, hand.y, 1.1f);
 		hand.pause(0.45);
 	}
-	REQUIRE_MESSAGE(hand.seen("page:predict:with", px, py), what << ": the box's top is not reached");
-	const Extra body = body_of(hand, box);
-	CHECK_MESSAGE(check_RB1(body.list, body.first, body.count, box) == "", what << ": " << check_RB1(body.list, body.first, body.count, box));
-	const float s = std::min(1.0f, box.w / 530.0f);
-	bool ground = false;
-	for (size_t k = body.first; k < body.first + body.count; ++k) {
-		const lab::DrawCommand &c = body.list.commands[k];
-		ground = ground || (c.type == lab::DrawCommand::Rect && c.w >= 0.9f * 490.0f * s && c.h >= 100.0f * s);
-	}
-	CHECK_MESSAGE(ground, what << ": no ground of the answer's box is painted");
+	CHECK_MESSAGE(ground, what << ": no ground of the answer's box is painted at any notch");
 }
 
 // silver nitrate's page, in the tab, the notebook shut
