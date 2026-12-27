@@ -2755,17 +2755,12 @@ auto Ui::Impl::compose() -> void {
 			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
 			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			// (Stage 1616, SM1) one let go and on its way down to the bench is on the bench's layer from then, as far in front of
-			// it as the hand's plane eases (its depth as it was on the hand's): what it lands by is traced with it all the way,
-			// not past it to its last frame and with it from the next
-			const bool front = nearer_eye(i, at);
-			const bool landing = front && !with_hand && !to_pour && !(it.place == "bench" && it.pours_into >= 0 && !it.inverted) && it.place != "in" && lands_in_hand(i, at);
-			add(i, at, front && !landing);
+			add(i, at, nearer_eye(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
 			for (size_t k = first; k < bodies.size(); ++k) {
-				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(i) : landing ? behind_hand(i) - static_cast<float>(OpticsRoom().gap_px) : 0.0f;
+				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(i) : 0.0f;
 			}
 			int goes = i; // (what it goes with: the lowest of what it stands on)
 			for (int on = i < supply_base ? holder_of(i) : -1, k = 0; on >= 0 && k < 8 && landings.find(id(goes)) == landings.end(); on = holder_of(on), ++k) {
