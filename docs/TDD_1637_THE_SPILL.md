@@ -108,3 +108,55 @@ test, and this stage does not pretend to prove it again.
   steady tilt would have held.
 - **The tilt is the hand's acceleration alone.** A vessel tipped by a clumsy grip, or knocked, or
   dropped, is not this stage: q1774 put dropping (B) and tipping over nothing (C) on the roadmap.
+
+## What the gate found, and what this stage no longer claims
+
+The branch's gate failed on `verify_golden.oil_and_water`, and twice I said why without measuring it.
+Both answers were wrong, and the record of them belongs here.
+
+**First I said main had moved the golden past this branch's base.** CI's own line said otherwise in the
+same breath -- "golden oil_and_water: the same, digest for digest" -- and the failure was the
+**person-paced** pass, which had been failing since the first gate. The merge of main was still owed;
+it was not the cause, and the commit message that said it was is corrected by this one.
+
+**Then I said the carry spilt the oil on the way.** Measured through the Ui, frame by frame: 40.03032 mL
+before the drag, 40.03033 mL after, the beaker on its square. A drag loses nothing. Watch guessed the
+same thing, and the measurement answered us both.
+
+**What it actually was**, by bisection -- main's own `ui_shake.cpp` with all the rest of the stage in
+place passes the person run, "ok, 10 gestures" against "failed, 3 gestures" -- and then by watching the
+commands the failing run sends:
+
+```
+carry_give: {"do":"shake","m_s2":7.39,"vessel":"oil"} -> ok
+carry_give: {"do":"shake","m_s2":20.0,"vessel":"oil"} -> ok
+carry_give: {"do":"shake","m_s2":0.0,"vessel":"oil"}  -> ok
+carry_give: {"do":"shake","m_s2":20.0,"vessel":"oil"} -> ok
+```
+
+**20 m/s² is the bound, and an ordinary drag reaches it again and again**, flickering to nothing
+between. 2 g tilts a surface by 63°, which empties a beaker. The pointer leaves one place and arrives
+at another with nothing in between; an arm cannot. **No bound on that number mends it** -- a one-frame
+jump saturates whatever bound it is given -- so a bound chosen to let a drag survive would be a bound
+chosen to make a test pass. It is the input that is wrong, not its size.
+
+So the pointer-derived carry is **out of this stage**, and the hand tells the lab nothing about a carry,
+exactly as before. Two things were tried against the failure and withdrawn when they did not mend it:
+telling the lab outside `act()` (right in itself, by Stage 1559's rule that "a hand is no gesture of its
+own", and kept), and a guard against a pour's own tilt (a guess, taken out -- a guard that mends nothing
+has no business in the code).
+
+### What the stage keeps
+
+The law, the command, and **the key**. In main the refusal "shaken, it would spill; a stopper in its
+mouth first" could be reached only from `shake_key`: a hand's drag never sent a shake for an open
+vessel at all. So the promise Stage 560 could not keep is kept exactly where it was made, and the
+experiment the gate stopped on is untouched by this stage.
+
+### What is owed, and to whom
+
+**A carried vessel needs an arm of its own**: its own speed and acceleration, the cursor pulling it
+rather than placing it, so that what the screen reports is a motion an arm could make. That is a stage
+with a look to approve -- every drag in the game would follow differently -- so it is the inbox's to
+weigh, not a line to slip in here. Until it exists, a hand can carry an open vessel across the bench and
+spill nothing, which is what it did before this stage and is no worse for it.

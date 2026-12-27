@@ -83,13 +83,33 @@ auto Ui::Impl::shake_key() -> bool {
 // (Stage 1637) the lab told how hard an OPEN vessel in hand is accelerated, where that has changed by a quarter. Its
 // liquid tilts by atan(a / g) and what rides over the lip is lost: the lab's own law, from the one measurement of the
 // hand's motion this file already makes. Shut, the same motion stirs instead (shake_give).
+//
+// SAID TO THE LAB, NOT THROUGH act(), for the reason Stage 1559 gives for the hand itself: "a hand is no gesture of its
+// own, and says nothing". How fast a hand moves is not something the player DOES, it is how they are doing it, and
+// every frame of every carry would otherwise be a gesture -- journalled when refused, clearing a card that was waiting
+// to be cleared, and closing the panel the player's next click needs. It was written through act() first, and the gate
+// caught it: oil_and_water's person-paced run got three gestures into its first step and stood there, because the
+// `shake on: false` at the end of an ordinary drag disturbed the pour panel the run then clicked.
 auto Ui::Impl::carry_give(double m_s2) -> void {
 	if (shaking.m_s2 > 0.0 ? std::fabs(m_s2 / shaking.m_s2 - 1.0) < 0.25 : !(m_s2 > 0.0)) {
 		return;
 	}
-	if (act({ { "do", "shake" }, { "vessel", shaking.who }, { "m_s2", std::round(m_s2 * 100.0) / 100.0 } })) {
+	std::string why;
+	const json command{ { "do", "shake" }, { "vessel", shaking.who }, { "m_s2", std::round(m_s2 * 100.0) / 100.0 } };
+	if (lab->command(command.dump(), why)) {
 		shaking.m_s2 = m_s2;
+		refresh();
 	}
+}
+
+// (Stage 1637) and the carry's end, for the same reason: not a gesture
+auto Ui::Impl::carry_ends() -> void {
+	std::string why;
+	const json command{ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } };
+	if (lab->command(command.dump(), why)) {
+		refresh();
+	}
+	shaking.m_s2 = 0.0;
 }
 
 // the lab told how it is shaken, where that has changed by a quarter
@@ -111,7 +131,12 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 	if ((shaking.w_kg > 0.0 || shaking.m_s2 > 0.0) && (!can || id(it) != shaking.who)) { // (Stage 1637: a carry ends as a shake does)
 		// (Stage 605) where it has left the bench (put in a centrifuge) the lab ended its shake itself, and is not asked
 		if (item_index(shaking.who) >= 0 && view.items[static_cast<size_t>(item_index(shaking.who))].place == "bench") {
-			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+			// (Stage 1637) a carry's end is the hand's own, a shake's end the player's gesture
+			if (shaking.m_s2 > 0.0 && !(shaking.w_kg > 0.0)) {
+				carry_ends();
+			} else {
+				act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+			}
 		}
 		const double left = can ? shaking.key_left : 0.0; // (another's shake begins where this one's ends)
 		Shaking next;
@@ -173,27 +198,18 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 		turns = std::max(turns, here);
 	}
 	const double rms = span > 0.0 ? std::sqrt(square / span) * 1e-2 : 0.0, m_s = std::min(rms * std::sqrt(2.0), 5.0), per_s = span > 0.0 ? std::min(0.5 * turns / span, 10.0) : 0.0;
-	// (Stage 1637) and how hard the hand ACCELERATES it, the rms over the same window: the second difference of the
-	// positions already kept. A carry's start and stop is what tilts the liquid, and a shake is nothing but acceleration
-	double accel = 0.0; // cm^2/s^4, times s
-	for (size_t k = 2; k < shaking.seen.size(); ++k) {
-		const double dt1 = shaking.seen[k - 1][0] - shaking.seen[k - 2][0], dt2 = shaking.seen[k][0] - shaking.seen[k - 1][0];
-		const double mid = 0.5 * (dt1 + dt2);
-		if (!(dt1 > 0.0) || !(dt2 > 0.0)) {
-			continue;
-		}
-		const double ax = ((shaking.seen[k][1] - shaking.seen[k - 1][1]) / dt2 - (shaking.seen[k - 1][1] - shaking.seen[k - 2][1]) / dt1) / mid;
-		const double ay = ((shaking.seen[k][2] - shaking.seen[k - 1][2]) / dt2 - (shaking.seen[k - 1][2] - shaking.seen[k - 2][2]) / dt1) / mid;
-		accel += (ax * ax + ay * ay) * mid;
-	}
-	const double m_s2 = span > 0.0 ? std::min(std::sqrt(accel / span) * 1e-2, MOST_M_S2) : 0.0;
+	// (Stage 1637) THE HAND'S OWN CARRY IS NOT READ FROM THE POINTER, and this is where it would be. It was: the rms of
+	// the second difference of the positions above. A person-paced run of oil_and_water measured what that gives on an
+	// ordinary drag -- 20 m/s^2, the bound, again and again, flickering to 0 between -- because a pointer leaves one
+	// place and arrives at another with nothing in between, and 2 g tilts a beaker's surface by 63 degrees and empties
+	// it. No bound on that number mends it: a one-frame jump saturates whatever bound it is given, so a bound chosen to
+	// make a drag survive would be chosen to make a test pass. The pointer is not an arm. A carried vessel needs an arm
+	// of its own -- its own speed and acceleration, the cursor pulling it rather than placing it -- and that is a stage
+	// of its own, with a look to approve, not a line here. So the hand tells the lab nothing about a carry, exactly as
+	// before this stage, and what this stage keeps is the law, the command, and the key that was refused with it.
 	const bool shakes = span > 0.5 * SEEN_S && turns >= TURNS_LEAST && per_s * m_s * m_s > LEAST_W_KG;
 	if (shakes && view.items[static_cast<size_t>(it)].shut && shake_asked()) {
 		shake_give(m_s, per_s);
-	} else if (by_hand && !view.items[static_cast<size_t>(it)].shut) {
-		// (Stage 1637) open, in a hand that is moving it: it spills what the tilt no longer holds. No threshold of its
-		// own -- a gentle carry simply tilts it a little, and a vessel with freeboard to spare loses nothing
-		carry_give(m_s2);
 	} else if (shaking.w_kg > 0.0 && turns < TURNS_LEAST - 1) {
 		act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
 		shaking.w_kg = 0.0;

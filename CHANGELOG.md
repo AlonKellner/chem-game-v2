@@ -1,34 +1,34 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1637; a carried vessel spills what rides up its wall)
+## Unreleased (2026-12-27, Stage 1637; an open vessel shaken by the key spills, instead of being refused)
 
-- A hand that moves a vessel accelerates its liquid, so the surface settles at `tan(turn) = a / g` to
-  the vessel, and what it holds below its lip at that turn -- `contents::held_at`, the very function a
-  pour asks -- is all it holds. The difference is what it NO LONGER HOLDS, which is what the kernel's
-  `swell` already means, so the kernel's own `overflow()` takes the excess over the brim, the coat
-  runs it down the outside and the floor catches it. **This stage carries no liquid anywhere**: it
-  says only that the vessel holds less (`docs/TDD_1637_THE_SPILL.md`, R-SAFE-4).
-- **A refusal made good on, rather than deleted.** `shake` refused an open vessel -- "it is open:
-  shaken, it would spill; a stopper in its mouth first" -- because nothing modelled the spill. One
-  measurement of the hand's motion now has two consequences: shut it stirs (Stage 560, unchanged),
-  open it spills. By key as well as by hand, since one motion cannot be a refusal by key and a spill
-  by hand. **Stage 560's own tests change deliberately**: two asserted that refusal and now assert
-  the spill.
-- It holds to its own law with nothing fitted: a brim-full 50 mL beaker carried at 1 m/s² should hold
-  3.0691 cm³ less and loses 3.0712 mL. A closed form holds `held_at` itself to account at small
-  turns, `pi r^3 tan(turn)`, agreeing to a tenth (its lip and spout). Carried it loses 1.54 mL a
-  second; set down, 0.0011. Half full, it loses nothing at the same carry.
-- `m_s2` is bounded 0 to 20 m/s² in the command's schema, written before any number came back. A key
-  shake wants about 4 g; **the bound was not raised to fit it** -- widening a limit after seeing a
-  number is loosening it -- and the cut costs nothing, since past about 1 g an open vessel empties
-  whatever the number.
-- No golden record moves, measured and not assumed: `make verify-record` over the whole catalogue
-  leaves every file under `bench/` untouched. (I first wrote this line from reasoning -- no experiment
-  carries an open vessel, so none could spill -- which is the same reasoning that put a false record
-  claim in Stage 1551's draft ask. The reasoning was right this time; it was still not evidence.)
-- Left out and named: the harm a spill does (the GHS gives the pH threshold but no rate; inbox q1784
-  made it its own stage), the stirring of an open vessel, and any slosh -- the surface takes its tilt
-  at once, and a real slosh can throw liquid from a vessel the steady tilt would hold.
+- Stage 560 refused to shake an open vessel -- "it is open: shaken, it would spill; a stopper in its
+  mouth first" -- because nothing modelled the spill. The promise is kept now rather than deleted: the
+  hand's acceleration settles the surface at `tan(turn) = a / g`, so what the vessel holds below its lip
+  at that turn (`contents::held_at`, the very function a pour asks) is all it holds, and the difference
+  is what it NO LONGER HOLDS -- a `swell`, as the kernel already means the word. The kernel's own
+  `overflow()` then takes the excess over the brim, the coat runs it down the outside, the floor catches
+  it. **This stage carries no liquid anywhere**: it says only that the vessel holds less. One measurement
+  of the hand's motion, two consequences -- shut it stirs (Stage 560, unchanged), open it spills.
+  Stage 560's two tests that asserted the refusal now assert the spill (`docs/TDD_1637_THE_SPILL.md`,
+  R-SAFE-4).
+- It holds to its own law with nothing fitted: the loss over a half-second carry measured 3.0712 mL
+  against the law's 3.0691 cm³, a tenth of a per cent apart.
+- **The screen's reading of the hand is NOT in this stage, and the gate is why.** The acceleration was
+  read from the pointer's path; a person-paced run of oil_and_water then could not get past its first
+  step, and watching the commands showed why -- an ordinary drag gave 20 m/s², the bound, 2 g, a 63°
+  tilt, again and again, flickering to nothing between. A pointer leaves one place and arrives at
+  another with nothing in between, and an arm cannot; no bound on that number mends it, since a
+  one-frame jump saturates whatever bound it is given. The input is wrong, not its size, so it is out:
+  the hand tells the lab nothing about a carry, exactly as before. Measured after: a drag across the
+  bench spills nothing (40.03032 mL before, 40.03033 after). **A carried vessel needs an arm of its
+  own** -- its own speed and acceleration, the cursor pulling it rather than placing it -- which is a
+  stage with a look to approve, and the inbox's to weigh.
+- In main that refusal could be reached only by the shake KEY (a hand's drag never sent a shake for an
+  open vessel at all), so the promise is kept exactly where it was made.
+- Said to the lab, not through `act()`, by Stage 1559's rule that "a hand is no gesture of its own".
+- No golden record moves (measured over the whole catalogue before the carry came out, and the person
+  runs after).
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 

@@ -173,3 +173,99 @@ TEST_CASE("an open vessel carried is no longer refused: the lab models what the 
 	CHECK(took);
 	CHECK(why.find("stopper") == std::string::npos);
 }
+
+// (Stage 1637) A DRAG ACROSS THE BENCH SPILLS NOTHING, and this case is here to keep it so. The stage first read the
+// hand's acceleration from the pointer's path and told the lab on every frame of a carry; a person-paced run of
+// oil_and_water then could not get past its first step, which is a drag of an open beaker of oil onto a beaker of
+// solution. The pointer gave 20 m/s^2 -- 2 g, the bound -- over and over on an ordinary drag, because a pointer leaves
+// one place and arrives at another with nothing between, and 2 g empties a beaker. The reading was taken out again.
+TEST_CASE("a drag across the bench spills nothing, the pointer being no measure of an arm (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	float ox = 0.0f, oy = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:oil", ox, oy));
+	REQUIRE(ui->locate("item:blue", bx, by));
+	const auto oil_g = [&]() {
+		double ml = 0.0;
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			ml += x.id == "oil" ? x.liquid_ml : 0.0;
+		}
+		return ml;
+	};
+	const double before = oil_g();
+	MESSAGE("the oil beaker holds " << before << " mL before the drag");
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	for (int f = 1; f <= 30; ++f) { // (the cursor crosses in half a second, as a person's own drag would)
+		const float t = static_cast<float>(f) / 30.0f;
+		ui->pointer(ox + (bx - ox) * t, oy + (by - oy) * t, true);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(bx, by, false);
+	ui->frame(1.0 / 60.0);
+	MESSAGE("the oil beaker holds " << oil_g() << " mL after the drag, having held " << before);
+	CHECK(oil_g() == doctest::Approx(before).epsilon(0.001)); // (a carry across a bench loses nothing)
+	// AND THE DRAG ITSELF STILL HAPPENS. This stage sends a command on every frame of a drag of an OPEN vessel, which
+	// no earlier stage did -- open, nothing was sent at all. A command mid-drag that cancels the drag would break the
+	// commonest gesture in the game, and the volume above would say nothing about it.
+	std::string place;
+	int col = -99, row = -99;
+	for (const lab::ItemView &x : ui->lab().view().items) {
+		place = x.id == "oil" ? x.place : place;
+		col = x.id == "oil" ? x.col : col;
+		row = x.id == "oil" ? x.row : row;
+	}
+	MESSAGE("the oil beaker is now " << place << ", at col " << col << " row " << row);
+	CHECK_MESSAGE(!place.empty(), "the oil beaker is gone from the bench");
+}
+
+// (Stage 1637) AND THE SAME DRAG MADE IN ONE FRAME: the flick of a cursor, which no arm can follow. Nothing is spilt by
+// it either, and the lab's clock runs on through a carry, which the person-paced failure had made worth checking.
+TEST_CASE("a cursor that jumps spills nothing, and the clock runs on through a carry (Stage 1637)") {
+	std::unique_ptr<lab::Ui> ui = open("data/benches/oil_and_water.json");
+	float ox = 0.0f, oy = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:oil", ox, oy));
+	REQUIRE(ui->locate("item:blue", bx, by));
+	const auto oil_ml = [&]() {
+		double ml = 0.0;
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			ml += x.id == "oil" ? x.liquid_ml : 0.0;
+		}
+		return ml;
+	};
+	const double before = oil_ml();
+	ui->pointer(ox, oy, false);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(bx, by, true); // (the whole way, in one frame)
+	ui->frame(1.0 / 60.0);
+	ui->pointer(bx, by, false);
+	ui->frame(1.0 / 60.0);
+	for (int f = 0; f < 10; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	MESSAGE("jumped the whole way in one frame: " << before << " mL before, " << oil_ml() << " mL after");
+	// AND WHETHER THE LAB'S CLOCK MOVED WHILE THE HAND DID. The person-paced run fails with "the clock stands", and a
+	// command every frame of a carry is the one new thing this stage does every frame. If the clock cannot advance
+	// while a vessel is carried, nothing in the game that waits on the clock can finish during a carry.
+	const int64_t step_then = ui->lab().step();
+	ui->pointer(ox, oy, false);
+	for (int f = 0; f < 20; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const int64_t step_still = ui->lab().step();
+	ui->pointer(ox, oy, true);
+	ui->frame(1.0 / 60.0);
+	const int64_t step_carry_from = ui->lab().step();
+	for (int f = 1; f <= 20; ++f) {
+		ui->pointer(ox + static_cast<float>(f) * 3.0f, oy, true);
+		ui->frame(1.0 / 60.0);
+	}
+	const int64_t step_carry_to = ui->lab().step();
+	MESSAGE("the clock: " << step_then << " -> " << step_still << " standing still (20 frames), then " << step_carry_from << " -> "
+						  << step_carry_to << " while carried (20 frames)");
+	CHECK_MESSAGE(step_carry_to > step_carry_from, "the lab's clock stands while a vessel is carried");
+	CHECK(oil_ml() == doctest::Approx(before).epsilon(0.001)); // (a cursor's jump is no hand's acceleration)
+}

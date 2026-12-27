@@ -8406,8 +8406,8 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 vessel on the bench in hand is moved by hand. **One measurement of that motion, two consequences** (Stage 1637): shut (a stopper
 in its mouth, or its cap screwed on) it is shaken, and the motion stirs its liquid; open, the motion tilts its surface and what
 rides over its lip is lost. Until Stage 1637 an open vessel was refused here -- "it is open: shaken, it would spill; a stopper in
-its mouth first" -- a promise the lab could not keep, because nothing modelled the spill; it keeps it now, by hand and by key
-alike.
+its mouth first" -- a promise the lab could not keep, because nothing modelled the spill; it keeps it now. In main that
+refusal could be reached only by the shake key, and the key is where it is kept (the hand's own carry: below).
 - *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
   more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.
@@ -8420,9 +8420,17 @@ alike.
   already means (§4), so the excess goes over the brim by §11's own path, down the outside as the vessel's coat and onto the
   floor (§11 Over the brim, Stage 265). Nothing here carries liquid: the vessel holds less, and the settled paths do the rest.
   A vessel with freeboard to spare loses nothing, which is why a half-full beaker may be carried and a brim-full one may not.
-  The hand's acceleration is the rms of the second difference of the pointer's own 0.6 s of positions, and is told to the lab
-  up to 20 m/s² (about 2 g; a key's shake is near 4 g and is cut to it, which costs nothing, since past about 1 g an open
-  vessel's surface stands past its lip and it empties whatever the number). No slosh: the surface takes its tilt at once.
+  The acceleration is told to the lab up to 20 m/s² (about 2 g; a key's shake is near 4 g and is cut to it, which costs
+  nothing, since past about 1 g an open vessel's surface stands past its lip and it empties whatever the number). No slosh:
+  the surface takes its tilt at once.
+- *The hand's own carry is not read from the pointer* (Stage 1637, measured). It was, as the rms of the second difference of
+  the pointer's 0.6 s of positions, and an ordinary drag across the bench gave 20 m/s² -- the bound itself -- again and again,
+  flickering to nothing between, because a pointer leaves one place and arrives at another with nothing in between and an arm
+  cannot. At 2 g a surface tilts 63° and a beaker empties, so a lesson's first step could not be finished. No bound mends it:
+  a one-frame jump saturates whatever bound it is given, and a bound chosen to let a drag survive would be chosen to make a
+  test pass. So the key alone tells the lab of a carry, as it alone was refused for one; a hand's drag tells it nothing and
+  spills nothing. **A carried vessel is owed an arm of its own** -- its own speed and acceleration, the cursor pulling it
+  rather than placing it -- so that what the screen reports is a motion an arm could make; that waits for its own stage.
 - *S* shakes what is in hand, or with nothing in hand the one vessel chosen (lifted from where it stands and set down there), for a second at 1.6 m/s, four times a second, 6.4 cm each way: 40 m/s² at its ends (people shaking a
   bottle: 20 to 80). Pressed again, a second more.
 - The clock runs at 1x at the most meanwhile, its steps a sixtieth of a second, as for a pour by hand. Open, it is not shaken: a
