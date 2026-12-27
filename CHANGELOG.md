@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1636; what was lifted leaves the bench's layer only where nothing is under it)
+
+- **What was lifted leaves the bench's layer only where nothing is under it** (GAME_SPEC 0.1632.0, §12.3 "A layer is
+  only a depth"; `docs/TDD_1636_SM1_ROWS.md`): in flames, the barium lifted from under the viewer's probe cable went up
+  to the hand's layer at once, and the cable seen through it changed at once (main's walk 52045730524, step 21, by
+  110.9 over 2 tiles). What stood on the bench's layer in the scene before stays there while its picture is over
+  anything of the bench's that holds or bends the light. Test: `test_sm1_rows.cpp`, the barium carried at a person's
+  pace; the walk's helper shared (`sm1_walk.hpp`); `chem_tool smooth` names a probe's parts.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
