@@ -8,8 +8,8 @@ One has evenly spaced milliliters as it does today (left), the other has evenly 
 `paint_bar` draws a second column (`rx = left + BAR_W + BAR_SIDE_GAP`): slots of one height for the bed, each layer and the
 air over them; fills in the layers' colours, a contrasting line between slots (the top layer and the air too), the hovered
 layer outlined, the target line at its place. `Bar::left` remains the mL column (`box()` unchanged; `pair()` both); a bar
-left of its vessel is placed by `BAR_FULL`. Writing stays outside the pair: a bar's notes' stubs start past it. The vessel
-card's text column and the card itself move 36 px (`170 -> 206`) so the notes never lie over its words.
+left of its vessel is placed by `BAR_FULL`. Writing stands left of the mL column (round two below: a bar's notes' stubs end at its edge). The vessel
+card's text column is 222 (was 170), so the notes never lie over its words.
 `paint_bar` records what each slot held (`slot_layers`, by item); the card's hover reads it (`layer_at_slot`), so the
 pointer on the layers' column picks the layer the slot shows, bed and brim included. The standing vessel's press and its
 preview read the mL column only, up to half the gap (S2c reads the layers' column by its own scale).
