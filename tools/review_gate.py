@@ -39,7 +39,6 @@ INLINE_MOST = 300_000     # letters of diff given in the message; a longer one i
 RUN_MOST_S = 45 * 60
 DELTA_MOST = 300          # (Stage 1619) lines a re-review reads, records aside; past it the stage is reviewed whole
 WHOLE_FILES = ("native/tests/known_wrongs.json", f"{DIR}/*", "tools/review_gate*.py")  # a change to one: the same
-JUDGMENTS = ("stricter", "same", "less", "cannot_tell")
 # (Stage 1619) a line that judges, or holds a limit: by its words; in a test, by a number too
 JUDGING = re.compile(r"\b(CHECK|REQUIRE|FAIL|WARN|SKIP)\w*\s*\(|\bassert|should_fail|may_fail|\bskip|Approx|(?i:limit|budget|toleran|epsilon)"
                      r"|_(MOST|LEAST|MAX|MIN)\b|\bk(Most|Least|Max|Min)")
@@ -48,7 +47,9 @@ OVERRIDE_LEAST = 20       # letters of an override's reason
 FIELDS = {"format": int, "sha": str, "branch": str, "base": str, "since": str, "verdict": str, "findings": list, "prompt": str,
           "prompt_sha256": str, "route": str, "model": str, "effort": str, "session": str, "usage": dict, "cost_usd": (int, float),
           "duration_s": (int, float), "at": (int, float), "digest": str}
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict", "summary", "findings"], "properties": {
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict", "summary", "findings", "judged"], "properties": {
+    "judged": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["n", "judges", "why"], "properties": {
+        "n": {"type": "integer"}, "judges": {"type": "string", "enum": ["stricter", "same", "less", "cannot_tell"]}, "why": {"type": "string"}}}},
     "verdict": {"type": "string", "enum": list(VERDICTS)}, "summary": {"type": "string"},
     "findings": {"type": "array", "items": {
         "type": "object", "additionalProperties": False, "required": ["severity", "category", "file", "line", "text"], "properties": {
@@ -316,7 +317,8 @@ def judging(frm, sha, routing):
         test = any(fnmatch.fnmatchcase(file, p) for p in TESTS)
         said = lambda line: bool(JUDGING.search(line) or (test and re.search(r"\d", line.split("//")[0])))
         if any(map(said, hunk["was"])) or any(re.search(r"should_fail|may_fail|skip|SKIP", line) for line in hunk["now"]):
-            out.append({"n": len(out) + 1, "file": file, **hunk})
+            short = lambda lines: [line[:400] for line in lines[:40]]
+            out.append({"n": len(out) + 1, "file": file, "line": hunk["line"], "was": short(hunk["was"]), "now": short(hunk["now"])})
     read = [f for f in read_of(frm, sha, routing) if not f.endswith(".md")]
     for line in git("diff", "-U0", "--no-renames", frm, sha, "--", *read).splitlines() if read else []:
         if line.startswith("diff --git "):
@@ -481,38 +483,30 @@ def message(sha, branch, base, since, frm, before, routing, tree):
         if theirs:
             out.append("What main changed since then in the files this stage touches. It is reviewed and landed: read it for what the "
                        "stage's own code now gets wrong.\n<main>\n" + given(theirs, "REVIEW_MAIN.patch") + "\n</main>")
-        if items := judging(frm, sha, routing):
-            out.append(f"{len(items)} places changed a line that judges, or a limit. In `judged`, say of each by its n whether what stands now "
-                       "judges stricter, the same or less than before, or that you cannot tell:\n" + json.dumps(items, indent=1, ensure_ascii=False))
+    if items := judging(frm, sha, routing):
+        out.append(f"{len(items)} places changed a line that judges, or a limit. In `judged`, say of each by its n whether what stands now "
+                   "judges stricter, the same or less than before, or that you cannot tell:\n" + json.dumps(items, indent=1, ensure_ascii=False))
     out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
     return "\n\n".join(out)
 
 
-def schema_of(since):
-    """What the reviewer answers with; going on from a review, the judged places too."""
-    if not since:
-        return SCHEMA
-    one = {"type": "object", "additionalProperties": False, "required": ["n", "judges", "why"], "properties": {
-        "n": {"type": "integer"}, "judges": {"type": "string", "enum": list(JUDGMENTS)}, "why": {"type": "string"}}}
-    return {**SCHEMA, "required": SCHEMA["required"] + ["judged"], "properties": {**SCHEMA["properties"], "judged": {"type": "array", "items": one}}}
-
-
 def weighed(said, items):
-    """(Stage 1619; the inbox, 2026-12-27) SAID with a blocker for every one of ITEMS that judges less than before, whatever its
-    reason: that is the user's word alone. The second: those nobody could tell, or not answered for."""
+    """(Stages 1619 and 1620; the inbox, 2026-12-27) SAID with a blocker for every one of ITEMS that judges less than before,
+    whatever its reason: that is the user's word alone. The second: those nobody could tell, or not answered for."""
     by = {}
     for j in said.get("judged") or []:
         by[j["n"]] = j if by.get(j["n"], j)["judges"] == j["judges"] else {**j, "judges": "cannot_tell"}  # (said twice, two ways)
     less = [{"severity": "blocker", "category": "judges less", "file": i["file"], "line": i["line"],
-             "text": f"What stands here judges less strictly than before: only the user may allow it. {by[i['n']]['why']}"}
+             "text": "What stands here judges less strictly than before, which the user's own recorded word alone allows, cited in the ask. "
+             + by[i["n"]]["why"]}
             for i in items if i["n"] in by and by[i["n"]]["judges"] == "less"]
     unsure = [i for i in items if i["n"] not in by or by[i["n"]]["judges"] == "cannot_tell"]
     return {**said, "findings": less + said["findings"], "verdict": "block" if less else said["verdict"]}, unsure
 
 
-def command(route, system, since=""):
+def command(route, system):
     return ["claude", "-p", "--model", route["model"], "--effort", route["effort"], "--output-format", "json",
-            "--json-schema", json.dumps(schema_of(since)), "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+            "--json-schema", json.dumps(SCHEMA), "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
             "--strict-mcp-config", "--setting-sources", "", "--settings", json.dumps({"autoMemoryEnabled": False}), "--max-budget-usd", str(route["most_usd"]), "--system-prompt", system]
 
 
@@ -570,14 +564,17 @@ def once(sha, branch, since, before, routing, texts, version, whole):
     try:
         git("worktree", "add", "-q", "--detach", tree, sha)
         text = message(sha, branch, base, since, frm, before, routing, tree)
-        items = judging(frm, sha, routing) if since else []
-        r = subprocess.run(command(route, texts[version][1], since), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
+        items = judging(frm, sha, routing)
+        r = subprocess.run(command(route, texts[version][1]), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
                            timeout=RUN_MOST_S)
         try:
             got = json.loads(r.stdout)
             said, unsure = got.get("structured_output"), []
             if items and isinstance(said, dict):
                 got["structured_output"], unsure = weighed(said, items)
+                if not since:  # (read whole already: said, for whoever signs)
+                    got["structured_output"]["findings"] += [{"severity": "major", "category": "judges less?", "file": i["file"], "line": i["line"],
+                                                              "text": "The reviewer could not tell whether this judges less than before."} for i in unsure]
             spent(sha, branch, since, name, route, version, got, time.time() - t0, files=len(files), lines=lines,
                   whole="" if since else whole, judging=len(items), unsure=len(unsure))
         except ValueError:
@@ -619,7 +616,7 @@ def run(again=False):
         return 2
     try:
         rec, unsure = once(sha, branch, since, before, routing, texts, version, whole)
-        if unsure:  # (the inbox's rule: where nobody can tell whether a test judges less, the stage is read whole)
+        if unsure and since:  # (the inbox's rule: where nobody can tell whether a test judges less, the stage is read whole)
             whole = f"not told of {len(unsure)} places whether they judge less"
             rec, _ = once(sha, branch, "", None, routing, texts, version, whole)
     except (Unknown, subprocess.TimeoutExpired, OSError) as e:
