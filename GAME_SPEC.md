@@ -11026,11 +11026,16 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   counter-ion it pairs with, or turns a tenth (`TURNED_SHARE`) of it over the seconds read, else it stays an ion (no Ca(OH)2 over chalk under water). A sign judged too small to tell is told
   again only after it has grown by `TOLD_GROWTH` (2), so a vessel's steam is not told for the seconds its freezing turns to
   melting. RS3 reads every sign of every puzzle's solution along its steps.
-- **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`salt_text`) is written
-  as the species table writes its compound where the table has one of the same atoms: an acid paired with a carboxylate is
-  `CH3COOH`, never the pairing's `HCH3COO`; a pairing the table has no neutral species of the same atoms for keeps the pairing's spelling
-  (`Ca(CH3COO)2`, `H2CO3`), and a spelling the table has (`HCl`) is never changed. RS3 holds every term of
-  a sign to it.
+- **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`lab::pairing_text`) is
+  written as the species table writes its compound where the table has a neutral dissolved species made of those ions (its
+  retired formula unit, or an acid by its basis: the same master ions, counted) and of the pairing's atoms: an acid paired
+  with a carboxylate is `CH3COOH`, never the pairing's `HCH3COO`; sodium and acetate `CH3COONa`; potassium and hydrogen
+  phthalate `KHC8H4O4`. A pairing the table has no such species for keeps the pairing's spelling (`Ca(CH3COO)2`, `H2CO3`: the
+  table's carbonic acid is `CO2`, other atoms), a spelling the table has (`HCl`) is never changed, and a covalent isomer of a
+  pairing (crystal violet's carbinol, `C25H31N3O`, has the atoms of its ion with hydroxide) is made of no ions and is never
+  its spelling. RS3 holds every term of a sign to the table's spelling by atoms (`lab::spelt_as_table`: a formula the table
+  has stands, else the table's ionic species of its atoms): its known limit, a text knowing no ions, is that two ionic
+  species of one set of atoms and different ions would be named by the first. The spellings are made once a table, by its serial.
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
   one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
@@ -11474,7 +11479,9 @@ and "metals", a row for each metal met so far.
   do: it is no one process yet). Each net process once, by its equation as the sign writes it (in formula units where it
   gives them): its heat per mole of that equation (or "not known", as the sign says), the vessel it was first seen in
   and the lab's clock then, and the experiment. Kept with progress: `chem-progress/1`'s "reactions", written only
-  where it holds a row, so an old file is read and written back as it was.
+  where it holds a row, so an old file is read and written back as it was. (Stage 1633) A row's equation is read as the
+  table spells its terms now (`lab::respelt_equation`: an old file's `HCH3COO` is `CH3COOH`), and two rows that come to one
+  equation are one row, the first seen, with what was kept from view the less of the two.
 - **What a row keeps from view** (Stage 1514, `docs/TDD_1514_SECRET_LOG.md`; R-LESSON-2): what its bench kept from view
   when it was seen (`lab::Hidden`; progress's "hidden": "all" on a secret bench not yet solved, "products" on one with
   `products_hidden`, written only where it applies), lowered when the same reaction is seen again on a bench that keeps
