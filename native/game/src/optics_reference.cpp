@@ -868,7 +868,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	// meets first and the layer's flat things where the line as it arrives crosses their planes, then the layers behind;
 	// turned back toward the eye or sideways, the layers in front of the one that turned it, the nearest thing of each,
 	// while it comes on toward the eye; then the room. Nothing meets another thing of its own layer.
-	bool back = false, done = false;
+	bool back = false, done = false, own_flats = false;
 	int last = count - 1, next_up = count;
 	if (from != nullptr) {
 		// (Stage 109) a mirror's own ray: from its surface, to the layers in front of its body's (turned back toward the eye
@@ -879,6 +879,12 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		through_hand = from->through_hand;
 		spans_met = 0;
 		last = from->first - 1;
+		// (Stage 1616, inbox q1736: a layer only a depth) heading away, its own layer's flat things behind where it starts
+		// first, by their depth (the pass's own_flats)
+		own_flats = from->branch == nullptr && line.uz > 0.05 && shader::layer_apart(from->first, from->hi);
+		if (own_flats) {
+			last = from->hi;
+		}
 		next_up = from->hi + 1;
 		if (from->branch != nullptr) {
 			// (Stage 133) a later surface's branch: out of its own complex first, from its state there, its bodies met
@@ -893,6 +899,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				out.met.back().stratum = e.stratum;
 			}
 			done = !g.out;
+			// (Stage 1616) leaving heading away: its own layer's flat things behind where it left first (the pass's own_flats)
+			own_flats = !done && !g.solid && line.uz > 0.05 && shader::layer_apart(from->first, from->hi);
+			if (own_flats) {
+				last = from->hi;
+			}
 		}
 		back = line.uz <= 0.05;
 		if (back || done) {
@@ -1005,7 +1016,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		const Line arrive = line;
 		int hit = -1;
 		double nearest = 1e30;
-		for (int k = first; k <= last; ++k) {
+		for (int k = first; k <= last && !own_flats; ++k) {
 			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && !past(k) && reaches(k, line)) {
 				Line trial = line;
 				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
@@ -1017,16 +1028,47 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		}
 		const bool hand_layer = layer > 0.5;
 		bool gone = false;
+		// (Stage 1616, inbox q1736: a layer only a depth) the complex met, ahead of the layer's flat things: each is met by
+		// its depth against it (the pass's own: in front of where the ray went in, on the line as it arrives; within it, on
+		// the line inside it; behind where it came out, on the line it left by, or not at all where it did not come out so)
+		Line hit_line = arrive;
+		ExactGroup hit_group;
+		double in_x = 0.0, in_y = 0.0, in_z = 0.0;
+		if (hit >= 0) {
+			hit_group = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, hit_line, false, spans_met);
+			const double entry = hit_group.met.empty() ? 0.0 : hit_group.met[0].entry;
+			in_x = arrive.x + entry * arrive.ux;
+			in_y = arrive.y + entry * arrive.uy;
+			in_z = arrive.z + entry * arrive.uz;
+		}
 		for (int k = last; k >= first && !gone; --k) {
 			if ((through_hand && panel(k)) || past(k)) {
 				continue;
 			}
-			const double zk = z + depth_of(k), cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			const double zk = z + depth_of(k);
+			if (own_flats && (bends(k) || !(zk > arrive.z + 1.0e-3))) {
+				continue;
+			}
+			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			if (hit >= 0 && k != hit && !bends(k) && shader::stands_apart(hit)) { // (the pass's own)
+				if (zk > in_z && zk < hit_line.z) {
+					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
+					cross_k = in_x + (hit_line.x - in_x) * along_it;
+					cross_ky = in_y + (hit_line.y - in_y) * along_it;
+				} else if (zk >= hit_line.z && zk > in_z) {
+					if (!hit_group.out || hit_group.solid || hit_line.uz <= 0.05) {
+						continue;
+					}
+					cross_k = hit_line.x + (zk - hit_line.z) * hit_line.ux / hit_line.uz;
+					cross_ky = hit_line.y + (zk - hit_line.z) * hit_line.uy / hit_line.uz;
+				}
+			}
 			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3).cover > 0.5))) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line, false, spans_met);
+				const ExactGroup &g = hit_group;
+				line = hit_line;
 				gone = !g.out || line.uz <= 0.05;
 				put_group(g, gone, arrive, first, last);
 				if (gone) {
@@ -1081,6 +1123,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			}
 		}
 		last = first - 1;
+		own_flats = false;
 	}
 	if (const double side = shader::scene_vec(3).z; side > 0.0 && !cut_off) {
 		// in a room (Stage 33): to whichever face it comes to, as the pass's own ray does

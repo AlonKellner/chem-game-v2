@@ -1462,6 +1462,58 @@ const Object &light_names() {
 	return o;
 }
 
+// (Stage 1622, GAME_SPEC §13.27) the named mixtures (lab/mixtures.hpp: `read` refuses a row with no source, fewer than two components
+// or a component the table lacks)
+const Object &mixtures() {
+	static const Object component{ .name = "a component of a mixture",
+		.keys = {
+			K("species", STRING).req().d("a species id of the table"),
+			K("part", STRING).req().words({ "solvent", "solute", "gas" }).d("what it is in the blend"),
+		} };
+	static const Object fraction{ .name = "a stated fraction",
+		.keys = {
+			K("species", STRING).req().d("a component's species id"),
+			K("x", NUMBER).req().d("its mole fraction as the source states it"),
+			K("tolerance", NUMBER).req().d("how far a vessel's share of it may lie from the row's, relative to the row's (a stated choice)"),
+		} };
+	static const Object omitted{ .name = "a constituent left out",
+		.keys = {
+			K("constituent", STRING).req().d("the source's name for it"),
+			K("x", NUMBER).req().d("its mole fraction as the source states it"),
+		} };
+	static const Object proportions{ .name = "a mixture's proportions",
+		.keys = {
+			K("solute", STRING).d("a solution's named solute, a component's species id"),
+			K("basis", STRING).words({ "mass_fraction", "molality" }).d("a solution's range is of the solute's mass over the solution's, or of its mol per kg of solvent"),
+			K("min", NUMBER).d("a solution's lower end, where the source states one"),
+			K("max", NUMBER).d("a solution's upper end, where the source states one"),
+			K("fractions", ARRAY).el(OBJECT).of_(fraction).d("a gas's components' mole fractions"),
+			K("omitted", ARRAY).el(OBJECT).of_(omitted).d("the source's other constituents, left out of the components"),
+			K("ignore", ARRAY).el(STRING).d("a gas's species not counted (the dry basis)"),
+			K("foreign", NUMBER).d("the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)"),
+			K("total", NUMBER).d("a gas's, required of a gas row: the source's own sum of its fractions and the omitted, which they add to within 1e-6 (a row that does not is refused when the game starts)"),
+		} };
+	static const Object row{ .name = "a mixture",
+		.keys = {
+			K("id", STRING).req().d("its slug: no species' id, no other mixture's"),
+			K("everyday", STRING).d("its everyday name"),
+			K("scientific", STRING).req().d("its scientific name"),
+			K("kind", STRING).req().words({ "solution", "gas" }).d("its recognizer's shape"),
+			K("components", ARRAY).req().el(OBJECT).of_(component).d("two or more, each a species of the table"),
+			K("proportions", OBJECT).req().of_(proportions).d("how the blend is made, by its kind"),
+			K("source", ARRAY).req().el(STRING).d("the works of data/references.json it stands on"),
+			K("rule", STRING).req().d("the definition in a line, as the source states it"),
+		} };
+	static const Object o{ .name = "the mixtures",
+		.keys = {
+			K("format", STRING).req().words({ "chem-mixtures/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("mixtures", ARRAY).req().el(OBJECT).of_(row).d("the named blends"),
+		},
+		.doc = "chem-mixtures/1 (GAME_SPEC §13.27; Stage 1622)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1894,6 +1946,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
 		{ "chem-light-names/1", [] { return &light_names(); } }, // (Stage 1152)
+		{ "chem-mixtures/1", [] { return &mixtures(); } }, // (Stage 1622)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },

@@ -1717,8 +1717,8 @@ auto Ui::Impl::hand_follow() -> void {
 			}
 		} else if (at->second.up != up) {
 			at->second = Nearness{ clock, at->second.share(clock), up };
-		} else if (!up && clock - at->second.since >= HAND_S) {
-			nearness.erase(at);
+		} else if (!up && clock - at->second.since >= HAND_S && !landings.contains(id(i))) {
+			nearness.erase(at); // (Stage 1616: not while it lands on the hand's layer: there it stands as far back as the bench)
 		}
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
