@@ -165,6 +165,12 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.lost = g->lost && lost_shown() ? 1.0f : 0.0f; // (Stage 1644)
 			goal_chips.push_back(c);
 		}
+		// (Stage 1644, found in review) AND THE CARD, which this branch used to leave standing: the same Impl is kept
+		// across a reset and a choice from the list (`begin()`, ui_reports.cpp), and the easing below never runs on
+		// the frame a bench opens. Before the words were remembered an empty line hid it; with `goal_lost_said` they
+		// outlived their bench, so a player obeying "Start the puzzle again" met the old loss on the fresh bench.
+		goal_lost_said.clear();
+		goal_lost_alpha = goal_lost_line().empty() ? 0.0f : 1.0f; // (at once, as the chips are: this bench's own state)
 		return;
 	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;

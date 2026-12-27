@@ -261,11 +261,11 @@ in a single frame, because `goal_lost_line()` empties in the gate's own frame an
 returns on `says.empty()`, so the 0.5 s ease was built and never seen. The card keeps its last words
 while the alpha eases, and the chip's state word fades by `1 - c.lost` instead of being cut.
 
-**That second mend has no test, and I am saying so rather than dressing it up.** Four attempts, all of
+**That second mend had no test until the case below, and I am saying so rather than dressing it up.** Four attempts, all of
 which passed with the mend removed: the lab learns the hand is full at its next STEP, which on a quiet
 bench can be most of a second, so at the frame level the gate's lag and the fade are not separable with
 the tools I have. One attempt clicked bare bench, having walked back to where the beaker had been before
-the set-down, and measured a fade that never began. It is in the code and read by eye; the test is owed.
+the set-down, and measured a fade that never began. It is in the code and read by eye; the test is held below, at the sixth attempt.
 
 ## What is left out, named
 
@@ -282,7 +282,8 @@ the set-down, and measured a fade that never began. It is in the code and read b
 Watch played the strip bench reading the drawn **opacity** of every text, frame by frame, which is the
 instrument this stage needed and did not have.
 
-**The mend with no test works.** At a pick-up on a failed bench the labels' "lost" goes 1 to 0 in 9 frames
+**The mend works, and it is held by the case above.** (This section was written when it was not, and said so
+twice; the review found the two halves of the document disagreeing.) At a pick-up on a failed bench the labels' "lost" goes 1 to 0 in 9 frames
 and the reason 1 to 0 in 30; back at a set-down in 9 and 30. No step over 0.12 on the 2a bench. The 10 px
 leap at pick-up is gone, and what is left is the row's own 2.5 px easing.
 
@@ -311,7 +312,16 @@ By taking each mend out and running it on a runner:
 | --- | --- |
 | everything mended | **passes**, jumps 0, both drawn at full strength |
 | the corner card's fade out | **fails**: "the reason went 1 to 0 in one frame" at taking it again |
-| the chip's `(1 - c.lost)` factor out | **fails**: "the word lost went 0 to 1 in one frame" at setting it down |
+| the chip's `(1 - c.lost)` factor out | *claimed* to fail, and it could not: see below |
+
+**And the row I had to take back.** I wrote that taking out the chip's `(1 - c.lost)` factor failed with "the
+word lost went 0 to 1 in one frame" -- in this table, in the test's comment and in the CHANGELOG. The review
+showed it could not: that factor fades the chip's state word, `goal_state(g, false)`, which reads **open** on
+this bench, while the reading watched the text "lost" alone. Of the counterfactual runs I kept, not one holds
+the line I quoted, so the claim was unchecked as well as wrong. The case now reads the opacity of the chip's
+"open" too, and tells the chip's words from the bench labels' by their place (the strip is at y 76, the labels
+are down at the vessels), which the reviewer also asked for: "lost" was being read as the strongest anywhere
+in the frame, and 2a's three vessel labels draw it as well.
 
 **So the card's fade is held at last**, at the sixth attempt. That is the part worth writing down, because it
 took two wrong turns of mine and a reading by Watch to get there:

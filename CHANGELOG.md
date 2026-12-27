@@ -7,10 +7,16 @@
   red one for 14 frames (Watch's frame-by-frame play; no bench in `data/` writes such a goal, so no player saw it).
 - And the instrument as a test: nothing of a lost goal appears or vanishes in one frame, read from the DRAWN opacity at
   every frame. Taking each mend out on a runner: without the card's fade it fails ("the reason went 1 to 0 in one
-  frame"), without the chip's `1 - lost` factor it fails ("the word lost went 0 to 1 in one frame"), and with both in
-  it passes. **The corner card's fade is held at last**, at the sixth attempt -- the test had to watch every frame
+  frame"), and with both in it passes. I had claimed here, in the TDD and in the test that taking the chip's
+  `1 - lost` factor out failed too; the review showed it could not, since that factor fades the chip's state word
+  ("open" on this bench) while the reading watched "lost" alone, and of the counterfactual runs I kept none holds the
+  line I quoted. The case now reads the "open" as well, and tells the chip's words from the bench labels' by place. **The corner card's fade is held at last**, at the sixth attempt -- the test had to watch every frame
   itself, and had to pick the beaker up where it now STANDS, since looking up its place once and clicking the bare
   bench later left the hand empty and the card with nothing to fade.
+- A bench opened again carries nothing of the last one's loss. Remembering the card's words so they could outlive
+  their line (above) made them outlive their BENCH as well: the frame a bench opens takes its own branch and returns
+  before the card's easing, so a player obeying the card's own "Start the puzzle again" met the old loss on the fresh
+  bench, fading over half a second. Found in review, with a case that plays the reset.
 - **Stage 1551's claim that bare hands can no longer carry 2a's beaker was false.** Watch played the
   puzzle and read the goals: a bare carry of 0.83 to 4 s leaves the hands at 88 to 51 %, never under
   the old goal's half, and all three goals were met every time; and after a 12 s carry that does empty

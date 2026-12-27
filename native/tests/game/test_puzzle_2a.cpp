@@ -567,8 +567,12 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 // WHAT IT CATCHES, measured by taking each mend out and running it on a runner:
 //   - THE CORNER CARD'S FADE, which four earlier tests of mine could not hold and which this one missed twice before
 //     it was pointed at the right thing. Without it: "the reason went 1 to 0 in one frame" at taking it again.
-//   - the chip's crossfade (Watch's mark: a second "lost" in ink at full strength beside the red one at a set-down).
-//     Without the `1 - c.lost` factor: "the word lost went 0 to 1 in one frame" at setting it down.
+//   - the chip's crossfade (Watch's mark: a second "lost" in ink at full strength beside the red one at a set-down),
+//     by the opacity of the chip's own state word "open", which is what the `1 - c.lost` factor fades. The run that
+//     holds it is still owed below, and until it is run this line claims nothing. I HAD WRITTEN that taking the
+//     factor out failed with "the word lost went 0 to 1 in one frame", here and in the TDD and the CHANGELOG. The
+//     reviewer showed it could not: the faded word is `goal_state(g, false)`, which reads "open" on this bench, and
+//     the reading watched the text "lost" alone. Of the counterfactual runs I kept, none holds the line I quoted.
 //   - with everything mended it passes, both drawn at full strength, no step over 0.12.
 //
 // WHY IT MISSED THE CARD TWICE, since that is the lesson and not the mend: first my own walk and click left frames
@@ -590,9 +594,15 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	lab::Ui &ui = *shown_ui;
 	// what is drawn of the two things this stage puts on the screen, 0 to 1: the chip's word and the corner's reason
 	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f;
+	// (found in review) AND THE CHIP'S STATE WORD, the one the loss fades OUT. Watching "lost" alone held `with_loss`
+	// and nothing else: the chip's `1 - c.lost` factor fades the word `goal_state(g, false)`, which reads "open" on
+	// this bench, so no reading of "lost" could ever catch it. I had claimed in the comment here, in the TDD's table
+	// and in the CHANGELOG that taking that factor out failed this test; the reviewer showed it could not, and of the
+	// counterfactual runs I kept, none holds the line I quoted. The claim was mine and it was unchecked.
+	float was_open = -1.0f, most_open = 0.0f;
 	int jumps = 0;
 	const auto look = [&](const char *phase) {
-		float word = 0.0f, reason = 0.0f;
+		float word = 0.0f, reason = 0.0f, open = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type != lab::DrawCommand::Text) {
@@ -600,8 +610,15 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			}
 			const std::string s(d.text.data() + c.first, static_cast<size_t>(c.count));
 			const float a = static_cast<float>(c.color & 0xffu) / 255.0f;
-			if (s == "lost") {
+			// the strip stands in the room's top-left corner (goal_strip_y() is 76) and the bench's own labels are
+			// down at the vessels, so a word above 200 is the chip's. 2a's three vessel labels draw "lost" as well,
+			// and without this the reading was the strongest "lost" ANYWHERE in the frame -- the reviewer's point.
+			const bool of_chip = c.y < 200.0f;
+			if (s == "lost" && of_chip) {
 				word = std::max(word, a);
+			}
+			if (s == "open" && of_chip) {
+				open = std::max(open, a);
 			}
 			if (s.find("omething reached") != std::string::npos) {
 				reason = std::max(reason, a);
@@ -615,8 +632,14 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
+		if (was_open >= 0.0f && std::fabs(open - was_open) > 0.12f) {
+			++jumps;
+			MESSAGE("JUMP (" << std::string(phase) << "): the chip's \"open\" went " << was_open << " to " << open << " in one frame");
+		}
 		was_word = word;
 		was_reason = reason;
+		was_open = open;
+		most_open = std::max(most_open, open);
 		most_word = std::max(most_word, word);
 		most_reason = std::max(most_reason, reason);
 	};
@@ -673,10 +696,69 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	MESSAGE("the strongest each was drawn: the word " << most_word << ", the reason " << most_reason << "; jumps " << jumps);
 	// and a run where neither was ever drawn would pass every check above it
 	CHECK_MESSAGE(most_word > 0.9f, "the chip's word was never drawn at full strength: this run proves nothing");
+	CHECK_MESSAGE(most_open > 0.9f, "the chip's state word was never drawn at full strength: the factor it holds is unheld");
 	CHECK_MESSAGE(most_reason > 0.9f, "the reason was never drawn at full strength: this run proves nothing");
 	CHECK_MESSAGE(jumps == 0, jumps << " things appeared or vanished in a single frame (SM1: nothing on the bench changes at once)");
 	// and the hand really did take it up again at the end: both are gone from the screen. Without this a pick-up that
 	// grasped nothing leaves everything standing and the whole case passes, which is exactly what it did.
 	CHECK_MESSAGE(was_reason < 0.05f, "the reason is still drawn with the beaker in hand: the pick-up took nothing");
 	CHECK_MESSAGE(was_word < 0.05f, "the chip still says lost with the beaker in hand: the pick-up took nothing");
+}
+
+// THE RESET, which this stage left carrying the last bench's loss (found in review, and a fault of mine that only this
+// round could have: the card's words are REMEMBERED now, in `goal_lost_said`, so that they can outlive the line while
+// the fade runs. The frame a bench opens takes its own branch of ease_goal_strip and returns before the card's easing,
+// so the remembered words and the alpha stood -- and a player obeying the card's own "Start the puzzle again" met the
+// old loss on the fresh bench, fading away over half a second. Before the words were remembered the empty line hid it,
+// which is why no earlier stage shows it.) The reviewer named the branch; this plays it.
+TEST_CASE("at a person's pace: a bench opened again carries nothing of the last one's loss (Stage 1644)") {
+	std::string why;
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
+	REQUIRE_MESSAGE(shown_ui != nullptr, why);
+	lab::Ui &ui = *shown_ui;
+	ui.frame(1.0 / 60.0);
+
+	const auto card_alpha = [&]() {
+		float most = 0.0f;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const std::string s(d.text.data() + c.first, static_cast<size_t>(c.count));
+			if (s.find("omething reached") != std::string::npos) {
+				most = std::max(most, static_cast<float>(c.color & 0xffu) / 255.0f);
+			}
+		}
+		return most;
+	};
+
+	// LOSE IT: the hot beaker in a bare hand, which is what this puzzle asks nobody to do
+	float ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui.locate("item:hot", ix, iy));
+	ui.pointer(ix, iy, true);
+	ui.frame(1.0 / 60.0);
+	ui.pointer(ix, iy, false);
+	bool told = false;
+	for (int f = 0; f < 240 && !told; ++f) {
+		ui.frame(1.0 / 60.0);
+		told = card_alpha() > 0.9f;
+	}
+	REQUIRE_MESSAGE(told, "the goal was never lost, so a reset proves nothing");
+
+	// AND START AGAIN, as the card itself tells the player to
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(ui.locate("reset", rx, ry));
+	ui.pointer(rx, ry, true);
+	ui.frame(1.0 / 60.0);
+	ui.pointer(rx, ry, false);
+	ui.frame(1.0 / 60.0);
+	CHECK_MESSAGE(card_alpha() < 0.05f, "the fresh bench opened with the last one's loss still on it, at " << card_alpha());
+	float worst = 0.0f;
+	for (int f = 0; f < 120; ++f) {
+		ui.frame(1.0 / 60.0);
+		worst = std::max(worst, card_alpha());
+	}
+	CHECK_MESSAGE(worst < 0.05f, "the old card came back on the fresh bench over the next two seconds, at " << worst);
 }
