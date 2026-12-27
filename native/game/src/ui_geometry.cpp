@@ -70,23 +70,36 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 }
 
 auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
+	// (Stage 1647) a copy in the Supplies' cabinet bears its bench twin's id: each its own entry, or the two take turns
+	// overwriting what the other holds and the hold below never holds
+	const bool supply = !view.items.empty() && &v >= view.items.data() + supply_base && &v < view.items.data() + view.items.size();
+	const std::string key = supply ? v.id + "\x01" : v.id;
 	if (v.kind != "balloon" || v.burst) {
-		balloon_drawn.erase(v.id);
+		balloon_drawn.erase(key);
 		return nullptr;
 	}
 	// (Stage 1623, SM1) its neck at the radius it is drawn at: rolled onto a mouth or off it over NECK_S
 	const auto neck = necks.find(v.id);
 	const double mouth = neck != necks.end() ? neck->second.at(clock) : balloon_mouth_cm(v);
-	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, mouth, rubber_g(v));
+	const double gas = v.gas_ml + v.condensed_ml, rubber = rubber_g(v);
+	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));
+	BalloonDrawn &d = balloon_drawn[key];
+	// (Stage 1647) asked again at what it was asked at (a pointer move, a hit test): the same answer, nothing solved or compared
+	if (d.shape != nullptr && d.gas == gas && d.mouth == mouth && d.rubber == rubber && d.quarter == quarter_cm) {
+		return d.shape;
+	}
+	std::shared_ptr<const glass::Vessel> now = balloon::vessel(gas, mouth, rubber);
 	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
 	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
-	std::shared_ptr<const glass::Vessel> &held = balloon_drawn[v.id];
-	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));
-	if (held != nullptr && now != nullptr && held != now && balloon_moved_cm(*held, *now) <= quarter_cm) {
-		return held;
+	if (d.held == nullptr || now == nullptr || d.held == now || (++balloon_compares, balloon_moved_cm(*d.held, *now) > quarter_cm)) {
+		d.held = now;
 	}
-	held = now;
-	return now;
+	d.gas = gas;
+	d.mouth = mouth;
+	d.rubber = rubber;
+	d.quarter = quarter_cm;
+	d.shape = d.held;
+	return d.shape;
 }
 
 auto Ui::Impl::height_y(int vessel, double mm, float &y) const -> bool {

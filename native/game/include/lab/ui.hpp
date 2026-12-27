@@ -198,6 +198,8 @@ public:
 	bool command_running() const;
 	// (Stage 512) the lab's views made on the screen's own thread: none of a frame whose steps a thread ran
 	int64_t views_made() const;
+	// (Stage 1647) how many times a balloon's shape was compared with the one it holds (a test's counter)
+	int64_t balloon_compares() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);

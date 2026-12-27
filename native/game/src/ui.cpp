@@ -570,6 +570,10 @@ int64_t Ui::waits() const {
 	return impl_->waits;
 }
 
+int64_t Ui::balloon_compares() const {
+	return impl_->balloon_compares;
+}
+
 int64_t Ui::views_made() const {
 	return impl_->views_made;
 }
