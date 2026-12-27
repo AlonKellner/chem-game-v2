@@ -589,7 +589,7 @@ crash when stirred (Flow to find it); only failing that, the pinches dropped in 
 The window (Flow, 2026-12-25, on 1294's model; 40 g of water, ten minutes in the ice bath, then a pinch and twenty minutes' stirring):
 with 8 g, the salt's pinch gives nothing (0.0001 g at 20 minutes) and the saltpetre's pinch 1.71 g at 150 s, 2.47 at 10 minutes, 2.75 at
 20; with 9 g and more, the salt's pinch crashes within 5 to 12 minutes. So the bench holds 8 g and the goal is at least 2 g: the seeded cup
-passes it within five minutes, the salt's never. Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
+passes it within five minutes, the salt's not within twenty minutes of stirring (past thirty, 2.37 g). Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
 The edge, between 8 and 9 g, comes from the first-speck law, still the shared stand-in (Chem's open item): when Chem measures
 saltpetre's own, the puzzle's test tells whether it moved. A source Chem found (ACS Omega 2022, PMC9631718) has unseeded saltpetre
 crystallise on its own above a supersaturation of about 1.32 within some 12 minutes; the 8 g cup stands near 1.5 at 0 °C, so a real one

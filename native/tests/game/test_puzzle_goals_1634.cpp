@@ -101,6 +101,8 @@ TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; s
 		run(*l, stir(false));
 		MESSAGE("the salt's pinch, stirred 30 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre solid");
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") > 2.0);
+		filter(*l);
+		CHECK(all_met(*l));
 	}
 	{ // in the room, stirred, no bath, no seed
 		auto l = bench();
