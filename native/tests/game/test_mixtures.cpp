@@ -342,7 +342,7 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	CHECK(names({ held("nitrogen", 'g', 0.78), held("oxygen", 'g', 0.21), held("carbon_dioxide", 'g', 0.01) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0008) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0003) }) == Names{ "air" }); // 25 % low: within its 50 %
-	// the lab's own air as lab.cpp makes it with a room's 420 ppm of carbon dioxide: 0.79 and 0.21 of what the carbon dioxide leaves (a change to the room or to the tolerances is caught here)
+	// the lab's own air as lab.cpp makes it with a room's 420 ppm of carbon dioxide: 0.79 and 0.21 of what the carbon dioxide leaves (typed in here, not read from an opened lab: a change to the tolerances is caught, a change to lab.cpp's room is stage D's to hold)
 	CHECK(names({ held("nitrogen", 'g', 0.79 * (1.0 - 420e-6)), held("oxygen", 'g', 0.21 * (1.0 - 420e-6)), held("carbon_dioxide", 'g', 420e-6) }) == Names{ "air" });
 	// `foreign` decides these (each share is within its own tolerance in both): helium 1.3 % of the gas is not air, 0.5 % is
 	CHECK(names({ held("nitrogen", 'g', 0.781), held("oxygen", 'g', 0.2056), held("carbon_dioxide", 'g', 0.0004), held("helium", 'g', 0.013) }).empty());
