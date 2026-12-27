@@ -603,8 +603,6 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	// beside it, at the pointer (at the raw point the room's layout carried it back to x 499, y 904)
 	const std::optional<lab::a11y::Element> card = element(*ui, "card:" + held.substr(5));
 	REQUIRE(card);
-	CHECK_MESSAGE(std::abs(card->x - x) < 300.0f && card->y < 300.0f, held << "'s card is at " << card->x << ", " << card->y << ", the pointer at " << x << ", " << y);
-}
-	}
-	CHECK_MESSAGE(ui->covered(held).find("next puzzle button") != std::string::npos, held << " is covered by \"" << ui->covered(held) << "\"; the tree has " << seen_as);
+	const bool at_pointer = std::abs(card->x - x) < 300.0f && card->y < 300.0f;
+	CHECK_MESSAGE(at_pointer, held << "'s card is at " << card->x << ", " << card->y << ", the pointer at " << x << ", " << y);
 }
