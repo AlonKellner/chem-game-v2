@@ -58,7 +58,7 @@ double grams_of(const lab::Lab &l, const std::string &id) {
 		if (v.id == id) {
 			double g = 0.0;
 			for (const lab::SubstanceView &s : v.contents) {
-				g += s.g;
+				g += s.wall ? 0.0 : s.g; // (the glass is no part of what it holds)
 			}
 			return g;
 		}

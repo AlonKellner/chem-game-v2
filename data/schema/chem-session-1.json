@@ -1875,6 +1875,10 @@
             "do": {
               "const": "drop"
             },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
             "from": {
               "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
               "type": "string"
