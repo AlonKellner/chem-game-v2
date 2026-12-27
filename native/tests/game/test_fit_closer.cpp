@@ -1,0 +1,116 @@
+// Fit closer (Stage 1669, GAME_SPEC §13.1; the user, play note 4, 2026-12-27: "The margins for `fit` are too large. On
+// most levels, the default view fits the entire grid within, and the grid is the definition of the level bounds. The
+// farthest zoom should at most fit the entire grid on screen, no more than that. In general, fit should be closer."):
+// the farthest zoom out shows the level's grid whole and no more, and a fit leaves a twentieth of what it fits, read at a
+// person's pace on the benches of several grids.
+#include "lab/glassware.hpp"
+#include "lab/ui.hpp"
+#include "lab/view.hpp"
+
+#include <doctest/doctest.h>
+
+#include "pupil.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <string>
+
+namespace {
+
+constexpr float ROOM_X = 0, ROOM_Y = 64, ROOM_W = 1920, ROOM_H = 1016; // the view's part of the screen
+constexpr float BENCH_X = 400, BENCH_Y = 440, BENCH_FRONT = 44;        // the grid's corner; its front shown (BENCH_SHOWN)
+
+struct Person {
+	std::unique_ptr<lab::Ui> ui;
+	double clock_ms = 0.0;
+	float x = 960, y = 600;
+	explicit Person(const std::string &bench) {
+		std::string why;
+		ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_clock([this] { return clock_ms; });
+		pause(0.5);
+	}
+	void frame() {
+		clock_ms += 1000.0 / 60.0;
+		ui->pointer(x, y, false, 0);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	void pause(double seconds) {
+		for (int f = 0; f < static_cast<int>(seconds * 60.0); ++f) {
+			frame();
+		}
+	}
+};
+
+} // namespace
+
+TEST_CASE("fit: the farthest zoom out shows the level's grid whole and no more, on benches of several grids (Stage 1669)") {
+	for (const char *bench : { "data/benches/demo.json", "data/benches/titration.json", "data/puzzles/carry_safely.json", "data/benches/torricelli.json", "data/puzzles/copper_from_blue.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::LabView &lv = p.ui->lab().view();
+		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
+		const float gw = static_cast<float>(lv.cols) * square, gh = static_cast<float>(lv.rows) * square + BENCH_FRONT;
+		CAPTURE(lv.cols);
+		CAPTURE(lv.rows);
+		// a person's wheel, a notch at a time, out as far as the game allows, about three points of the screen
+		for (const float at : { 300.0f, 960.0f, 1700.0f }) {
+			for (int notch = 0; notch < 40; ++notch) {
+				p.ui->zoom(at, 700.0f, 0.8f);
+				p.pause(0.05);
+			}
+			p.pause(0.5);
+			const lab::View v = p.ui->view();
+			const float vw = ROOM_W / v.scale, vh = ROOM_H / v.scale;
+			CAPTURE(v.scale);
+			// no farther than the grid fits: its one tighter side is the screen's whole, the other a grid's or less
+			CHECK((vw <= gw * 1.001f || vh <= gh * 1.001f));
+			CHECK(v.scale > 1.0f);
+			// and what is shown of that side lies within the grid
+			if (vh <= gh * 1.001f) {
+				CHECK(v.y >= BENCH_Y - 0.5f);
+				CHECK(v.y + vh <= BENCH_Y + gh + 0.5f);
+			}
+			if (vw <= gw * 1.001f) {
+				CHECK(v.x >= BENCH_X - 0.5f);
+				CHECK(v.x + vw <= BENCH_X + gw + 0.5f);
+			}
+			// dragged by a hand as far as it goes, still no more than the grid
+			for (int k = 0; k < 20; ++k) {
+				p.ui->pan(-300.0f, -300.0f);
+				p.pause(0.05);
+			}
+			const lab::View w = p.ui->view();
+			CHECK(w.scale == v.scale);
+			CHECK((vw > gw * 1.001f || w.x >= BENCH_X - 0.5f));
+			CHECK((vh > gh * 1.001f || w.y >= BENCH_Y - 0.5f));
+		}
+	}
+}
+
+TEST_CASE("fit: the view's fit leaves a twentieth of what it fits on every side, and none of it is more than the grid (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	CHECK(lab::FIT_MARGIN <= 0.05f);
+	// a box in the middle, as wide as the room takes: its sides FIT_MARGIN of its width in from the screen's
+	const lab::ViewRoom box{ 600, 300, 460, 200 };
+	const lab::View fit = lab::view_fit(room, box);
+	const float gap = lab::screen_x(fit, room, box.x) - ROOM_X;
+	CHECK(gap <= 0.05f * (ROOM_W - 2.0f * gap) + 0.5f); // at most a twentieth of the box as it is shown
+	// a box small past the grid's fit: never farther out than the limit
+	const lab::ViewRoom limit{ 400, 440, 1120, 644 };
+	const lab::View held = lab::view_fit(room, lab::ViewRoom{ 300, 300, 1400, 800 }, lab::FIT_MARGIN, lab::FIT_MOST, limit);
+	CHECK(held.scale >= lab::view_least(room, limit));
+	CHECK(lab::view_least(room, limit) > 1.0f);
+	// and a first view on each bench is no farther out than the grid, its fit closer than a quarter
+	for (const char *bench : { "data/benches/demo.json", "data/puzzles/carry_safely.json", "data/benches/torricelli.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::View first = p.ui->view();
+		const lab::LabView &lv = p.ui->lab().view();
+		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
+		CHECK(first.scale >= std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT)) - 0.001f);
+	}
+}

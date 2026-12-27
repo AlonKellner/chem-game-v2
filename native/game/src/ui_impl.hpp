@@ -1099,6 +1099,9 @@ struct Ui::Impl {
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
 	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
 	View default_view() const;
+	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
+	// and what is placed past it; the farthest zoom out shows no more than this, whole
+	ViewRoom view_limit() const;
 	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
 	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
 		to_layout(x, y);

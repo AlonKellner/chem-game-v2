@@ -65,18 +65,33 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 	return clip_to_view(box) ? std::optional<Rect>(box) : std::nullopt;
 }
 
+auto Ui::Impl::view_limit() const -> ViewRoom {
+	if (view.cols <= 0 || view.rows <= 0) {
+		return ViewRoom{}; // (no bench yet: no bounds)
+	}
+	float l = BENCH.x, t = BENCH.y, r = BENCH.x + static_cast<float>(view.cols) * square(), b = BENCH.y + static_cast<float>(view.rows) * square() + BENCH_SHOWN;
+	if (const std::optional<Rect> placed = placed_bounds()) {
+		l = std::min(l, placed->x);
+		t = std::min(t, placed->y);
+		r = std::max(r, placed->x + placed->w);
+		b = std::max(b, placed->y + placed->h);
+	}
+	return ViewRoom{ l, t, r - l, b - t };
+}
+
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
+	const ViewRoom limit = view_limit();
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
 	// longer; Stage 290's "the room's middle" was the bench's)
-	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE);
+	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, limit) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE, limit);
 	if (placed) {
 		// (Stage 779) what is placed clear of the booknotes' columns at the screen's edges (the storage tab stands at the
 		// bench's height now): as large as the room between them shows it whole, centred on the screen as before
 		const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
-		const View inside = view_fit(between, ViewRoom{ placed->x, placed->y, placed->w, placed->h });
+		const View inside = view_fit(between, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, limit);
 		if (inside.scale < v.scale) {
-			v = view_centred_on(VIEW_ROOM, placed->x + placed->w / 2.0f, placed->y + placed->h / 2.0f, inside.scale);
+			v = view_centred_on(VIEW_ROOM, placed->x + placed->w / 2.0f, placed->y + placed->h / 2.0f, inside.scale, limit);
 		}
 	}
 	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
@@ -89,7 +104,7 @@ auto Ui::Impl::default_view() const -> View {
 	}
 	if (want < v.y) {
 		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
-		v = view_within(v, VIEW_ROOM);
+		v = view_within(v, VIEW_ROOM, limit);
 	}
 	return v;
 }

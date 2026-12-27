@@ -9,9 +9,10 @@
 namespace lab {
 
 inline constexpr float VIEW_LEAST = 1.0f, VIEW_MOST = 16.0f;
-// (Stage 290, the user's word) an experiment's first view: what is placed with a quarter of its size more on every side,
-// no closer than 4x; nothing placed, the room's middle at 2x
-inline constexpr float FIT_MARGIN = 0.25f, FIT_MOST = 4.0f, EMPTY_SCALE = 2.0f;
+// (Stage 290, the user's word) an experiment's first view: what is placed with a margin of its size more on every side,
+// no closer than 4x; nothing placed, the room's middle at 2x. (Stage 1669, the user, play note 4, 2026-12-27: "fit should
+// be closer": a twentieth of its size, from a quarter)
+inline constexpr float FIT_MARGIN = 0.05f, FIT_MOST = 4.0f, EMPTY_SCALE = 2.0f;
 
 struct ViewRoom {
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
@@ -48,36 +49,58 @@ inline float layout_x(const View &v, const ViewRoom &room, float x) {
 inline float layout_y(const View &v, const ViewRoom &room, float y) {
 	return v.y + (y - room.y) / v.scale;
 }
-// kept within the room: no part of the screen's room shows what is beyond it
-inline View view_within(View v, const ViewRoom &room) {
+// (Stage 1669, the user's word) the level's bounds, the farthest a person may see: a `limit` of w <= 0 is none (the room's)
+inline bool view_limited(const ViewRoom &limit) {
+	return limit.w > 0.0f && limit.h > 0.0f;
+}
+// the scale at which `limit` just fits the room whole, no smaller than 1x: the farthest zoom out (1x with no limit)
+inline float view_least(const ViewRoom &room, const ViewRoom &limit = ViewRoom{}) {
+	if (!view_limited(limit)) {
+		return VIEW_LEAST;
+	}
+	return std::clamp(std::min(room.w / limit.w, room.h / limit.h), VIEW_LEAST, VIEW_MOST);
+}
+// kept within the room: no part of the screen's room shows what is beyond it. (Stage 1669) With a `limit` (the level's
+// bounds) a view at or past the farthest zoom out shows no more than it, centred where it is the larger; a view farther
+// out than that (the room whole, at 1x) is kept within the room as before
+inline View view_within(View v, const ViewRoom &room, const ViewRoom &limit = ViewRoom{}) {
 	v.scale = std::clamp(v.scale, VIEW_LEAST, VIEW_MOST);
+	if (view_limited(limit) && v.scale >= view_least(room, limit) * 0.9999f) {
+		const float lo_x = limit.x, hi_x = limit.x + limit.w - room.w / v.scale;
+		const float lo_y = limit.y, hi_y = limit.y + limit.h - room.h / v.scale;
+		v.x = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : std::clamp(v.x, lo_x, hi_x);
+		v.y = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : std::clamp(v.y, lo_y, hi_y);
+		return v;
+	}
 	v.x = std::clamp(v.x, room.x, room.x + room.w * (1.0f - 1.0f / v.scale));
 	v.y = std::clamp(v.y, room.y, room.y + room.h * (1.0f - 1.0f / v.scale));
 	return v;
 }
 // zoomed by `factor` about the screen's point (sx, sy): what is under it stays under it (where the room allows)
-inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy, float factor) {
+inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy, float factor, const ViewRoom &limit = ViewRoom{}) {
 	const float lx = layout_x(v, room, sx), ly = layout_y(v, room, sy);
 	View z = v;
-	z.scale = std::clamp(v.scale * factor, VIEW_LEAST, VIEW_MOST);
+	// (Stage 1669) never out past the level's bounds, a zoom out never taking a view in that is farther out already
+	z.scale = std::clamp(v.scale * factor, std::min(v.scale, view_least(room, limit)), VIEW_MOST);
+	z.scale = std::max(z.scale, VIEW_LEAST);
 	z.x = lx - (sx - room.x) / z.scale;
 	z.y = ly - (sy - room.y) / z.scale;
-	return view_within(z, room);
+	return view_within(z, room, limit);
 }
 // moved by (dx, dy) of the screen's pixels, as a hand drags the room
-inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy) {
+inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy, const ViewRoom &limit = ViewRoom{}) {
 	View p = v;
 	p.x -= dx / v.scale;
 	p.y -= dy / v.scale;
-	return view_within(p, room);
+	return view_within(p, room, limit);
 }
 // (Stage 290) the view centred on the layout's point (cx, cy) at `scale` (within the room: by its edge, as near as it allows)
-inline View view_centred_on(const ViewRoom &room, float cx, float cy, float scale) {
+inline View view_centred_on(const ViewRoom &room, float cx, float cy, float scale, const ViewRoom &limit = ViewRoom{}) {
 	View v;
-	v.scale = std::clamp(scale, VIEW_LEAST, VIEW_MOST);
+	v.scale = std::clamp(scale, view_least(room, limit), VIEW_MOST);
 	v.x = cx - room.w / (2.0f * v.scale);
 	v.y = cy - room.h / (2.0f * v.scale);
-	return view_within(v, room);
+	return view_within(v, room, limit);
 }
 // the room's middle at `scale` (nothing placed: EMPTY_SCALE)
 inline View view_centred(const ViewRoom &room, float scale = EMPTY_SCALE) {
@@ -85,7 +108,7 @@ inline View view_centred(const ViewRoom &room, float scale = EMPTY_SCALE) {
 }
 // what lies in `box` (the layout's) with `margin` of its size more on every side, as large as the room shows it whole, no
 // closer than `most`; centred on it (by the room's edge, as near as it allows)
-inline View view_fit(const ViewRoom &room, const ViewRoom &box, float margin = FIT_MARGIN, float most = FIT_MOST) {
+inline View view_fit(const ViewRoom &room, const ViewRoom &box, float margin = FIT_MARGIN, float most = FIT_MOST, const ViewRoom &limit = ViewRoom{}) {
 	const float w = box.w * (1.0f + 2.0f * margin), h = box.h * (1.0f + 2.0f * margin);
 	float scale = most;
 	if (w > 0.0f) {
@@ -94,7 +117,7 @@ inline View view_fit(const ViewRoom &room, const ViewRoom &box, float margin = F
 	if (h > 0.0f) {
 		scale = std::min(scale, room.h / h);
 	}
-	return view_centred_on(room, box.x + box.w / 2.0f, box.y + box.h / 2.0f, scale);
+	return view_centred_on(room, box.x + box.w / 2.0f, box.y + box.h / 2.0f, scale, limit);
 }
 
 } // namespace lab

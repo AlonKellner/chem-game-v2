@@ -528,20 +528,20 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 // ---- Stage 290 (GAME_SPEC §13 The view of the room): the cabinet and the outbox as they are at any view; an
 // experiment's first view, what is placed fitted
 
-TEST_CASE("view: the first view fits a box with a quarter of its size more on every side, no closer than 4x; nothing placed, the middle at 2x (Stage 290)") {
+TEST_CASE("view: the first view fits a box with a twentieth of its size more on every side, no closer than 4x; nothing placed, the middle at 2x (Stage 290)") {
 	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
 	// nothing placed: the room's middle at 2x
 	const lab::View empty = lab::view_centred(room);
 	CHECK(empty.scale == lab::EMPTY_SCALE);
 	CHECK(lab::screen_x(empty, room, ROOM_X + ROOM_W / 2) == doctest::Approx(ROOM_X + ROOM_W / 2));
 	CHECK(lab::screen_y(empty, room, ROOM_Y + ROOM_H / 2) == doctest::Approx(ROOM_Y + ROOM_H / 2));
-	// a box in the middle: its middle in the view's middle; its sides a quarter of it in, in the way it fills
+	// a box in the middle: its middle in the view's middle; its sides a twentieth of it in, in the way it fills
 	const lab::ViewRoom box{ 600, 300, 460, 200 }; // (Stage 679: as wide as fits the room under 4x)
 	const lab::View fit = lab::view_fit(room, box);
-	CHECK(fit.scale == doctest::Approx(ROOM_W / (460.0f * 1.5f)));
+	CHECK(fit.scale == doctest::Approx(ROOM_W / (460.0f * 1.1f))); // (Stage 1669, the user, play note 4, 2026-12-27: a twentieth, from a quarter's 1.5)
 	CHECK(lab::screen_x(fit, room, box.x + box.w / 2) == doctest::Approx(ROOM_X + ROOM_W / 2));
 	CHECK(lab::screen_y(fit, room, box.y + box.h / 2) == doctest::Approx(ROOM_Y + ROOM_H / 2));
-	CHECK(lab::screen_x(fit, room, box.x) == doctest::Approx(ROOM_X + ROOM_W / 6.0f));
+	CHECK(lab::screen_x(fit, room, box.x) == doctest::Approx(ROOM_X + ROOM_W * 0.05f / 1.1f));
 	// a small box: no closer than 4x
 	CHECK(lab::view_fit(room, lab::ViewRoom{ 700, 400, 20, 20 }).scale == lab::FIT_MOST);
 	// a box wider than the room: the whole room
@@ -561,7 +561,7 @@ TEST_CASE("view: an experiment opens with what is placed in view, fitted; reset 
 		const lab::View first = h.ui->view();
 		CHECK(first.scale > 1.0f);
 		CHECK(first.scale <= lab::FIT_MOST);
-		// every placed item on the view's part of the screen, a quarter of what is placed in from its sides (or at 4x)
+		// every placed item on the view's part of the screen, a twentieth of what is placed in from its sides (or at 4x)
 		float l = 1e9f, t = 1e9f, r = -1e9f, b = -1e9f;
 		int placed = 0;
 		for (const lab::ItemView &v : h.ui->lab().view().items) {
@@ -582,8 +582,8 @@ TEST_CASE("view: an experiment opens with what is placed in view, fitted; reset 
 			++placed;
 		}
 		REQUIRE(placed > 0);
-		CHECK((l - ROOM_X > 0.1f * ROOM_W || first.scale == lab::FIT_MOST));
-		CHECK((ROOM_X + ROOM_W - r > 0.1f * ROOM_W || first.scale == lab::FIT_MOST));
+		CHECK((l - ROOM_X > 0.03f * ROOM_W || first.scale == lab::FIT_MOST));
+		CHECK((ROOM_X + ROOM_W - r > 0.03f * ROOM_W || first.scale == lab::FIT_MOST));
 		// zoomed elsewhere, reset (the lab begins again) and Home come back to it
 		h.ui->zoom(ROOM_X + 100, ROOM_Y + 100, 2.0f);
 		h.ui->key(lab::Ui::KeyView);

@@ -2341,7 +2341,7 @@ void Ui::zoom(float x, float y, float factor) {
 	if (!(factor > 0.0f) || !std::isfinite(factor) || !m.room_at(x, y)) {
 		return; // (over a panel, the screen's own: not the room's)
 	}
-	m.set_view(view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor));
+	m.set_view(view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor, m.view_limit()));
 }
 
 void Ui::pan(float dx, float dy) {
@@ -2383,7 +2383,7 @@ void Ui::pan(float dx, float dy) {
 		dy /= Impl::SIDE_SCALE;
 	}
 	if (std::isfinite(dx) && std::isfinite(dy)) {
-		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy));
+		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy, m.view_limit()));
 	}
 }
 

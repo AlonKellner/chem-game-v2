@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1669; fit closer, and no zoom out past the grid)
+
+- `docs/TDD_1669_FIT_CLOSER.md` (the user, play note 4, 2026-12-27). `fit`, Home and a play's first view leave a twentieth
+  of what they fit on every side (from a quarter); the farthest zoom out shows the level's grid whole and no more
+  (`view_least`, `Impl::view_limit`), not the screen's whole room.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
