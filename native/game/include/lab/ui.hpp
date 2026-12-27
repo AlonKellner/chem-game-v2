@@ -32,6 +32,11 @@
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
 
+// (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
+// bar's second still, the way back and the chips' rest, each over this; the tests' timings say it
+	inline constexpr double HAND_POUR_PACE = 2.0;
+
+
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
 // it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
 inline constexpr double BOOKNOTE_REST_S = 0.15;
