@@ -1,0 +1,6 @@
+move <item:cup_c>
+click right
+move <relabel:cup_c>
+click
+type oil
+key enter

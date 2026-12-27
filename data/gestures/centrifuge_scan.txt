@@ -1,0 +1,6 @@
+given {"do": "lid", "analytical_ultracentrifuge": "auc", "open": false}
+given {"do": "spin", "analytical_ultracentrifuge": "auc", "rpm": 10000, "seconds": 600}
+move <item:auc>
+click right
+move <scan:auc@69>
+click

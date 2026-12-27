@@ -1,0 +1,6 @@
+move <booknote:supplies>
+wait 1
+move <item:flask>
+click
+move <square:24,20>
+click
