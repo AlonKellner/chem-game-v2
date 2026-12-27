@@ -99,3 +99,17 @@ The landing test is as on main (the same six frames, 5 to 8 samples): what is le
 stand's base) and glassware of one layer. Stage 114's walk: "nothing meets another thing of its own layer", so on the
 hand's layer the syringe's glass shows the bar behind it bent, and on the bench's not at all. Step 2: a layer's flat
 things met by a ray in its complex by their depth, as those of a layer behind are.
+
+## Step 1, rebuilt, and step 2 (built)
+
+- Step 1 rebuilt as a re-home before the complexes: whatever is on the hand's layer over anything of the bench's (any
+  body but tubing and a balloon's rubber; a bar by its two ends) is on the bench's layer, its depth less the gap, and so
+  is all of its own that overlaps it (the whole carried thing moves together). The complexes then join by the rule as
+  it was (one layer).
+- Step 2, the shader's walk (optics_pixel.glsl, the layer loop): a flat thing of a layer is met by its depth against the
+  complex the ray met there: in front of where the ray went in, on the line as it arrives (as before); within it, on
+  the line inside it from where it went in to where it came out (as Stage 465's members not traced are); behind where it
+  came out, on the line it left by, and not at all where the ray did not come out that way.
+- `test_depth_true.cpp`: both cases pass (the tube before the beaker, the tube before a clamp's bar: 0 samples).
+- The landing test: peroxide's 32.50 is gone; 43.73 7 to 6; 21.27 (7), and the tubes' feet at 16.50, 27.73, 38.97 (5 to 6)
+  are left. Next: what those landings change (the first syringe's; a tube's foot).

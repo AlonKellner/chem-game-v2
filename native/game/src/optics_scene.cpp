@@ -1342,6 +1342,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// its rectangle on the screen at its turn (Stage 30: about its pivot; upside down is half a turn about its middle)
 	const auto box_of = [&](size_t i) {
 		const OpticsBody &b = resolved[i];
+		if (b.shape == OpticsBody::Bar) { // (Stage 1616: a bar by its two ends, as wide as it is)
+			return std::array<float, 4>{ std::min(b.x0, b.x1) - b.size, std::min(b.y0, b.y1) - b.size, std::max(b.x0, b.x1) + b.size, std::max(b.y0, b.y1) + b.size };
+		}
 		std::array<float, 4> r{ b.x, b.y, b.x + b.w, b.y + b.h };
 		if (b.angle != 0.0f && !b.flipped) {
 			const float c = std::cos(b.angle), sn = std::sin(b.angle);
@@ -1380,6 +1383,34 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		return i;
 	};
+	// (Stage 1616, inbox q1736: a layer only a depth) what is on the hand's layer over anything of the bench's is on the
+	// bench's, as far in front of it as it is (its depth less the gap): all of what it overlaps there, and all of its own
+	// that overlap it, so that one carried in front of another is traced with it as it is once it stands by it. Tubing
+	// keeps its layers (the user's Stage 96 rule).
+	{
+		const auto plain = [&](size_t i) { return resolved[i].tubing == nullptr && resolved[i].shaped == nullptr; };
+		std::vector<char> down(many, 0);
+		for (bool more = true; more;) {
+			more = false;
+			for (size_t i = 0; i < many; ++i) {
+				if (down[i] || resolved[i].layer != 1 || !plain(i)) {
+					continue;
+				}
+				for (size_t j = 0; j < many && !down[i]; ++j) {
+					if (j != i && plain(j) && (resolved[j].layer == 0 || down[j]) && overlaps(i, j)) {
+						down[i] = 1;
+						more = true;
+					}
+				}
+			}
+		}
+		for (size_t i = 0; i < many; ++i) {
+			if (down[i]) {
+				resolved[i].layer = 0;
+				resolved[i].depth -= static_cast<float>(room.gap_px);
+			}
+		}
+	}
 	std::vector<int> level(many, 0);
 	for (size_t i = 0; i < many; ++i) {
 		for (int j = stands_in(i); j >= 0 && level[i] < 8; j = stands_in(static_cast<size_t>(j))) {
@@ -1401,10 +1432,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (resolved[i].shaped != nullptr || resolved[j].shaped != nullptr) {
 				continue;
 			}
-			// (Stage 1616, inbox q1736: a layer only a depth) the hand's and the bench's glassware that overlap are one complex,
-			// each at its own depth: one carried in front of another is traced with it as it is once it stands by it
-			const bool hand_or_bench = resolved[i].layer <= 1 && resolved[j].layer <= 1 && resolved[i].tubing == nullptr && resolved[j].tubing == nullptr;
-			if (bends_in(j) && (resolved[j].layer == resolved[i].layer || hand_or_bench) && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
+			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
 				joined[find(i)] = find(j);
 			}
 		}
@@ -1415,20 +1443,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::map<size_t, std::vector<size_t>> sets;
 		for (size_t i = 0; i < many; ++i) {
 			sets[find(i)].push_back(i);
-		}
-		// (Stage 1616) a complex of the hand's and the bench's on the bench's layer, each body where it stands in the room
-		for (const auto &[key, members] : sets) {
-			(void)key;
-			int lowest = OPTICS_LAYERS;
-			for (const size_t m : members) {
-				lowest = std::min(lowest, resolved[m].layer < 0 ? 0 : resolved[m].layer);
-			}
-			for (const size_t m : members) {
-				if (resolved[m].layer > lowest) {
-					resolved[m].depth -= static_cast<float>(static_cast<double>(resolved[m].layer - lowest) * room.gap_px);
-					resolved[m].layer = lowest;
-				}
-			}
 		}
 		for (auto &[key, members] : sets) {
 			(void)key;

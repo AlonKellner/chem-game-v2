@@ -7883,6 +7883,23 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				}
 				float zk = z + depth_of(k);
 				vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
+				// (Stage 1616, inbox q1736: a layer only a depth) a flat thing of the layer met by its depth against the complex
+				// the ray met there, as one of another layer is: in front of where the ray went in, on the line as it arrives;
+				// within it, on the line the ray has inside it, from where it went in to where it came out (as what stands in a
+				// vessel not traced is, Stage 465); behind where it came out, on the line it left by, and not at all where it
+				// never comes out that way (it ended in the complex, or left it turned back or sideways)
+				if (hit >= 0 && k != hit && !trace_bends(k)) {
+					vec3 in_at = ray_point(ap, au, met.entry);
+					if (zk > in_at.z && zk < met.at.z) {
+						float along_it = clamp((zk - in_at.z) / max(met.at.z - in_at.z, 1.0e-6), 0.0, 1.0);
+						at_k = vec2(mix(in_at.x, met.at.x, along_it), mix(in_at.y, met.at.y, along_it));
+					} else if (zk >= met.at.z && zk > in_at.z) {
+						if (!met.left || met.solid || met.toward.z <= 0.05) {
+							continue;
+						}
+						at_k = vec2(met.at.x + (zk - met.at.z) * met.toward.x / met.toward.z, met.at.y + (zk - met.at.z) * met.toward.y / met.toward.z);
+					}
+				}
 				if (k == hit) {
 #ifdef OPTICS_BENT_MOST_ASKED
 					bent_bodies = bent_bodies + 1;
