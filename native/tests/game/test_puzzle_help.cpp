@@ -278,6 +278,56 @@ TEST_CASE("puzzle help: at a person's pace: puzzle 1 opened from the list, two h
 	CHECK(said(*ui, "walkthrough:text") == ui->puzzle_list()[0].explain);
 }
 
+// (Stage 1648, the user, 2026-12-27) the list's rows by place, found by a hand: the clock's menu, the puzzles, and the row of puzzle 2
+// pressed at a person's pace opens the puzzle the row says is "2."
+TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by place, and the row pressed opens the puzzle it names (Stage 1648)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	float at_x = 960.0f, at_y = 540.0f;
+	const auto go = [&](const std::string &what) {
+		std::vector<std::array<float, 2>> way;
+		if (what == "menu:experiments") {
+			float px = 0.0f, py = 0.0f;
+			REQUIRE(ui->locate("booknote:clock", px, py));
+			way.push_back({ px, py });
+		}
+		std::vector<std::array<float, 2>> more;
+		if (what != "menu:experiments") {
+			REQUIRE_MESSAGE(reach::way_to(*ui, what, at_x, at_y, false, more), "not on the screen: " << what);
+		}
+		way.insert(way.end(), more.begin(), more.end());
+		if (what == "menu:experiments") {
+			std::vector<std::array<float, 2>> rest;
+			if (reach::way_to(*ui, what, way.back()[0], way.back()[1], false, rest)) {
+				way.insert(way.end(), rest.begin(), rest.end());
+			}
+		}
+		for (const auto &[wx, wy] : way) {
+			for (int f = 1; f <= 30; ++f) {
+				const float s = static_cast<float>(f) / 30.0f;
+				ui->pointer(at_x + (wx - at_x) * s, at_y + (wy - at_y) * s, false);
+				ui->frame(1.0 / 60.0);
+			}
+			at_x = wx;
+			at_y = wy;
+		}
+		ui->pointer(at_x, at_y, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(at_x, at_y, false);
+	};
+	go("menu:experiments");
+	ui->frame(1.0 / 60.0);
+	go("menu:puzzles");
+	ui->frame(1.0 / 60.0);
+	const std::vector<lab::PuzzleView> rows = ui->puzzle_list();
+	REQUIRE(rows.size() >= 3);
+	for (size_t i = 0; i < 3; ++i) {
+		CHECK_MESSAGE(rows[i].title.rfind(std::to_string(i + 1) + ". ", 0) == 0, rows[i].title);
+	}
+	go("experiment:" + rows[1].id);
+	ui->frame(1.0 / 60.0);
+	CHECK(has(said(*ui, "puzzle:" + rows[1].id), rows[1].title));
+}
+
 // (Stage 1338, Playtest on bff954172) a pour by hand goes where the hand is: puzzle 1 played by a hand player's lines, the
 // oil and water carried to cup C and poured there three seconds, let go, the pointer at cup B half a second later and
 // pressed four seconds. All of it went into C, the pointer over B; with 0.8 s it went into B. What C has is held to a
