@@ -10,8 +10,10 @@ solid), which is correctly not gone; the chalk tipped into the acid cup is judge
 B is the other goal's, and still fails after the acid's spill. `test_puzzle_no_room_1667.cpp` holds four roads: the spill (chalk gone yes, water kept no), the walk (both), half tipped out (no win) and no acid (no).
 
 **Every other goal that asks for something gone:** a survey of every puzzle's goals that pair a solid "at most 0.1 g" with an ion
-"at least" (12 goals in 10 puzzles: 3 two_in_one, 5 nothing_takes, 8 swap, 11 too_much_salt, 21 too_little_water, 22 one_burner,
+"at least" (12 goals in 9 puzzles: 3 two_in_one, 5 nothing_takes, 8 swap, 11 too_much_salt, 21 too_little_water, 22 one_burner,
 39 hot_without_fire, 52 sharp_or_deep and 4 itself): each judges one vessel that is poured into or stirred, with no road that
 spills the solution, apart from 4. The 12 goals are not run for the spill (told, Judge: no need).
+
+**Closed by the review:** the calcium term was also all that kept chalk out of B ("clean" judged water and chloride only); B's goal now also says chalk at most 0.02 g, so chalk tipped or stirred over with the water is no win (a test road).
 
 **Records:** none (a goal's threshold moves no digest; the walk is unchanged).

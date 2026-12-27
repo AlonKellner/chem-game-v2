@@ -207,7 +207,7 @@ does not all go: the player should think back to here.
 1 g of chalk lying on its floor; a cup of 20 mL of acid; cup B, empty.*
 **First:** stir. The cup turns milky, then settles again. The chalk does not go, however long they wait.
 **Then:** water took the salts in 3 but will not take this; acid fizzed on chalk in 5. So the acid goes in. Cup A is full: the acid sinks
-under the water, the chalk fizzes and goes, and plain water is pushed over the rim and onto the bench, about 10 g of it. The chalk is gone,
+under the water, the chalk fizzes and goes, and some of the solution is pushed over the rim and onto the bench, about 10 g of it (with a tenth of the calcium). The chalk is gone,
 but the water is not all kept: the goal's water bar stops short. Pour the acid into B first and tip cup A into it, and all the water is
 kept, but now it is acid water, not clean. The water and the acid must not meet, and there is no room for both in cup A.
 Does the chalk need the water at all?
@@ -219,10 +219,10 @@ what goes in pushes something out.*
 **What the player can open:** the fizz is a reaction sign. Opened, it shows CaCO₃ + 2 HCl → CaCl₂ + H₂O + CO₂, with the heat it gave. The gas
 is named here, and comes back in 35.
 
-**Run:** all three ways, on the engine (Flow's Stage 1281, 2026-12-24). Acid into the full cup A sinks and pushes 10 g of plain water over:
+**Run:** all three ways, on the engine (Flow's Stage 1281, 2026-12-24). Acid into the full cup A sinks and pushes 10 g of the solution over (a tenth of its calcium):
 the chalk goes, B is empty. Acid into B and A's water after it: 90 g of acid water in B with 0.74 g of chloride, and the chalk still in A.
 A's water poured off into B: 69.99 g of clean water there, then the acid on the chalk: gone. The goal's terms: A's chalk at most 0.02 g and
-its calcium at least 0.0085 mol (Stage 1667: 85 % of the chalk's 0.00999 mol, just under the worst real spill, 89 %: the chalk is dissolved there, not carried off, and half of it tipped out undissolved is no win; it was 0.0098, and the acid poured into the full cup, the road above, loses 11 % of its calcium over the rim and so failed a goal that said "the chalk gone" when the chalk was gone); B's water at least 69 g (the pour-off keeps 69.99 of 70; a hand may lose a few drops) and its chloride at
+its calcium at least 0.0085 mol (Stage 1667: 85 % of the chalk's 0.00999 mol, just under the worst real spill, 89 %: the chalk is dissolved there, not carried off, and half of it tipped out undissolved is no win; it was 0.0098, and the acid poured into the full cup, the road above, loses 11 % of its calcium over the rim and so failed a goal that said "the chalk gone" when the chalk was gone); B's water at least 69 g (the pour-off keeps 69.99 of 70; a hand may lose a few drops), its chloride at
 most 0.0005 mol. If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4 does not need the
 stir.
 

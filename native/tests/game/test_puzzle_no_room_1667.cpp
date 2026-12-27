@@ -66,6 +66,14 @@ TEST_CASE("puzzle 4: the chalk is gone when it is dissolved in the cup, whether 
 		run(*l, wait_s(600));
 		CHECK_FALSE(met(*l, "chalk_gone"));
 	}
+	{ // chalk carried over to B with the water (the review's road): B's water is not clean
+		auto l = bench();
+		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.3 } });
+		run(*l, pour("cup_a", "cup_b"));
+		run(*l, pour("acid", "cup_a"));
+		run(*l, wait_s(600));
+		CHECK_FALSE(met(*l, "water_kept"));
+	}
 	{ // the water off, and no acid: the chalk lies in A: not gone
 		auto l = bench();
 		run(*l, pour("cup_a", "cup_b"));
