@@ -379,3 +379,20 @@ once to none passes.
   two runs of the drop checks at most, then four strips and one remote-check of the pushed tip. The temporary probe of
   the runs' band 0 (`test_zz_probe1186.cpp`) and the baseline patch for the strips are kept outside the tree
   (/tmp/splash1186/kept).
+
+### 8.4 §8.2's drawing on the runners (run 51967259210, tip 42be0f569b): two cases failing, and why
+
+- **Over stirred water** the core went "gone in a frame" at 141.7 ms (colour step 0.388). It was not gone: at 4x about
+  the beaker's top two fifths the screen ends at row 1079 and the beaker's floor lies some 16 px under it (200 mL in the
+  250 mL beaker, 33.98 px a cm), so the body, still above the floor and sinking at its run's rate (3 to 4 px a frame),
+  went off the screen. The rows past it read blank (`reach` to the box's foot, off the screen). Mend (5ebd58fdd0): the
+  splash's bench zooms about a point low enough that the beaker's foot is 4 px over the screen's last row; the measure
+  and every limit unchanged; Stage 1190's benches zoom as before. **The bench's framing: for the user's word.**
+- **Into still water** the width read at the middle row dipped 4 px for single frames (14, 10, 14 at 42 to 50 ms; 15,
+  11, 15 at 92 to 100 ms; limit 3.5). Read from the code, not yet from pixels: the gathered ball and the core, a layer
+  nearer the eye, took their liquid's whole refraction as a ball in air (index 1.34), so they showed an inverted,
+  magnified picture of what lay behind them (the surface, the plume's wake), which swept through them as they sank and
+  moved the darkness-weighted middle row. Under water a drop of nearly the water's index bends next to nothing. Mend
+  (a30cb0bcf8): such a body bends by its index relative to the liquid around it (`bends_in`, from
+  `optics_liquid_index`, the scene's own index of a liquid), the same rule for the ball and the core.
+- Run of both, with Stage 1190's `test_drop_body.cpp` (the ball's refraction moves its hand-over): run/stage-1186/793325e85.
