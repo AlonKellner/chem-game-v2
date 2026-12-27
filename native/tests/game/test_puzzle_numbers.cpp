@@ -1,7 +1,6 @@
-// Each puzzle carries its number in the walk-throughs (GAME_SPEC §13.7 Puzzles; Stage 1365, the user's look of
-// 2026-12-25: "the fourth puzzle of pH and the dye" is walk-through 48): the list and the card show "48. Green", and
-// every number and title is held to docs/roadmap/PUZZLE_WALKTHROUGHS.md, so the user's notes, the reports and the docs
-// use one number.
+// Each puzzle carries its label in the walk-throughs (GAME_SPEC §13.7 Puzzles; Stage 1365: walk-through 48 is Green), held with
+// its title to docs/roadmap/PUZZLE_WALKTHROUGHS.md; since Stage 1648 (the user, 2026-12-27) the screen numbers a puzzle by its
+// place in the list, 1 to N ("45. Green"), and docs/roadmap/PUZZLE_PLACES.md maps the two.
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reach.hpp"
@@ -88,7 +87,7 @@ TEST_CASE("puzzle numbers: the screen numbers a puzzle by its place in the list,
 	CHECK(p.drawn(blue->title)); // its help card, by the place it has
 }
 
-TEST_CASE("puzzle numbers: a puzzle taken out of the catalogue renumbers those after it, and one put in takes its place (Stage 1648)") {
+TEST_CASE("puzzle numbers: a puzzle taken out of the catalogue renumbers all those after it, and one put in takes its place (Stage 1648)") {
 	nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	auto &list = catalogue.at("experiments");
 	const std::string gone = list[3].at("id").get<std::string>(), after = list[4].at("id").get<std::string>();
@@ -103,6 +102,21 @@ TEST_CASE("puzzle numbers: a puzzle taken out of the catalogue renumbers those a
 	CHECK(listed[3].id == after);
 	CHECK(listed[3].title.rfind("4. ", 0) == 0); // what was fifth is fourth now, with no gap
 	CHECK(std::none_of(listed.begin(), listed.end(), [&](const lab::PuzzleView &v) { return v.id == gone; }));
+	for (size_t i = 0; i < listed.size(); ++i) {
+		CHECK_MESSAGE(listed[i].title.rfind(std::to_string(i + 1) + ". ", 0) == 0, listed[i].title); // every row after the gap too
+	}
+	// one put in: the first two swapped, and each takes the other's place
+	nlohmann::json swapped = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	std::swap(swapped.at("experiments")[0], swapped.at("experiments")[1]);
+	auto other = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(other != nullptr, why);
+	REQUIRE_MESSAGE(other->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(other->puzzles(swapped.dump(), why, data_file), why);
+	const auto moved = other->puzzle_list();
+	CHECK(moved[0].id == "pour_apart");
+	CHECK(moved[0].title == "1. The top layer first");
+	CHECK(moved[1].id == "carry_safely");
+	CHECK(moved[1].title == "2. Carry it safely");
 }
 
 TEST_CASE("puzzle numbers: docs/roadmap/PUZZLE_PLACES.md maps each place to its walk-through label, id and title, as data/puzzles.json has them (Stage 1648)") {

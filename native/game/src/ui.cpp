@@ -1742,7 +1742,6 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
 				return false;
 			}
-			x.walkthrough = n;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
