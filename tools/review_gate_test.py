@@ -140,11 +140,20 @@ def own_lines(t):
         gone = places(files)
         assert len(gone) == 1 and "CHECK(b);" in gone[0]["was"] and not gone[0].get("own"), gone
         assert verdict(gone, {**less, "cover_lost": False}) == "block"
-    # main's limit made stricter and reviewed, then wider than main had it: held to main's own line, and blocked there
+    # its own limit made wider, or a weaker check put for its own, there or further on: not taken out, so blocked whatever is said of cover
+    lim = t.put("a limit", {"native/tests/m.cpp": mine + "CHECK(d < 0.05);\n"}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
+    for text in (mine + "CHECK(d < 0.09);\n", mine + "CHECK(d);\n", "CHECK(d < 0.09);\n" + mine):
+        wider = places({"native/tests/m.cpp": text}, since=lim)
+        assert wider and all("CHECK(d < 0.05);" in i["was"] and not i.get("own") for i in wider), wider
+        assert verdict(wider, {**less, "cover_lost": False}) == "block"
+    assert [i.get("own") for i in places({"native/tests/m.cpp": mine}, since=lim)] == [True]
+    # main's limit made stricter and reviewed, then wider than main had it, or taken out: blocked
     tight = t.put("tight", {"native/tests/m.cpp": mine.replace("0.1", "0.05")}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
     wide = places({"native/tests/m.cpp": mine.replace("0.1", "0.9")}, since=tight)
-    assert [(i["was"], i.get("own"), i.get("against")) for i in wide] == [(["CHECK(a < 0.1);"], None, "main"), (["CHECK(a < 0.05);"], True, None)], wide
-    assert verdict(wide, less, {**less, "cover_lost": False}) == "block" and verdict(wide, {"judges": "same"}, {**less, "cover_lost": False}) == "pass"
+    assert [(i["was"], i.get("own")) for i in wide] == [(["CHECK(a < 0.05);"], None)] and verdict(wide, {**less, "cover_lost": False}) == "block", wide
+    out = places({"native/tests/m.cpp": mine.replace("CHECK(a < 0.1);\n", "")}, since=tight)
+    assert [(i["was"], i.get("own"), i.get("against")) for i in out] == [(["CHECK(a < 0.1);"], None, "main"), (["CHECK(a < 0.05);"], True, None)], out
+    assert verdict(out, less, {**less, "cover_lost": False}) == "block"
     # main's case moved by the stage, then its copy dropped: main's own is missed
     moved = places({"native/tests/m.cpp": "CHECK(a < 0.1);\n"}, since=t.put("moved", {"native/tests/m.cpp": "CHECK(a < 0.1);\n// here now\nCHECK(b);\n"}))
     assert any("CHECK(b);" in i["was"] and not i.get("own") for i in moved), moved
@@ -205,7 +214,7 @@ def goes_on(t, d, refused, taken):
         f.write(CLAUDE)
     os.chmod(os.path.join(d, "claude"), 0o755)
     with open(os.path.join(d, "answers.json"), "w") as f:
-        json.dump([j("cannot_tell", "same"), {}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "w"}, {"n": 2, "judges": "less", "why": "w", "cover_lost": False}]}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
+        json.dump([j("cannot_tell", "same"), {}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "w", "cover_lost": False}]}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
     path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
     out = io.StringIO()
     try:
@@ -224,7 +233,7 @@ def goes_on(t, d, refused, taken):
     finally:
         os.environ["PATH"] = path
     told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
-    assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "2 places changed" in told[2] and '"against": "main"' in told[2] and "1 places changed" in told[3], out.getvalue()
+    assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
     assert "The author's answers" in told[2] and "measured, not chosen" in told[2] and "The author's answers" not in told[0]
     rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
     assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
