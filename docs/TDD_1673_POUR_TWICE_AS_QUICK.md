@@ -8,14 +8,17 @@ The user's play of 2026-12-27, note 8: "pouring should be twice as fast in all a
 - `STILL_S` (the bar's second still, the tap's too) and `CHIPS_REST_S` (the chips' rest, the tap's stand hover too) are over the pace: 0.5 s and 0.15 s.
 - Not changed: `MOVE_SECONDS` (the hand's turn and reach; the smoothness limits SM1 hold as they were), the pour law, the kernel, a slow pour by a small tilt (the plan is the same, shorter), the least pour of a drop.
 
-## Why the clock, not the plan's seconds
+## Why the clock, and why rounds
 
 Halving `POUR_SECONDS` alone made the hand's half-second reach a fifth of the plan: the bottle's flow peaked at 214 mL/s where the plan meant 193 and fell early (31 frames), failing the plan's shape checks. The clock at twice the speed leaves the plan's shape whole.
 
+At twice the clock one frame held two frames' worth of the lab, and the hand's control (`hand_frame`) acted once: a pour to a layer boundary overshot (1.52 g of water in the cup, where 0.5 g is allowed). The Inbox's answer to question 1829 (2026-12-27): while a hand pours, a screen frame is `HAND_POUR_PACE` rounds (`Ui::frame` calls itself that many times with the frame's time over it), each the hand's turn and one lab step of the 1/60 lab second it was, so the hand and the lab go through the sequence they did before, quicker. The limits are the ones they were.
+
 ## Tests
 
-- New (test_ui.cpp): a full pour of the 240 mL bottle is all out within 195 frames (3.25 s) of the press; it measured 313 frames before and 158 after (failed first).
-- Timings in 12 existing cases follow the pace (frame counts halved where they count lab seconds; the two layered-stream cases run at 1/2x so their frame-by-frame checks see the same steps). One limit is scaled by the pace: the held smoothness bounds `held.turning` and `held.moving` (10 deg/s, px/s per frame) are 10 x the pace, since the same smoothness over half the time changes more per frame (14.0 and 12.8 measured).
+- New (test_ui.cpp): a full pour of the 240 mL bottle is all out within 195 frames (3.25 s) of the press; 313 frames before, 158 after (failed first).
+- Frame counts of a pour follow the pace (over_brim: the loops, the let-go frame 330 -> 165, and the thresholds `held > 30`, `over > 300`, `pouring > 400`, `poured > 300` over the pace; the user, 2026-12-27, play note 8, "pouring should be twice as fast in all aspects": the same pour in half the frames); the clock's test expects the pace (`took == P * T`); the text player's holds are 1.25 s and 1.75 s (were 2.5, 3.5), 1.5 s (was 3); two benches' waits and holds in test_actions, test_bar_boundaries, test_ui_tap_held; the arrival of the hand is the first of the liquid out (no rest between its half second to the lip and the pour: the bar's wait is the same half second); the layered stream's frames are as long as the lab runs of a pour at its pace (1/90, 1/120 s), the same lab time a frame as before.
+- No limit of a smoothness (turning, moving, steepest, the boundary's overshoot, the dish's) is widened; the held bounds read 8.9 and 8.2 against 10.
 
 ## Records
 

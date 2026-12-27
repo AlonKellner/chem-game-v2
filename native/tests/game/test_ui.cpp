@@ -2962,7 +2962,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+	for (const double seconds : { 1.0 / (45.0 * lab::HAND_POUR_PACE), 1.0 / (60.0 * lab::HAND_POUR_PACE) }) { // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
@@ -2979,7 +2979,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 				break; // (landed)
 			}
 		}
-		REQUIRE(fronts.size() >= 4); // (Stage 1673: the stream's front crosses its fall in half the frames: 4 where it was 5, each still held monotone below)
+		REQUIRE(fronts.size() >= 5);
 		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)
