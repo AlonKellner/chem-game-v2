@@ -25,6 +25,7 @@ struct Person {
 	std::unique_ptr<lab::Ui> ui;
 	double clock_ms = 0.0;
 	float x = 960, y = 600;
+	bool down = false;
 	explicit Person(const std::string &bench) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read(bench), why);
@@ -34,7 +35,7 @@ struct Person {
 	}
 	void frame() {
 		clock_ms += 1000.0 / 60.0;
-		ui->pointer(x, y, false, 0);
+		ui->pointer(x, y, down, 0);
 		ui->frame(1.0 / 60.0);
 		ui->draw();
 	}
@@ -113,4 +114,42 @@ TEST_CASE("fit: the view's fit leaves a twentieth of what it fits on every side,
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
 		CHECK(first.scale >= std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT)) - 0.001f);
 	}
+}
+
+TEST_CASE("fit: seen whole, a hand that goes from a small vessel under the tap to its bar by the straight way keeps the bar, and a press on it fills (Stage 1669)") {
+	Person p("data/benches/tap.json");
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_1000ml","at":[39,13]})", why), why);
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_250ml","at":[20,15]})", why), why);
+	p.ui->whole_view();
+	p.pause(0.5);
+	float vx = 0, vy = 0;
+	REQUIRE(p.ui->locate("item:beaker_250ml", vx, vy));
+	// from up and to the left, to the vessel, rested on it, then straight to where its bar is shown
+	const auto go = [&](float tx, float ty) {
+		const float sx = p.x, sy = p.y;
+		for (int f = 1; f <= 20; ++f) {
+			p.x = sx + (tx - sx) * f / 20.0f;
+			p.y = sy + (ty - sy) * f / 20.0f;
+			p.frame();
+		}
+	};
+	p.x = vx - 200;
+	p.y = vy - 100;
+	go(vx, vy);
+	p.pause(0.5);
+	float bx = 0, by = 0;
+	REQUIRE(p.ui->locate("fill:beaker_250ml@150", bx, by));
+	go(bx, by);
+	// arrived: the bar is still there, and a press on it starts the fill (the tap opens)
+	CHECK(p.ui->locate("fill:beaker_250ml@150", bx, by));
+	p.down = true;
+	p.frame();
+	p.down = false;
+	p.pause(1.0);
+	bool open = false;
+	for (const lab::ItemView &it : lab::LabView(p.ui->lab().view()).items) {
+		open = open || (it.kind == "water_tap" && it.cap > 0.0);
+	}
+	CHECK(open);
 }
