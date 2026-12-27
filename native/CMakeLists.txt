@@ -358,6 +358,10 @@ configure_file(game/elements_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/elemen
 file(READ "${CHEM_DATA_DIR}/labels.json" CHEM_LABELS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/labels.json")
 configure_file(game/labels_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/labels_data.hpp" @ONLY)
+# (Stage 1622) The named mixtures (data/mixtures.json, GAME_SPEC §13.27), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/mixtures.json" CHEM_MIXTURES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/mixtures.json")
+configure_file(game/mixtures_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/mixtures_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")

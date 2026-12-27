@@ -1,0 +1,63 @@
+# TDD 1622: the named mixtures' data (stage C of the four views)
+
+`docs/roadmap/COMPENDIUM_VIEWS.md` section 3 and stage C (T-COMPEND-C), the design `docs/TDD_1562_COMPENDIUM_VIEWS.md`, on stage A's
+conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic reads the sources before the
+ask. Nothing on the screen and nothing in `Memory`: the view is stage D.
+
+## What is built
+
+- **`data/mixtures.json`** (`chem-mixtures/1`, embedded at build as `names.json` is: `native/game/mixtures_data.hpp.in`, `native/CMakeLists.txt`;
+  its schema in `schema_tables.cpp`, printed to `data/schema/chem-mixtures-1.json`). A row: `id`, `everyday`, `scientific`, `kind`
+  (`solution`, `gas`), `components` (`species`, `part`), `proportions`, `source` (the works of `data/references.json`), `rule`.
+- **The loader** (`lab::mixtures::read`, `lab/mixtures.hpp`): a row with no source, fewer than two components, a component the table lacks, a
+  species' id or a repeated id (CV2), a kind with no recognizer, or proportions its kind cannot read, is refused with its reason; nothing is
+  filled in. `all()` is the file against the lab's table (it throws if the build's own is refused).
+- **One recognizer for each kind**, never one for a mixture: `recognizes_solution` (the vessel's liquids are the solvent; what is dissolved is the
+  row's solutes alone, within 1 % or a trace; the named solute's mass fraction or molality in the row's range, either end open) and
+  `recognizes_gas` (the gas held, less the row's `ignore`, has each component's mole fraction within `tolerance` of its share of the components'
+  total, and nothing else beyond it). A trace under 0.05 mg (`TRACE_G`, §13.27) is not held; what a wall holds is not in the vessel. A dissolved
+  amount is read as the lab reads it (`mol_of`: a retired formula unit as many as its ions make). `links(row)` gives the components' species ids for the page.
+- **CV2** (`check_CV2`, GAME_SPEC §18) with its self-test.
+
+## The rows, with their sources
+
+| Row | Source | Taken |
+|---|---|---|
+| `air` (gas) | A. Picard, R. S. Davis, M. Gläser, K. Fujii, "Revised formula for the density of moist air (CIPM-2007)", Metrologia 45, 149-155 (2008), doi 10.1088/0026-1394/45/2/004, read from NIST's copy (https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf), Table 1 (p. 3) and p. 2's text | N₂ 0.780 848, O₂ 0.209 390, CO₂ 0.000 40; left out (`omitted`): Ar 0.009 332, Ne 18.2e-6, He 5.2e-6, CH₄ 1.5e-6, Kr 1.1e-6, H₂ 0.5e-6, N₂O 0.3e-6, CO 0.2e-6, Xe 0.1e-6; total 1 − 2.9e-6 (text) |
+| `brine` (solution) | USGS, National Brackish Groundwater Assessment, "Sources of Dissolved Solids in Brackish Groundwater" (https://www.usgs.gov/mission-areas/water-resources/science/national-brackish-groundwater-assessment-sources-dissolved, Wayback capture 2025-02-02); USGS Water Science School, "Saline Water and Salinity" (https://www.usgs.gov/water-science-school/science/saline-water-and-salinity, capture 2025-08-01) | brine: "total dissolved-solids concentration greater than 35,000 milligrams per liter"; the second page's ppm are by weight (10,000 ppm is one percent), the ocean about 35,000 ppm: 0.035 by mass, read as sodium chloride |
+| `limewater` (solution) | NIST, Certificate of Analysis, SRM 2193b "Calcium Carbonate (used as saturated calcium hydroxide solution)", 23 December 2024 (https://tsapps.nist.gov/srmext/certificates/2193b.pdf), p. 2 | "approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)" at 25 C; the row's lower end 0.9 of it, 0.01827 (a choice) |
+
+Choices, not sources: the gas tolerance 0.01; limewater's nine tenths; brine and limewater have no upper end (a solution may be stronger where it is colder
+or hotter than 25 C, and the USGS states none); the dry basis (steam not counted: the source's air is dry). **Reading to be confirmed by Critic:**
+the USGS states brine in mg/L on one page and in ppm by weight on the other; the row reads 35,000 as 0.035 by mass (at 3.5 % NaCl the two differ by
+the solution's density, about 2 %), and reads "dissolved salts" as sodium chloride, which the Water Science School names as the common one.
+CO₂'s 0.000 40 is the paper's assumed background for laboratory air, not a measurement of the atmosphere.
+
+## Left off
+
+- **Seawater**: the table has its ions (sodium, chloride, magnesium, sulfate, calcium, potassium), but no source's composition was read
+  (Millero et al. 2008's reference composition is the one wanted; not to be had). Waiting, not invented.
+- **Alloys** (steel, brass, bronze): no material in the kernel (Chem's "K" stage); not faked.
+- **Normal saline, dilute acids, vinegar**: every source found gives a percent by volume or by weight over volume; a row needs the recognizer to
+  read that (a volume basis), which it does not: waiting for a stage that adds one basis for all.
+- **Argon and the trace gases** in air: left out of the components, said in the row's `rule`, and kept in `omitted` so the source's own total is checked.
+
+## Findings
+
+- **The model makes the named solutions.** Salt dissolves to a saturation index of about −2 or lower at the brine's lower end and saturates at SDS 47's
+  6.157 mol/kg within 0.05 (Stage 64's gate, repeated here against the row); calcium hydroxide settles at 0.0198 mol/kg of calcium at 25 C, **2.5 %
+  under NIST's 0.0203** (within the test's 5 %; its pH is held to the certified one within 0.05 by Stage 76). Nothing was fitted.
+- The lab's air is nitrogen, oxygen, carbon dioxide and steam: the row's recognizer ignores the steam and renormalises the three (0.788, 0.211, 0.0004),
+  which the source's 0.7808, 0.2094 are within 0.01 of.
+
+## Tests
+
+`native/tests/game/test_mixtures.cpp` (lab_tests; names end "(Stage 1622)"): the rows read, one id space over species and mixtures; dry air's
+fractions and the omitted sum to the paper's total within 1e-6; the model makes the brine and limewater; the loader refuses each fault; the recognizers
+on contents (salt water is brine, limewater limewater, air-like gas air, a blend nothing, a wall, a trace, an empty vessel); CV2 holds and fires on each
+corruption. `test_schema.cpp` holds the file to its schema.
+
+## Unproven
+
+Not built or run on this machine (a syntax check of each changed file only; the runs are the runners'). The recognizers have met only hand-made
+contents: the lab's real vessels (a poured beaker of salt water, the room's air) are stage D's person-paced tests.

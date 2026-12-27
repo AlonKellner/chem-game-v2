@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
+
+- **The named mixtures are a file of sourced rows** (GAME_SPEC 0.1621.1, §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+  `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
+  (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
+  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide saturated at 25 C, 0.0203 mol/kg), each with its works in
+  `data/references.json`. A row with no source, fewer than two components or a component the table lacks is refused by the loader, and no id is a
+  species' or another's (CV2, `check_CV2`, with its self-test). One recognizer for each kind (`recognizes_solution`, `recognizes_gas`), none for a
+  mixture. Nothing on the screen: the view is stage D. Found: the model's saturated limewater is 0.0198 mol/kg, 2.5 % under the certificate's
+  0.0203. Test: `test_mixtures.cpp`. Seawater, alloys, dilute acids and normal saline wait (the TDD names why). The Stage 1613 entry's version is
+  0.1620.2, as it was merged.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -271,7 +283,7 @@
 
 ## 0.1620.3 (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
-- **A species met with the list open eases in** (GAME_SPEC 0.1618.1, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+- **A species met with the list open eases in** (GAME_SPEC 0.1620.2, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
   vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the

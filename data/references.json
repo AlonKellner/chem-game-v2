@@ -6069,6 +6069,34 @@
 			}
 		},
 		{
+			"id": "nist2024srm2193b",
+			"type": "report",
+			"title": "Certificate of Analysis, Standard Reference Material 2193b, Calcium Carbonate (used as saturated calcium hydroxide solution) (pH Standard)",
+			"publisher": "National Institute of Standards and Technology",
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"URL": "https://tsapps.nist.gov/srmext/certificates/2193b.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the certificate of 23 December 2024, page 2: 'approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)' of Ca(OH)2 at 25 C (2026-12-27)"
+			}
+		},
+		{
 			"id": "nist2026srd46",
 			"type": "dataset",
 			"title": "NIST Critically Selected Stability Constants of Metal Complexes (SRD 46)",
@@ -6385,6 +6413,55 @@
 			},
 			"custom": {
 				"access": "database (github.com/usgs-coupled/phreeqc3)"
+			}
+		},
+		{
+			"id": "picard2008cipm",
+			"type": "article-journal",
+			"title": "Revised formula for the density of moist air (CIPM-2007)",
+			"author": [
+				{
+					"family": "Picard",
+					"given": "A."
+				},
+				{
+					"family": "Davis",
+					"given": "R. S."
+				},
+				{
+					"family": "Gläser",
+					"given": "M."
+				},
+				{
+					"family": "Fujii",
+					"given": "K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Metrologia",
+			"volume": "45",
+			"page": "149-155",
+			"DOI": "10.1088/0026-1394/45/2/004",
+			"URL": "https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the NIST-hosted copy, page 3, Table 1 (composition of dry air: N2 0.780 848, O2 0.209 390, Ar 0.009 332, CO2 0.000 40, and the minor constituents), and page 2: the sum of the fractions is 1 - 2.9e-6 (2026-12-27)"
 			}
 		},
 		{
@@ -8611,6 +8688,62 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/je100979d"
+		},
+		{
+			"id": "usgs2025brine",
+			"type": "webpage",
+			"title": "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater",
+			"publisher": "U.S. Geological Survey",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"URL": "https://www.usgs.gov/mission-areas/water-resources/science/national-brackish-groundwater-assessment-sources-dissolved",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "archive.org mirror",
+				"licence": "us_gov",
+				"checked": "the Wayback capture of 2025-02-02, the page's text: 'Brine is water that contains very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)' (2026-12-27)"
+			}
+		},
+		{
+			"id": "usgs2025saline",
+			"type": "webpage",
+			"title": "Saline Water and Salinity (Water Science School)",
+			"publisher": "U.S. Geological Survey",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"URL": "https://www.usgs.gov/water-science-school/science/saline-water-and-salinity",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "archive.org mirror",
+				"licence": "us_gov",
+				"checked": "the Wayback capture of 2025-08-01: the concentration is the amount by weight of salt in water, in parts per million (10,000 ppm is one percent of the weight); highly saline water 10,000 to 35,000 ppm; ocean water about 35,000 ppm (2026-12-27)"
+			}
 		},
 		{
 			"id": "uspatent2019fowkes",
