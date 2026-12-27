@@ -360,6 +360,11 @@ private:
 	godot::String mark_said_ = "?"; // (Stage 272) LAB_PASS_TIMES: the mark its last line named
 	bool tear_fed_ = false; // (Stage 578) LAB_TEAR: a play's frames were given to the measure, its rows not yet printed
 	uint64_t last_usec_ = 0;
+	// (Stage 1653) the frame log: the folder and name set once; the machine's load read once a second
+	void open_frame_log();
+	void note_frame(uint64_t now_usec, double frame_ms);
+	double load_ = -1.0;
+	uint64_t load_usec_ = 0;
 	uint64_t kept_usec_ = 0; // (Stage 586) when what the host keeps of the lab every frame was last kept
 	static constexpr uint64_t KEPT_LATE_USEC = 250'000;
 	bool flat_visible_ = true;
