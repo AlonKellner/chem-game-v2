@@ -3858,8 +3858,8 @@ it is a lower bound, by a factor of up to a few in a room's air.
 ## The medicine dropper (Stage 1625)
 
 GAME_SPEC §13 "A pour's least". `native/tests/game/test_pour_tip.cpp`, the case "the law at the pharmacopoeia's medicine dropper".
-Read 2026-12-27 in a reference copy of the chapter (no legitimately free statement of these figures was found; the copy is not linked here,
-the Inbox's rule: no copy that goes around a publisher, `sources/HOW_TO_FETCH.md`; the figures are the standard's, named here): **USP32-NF27 <1101> Medicine Droppers**, p. 604 (Pharmacopeial Forum 30(6) p. 2137): "constricted at the delivery
+Read 2026-12-27 in a third party's reference copy of the chapter, not USP's own (no legitimately free statement of these figures was
+found; the copy is not linked, by the project's rule of no copy that goes around a publisher): **USP32-NF27 <1101> Medicine Droppers**, p. 604 (Pharmacopeial Forum 30(6) p. 2137): "constricted at the delivery
 end to a round opening having an external diameter of about 3 mm" and "The dropper, when held vertically, delivers water in drops
 each of which weighs between 45 mg and 55 mg". The page states no temperature and no drops per mL (about 20 per mL follows from
 the weight, 1 g/mL). It is the law's gate: Tate's law with Harkins and Brown's factor (Stage 174) at the outside radius of that tip
