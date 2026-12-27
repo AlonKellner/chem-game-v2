@@ -278,7 +278,7 @@ auto Ui::Impl::comp_entry_rect(const CompEntry &e) const -> Rect {
 	float y = COMP_LIST.y + e.y - comp_scroll();
 	if (const float t = comp_swap_t(); t < 1.0f) { // (Stage 1581, SM1) a row that stood in the list that was eases from where it stood
 		if (const auto was = comp_prev_y.find(comp_key(comp(), e)); was != comp_prev_y.end()) {
-			y += (was->second - (COMP_LIST.y + e.y)) * (1.0f - t);
+			y += (was->second - y) * (1.0f - t); // (Stage 1613: from where it is placed now, the scroll in it: a species met keeps the scroll)
 		}
 	}
 	return Rect{ COMP_LIST.x, y, COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
