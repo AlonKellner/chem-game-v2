@@ -465,8 +465,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
-	if (starts(name, "goals:") || name == "puzzle:next_solved") {
-		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner; (Stage 1670) and the solved puzzle's way on, after its chips
+	if (starts(name, "goals:")) {
+		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
