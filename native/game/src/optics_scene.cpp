@@ -1383,12 +1383,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		return i;
 	};
-	// (Stage 1616, inbox q1736: a layer only a depth) what is on the hand's layer over anything of the bench's is on the
-	// bench's, as far in front of it as it is (its depth less the gap): all of what it overlaps there, and all of its own
-	// that overlap it, so that one carried in front of another is traced with it as it is once it stands by it. Tubing
-	// keeps its layers (the user's Stage 96 rule).
+	// (Stage 1616, inbox q1736: a layer only a depth) what is on the hand's layer and meets something of the bench's, over
+	// it and as deep in the room as some of it, is on the bench's, as far in front of it as it is (its depth less the gap);
+	// and so is all of its own that meets it so: what meets another is traced with it, wherever it is held. What is in
+	// front of all it is over stays on the hand's layer: the layer walk traces it, then what is behind. Tubing keeps its
+	// layers (the user's Stage 96 rule).
 	{
 		const auto plain = [&](size_t i) { return resolved[i].tubing == nullptr && resolved[i].shaped == nullptr; };
+		const auto z_of = [&](size_t i) { return -static_cast<double>(resolved[i].layer) * room.gap_px + resolved[i].depth; };
+		const auto deep = [&](size_t i) { return resolved[i].shape == OpticsBody::Bar ? static_cast<double>(resolved[i].size) : 0.5 * static_cast<double>(resolved[i].w); };
+		const auto meets = [&](size_t i, size_t j) { return std::fabs(z_of(i) - z_of(j)) < deep(i) + deep(j) && overlaps(i, j); };
 		std::vector<char> down(many, 0);
 		for (bool more = true; more;) {
 			more = false;
@@ -1397,7 +1401,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					continue;
 				}
 				for (size_t j = 0; j < many && !down[i]; ++j) {
-					if (j != i && plain(j) && (resolved[j].layer == 0 || down[j]) && overlaps(i, j)) {
+					if (j != i && plain(j) && (resolved[j].layer == 0 || down[j]) && meets(i, j)) {
 						down[i] = 1;
 						more = true;
 					}
