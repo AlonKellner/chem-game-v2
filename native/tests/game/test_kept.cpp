@@ -8,6 +8,7 @@
 #include "lab/ui.hpp"
 
 #include "sparse.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -80,6 +81,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 		afresh.frame(scene);
 		if (!placed && play.mark() == "settled" && ui->locate("item:flask", flask_x, flask_y)) {
 			placed = true;
+			REQUIRE_MESSAGE(reach::cut_off(*ui, "item:flask").empty(), reach::cut_off(*ui, "item:flask")); // (Stage 1607: every test here has this view)
 			shared = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
 			own = std::make_unique<lab::OpticsFrames>(static_cast<int>(flask_x) - 40, static_cast<int>(flask_y) - 30, 80, 60);
 			own->share(false);

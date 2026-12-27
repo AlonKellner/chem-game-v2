@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 // NRTL among a mixture's liquids, and the liquids one that will not mix parts into (GAME_SPEC §10). Moved out of
 // thermo.cpp as it was (Stage 552).
@@ -339,6 +340,104 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 	return out;
 }
 
+// (Stage 1589) one liquid's d ln gamma_i / d n_l at the amounts n (its energy sum_i n_i N_i / D_i, N_j = sum_k n_k tau_kj G_kj, D_j
+// = sum_k n_k G_kj, differentiated twice)
+void nrtl_slopes(int kinds, const Matrix &tau, const Matrix &g, const Row &n, Matrix &out) {
+	const auto count = static_cast<size_t>(kinds);
+	Row num{}, den{};
+	for (size_t j = 0; j < count; ++j) {
+		for (size_t k = 0; k < count; ++k) {
+			num[j] += n[k] * tau[k][j] * g[k][j];
+			den[j] += n[k] * g[k][j];
+		}
+	}
+	for (size_t i = 0; i < count; ++i) {
+		for (size_t l = 0; l < count; ++l) {
+			double sum = 0.0;
+			if (den[i] > 0.0) {
+				sum += g[l][i] * (tau[l][i] - num[i] / den[i]) / den[i];
+			}
+			if (den[l] > 0.0) {
+				sum += g[i][l] * (tau[i][l] - num[l] / den[l]) / den[l];
+			}
+			for (size_t j = 0; j < count; ++j) {
+				if (den[j] > 0.0) {
+					sum += n[j] * g[i][j] * g[l][j] / (den[j] * den[j]) * (2.0 * num[j] / den[j] - tau[i][j] - tau[l][j]);
+				}
+			}
+			out[i][l] = sum;
+		}
+	}
+}
+
+// (Stage 1589) and of liquids that stand apart: a species' potential is one in all of them, so a change d of the whole parts
+// among them as H_p d_p = lambda, sum_p d_p = d (H_p stratum p's own second derivatives, its ideal part's with them), and lambda
+// is the potentials' change. Solved with each amount's change over its amount's root, where every number is about 1; less the
+// one liquid's ideal part, which the rest of the kernel gives them. false: no answer (two strata all but one)
+bool strata_slopes(int kinds, const Matrix &tau, const Matrix &g, const Flash &f, const Row &n, Matrix &out) {
+	std::array<size_t, LIQUID_KINDS> there{};
+	size_t count = 0;
+	double total = 0.0;
+	for (size_t i = 0; i < static_cast<size_t>(kinds); ++i) {
+		if (n[i] > 0.0) {
+			there[count++] = i;
+			total += n[i];
+		}
+	}
+	const auto strata = static_cast<size_t>(f.count);
+	const size_t size = (strata + 1) * count, width = size + count;
+	std::vector<double> a(size * width, 0.0);
+	const auto put = [&](size_t row, size_t column) -> double & { return a[row * width + column]; };
+	for (size_t p = 0; p < strata; ++p) {
+		Row in{};
+		double held = 0.0;
+		for (size_t i = 0; i < count; ++i) {
+			in[there[i]] = f.share[p][there[i]] * n[there[i]];
+			held += in[there[i]];
+		}
+		Matrix h{};
+		nrtl_slopes(kinds, tau, g, in, h);
+		for (size_t i = 0; i < count; ++i) {
+			const double root = std::sqrt(in[there[i]]);
+			for (size_t l = 0; l < count; ++l) {
+				put(p * count + i, p * count + l) = root * (h[there[i]][there[l]] - 1.0 / held) * std::sqrt(in[there[l]]) + (i == l ? 1.0 : 0.0);
+			}
+			const double part = std::sqrt(f.share[p][there[i]]); // (lambda by the whole amount's root)
+			put(p * count + i, strata * count + i) = -part;
+			put(strata * count + i, p * count + i) = part;
+		}
+	}
+	for (size_t i = 0; i < count; ++i) {
+		put(strata * count + i, size + i) = 1.0;
+	}
+	for (size_t c = 0; c < size; ++c) { // Gauss and Jordan's, the largest of the column its pivot
+		size_t pivot = c;
+		for (size_t r = c + 1; r < size; ++r) {
+			pivot = std::fabs(put(r, c)) > std::fabs(put(pivot, c)) ? r : pivot;
+		}
+		if (!(std::fabs(put(pivot, c)) > 1e-14)) {
+			return false;
+		}
+		for (size_t k = c; k < width && pivot != c; ++k) {
+			std::swap(put(c, k), put(pivot, k));
+		}
+		for (size_t r = 0; r < size; ++r) {
+			const double by = r == c ? 0.0 : put(r, c) / put(c, c);
+			for (size_t k = c; k < width && by != 0.0; ++k) {
+				put(r, k) -= by * put(c, k);
+			}
+		}
+	}
+	out = {};
+	for (size_t i = 0; i < count; ++i) {
+		const size_t row = strata * count + i;
+		for (size_t l = 0; l < count; ++l) {
+			out[there[i]][there[l]] = put(row, size + l) / put(row, row) / (std::sqrt(n[there[i]]) * std::sqrt(n[there[l]])) - (i == l ? 1.0 / n[there[i]] : 0.0) + 1.0 / total;
+		}
+	}
+	return true;
+}
+
 // (Stage 132) a pair's G, exp(-alpha tau), kept by its two numbers: every activity of a mixture of liquids asked it again
 double pair_weight(double alpha, double tau) {
 	struct Kept {
@@ -467,6 +566,39 @@ public:
 	bool in(const SpeciesTable &table) const override { return !table.solution().liquid_pairs.empty(); }
 	void at_kelvin(const SpeciesTable &table, Mix &mix, const Subset *) const override {
 		mix_liquids(table, mix); // (Stage 108) liquids that mix otherwise than ideally
+	}
+	void slopes(const SpeciesTable &table, const Mix &mix, Slopes &out) const override {
+		const int n = mix.liquid_kinds;
+		Matrix tau{}, g{}, by{};
+		std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> splits{};
+		bool any_splits = false;
+		if (n < 2 || !pairs_of(table, mix, tau, g, splits, any_splits)) {
+			return;
+		}
+		double total = 0.0;
+		for (int i = 0; i < n; ++i) {
+			total += mix.liquid_amount[static_cast<size_t>(i)];
+		}
+		if (!(total > 0.0)) {
+			return;
+		}
+		bool apart = false;
+		if (any_splits) {
+			Row x{};
+			for (int i = 0; i < n; ++i) {
+				x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
+			}
+			const Flash f = flash_kept(table, mix, n, tau, g, splits, x);
+			apart = f.count > 1 && strata_slopes(n, tau, g, f, mix.liquid_amount, by);
+		}
+		if (!apart) {
+			nrtl_slopes(n, tau, g, mix.liquid_amount, by);
+		}
+		for (size_t i = 0; i < out.liquids; ++i) {
+			for (size_t l = 0; l < out.liquids; ++l) {
+				out.at(out.of.size() + i, out.of.size() + l) += by[i][l];
+			}
+		}
 	}
 	bool apart(const SpeciesTable &table, const Mix &mix, Liquids &out) const override {
 		const int n = mix.liquid_kinds;

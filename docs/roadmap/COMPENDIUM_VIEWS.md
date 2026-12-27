@@ -251,13 +251,13 @@ M one mechanism, L several.
 | F | T-COMPEND-F | Reactions and phenomena: its own design first (kinds, the phenomena log), then the view | L | Year1, after A to E |
 | K | T-CORE-ALLOY | The kernel's alloys (steel, brass, bronze) | L | Chem |
 
-**A. Files**: `native/game/include/lab/compendium.hpp`, `native/game/src/compendium.cpp` (the functions, rows over
+**A. (built: Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`; the five unverified things settled there; the tests are `test_compendium_substances.cpp`, not `test_compendium_views.cpp`; the list's rows over substances are B's)** Files: `native/game/include/lab/compendium.hpp`, `native/game/src/compendium.cpp` (the functions, rows over
 substances); `docs/TDD_NNNN`. **Tests** (`native/tests/game/test_compendium_views.cpp`, new): the kind of every species
 of the table from the formula alone (counts: elements, compounds, ions; none unclassified), water/ice/steam one
 substance with state liquid, every hydrate its own substance, the same list for the same species in any order, a
 corrupted table (a compound given an element's atoms) failing CV1's self-test. **Needs first**: nothing.
 
-**B. Files**: `ui_compendium.cpp`, `ui_compendium_page.cpp`, `ui_aids.cpp` (tab bar), `ui_impl.hpp` (`PAGES`, the chosen
+**B. (built: Stage 1581, `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`; the tests are `test_compendium_compounds.cpp`; the page's "states" section and the mixtures tab are not in it)** **Files**: `ui_compendium.cpp`, `ui_compendium_page.cpp`, `ui_aids.cpp` (tab bar), `ui_impl.hpp` (`PAGES`, the chosen
 view), `a11y` names; tests `test_compendium.cpp` (changed: the "elements" chip gone, the phase chips now the facet),
 `test_compendium_page.cpp`, `test_periodic_table.cpp`, `test_elements_page.cpp`, new `test_compendium_views_screen.cpp`.
 **Person-paced test**: the hand finds the compendium list, cannot find the table, sees the button, glides to it and

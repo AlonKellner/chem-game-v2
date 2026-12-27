@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 28 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3): both of them, solid and alone. 22 g of saltpetre and 10 g of table salt in one powder; 40 g of water; a burner; an ice bath; a pinch of saltpetre; two funnels with paper over two flasks: hot water holds all of both; cold, the saltpetre leaves on a seed and the salt stays; boiled down to 10 g, the water keeps the saltpetre left and gives the salt back.",
 	"grid": [
 		56,

@@ -138,6 +138,8 @@ struct ReactionSign {
 	static constexpr int MOST_COEFFICIENT = 12; // (Stage 1531) no coefficient over it, after the greatest common divisor
 	static constexpr double BUILD_UP_SHARE = 0.5; // (Stage 1531) parts that share a species keep one ratio where it builds up by no more of what passes
 	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
+	static constexpr double TURNED_SHARE = 0.1; // (Stage 1542) an acid or a base taken up is a compound the vessel holds where it turns this of its counter-ion
+	static constexpr double TOLD_GROWTH = 2.0; // (Stage 1542) a sign once too small to tell is told again only after growing by this
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;
@@ -381,6 +383,7 @@ struct ItemView {
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
+	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
@@ -851,6 +854,15 @@ struct LabView {
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
 	// worth, each 1 whole and 0 gone; `unsafe` either of them gone (the bench stops for it with the hood's stage)
 	double lungs = 1.0, room_air = 1.0;
+	// (Stage 1550) and the rest of them, each 1 whole and 0 gone, healing by the lungs' own law: their eyes, their
+	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
+	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
+	double eyes = 1.0, body = 1.0, hands = 1.0;
+	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
+	std::vector<std::string> worn;
+	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather
+	// than let it be clicked and refused (Screen's HUD, Stage 1570). Both lists are in their own order.
+	std::vector<std::string> gear;
 	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)
 	// readings (GAME_SPEC §13, Readings; Stage 50): by instruments (the readout shows them, not what a vessel holds);

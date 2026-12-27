@@ -62,7 +62,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:room" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both", "safety:lungs", "safety:eyes", "safety:body", "safety:hands", "gear:goggles", "gear:lab_coat", "gear:gloves", "gear:gas_mask", "safety:room" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -131,6 +131,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
+		if (ptable_door()) {
+			add("compendium:ptable");
+		} // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
 			add(name);
 		}
@@ -373,6 +376,14 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 		float ox = 0.0f, oy = 0.0f;
 		if (mm && !(locate_area("item:" + id(in), ox, oy, nullptr) && chem::portable::hypot(static_cast<double>(ox - x), static_cast<double>(oy - y)) <= 3.0)) {
 			return "depth:" + id(in) + ":" + text_of("%.0f", *mm);
+		}
+	}
+	// (Stage 1573) a standing vessel's fill bar, as `locate` has it (Stage 1412's `fill:<id>@<mark>`): the mark under the hand,
+	// by the vessel's print, to the mL its marks read; the bar's keys' stop is `fill:<id>` alone
+	if (tap_fill < 0 && stand_vessel >= 0) {
+		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_W && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
+			const double marks = std::clamp(bar->ml_at(y), 0.0, bar->capacity) * bar->scale;
+			return "fill:" + id(stand_vessel) + "@" + std::to_string(std::lround(marks));
 		}
 	}
 	std::vector<std::string> names = names_now();

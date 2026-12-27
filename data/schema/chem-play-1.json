@@ -1486,6 +1486,90 @@
         },
         {
           "type": "object",
+          "description": "wear",
+          "properties": {
+            "do": {
+              "const": "wear"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece put on",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take_off",
+          "properties": {
+            "do": {
+              "const": "take_off"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece taken off",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lift",
+          "properties": {
+            "do": {
+              "const": "lift"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set_down",
+          "properties": {
+            "do": {
+              "const": "set_down"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing in the hand set down, where it now stands",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "hold",
           "properties": {
             "do": {

@@ -992,7 +992,7 @@ def own_gate(tip, api=None, now=None, failures=None, known=None, ceilings=None, 
             if forgiven(got_f.get("entries", {}), got_f.get("only_tests"), now_known):
                 v = "main"
             elif forgiven(got_f.get("entries", {}), got_f.get("only_tests"),
-                          {**(mended or mended_since)(ask, run_of(url or "")), **(now_known or {})}):
+                          known_then_too((mended or mended_since)(ask, run_of(url or "")), now_known or {})):
                 v = "main"  # (Stage 1360) main's when that gate ran, mended since: the train's gate judges the merged build
             elif RECORDS_BOARD != "0" and got_f.get("only_tests") and records_or_sessions(sorted(entries), tip):
                 # (Stage 757) golden records alone: the train makes them again on its tip (Stage 618's records_moved),
@@ -1731,10 +1731,57 @@ def tops_told(held, queued=None, tell=None):
         (tell or outcome)(e["branch"], "queued", train_held=why, train_held_at=held_since(e["branch"], why))
 
 
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review gate's second lock: a stage that needs a review
+# and has none that passes neither boards nor is pushed, whatever its request says (the first: inbox.py's decide). A self-test's
+# branches have no requests: it gives a lock of its own
+REVIEW_LOCK = None
+REVIEW_PASSED = set()
+
+
+def unreviewed(entries, lock=None, asked=None):
+    """(Stage 1591) [(entry, why)] of ENTRIES that may not land for want of a review."""
+    lock = lock or REVIEW_LOCK
+    if lock is None:
+        if L.MAIN != "main" or DRY:
+            return []
+        import review_gate
+        lock, asked = review_gate.lock, asked or review_gate.newest
+    out = []
+    for e in entries:
+        key = None
+        try:
+            r = asked(e["branch"]) if asked else {}
+            key = (e["branch"], e["tip"], json.dumps(r, sort_keys=True)) if r else None
+            if key and key in REVIEW_PASSED:
+                continue
+            why = "no sign-off request of its is found" if r is None else lock(r, e["tip"])
+        except Exception as err:  # (a guard: closed, never the conductor's end)
+            why = f"the review gate cannot tell: {type(err).__name__}: {err}"
+        if why:
+            out.append((e, why))
+        elif key:
+            REVIEW_PASSED.add(key)
+    return out
+
+
+def take_out_unreviewed(out):
+    """(Stage 1591) They leave the queue, each told what it lacks."""
+    if not out:
+        return
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e, _ in out})
+    for e, why in out:
+        log(f"{e['branch']}: not landed without its review: {why}: out of the queue")
+        outcome(e["branch"], "failed", train_hint=f"{e['branch']}: {why}. Then make land again")
+
+
 def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
     ABOARD, the stages of the train it is stacked on). (Stage 687) One made on a stage not landed waits for that one."""
+    out = unreviewed(entries)  # (Stage 1591)
+    take_out_unreviewed(out)
+    entries = [e for e in entries if e["branch"] not in {x["branch"] for x, _ in out}]
     entries = hold_stacked(entries, aboard)  # (first: one held so does not ride, so one beside it may ride alone; `boarding`)
     if not entries:
         return []
@@ -3072,9 +3119,21 @@ def known_by_hand(path=None):
 HAND_ENTRY = re.compile(r"[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)+")  # one ctest entry by its full name, no pattern
 
 
+def one_entry(entry, cmake=None):
+    """(Stage 1580) Whether ENTRY, a name with no dot (shares_drift), is one ctest entry's full name: native/CMakeLists.txt
+    adds a test of that very name."""
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", entry or ""):
+        return False
+    try:
+        text = cmake if cmake is not None else open(os.path.join(ROOT, "native", "CMakeLists.txt"), encoding="utf-8").read()
+    except OSError:
+        return False
+    return re.search(rf"\badd_test\(NAME {re.escape(entry)}\s", text) is not None
+
+
 def hand_refused(entry, seen, on_main=None):
     """(Stage 932; Watch's guards) Why ENTRY at SEEN may not be said main's by hand, or None."""
-    if not HAND_ENTRY.fullmatch(entry or ""):
+    if not HAND_ENTRY.fullmatch(entry or "") and not one_entry(entry):
         return f"{entry!r} is not one entry's full name (lab_tests.freezing_lab.4): no patterns"
     if not re.fullmatch(r"[0-9a-f]{7,40}", seen or ""):
         return f"{seen!r} is not a commit"
@@ -3147,8 +3206,19 @@ def known_in(n, tree, known):
     info = known.get(n)
     if not info or info.get("expired"):
         return False
-    t = info.get("tree")
-    return KNOWN_TREES == "0" or not t or not tree or t == tree
+    trees = ci.run_kinds(info)
+    return KNOWN_TREES == "0" or not trees or not tree or tree in trees
+
+
+def known_then_too(mended, known):
+    """(Stage 1596) What main failed when a gate began (MENDED) with what it fails now (KNOWN): an entry in both is main's in
+    the kinds of run of each; one whose time is up is main's in none."""
+    out = {**mended, **known}
+    for n in mended.keys() & known.keys():
+        if not known[n].get("expired"):
+            a, b = ci.run_kinds(mended[n]), ci.run_kinds(known[n])
+            out[n] = {**known[n], "tree": None, "trees": sorted({*a, *b}) if a and b else []}
+    return out
 
 
 def forgiven(entries, only_tests, known):
@@ -4133,8 +4203,28 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
 LAND_MAIN_PROBE = os.environ.get("LAND_MAIN_PROBE", "1")
 
 
-def main_fails_told(main_tip, entries, logf, path=None):
-    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl."""
+def failed_named(logf):
+    """(Stage 1580) The entries ctest's summary in LOGF names as failed (not one cut at its time: the Mac's load)."""
+    try:
+        text = open(logf, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return []
+    at = text.rfind("The following tests FAILED:")
+    return re.findall(r"^\s*\d+ - (\S+) \(Failed\)", text[at:], re.M) if at >= 0 else []
+
+
+def main_fails_told(main_tip, entries, logf, path=None, known=None):
+    """(Stage 1021) Main's own failure found by a train's search, kept for Watch and the inbox: main_fails.jsonl.
+    (Stage 1580, docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md) And as main's known, those ctest names failed on main alone: the halves
+    after it fail on them too, and the last, a train of one, went out of the queue for main's failure. Held as one said by
+    hand: until main's verification passes it, LAND_KNOWN_MOST_H hours at most."""
+    for e in sorted(set(entries) & set(failed_named(logf))):
+        try:
+            known_hand_said(e, f"main {main_tip[:9]} alone fails it, tried by a train's search ({logf})", known,
+                            seen=main_tip, who="the conductor")
+            log(f"{e}: main's known failure from now on: main {main_tip[:9]} alone fails it (at most {KNOWN_MOST_H:g} h)")
+        except OSError as err:
+            log(f"{e}: not kept as main's known ({err})")
     try:
         with open(path or os.path.join(L.cache_dir(), "main_fails.jsonl"), "a") as f:
             f.write(json.dumps({"at": int(time.time()), "main": main_tip, "entries": list(entries)[:40], "log": logf}) + "\n")
@@ -6548,7 +6638,9 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             if err:
                 log(f"the train {tip[:9]}: {err}: made again")
                 return None
-            err = land_train(tip, main_tip, carried, moved, ref, held)
+            lacking = unreviewed([e for e, _ in carried])  # (Stage 1591) whatever way it came here
+            err = ("; ".join(f"{e['branch']}: {why}" for e, why in lacking) if lacking else
+                   land_train(tip, main_tip, carried, moved, ref, held))
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
@@ -7617,6 +7709,7 @@ def pre_banner(branch, s, head, now):
 
 
 def self_test(cases=None):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
     # (Stage 424) the whole suite in a land state of its own: a case that forgot its own (397's prepare did) wrote
     # "stage-1: on its way" and an empty queue into the real one at every gate. A case that lets LAND_STATE_DIR go,
     # as the restores do, still writes into a folder of the suite's, and the suite fails naming what it wrote.
@@ -9004,6 +9097,17 @@ def self_test_932():
         assert set(got) == {"lab_tests.freezing_lab.4"} and got["lab_tests.freezing_lab.4"]["by_hand"] == "Watch: Screen's fix owed"
         assert hand_refused("lab_tests.freezing_lab.*", "3abc4bf63", lambda c: True), "no patterns"
         assert hand_refused("freezing_lab", "3abc4bf63", lambda c: True), "a full name"
+        # (Stage 1580) a name with no dot: only where a test of that very name is added
+        assert one_entry("shares_drift") and hand_refused("shares_drift", "3abc4bf63", lambda c: True) is None
+        assert not one_entry("shares", "add_test(NAME shares_drift COMMAND x)") and not one_entry("shares.*") and not one_entry("")
+        # what a search found main alone to fail is kept: those the log names failed, not one cut at its time, nor another's
+        logf, kept = os.path.join(os.path.dirname(path), "culprit.log"), os.path.join(os.path.dirname(path), "kept.json")
+        open(logf, "w").write("The following tests FAILED:\n\t4278 - shares_drift (Failed)    reads:data\n\t9 - x.1 (Timeout)\n\t10 - y.2 (Failed)\n")
+        main_fails_told("m" * 40, ["shares_drift", "x.1", "z.3"], logf, os.path.join(os.path.dirname(path), "fails.jsonl"), kept)
+        assert set(known_by_hand(kept)) == {"shares_drift"} and known_by_hand(kept)["shares_drift"]["seen"] == "m" * 40
+        os.unlink(kept)
+        main_fails_told("m" * 40, ["shares_drift"], logf + ".none", os.path.join(os.path.dirname(path), "fails.jsonl"), kept)
+        assert not os.path.exists(kept), "no log, nothing kept"
         assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: False), "on main"
         assert hand_refused("lab_tests.freezing_lab.4", "3abc4bf63", lambda c: True) is None
         ran = {"r1": {"ran": {"release": ["lab_tests.freezing_lab.4"]}, "entries": {}},
@@ -11289,6 +11393,13 @@ def self_test_447():
             assert own_gate("m1", api=lambda p: {}, failures=mains, known={}, mended=then)[0] == "main"
             assert own_gate("m2", api=lambda p: {}, failures=mine, known={}, mended=then)[0] == "failed"
             assert own_gate("m3", api=lambda p: {}, failures=mains, known={}, mended=lambda api, run: {})[0] == "failed"
+            # (Stage 1596) lay.10, 2026-12-26: mended in the ordinary run, main's still under the sanitizer: 1582 was put out
+            core = lambda run: {"entries": {"core": ["lab_tests.k.1"]}, "only_tests": True}
+            asan_now = lambda **k: {"lab_tests.k.1": {"since": "abc", "tree": "asan", "trees": ["asan"], **k}}
+            was_core = lambda api, run: {"lab_tests.k.1": {"since": "abc", "tree": None, "trees": ["core"]}}
+            assert own_gate("m4", api=lambda p: {}, failures=core, known=asan_now(), mended=was_core)[0] == "main"
+            assert own_gate("m5", api=lambda p: {}, failures=core, known=asan_now(), mended=lambda api, run: {})[0] == "failed"
+            assert own_gate("m6", api=lambda p: {}, failures=core, known=asan_now(expired=True), mended=was_core)[0] == "failed"
             got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
             assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
             golden = lambda run: {"entries": {"shard": ["verify_golden.charles", "verify_golden.alum.2"]}, "only_tests": True}
@@ -11580,6 +11691,7 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        globals()["REVIEW_LOCK"] = lambda request, tip: ""  # (Stage 1591: tools/review_gate_test.py asks the real one)
         globals()["SELF_TEST_PRIMARY"] = tempfile.mkdtemp(prefix="train-primary.")  # (Stage 1119)
         self_test_1119()
         self_test_775()
@@ -11593,6 +11705,10 @@ def main(argv):
         # children too: the land's and the gates' tools it runs)
         os.environ["CI_PRIORITY"] = "1"
         ci.PRIORITY = True
+        import memory_cap  # (Stage 1586) past its cap it ends itself, said, and a new conductor starts
+        memory_cap.guard("the land train's conductor", again=[sys.executable, "-I", os.path.abspath(__file__), "conduct"])
+        import slots
+        slots.start_play_hold()  # (Stage 1590) the older copies of slots.py keep to the play guard too
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()

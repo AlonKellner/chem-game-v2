@@ -2,6 +2,7 @@
 // goals handed in) a bench's handed-in goals on the HUD, and the lab's one change under it: a handed-in amount
 // measured from an empty slot's 0
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -9,6 +10,8 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <fstream>
+#include <sstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -168,4 +171,57 @@ TEST_CASE("goal strip: on a secret bench a goal reading what the bench keeps is 
 	frames(*ui, 30);
 	CHECK(element(*ui, "goals:dissolved")->value == "0 of 2 terms met");
 	CHECK_FALSE(drawn(*ui, "0 %"));
+}
+
+TEST_CASE("goal strip: with a shadow lab standing the strip stands under its switch, so \"both\" is pressed at a person's pace and the pair goes side by side; the chips are told where they are drawn (Stage 1574, Playtest's find on 1513)") {
+	std::string text = copper_bench();
+	text.insert(text.find("\"items\""), R"("shadow": {"preset": "no_losses"}, )");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE(ui->lab().ideal() != nullptr);
+	frames(*ui, 30);
+	float bx = 0.0f, by = 0.0f, cx = 0.0f, cy = 0.0f;
+	REQUIRE(ui->locate("shadow:both", bx, by));
+	REQUIRE(ui->locate("goals:red", cx, cy));
+	CHECK(cy - 26.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
+	CHECK(ui->name_at(bx, by) == "shadow:both");
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, cy - 26.0f + 21.0f));
+	CHECK(ui->side_screen(0) == nullptr);
+	float px = 960.0f, py = 540.0f;
+	for (int f = 1; f <= 24; ++f) {
+		const float s = static_cast<float>(f) / 24.0f;
+		ui->pointer(px + (bx - px) * s, py + (by - py) * s, false);
+		ui->frame(1.0 / 60.0);
+	}
+	frames(*ui, 6);
+	ui->pointer(bx, by, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(bx, by, false);
+	frames(*ui, 2);
+	CHECK(ui->side_screen(0) != nullptr); // side by side
+	float sx = 0.0f, sy = 0.0f;
+	CHECK_FALSE(ui->locate("slot:1", sx, sy)); // and Storage not opened under it
+}
+
+TEST_CASE("goal strip: a panel opened over the strip's corner takes the presses on it at once, before the strip has eased aside: the debug panel's export exports (Stage 1513)") {
+	// (the train's Godot smoke, test_the_debug_panels_export_is_written_to_user_saves: the debug panel opened and its
+	// export pressed with no frame between, the strip still where it stood, its chip under the export took the press)
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 2);
+	REQUIRE(element(*ui, "goals:co2").has_value()); // (the bench's goals handed in: the strip stands)
+	for (const char *what : { "debug", "debug:export" }) {
+		float x = 0, y = 0;
+		const bool seen = lab::bring_into_sight(*ui, what) && ui->locate(what, x, y); // (as the host's reveal does: cg_ui_reveal)
+		REQUIRE_MESSAGE(seen, what);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+	}
+	ui->frame(0.0);
+	CHECK_FALSE(ui->take_export().empty());
 }

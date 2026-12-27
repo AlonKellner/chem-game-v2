@@ -1,6 +1,7 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "kinds.hpp"
 #include "lab_impl.hpp"
+#include "lab/conditions.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
@@ -373,6 +374,49 @@ auto Lab::Impl::find_binned(const std::string &id) const -> int {
 }
 
 auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars: theirs, not any item's, so they are read before any item
+	// is looked for and whatever item a goal is judged on is ignored.
+	if (q.what == "lungs") {
+		return lungs;
+	}
+	if (q.what == "eyes") {
+		return eyes_bar;
+	}
+	if (q.what == "body") {
+		return body_bar;
+	}
+	if (q.what == "hands") {
+		return hands_bar;
+	}
+	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
+	// another's mouth, not standing in one, and (Stage 1559) not in the hand: the screen tells the lab of a carry
+	// (`lift`, `set_down`), so a vessel carried reads nothing, never the square it is over: a goal asking for a mark
+	// is not met by carrying a cup across it, and is met once it is put down.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const Item &i : items) {
+			if (i.id == q.item) {
+				if (i.place != Place::Bench || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand (lift, set_down); a vessel standing on a mark
+	if (q.what == "in_hand") {
+		const int at = find(q.item);
+		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);
+	}
+	if (q.what == "on_mark") {
+		const int at = find(q.item), m = q.measure.empty() ? -1 : find(q.measure);
+		if (at < 0 || m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+			return std::nullopt;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		return stands && stands_on_square(i.col, i.row, i.w, i.h, mark.col, mark.row) ? 1.0 : 0.0;
+	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;

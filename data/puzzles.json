@@ -17,7 +17,7 @@
 		{
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
-			"summary": "What sinks can be waited for. What is too fine to sink, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
+			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
 			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt."
 		},
 		{
@@ -158,7 +158,7 @@
 				"Each solid needs room in the water, but each has its own room. Is there enough water for both?",
 				"Put both in the cup and stir. They go together; the cup turns cold as the saltpetre dissolves."
 			],
-			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold, a blue glow and a falling arrow. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
+			"explain": "First: the salt alone goes, and the cup barely changes temperature. The saltpetre after it turns the cup cold: its temperature falls, and a falling arrow shows it. Solved: both in the one cup and stir: both go, and the water is clear. Water takes some solids, and more than one at a time; taking one in can cool the water."
 		},
 		{
 			"id": "no_room",
@@ -210,7 +210,7 @@
 		},
 		{
 			"id": "cloud",
-			"title": "The cloud that never settles",
+			"title": "Catch it on the way",
 			"number": 7,
 			"summary": "40 mL of clear water.",
 			"kind": "R",
@@ -218,11 +218,11 @@
 			"bench": "puzzles/cloud.json",
 			"tutorial": null,
 			"hints": [
-				"Try waiting, then pouring gently into the empty cup. Does the cloud ever sink?",
-				"These grains are so fine that they hang all through the water, so no pour can leave them behind. Something has to catch them on the way.",
+				"Try waiting a few minutes, then pouring gently into the empty cup. Does the cloud sink?",
+				"These grains are so fine that they hang all through the water, so no pour of minutes can leave them behind. Something has to catch them on the way.",
 				"Put the funnel with paper over the flask and pour the cloudy water through it."
 			],
-			"explain": "First: wait, then pour gently. However long you wait, the cloud hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and hardly sinks, so it has to be caught on the way. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to sink can still be caught. Paper stops a solid, wherever it hangs."
+			"explain": "First: wait, then pour gently. Wait ten minutes, and the cloud still hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and sinks only over hours (about two), so it has to be caught on the way: no wait of minutes clears it, and the paper does in seconds. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs."
 		},
 		{
 			"id": "swap",
@@ -479,6 +479,22 @@
 				"Pour a few drops of each cup into the dish, one cup at a time, and boil it dry: a new white crust means salt water. Then pour each cup into its jug."
 			],
 			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the dish and boil it dry, one at a time. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
+		},
+		{
+			"id": "full_or_not",
+			"title": "Full or not",
+			"number": "27a",
+			"summary": "The cups of full salt water into the jug marked \"full salt water\", the others into the jug marked \"not full\".",
+			"kind": "T",
+			"section": "back",
+			"bench": "puzzles/full_or_not.json",
+			"tutorial": null,
+			"hints": [
+				"In 27, a few drops boiled dry told salt water from water. Here every cup holds some salt: the cups that are not full are thin salt water, and they would leave a crust too.",
+				"Remember 11: water that is full of salt takes no more of it, however long you stir. Water that is not full still has room.",
+				"With the pipette, put a few drops of each cup into its own tube. Tip a pinch of salt (0.02 g) into each tube and stir: where it vanishes the cup had room, where it lies there the cup is full. Then pour each cup into its jug."
+			],
+			"explain": "First: you may think of 27's way, boiling a few drops. Here a crust alone does not tell: every cup holds salt, so every cup leaves one. Then: in 11, a full liquid took no more of its own kind. Solved: a few drops of each cup with the pipette into a tube, a pinch of salt into each, stirred. In two it vanishes, in two it lies there. The full ones are those it lies in. Pour each cup into its jug. A full liquid says so by refusing more."
 		},
 		{
 			"id": "both_alone",
@@ -798,7 +814,7 @@
 				"That pour is not too big, it is too strong. Make each drop weaker before it goes into the cup.",
 				"Put 1 mL of soda into 99 mL of water, stir, and add that to the yellow cup in the smallest pours, stirring, until it is clearly green. Hand it in then."
 			],
-			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it in pours of 0.05 mL, stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 0.7 to 0.95 mL gets there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
+			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it a drop at a time (the least a pour gives is one drop, 0.08 mL), stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 9 to 12 drops (0.7 to 0.95 mL) get there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
 		},
 		{
 			"id": "rust_clean",
@@ -863,6 +879,22 @@
 				"Pour the thin acid onto the dirty chalk, pour the clear liquid off into the empty beaker, add the washing soda water, and filter."
 			],
 			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 0.93 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
+		},
+		{
+			"id": "make_solids",
+			"title": "Make these solids",
+			"number": "55a",
+			"summary": "Five solids, each handed in alone: chalk, barium white, blue flakes, rust and zinc white.",
+			"kind": "I",
+			"section": "two_waters",
+			"bench": "puzzles/make_solids.json",
+			"tutorial": null,
+			"hints": [
+				"Pour one cup of a pair into the cup beside it, and watch what comes down.",
+				"Three of the solids are white. Which two made it tells you which: open its reaction's sign, and the formula names it.",
+				"Mix each pair, filter each into its own funnel, and hand each funnel in under the solid it holds."
+			],
+			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, each solid filtered and handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
 		},
 		{
 			"id": "pure_water",
@@ -991,6 +1023,22 @@
 				"Pour all of the caustic soda into the blue water, then pour it all through the paper."
 			],
 			"explain": "First: the paper lets the blue straight through, cold does nothing, and acid only thins it. Then: the blue must be made into a solid. Solved: pour in the caustic soda. Blue flakes come down. Filter: the paper keeps 0.49 g of them and the water runs through clear. Put flakes into acid and the blue water comes back. A base takes a metal out of water as a solid; acid puts it back."
+		},
+		{
+			"id": "blue_into_brown",
+			"title": "Blue into brown",
+			"number": "65a",
+			"summary": "The iron out of this brown water, with nothing but copper brought in.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/blue_into_brown.json",
+			"tutorial": null,
+			"hints": [
+				"The iron is dissolved, so the paper alone will not keep it. Look at what you were given: it is a solid, but it need not stay one.",
+				"Stir the flakes into the brown water and watch its colour. What comes down, and what goes into the water?",
+				"Tip all of the blue flakes into the brown water, stir for ten minutes, then pour it all through the paper into the flask."
+			],
+			"explain": "First: the paper lets the iron straight through, and the flakes look as if they would just lie there. Solved: stir the flakes into the brown water. Rust comes down, the flakes go into the water, and the water turns blue. Filter: rust and the spare flakes stay on the paper, and no iron is left in the flask. Blue flakes take the iron's place: the iron comes out, the copper goes in."
 		},
 		{
 			"id": "own_helper",

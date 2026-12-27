@@ -225,3 +225,11 @@ not built; a press opens Storage at the slot). 4. **Percent**. 5. **Only the ves
   "not met"; puzzle 52's "0 of 2 terms met" and no percent drawn.
 - Records: none of the goals' own; a recorded walk or screenshot of a puzzle bench with a handed-in goal shows the strip
   (listed with the gate's results).
+
+## Records moved
+
+- `separate`'s share "the copper oxide in the mixture" moved, 0.000033 to 0.000133. Its handed-in amount is now
+  measured from the empty slot's 0, not from what the slot first read. It is marked pending
+  (`bench/verify/shares_pending.txt`) and measured again on main after the land.
+- Stage 1574 is folded in (Playtest's find, playing 1438's `ideal_sides` over this branch): with a shadow lab standing,
+  the strip covered the real/ideal/both switch. Its top now eases under the switch's row (`docs/TDD_1574_STRIP_UNDER_SWITCH.md`).

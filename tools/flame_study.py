@@ -91,10 +91,11 @@ def shard(item):
     variant_text, column = item.split("@")
     out = os.environ.get("OUT", ".")
     os.makedirs(out, exist_ok=True)
-    data = variant_data(json.load(open(os.path.join(ROOT, "data", "flame.json"))), parse_variant(variant_text))
+    gen = sorted(glob.glob(os.path.join(ROOT, "native", "build*", "chem_flamegen")))[0]
+    # (Stage 1293) the build's data/flame.json worked out (its fuels' and air's numbers from the tables, chem_datagen's)
+    data = variant_data(json.load(open(os.path.join(os.path.dirname(gen), "generated", "flame.json"))), parse_variant(variant_text))
     path = os.path.join(out, "flame.json")
     json.dump(data, open(path, "w"))
-    gen = sorted(glob.glob(os.path.join(ROOT, "native", "build*", "chem_flamegen")))[0]
     r = subprocess.run([gen, "--column", column, "--data", path, "--cache", os.path.join(out, "rungs"), "--root", ROOT],
                        capture_output=True, text=True)
     open(os.path.join(out, "log.txt"), "w").write(f"variant {variant_text}\n" + r.stderr)
