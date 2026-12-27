@@ -271,6 +271,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1650.1 (2026-12-27, Stage 1646; a click that was never played)
+
+- **copper_ore's lesson is 14 minutes, not 42**: its drying step's click on 60x was never played, since the step had nothing but a
+  wait. It asks for the clock now, as the lesson's other fast steps do. A test refuses such a step (eight others are listed, owed), and
+  `make ask` names a lesson made more than a quarter longer (`docs/TDD_1646_A_CLICK_NEVER_PLAYED.md`).
+
 ## 0.1650.0 (2026-12-27, Stage 1650; the main checkout off main)
 
 - Tooling only: `make errors` says when the main checkout is not on `main`, where a train that passed is pushed and never settled
