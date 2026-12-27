@@ -64,7 +64,8 @@ const std::set<std::string> &works() {
 		std::ostringstream text;
 		text << in.rdbuf();
 		std::set<std::string> out;
-		for (const json &r : json::parse(text.str()).at("references")) {
+		const json file = json::parse(text.str()); // (kept: a range over a temporary's member dangles)
+		for (const json &r : file.at("references")) {
 			out.insert(r.at("id").get<std::string>());
 		}
 		return out;
