@@ -42,3 +42,7 @@ notebook (27.9 over 11 tiles): the flame's own, Torch's 1575.
 
 Local: test_depth_true, test_rays, test_emptied_tube, test_tear, test_kept, test_smooth_screen, test_lwir, test_view,
 test_viewer_ui, test_sm1_rows, test_sm1_fizz, test_stream pass; test_flocs_lab on the runners (run 52098658555) passes.
+
+Frame time governed on the carry play (`make pass-times PLAY=data/plays/carried.json GOVERNED=1`), frame ms against
+1616's baseline: across 3.88 (4.69), before another 3.63 (4.26), set down 3.57 (4.36), close 4.26 (4.80), to pour
+3.57 (4.10), pour 4.45 (5.42), upright 4.24 (4.95): every mark under it.
