@@ -1,7 +1,7 @@
 # TDD 1622: the named mixtures' data (stage C of the four views)
 
 `docs/roadmap/COMPENDIUM_VIEWS.md` section 3 and stage C (T-COMPEND-C), the design `docs/TDD_1562_COMPENDIUM_VIEWS.md`, on stage A's
-conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic may read the sources later (nothing waits on it). Nothing on the screen and nothing in `Memory`: the view is stage D.
+conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic may check the sources later: the design's condition (3), "Critic reads the mixtures' sources at stage C" (`docs/TDD_1562_COMPENDIUM_VIEWS.md`), was not met by a read: Critic was not reachable (not among the live sessions) when the stage was asked, and the Inbox's rejection of request 1755 (2026-12-27) states the word: "state the brine reading as the stated choice it is (Critic may check it later)". Nothing on the screen and nothing in `Memory`: the view is stage D.
 
 ## What is built
 
@@ -29,7 +29,7 @@ conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC 
 Choices, not sources: the gas shares' relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share, 1 %; limewater's nine tenths; brine and limewater have no upper end (a solution may be stronger where it is colder
 or hotter than 25 C, and the USGS states none); the dry basis (steam not counted: the source's air is dry). **The brine reading is a stated choice:**
 the USGS states brine in mg/L on one page and in ppm by weight on the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (the mg/L page gives about 0.0342), the by-weight page's 35,000 ppm is 0.035,
-2 % apart, the sources' own two statements. The row takes 0.035 (the second USGS page, by weight), and reads "dissolved salts" as sodium chloride, which the Water Science School names as the common one. Critic may check the reading later; nothing here waits on it.
+2 % apart, the sources' own two statements. The row takes 0.035 (the second USGS page, by weight), and reads "dissolved salts" as sodium chloride, which the Water Science School names as the common one. Critic may check the reading later (the Inbox's word, request 1755, 2026-12-27).
 Limewater: the row is named "near saturation", not "saturated": it counts from nine tenths of NIST's 0.0203 mol/kg (0.01827) up, so a solution short of saturation is not called saturated. The model's own saturation, 0.01981 mol/kg, is (0.0203 - 0.01981) / 0.0203 = 2.4 % under the certificate's (every place says 2.4 %).
 CO₂'s 0.000 40 is the paper's assumed background for laboratory air, not a measurement of the atmosphere.
 
@@ -84,8 +84,8 @@ The first version's gas tolerance was absolute (0.01), so any carbon dioxide fro
 
 ## Unproven
 
-The gate passed on the runners; nothing was built or run on this machine (a syntax check of each changed file). The recognizers have met only hand-made contents: the lab's real vessels
-(a poured beaker of salt water, the room's air) are stage D's person-paced tests. `data/schema/chem-mixtures-1.json` is written by hand to match what `chem_tool schema` prints (the
+The gate passed on the runners; nothing was built or run on this machine (a syntax check of each changed file). The recognizers have met hand-made contents and the room's air read from an opened lab (`room_air`); no real poured vessel (ions with dissolved carbon dioxide, steam, wall rows, a bench's `sodium_chloride_aq`) has met them.
+That is owed by decision, not forgotten: the Inbox's rejection of request 1755 (2026-12-27) says "Owed to stage D, written in its test list, not mended here: a lab-opening case passing a real poured vessel and the room's air to recognizes; the mostly-steam gas question; and two salts sharing an ion before any multi-solute row", and `docs/roadmap/COMPENDIUM_VIEWS.md`'s stage D list holds all of it. No shipped row is wrong by either of the last two (a flask of steam with over 0.05 mg of residual air would read as `air`; two salts sharing an ion would be counted twice), but both must be settled before stage D shows a name. `data/schema/chem-mixtures-1.json` is written by hand to match what `chem_tool schema` prints (the
 gate passed with it; the tool itself was not run). The 1 % `foreign` share and the tolerances are choices.
 
 ## Proof the tests can fail

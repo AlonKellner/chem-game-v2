@@ -56,7 +56,7 @@ struct Mixture {
 	std::string rule;
 };
 
-// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The literal 0.00005 repeats ui_compendium.cpp:71's (the screen's), left
+// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The literal 0.00005 repeats the literal `TRACE_G` of ui_compendium.cpp (the screen's), left
 // there on purpose: stage D unifies the two in one place when Memory reads mixtures. Until then a change to one is not seen by the other.
 inline constexpr double TRACE_G = 0.00005;
 

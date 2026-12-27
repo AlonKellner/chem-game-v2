@@ -164,7 +164,7 @@
           "type": "number"
         },
         "total": {
-          "description": "a gas's: the source's own sum of its fractions and the omitted",
+          "description": "a gas's, required of a gas row: the source's own sum of its fractions and the omitted, which they add to within 1e-6 (a row that does not is refused when the game starts)",
           "type": "number"
         }
       },
