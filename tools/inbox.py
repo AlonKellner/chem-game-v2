@@ -255,6 +255,11 @@ def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
             raise ValueError(f"not signed: {lacks}")
         if over:
             why = f"{why} REVIEW OVERRIDDEN: {over}"
+        if by != "user":  # (Stage 1627) looked for again here: an ask made with a branch's older tools said nothing of it
+            import ask_gate
+            e["gate"] = ask_gate.look(e.get("head") or "")
+            if not e["gate"]["ok"] and not re.search(r"\bgate", why, re.I):
+                raise ValueError(f"not signed: {e['gate']['said']}. Signed without it, the why names the gate and the reason")
         import kernel_run
         e["kernel"] = kernel_run.said(e.get("head") or "")  # (Stage 1599) looked at again: a run may have ended since the ask
         if not e["kernel"][0]:
@@ -550,12 +555,56 @@ def self_test_1018():
                 os.environ["CHEM_INBOX"] = saved
 
 
+def self_test_1627():
+    """make ask and the signature look for the gate themselves."""
+    import io
+    import ask_gate
+    was, here, saved, found = ask_gate.look, os.getcwd(), os.environ.get("CHEM_INBOX"), {"ok": False, "said": "its gate still runs on abc (run 5)"}
+    ask_gate.look = lambda *a, **k: dict(found)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            os.chdir(repo)
+            for a in (("init", "-q", "-b", "stage-5"), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")):
+                subprocess.run(["git", *a], check=True, capture_output=True)
+
+            def asks(summary, *more):
+                with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                    return main(["ask", "--summary", summary, *more]) or 0, err.getvalue()
+            code, said = asks("Stage 5: y.")
+            assert code == 1 and "still runs" in said and not requests(), said
+            code, said = asks("Stage 5: y. Branch gate passed.", "--incomplete", "in a hurry")  # (request 1760's words)
+            assert code == 1 and "Branch gate passed" in said and "does not excuse" in said and not requests(), said
+            code, said = asks("Stage 5: y.", "--incomplete", "main is red, and this mends it")
+            assert code == 0 and "still runs on abc" in requests()[0]["summary"], said
+            n = requests()[0]["id"]
+            for provisional in ("", "go on"):
+                try:
+                    decide(n, "escalated" if provisional else "signed", "good", provisional=provisional)
+                    raise SystemExit("signed with no gate and no reason")
+                except ValueError as e:
+                    assert "still runs" in str(e), e
+            assert load(n)["status"] == "open"
+            decide(n, "signed", "main is red: without its gate, the train's own judges it")
+            found.update(ok=True, said="Gate found by the tool: passed on abc (run 5).")
+            assert asks("Stage 5: z. Branch gate passed.")[0] == 0
+            e = next(r for r in requests() if r["status"] == "open")
+            assert "found by the tool: passed on abc (run 5)" in e["summary"] and decide(e["id"], "signed", "good")["gate"]["ok"]
+        finally:
+            os.chdir(here)
+            ask_gate.look = was
+            os.environ.pop("CHEM_INBOX") if saved is None else os.environ.__setitem__("CHEM_INBOX", saved)
+
+
 def self_test():
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
     import kernel_run
     kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
     kernel_run.said = lambda *a, **k: kernel_words[-1]
+    import ask_gate
+    self_test_1627()
+    ask_gate.off_for_tests()  # (Stage 1627)
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -787,6 +836,15 @@ def main(argv):
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
+            import ask_gate  # (Stage 1627) the gate looked for, not taken from the author's words
+            gate = ask_gate.look("HEAD", os.getcwd())
+            if not gate["ok"]:
+                false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())
+                if false:
+                    print(f"!! ask: it says {false!r}, and {gate['said']}. A gate that passed is named by its run or its commit\n"
+                          "inbox: not asked: INCOMPLETE does not excuse a claim that does not hold", file=sys.stderr)
+                    return 1
+                lacks = [*lacks, gate["said"]]
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -797,6 +855,8 @@ def main(argv):
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
             if by:
                 args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
+            if gate["ok"]:
+                args.summary += f" {gate['said']}"
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
