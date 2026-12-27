@@ -134,6 +134,10 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 		// vessel, its tip in the mouth, and drains into it (Stage 85, 1631: empty is no more than its `empty_ml`)
 		const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
 		out.push_back(made != nullptr && !(v.condensed_ml > made->empty_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
+		if (made != nullptr && v.condensed_ml > made->empty_ml) {
+			// (Stage 1664) one press of its bulb: one drop of the tip's law (`drop`, Stage 1631), as often as it is pressed; its chip, not a plain drop
+			out.push_back(PairAction{ "drop", "let a drop go", "", false, true });
+		}
 		return out;
 	}
 	if (is_stand(t) && takes_on(t)) {

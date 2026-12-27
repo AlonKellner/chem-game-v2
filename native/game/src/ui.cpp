@@ -3624,6 +3624,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(m.stand_button());
 	}
+	if (what == "panel:drop") { // (Stage 1664)
+		return m.has_chip("drop") && centre(m.chip_rect("drop"));
+	}
 	if (what == "panel:heat") { // (Stage 783)
 		return m.has_chip("heat") && centre(m.chip_rect("heat"));
 	}

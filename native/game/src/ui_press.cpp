@@ -482,6 +482,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
+		if (has_chip("drop") && chip_rect("drop").has(x, y)) { // (Stage 1664) one press of a dropper's bulb: one drop; the chips stay for the next press
+			if (allowed_click("panel:drop")) {
+				act({ { "do", "drop" }, { "from", id(from) }, { "to", id(to) } });
+			}
+			return;
+		}
 		if (has_chip("heat") && chip_rect("heat").has(x, y)) { // (Stage 783) a spirit burner's: under it
 			if (allowed_click("panel:heat") && taken_off(from) && act({ { "do", "heat" }, { "burner", id(from) }, { "vessel", id(to) } })) {
 				panel = false;
