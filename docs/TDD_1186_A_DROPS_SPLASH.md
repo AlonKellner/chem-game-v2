@@ -395,4 +395,10 @@ once to none passes.
   moved the darkness-weighted middle row. Under water a drop of nearly the water's index bends next to nothing. Mend
   (a30cb0bcf8): such a body bends by its index relative to the liquid around it (`bends_in`, from
   `optics_liquid_index`, the scene's own index of a liquid), the same rule for the ball and the core.
-- Run of both, with Stage 1190's `test_drop_body.cpp` (the ball's refraction moves its hand-over): run/stage-1186/793325e85.
+- Run of both, with Stage 1190's `test_drop_body.cpp` (the ball's refraction moves its hand-over): run/stage-1186/793325e85
+  (Actions 52079636231), 7 of 8 cases passing: all four of 1190's, stirred (the core on the screen to 150 ms, sinking to
+  row 1062, widths 13 to 16, colour steps under 0.1) and the clear drop. Into still water the dip at 42 ms is gone (widths
+  12 to 14 there); one frame still dips, 91.7 ms: width 13, 7, 13 and darkness 0.164, 0.127, **0.094**, 0.151 (two bodies
+  found, 886..895 and 897..898): the whole core lighter for one frame, not its width alone. Not yet found: what lightens it
+  for one frame at about 0.6 of the plume's time units (a run frame's band 0 read, `kept`, or the plume's mixes taken
+  again). Next: read band 0's sums and `kept` at those ages (a MESSAGE, or the run's frames), mend at the cause, one run.
