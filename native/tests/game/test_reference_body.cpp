@@ -948,16 +948,19 @@ TEST_CASE("reference body: the \"with\" choice is picked by the pointer in the n
 
 namespace {
 
-// copper's page in the tab (its properties have source markers), the notebook shut
+// copper's page in the tab (its properties have source markers), the notebook shut: by the table's Cu and the element page's door
 void open_copper(Hand &hand, const Box &box) {
-	hand.remember(progress_of(many(), {}));
+	hand.remember(progress_of(many(), { "Cu" }));
 	tab(hand, box);
 	hand.pause(0.5);
-	hand.press("compendium:search");
-	hand.type("copper");
+	hand.press("compendium:ptable");
 	hand.pause(1.0);
-	hand.press("compendium:open:copper");
+	hand.press("ptable:29");
 	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	REQUIRE(wheel_to(hand, box, "page:goto:copper", 0.0f, 0.9f * box.h));
+	hand.press("page:goto:copper");
+	hand.pause(0.6);
 	REQUIRE(hand.ui->compendium_page() == "copper");
 }
 
@@ -1042,8 +1045,19 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 
 TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
 	Hand hand;
-	open_silver(hand);
-	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.open_compendium(); // (the notebook's list, then the tab given: the page opened from the notebook is shown in both)
+	tab(hand, MID);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("notebook:close", cx, cy));
+	const Box nb{ cx - 504.0f, cy - 27.0f, 530.0f, 1010.0f };
 	hand.press("page:predict:with");
 	hand.type("nacl");
 	hand.pause(0.5);
@@ -1051,15 +1065,7 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	hand.press("page:predict:run");
 	REQUIRE(wait_answer(hand, MID));
 	hand.pause(0.8);
-	// the notebook opened on the same page; the page read to its end by the tab's wheel (the tab's view is the shorter: its end is the later)
-	hand.press("notebook");
-	hand.press("notebook:tab:reference");
-	hand.press("notebook:ref:compendium");
-	hand.pause(0.5);
-	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
-	float cx = 0.0f, cy = 0.0f;
-	REQUIRE(hand.seen("notebook:close", cx, cy));
-	const Box nb{ cx - 504.0f, cy - 27.0f, 530.0f, 1010.0f };
+	// the page read to its end by the tab's wheel (the tab's view is the shorter: its end is the later, the notebook clamps to its own)
 	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
 	for (int notch = 0; notch < 40; ++notch) {
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
@@ -1080,4 +1086,3 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
 	CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the notebook's name at " << uy);
 }
-

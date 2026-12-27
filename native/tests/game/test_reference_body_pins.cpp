@@ -201,24 +201,33 @@ constexpr uint64_t PIN_CITE_OPEN = 0x0ull, PIN_CITE_AWAY = 0x0ull, PIN_CITE_FAR 
 
 } // namespace
 
-TEST_CASE("reference body: the notebook's source box is where main put it: open on a long page, and as the page is read down it goes with its marker (Stage 1649)") {
+TEST_CASE("reference body: the notebook's source box is where main put it: open on copper's page, and as the page is read down it goes with its marker (Stage 1649)") {
 	Hand hand;
-	hand.remember(progress_of(many(), {}));
+	hand.remember(progress_of(many(), { "Cu" }));
 	hand.open_compendium();
-	hand.pause(0.5);
-	hand.press("compendium:search");
-	hand.type("oxygen");
+	hand.press("compendium:ptable");
 	hand.pause(1.0);
-	hand.press("compendium:open:oxygen");
+	hand.press("ptable:29");
 	hand.pause(0.5);
-	REQUIRE(hand.ui->compendium_page() == "oxygen");
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	{
+		const Origin o0 = origin_of(hand);
+		hand.glide(o0.x + 265.0f, o0.y + 500.0f, 0.3);
+		for (int notch = 0; notch < 60 && !hand.seen("page:goto:copper"); ++notch) {
+			hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+			hand.pause(0.45);
+		}
+	}
+	hand.press("page:goto:copper");
+	hand.pause(0.6);
+	REQUIRE(hand.ui->compendium_page() == "copper");
 	std::string source;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
 		if (source.empty() && e.name.rfind("page:source:", 0) == 0) {
 			source = e.name;
 		}
 	}
-	REQUIRE_MESSAGE(source != "", "no source marker on oxygen's page in view");
+	REQUIRE_MESSAGE(source != "", "no source marker on copper's page in view");
 	hand.press(source);
 	hand.pause(1.0);
 	pinned(hand, "a source open, its marker in view", PIN_CITE_OPEN);
@@ -233,6 +242,7 @@ TEST_CASE("reference body: the notebook's source box is where main put it: open 
 		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
 		hand.pause(0.45);
 	}
+	CHECK_MESSAGE(!hand.seen(source), "the first source marker is still in the notebook's view at the page's end: the page does not scroll that far");
 	pinned(hand, "the page read to its end", PIN_CITE_FAR);
 }
 

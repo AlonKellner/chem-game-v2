@@ -1425,7 +1425,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`, GAME_SPEC §13.27, §13.28, §13.33, §18 RB1) The compendium's body (the list, a page, the
   periodic table) in a rectangle of the screen. `src/ui_reference_body.cpp` (a file added; no header, no directory): `RefMap` and `ref_map_of`
   (`ui_impl.hpp`: the uniform scale from the notebook's own coordinates, its design, to a host's rectangle, `usable` down to 60% of the
-  width and `reflayout::least_body()` design px of height (516: the table's last row and its foot line, computed from the layout's constants; `Ui::reference_least`); the notebook's is the identity), `Impl::RefScope` (the host a call works in), `ref_hosts`,
+  width and `reflayout::least_body()` design px of height (516: the table's last row and its foot line, computed from the layout's constants; `Ui::reference_least`); the notebook's is the identity, flagged `notebook` by its own path alone, `in_notebook_host()`), `Impl::RefScope` (the host a call works in), `ref_hosts`,
   `paint_reference_body(host)`, `press_reference_body(host, x, y)`, `body_locate` (the names of the body, in the design) and `ref_tab_press` /
   `paint_reference_tab` (the tab's place in the screen's presses and paints). `comp_list()` and `page_view()` replace the constants
   `COMP_LIST` and `PAGE_VIEW` (they stand on `ref_dh()`, the host's design height; the notebook's 1010); `body_hosted()` (the notebook's reference page or

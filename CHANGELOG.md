@@ -9,7 +9,7 @@
   chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or under the
   height its tallest body needs (computed from the layout's constants: the table's last row and its foot line, 516 design px; `Ui::reference_least`)
   says "too small". A calculator's answer taller than the page's view is painted as far as the view, and a source's box is held within it. A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). The
-  notebook changes NOTHING: its reference page is pinned against the base (every command of its list, a search, a page, the table and an element's page, and the calculator's "with ..." search open with its button as the page opens and with the page read down), and a "with" choice is picked by the pointer in the notebook, in the tab and in a pair side by side. In the tab only, the "with" search's list is held within the body's view. No digest, no record moves.
+  notebook changes NOTHING: its reference page is pinned against the base (every command of its list, a search, a page, the table and an element's page, and the calculator's "with ..." search open with its button as the page opens and with the page read down), and a "with" choice is picked by the pointer in the notebook, in the tab and in a pair side by side. In the tab only, the "with" search's list and a source's box are held within the body's view, and a source's box shows as much as its marker is in the view. The notebook's host is an explicit flag, not a position. No digest, no record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

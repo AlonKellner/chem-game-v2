@@ -336,6 +336,28 @@ side of the list jumped as a scrolled page's button passed the line where the lo
 (round 3) the side reset as the search shut, typing with no single place, the list placed for eight rows whatever it held; (round 4) the list
 jumped as rows were added (the room taken at once, the rows eased), a narrowing test that could not fail, the focus rule after earlier handlers.
 
+## The cut stage's review (of 737a1f2ef): four findings, one round
+
+1. **BLOCKER: the source box's clamp ran in the notebook too**, so on a long page (oxygen's) the box, once its marker scrolled away, stayed
+   at the top of the notebook's view over the rows and took presses on their "›": "the notebook changes nothing" was false. The clamp (and
+   the list's) now runs only outside the notebook's host. The notebook's source box is pinned (`test_reference_body_pins.cpp`: oxygen's page,
+   a source open, read down a little, read to the end; numbers made on origin/main).
+2. **MAJOR: in a tab the box stayed at the view's edge after its marker left**, nothing showing what it belonged to, covering controls that
+   `locate` still reported. In a tab the box now shows as much as its marker is in the view (`page_cite_share`: the part's own fade by how
+   far it passes the view, so no pop), is found (`page:cite:`) and pressed only while it is wholly shown, and is out of the tree when the
+   marker is out. Decision: it stays OPEN (a press on the marker or Esc shuts it as before) and comes back with the marker when the page is
+   read back. A test scrolls the marker out and back.
+3. **MINOR: `pred_unmet_boxes` was one map for both hosts** (cleared and refilled by each host's paint, the tab's last), so a grey name
+   pressed in the notebook took the tab's box, at the tab's scroll. Each host has its own (`pred_unmet_boxes`, `pred_unmet_boxes_tab`). A
+   test has both hosts showing the page, the page read to the tab's (later) end, and a grey name pressed in the notebook.
+4. **MINOR: `RefMap::identity()` went by position and scale** and `ref_has_strip()` and the clamps used it to mean "this is the notebook":
+   a tab at the notebook's corner and width would have lost its "compounds" button and the clamps. `RefMap::notebook` is an explicit flag,
+   set by the notebook's own paint and press path alone (`ref_map_of(REF_DESIGN, true)`); `identity()` stays what the arithmetic needs
+   (the same map). A test puts a tab at the notebook's corner and size: the table has its button back, the search list is held within it.
+
+The pair test is still not shown to fail: the preserved list-work tip, which has the focus bug, passed it (run 124de9614), and no corruption of the cut
+code was tried; it guards the pick on main's behaviour and nothing more is claimed.
+
 ## Unproven / open
 
 - The tab's own panel (background, title, the button that opens it) is Screen's: the body's commands are tested within the rectangle given.
