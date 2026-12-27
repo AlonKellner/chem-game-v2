@@ -259,7 +259,8 @@ answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), 
 `make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `make review-audit` (Stage 1632): the day's audit
 by Fable; `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
-(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
+(the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
+stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
 alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
 
 ## Sign-off: the inbox (Stage 599)

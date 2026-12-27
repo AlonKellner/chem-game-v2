@@ -284,6 +284,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int
 }
 
 auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown) const -> int {
+	++item_asks;
 	int nearest = -1;
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
