@@ -343,7 +343,7 @@ doc::Runs procedure_worded(std::string_view command_json) {
 bool procedure_reads(std::string_view command_json) {
 	const json c = parsed(command_json);
 	const std::string verb = str(c, "do");
-	static const char *const READS[] = { "pour", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
+	static const char *const READS[] = { "pour", "drop", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
 	if (verb == "pour" && c.contains("rate")) {
 		return false; // (a hand's pour: read at its hold and its end)
 	}
@@ -539,6 +539,11 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 				}
 				open.erase(it);
 			}
+			continue;
+		}
+		if (verb == "drop") { // (Stage 1631) one drop, of what the bench holds
+			lines.push_back({ e.ticks, e.until, doc::Runs{ text("let a drop go from "), name(str(c, "from")), text(" into "), name(str(c, "to")) } });
+			dropped.push_back(false);
 			continue;
 		}
 		if (verb == "pour" || verb == "tip") {

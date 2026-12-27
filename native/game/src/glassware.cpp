@@ -1036,7 +1036,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rj, 0.0 }, 0.0, std::min(t, 0.8 * rj) }, { { rj, jet }, 0.2, std::min(t, 0.8 * rj) }, { { R, jet + 0.6 * cock }, 0.3, t },
 			{ { R, H }, 0.0, t } };
 		v.zero = H - mm("zero_mm");
-	} else if (kind == "pipette" && row->contains("mark_mm")) {
+	} else if ((kind == "pipette" || kind == "dropper") && row->contains("mark_mm")) {
 		// (Stage 508) ISO 7550: a micropipette, a straight glass capillary
 		v.floor = 0.02;
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { R, 0.0 }, 0.0, t }, { { R, H }, 0.0, t } };
