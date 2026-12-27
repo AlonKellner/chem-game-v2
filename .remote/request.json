@@ -1,0 +1,20 @@
+{
+ "branch": "HEAD",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "cd native/build-core; s=$(date +%s); LAB_PART=0/3 LAB_THREADS={item} ./lab_tests --source-file=*test_next_body.cpp --first=8 --last=8 -s > $OUT/n{item}.txt 2>&1; echo \"rc $? in $(( $(date +%s) - s )) s\" > $OUT/time{item}.txt",
+ "items": [
+  "1",
+  "2",
+  "4"
+ ],
+ "kind": "cmd",
+ "made": 1798398771,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "cd native/build-core; s=$(date +%s); LAB_PART=0/3 LAB_THREADS={item} ./lab_tests --source-file=*test_next_body.cpp --fir",
+ "worktree": "watch10"
+}
