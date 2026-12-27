@@ -485,21 +485,21 @@
 			}
 		},
 		"copper_cycle": {
-			"samples": 21,
-			"worst": 15.4,
-			"x100": {
-				"samples": 21,
-				"worst": 16.0,
-				"work_all": 32538559751,
-				"work_most": 4955295461,
-				"all_steps": 2088,
-				"most_steps": 665
-			},
-			"work_all": 80684152093,
-			"work_most": 5107584908,
-			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"all_steps": 2709,
 			"most_steps": 663,
+			"samples": 53,
+			"worst": 15.6,
+			"work_all": 80684152093,
+			"work_most": 5107584908,
+			"x100": {
+				"all_steps": 2088,
+				"most_steps": 665,
+				"samples": 53,
+				"worst": 17.0,
+				"work_all": 32538559751,
+				"work_most": 4955295461
+			},
+			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"owed": {
 				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 890 (the inbox, 2026-12-27): +3 steps at 100x, the trace solved against its own solvent",
 				"all_steps": 4683,
@@ -510,16 +510,16 @@
 		},
 		"copper_ore": {
 			"all_steps": 7990,
-			"most_steps": 176,
-			"samples": 122,
-			"worst": 52.9,
+			"most_steps": 177,
+			"samples": 151,
+			"worst": 48.6,
 			"work_all": 85825996052,
 			"work_most": 1839387237,
 			"x100": {
 				"all_steps": 2021,
-				"most_steps": 176,
-				"samples": 122,
-				"worst": 52.4,
+				"most_steps": 177,
+				"samples": 151,
+				"worst": 49.4,
 				"work_all": 19006131998,
 				"work_most": 1731932186
 			},
@@ -1340,19 +1340,19 @@
 			}
 		},
 		"quota": {
-			"all_steps": 2223,
-			"most_steps": 214,
+			"all_steps": 2007,
+			"most_steps": 152,
 			"samples": 28,
-			"worst": 65.9,
+			"worst": 75.0,
 			"work_all": 13896702315,
-			"work_most": 1394340923,
+			"work_most": 1274279773,
 			"x100": {
-				"all_steps": 1133,
-				"most_steps": 200,
+				"all_steps": 872,
+				"most_steps": 130,
 				"samples": 28,
-				"worst": 72.9,
-				"work_all": 6361428474,
-				"work_most": 1168365309
+				"worst": 99.4,
+				"work_all": 6163672916,
+				"work_most": 1000522472
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
@@ -1672,31 +1672,31 @@
 		"specific_heat": {
 			"all_steps": 1183,
 			"most_steps": 63,
-			"samples": 19,
-			"worst": 126.0,
+			"samples": 20,
+			"worst": 113.7,
 			"work_all": 11231322594,
 			"work_most": 712968360,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 22,
-				"samples": 19,
-				"worst": 450.9,
+				"samples": 20,
+				"worst": 187.3,
 				"work_all": 2460668569,
 				"work_most": 197585099
 			},
 			"work_why": "Stage 692: raised to its figures under the inbox pace authority (q973, q1053, 2026-12-24): 692 mends T2 on a wet wall, its cost the 32 wall knots solved in the step; owed to Stage 1049, whose one wall shape replaces them",
 			"owed": {
 				"why": "Stage 693's rise above Stage 712's record, accepted under the inbox pace authority (q1161, 2026-12-24): a pour of all ends when its last is given, so the warm emptied cylinder dews as it cools; owed to Stage 1049 (Wall's wall shape), which brings it back under the record; its steps too (q1333, 2026-12-25), typed over the caps by hand until Stage 1361: the dew on the warm emptied cylinder at step 7 (The thermometer catching up) adds steps: 1327 in all and 104 at most, under q1161's 1431 and 156; at 100x 557 in all and 93 at most against Stage 712's 293 and 22; a debt owed to Stage 1049 under q1161, accepted by the inbox (q1333). 1049's TDD must list these 100x step ceilings among what it brings back.",
-				"work_all": 11231322594,
-				"work_most": 712968360,
-				"x100": {
-					"work_all": 4146511890,
-					"work_most": 623186584,
-					"all_steps": 557,
-					"most_steps": 93
-				},
 				"all_steps": 1327,
-				"most_steps": 104
+				"most_steps": 104,
+				"x100": {
+					"all_steps": 557,
+					"most_steps": 93,
+					"work_all": 4146511890,
+					"work_most": 623186584
+				},
+				"work_all": 11231322594,
+				"work_most": 712968360
 			}
 		},
 		"spectra": {
@@ -2001,15 +2001,15 @@
 		"yield": {
 			"all_steps": 1138,
 			"most_steps": 85,
-			"samples": 16,
-			"worst": 143.0,
+			"samples": 54,
+			"worst": 9.7,
 			"work_all": 57088723851,
 			"work_most": 6266512408,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 59,
-				"samples": 16,
-				"worst": 210.5,
+				"samples": 54,
+				"worst": 10.1,
 				"work_all": 31190626717,
 				"work_most": 6191595480
 			},
