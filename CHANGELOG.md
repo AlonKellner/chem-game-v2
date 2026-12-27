@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
-
-- `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two
-  threads, a screen each; nothing they play is left out. Two tables of the game shared between threads have a guard.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1679.1 (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
+
+- `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two
+  threads, a screen each; nothing they play is left out. Two tables of the game shared between threads have a guard.
 
 ## 0.1679.0 (2026-12-27, Stage 1679; the Windows build made again)
 
