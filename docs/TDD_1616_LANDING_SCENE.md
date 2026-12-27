@@ -242,3 +242,7 @@ three failed, each mended here.
   the kept beams' signatures took every layer's flat things into a complex's, so a zoom that moved which flat thing
   shares a complex's rows restarted the probe. They take its own layer's only where glassware stands off its plane (the
   pass's `layer_apart`). A complex's tag folds its members by their names, not their indices (a view culls).
+
+Frame time on 62b8dcea77 (the mends from the left-out entries; frame ms, against the baseline): across 4.82 (4.69,
++2.8 %), before another 4.13 (4.26), set down 4.19 (4.36), close 4.79 (4.80), to pour 4.11 (4.10, +0.2 %), pour 5.42
+(5.42), upright 4.98 (4.95, +0.6 %): no mark past the inbox's 5 %.
