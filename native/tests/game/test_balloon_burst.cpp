@@ -659,26 +659,3 @@ TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, 
 	}
 	CHECK(of(ui->lab(), "balloon").burst);
 }
-
-// (the review's: pop_balloon's connects refused after a transfer of the step booked the world) a taut balloon heated through while a
-// cup is poured out onto the bench (its stream and its puddle book transfers in the step): the balloon still ends burst and empty,
-// the lab not stopped by BB1 on a bag marked burst that still holds gas
-TEST_CASE("balloon burst: heated through while a cup is poured into a small one beside it, over its brim, it still ends burst and empty (Stage 1430)") {
-	std::string why;
-	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [4, 12]},
-		{"id": "cup", "at": [10, 6], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 200}}},
-		{"id": "under", "at": [14, 6], "kind": "vessel", "volume_ml": 20, "wall": "glass", "wall_g": 15},
-		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [20, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
-	REQUIRE_MESSAGE(l != nullptr, why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "cup", "to": "under", "rate": 1})", why), why);
-	for (int f = 0; f < 60 * 20 && !l->failed(); ++f) {
-		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
-	}
-	CHECK_MESSAGE(!l->failed(), "the lab stopped: " << l->view().notices.size());
-	CHECK(l->event_seconds("balloon", "burst") >= 0.0);
-	CHECK(of(*l, "balloon").burst);
-	CHECK(gas_g(of(*l, "balloon")) == 0.0);
-}

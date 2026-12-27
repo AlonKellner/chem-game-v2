@@ -409,13 +409,14 @@ its owner.
   balloon and the outbox's, one id, reset each other's burst and volume when asked in turn. Keyed as Stage 1647's hold is
   (`balloon_key`: id and place, `balloon_hold_legacy` switching it back). Test: after step 15 of the demo lesson the memory holds two
   entries (it held one: written first, seen to fail on the runners).
-- **`pop_balloon` and a world already booked**: a transfer of the step before it (a puddle merging, a stream landing) makes every
-  connect and disconnect refuse (`MidStep`); the torn edge and the flask's mouth were then silently not made, the balloon marked burst
-  still full, and BB1 stopped the lab. `burst_balloons` now waits for the next step's boundary when the world is mid-step (its volume is
-  still over the limit, its patch still past its fail temperature, so it is found again). Cost: during a pour whose every step books a
-  transfer a pop waits as long as the pour does. Test: heated through beside a cup poured into another, the balloon ends burst and empty and the
-  lab runs on (**not seen to fail first**: the run made without the mend refused the test's own bench, a 400 mL beaker the standard has
-  not; the bench is mended and the test seen only passing, with the mend; whether a pour's steps book before the pop is not shown).
+- **`pop_balloon` and a world already booked: NOT mended, open.** A transfer of the step before `burst_balloons` (a puddle merging,
+  a stream landing, a shatter) makes every connect and disconnect refuse (`MidStep`); the torn edge and the flask's mouth are then
+  not made, the balloon is marked burst still full, and BB1 stops the lab (the review's reading of the code; not reproduced). A
+  deferral of the pop to the next step's boundary was tried (`burst_balloons` returning while `world().mid_step()`), with a test of a
+  balloon heated through beside a cup poured into a small one over its brim: **the test failed with the deferral and without it**
+  (the balloon never burst in 20 s in either run; the heat did not reach it, a setup this stage did not find the cause of), so the
+  deferral had no test that fails without it and was taken out again, with the test. Left to a stage that can build the case (the
+  coincidence of a booking with a pop in one step), or to a deferral that bounds its wait.
 - **The demo's fail text** no longer says "its 3 L" (the law's limit is about 4.1 to 4.4 L on a mouth and a flame can burst it too):
   "its rubber was stretched past what it holds, or heated through". It carries no figure, so it cannot be out of step with the law.
 - **`fail_c` 357.75 C** is filed `estimated` in `data/sources.json` (its own entry: the onset of mass loss of a latex film under
