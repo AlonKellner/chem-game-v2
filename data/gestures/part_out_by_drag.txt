@@ -1,0 +1,6 @@
+move <booknote:supplies>
+wait 1
+move <drawer:alarm>
+press
+move <square:24,23>
+release

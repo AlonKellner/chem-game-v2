@@ -3335,6 +3335,7 @@ struct Ui::Impl {
 	};
 	std::vector<InTheWay> in_the_way;
 	std::string last_take; // the last supply taken out, as its command
+	std::optional<std::set<std::string>> commands_seen; // (Stage 1438) Ui::take_commands: none until it is asked
 	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
 	bool cleared = false; // it did: the rest of the gesture is its own
 	static constexpr size_t MOST_IN_THE_WAY = 4;
@@ -3641,7 +3642,7 @@ struct Ui::Impl {
 	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
 	// stood on it
-	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); } // (a drained paper holds a drop or two)
+	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); } // (a drained paper holds its pores' water and its residue's, Stage 773, and a drop or two)
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;

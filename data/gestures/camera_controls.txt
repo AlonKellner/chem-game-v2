@@ -1,0 +1,5 @@
+given {"do": "place", "item": "camera", "at": [18, 14]}
+move <item:camera>
+click right
+move <readout:camera:markers>
+click

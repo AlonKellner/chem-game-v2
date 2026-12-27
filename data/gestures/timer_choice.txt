@@ -1,0 +1,8 @@
+given {"do": "part", "kind": "monitor", "at": [12, 24]}
+given {"do": "part", "kind": "timer", "at": [15, 24]}
+move <port:monitor1>
+press
+move <item:timer1>
+release
+move <choose:wire>
+click

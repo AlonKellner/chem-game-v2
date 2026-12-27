@@ -1,0 +1,6 @@
+move <item:zinc>
+click right
+move <clip:zinc>
+click
+move <jack:meter.com>
+click

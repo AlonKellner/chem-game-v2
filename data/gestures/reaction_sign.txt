@@ -1,0 +1,5 @@
+wait 1
+move <sign:salt:0>
+click
+wait 1
+says NaCl(s)

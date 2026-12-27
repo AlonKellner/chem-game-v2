@@ -2901,6 +2901,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
 	}
+	if (what == "spoilt:card") { // (Stage 1438)
+		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());
+	}
 	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);

@@ -1,0 +1,6 @@
+given {"do": "part", "kind": "controller", "at": [12, 24]}
+given {"do": "rig", "from": "controller1", "item": "flask", "control": "stir"}
+move <item:controller1>
+click right
+move <part:unrig:flask:stir>
+click

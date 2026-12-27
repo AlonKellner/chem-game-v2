@@ -116,6 +116,12 @@ struct Vessel {
 	// through a cm2 under a bar; the suction under it, bar (a water pump's). A filter's: what its paper or frit holds
 	// wet when it has drained, mL, and its cake's porosity (the share of a residue's bulk its water fills when drained)
 	double frit_area = 0.0, frit_ml_min_cm2_bar = 0.0, suction_bar = 0.0, holds_ml = 0.0, cake_porosity = 0.0;
+	// (Stage 773) the dry air its frit passes, L a minute through a cm2 under a bar (a maker's chart, its porosity's), and the
+	// air its suction flask's pump draws at most, L a minute of the room's (a water jet pump's against the atmosphere)
+	double frit_air_l_min_cm2_bar = 0.0, pump_l_min = 0.0;
+	// (Stage 773) what a filter keeps wet when drained, mL: its paper's or frit's own and a residue's pores (`solid_ml` its
+	// solids' own volume)
+	double drained_ml(double solid_ml) const { return holds_ml + (cake_porosity > 0.0 ? solid_ml * cake_porosity / (1.0 - cake_porosity) : 0.0); }
 	// (Stage 79) a gas syringe's: its plunger's face from fully in (`plunger_least`, cm over its base) to its last mark
 	// (`plunger_most`); the plunger's friction, N, and drag, N s/m; its length and its handle's width, cm; what its lock
 	// holds it with, N
@@ -235,5 +241,22 @@ struct Offer {
 	std::vector<double> ml;
 };
 std::vector<Offer> offered();
+
+// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) Wakeman's capillary pressure curve of a filter cake
+// (glassware.json cake_dewatering; docs/DATA_SOURCES.md, A cake sucked on a frit): the breakthrough pressure's constant
+// alpha (sand's), the pore size distribution index lambda, the irreducible saturation's correlation by the capillary
+// number, S_inf = irreducible (1 + coefficient N_cap^power), and the capillary numbers it was fitted over
+struct CakeDewatering {
+	double breakthrough = 0.0, pore_index = 0.0, irreducible = 0.0, irreducible_coefficient = 0.0, irreducible_power = 0.0, capillary_least = 0.0, capillary_most = 0.0;
+};
+const CakeDewatering &cake_dewatering();
+// the pressure under which no air enters a cake's pores, Pa: P_b = alpha (1 - e) sigma cos(theta) / (e d), d its grains'
+// diameter (Kozeny's mean), sigma its liquid's surface tension, N/m
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m);
+// the capillary number of a cake L deep under a drop `pa` (the pump's and its liquid's own weight, rho g L + dP):
+// N_cap = e^3 d^2 pa / ((1 - e)^2 L sigma cos(theta))
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta);
+// the share of its pores a cake keeps full under `pa`: 1 under P_b; over it S_inf + (1 - S_inf) (P_b / pa)^lambda
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta);
 
 } // namespace lab::glass

@@ -1,0 +1,8 @@
+move <square:15,20>
+press
+move <square:34,28>
+release
+move <item:jar>
+press
+move <square:21,24>
+release

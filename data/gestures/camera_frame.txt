@@ -1,0 +1,8 @@
+given {"do": "place", "item": "camera", "at": [18, 26]}
+given {"do": "place", "item": "beaker", "at": [32, 20]}
+move <view:whole>
+click
+move <frame:camera>
+press
+move <item:beaker>
+release

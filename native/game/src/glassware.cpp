@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 
+#include "lab/contents.hpp"
 #include "lab/glassware_data.hpp"
 
 #include <bit>
@@ -590,6 +591,46 @@ double rests_at(const Vessel &v, double mouth_cm) {
 	return -1.0;
 }
 
+const CakeDewatering &cake_dewatering() {
+	static const CakeDewatering read = [] {
+		const nlohmann::json &c = table().at("cake_dewatering");
+		CakeDewatering out;
+		out.breakthrough = c.at("breakthrough").get<double>();
+		out.pore_index = c.at("pore_index").get<double>();
+		out.irreducible = c.at("irreducible").get<double>();
+		out.irreducible_coefficient = c.at("irreducible_coefficient").get<double>();
+		out.irreducible_power = c.at("irreducible_power").get<double>();
+		out.capillary_least = c.at("capillary_least").get<double>();
+		out.capillary_most = c.at("capillary_most").get<double>();
+		return out;
+	}();
+	return read;
+}
+
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m) {
+	return alpha * (1.0 - porosity) * sigma * cos_theta / (porosity * grain_m);
+}
+
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta) {
+	return porosity * porosity * porosity * grain_m * grain_m * pa / ((1.0 - porosity) * (1.0 - porosity) * depth_m * sigma * cos_theta);
+}
+
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta) {
+	if (!(grain_m > 0.0 && depth_m > 0.0 && porosity > 0.0 && porosity < 1.0 && sigma > 0.0 && cos_theta > 0.0 && pa > 0.0)) {
+		return 1.0;
+	}
+	const double breakthrough = breakthrough_pa(alpha, porosity, sigma, cos_theta, grain_m);
+	if (!(pa > breakthrough)) {
+		return 1.0;
+	}
+	// (its fit's capillary numbers are 1e-5 to 0.14: past them, as the correlation goes, data/simplifications.json
+	// cake_capillary_range)
+	const CakeDewatering &w = cake_dewatering();
+	const double capillary = capillary_number(porosity, grain_m, depth_m, pa, sigma, cos_theta);
+	const double irreducible = std::min(w.irreducible * (1.0 + w.irreducible_coefficient * chem::portable::pow(capillary, w.irreducible_power)), 1.0);
+	return irreducible + (1.0 - irreducible) * chem::portable::pow(breakthrough / pa, w.pore_index);
+}
+
 double rest_gap() {
 	return table().at("rest_gap_mm").get<double>() / 10.0;
 }
@@ -1147,6 +1188,13 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		const nlohmann::json &paper = k->at("paper");
 		v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
 		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) drained, its paper's pores hold their water: its sheet's
+		// volume less its fibres' (its basis weight over cellulose's density), and a residue on it its own pores' at a
+		// heap's packing
+		const double radius = paper.at("diameter_mm").get<double>() / 20.0, thick = paper.at("thickness_um").get<double>() * 1e-4; // cm
+		const double fibres = paper.at("basis_g_m2").get<double>() * 1e-4 / paper.at("cellulose_g_cm3").get<double>(); // cm of fibre
+		v.holds_ml = pi * radius * radius * std::max(thick - fibres, 0.0);
+		v.cake_porosity = 1.0 - contents::PACKING;
 		v.tip_bore = 2.0 * (rs - std::min(t, 0.8 * rs));
 	} else if (kind == "filter_crucible") {
 		// (Stage 85) a sintered glass filter crucible: a flat floor of frit, a straight wall to a plain rim; on a suction
@@ -1158,6 +1206,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		v.suction_bar = frit.at("suction_bar").get<double>();
 		v.holds_ml = frit.at("holds_ml").get<double>();
 		v.cake_porosity = k->at("cake_porosity").get<double>();
+		v.frit_air_l_min_cm2_bar = k->at("frit_air").at("l_min_cm2_bar").get<double>(); // (Stage 773)
+		v.pump_l_min = k->at("pump").at("l_min").get<double>();
 		v.paper_herzberg_s = 1.0; // (a filter: what it keeps of its residue it keeps; its flow its frit's, below)
 		v.tip_bore = 0.4;
 	} else if (kind == "gas_syringe") {
