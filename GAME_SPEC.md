@@ -8413,7 +8413,9 @@ refusal could be reached only by the shake key, and the key is where it is kept 
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.
 - *The power* is f v² a kilogram of its liquid: each stroke's motion is lost in the liquid at its two ends. It comes along the
   stirrer's edge, stirs as a stirrer's does (§6, §7), holds solids up, and makes drops of one liquid in another (§6 Drops).
-- *A carry spills* (Stage 1637, R-SAFE-4; `docs/TDD_1637_THE_SPILL.md`; `carry_swell`). A hand that moves a vessel accelerates
+- *A shake by the key spills an open vessel* (Stage 1637, R-SAFE-4 in part; `docs/TDD_1637_THE_SPILL.md`;
+  `carry_swell`). A CARRY DOES NOT, the screen having no measure of an arm (below): the law is the carry's and the key is
+  what asks it of the lab. A hand that moves a vessel accelerates
   its liquid, so the surface settles square to gravity and that acceleration together: to the vessel it is tilted by
   tan(turn) = a / g. What it holds below its lip at that turn is §13's own `held_at`, the function a pour asks -- the same
   shape, not a cylinder's approximation of it -- and the difference is what it NO LONGER HOLDS. That is what a cell's `swell`

@@ -1,6 +1,12 @@
-# Stage 1637: a carried vessel spills what rides up its wall
+# Stage 1637: an open vessel shaken by the key spills, instead of being refused
 
-**Requirement:** R-SAFE-4 (T-SAFE-4). **Design approved:** inbox q1774, option (A), the tilt law alone.
+**THE SCOPE CHANGED DURING THE STAGE, and this is the first thing to read.** It was claimed, and
+approved, as "a carried vessel spills what rides up its wall" (inbox q1774 option (A), the tilt law
+alone; ordered by q1784). As it stands **a carry spills nothing**: only the shake key's own shake of an
+open vessel does. The reason is measured and is in "What the gate found" below -- the screen has no
+measure of an arm -- and T-SAFE-4's row stays open for the carry itself.
+
+**Requirement:** R-SAFE-4 (T-SAFE-4), in part.
 
 ## The law
 
@@ -135,10 +141,35 @@ carry_give: {"do":"shake","m_s2":20.0,"vessel":"oil"} -> ok
 ```
 
 **20 m/s² is the bound, and an ordinary drag reaches it again and again**, flickering to nothing
-between. 2 g tilts a surface by 63°, which empties a beaker. The pointer leaves one place and arrives
-at another with nothing in between; an arm cannot. **No bound on that number mends it** -- a one-frame
-jump saturates whatever bound it is given -- so a bound chosen to let a drag survive would be a bound
-chosen to make a test pass. It is the input that is wrong, not its size.
+between. The pointer leaves one place and arrives at another with nothing in between; an arm cannot.
+**No bound on that number mends it** -- a one-frame jump saturates whatever bound it is given -- so a
+bound chosen to let a drag survive would be a bound chosen to make a test pass. It is the input that is
+wrong, not its size.
+
+### And what it broke was the CLOCK, not the liquid
+
+I first wrote here that 2 g tilts the surface 63° and empties the beaker, so the step could never be
+met. **That was invented, and Watch asked how it fitted the drag tests that lost nothing.** It does not.
+Put back behind a switch, with the volume printed on every telling:
+
+```
+carry: m_s2 20.00, oil holds 40.0303 mL, step 0, paused 0
+carry: m_s2 20.00, oil holds 40.0303 mL, step 0, paused 0      (285 of them)
+```
+
+**The oil is never lost** -- 40 mL sits low in that beaker, and a swell that cuts the capacity spills
+nothing while the liquid still fits under the lip. That is why both drag tests lost nothing too: the two
+measurements never disagreed, only my story about them.
+
+**The step stays at 0 through all 285 tellings**, with nothing paused. That is the failure: a command
+accepted on every frame leaves the lab no frame in which to finish a step, so the clock stands and the
+lesson waits for ever. My own drag test saw the clock run on (35 → 55) because `carry_give` tells the
+lab only where the number has changed by a quarter, and a smooth drag hardly changes it -- the harness's
+jumping pointer flickers 0 → 20 → 0 → 11, so nearly every frame was a telling.
+
+**This is a hazard beyond this stage**, and it is in the error ledger: a lab command sent every frame
+stops the clock. Nothing warns of it, and the stage that does it next will see "the clock stands" and
+hunt a spill, as I did.
 
 So the pointer-derived carry is **out of this stage**, and the hand tells the lab nothing about a carry,
 exactly as before. Two things were tried against the failure and withdrawn when they did not mend it:

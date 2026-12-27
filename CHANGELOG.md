@@ -17,9 +17,14 @@
 - **The screen's reading of the hand is NOT in this stage, and the gate is why.** The acceleration was
   read from the pointer's path; a person-paced run of oil_and_water then could not get past its first
   step, and watching the commands showed why -- an ordinary drag gave 20 m/s², the bound, 2 g, a 63°
-  tilt, again and again, flickering to nothing between. A pointer leaves one place and arrives at
-  another with nothing in between, and an arm cannot; no bound on that number mends it, since a
-  one-frame jump saturates whatever bound it is given. The input is wrong, not its size, so it is out:
+  again and again, flickering to nothing between. A pointer leaves one place and arrives at another with
+  nothing in between, and an arm cannot; no bound on that number mends it, since a one-frame jump
+  saturates whatever bound it is given. **What it broke was the clock, not the liquid**: measured with
+  the volume and the step printed on every telling, the oil holds 40.0303 mL throughout (40 mL sits low
+  in that beaker, and a swell spills nothing while the liquid fits under the lip) and the step stays at
+  0 through all 285 of them -- a command accepted every frame leaves the lab no frame to finish a step
+  in. That hazard is in the error ledger, since nothing warns of it. The input is wrong, not its size,
+  so it is out:
   the hand tells the lab nothing about a carry, exactly as before. Measured after: a drag across the
   bench spills nothing (40.03032 mL before, 40.03033 after). **A carried vessel needs an arm of its
   own** -- its own speed and acceleration, the cursor pulling it rather than placing it -- which is a
