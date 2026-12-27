@@ -664,7 +664,7 @@ flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more 
 no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
-crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
+crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
 
