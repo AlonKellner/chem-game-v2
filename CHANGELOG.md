@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1619; a review goes on from the last one)
+
+- **A stage's next review reads what is new since the last one, over a conflict with main too** (tools only;
+  `docs/TDD_1619_GOING_ON.md`): 13 of 34 repeats had started over because GAME_SPEC's version line conflicts. The reviewer sees how
+  each conflict was settled and what main changed in the stage's files, and says of each changed check or limit whether it judges
+  less: one that does blocks. Over 300 lines, or a change to `known_wrongs.json`, the stage is read whole.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";

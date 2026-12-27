@@ -8,7 +8,8 @@ stronger models as a strictly enforced gate/requirement, either Opus or Fable").
   review_gate.py --self-test
 
 Who needs a review: tools/review/required.json, the user's file. Who reviews what: tools/review/routing.json. What the reviewer
-is told: tools/review/prompt_vN.md, the highest N. All three are read from origin/main, never from the branch reviewed.
+is told: tools/review/prompt_vN.md, the highest N. A review goes on from the branch's last one where it may
+(Stage 1619, docs/TDD_1619_GOING_ON.md). All three are read from origin/main, never from the branch reviewed.
 
 Two locks ask lock(): tools/inbox.py refuses to sign (decide), tools/train.py refuses to land. What cannot be read, or is not
 known, is refused.
@@ -36,6 +37,13 @@ VERDICTS, SEVERITIES = ("pass", "block"), ("blocker", "major", "minor")
 CHAIN_MOST = 5            # re-reviews on one whole review; then a whole one again
 INLINE_MOST = 300_000     # letters of diff given in the message; a longer one is a file beside the tree
 RUN_MOST_S = 45 * 60
+DELTA_MOST = 300          # (Stage 1619) lines a re-review reads, records aside; past it the stage is reviewed whole
+WHOLE_FILES = ("native/tests/known_wrongs.json", f"{DIR}/*", "tools/review_gate*.py")  # a change to one: the same
+JUDGMENTS = ("stricter", "same", "less", "cannot_tell")
+# (Stage 1619) a line that judges, or holds a limit: by its words; in a test, by a number too
+JUDGING = re.compile(r"\b(CHECK|REQUIRE|FAIL|WARN|SKIP)\w*\s*\(|\bassert|should_fail|may_fail|\bskip|Approx|(?i:limit|budget|toleran|epsilon)"
+                     r"|_(MOST|LEAST|MAX|MIN)\b|\bk(Most|Least|Max|Min)")
+TESTS = ("native/tests/*", "engines/godot/tests/*", "tools/*_test.py")
 OVERRIDE_LEAST = 20       # letters of an override's reason
 FIELDS = {"format": int, "sha": str, "branch": str, "base": str, "since": str, "verdict": str, "findings": list, "prompt": str,
           "prompt_sha256": str, "route": str, "model": str, "effort": str, "session": str, "usage": dict, "cost_usd": (int, float),
@@ -251,14 +259,76 @@ def blockers(rec):
     return [f for f in rec["findings"] if f["severity"] == "blocker"]
 
 
-def own_tree(since, sha):
-    """The tree of the reviewed commit SINCE with what SHA has of main merged in: what SHA's own changes since are read
-    against. None where the two do not merge by themselves (a whole review then)."""
+def merged(since, sha):
+    """(tree, files in conflict): the reviewed commit SINCE with what SHA has of main merged in, what SHA's own changes since are
+    read against. (Stage 1619) A conflict stands in that tree with both sides between git's marks, so its resolution is read as
+    a change of the branch's. (None, []) where git makes no such tree (a whole review then)."""
     base = git("merge-base", MAIN, sha)
     if under(base, since):
-        return git("rev-parse", f"{since}^{{tree}}")
-    r = subprocess.run(["git", "merge-tree", "--write-tree", since, base], cwd=REPO, capture_output=True, text=True)
-    return r.stdout.split()[0] if r.returncode == 0 and r.stdout.split() else None
+        return git("rev-parse", f"{since}^{{tree}}"), []
+    r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", since, base], cwd=REPO, capture_output=True, text=True)
+    said = r.stdout.splitlines()  # (a merge driver may speak before the tree's own line)
+    at = next((i for i, line in enumerate(said) if re.fullmatch(r"[0-9a-f]{40,64}", line)), None)
+    if r.returncode not in (0, 1) or at is None:
+        return None, []
+    return said[at], [f for f in said[at + 1:] if f] if r.returncode else []
+
+
+def own_tree(since, sha):
+    return merged(since, sha)[0]
+
+
+def read_of(frm, sha, routing):
+    """The files changed from FRM to SHA that a reviewer reads: not the records a tool writes."""
+    return [f for f in git("diff", "--name-only", "--no-renames", frm, sha).splitlines()
+            if f and not any(fnmatch.fnmatchcase(f, p) for p in routing["not_read"])]
+
+
+def lines_of(frm, sha, routing):
+    """How many lines a review of FRM to SHA reads, added and taken out."""
+    read = read_of(frm, sha, routing)
+    rows = [line.split("\t") for line in git("diff", "--numstat", "--no-renames", frm, sha, "--", *read).splitlines()] if read else []
+    return sum(int(a) + int(b) for a, b, _ in rows if a != "-")
+
+
+def whole_for(since, sha, routing):
+    """(Stage 1619) Why SHA may not go on from the review of SINCE, by the change's size and files; "" where it may."""
+    frm = own_tree(since, sha)
+    if frm is None:
+        return f"main does not merge into {since[:9]}"
+    files = changed(since, sha)
+    if not files:
+        return "nothing of the branch's own is new"
+    if own := next((f for f in files if any(fnmatch.fnmatchcase(f, p) for p in WHOLE_FILES)), None):
+        return f"{own} changed"
+    n = lines_of(frm, sha, routing)
+    return f"{n} lines changed since, over {DELTA_MOST}" if n > DELTA_MOST else ""
+
+
+def judging(frm, sha, routing):
+    """(Stage 1619) The places from FRM to SHA where a line that judges was changed or taken out, or a skip put in: what the
+    reviewer must call stricter, the same or less strict, one by one. [{n, file, line, was, now}]"""
+    out, file, hunk = [], "", None
+
+    def close():
+        if not hunk:
+            return
+        test = any(fnmatch.fnmatchcase(file, p) for p in TESTS)
+        said = lambda line: bool(JUDGING.search(line) or (test and re.search(r"\d", line.split("//")[0])))
+        if any(map(said, hunk["was"])) or any(re.search(r"should_fail|may_fail|skip|SKIP", line) for line in hunk["now"]):
+            out.append({"n": len(out) + 1, "file": file, **hunk})
+    read = [f for f in read_of(frm, sha, routing) if not f.endswith(".md")]
+    for line in git("diff", "-U0", "--no-renames", frm, sha, "--", *read).splitlines() if read else []:
+        if line.startswith("diff --git "):
+            close()
+            hunk, file = None, line.rsplit(" b/", 1)[-1]
+        elif m := re.match(r"@@ -\d+(?:,\d+)? \+(\d+)", line):
+            close()
+            hunk = {"line": int(m[1]), "was": [], "now": []}
+        elif hunk is not None and line[:1] in "+-":
+            hunk["was" if line[0] == "-" else "now"].append(line[1:].strip())
+    close()
+    return out
 
 
 def changed(since, sha):
@@ -290,6 +360,8 @@ def sound(rec, routing, texts, depth=0):
             return f"more than {CHAIN_MOST} re-reviews on one whole review"
         if not under(rec["since"], rec["sha"]):
             return f"it goes on from {rec['since'][:9]}, not under it"
+        if rec["prompt"] != "v1" and (why := whole_for(rec["since"], rec["sha"], routing)):  # (v1's: from before Stage 1619)
+            return f"it goes on from {rec['since'][:9]}, but {why}: a whole review"
         before = load(rec["since"])
         return (f"the review it goes on from ({rec['since'][:9]}) is gone" if before is None else
                 sound(before, routing, texts, depth + 1))
@@ -379,14 +451,16 @@ def brief(entry):
 
 def message(sha, branch, base, since, frm, before, routing, tree):
     """What the reviewer is given: the change, its papers, and, going on from a review, that one's findings."""
-    skip = routing["not_read"]
     files = [f for f in git("diff", "--name-only", "--no-renames", frm, sha).splitlines() if f]
-    read = [f for f in files if not any(fnmatch.fnmatchcase(f, p) for p in skip)]
-    diff = git("diff", "--no-renames", frm, sha, "--", *read) if read else ""
-    if len(diff) > INLINE_MOST:
-        with open(os.path.join(tree, "REVIEW_DIFF.patch"), "w", encoding="utf-8") as f:
+    read = read_of(frm, sha, routing)
+
+    def given(diff, name):
+        if len(diff) <= INLINE_MOST:
+            return diff
+        with open(os.path.join(tree, name), "w", encoding="utf-8") as f:
             f.write(diff)
-        diff = f"(the diff is long: read REVIEW_DIFF.patch in this directory, {len(diff.splitlines())} lines, whole)"
+        return f"(the diff is long: read {name} in this directory, {len(diff.splitlines())} lines, whole)"
+    diff = given(git("diff", "--no-renames", frm, sha, "--", *read) if read else "", "REVIEW_DIFF.patch")
     out = [f"The commit under review: {sha} (branch {branch}), on main's {base}. This directory is that commit.",
            "Files changed:\n" + git("diff", "--stat=160", "--no-renames", frm, sha)]
     if set(files) - set(read):
@@ -398,13 +472,47 @@ def message(sha, branch, base, since, frm, before, routing, tree):
         out.append(f"This goes on from a review of {since}. The diff below is what changed since then, main's own changes left out. "
                    "Its findings were:\n" + json.dumps(before["findings"], indent=1, ensure_ascii=False)
                    + "\nSay for each blocker whether it is mended (one that is not is a blocker again), and review what is new.")
+        if fought := merged(since, sha)[1]:
+            out.append("Main's changes and the branch's met in: " + ", ".join(fought) + ". In the diff below the lines taken out there show both "
+                       "sides, between <<<<<<< and >>>>>>>; what stands instead is how the branch settled it. Check that neither side's "
+                       "change is lost.")
+        full_base, touched = git("merge-base", MAIN, sha), read_of(base, sha, routing)
+        theirs = git("diff", "--no-renames", git("merge-base", since, full_base), full_base, "--", *touched) if touched else ""
+        if theirs:
+            out.append("What main changed since then in the files this stage touches. It is reviewed and landed: read it for what the "
+                       "stage's own code now gets wrong.\n<main>\n" + given(theirs, "REVIEW_MAIN.patch") + "\n</main>")
+        if items := judging(frm, sha, routing):
+            out.append(f"{len(items)} places changed a line that judges, or a limit. In `judged`, say of each by its n whether what stands now "
+                       "judges stricter, the same or less than before, or that you cannot tell:\n" + json.dumps(items, indent=1, ensure_ascii=False))
     out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
     return "\n\n".join(out)
 
 
-def command(route, system):
+def schema_of(since):
+    """What the reviewer answers with; going on from a review, the judged places too."""
+    if not since:
+        return SCHEMA
+    one = {"type": "object", "additionalProperties": False, "required": ["n", "judges", "why"], "properties": {
+        "n": {"type": "integer"}, "judges": {"type": "string", "enum": list(JUDGMENTS)}, "why": {"type": "string"}}}
+    return {**SCHEMA, "required": SCHEMA["required"] + ["judged"], "properties": {**SCHEMA["properties"], "judged": {"type": "array", "items": one}}}
+
+
+def weighed(said, items):
+    """(Stage 1619; the inbox, 2026-12-27) SAID with a blocker for every one of ITEMS that judges less than before, whatever its
+    reason: that is the user's word alone. The second: those nobody could tell, or not answered for."""
+    by = {}
+    for j in said.get("judged") or []:
+        by[j["n"]] = j if by.get(j["n"], j)["judges"] == j["judges"] else {**j, "judges": "cannot_tell"}  # (said twice, two ways)
+    less = [{"severity": "blocker", "category": "judges less", "file": i["file"], "line": i["line"],
+             "text": f"What stands here judges less strictly than before: only the user may allow it. {by[i['n']]['why']}"}
+            for i in items if i["n"] in by and by[i["n"]]["judges"] == "less"]
+    unsure = [i for i in items if i["n"] not in by or by[i["n"]]["judges"] == "cannot_tell"]
+    return {**said, "findings": less + said["findings"], "verdict": "block" if less else said["verdict"]}, unsure
+
+
+def command(route, system, since=""):
     return ["claude", "-p", "--model", route["model"], "--effort", route["effort"], "--output-format", "json",
-            "--json-schema", json.dumps(SCHEMA), "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+            "--json-schema", json.dumps(schema_of(since)), "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
             "--strict-mcp-config", "--setting-sources", "", "--settings", json.dumps({"autoMemoryEnabled": False}), "--max-budget-usd", str(route["most_usd"]), "--system-prompt", system]
 
 
@@ -421,7 +529,7 @@ def not_fresh(text):
     return ", ".join(sorted(kinds))
 
 
-def spent(sha, branch, since, route_name, route, prompt, got, took):
+def spent(sha, branch, since, route_name, route, prompt, got, took, **more):
     """Every run's cost, a line in reviews/runs.jsonl, those that gave no review too: what the scorecard adds up."""
     said = got.get("structured_output") or {}
     with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
@@ -429,7 +537,7 @@ def spent(sha, branch, since, route_name, route, prompt, got, took):
                             "effort": route["effort"], "prompt": prompt, "session": got.get("session_id"), "cost_usd": got.get("total_cost_usd"),
                             "usage": {k: v for k, v in (got.get("usage") or {}).items() if isinstance(v, int)}, "duration_s": round(took, 1),
                             "ended": got.get("subtype"), "verdict": said.get("verdict"),
-                            "findings": {s: sum(x["severity"] == s for x in said.get("findings", [])) for s in SEVERITIES}}) + "\n")
+                            "findings": {s: sum(x["severity"] == s for x in said.get("findings", [])) for s in SEVERITIES}, **more}) + "\n")
 
 
 def record_of(got, sha, branch, base, since, prompt, route_name, route, took):
@@ -446,6 +554,40 @@ def record_of(got, sha, branch, base, since, prompt, route_name, route, took):
             "cost_usd": got.get("total_cost_usd") or 0, "duration_s": round(took, 1), "at": time.time()}
 
 
+def once(sha, branch, since, before, routing, texts, version, whole):
+    """One run of a reviewer on SHA, going on from SINCE where given (else WHOLE says why not): (its record, the judging places
+    it could not tell of)."""
+    base = git("merge-base", MAIN, sha)
+    frm = own_tree(since, sha) if since else base
+    files, lines = changed(since, sha), lines_of(frm, sha, routing)
+    name = route_of(files, routing)
+    route = routing["routes"][name]
+    os.makedirs(folder(), exist_ok=True)
+    tree = os.path.join(folder(), f"tree-{sha[:9]}-{os.getpid()}")
+    print(f"review: {sha[:9]}, {len(files)} files, {lines} lines, {f'since {since[:9]}' if since else f'whole ({whole})'}: {name}, "
+          f"{route['model']} ({route['effort']}), prompt {version}, ${route['most_usd']} at most", flush=True)
+    t0 = time.time()
+    try:
+        git("worktree", "add", "-q", "--detach", tree, sha)
+        text = message(sha, branch, base, since, frm, before, routing, tree)
+        items = judging(frm, sha, routing) if since else []
+        r = subprocess.run(command(route, texts[version][1], since), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
+                           timeout=RUN_MOST_S)
+        try:
+            got = json.loads(r.stdout)
+            said, unsure = got.get("structured_output"), []
+            if items and isinstance(said, dict):
+                got["structured_output"], unsure = weighed(said, items)
+            spent(sha, branch, since, name, route, version, got, time.time() - t0, files=len(files), lines=lines,
+                  whole="" if since else whole, judging=len(items), unsure=len(unsure))
+        except ValueError:
+            raise Unknown(f"the run ended {r.returncode} with no answer: {(r.stderr or r.stdout).strip()[-300:]}")
+        return record_of(got, sha, branch, base, since, (version, texts[version][0]), name, route, time.time() - t0), unsure
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=REPO, capture_output=True)
+        shutil.rmtree(tree, ignore_errors=True)
+
+
 def run(again=False):
     if git("status", "--porcelain", "--untracked-files=no"):
         print("review: the tree has changes not committed: a review is of a commit")
@@ -455,53 +597,34 @@ def run(again=False):
     rev = MAIN if live() else "HEAD"  # (before the gate itself is on main: this branch's own rules)
     routing, texts = rules("routing.json", rev), prompts(rev)
     version = max(texts, key=lambda v: int(v[1:]))
-    before, since = None, ""
+    before, since, whole = None, "", "asked for" if again else "the first"
     try:
         before, why = reviewed(sha)
         if before and not why and not again:
             print(f"review: {sha[:9]} is reviewed: {before['verdict']}")
             return shown(before)
     except Unknown as e:
-        print(f"review: {e}: a whole review")
+        whole = str(e)
     if before and before["sha"] == sha and not again and before["verdict"] == "block":
         print("review: this very commit is blocked: mend it first (or AGAIN=1)")
         return shown(before)
     if before and before["sha"] != sha:
         try:
-            if not sound(before, routing, texts, 1) and own_tree(before["sha"], sha):
-                since = before["sha"]
-        except Unknown:
-            pass
-    base = git("merge-base", MAIN, sha)
-    frm = own_tree(since, sha) if since else base
-    files = changed(since, sha)
-    if not files:
+            whole = sound(before, routing, texts, 1) or whole_for(before["sha"], sha, routing)
+            since = "" if whole else before["sha"]
+        except Unknown as e:
+            whole = str(e)
+    if not changed("", sha):
         print("review: the branch changes nothing")
         return 2
-    name = route_of(files, routing)
-    route = routing["routes"][name]
-    os.makedirs(folder(), exist_ok=True)
-    tree = os.path.join(folder(), f"tree-{sha[:9]}-{os.getpid()}")
-    print(f"review: {sha[:9]}, {len(files)} files{f' since {since[:9]}' if since else ''}: {name}, {route['model']} ({route['effort']}), "
-          f"prompt {version}, ${route['most_usd']} at most", flush=True)
-    t0 = time.time()
     try:
-        git("worktree", "add", "-q", "--detach", tree, sha)
-        text = message(sha, branch, base, since, frm, before, routing, tree)
-        r = subprocess.run(command(route, texts[version][1]), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
-                           timeout=RUN_MOST_S)
-        try:
-            got = json.loads(r.stdout)
-            spent(sha, branch, since, name, route, version, got, time.time() - t0)
-        except ValueError:
-            raise Unknown(f"the run ended {r.returncode} with no answer: {(r.stderr or r.stdout).strip()[-300:]}")
-        rec = record_of(got, sha, branch, base, since, (version, texts[version][0]), name, route, time.time() - t0)
+        rec, unsure = once(sha, branch, since, before, routing, texts, version, whole)
+        if unsure:  # (the inbox's rule: where nobody can tell whether a test judges less, the stage is read whole)
+            whole = f"not told of {len(unsure)} places whether they judge less"
+            rec, _ = once(sha, branch, "", None, routing, texts, version, whole)
     except (Unknown, subprocess.TimeoutExpired, OSError) as e:
         print(f"review: none made: {str(e)[:400]}")
         return 2
-    finally:
-        subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=REPO, capture_output=True)
-        shutil.rmtree(tree, ignore_errors=True)
     path = save(rec)
     print(f"review: kept in {path}")
     try:
