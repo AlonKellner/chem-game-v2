@@ -1,22 +1,22 @@
-{"digest":"7d4174eafbc486672062f4b26fd74445c8adc64213350d2b0b7d9688ac642c59","do":"step 1: The receiving beaker on the balance","i":0,"step":0}
-{"digest":"7d4174eafbc486672062f4b26fd74445c8adc64213350d2b0b7d9688ac642c59","do":"step 2: The room's temperature","i":1,"step":0}
-{"digest":"27c8b5b85a8bc73988e7e83ad6101ae88c9810eaa4654b36f70d77cd4d51e1ea","do":"step 3: 10 mL by the beaker's graduation","i":2,"step":38}
-{"digest":"f0bffe5ab73df3ba9c994763fe6d663042b6160296ad448282023fe3856c9c3f","do":"step 4: Into the receiving beaker","i":3,"step":61}
-{"digest":"51882a148ef6ba50b4bd4ca9a992bee4a707e1dea8ac2dadfa1bd1cd5630816c","do":"step 5: 10 mL by the measuring cylinder","i":4,"step":100}
-{"digest":"5b3e6051a957414f38aa11c765d1963836c7420e5947586c129be10614d37197","do":"step 6: Into the receiving beaker","i":5,"step":149}
-{"digest":"e9a455f8abbea13c2706e70d6f5e01a13b81b3098e9a021dfba9a5c79a168c64","do":"step 7: 10 mL by the burette","i":6,"step":308}
-{"digest":"32129d55027065667a264023d357a8ebe4f962bfd896861285f79d23d29f0648","do":"step 8: Drop by drop","i":7,"step":308}
-{"digest":"4e7cf25224c5a38085086a7c6b7a1323c4f17e23aa8631fe1d86d95e9b75aef1","do":"step 9: About 10 mL","i":8,"step":495}
-{"digest":"f74a063bcfabed53b490721a1c83ede3850be9b7c29437c502b494610743098e","do":"step 10: Shut, and weighed","i":9,"step":495}
-{"digest":"7a3854dcc612d0e66bb611f672a4ee69f4a884cc8cd939ca14cf6a9bd56ba746","do":"step 11: Rinse the pipette","i":10,"step":496}
-{"digest":"dacc287b78527665b5421d7a6f3ad96736ddc304eb2780da6ca106248be1b490","do":"step 12: Until it has run back","i":11,"step":2144}
-{"digest":"e299555f029e0c1d5a271a05fdb0d8c86e4056bc76e1a557badeab540f319a61","do":"step 13: Tared again","i":12,"step":2144}
-{"digest":"55008fe0cd13b2cb0cd97b3a2186ea0519a055bba6b2c355a97766930b03571d","do":"step 14: 10 mL by the pipette","i":13,"step":2145}
-{"digest":"c1477dc5e4d7a7ded3355e8aa78c8ac59f62267517aa069d6c1ece26c2ef1697","do":"step 15: Until it is empty","i":14,"step":3793}
-{"digest":"11d2b1d99022c6091b47dbfe6c10b185adade3ddf68fc4269110f233d26ba005","do":"step 16: Its mass","i":15,"step":3793}
-{"digest":"05916755231c14e15e7c2ad5a421e9274465f392abb4e9e3a82c38bb4b766126","do":"step 17: Tared once more","i":16,"step":3793}
-{"digest":"309e4c1a69d462cdb0580610f6aa7e1ef419bcca0aaa2615b855ea377e8acc96","do":"step 18: 10 mL of the unknown","i":17,"step":3794}
-{"digest":"4cd7c32ef7a40ade17d85d0e11546576745ce26e5feb173ae035abf9e891bd07","do":"step 19: Until it is empty","i":18,"step":5320}
-{"digest":"f7a7dd488503fc71984b97fe9dc5fb336cc4805bcb591e4e8707d4fb49829a08","do":"step 20: Its mass","i":19,"step":5320}
-{"digest":"f7f0ce29204ee209382a444de6ec941b5af01682486c87033da1d53c568d0f8d","do":"step 21: Checked on the density meter","i":20,"step":5320}
-{"digest":"f7f0ce29204ee209382a444de6ec941b5af01682486c87033da1d53c568d0f8d","do":"the report","i":21,"step":5320}
+{"digest":"5e1a42a5c1eb59d6c9897b4bbcba6de239a5829ba812fff7f02c1fed8c9dcf0b","do":"step 1: The receiving beaker on the balance","i":0,"step":0}
+{"digest":"5e1a42a5c1eb59d6c9897b4bbcba6de239a5829ba812fff7f02c1fed8c9dcf0b","do":"step 2: The room's temperature","i":1,"step":0}
+{"digest":"914fca17d7fe07857319e27cf43de530df3aea4b52a533394d62fe894054cd6f","do":"step 3: 10 mL by the beaker's graduation","i":2,"step":38}
+{"digest":"a6c1302f4154f198caf5810d31627dcf0c9c6112c3cf1df4313063db4bcbd355","do":"step 4: Into the receiving beaker","i":3,"step":61}
+{"digest":"b67790350dc6491aba3d06af669738424de04f80b0d86c15ce42a6c76a20a975","do":"step 5: 10 mL by the measuring cylinder","i":4,"step":100}
+{"digest":"d5c272a8bdfd36828c0515ac1fd4f918ceb733f49fca34e83b0fa284c6d5cdf4","do":"step 6: Into the receiving beaker","i":5,"step":149}
+{"digest":"e1feefd4c17b25b38ffb2b3e1d7ee9e85530b9938c0176e15d1827f389b8b580","do":"step 7: 10 mL by the burette","i":6,"step":308}
+{"digest":"1e254591540547054c1120823b19b0acd232bd56b51546634939ed89c1c3c2bc","do":"step 8: Drop by drop","i":7,"step":308}
+{"digest":"ad498317071bfa0a091051d543138fd1c3690c77e3d291351b36c41c60fa0cdb","do":"step 9: About 10 mL","i":8,"step":495}
+{"digest":"23919f46a1c85f8f0694c53051e489a1007187158698292d79bc412813aa8752","do":"step 10: Shut, and weighed","i":9,"step":495}
+{"digest":"fe3a1329d4a5cab3a2d2885f5e85dd18837f7546b5333e663dfa60edd38c828a","do":"step 11: Rinse the pipette","i":10,"step":496}
+{"digest":"b9d72899d2c29c868c5871eef3725b71130ca5ca214373da2c521abfb1df7c4f","do":"step 12: Until it has run back","i":11,"step":2144}
+{"digest":"aeb1d5fd15252381df88e5a7b58b551323a16bc57e5e1357a6e5809a0c87f838","do":"step 13: Tared again","i":12,"step":2144}
+{"digest":"4c7501ea77f107ed9f423375c56eef04812503ecb1642cd0b241a3b48a5ab9bd","do":"step 14: 10 mL by the pipette","i":13,"step":2145}
+{"digest":"69fbfe60604c707bbe367b6478b5ffbc4ee086a0cb9e191ed932bf778ff7334d","do":"step 15: Until it is empty","i":14,"step":3793}
+{"digest":"d26d0e789f16b560b3c0abb272bc6917272b3596a49a981603e613aa751248f7","do":"step 16: Its mass","i":15,"step":3793}
+{"digest":"2d4ce38166d2c66503a40777c3ea534f73b2473d71f710658cc57166ae65bb73","do":"step 17: Tared once more","i":16,"step":3793}
+{"digest":"ab74521421b31b11c957525875539f75e587b91bc5b0ba238564e7e34dcf8a8c","do":"step 18: 10 mL of the unknown","i":17,"step":3794}
+{"digest":"dcef0e15f64db2c214a44ce55fbac6a2b36b76a6178ee1ea3fe6714b38e9ffe9","do":"step 19: Until it is empty","i":18,"step":5320}
+{"digest":"f077650cd10b1698034cff8723e12c51af1934d3f3331f3ca70abda915ac492c","do":"step 20: Its mass","i":19,"step":5320}
+{"digest":"8ee99b16556e76044ba1158dc092480317648c8487f8d4050ec44a48e159e993","do":"step 21: Checked on the density meter","i":20,"step":5320}
+{"digest":"8ee99b16556e76044ba1158dc092480317648c8487f8d4050ec44a48e159e993","do":"the report","i":21,"step":5320}

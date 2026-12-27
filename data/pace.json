@@ -55,49 +55,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5344,
+					"all_steps": 5284,
 					"most_steps": 233,
-					"samples": 82,
-					"work_all": 87506683847,
+					"samples": 81,
+					"work_all": 87122261557,
 					"work_most": 4017000305,
 					"x100": {
-						"all_steps": 1458,
+						"all_steps": 1450,
 						"most_steps": 215,
-						"samples": 82,
+						"samples": 81,
 						"work_all": 22859303949,
 						"work_most": 3481659279
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "7f2445abd9d36114f1ee108828d2a468a012"
 				},
 				{
-					"all_steps": 3660,
+					"all_steps": 3780,
 					"most_steps": 60,
-					"samples": 61,
+					"samples": 63,
 					"work_all": 65276935802,
 					"work_most": 1128097933,
 					"x100": {
-						"all_steps": 557,
+						"all_steps": 588,
 						"most_steps": 10,
-						"samples": 61,
+						"samples": 63,
 						"work_all": 10062220355,
-						"work_most": 174498717
+						"work_most": 172783459
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "7f2445abd9d36114f1ee108828d2a468a012"
 				},
 				{
-					"all_steps": 3603,
+					"all_steps": 3483,
 					"most_steps": 63,
-					"samples": 60,
-					"work_all": 57291215687,
+					"samples": 58,
+					"work_all": 54668811596,
 					"work_most": 949992938,
 					"x100": {
-						"all_steps": 596,
+						"all_steps": 583,
 						"most_steps": 12,
-						"samples": 60,
-						"work_all": 10172465007,
+						"samples": 58,
+						"work_all": 9827666337,
 						"work_most": 172873821
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c"
+					"points": "7f2445abd9d36114f1ee108828d2a468a012"
 				},
 				{
 					"all_steps": 5718,
@@ -112,7 +112,7 @@
 						"work_all": 30578680652,
 						"work_most": 4209115682
 					},
-					"points": "c762891a85a33c6ba0d85971088f1242c89c",
+					"points": "7f2445abd9d36114f1ee108828d2a468a012",
 					"owed": {
 						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix",
 						"all_steps": 6485,
@@ -1586,49 +1586,49 @@
 			},
 			"parts": [
 				{
-					"all_steps": 2330,
+					"all_steps": 2454,
 					"most_steps": 107,
-					"samples": 35,
+					"samples": 37,
 					"work_all": 21123774144,
 					"work_most": 873235320,
 					"x100": {
-						"all_steps": 631,
+						"all_steps": 653,
 						"most_steps": 84,
-						"samples": 35,
+						"samples": 37,
 						"work_all": 4866232804,
 						"work_most": 585686942
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				},
 				{
-					"all_steps": 2297,
+					"all_steps": 2359,
 					"most_steps": 63,
-					"samples": 37,
+					"samples": 38,
 					"work_all": 20368158037,
 					"work_most": 567195403,
 					"x100": {
-						"all_steps": 429,
+						"all_steps": 445,
 						"most_steps": 13,
-						"samples": 37,
+						"samples": 38,
 						"work_all": 3368851657,
 						"work_most": 101078846
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				},
 				{
-					"all_steps": 2484,
+					"all_steps": 2360,
 					"most_steps": 63,
-					"samples": 40,
+					"samples": 38,
 					"work_all": 21113174429,
 					"work_most": 661341256,
 					"x100": {
-						"all_steps": 531,
-						"most_steps": 33,
-						"samples": 40,
+						"all_steps": 506,
+						"most_steps": 32,
+						"samples": 38,
 						"work_all": 3908702892,
 						"work_most": 251453057
 					},
-					"points": "2ac0c6032be88280561c3070"
+					"points": "259e7d58f5239eaa23ba546c"
 				}
 			]
 		},

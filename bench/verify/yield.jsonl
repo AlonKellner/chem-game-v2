@@ -1,16 +1,24 @@
-{"digest":"ddf2f5ed25c3ef9385ccebe87df11051634b4b15172cae0b2bf46adac39b4c01","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"ddf2f5ed25c3ef9385ccebe87df11051634b4b15172cae0b2bf46adac39b4c01","do":"step 2: The plan","i":1,"step":0}
-{"digest":"214e4f415162d07f9230bdf7f4d9cc5f148d7eef63f16fbaff6b74b864ef154c","do":"step 3: The beaker on the balance","i":2,"step":0}
-{"digest":"886d23b959268ebe70f92c1d0b31a7df404bc035946a85e8cf06497cec3eae6d","do":"step 4: About 1.54 g of the crystals","i":3,"step":0}
-{"digest":"886d23b959268ebe70f92c1d0b31a7df404bc035946a85e8cf06497cec3eae6d","do":"step 5: What the balance says","i":4,"step":0}
-{"digest":"f9d49f86289b87f6cb4598041ce0f545db5efcba6afacacd0a6823ed9b46f934","do":"step 6: Dissolved","i":5,"step":217}
-{"digest":"de55b6c3257584c2f3976bdc221170177bec64973a068fbc55189dead50410cf","do":"step 7: Until the crystals are gone","i":6,"step":334}
-{"digest":"2ef036e73baf7aca5cf5543c4df3c2665c4992e21182f60494c6110b473b367c","do":"step 8: The base, in excess","i":7,"step":400}
-{"digest":"cf474cf8d8ed760b3ffab88869b560c3e74a1ca2d732df7d8a17d8be05130957","do":"step 9: The funnel on the flask","i":8,"step":400}
-{"digest":"abcc1d506beec8d8a4a74c6a7e2ae9827c7a41216d489d14f35ed22e0bef30e2","do":"step 10: Pour it through","i":9,"step":571}
-{"digest":"d77bd775a4107851c6b8f14464909e65397030b123eaedaae01fe9b2ad8ef710","do":"step 11: The rest of the powder","i":10,"step":571}
-{"digest":"ed6985034ecf98ce3b46751f313ca132c486211b62f6599b2a232a5fcb7560bd","do":"step 12: Until it has drained","i":11,"step":878}
-{"digest":"ba785dcf6af451f2a35a131832d8ad5dd5d3321b8850333062d2c924a2582ce0","do":"step 13: The dish on the balance","i":12,"step":878}
-{"digest":"8c2ac1820b146bd01db34fe9abc532b6eb8c3b240b7301d0f488141871b2f4a5","do":"step 14: The powder into the dish","i":13,"step":878}
-{"digest":"8c2ac1820b146bd01db34fe9abc532b6eb8c3b240b7301d0f488141871b2f4a5","do":"step 15: Its mass, and the yield","i":14,"step":878}
-{"digest":"8c2ac1820b146bd01db34fe9abc532b6eb8c3b240b7301d0f488141871b2f4a5","do":"the report","i":15,"step":878}
+{"digest":"895b5fd88489e3cc828b43fde8cfb15155f4423b196788adee45b6af9a433ba0","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"895b5fd88489e3cc828b43fde8cfb15155f4423b196788adee45b6af9a433ba0","do":"step 2: The plan","i":1,"step":0}
+{"digest":"722e012a57eef32b8dfff9a0ceb143968732c3e975e70db3b5dcbfecf79a7e04","do":"step 3: The beaker on the balance","i":2,"step":0}
+{"digest":"9d6395e8936207a81ef2cf7ea20c6ce5ea71f7d1ac71b2775b2df0b8b80454df","do":"step 4: About 1.54 g of the crystals","i":3,"step":0}
+{"digest":"9d6395e8936207a81ef2cf7ea20c6ce5ea71f7d1ac71b2775b2df0b8b80454df","do":"step 5: What the balance says","i":4,"step":0}
+{"digest":"39dbc95eee93e432341797ef1be4acaede18253431ea98cd9c6f5ccb293cbf37","do":"step 6: Dissolved","i":5,"step":217}
+{"digest":"19586301ae20cd45faddad20bd0917db1fbb945679ff9430c2c2422837f1e320","do":"step 7: Until the crystals are gone","i":6,"step":334}
+{"digest":"3fccee7f1d1781d2b299762790027b862fced1884bfd5330efd7f21e7249a2d6","do":"step 8: The base, in excess","i":7,"step":422}
+{"digest":"da3d9be2b7752915ad50211bfd17a08716689882bbd509a598c027666c51b0f4","do":"step 9: Heat it","i":8,"step":422}
+{"digest":"8a669e884151688b15198492c3424f3dbeb3ef407053aceaa07c717ba35ec15f","do":"step 10: It turns black","i":9,"step":1078}
+{"digest":"23273d62ef704ed45f6e21644917970a5eea290cff7022fa9a7cb0b078610720","do":"step 11: Burner off","i":10,"step":1078}
+{"digest":"d2c15dfe8216a5563a9dc84a50192001cc33b6fea1a50d1637ea061eb1606cc0","do":"step 12: The funnel on the flask","i":11,"step":1078}
+{"digest":"09840d3ec5fbfec4cbe850a07d29bfdd9672874cdc0e2058eeef71a337833919","do":"step 13: Pour it through","i":12,"step":1267}
+{"digest":"7d10986559dcdbc9c7bd25ba49a8fc5e60307bc1f0a9c653364bed800a9310c8","do":"step 14: The rest of the powder","i":13,"step":1267}
+{"digest":"d9350f1f194dbe107c45249df44a895b04ff7db7db6dadbcf472550c75fa3315","do":"step 15: Until it has drained","i":14,"step":1968}
+{"digest":"eb48f7f3f970b7d0f542be4ef6dc0fc9a657979d8bf8bd3c7e4d190d231442c6","do":"step 16: Washed","i":15,"step":2006}
+{"digest":"2c9479d784ab1cda884df0fed77a6cbdd27106b74518bdc6f72c832fde77cfbf","do":"step 17: Until it has drained again","i":16,"step":2158}
+{"digest":"632a95cfc236610850514521b3c034a260466944c196e374ffd1a686dd14419c","do":"step 18: The dish on the balance","i":17,"step":2158}
+{"digest":"6622ca72e126373dacd03f7bd5a7c783266ede83e754587bd0b89c174c3fc768","do":"step 19: The powder into the dish","i":18,"step":2158}
+{"digest":"44408afcb4b31351afa57497e14a8a97e22d596e06978c82679294dd25e36104","do":"step 20: Into the oven","i":19,"step":2158}
+{"digest":"a640767aa4dddc796273fdc7f43b52a0c102b271d06c7d9b7e264901d362124f","do":"step 21: Until it is dry","i":20,"step":4546}
+{"digest":"447279ce5e901b1e1c18aec323296ad0698b0217e13724193a1b1188b9288f08","do":"step 22: Out, to cool","i":21,"step":6102}
+{"digest":"0dbadea4815c3edf5282988ce6f803e8cc36ef8202a41946ac8f3f16d208a01d","do":"step 23: Its mass, and the yield","i":22,"step":6102}
+{"digest":"0dbadea4815c3edf5282988ce6f803e8cc36ef8202a41946ac8f3f16d208a01d","do":"the report","i":23,"step":6102}
