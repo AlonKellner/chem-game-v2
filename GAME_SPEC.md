@@ -6348,7 +6348,8 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   Held in the Bunsen's burnt gas (its temperature and speed, `flame::burnt`), the loop takes heat through its wire and, wet,
   its drop's film (Churchill and Bernstein's, as the safety thermocouple's tip); its water warms and boils off at the
   table's own boiling point, then its wire heats. Each metal leaves it into the flame's load as its chloride's vapour at its
-  vapour pressure (NIST-JANAF's, Clausius and Clapeyron's law between its rows) by Hertz and Knudsen's free evaporation,
+  vapour pressure (NIST-JANAF's, Clausius and Clapeyron's law between its rows) by Hertz and Knudsen's free evaporation
+  in series with the diffusion across the wire's film (it sets the rate; the hot wire radiating to the room, Foote's total emissivity),
   a chloride's chlorine with its metals: nought while the drop is wet, rising by decades as the wire heats, a flash, and
   the light's most as the loop is spent, some 3 s after the dip; then the load fades as before. A burner's `flame_umol`
   reads the loop's with the flame's; out of a flame, the loop is taken out. A tutorial's step holds the clock but while a

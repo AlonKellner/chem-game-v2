@@ -143,7 +143,7 @@ TEST_CASE("measured: each salt's vapour pressure over the loop is NIST-JANAF's a
 		{ "Ca", { -7.658, -5.155, -3.463 } }, { "Sr", { -8.690, -5.911, -4.069 } }, { "Ba", { -8.810, -5.855, -3.985 } }, { "Cu", { -4.927, -3.199, -2.001 } } };
 	for (const auto &[el, want] : literal) {
 		for (size_t k = 0; k < 3; ++k) {
-			CHECK(std::log10(lab::flame::salt_vapour_pa(el, 1000.0 + 200.0 * static_cast<double>(k)) / 1e5) == doctest::Approx(want[k]).epsilon(1e-3));
+			CHECK(std::abs(std::log10(lab::flame::salt_vapour_pa(el, 1000.0 + 200.0 * static_cast<double>(k)) / 1e5) - want[k]) < 5e-4);
 		}
 	}
 	for (const char *el : { "Na", "K", "Li", "Ca", "Sr", "Ba", "Cu" }) {
@@ -282,7 +282,7 @@ TEST_CASE("flames: a loop's heating and leaving are the same at 120 steps a seco
 	}
 }
 
-TEST_CASE("measured: the film's Fuller constants are estimators.json's own, and Fuller's law gives the table's chlorine in air (Stage 1575)") {
+TEST_CASE("measured: the film's Fuller constants are estimators.json's own, (Stage 1575)") {
 	// flame.json's loop/film copies estimators.json/fuller's constants (the lab's flame has no estimator in reach): they must not drift
 	const nlohmann::json est = nlohmann::json::parse(pupil::read("data/estimators.json")).at("fuller");
 	const nlohmann::json flame = nlohmann::json::parse(pupil::read("data/flame.json")).at("model").at("loop").at("film");
@@ -290,4 +290,19 @@ TEST_CASE("measured: the film's Fuller constants are estimators.json's own, and 
 		CHECK(flame.at(k).get<double>() == est.at(k).get<double>());
 	}
 	CHECK(flame.at("vapour_volume").get<double>() == est.at("molecules").at("Cl2").get<double>());
+}
+
+TEST_CASE("flames: a drop whose water has no boiling point dries at once, its loop spent in the flame (Stage 1575)") {
+	// a species table with no water or steam gives a default `DropWater`: the drop is taken as dry, not left wet for ever
+	lab::flame::Bead bead;
+	bead.metals = { { "Na", 1.0e-6 } };
+	bead.kelvin = 293.15;
+	bead.water_mol = 5.5e-4;
+	std::vector<std::pair<std::string, double>> load;
+	double t = 0.0;
+	for (; t < 60.0 && !bead.metals.empty(); t += 0.05) {
+		lab::flame::loop_after(bead, load, lab::flame::DropWater{}, 1900.0, 1.0, 0.05, 293.15);
+	}
+	CHECK(t < 10.0);
+	CHECK(bead.metals.empty());
 }

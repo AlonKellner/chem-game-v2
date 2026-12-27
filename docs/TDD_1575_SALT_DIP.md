@@ -115,3 +115,12 @@ so only the step count bought a real saving.
 - **Left for the plays' owner (Screen): `data/plays/glare.json`, `flames.json`, `flame_light.json`** shoot and mark 20 to 90
   frames after a dip, when the salt is still on the wet loop: each needs frames to the loop's spent moment (3 to 4.5 s)
   before its mark. They need the GPU, which this stage does not run.
+
+### 8.1 The second review (on `8aae65a17`), mended
+
+The copper-chloride glow's limits (blue under 0.01 for the chlorideless drop, over 0.1 for the other) are now also read of
+the flame's own load at the peak, as main's were; the unknown-salt experiment reads the flame's load after its wait; the
+literal pressures are held to 5e-4 absolute (a decade's two thousandth); the film test's name says what it holds; the dry
+branch of `loop_after` has a test; `to_peak` requires the loop spent; the GAME_SPEC bullet names the film and the radiation;
+the wire radiates to the room's reservoir temperature as `follow_safety` does. The plays (Screen's) and KNEE (the user's)
+stand as told in section 8.

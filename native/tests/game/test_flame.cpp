@@ -84,6 +84,7 @@ double to_peak(lab::Lab &l, const std::string &burner) {
 	for (; f < 36000 && !item(l, burner).flame_bead.empty(); ++f) {
 		REQUIRE_MESSAGE(l.command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
 	}
+	REQUIRE_MESSAGE(item(l, burner).flame_bead.empty(), "its loop never came to be spent");
 	return f / 60.0;
 }
 
@@ -561,6 +562,13 @@ TEST_CASE("flame: a drop holding copper carries its chloride into the flame, whe
 	CHECK(in_flame(item(*l, "two"), "Cl") > 0.0);
 	CHECK(in_flame(item(*l, "two"), "Cl") <= drop_cl * (1.0 + 1e-9));
 	CHECK(in_flame(item(*l, "two"), "Cu") > 0.0);
+	// and the flame's own blue at its most (main's limits, read of the flame's load): the chloride's, with copper's
+	const auto blue_in_flame = [&](const char *id) {
+		const std::array<double, 401> g = lab::flame::glow(item(*l, id).flame_load, 2200.15);
+		return g[436 - 380] / g[546 - 380];
+	};
+	CHECK(blue_in_flame("one") < 0.01);
+	CHECK(blue_in_flame("two") > 0.1);
 }
 
 // ctest: threads 4

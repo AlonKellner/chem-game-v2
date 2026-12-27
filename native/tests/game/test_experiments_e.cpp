@@ -254,19 +254,15 @@ TEST_CASE("experiment qualitative: each of the twelve salts answers its own test
 			lab::evaluate(std::string(tube) + "." + species, l->view(), v, w);
 			return v;
 		};
-		const lab::ItemView burner = [&] {
-			for (const lab::ItemView &v : l->view().items) {
-				if (v.id == "burner") {
-					return v;
+		ok(R"({"do": "wait", "seconds": 5})"); // (Stage 1575: its loop spent by then; the flame's own load is read after it)
+		std::string flame;
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "burner") {
+				for (const auto &[element, mol] : v.flame_load) {
+					flame += element;
 				}
 			}
-			return lab::ItemView{};
-		}();
-		std::string flame;
-		for (const auto &[element, mol] : burner.flame_bead) { // (Stage 1575: on its loop at the dip, the flame's as it heats)
-			flame += element;
 		}
-		ok(R"({"do": "wait", "seconds": 5})");
 		const bool chloride = name.find("chloride") != std::string::npos, sulfate = name.find("sulfate") != std::string::npos, carbonate = name.find("carbonate") != std::string::npos;
 		CHECK((g("tube_1", "silver_chloride") > 0.001) == chloride); // 0.3 mmol of AgCl is 43 mg
 		CHECK((g("tube_2", "barium_sulfate") > 0.001) == sulfate);

@@ -4335,7 +4335,7 @@ auto Lab::Impl::fade_flames() -> void {
 					water.cp = l.cp;
 					water.boils_j_mol = g.hf - l.hf + (g.cp - l.cp) * (water.boil_k - chem::T0);
 				}
-				flame::loop_after(item.flame_bead, item.flame_load, water, f.kelvin, f.speed, seconds, air_k);
+				flame::loop_after(item.flame_bead, item.flame_load, water, f.kelvin, f.speed, seconds, world().meta(room).reservoir_temperature);
 				std::erase_if(item.flame_load, [](const auto &e) { return !(e.second > 1e-12); });
 				continue;
 			}
