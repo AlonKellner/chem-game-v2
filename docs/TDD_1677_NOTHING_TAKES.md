@@ -6,11 +6,11 @@ the chalk in the acid), but nothing said the other liquid had to stay clean, so 
 
 **What I chose (Judge: "tell me what you chose"):** the goals keep each liquid for its own solid, with one general kind of term, a species at
 most in a vessel: the water cup holds at most 0.0005 mol of calcium ion (none of the chalk's), the acid cup at most 0.0005 mol of sodium
-ion (0.03 g of salt: a pinch tried there passes, a gram does not). The hints and the explanation say so (the second hint says the salt
+ion (0.029 g of salt: a pinch of 0.02 g tried there passes, a gram does not; the hint names the size). The hints and the explanation say so (the second hint says the salt
 dissolves in the acid too). Not chosen: a second portion of each solid (more supply, more benches), a removed acid-salt reaction (false
 chemistry: salt does dissolve in dilute acid).
 
-**A floor moved with it:** the salt's sodium at least 0.016 mol (it was 0.0168, 98 % of the gram): the pinch tried in the acid (0.02 g) left 0.01677 and failed the water's goal, found by the first run of the road; 0.016 is 93 %.
+**A floor moved with it:** the salt's sodium at least 0.016 mol (it was 0.0168, 98 % of the gram): the pinch tried in the acid (0.02 g) left 0.01677 and failed the water's goal, found by the first run of the road; 0.016 is 93 %. The chalk's calcium floor moved the same way, 0.0098 to 0.0095 (a 0.02 g pinch tried in the water leaves 0.00979), and the water's goal also asks solid chalk at most 0.025 g, so its name ("no chalk in it") is true of solid chalk too.
 
 **Tests:** `test_puzzle_nothing_takes_1677.cpp`: all the salt and chalk into the acid wins neither; a pinch of salt tried in the acid and
 the rest in the water wins both; the walk wins both. PZ1's solution is unchanged.

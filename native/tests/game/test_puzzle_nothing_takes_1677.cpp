@@ -81,6 +81,23 @@ TEST_CASE("puzzle 5: each liquid is kept for its own solid: the salt in the acid
 		CHECK(met(*l, "chalk_in"));
 		CHECK(met(*l, "salt_in"));
 	}
+	{ // the calcium term on the water: the chalk dissolved in the water cup by the acid, the salt in it too: not the salt's win
+		auto l = bench();
+		run(*l, tip("salt", "water", "sodium_chloride"));
+		run(*l, tip("chalk", "water", "calcium_carbonate"));
+		run(*l, nlohmann::json{ { "do", "pour" }, { "from", "acid" }, { "to", "water" }, { "all", true } });
+		settle(*l);
+		CHECK_FALSE(met(*l, "salt_in"));
+	}
+	{ // a pinch of chalk (0.02 g) tried in the water, the rest in the acid, the salt in the water: both
+		auto l = bench();
+		run(*l, tip("chalk", "water", "calcium_carbonate", 0.02));
+		run(*l, tip("chalk", "acid", "calcium_carbonate"));
+		run(*l, tip("salt", "water", "sodium_chloride"));
+		settle(*l);
+		CHECK(met(*l, "chalk_in"));
+		CHECK(met(*l, "salt_in"));
+	}
 	{ // the walk
 		auto l = bench();
 		run(*l, tip("salt", "water", "sodium_chloride"));
