@@ -11092,12 +11092,19 @@ limits and by how much of it is in the air.
     metal and highest for plastics and wood. What that does to the skin is the Henriques-Moritz damage integral at
     that temperature, `omega = integral exp(ln_a - Ea/RT) dt`, and **the hands' bar is one less omega**: it empties
     exactly at necrosis of the basal epidermal layer and passes half near the reversible injury Henriques named. It
-    then falls and fills by the same law as every other bar. The law is steep as burns are: 2a's 78 °C beaker puts the
-    skin at 53 °C and halves the bar in about 11 s, where 90 °C halves it twenty times faster. A vessel's contents sit
-    within kelvins of its wall (Stage 589), so the contents' temperature is what the hand touches, and every wall
-    wired to a hand here is borosilicate -- `data/burn.json` holds steel's and plastic's numbers and the guide's four
-    material groups for the law's own gate test, not yet for a crucible or a spatula. **Gloves take all of it away**,
-    a declared simplification as the mask's is (`gloves_stop_the_burn`): no breakthrough time, no thickness, no wrist.
+    then falls and fills by the same law as every other bar. **A hand lies on the GLASS, not on what the glass
+    holds**: the burn reads the vessel's own wall rings (Stage 591), not the reading `celsius`, which for a vessel is
+    its contents' and for a burner its flame zone's. Of those rings it takes the ones above the floor, where a grip
+    closes round the glass -- over a flame the floor is the hottest ring by far and nobody lifts a beaker by its
+    floor -- and a vessel whose floor is all it has, a watch glass or a shallow dish, is held by that floor. The
+    glass's own effusivity comes from the material the crack model uses (Stage 714's `shock::props`), and the contact
+    temperature and the effusivity are Stage 714's `contact_share` and `effusivity`, not second copies of them;
+    `data/burn.json` holds CENELEC's own Annex C numbers and its four material groups for the law's gate test. The
+    law is steep as burns are, and steeply enough that it has a cliff rather than a grade: near these temperatures it
+    doubles about every kelvin, so 2a's beaker at 78 °C cost a bare twelve-second carry two fifths of the bar while
+    the same beaker at the 82 °C it now holds empties it -- which is why the guide's thresholds for every material from metal to wood
+    sit inside nine degrees. **Gloves take all of it away**, a declared simplification as the mask's is
+    (`gloves_stop_the_burn`): no breakthrough time, no thickness, no wrist.
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
     one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
     standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)

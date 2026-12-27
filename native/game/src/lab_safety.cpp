@@ -2,6 +2,7 @@
 // docs/TDD_1220_WHAT_IS_BREATHED.md). The law and the limits are lab/breath.hpp's; here is what the lab breathes.
 #include "lab/breath.hpp"
 #include "lab/burn.hpp"
+#include "lab/shock.hpp"
 #include "lab/knobs.hpp"
 #include "lab_impl.hpp"
 
@@ -71,14 +72,34 @@ auto Lab::Impl::held_burn() const -> double {
 		if (!i.in_hand) {
 			continue;
 		}
-		// its own temperature, by the reading every vessel already answers (Stage 48); a thing with none cannot burn
-		const std::optional<double> c = reading(Quantity{ i.id, "celsius", "" });
-		if (!c) {
+		// A HAND TOUCHES THE WALL, NOT WHAT IS IN IT (Watch, 2026-12-27). The reading `celsius` every vessel answers
+		// is its CONTENTS' ("its column's contents, at the temperature they come to", lab_views.cpp), and for a
+		// burner it is its flame's zone: neither is a surface a hand lies on. What the hand lies on is the glass,
+		// which Stage 591 already keeps as cells of its own -- its floor, then its rings to the brim, the wet wall
+		// beside the liquid and the dry wall over it, each at its own temperature. So the burn reads the hottest
+		// ring, which is the worst place a grip can land.
+		const shock::Material *m = wall_material(i);
+		if (m == nullptr || i.rings.empty()) {
+			continue; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
+		}
+		// WHICH RINGS A GRIP CAN REACH (Watch, 2026-12-27): its rings run floor first, then up to the brim
+		// (Stage 53), and over a flame the FLOOR is the hottest by far -- yet nobody lifts a beaker by its floor.
+		// So a hand takes the rings above the floor, where it actually closes round the glass. A vessel whose floor
+		// is all it has (a watch glass, a shallow dish: nothing to grip but the dish itself) is held by that floor,
+		// which is the same rule and not an exception to it.
+		const size_t first = i.rings.size() > 1 ? 1 : 0;
+		double wall_c = -273.15;
+		for (size_t r = first; r < i.rings.size(); ++r) {
+			if (i.rings[r].index >= 0) {
+				wall_c = std::max(wall_c, kelvin(i.rings[r]) - 273.15);
+			}
+		}
+		if (!(wall_c > -273.15)) {
 			continue;
 		}
-		// (every vessel's wall here is the borosilicate the guide calls Pyrex; a crucible's porcelain and a metal
-		// spatula wait on the stage that gives them their own wall, and burn.json already holds the groups for it)
-		worst = std::max(worst, burn::hands_rate("glass", *c));
+		// the glass's own effusivity, from the very material the crack model uses (Stage 714), not a second table
+		const double glass_e = shock::effusivity(shock::props(*m, table()));
+		worst = std::max(worst, burn::damage_rate(burn::contact_celsius(wall_c, glass_e)));
 	}
 	return worst;
 }

@@ -14,8 +14,14 @@
   reproduce their calibration: the damage it computes at each group's own threshold spans a factor of about 1700. Both
   are recorded in the TDD, and the test asserts only what the law can honestly claim.
 - Puzzle 2a "Carry it safely" (Stage 1615) could be solved with bare hands, which its review raised as a major. It no
-  longer can: carrying its 78 °C beaker bare puts the skin at 53 °C and takes the hands' bar to 0.46, under the half
-  every one of its goals asks for, where gloved hands end at exactly 1.
+  longer can: its beaker's water is now 82 °C (Puzzle's file, the temperature its own note left to this stage "from the
+  wall's measured temperature"), and carrying it bare empties the hands' bar well inside the carry, where gloved hands
+  end at exactly 1. At the 78 °C it had, a bare carry cost two fifths of the bar and the puzzle was still solved
+  bare-handed. 82 °C is not a number picked to clear that threshold -- 85 °C and 95 °C clear it too -- but the hottest
+  round value keeping the gripped wall inside the 83.8 °C its own design entry bounds it to: the wall reads the water's
+  own temperature, measured at 81.994 °C against 82 °C water. Everything that named 78 °C moves with it:
+  `data/sources.json`'s design text, `data/puzzles/carry_safely.json`'s note, `docs/TDD_1615_PUZZLE_2A.md` and
+  `docs/roadmap/PUZZLE_WALKTHROUGHS.md`.
 - Gloves take ALL of the burn, however hot and however long, and never wear out: declared in
   `data/simplifications.json` (`gloves_stop_the_burn`), always too kind and in one direction only.
 - Two golden records move, and only in what the lab SAYS: copper_cycle's `warning 4 s` (0 to 238.5 s,

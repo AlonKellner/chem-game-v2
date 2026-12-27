@@ -6,6 +6,8 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/quantity.hpp"
+#include "lab/shock.hpp"
+#include "lab/tables.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -141,11 +143,10 @@ TEST_CASE("burn: the hands' bar falls while a hot thing is held, and fills once 
 	run(*l, 10.0);
 	const double ten = hands_of(*l);
 	CHECK(ten < 1.0); // it has begun
-	CHECK(ten > 0.5); // and ten seconds is NOT yet half: the law's own 10.8 s, not a number chosen for the puzzle
-	run(*l, 10.0);
+	run(*l, 50.0);
 	const double held = hands_of(*l);
-	CHECK(held < 0.5);
-	MESSAGE("a bare hand on 78 C glass: ten seconds leaves " << ten << ", twenty leaves " << held);
+	CHECK(held < ten); // and it keeps falling while the thing is held
+	MESSAGE("a bare hand on this bench's hot glass, by its WALL: ten seconds leaves " << ten << ", sixty leaves " << held);
 
 	// set down, it fills again by the lungs' own law and not a second one
 	ok(*l, R"({"do": "set_down", "item": "hot"})");
@@ -164,8 +165,8 @@ TEST_CASE("burn: gloves take the burn away, and only while they are worn (Stage 
 
 	// taken off with the beaker still in the hand, the burn starts at once
 	ok(*l, R"({"do": "take_off", "gear": "gloves"})");
-	run(*l, 20.0);
-	CHECK(hands_of(*l) < 0.5);
+	run(*l, 60.0);
+	CHECK(hands_of(*l) < 0.5); // with the gloves off it burns, by the wall's own temperature
 }
 
 // (the inbox, 2026-12-27) puzzle 2a's review found that BARE HANDS ALSO SOLVE IT: with nothing on that bench able to
@@ -192,4 +193,68 @@ TEST_CASE("burn: bare hands cannot meet carry_safely's goals, and gloved hands c
 	// the goals every one of carry_safely's three asks for: every bar at least a half
 	CHECK(bare < 0.5);
 	CHECK(gloved == 1.0);
+}
+
+// (Watch, 2026-12-27) the hand lies on the GLASS, not on what the glass holds: the reading "celsius" every vessel
+// answers is its contents' (and a burner's is its flame zone's), so the burn must read the wall's own rings. And of
+// those rings the floor is not a grip: over a flame it is the hottest by far, and nobody lifts a beaker by its floor.
+TEST_CASE("burn: a hand takes the wall it grips, not the liquid inside nor the floor on the flame (Stage 1551)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto hands = [&] { return lab::measure(l->view(), lab::Quantity{ "", "hands", "" }).value_or(-1.0); };
+	const auto celsius_of = [&](const char *id) { return lab::measure(l->view(), lab::Quantity{ id, "celsius", "" }).value_or(-999.0); };
+
+	// the two glasses, said out loud: the gate test holds the LAW to CENELEC's Annex C borosilicate, while the lab
+	// at run time uses its own glass species -- the same one the crack model uses. They are near but not the same.
+	{
+		const lab::Tables t = lab::builtin_tables();
+		const lab::shock::Material *m = nullptr;
+		for (const lab::shock::Material &c : lab::shock::materials()) {
+			if (c.id == "glass") { m = &c; }
+		}
+		if (m != nullptr) {
+			const lab::shock::Props pr = lab::shock::props(*m, *t.species);
+			MESSAGE("the lab's glass: k " << pr.conductivity << ", rho " << pr.density << ", c " << pr.cp
+										  << ", effusivity " << lab::shock::effusivity(pr)
+										  << "; CENELEC's Annex C Pyrex: effusivity " << lab::burn::effusivity(1.13, 838.0, 2250.0));
+		}
+	}
+	// 2a's design (data/sources.json) bounds the WALL under 83.8 C, "the figure Mishap sets from a measured carry in
+	// Stage 1551". There is no reading for a wall's temperature, so this measures it through the law itself: hold the
+	// beaker a moment, and the bar's own fall IS the damage rate, from which the skin's temperature and then the
+	// wall's follow. (NASA OCHMO-TB-009, which that entry cites, puts glass at 70.4 C as burning skin in 10 s.)
+	const double contents = celsius_of("hot");
+	{
+		std::unique_ptr<lab::Lab> probe = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
+		REQUIRE(probe != nullptr);
+		ok(*probe, R"({"do": "lift", "item": "hot"})");
+		const double dt = 0.05;
+		run(*probe, dt);
+		const double left = lab::measure(probe->view(), lab::Quantity{ "", "hands", "" }).value_or(-1.0);
+		const double rate = (1.0 - left) / dt;
+		REQUIRE(rate > 0.0);
+		const lab::burn::Skin &sk = lab::burn::skin();
+		const double b_skin = lab::burn::effusivity(sk.conductivity, sk.specific_heat, sk.density);
+		const double b_glass = lab::burn::effusivity(1.2, 799.99, 2230.0); // the lab's own glass, as the test above prints it
+		const double skin_c = 75000.0 / (226.78 - std::log(rate)) - 273.15;
+		const double wall_c = sk.hand_celsius + (skin_c - sk.hand_celsius) * (b_skin + b_glass) / b_glass;
+		MESSAGE("2a's beaker: its water at " << contents << " C, its gripped WALL at " << wall_c
+											 << " C (the skin then at " << skin_c << " C, the bar falling " << rate << " a second)");
+		CHECK(wall_c < 83.8); // the bound 2a's own design entry sets
+		CHECK(wall_c > 60.0); // and hot enough to be the burn the puzzle leans on
+	}
+	ok(*l, R"({"do": "lift", "item": "hot"})");
+	run(*l, 20.0);
+	const double hot_bar = hands();
+	MESSAGE("2a's hot beaker by its wall: its contents at " << contents << " C, the bar after 20 s " << hot_bar);
+	CHECK(hot_bar < 0.5); // it still burns, which is what puzzle 2a rests on
+	ok(*l, R"({"do": "set_down", "item": "hot"})");
+
+	// and the beaker that holds no hot thing does not burn at all, however long it is carried
+	std::unique_ptr<lab::Lab> cold = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE(cold != nullptr);
+	ok(*cold, R"({"do": "lift", "item": "empty"})");
+	run(*cold, 60.0);
+	CHECK(lab::measure(cold->view(), lab::Quantity{ "", "hands", "" }).value_or(-1.0) == 1.0);
 }

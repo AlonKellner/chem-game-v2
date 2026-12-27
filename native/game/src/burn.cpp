@@ -4,6 +4,7 @@
 #include "lab/burn_data.hpp"
 
 #include "chem/math.hpp"
+#include "lab/shock.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -54,19 +55,18 @@ const Damage &damage() {
 	return made;
 }
 
+// (Stage 714's own, not a second copy) sqrt(k rho c), which is the square root of CENELEC Guide 29 §3.3's thermal
+// inertia: the crack model already had this exact formula, and one lab has one of it
 double effusivity(double conductivity, double specific_heat, double density) {
-	const double inertia = conductivity * specific_heat * density; // (CENELEC Guide 29 §3.3's thermal inertia)
-	return inertia > 0.0 ? std::sqrt(inertia) : 0.0;
+	return shock::effusivity(shock::Props{ conductivity, density, specific_heat });
 }
 
 double contact_celsius(double surface_celsius, double b_surface) {
 	const Skin &s = skin();
 	const double b_skin = effusivity(s.conductivity, s.specific_heat, s.density);
-	if (b_surface <= 0.0 && b_skin <= 0.0) {
-		return s.hand_celsius;
-	}
-	// two bodies brought together settle between them, each weighted by its own effusivity
-	return (b_surface * surface_celsius + b_skin * s.hand_celsius) / (b_surface + b_skin);
+	// two bodies brought together settle between them, each weighted by its own effusivity: Stage 714's own
+	// contact_share is that weight, other/(own + other), and gives 0 where neither body has one
+	return s.hand_celsius + shock::contact_share(b_skin, b_surface) * (surface_celsius - s.hand_celsius);
 }
 
 double damage_rate(double skin_celsius) {

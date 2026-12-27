@@ -123,3 +123,75 @@ should carry gloves is a question this stage does not answer and should not deci
 One part of this reads harsher than it is: a vessel at only 45 °C also drains the bar, slowly, over
 a long experiment. That sounds wrong until one notices CENELEC Guide 29's own 8-hour contact
 threshold is 43 °C. The slow end of this law is the standard's own, and the gate test pins it.
+
+## Which surface the hand touches, and which rings count
+
+The first version of this stage read `reading(Quantity{item, "celsius"})` and was WRONG, found by
+Watch before the ask. That reading is a vessel's CONTENTS' temperature -- `lab_views.cpp`: "a
+layered vessel reads as a whole: its column's contents, at the temperature they come to" -- and for
+a burner it is its FLAME ZONE'S (`lab.hpp`). Neither is a surface a hand lies on, so every
+experiment that poured something hot burned the pourer with the liquid's own temperature. GAME_SPEC
+carried a sentence of mine claiming "a vessel's contents sit within kelvins of its wall (Stage 589),
+so the contents' temperature is what the hand touches"; it was an assertion, never checked, and
+Stage 591 split the wall into cells precisely BECAUSE the wall is not the contents.
+
+**The hand takes the glass.** Stage 591 keeps a vessel's wall as cells of its own, each at its own
+temperature, and this stage reads them: the wet wall beside the liquid and the dry wall over it.
+The glass's effusivity comes from `wall_material(x)` and `shock::props` -- the very material the
+crack model uses (Stage 714) -- so one lab keeps one set of numbers for its glass.
+
+**And the floor is not a grip.** A vessel's rings run floor first, then up to the brim (Stage 53).
+Over a flame the floor is the hottest ring by far, and nobody lifts a beaker by its floor, so taking
+"the hottest ring" would have burned every hand that lifted a vessel off a burner by its side. The
+hand therefore takes the rings ABOVE the floor, where it closes round the glass. A vessel whose
+floor is all it has -- a watch glass, a shallow dish, nothing to grip but the dish itself -- is held
+by that floor, which is the same rule rather than an exception to it: the hand holds the glass it
+can reach.
+
+**Two things reused instead of rebuilt.** `burn::effusivity` and `burn::contact_celsius` call Stage
+714's `shock::effusivity` and `shock::contact_share`, which already held sqrt(k rho c) and
+other/(own + other) to the formula. I had written both again before noticing.
+
+## 2a's beaker, and the cliff in the law
+
+Puzzle's note in `data/puzzles/carry_safely.json` makes the hot beaker's start temperature mine to
+set "from the wall's measured temperature". With the law reading the wall, here is what it measures
+for that bench's own beaker, carried twelve seconds bare-handed and then set on its mark:
+
+| its water | its gripped WALL | the hands' bar at the end | 2a's goals, bare-handed |
+|---|---|---|---|
+| 78 °C (as it stood) | 78.0 °C | 0.61 | PASSED -- the gear did not matter |
+| **82 °C (chosen)** | **81.994 °C** | 0.005 | failed |
+| 85 °C | 84.994 °C | 0.005 | failed, but over the design's own wall bound |
+| 95 °C | -- | 0.005 | failed, and further over it |
+
+**The wall is the water's, not two kelvins under it.** I guessed "about 2 K cooler" and the
+measurement says 81.994 °C against 82 °C water -- six millikelvin apart, because a beaker's glass is
+thin and well coupled to what it holds. The test measures it by inverting the law itself (there is
+no reading for a wall's temperature): the bar's own rate of fall IS the damage rate, and the skin's
+temperature and then the wall's follow from it.
+
+**There is no middle, and that is the law and not a knob.** The damage integral is exponential with
+Ea/R = 75000 K, so near these temperatures it changes by a factor of two every kelvin or so: between
+78 °C and 85 °C the outcome goes from a scratch to a hand that is gone, and 95 °C is no worse than
+85 °C because both empty the bar well inside the carry. The same steepness is why CENELEC's own
+thresholds for every material from metal to wood fall in a nine-degree band (51 to 60 °C). A gentler
+grade cannot be had by choosing a temperature; it would need a different law.
+
+**The chosen value is 82 °C**, and the bound that chose it is 2a's own. Its design entry in
+`data/sources.json` caps the wall "under 83.8 C where glass burns skin in a second (NASA
+OCHMO-TB-009: 70.4 C in 10 s)" and says in as many words that it is "the figure Mishap sets from a
+measured carry in Stage 1551". Since the wall reads the water's own temperature, 85 °C breached that
+cap and 82 °C is the hottest round value inside it. So the number is not picked to clear a test
+threshold -- 85 °C and 95 °C clear the same one -- but to respect a sourced bound the puzzle already
+carried. Puzzle owns the file, was told the value and the reasoning, and kept it.
+
+NASA's own figure belongs in the disagreement column with CENELEC's, not beside it: at a wall of
+70.4 °C this law gives about a thirtieth of the damage necrosis needs, where NASA calls 10 s there a
+burn. Both standards mark the ONSET of injury and omega = 1 marks necrosis, so the gap is expected;
+it is the same gap recorded above, and the same reason the law's ordering is trustworthy where its
+absolute calibration is not.
+
+A real hand would let go long before twelve seconds. The lab has no reflex to drop a thing, so the
+bar takes the whole of it; that is a declared kindness in the wrong direction (the player keeps
+holding what nobody would hold), and it is the burn's, not the gear's.
