@@ -25,7 +25,7 @@ std::optional<std::string> data_file(const std::string &path) {
 }
 
 nlohmann::json catalogue() {
-	return nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	return nlohmann::json::parse(pupil::puzzles_from_one());
 }
 
 std::unique_ptr<lab::Ui> screen(const nlohmann::json &puzzles = catalogue()) {

@@ -25,7 +25,7 @@ std::unique_ptr<lab::Ui> screen() {
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
-	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
 	ui->frame(1.0 / 60.0);
 	return ui;
 }

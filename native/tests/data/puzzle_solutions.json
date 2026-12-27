@@ -25,10 +25,6 @@
 				]
 			},
 			{
-				"do": "set_down",
-				"item": "empty"
-			},
-			{
 				"do": "lift",
 				"item": "acid"
 			},
@@ -43,10 +39,6 @@
 				]
 			},
 			{
-				"do": "set_down",
-				"item": "acid"
-			},
-			{
 				"do": "lift",
 				"item": "hot"
 			},
@@ -59,10 +51,6 @@
 					23,
 					0
 				]
-			},
-			{
-				"do": "set_down",
-				"item": "hot"
 			},
 			{
 				"do": "wait",
