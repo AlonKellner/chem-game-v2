@@ -1466,9 +1466,9 @@ TEST_CASE("compounds: at a person's pace, a species that adds no row met with a 
 
 TEST_CASE("compounds: at a person's pace, a compound met that adds rows under a row whose card is open: the card stays with its row, the new rows ease (SM1) (Stage 1613)") {
 	Hand hand;
-	hand.remember({ "calcium_carbonate" }); // (the jar's malachite, carbon dioxide and steam come in under it)
+	hand.remember({ "ethanol" }); // ("alcohol": first of the list; the jar's malachite, carbon dioxide and water vapour come in under it)
 	hand.open_compounds();
-	const Trace t = handle_jar_with_card(hand, "calcium_carbonate", { "calcium_carbonate", "malachite" }, { "calcium carbonate", "malachite" });
+	const Trace t = handle_jar_with_card(hand, "ethanol", { "ethanol", "malachite" }, { "alcohol", "malachite" });
 	REQUIRE(hand.has_row("malachite"));
 	check_eased(t);
 	for (size_t k = 0; k < t.card.size(); ++k) {
