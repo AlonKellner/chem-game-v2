@@ -1,0 +1,4 @@
+move <item:centrifuge>
+click right
+move <lid:centrifuge>
+click

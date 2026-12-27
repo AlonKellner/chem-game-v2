@@ -1,0 +1,4 @@
+move <item:tube_a>
+click
+move <item:centrifuge>
+click

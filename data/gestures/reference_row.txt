@@ -1,0 +1,12 @@
+move <booknote:clock>
+move <notebook>
+click
+move <notebook:tab:reference>
+click
+move <notebook:ref:densities>
+click
+wait 1
+move <reference:densities:0>
+click
+wait 1
+says acetone

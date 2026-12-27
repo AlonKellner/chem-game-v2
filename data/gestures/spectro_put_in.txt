@@ -1,0 +1,4 @@
+move <item:c0>
+click
+move <item:spec1>
+click
