@@ -710,7 +710,7 @@ TEST_CASE("sedimentation: ethanol in a full column of two strengths comes to its
 	}
 }
 
-TEST_CASE("sedimentation: KNOWN WRONG, printed and not held: dissolved oxygen at rest in a spun tube misses SD1's 2 % (Stage 830)") {
+TEST_CASE("sedimentation: dissolved oxygen at rest in a spun tube holds SD1's 2 % (Stage 830; held since Stage 890: its column one cell, its profile at rest)") {
 	// the salt's column of Stage 452 under air, run on until its oxygen, which comes in by the top alone, is at rest
 	Spun t = tube({ Pour{ 8.0, 0.008 } }, 0, true);
 	const double field = 1e5 * STANDARD_GRAVITY;
@@ -720,8 +720,9 @@ TEST_CASE("sedimentation: KNOWN WRONG, printed and not held: dissolved oxygen at
 	for (const Layer &l : layers_of(t)) {
 		counts += " " + std::to_string(t.sim->world().snapshot_cell(l.cell).amount[static_cast<size_t>(builtin::oxygen_aq.index)]);
 	}
-	// SD1 within 2 %: the salt and the water hold it; the oxygen, whole quanta of it some 25 apart from layer to layer, does not
+	// SD1 within 2 %: the salt, the water and the oxygen (Stage 830 had it in layers, its oxygen whole quanta some 25 apart
+	// from layer to layer, and printed the miss; the column at rest is one cell with its profile now, and it holds)
 	const Violations v = check_SD1(builtin_species(), t.sim->world(), t.top, 0.02);
 	MESSAGE("the oxygen's quanta, top down:" << counts << "; SD1's misses (it lists 8 at the most): " << v.size() << (v.empty() ? std::string() : ", the first: " + v.front()));
-	WARN(v.empty());
+	CHECK(v.empty());
 }
