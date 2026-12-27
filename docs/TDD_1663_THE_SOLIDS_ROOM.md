@@ -223,6 +223,11 @@ now, clear of the goal strip (y 76) and the pills (y 16 to 56), and `screen_says
 piece of text: that it says the words, that the whole of it stands inside the screen, and that it is drawn at
 half strength or more.
 
+**And it fails on the old place**, which is the only thing that settles it: with the baseline put back to
+`BENCH.y + BENCH.h + 48` and everything else as it stands, the case fails 8 of its 26 assertions on a runner
+-- the words never drawn, never there two seconds on, and the second telling never read (run
+`run_stage-1663_a5c919c8f`). Watch asked for exactly that run before they would pre-check the stage.
+
 ### A time of its own
 
 The line first followed the cap, which passes about a second after the press. With half a second of easing
