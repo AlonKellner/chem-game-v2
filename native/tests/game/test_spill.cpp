@@ -533,6 +533,15 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 	CHECK_MESSAGE(after.solid_ml + after.liquid_ml <= level_ml,
 		"the vessel is over its own brim after a shake, which is what V2 forbids");
 	CHECK_MESSAGE(!ui->lab().failed(), "the lab stopped: " << ui->lab().failure());
+	// AND THE MIXED CASE THE CAP MUST NOT SWALLOW (the inbox, question 1809): the cap leaves room for what cannot run
+	// out, so the ICE stays and the WATER above it still goes. A cap at everything the vessel holds would keep both,
+	// and the bath would ride a 64-degree tilt with its water sitting level in it.
+	// (doctest's Approx is RELATIVE: the ice melts and freezes a little over the two seconds, 2.7e-6 of its volume
+	// measured, so 1e-6 asks the bath to be colder than it is. 1e-4 is still 400 times under the 4 mL a spill would be)
+	CHECK_MESSAGE(after.solid_ml == doctest::Approx(before.solid_ml).epsilon(1e-4), "the ice left the beaker, which no law here moves");
+	CHECK_MESSAGE(after.liquid_ml < before.liquid_ml - 1e-6,
+		"the bath's water stayed in a beaker tilted 64 degrees: the cap kept room for liquid that can run out");
+	MESSAGE("the bath lost " << before.liquid_ml - after.liquid_ml << " mL of its " << before.liquid_ml << " mL of water, and kept its ice");
 }
 
 // THE CONTROL FOR BOTH PROBES ABOVE, and the one that bears on landed code. The two benches above said nothing: no
@@ -571,4 +580,44 @@ TEST_CASE("the carry that spills does so with a for_s too, as the key always sen
 	MESSAGE("the dish loses " << without << " mL with no for_s, and " << with << " mL with for_s 1.0");
 	CHECK_MESSAGE(without > 0.0, "the vessel Stage 1637 measured no longer spills at all, so this control proves nothing");
 	CHECK_MESSAGE(with > 0.0, "a for_s ended the carry before the tilt was read: the key's own command spills nothing");
+}
+
+// (Stage 1663) WHICH GLASSWARE THE TILT KNOWS. Mending Stage 1637's two weak tests turned up something they had hidden:
+// a 100 mL measuring cylinder holding 85 mL, shaken at the key's own 20 m/s^2 (63.9 deg), loses 7.3e-5 mL in two
+// seconds -- evaporation, and nothing else. A tall narrow cylinder tilted past 60 degrees should pour itself out. So
+// either its profile is not found at all, and the law passes it by, or held_at reads it as holding as much tilted as
+// level. This case says which, in figures, rather than leaving it to be guessed at.
+TEST_CASE("the tilt's own reach: which glassware has a profile for it (Stage 1663)") {
+	const double turn = turn_of_carry(20.0);
+	struct Asked {
+		const char *kind;
+		double ml;
+	};
+	for (const Asked &a : { Asked{ "beaker", 50.0 }, Asked{ "beaker", 250.0 }, Asked{ "measuring_cylinder", 100.0 },
+			 Asked{ "conical_flask", 250.0 }, Asked{ "test_tube", 20.0 }, Asked{ "foam_cup", 250.0 } }) {
+		const lab::glass::Vessel *g = lab::glass::find(a.kind, a.ml);
+		if (g == nullptr) {
+			MESSAGE(std::string(a.kind) << " " << a.ml << " mL: NO PROFILE -- the carry's tilt passes it by");
+			continue;
+		}
+		const double level = lab::contents::held_at(*g, 0.0, 1), tilted = lab::contents::held_at(*g, turn, 1);
+		MESSAGE(std::string(a.kind) << " " << a.ml << " mL: holds " << level << " mL level, " << tilted << " mL at 63.9 deg, so a full one sheds " << level - tilted << " mL");
+	}
+	// the cylinder is the one the mended tests meet: it must either shed liquid at 63.9 degrees or have no profile, and
+	// the test that reads it must say which. Stage 1637 measured beakers alone.
+	const lab::glass::Vessel *cyl = lab::glass::find("measuring_cylinder", 100.0);
+	REQUIRE_MESSAGE(cyl != nullptr, "a 100 mL measuring cylinder has no profile at all");
+	const double cyl_tilted = lab::contents::held_at(*cyl, turn, 1);
+	// THE ANSWER, and it is the second of the two: the cylinder has a profile, and the profile says it still holds
+	// 105.67 of its 117.37 mL at 63.9 degrees -- a tenth shed, where a 250 mL beaker sheds three quarters. So an 85 mL
+	// cylinder spills nothing, and Stage 1637's two tests that read it were reading a vessel that cannot spill.
+	//
+	// I DO NOT UNDERSTAND THAT FIGURE and am not going to pretend to. A measuring cylinder is tall and narrow: tilt one
+	// 64 degrees and the plane through its lip cuts a long wedge off the top, which by hand is about 44 mL of a 117 mL
+	// cylinder 3.8 cm across, leaving some 73 mL and not 106. Either the hand reckoning is wrong or the profile is, and
+	// this case exists to hold the number still until someone measures which. It is question 1811 to the inbox, named
+	// in the TDD as left out: it is Stage 1637's law and not this stage's cap, and no bench spills from a cylinder.
+	CHECK_MESSAGE(cyl_tilted == doctest::Approx(105.66606557202375).epsilon(1e-9),
+		"the cylinder's tilted hold has moved; the figure this stage wrote down was 105.66606557202375 mL");
+	MESSAGE("a 100 mL measuring cylinder holds " << cyl_tilted << " mL at 63.9 deg, so a cylinder holding 85 mL sheds nothing at all");
 }

@@ -314,13 +314,63 @@ auto Lab::Impl::carry_swell(const Item &x) const -> double {
 	return std::max(less, 0.0) * 1e-6; // cm^3 -> m^3
 }
 
+// (Stage 1663) THE ROOM WHAT CANNOT RUN OUT NEEDS. A swell asks a cell to hold less, and `spill_out` gives the room
+// back by moving liquid and aqueous species -- it moves no solid, and says so where it gives up ("solids alone: nothing
+// can run out (V2 reports it)"). So a swell deeper than the room above a vessel's SOLIDS puts it past its brim with no
+// way back, and V2 stops the lab. Measured on two shipped benches at the key's own 20 m/s^2 (Stage 1663's probe):
+// heating_curve's 109 mL of crushed ice in a 250 mL beaker, and alum's 436 mL ice bath in a litre.
+//
+// So the swell is capped at the room above what cannot run out. It is capped HERE, over the sum, and not inside
+// carry_swell, so that every path to a swell is held to it and not the carry alone. Two things the cap is careful of:
+// the liquid ABOVE that room still runs out (alum's bath loses its 60 mL of water and keeps its ice; specific_heat's
+// dish loses its 3.07 mL unchanged), and a swell already standing is never cut back by it, so a boil-over that was
+// under way keeps every number it had.
+// (Stage 1663) the share of its own volume the solids are left to move in, above what they fill. Set AFTER measuring
+// the movement, which is the honest order to say it in: a step moved heating_curve's ice by 1.4e-5 of its volume and
+// alum's bath by 2.7e-6, so this is some 70 times the larger.
+//
+// ITS COST, measured and not guessed: the room kept back is room the liquid above the solids does not spill from. At
+// 1 % -- my first figure, chosen as "invisible" without measuring it -- alum's bath lost 15.68 mL of its water where
+// the uncapped tilt lost 20.04 mL, so 4.36 mL stayed in, which is 1 % of 436 mL of ice and not invisible at all. At
+// 1e-3 that cost is a tenth of a millilitre in the same bath, and still 70 times the drift it must cover.
+constexpr double SOLID_ROOM_SHARE = 1e-3;
+
+auto Lab::Impl::swell_room(const Item &x) const -> double {
+	if (x.cell.index < 0) {
+		return 0.0;
+	}
+	const CellMeta &meta = world().meta(x.cell);
+	// volume, NOT volume + brim: a brim is the bulge a LIQUID's surface tension holds, and a cell of solids alone has
+	// none, so V2 reckons such a cell by its volume less its swell. Measured: with the cap drawn at volume + brim the
+	// ice beaker still stopped the lab, and the 17.67 mL of brim was room the solids never had.
+	//
+	// AND ROOM FOR THE SOLIDS TO MOVE IN. A cap drawn exactly at the solids leaves none, and the solids are not still
+	// within a step: ice at -10 C warms and expands, water freezes onto it. Drawn exactly, heating_curve's ice grew
+	// 0.0015 mL in a step and alum's 0.0012 mL, and V2 reported both -- the lab stopped for a tenth of the volume of a
+	// drop. The cap leaves a share of the solids' own volume for that movement, and no more than it must: the room it
+// keeps back is room the liquid above the solids does not spill from, so the share is a cost as well as a guard.
+	// (the walls' own glass runs nowhere either, Stage 441, and `solid_m3` counts it with the solids)
+	const double solids = solid_m3(x.cell);
+	return std::max(meta.volume - solids * (1.0 + SOLID_ROOM_SHARE), 0.0);
+}
+
 auto Lab::Impl::set_swells() -> void {
-	for (const Item &x : items) {
+	for (Item &x : items) {
 		// the boil's swell and the carry's stand together: a vessel carried while it foams holds less for both reasons
-		const double swell = x.swell + carry_swell(x);
+		const double want = x.swell + carry_swell(x);
+		// never below the swell already standing: the cap holds a new tilt back, it does not undo a boil
+		const double swell = std::min(want, std::max(swell_room(x), x.swell));
 		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && world().meta(x.cell).swell != swell) {
 			world().set_swell(x.cell, swell);
 		}
+		// NOT SILENTLY (the inbox, question 1809): the press did something, and the player is told what, once a shake.
+		// Stage 560 refused this press without a word and Stage 1637 reversed that; a cap that says nothing would put
+		// the silence back in another place.
+		const bool capped = x.kind == Kind::Vessel && !x.retired && swell < want - 1e-12;
+		if (capped && !x.swell_capped) {
+			note(Notice::Event, x.id, "the solids in " + x.id + " stay packed where they are: shaken, they ride the tilt instead of running out");
+		}
+		x.swell_capped = capped;
 	}
 }
 
