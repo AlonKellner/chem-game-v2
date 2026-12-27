@@ -58,7 +58,7 @@
 			"minutes": 4
 		},
 		"boyle": {
-			"screen_s": 104.5,
+			"screen_s": 100.4,
 			"reading_s": 181.5,
 			"minutes": 5
 		},
@@ -223,7 +223,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2593.9,
+			"screen_s": 2592.9,
 			"reading_s": 300.5,
 			"minutes": 48
 		},
@@ -318,9 +318,9 @@
 			"minutes": 2
 		},
 		"oxygen_chlorate": {
-			"screen_s": 231.2,
+			"screen_s": 220.3,
 			"reading_s": 282.5,
-			"minutes": 9
+			"minutes": 8
 		},
 		"partial_molar_volume": {
 			"screen_s": 58.2,
@@ -378,7 +378,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 65.9,
+			"screen_s": 62.5,
 			"reading_s": 161.0,
 			"minutes": 4
 		},
