@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""(Stage 1627, docs/TDD_1627_THE_GATE_LOOKED_FOR.md; the inbox's yes, 2026-12-27) Whether a gate passed on what a sign-off asks,
+looked for by the tool. Request 1760 said "Branch gate passed"; none had, it was signed on the sentence, and its train failed on a
+check of seconds.
+
+    ask_gate.py [COMMIT]       # what is found for COMMIT (HEAD): exit 1 where no gate passed
+    ask_gate.py --self-test
+
+look(tip) is asked twice: by make ask (none passed: refused, or INCOMPLETE with the reason; words that say one passed: refused, whatever
+INCOMPLETE says) and by the inbox's signature (none passed: its why names the gate). A gate counts as the train counts it (train.own_gate),
+on the commit asked or an earlier one where all that follows is main merged by itself, documents (GAME_SPEC.md too: its version
+line meets main's at nearly every merge) or generated files. The Mac's own
+make gate keeps no commit, so it is not found here.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BACK_MOST = 12  # commits looked back over
+CLAIM = re.compile(r"\bgates?\b(?!-)[^\n]{0,80}?\b(pass(?:ed|es)?|green|ok)\b|\b(pass(?:ed|es)?|green)\b[^\n]{0,30}?\b(?:the|its|a|branch|full) (?:\w+ )?gate\b", re.I)
+DENIED = re.compile(r"\b(no|not|none|never|without|before|until|when|once|where|if)\b|\breview gate", re.I)
+RUN, SHA = re.compile(r"\b\d{9,}\b"), re.compile(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
+
+
+def git(*a, root):
+    r = subprocess.run(["git", *a], cwd=root, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def adds(commit, root, main):
+    """What COMMIT changes over its first parent that a gate judges: main's own part of a merge, documents and generated files aside."""
+    import commit_gate
+    import follow
+    with tempfile.TemporaryDirectory(prefix="ask_gate.") as d:
+        repo = follow.Repo(root, d)
+        parents = git("log", "-1", "--format=%P", commit, root=root).split()
+        if len(parents) == 1:
+            was = parents[0]
+        elif len(parents) == 2 and subprocess.run(["git", "merge-base", "--is-ancestor", parents[1], main], cwd=root).returncode == 0:
+            was = follow.merged_again(repo, commit, parents)
+        else:
+            return ["a merge of what is not on main"]
+        if not was:
+            return ["a merge that cannot be made again"]
+        return [f for f in follow.not_generated(repo, was, commit) if f != follow.SPEC and not commit_gate.documents([f])]
+
+
+def look(tip="HEAD", root=ROOT, gate=None, main="origin/main"):
+    """{"ok", "state", "sha", "run", "said"} of the gate that judges TIP."""
+    import commit_gate
+    if gate is None:
+        import train
+        gate = train.own_gate
+    tip = git("rev-parse", "-q", "--verify", f"{tip}^{{commit}}", root=root)
+    out = lambda ok, state, said, sha="", run="": {"ok": ok, "state": state, "sha": sha, "run": str(run or ""), "said": said}
+    if not tip:
+        return out(False, "unknown", "the commit asked is not in the repository")
+    base = git("merge-base", main, tip, root=root)
+    files = git("diff", "--name-only", base, tip, root=root).splitlines() if base else ["?"]
+    if commit_gate.documents(files):
+        return out(True, "documents", "Documents alone: no gate is needed.")
+    line = [tip, *git("rev-list", "--first-parent", f"{base}..{tip}", root=root).split()[1:]][:BACK_MOST]
+    for k, c in enumerate(line):
+        v, sha, url, note = gate(c)
+        if v is None and note:
+            return out(False, "unknown", f"whether a gate passed is not known: {note}")
+        if v is not None:
+            run = commit_gate.run_number({"details_url": url or ""})
+            on = f"{sha[:9]} (run {run})" + ("" if sha == tip else ", and what follows it is no code, no test and no data of the branch's")
+            if v in ("passed", "main"):
+                return out(True, v, f"Gate found by the tool: passed on {on}" + ("." if v == "passed" else f", but for main's own known failures ({note})."), sha, run)
+            return out(False, v, {"running": f"its gate still runs on {on}", "records": f"its gate failed on records on {on}: {note}"}.get(
+                v, f"its gate {v} on {on}" + (f": {note}" if note else "")), sha, run)
+        new = adds(c, root, main)
+        if new:
+            return out(False, "none", f"no gate judges what is asked: {c[:9]} changes {', '.join(new[:3])}{' ...' if len(new) > 3 else ''}, "
+                       "and none ran since (make remote-check on the pushed tip)")
+    return out(False, "none", "no gate judges what is asked (make remote-check on the pushed tip)")
+
+
+def passed_run(run):
+    """Whether RUN is a gate that passed: a branch's, a train's or main's; a run of chosen tests is none."""
+    import ask_runs
+    got = ask_runs.view(run) or {}
+    return got.get("conclusion") == "success" and any(n.startswith("gate (") for n in (j.get("name") or "" for j in got.get("jobs", [])))
+
+
+def false_claim(text, root=ROOT, gate=None, run_ok=None):
+    """The sentence of TEXT that says a gate passed and names neither a run nor a commit whose gate did; "" where there is none."""
+    for said in re.split(r"(?<=[.;!?])\s+|\n+", text or ""):
+        m = CLAIM.search(said)
+        if not m or DENIED.search(said[max(0, m.start() - 40):m.end()]):
+            continue
+        if any((run_ok or passed_run)(r) for r in RUN.findall(said)):
+            continue
+        if any((look(s, root, gate)["ok"]) for s in SHA.findall(said) if git("rev-parse", "-q", "--verify", f"{s}^{{commit}}", root=root)):
+            continue
+        return said.strip()[:200]
+    return ""
+
+
+def off_for_tests(ok=True):
+    """The self-tests of the tools that ask this (their commits are made up)."""
+    globals().update(look=lambda *a, **k: {"ok": ok, "state": "passed" if ok else "none", "sha": "", "run": "", "said": "" if ok else "no gate judges what is asked"},
+                     false_claim=lambda *a, **k: "")
+
+
+def self_test():
+    with tempfile.TemporaryDirectory() as d:
+        def run(*a):
+            r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, capture_output=True, text=True)
+            assert r.returncode == 0, (a, r.stderr)
+            return r.stdout.strip()
+
+        def put(f, text, words="x"):
+            os.makedirs(os.path.dirname(os.path.join(d, f)) or d, exist_ok=True)
+            with open(os.path.join(d, f), "w") as o:
+                o.write(text)
+            run("add", "-A")
+            run("commit", "-q", "-m", words)
+            return run("rev-parse", "HEAD")
+        run("init", "-q", "-b", "main")
+        put("native/a.cpp", "1\n")
+        put("data/b.json", "{}\n")
+        run("update-ref", "refs/remotes/origin/main", "HEAD")
+        run("checkout", "-q", "-b", "stage-1")
+        page = "https://github.com/o/r/actions/runs/{}/job/5"
+        ends = {}
+        gate = lambda c: (ends[c][0], c, page.format(ends[c][1]), ends[c][2]) if c in ends else (None, None, None, "")
+        see = lambda tip="HEAD": look(tip, d, gate)
+        put("docs/x.md", "words\n")
+        assert see()["ok"] and see()["state"] == "documents"
+        code = put("native/a.cpp", "2\n")
+        got = see()
+        assert not got["ok"] and "no gate judges" in got["said"] and "native/a.cpp" in got["said"], got
+        for v, word in (("running", "still runs"), ("failed", "its gate failed"), ("records", "failed on records")):
+            ends[code] = (v, 123456789, "lab_tests.x.1")
+            assert not see()["ok"] and word in see()["said"] and "123456789" in see()["said"], see()
+        ends[code] = ("main", 123456789, "known.1")
+        assert see()["ok"] and "known failures (known.1)" in see()["said"]
+        ends[code] = ("passed", 123456789, "")
+        assert see()["ok"] and see()["run"] == "123456789" and "what follows" not in see()["said"], see()
+        # what follows it: documents, and main merged by itself, are covered; a data file, a merge settled by hand in code, are not
+        put("CHANGELOG.md", "x\n")
+        put("GAME_SPEC.md", "Version 2\n")
+        run("checkout", "-q", "main")
+        put("native/c.cpp", "main's\n")
+        put("native/a.cpp", "main's 2\n")
+        run("update-ref", "refs/remotes/origin/main", "HEAD")
+        run("checkout", "-q", "stage-1")
+        run("merge", "-q", "--no-edit", "main~1")
+        clean = run("rev-parse", "HEAD")
+        assert see()["ok"] and see()["sha"] == code and "what follows it" in see()["said"], see()
+        put("data/b.json", '{"x": 1}\n')
+        assert not see()["ok"] and "data/b.json" in see()["said"], see()
+        run("checkout", "-q", "-B", "stage-1", clean)
+        subprocess.run(["git", "merge", "-q", "--no-commit", "main"], cwd=d, capture_output=True)
+        put("native/a.cpp", "both\n", "main merged")
+        assert not see()["ok"] and "native/a.cpp" in see()["said"], see()
+        assert look("HEAD", d, lambda c: (None, None, None, "GitHub not answering"))["state"] == "unknown"
+        # the words: a gate that passed is named by its run or its commit; else it is a false claim
+        ran = lambda r: r == "123456789"
+        lie = lambda text: false_claim(text, d, gate, ran)
+        assert lie("A puzzle. Remote: 29/29. Branch gate passed; make review PASS on ecff24370.") == "Branch gate passed;"
+        assert lie("The gate is green.") and lie("It passed the full gate.") and lie("Gate ok on the tip.") and lie("The gate passed (run 999999999).")
+        for true in (f"The gate passed on {code[:9]}; since then the data changed.", "The gate on it (run 123456789) is green.", "No gate passed yet.",
+                     "Asked before its gate passed.", "The review gate passed.", "The gated tests are ok.", "The flood gate is open."):
+            assert lie(true) == "", (true, lie(true))
+    print("ask_gate: self-test ok")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        return self_test()
+    got = look(argv[0] if argv else "HEAD", os.getcwd())
+    print(("" if got["ok"] else "!! ") + got["said"])
+    return 0 if got["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
