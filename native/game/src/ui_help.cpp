@@ -371,8 +371,8 @@ auto Ui::Impl::ease_next(double seconds) -> void {
 		next_alpha = 0.0f;
 	}
 	const bool card_over = help_fold.shown() && help_layout().size() > 2;
-	const float to = next_wanted() && !card_over ? 1.0f : 0.0f;
-	next_alpha = to > next_alpha ? std::min(to, next_alpha + dt / 0.25f) : std::max(to, next_alpha - dt / 0.15f);
+	const float goal = next_wanted() && !card_over ? 1.0f : 0.0f;
+	next_alpha = goal > next_alpha ? std::min(goal, next_alpha + dt / 0.25f) : std::max(goal, next_alpha - dt / 0.15f);
 }
 
 auto Ui::Impl::next_moving() const -> bool {
