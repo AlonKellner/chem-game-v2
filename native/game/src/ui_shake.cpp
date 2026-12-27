@@ -51,8 +51,15 @@ auto Ui::Impl::shake_key() -> bool {
 		not_now();
 		return true;
 	}
+	// (Stage 1637) OPEN, THE KEY SPILLS IT, as a hand carrying it does. It used to be refused here with "a stopper in
+	// its mouth first"; one motion cannot be a refusal by key and a spill by hand without being a special case. A shake
+	// at KEY_M_S, reversing KEY_PER_S times a second, accelerates it by 2 pi f v -- about 4 g, which the command's own
+	// bound cuts to 2 g. The cut costs nothing: past about 1 g an open vessel's surface stands past its lip and it
+	// empties whatever the number, so the two agree where it matters
 	if (!view.items[static_cast<size_t>(it)].shut) {
-		act({ { "do", "shake" }, { "vessel", id(it) } }); // (refused, and why said)
+		shaking.who = id(it);
+		shaking.m_s2 = 0.0;
+		carry_give(std::min(2.0 * 3.14159265358979323846 * KEY_PER_S * KEY_M_S, MOST_M_S2));
 		return true;
 	}
 	if (!(shaking.key_left > 0.0) || shaking.who != id(it)) {
@@ -73,6 +80,18 @@ auto Ui::Impl::shake_key() -> bool {
 	return true;
 }
 
+// (Stage 1637) the lab told how hard an OPEN vessel in hand is accelerated, where that has changed by a quarter. Its
+// liquid tilts by atan(a / g) and what rides over the lip is lost: the lab's own law, from the one measurement of the
+// hand's motion this file already makes. Shut, the same motion stirs instead (shake_give).
+auto Ui::Impl::carry_give(double m_s2) -> void {
+	if (shaking.m_s2 > 0.0 ? std::fabs(m_s2 / shaking.m_s2 - 1.0) < 0.25 : !(m_s2 > 0.0)) {
+		return;
+	}
+	if (act({ { "do", "shake" }, { "vessel", shaking.who }, { "m_s2", std::round(m_s2 * 100.0) / 100.0 } })) {
+		shaking.m_s2 = m_s2;
+	}
+}
+
 // the lab told how it is shaken, where that has changed by a quarter
 auto Ui::Impl::shake_give(double m_s, double per_s) -> void {
 	const double w = per_s * m_s * m_s;
@@ -89,7 +108,7 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 	const bool by_hand = shakes_by_hand();
 	const int it = by_hand ? drag : shaking.standing && shaking.key_left > 0.0 ? item_index(shaking.next) : -1;
 	const bool can = !paused && it >= 0 && view.items[static_cast<size_t>(it)].place == "bench" && (by_hand || !carrying);
-	if (shaking.w_kg > 0.0 && (!can || id(it) != shaking.who)) {
+	if ((shaking.w_kg > 0.0 || shaking.m_s2 > 0.0) && (!can || id(it) != shaking.who)) { // (Stage 1637: a carry ends as a shake does)
 		// (Stage 605) where it has left the bench (put in a centrifuge) the lab ended its shake itself, and is not asked
 		if (item_index(shaking.who) >= 0 && view.items[static_cast<size_t>(item_index(shaking.who))].place == "bench") {
 			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
@@ -154,9 +173,27 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 		turns = std::max(turns, here);
 	}
 	const double rms = span > 0.0 ? std::sqrt(square / span) * 1e-2 : 0.0, m_s = std::min(rms * std::sqrt(2.0), 5.0), per_s = span > 0.0 ? std::min(0.5 * turns / span, 10.0) : 0.0;
+	// (Stage 1637) and how hard the hand ACCELERATES it, the rms over the same window: the second difference of the
+	// positions already kept. A carry's start and stop is what tilts the liquid, and a shake is nothing but acceleration
+	double accel = 0.0; // cm^2/s^4, times s
+	for (size_t k = 2; k < shaking.seen.size(); ++k) {
+		const double dt1 = shaking.seen[k - 1][0] - shaking.seen[k - 2][0], dt2 = shaking.seen[k][0] - shaking.seen[k - 1][0];
+		const double mid = 0.5 * (dt1 + dt2);
+		if (!(dt1 > 0.0) || !(dt2 > 0.0)) {
+			continue;
+		}
+		const double ax = ((shaking.seen[k][1] - shaking.seen[k - 1][1]) / dt2 - (shaking.seen[k - 1][1] - shaking.seen[k - 2][1]) / dt1) / mid;
+		const double ay = ((shaking.seen[k][2] - shaking.seen[k - 1][2]) / dt2 - (shaking.seen[k - 1][2] - shaking.seen[k - 2][2]) / dt1) / mid;
+		accel += (ax * ax + ay * ay) * mid;
+	}
+	const double m_s2 = span > 0.0 ? std::min(std::sqrt(accel / span) * 1e-2, MOST_M_S2) : 0.0;
 	const bool shakes = span > 0.5 * SEEN_S && turns >= TURNS_LEAST && per_s * m_s * m_s > LEAST_W_KG;
 	if (shakes && view.items[static_cast<size_t>(it)].shut && shake_asked()) {
 		shake_give(m_s, per_s);
+	} else if (by_hand && !view.items[static_cast<size_t>(it)].shut) {
+		// (Stage 1637) open, in a hand that is moving it: it spills what the tilt no longer holds. No threshold of its
+		// own -- a gentle carry simply tilts it a little, and a vessel with freeboard to spare loses nothing
+		carry_give(m_s2);
 	} else if (shaking.w_kg > 0.0 && turns < TURNS_LEAST - 1) {
 		act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
 		shaking.w_kg = 0.0;
