@@ -93,7 +93,7 @@ std::pair<int, int> landing_ends(const char *bench, const char *tutorial, int la
 // (Stage 1616) where the walk found it: peroxide's syringes put on their flasks and its tubes set down (steps 1 to 4; the
 // walk's rows at 21.27, 32.51 and 43.74 s, 73.5 to 75 in one tile by a clamp's bar, and t3's at 38.97 s, each a frame
 // where a landing ends). On main every landing's end there changes a tile at once (5 to 8 samples).
-TEST_CASE("smooth: as a person plays peroxide, a landing's end (the last body leaving the hand's layer) changes no tile at once (Stage 1616)") {
+TEST_CASE("smooth: peroxide played at a person's pace, frame by frame: a landing's end (the last body leaving the hand's layer) changes no tile at once (Stage 1616)") {
 	const auto [most, ends] = landing_ends("data/benches/peroxide.json", "data/tutorials/peroxide.json", 5);
 	CHECK(ends > 0);
 	CHECK(most <= lab::SmoothMeasure{}.most);
