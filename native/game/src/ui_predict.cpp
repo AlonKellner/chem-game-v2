@@ -195,68 +195,19 @@ auto Ui::Impl::pred_choices() const -> std::vector<std::string> {
 	return out;
 }
 
-// (Stage 1649, RB1, SM1) the search hangs under its "with" button; where the most it can take (8 rows and its note) would leave the page's
-// view as it OPENS, it stands over the button instead (pred_over: decided once, kept while it is open, so that a page scrolled under it
-// moves it as it moves the button, never at once from one side to the other), and it is held within the view. The room it takes is the
-// most, not its rows', so it does not jump as the typing narrows it
-auto Ui::Impl::pred_most_h() -> float {
-	return 6.0f + FIELD_H + 4.0f + static_cast<float>(PRED_LIST_MOST) * PRED_ROW + 4.0f + 22.0f; // (the box's margin over the field; under its last row, and its note)
-}
-
-auto Ui::Impl::pred_overflows() const -> bool {
-	for (const PagePart &p : page_now().parts) {
-		if (p.name == "page:predict:with") {
-			const Rect w = page_rect(p), v = page_view();
-			return w.y + w.h + 4.0f - 6.0f + pred_most_h() > v.y + v.h;
-		}
-	}
-	return false;
-}
-
-// (Stage 1649, SM1) over its button the list's FOOT stands on the button, so that a list of one or two rows is by it, not eight rows' height
-// away: the rows it takes are eased (FOCUS_FADE_S) as the typing changes how many it holds, and its top moves by a step a frame
-auto Ui::Impl::pred_rows() const -> float {
-	const float t = static_cast<float>(std::clamp((a11y_clock - pred_rows_since) / static_cast<double>(FOCUS_FADE_S), 0.0, 1.0));
-	return pred_rows_from + (pred_rows_to - pred_rows_from) * t;
-}
-
-auto Ui::Impl::pred_rows_aim(bool at_once) -> void {
-	const float n = static_cast<float>(std::max<size_t>(1, pred_choices().size()));
-	if (at_once) {
-		pred_rows_from = pred_rows_to = n;
-		pred_rows_since = a11y_clock;
-	} else if (n != pred_rows_to) {
-		pred_rows_from = pred_rows();
-		pred_rows_to = n;
-		pred_rows_since = a11y_clock;
-	}
-}
-
-// the choices it shows: over its button, only as many as its eased box holds (they come as rows are added; none is painted outside the box)
-auto Ui::Impl::pred_shown() const -> std::vector<std::string> {
-	std::vector<std::string> out = pred_choices();
-	if (pred_over) {
-		const size_t room = static_cast<size_t>(std::max(1.0f, std::floor(pred_rows() + 0.001f)));
-		if (out.size() > room) {
-			out.resize(room);
-		}
-	}
-	return out;
-}
-
 auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
-			const Rect w = page_rect(p), v = page_view();
-			float top = w.y + w.h + 4.0f - 6.0f; // the list box's top: under the button
-			float room = pred_most_h(); // and the room it keeps in the view
-			if (pred_over) { // over it: the box's foot on the button
-				const float rows = pred_rows();
-				top = w.y - 4.0f - (6.0f + FIELD_H + 4.0f + 22.0f + rows * PRED_ROW);
-				room = 6.0f + FIELD_H + 4.0f + 22.0f + rows * PRED_ROW; // (the eased rows ALONE: the foot stays on the button as the rows come and go)
+			const Rect w = page_rect(p);
+			float top = w.y + w.h + 4.0f;
+			// (Stage 1649, RB1) in the reference tab (not the notebook: there the place is the base's, whatever it is) the list is held in the body's
+			// view: shifted up by what it takes below the view, its top not above the view's. The notebook's own place is unchanged
+			if (const bool in_notebook = ref_cur != nullptr ? ref_cur->identity() : nb_body(); !in_notebook) {
+				const Rect v = page_view();
+				const float h = FIELD_H + 10.0f + static_cast<float>(std::max<size_t>(1, pred_choices().size())) * PRED_ROW + 22.0f;
+				top = std::max(v.y + 6.0f, std::min(top, v.y + v.h - h + 6.0f));
 			}
-			top = std::max(v.y, std::min(top, v.y + v.h - room)); // (held in the view, the top the one that stays)
-			return Rect{ w.x, top + 6.0f, PRED_LIST_W, FIELD_H };
+			return Rect{ w.x, top, PRED_LIST_W, FIELD_H };
 		}
 	}
 	return Rect{};
@@ -269,15 +220,15 @@ auto Ui::Impl::pred_choice_rect(size_t k) const -> Rect {
 
 auto Ui::Impl::pred_list_rect() const -> Rect {
 	const Rect s = pred_search_rect();
-	const float n = pred_over ? pred_rows() : static_cast<float>(std::max<size_t>(1, pred_choices().size()));
-	return Rect{ s.x - 6.0f, s.y - 6.0f, PRED_LIST_W + 12.0f, s.h + 10.0f + n * PRED_ROW + 22.0f };
+	const size_t n = std::max<size_t>(1, pred_choices().size());
+	return Rect{ s.x - 6.0f, s.y - 6.0f, PRED_LIST_W + 12.0f, s.h + 10.0f + static_cast<float>(n) * PRED_ROW + 22.0f };
 }
 
 auto Ui::Impl::pred_press(float x, float y) -> bool {
 	if (!pred_picking) {
 		return false;
 	}
-	const std::vector<std::string> choices = pred_shown();
+	const std::vector<std::string> choices = pred_choices();
 	for (size_t k = 0; k < choices.size(); ++k) {
 		if (pred_choice_rect(k).has(x, y)) {
 			pred_with = choices[k];
@@ -364,11 +315,7 @@ auto Ui::Impl::pred_part_press(const PagePart &p) -> bool {
 		pred_picking = !pred_picking;
 		pred_pick_from = cards::share(pred_pick_from, !pred_picking, pred_pick_since, a11y_clock);
 		pred_pick_since = a11y_clock;
-		if (pred_picking) { // (as it OPENS: its side, its rows; shut, it fades as it stood: the side and the query are kept through the fade)
-			pred_query.clear();
-			pred_over = pred_overflows();
-			pred_rows_aim(true);
-		}
+		pred_query.clear();
 		page_focus.clear();
 		return true;
 	}
@@ -700,9 +647,6 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	const double now = a11y_clock;
 	const float share = cards::share(pred_pick_from, pred_picking, pred_pick_since, now);
-	if (pred_picking) {
-		pred_rows_aim(false); // (the typing may have changed how many it holds)
-	}
 	if (share <= 0.0f || !k.pred_offered) {
 		return;
 	}
@@ -716,7 +660,7 @@ auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	if (pred_query.empty()) {
 		text_in(s.x + 16.0f, s.y + 19.0f, "search what you have met", faded(DIM, share), 13.0f, typeset::Face::Regular);
 	}
-	const std::vector<std::string> choices = pred_shown();
+	const std::vector<std::string> choices = pred_choices();
 	const chem::SpeciesTable &table = table_of(view.table);
 	for (size_t i = 0; i < choices.size(); ++i) {
 		const Rect r = pred_choice_rect(i);

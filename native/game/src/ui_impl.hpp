@@ -1378,7 +1378,6 @@ struct Ui::Impl {
 	bool press_reference_body(const Rect &host, float x, float y); // a press at a point of the screen: the body's own presses; true where it fell on `host`
 	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
 	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
-	void ref_focus_press(float x, float y); // typing has one place: a press outside the body gives up the body's focuses, one in the tab the notebook's
 	void paint_reference_tab(); // where the screen paints it
 	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->identity() : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
 	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
@@ -1577,12 +1576,6 @@ struct Ui::Impl {
 	// in conditions, run as a Job off the frame, its result eased in
 	std::string pred_with; // the second substance chosen ("" none)
 	bool pred_picking = false; // its search open, typed into
-	float pred_rows_from = 1.0f, pred_rows_to = 1.0f; // (Stage 1649) the rows its list takes over its button, eased
-	double pred_rows_since = 0.0;
-	float pred_rows() const;
-	std::vector<std::string> pred_shown() const; // the choices its box holds now (over its button: as many as its eased rows)
-	void pred_rows_aim(bool at_once);
-	bool pred_over = false; // (Stage 1649) its list stands over its button, not under it: decided as the search opens, kept while it is open (SM1)
 	std::string pred_query;
 	float pred_pick_from = 0.0f; // the search's share when it last turned (it fades as a card)
 	double pred_pick_since = 0.0;
@@ -1616,8 +1609,6 @@ struct Ui::Impl {
 	Rect pred_list_rect() const; // the search, over the page under its "with"
 	Rect pred_choice_rect(size_t k) const;
 	Rect pred_search_rect() const;
-	static float pred_most_h(); // the room the longest list takes, its box
-	bool pred_overflows() const; // the longest list would leave the page's view under the button
 	void pred_reset(); // a new page: the defaults, nothing chosen, nothing asked
 	void pred_run(); // the conditions asked of a Job
 	void pred_follow(); // with each frame: an answer taken, the height eased toward what is laid

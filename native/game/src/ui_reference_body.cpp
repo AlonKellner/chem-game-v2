@@ -139,27 +139,6 @@ auto Ui::Impl::press_reference_body(const Rect &host, float x, float y) -> bool 
 	return true; // (the body takes what falls on it)
 }
 
-// (Stage 1649) typing has one place. The compendium's search, a page's calculator field and the "with ..." search are the body's; the note,
-// the calculator and the planner fields are the notebook's. A press outside the body (anywhere else, the notebook's own fields too) gives
-// the body's up (the "with" search shut, faded as a press elsewhere on the page shuts it); a press on the body in the tab gives the
-// notebook's up. The press itself then sets what it sets: the letters go to the field pressed last.
-auto Ui::Impl::ref_focus_press(float x, float y) -> void {
-	RefMap host;
-	if (ref_host_at(x, y, host) == nullptr) {
-		comp_focus = false;
-		page_focus.clear();
-		if (pred_picking) {
-			pred_picking = false;
-			pred_pick_from = cards::share(pred_pick_from, true, pred_pick_since, a11y_clock);
-			pred_pick_since = a11y_clock;
-		}
-	} else if (!host.identity()) {
-		note_focus = 0;
-		calc_focus = -1;
-		plan_focus.clear();
-	}
-}
-
 auto Ui::Impl::ref_tab_press(float x, float y) -> bool {
 	return ref_tab_open && press_reference_body(ref_tab_rect, x, y);
 }

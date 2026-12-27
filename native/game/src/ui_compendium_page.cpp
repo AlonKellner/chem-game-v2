@@ -467,7 +467,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 			r = pred_search_rect();
 			return true;
 		}
-		const std::vector<std::string> choices = pred_shown();
+		const std::vector<std::string> choices = pred_choices();
 		for (size_t k = 0; k < choices.size(); ++k) {
 			if (what == "page:predict:pick:" + choices[k]) {
 				r = pred_choice_rect(k);
@@ -522,7 +522,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 		}
 		if (p.name == "page:predict:with" && pred_picking) { // (Stage 1404) its search, after it in the tree's order
 			out.push_back("page:predict:search");
-			for (const std::string &c : pred_shown()) {
+			for (const std::string &c : pred_choices()) {
 				out.push_back("page:predict:pick:" + c);
 			}
 		}
