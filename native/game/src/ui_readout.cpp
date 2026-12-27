@@ -1141,7 +1141,7 @@ auto Ui::Impl::paint_panel() -> void {
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0 && source.kind != "burner") { // (Stage 783: a burner's fuel is not poured)
+	if (source.liquid_ml > 0.0 && source.kind != "burner" && !has_chip("drop")) { // (Stage 783: a burner's fuel is not poured; Stage 1664: nor a dropper's, which lets drops go)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);
@@ -1154,7 +1154,7 @@ auto Ui::Impl::paint_panel() -> void {
 			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
 	}
-	if (panel && source.kind != "burner") { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none)
+	if (panel && source.kind != "burner" && !has_chip("drop")) { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none, Stage 1664: nor a dropper)
 		rect_fill(field, rgba(24, 24, 24));
 		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);
