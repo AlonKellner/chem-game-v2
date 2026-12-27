@@ -245,7 +245,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		over = -1; // (Stage 1412) a strict tutorial's: where its step asks for the vessel's bar
 	}
 	const std::optional<Bar> bar = bar_beside(stand_vessel, stand_tap);
-	Rect zone = bar ? bar->box() : Rect{};
+	Rect zone = bar ? bar->pair() : Rect{};
 	zone = Rect{ zone.x - BAR_GAP, zone.y - BAR_GAP, zone.w + 2.0f * BAR_GAP, zone.h + 2.0f * BAR_GAP };
 	const bool on_bar = bar && empty && !kb_shown && zone.has(pointer_screen_x, pointer_screen_y);
 	if (over != stand_hover) {
@@ -276,7 +276,7 @@ auto Ui::Impl::press_stand_bar() -> bool {
 	if (!bar) {
 		return false;
 	}
-	const Rect b = bar->box();
+	const Rect b = bar->pair();
 	const Rect zone{ b.x - BAR_GAP, b.y, b.w + 2.0f * BAR_GAP, b.h };
 	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
 		return false;

@@ -2051,7 +2051,8 @@ struct Ui::Impl {
 		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * px : foot; }
 		double ml_at(float y) const { return static_cast<double>(foot - y) / px * capacity; }
 		float top() const { return foot - px; }
-		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; }
+		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; } // (the mL column)
+		Rect pair() const { return Rect{ left, foot - px, BAR_FULL, px }; } // (Stage 1665) both columns
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
