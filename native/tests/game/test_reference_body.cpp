@@ -1009,7 +1009,7 @@ TEST_CASE("reference body: typing goes to the field pressed last, in the noteboo
 	hand.type("e");
 	hand.pause(0.8);
 	CHECK_MESSAGE(drawn("the tables know no Au"), "the notebook's field took letters typed in the tab's search");
-	CHECK_MESSAGE(hand.ui->compendium_rows().size() != found, "the tab's search did not take its letter");
+	CHECK_MESSAGE(drawn("agnoe"), "the tab's search did not take its letter");
 	hand.ui->key(lab::Ui::KeyBackspace);
 	hand.pause(0.5);
 	hand.press("compendium:open:silver_nitrate_aq");
