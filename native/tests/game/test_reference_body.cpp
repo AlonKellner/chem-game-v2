@@ -988,50 +988,49 @@ TEST_CASE("reference body: typing goes to the field pressed last, in the noteboo
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
 	hand.press("notebook");
 	hand.press("notebook:tab:calculator");
+	hand.press("notebook:calc:mass");
 	tab(hand, TALL);
 	hand.pause(0.5);
 	const size_t all = hand.ui->compendium_rows().size();
-	const auto field0 = [&]() { return element_of(hand, "notebook:calc:field:0"); };
-	REQUIRE(field0());
-	const std::string start = field0()->value;
-	// the tab's search first, then the notebook's field: the letters are the field's
+	const auto drawn = [&](const std::string &text) { return hand.ui->draw().text.find(text) != std::string::npos; };
+	// the tab's search first, then the notebook's field (a formula): the letters are the field's
 	hand.press("compendium:search");
 	hand.type("agno");
 	hand.pause(0.8);
 	const size_t found = hand.ui->compendium_rows().size();
 	CHECK(found < all);
 	hand.press("notebook:calc:field:0");
-	hand.type("Na");
+	hand.type("AuCl3");
 	hand.pause(0.5);
 	CHECK_MESSAGE(hand.ui->compendium_rows().size() == found, "the tab's search took letters typed in the notebook's field: " << hand.ui->compendium_rows().size() << " rows, " << found << " before");
-	CHECK_MESSAGE(field0()->value.find("Na") != std::string::npos, "the notebook's field says " << field0()->value << " (it was " << start << ")");
-	// and back: the field first, then the tab's search
-	const std::string said = field0()->value;
+	CHECK_MESSAGE(drawn("the tables know no Au"), "the notebook's field did not take its formula");
+	// and back: the field first, then the tab's search: the field keeps its formula
 	hand.press("compendium:search");
 	hand.type("e");
 	hand.pause(0.8);
-	CHECK_MESSAGE(field0()->value == said, "the notebook's field took letters typed in the tab's search: " << field0()->value << " from " << said);
-	// a page's own field in the tab, then the notebook's
+	CHECK_MESSAGE(drawn("the tables know no Au"), "the notebook's field took letters typed in the tab's search");
+	CHECK_MESSAGE(hand.ui->compendium_rows().size() != found, "the tab's search did not take its letter");
 	hand.ui->key(lab::Ui::KeyBackspace);
 	hand.pause(0.5);
 	hand.press("compendium:open:silver_nitrate_aq");
 	hand.pause(0.5);
+	// a page's own field in the tab, then the notebook's
 	REQUIRE(wheel_to(hand, TALL, "page:calc:grams", 0.0f, 0.8f * TALL.h));
 	hand.press("page:calc:grams");
 	hand.type("5");
 	CHECK(element_of(hand, "page:calc:grams")->value == "5");
 	hand.press("notebook:calc:field:0");
-	hand.type("Cl");
+	hand.type("Cu2CO3(OH)2");
 	hand.pause(0.3);
 	CHECK_MESSAGE(element_of(hand, "page:calc:grams")->value == "5", "a page's field took letters typed in the notebook's: " << element_of(hand, "page:calc:grams")->value);
-	CHECK_MESSAGE(field0()->value.find("Cl") != std::string::npos, "the notebook's field says " << field0()->value);
+	CHECK_MESSAGE(drawn("M = 221.114 g/mol"), "the notebook's field did not take its formula after a page's field");
 	// the "with ..." search open in the tab, then the notebook's field
 	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 0.8f * TALL.h));
 	hand.press("page:predict:with");
 	hand.press("notebook:calc:field:0");
-	hand.type("Fe");
+	hand.type("AuCl3");
 	hand.pause(0.3);
-	CHECK_MESSAGE(field0()->value.find("Fe") != std::string::npos, "the notebook's field says " << field0()->value << " after the search was open");
+	CHECK_MESSAGE(drawn("the tables know no Au"), "the notebook's field did not take its formula with the search open");
 	CHECK_FALSE(hand.seen("page:predict:search"));
 }
 
