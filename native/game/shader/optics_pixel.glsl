@@ -756,6 +756,9 @@ OPTICS_THREAD vec4 seen_asked1 = vec4(-1.0);
 OPTICS_THREAD vec4 seen_asked2 = vec4(-1.0);
 OPTICS_THREAD vec4 seen_asked3 = vec4(-1.0);
 OPTICS_THREAD vec4 seen_values = vec4(0.0);
+// (Stage 1681) the `held` each was asked for: its flocs' mean is the body's flocs times it (flocs_at), so an ask of the same
+// point for another layer's is not the answer kept; read in place a pixel's parts share the cache, read apart each begins empty
+OPTICS_THREAD vec4 seen_helds = vec4(-1.0);
 OPTICS_THREAD int seen_next = 0;
 OPTICS_THREAD float seen_phase = -1.0;
 void bubbles_forget() {
@@ -864,16 +867,16 @@ float bubbles_seen(int body, float x, float y, float chord_cm, float held) {
 		seen_phase = bubble_phase;
 	}
 	vec4 asked = vec4(float(body), x, y, chord_cm);
-	if (seen_asked0 == asked) {
+	if (seen_asked0 == asked && seen_helds.x == held) {
 		return seen_values.x;
 	}
-	if (seen_asked1 == asked) {
+	if (seen_asked1 == asked && seen_helds.y == held) {
 		return seen_values.y;
 	}
-	if (seen_asked2 == asked) {
+	if (seen_asked2 == asked && seen_helds.z == held) {
 		return seen_values.z;
 	}
-	if (seen_asked3 == asked) {
+	if (seen_asked3 == asked && seen_helds.w == held) {
 		return seen_values.w;
 	}
 	int at = HEADER_VECS + body * BODY_VECS;
@@ -961,15 +964,19 @@ float bubbles_seen(int body, float x, float y, float chord_cm, float held) {
 	if (seen_next == 0) {
 		seen_asked0 = asked;
 		seen_values.x = value;
+		seen_helds.x = held;
 	} else if (seen_next == 1) {
 		seen_asked1 = asked;
 		seen_values.y = value;
+		seen_helds.y = held;
 	} else if (seen_next == 2) {
 		seen_asked2 = asked;
 		seen_values.z = value;
+		seen_helds.z = held;
 	} else {
 		seen_asked3 = asked;
 		seen_values.w = value;
+		seen_helds.w = held;
 	}
 	seen_next = (seen_next + 1) % 4;
 	return value;
