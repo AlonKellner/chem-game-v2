@@ -366,6 +366,27 @@ def commit_signoff(e, cwd=None):
 QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
 
 
+def on_mains_tools(here=None, main="origin/main"):
+    """(Stage 1628; the inbox, 2026-12-27) Whether the worktree HERE has main's own tools: ("", False); ("", True) where it had
+    others and was moved to main (a clean, detached checkout of an older main: the inbox's), to be started again; (why, False)
+    where it was not. A signature by older tools asks less than main does: four stages of rules stood unasked that morning."""
+    here = here or ROOT
+    run = lambda *a: subprocess.run(["git", *a], cwd=here, capture_output=True, text=True)
+    run("fetch", "-q", "origin", "main")  # (GitHub not answering: held to the main last seen)
+    if run("diff", "--quiet", main, "--", "tools").returncode == 0:
+        return "", False
+    old = "its tools are not main's: "
+    if run("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        return old + "it has changes of its own, not committed", False
+    if run("symbolic-ref", "-q", "HEAD").returncode == 0:
+        return old + "it stands on a branch", False
+    if run("merge-base", "--is-ancestor", "HEAD", main).returncode != 0:
+        return old + "it stands on a commit that is not main's", False
+    if run("checkout", "-q", "--detach", main).returncode != 0 or run("diff", "--quiet", main, "--", "tools").returncode != 0:
+        return old + "it could not be moved to main", False
+    return "", True
+
+
 def queue_signed(e, start=None, resolve=None):
     """(Stage 1018) Signed (or provisionally signed) sign-off E's tip, the one asked, queued by the sign-off itself, no
     session's worktree touched (the inbox reads them, never changes them): tools/land.py queue-signed BRANCH TIP ID
@@ -596,6 +617,40 @@ def self_test_1627():
             os.environ.pop("CHEM_INBOX") if saved is None else os.environ.__setitem__("CHEM_INBOX", saved)
 
 
+def self_test_1628():
+    """A verdict from a worktree on an older main is given by main's tools; from any other tree nothing is signed."""
+    with tempfile.TemporaryDirectory() as d:
+        tree = os.path.join(d, "tree")
+        g = lambda *a, cwd=tree: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "main", tree, cwd=d)
+        os.makedirs(os.path.join(tree, "tools"))
+        write = lambda text: open(os.path.join(tree, "tools", "inbox.py"), "w").write(text)
+        body = open(os.path.abspath(__file__), encoding="utf-8").read()
+        write(body)
+        g("add", "-A"); g("commit", "-qm", "older")
+        older = g("rev-parse", "HEAD")
+        write("import sys\nprint('MAIN', sys.argv[1:])\n")
+        g("commit", "-qam", "newer")
+        g("update-ref", "refs/remotes/origin/main", "HEAD")
+        decides = lambda verdict: subprocess.run([sys.executable, "-I", os.path.join(tree, "tools", "inbox.py"), "decide", "5", verdict, "--why", "a b"],
+                                                 cwd=d, capture_output=True, text=True, env={**os.environ, "CHEM_INBOX": os.path.join(d, "inbox")})
+        assert on_mains_tools(tree) == ("", False)
+        g("checkout", "-q", "--detach", older)
+        r = decides("signed")
+        assert r.stdout.splitlines()[-1] == "MAIN ['decide', '5', 'signed', '--why', 'a b']" and "moved to main" in r.stdout, (r.stdout, r.stderr)
+        assert g("rev-parse", "HEAD") == g("rev-parse", "origin/main")
+        # a branch, changes of its own, a commit that is not main's: not moved, and not signed
+        g("checkout", "-q", "-b", "stage-1", older)
+        r = decides("signed")
+        assert r.returncode == 1 and "stands on a branch" in r.stderr and g("rev-parse", "HEAD") == older, (r.stdout, r.stderr)
+        g("checkout", "-q", "--detach", older)
+        write(body + "# mine\n")
+        r = decides("signed")
+        assert r.returncode == 1 and "changes of its own" in r.stderr and "# mine" in open(os.path.join(tree, "tools", "inbox.py")).read(), r.stderr
+        g("commit", "-qam", "mine")
+        assert "not main's" in on_mains_tools(tree)[0]
+
+
 def self_test():
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
@@ -604,6 +659,7 @@ def self_test():
     kernel_run.said = lambda *a, **k: kernel_words[-1]
     import ask_gate
     self_test_1627()
+    self_test_1628()
     ask_gate.off_for_tests()  # (Stage 1627)
     self_test_988()
     self_test_1018()
@@ -921,6 +977,13 @@ def main(argv):
         print(brief(load(args.id), whole=True))
         return 0
     if args.cmd == "decide":
+        why, moved = on_mains_tools()
+        if moved:
+            print("inbox: this worktree was moved to main: the verdict is given by main's own tools", flush=True)
+            os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__), *argv])
+        if why and (args.verdict == "signed" or args.provisional.strip()):
+            print(f"inbox: not signed from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
+            return 1
         for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
             print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
             return 0
