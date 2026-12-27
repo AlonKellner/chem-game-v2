@@ -546,6 +546,8 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("rise_floc_m", IN(rise.floc_m)).when([](const Item &x) { return x.rise.floc_m > 0.0; }).since(485));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 	f.push_back(num<Item>("shaken", ITEM(shaken)).when([](const Item &x) { return x.shaken > 0.0; }).since(560)); // a hand's shake, W/kg
+	// (Stage 1637) and how hard the hand carrying it accelerates it, m/s^2: its liquid tilts by atan(a / g) and what rides over its lip is lost
+	f.push_back(num<Item>("carried", ITEM(carried_m_s2)).when([](const Item &x) { return x.carried_m_s2 > 0.0; }).since(1637));
 	// (Stage 473) its sediment's strata, and what of its held-up solids arrived at a point: its shape, what the eye sees
 	// (no step and no reading reads them, so the digest does not)
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
