@@ -222,6 +222,12 @@ void Pupil::move(float x0, float y0, float x1, float y1, bool down) {
 
 bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	frames(90); // reading the card, finding the thing
+	if (std::getenv("CHEM_PERSON_TRACE") != nullptr) {
+		const View v = ui->view();
+		float qx = -1, qy = -1;
+		const bool found = ui->locate(g.what, qx, qy);
+		std::fprintf(stderr, "person gesture %s%s: view %g (%g, %g) located %d (%g, %g)\n", g.what.c_str(), g.drag ? (" to " + g.to).c_str() : "", v.scale, v.x, v.y, found ? 1 : 0, qx, qy);
+	}
 	if (!g.type.empty()) {
 		for (const char c : g.type) {
 			ui->key(Ui::KeyText, static_cast<uint32_t>(c));
@@ -327,6 +333,12 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 		frames(30);
+		if (std::getenv("CHEM_PERSON_TRACE") != nullptr) {
+			float fx = -1, fy = -1;
+			const bool bar = ui->locate(g.what, fx, fy);
+			const View v = ui->view();
+			std::fprintf(stderr, "person fill: view %g (%g, %g) vessel (%g, %g) bar %d at (%g, %g)\n", v.scale, v.x, v.y, vx, vy, bar ? 1 : 0, fx, fy);
+		}
 	}
 	if (!reach(g.what, x0, y0, false)) {
 		why = "not on the screen: " + g.what + where();
