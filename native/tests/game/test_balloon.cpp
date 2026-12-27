@@ -22,6 +22,7 @@
 #include <memory>
 #include <numbers>
 #include <sstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -475,5 +476,17 @@ TEST_CASE("balloon: the snap-back remembers the cabinet's balloon and the outbox
 	for (int k = 0; k < 3; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	CHECK_MESSAGE(p.ui->balloon_snaps() >= 2, "one entry for each place a balloon is shown, not one for the id: " << p.ui->balloon_snaps()); // (3 on the demo: the cabinet's, the outbox's and the bench's; 1 when keyed by id)
+	// one entry for each (id, place) balloon view the screen shows, no more: counted from its own items
+	std::set<std::string> views;
+	for (const lab::ItemView &v : p.ui->lab().view().items) {
+		if (v.kind == "balloon") {
+			views.insert(v.id + " at " + v.place);
+		}
+	}
+	std::string shown;
+	for (const std::string &k : views) {
+		shown += " [" + k + "]";
+	}
+	CHECK_MESSAGE(views.size() >= 2, "the lesson shows the cabinet's balloon and the outbox's:" << shown);
+	CHECK_MESSAGE(p.ui->balloon_snaps() == views.size(), "the memory holds " << p.ui->balloon_snaps() << " entries for the views" << shown << " (keyed by id alone it held 1)");
 }

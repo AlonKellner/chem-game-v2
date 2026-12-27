@@ -108,6 +108,7 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 	const std::string key = balloon_hold_legacy ? v.id : v.id + '\x01' + v.place;
 	if (v.kind != "balloon") {
 		balloon_drawn.erase(key);
+		snaps.balloon_last.erase(balloon_key(v)); // (Stage 1430: what it was drawn as whole goes with it)
 		return nullptr;
 	}
 	if (v.burst) {
