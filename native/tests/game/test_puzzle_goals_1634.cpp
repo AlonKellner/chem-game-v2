@@ -43,16 +43,30 @@ nlohmann::json wait_s(double s) {
 nlohmann::json stir(bool on) {
 	return nlohmann::json{ { "do", "stir" }, { "vessel", "cup" }, { "on", on } };
 }
-// the cup poured whole on the paper, and what is solid in it tipped after: the road's end
+// the cup poured on the paper, its solid tipped after: the road's end
 void filter(lab::Lab &l) {
 	run(l, nlohmann::json{ { "do", "place" }, { "item", "cup" }, { "at", { 6, 23 } } });
 	run(l, nlohmann::json{ { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
 	run(l, nlohmann::json{ { "do", "pour" }, { "from", "cup" }, { "to", "funnel" }, { "all", true } });
+	if (grams_in(l, "cup", "potassium_nitrate") > 0.0) {
+		run(l, nlohmann::json{ { "do", "tip" }, { "from", "cup" }, { "to", "funnel" }, { "species", "potassium_nitrate" }, { "all", true } });
+	}
 	run(l, wait_s(300));
 }
 
 } // namespace
 
+// the unseeded cold cup, stirred, and what it holds each ten minutes: when does a stirred cup start by itself?
+TEST_CASE("puzzle 25's goal: the cold cup stirred with no seed, by the ten minutes (a probe, Stage 1634)") {
+	auto l = bench();
+	run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
+	run(*l, wait_s(600));
+	run(*l, stir(true));
+	for (int k = 1; k <= 12; ++k) {
+		run(*l, wait_s(300));
+		MESSAGE("stirred " << k * 5 << " min, no seed: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
+	}
+}
 TEST_CASE("puzzle 25's goal: no road skips the seed: the cold alone, the cold stirred an hour, the cup in the room stirred, each poured whole on the paper leaves under 0.2 g of saltpetre (Stage 1634)") {
 	{ // the cold alone, an hour
 		auto l = bench();
