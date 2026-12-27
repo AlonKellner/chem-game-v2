@@ -157,7 +157,9 @@ void sequence_case(bool in_order) {
 	CHECK(drawn_share(*ui, "next puzzle") == 0.0f);
 	const std::vector<float> shares = solve_pour_apart(*ui);
 	REQUIRE(ui->puzzle_list()[0].solved);
-	CHECK(*std::find_if(shares.begin(), shares.end(), [](float s) { return s > 0.0f; }) < 255.0f / 15.0f + 2.0f); // it begins from nothing
+	const auto first = std::find_if(shares.begin(), shares.end(), [](float s) { return s > 0.0f; });
+	REQUIRE(first != shares.end());
+	CHECK(*first < 255.0f / 15.0f + 2.0f); // it begins from nothing
 	CHECK_MESSAGE(rises_smoothly(shares).empty(), rises_smoothly(shares));
 	REQUIRE(there(*ui, "puzzle:next_solved"));
 	const std::string second = [&] {
@@ -293,7 +295,9 @@ TEST_CASE("puzzle next: NX1, it stands in the top strip, over no pill, goal chip
 TEST_CASE("puzzle next: NX1 fires on a button over the bench, over the pills, or over a goal chip (Stage 1670)") {
 	std::unique_ptr<lab::Ui> ui = opened(false);
 	solve_pour_apart(*ui);
-	lab::a11y::Element b = *element(*ui, "puzzle:next_solved");
+	const std::optional<lab::a11y::Element> found = element(*ui, "puzzle:next_solved");
+	REQUIRE(found);
+	lab::a11y::Element b = *found;
 	const std::vector<lab::a11y::Element> tree = ui->elements();
 	REQUIRE(nx1(b, tree).empty());
 	lab::a11y::Element on_bench = b;
