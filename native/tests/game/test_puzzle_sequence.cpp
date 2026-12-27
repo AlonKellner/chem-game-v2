@@ -222,3 +222,20 @@ TEST_CASE("puzzle sequence by text: next and previous by name, their state in wo
 	CHECK(player.ui().experiment() == "one_cup_short");
 	CHECK(has(opened, second));
 }
+
+TEST_CASE("puzzle sequence: on the shipped list 2a, Carry it safely, is the first, open; puzzle 1 is locked until 2a is solved (Stage 1615)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why); // (as shipped: 2a in it)
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "in_order": true})", why));
+	ui->frame(1.0 / 60.0);
+	REQUIRE(ui->puzzle_list().front().id == "carry_safely");
+	list(*ui);
+	CHECK_FALSE(has(said(*ui, "experiment:carry_safely"), "locked"));
+	CHECK(has(said(*ui, "experiment:pour_apart"), "locked: solve " + title_of(*ui, "carry_safely") + " first"));
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["carry_safely"], "in_order": true})", why));
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(has(said(*ui, "experiment:pour_apart"), "locked"));
+}
