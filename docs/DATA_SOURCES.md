@@ -3855,6 +3855,18 @@ at its own edge (the puddle has one temperature), and a contact line that recede
 pool's shape as it dries). Confidence: good for a drop to a few millimetres in still air. For a puddle of centimetres
 it is a lower bound, by a factor of up to a few in a room's air.
 
+## The medicine dropper (Stage 1625)
+
+GAME_SPEC §13 "A pour's least". `native/tests/game/test_pour_tip.cpp`, the case "the law at the pharmacopoeia's medicine dropper".
+Read 2026-12-27 in a third party's reference copy of the chapter, not USP's own (no legitimately free statement of these figures was
+found; the copy is not linked, by the project's rule of no copy that goes around a publisher): **USP32-NF27 <1101> Medicine Droppers**, p. 604 (Pharmacopeial Forum 30(6) p. 2137): "constricted at the delivery
+end to a round opening having an external diameter of about 3 mm" and "The dropper, when held vertically, delivers water in drops
+each of which weighs between 45 mg and 55 mg". The page states no temperature and no drops per mL (about 20 per mL follows from
+the weight, 1 g/mL). It is the law's gate: Tate's law with Harkins and Brown's factor (Stage 174) at the outside radius of that tip
+(1.5 mm), for water at 20 C (72.8 mN/m, 998.2 kg/m3), must give a drop of 45 to 55 mg. The law is held to the standard's
+conditions where the standard gives them, and its absent temperature is taken as a room's. The same law gives the lab's pipettes
+their drops (0.55 to 0.68 mm tips, 0.042 to 0.043 mL of water, Stage 1625).
+
 ## Drops (Stage 174)
 
 GAME_SPEC §11, Drops. Read 2026-12-04. `data/drops.json`; `lab/drops.hpp`.
@@ -6765,3 +6777,34 @@ L. Greenspan, "Humidity fixed points of binary saturated aqueous solutions", J. 
 Table 1's equations at 25 °C, for ten salts. A check only: no number of `data/` comes from it. The new solver's dry salts are held to it
 (`test_equilibrium_solve.cpp`); magnesium, strontium and ammonium chloride miss it by 3.4, 2.6 and 4.0 points
 (`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`, 5).
+
+## Air, brine and limewater (Stage 1622)
+
+`data/mixtures.json` (chem-mixtures/1, `docs/TDD_1622_MIXTURES_DATA.md`): the named blends the compendium will list, each a row with its source.
+Nothing is fitted: a number is a source's or a choice named as one (`data/sources.json`).
+
+- **Dry air**: A. Picard, R. S. Davis, M. Gläser and K. Fujii 2008 (Metrologia 45, 149-155, doi 10.1088/0026-1394/45/2/004), Table 1 of the CIPM-2007
+  formula, read from NIST's own copy of the paper: "Composition of dry air taken as reference for the air density evaluation", mole fractions N₂
+  0.780 848, O₂ 0.209 390, Ar 0.009 332, CO₂ 0.000 40, Ne 18.2e-6, He 5.2e-6, CH₄ 1.5e-6, Kr 1.1e-6, H₂ 0.5e-6, N₂O 0.3e-6, CO 0.2e-6, Xe 0.1e-6; its text
+  gives their sum, 1 − 2.9e-6, "presumably due to minor rounding errors" in the source it takes them from. Argon's 9.332 mmol/mol is the paper's own new value (KRISS,
+  LNE). The CO₂ is the paper's assumed background for laboratory air ("if not measured, one normally assumes 400 µmol/mol"), not a measurement of the
+  atmosphere's, which is higher today. The row holds nitrogen, oxygen and carbon dioxide, the species of the table; argon, the noble gases and the trace
+  gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised: argon because the table lacks it, the rest (helium,
+  hydrogen and methane are species of the table) because each is a part in a million or less of air, which a vessel is not asked to hold.
+  The recognizer's relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share (1 % of a vessel's gas or dissolved mass) are choices, not a source's.
+- **Brine**: USGS, "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater" (archived 2025-02-02): "Brine is water that contains
+  very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)"; and the Water Science School's "Saline Water
+  and Salinity" (archived 2025-08-01): the concentration is "the amount (by weight) of salt in water, as expressed in parts per million", 10,000 ppm is one percent,
+  highly saline water 10,000 to 35,000 ppm, the ocean about 35,000 ppm. Read here as 0.035 by mass of sodium chloride, the salt it names as the common one. The
+  threshold is read in mg/L by the one page and in ppm by weight by the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (35 g in some 1.02 kg), 2 % under
+  the by-weight page's 0.035, which the row takes. The two are the sources' own statements and differ; no upper end is stated, and
+  the model's saturation (IUPAC-NIST SDS 47, 6.157 mol/kg at 25 °C, Stage 64) is the one found where it lies.
+- **Limewater** (the row: calcium hydroxide solution, near saturation at 25 C; not "saturated", for it counts from nine tenths of saturation up): NIST, Certificate of Analysis of SRM 2193b (23 December 2024), p. 2: "approximately 1 week is required to obtain a truly saturated solution
+  (0.0203 mol kg-1)" of Ca(OH)₂ at 25 °C. The row counts from nine tenths of it (a choice: the certificate says a day's mixing leaves a pH 0.02 low), with no upper end.
+  The model's own saturation is 0.01981 mol/kg of calcium, 2.4 % under the certificate's ((0.0203 - 0.01981) / 0.0203) (Stage 76's pH gate holds it to the certified pH within 0.05).
+- **Gates**: `test_mixtures.cpp`: dry air's fractions and the omitted sum to the paper's total within 1e-6; the model dissolves salt past the brine's lower end, saturates it at
+  SDS 47's 6.157 mol/kg (saturation index within 0.05) and saturates calcium hydroxide within 5 % of the certificate's 0.0203.
+- **Left off, with no source read**: seawater (the ions are in the table; Millero et al. 2008's reference composition was not to be had), alloys (steel, brass,
+  bronze: no material in the kernel), dilute acids and normal saline (the sources that were found give per volume, which the recognizer does not read).
+
+Confidence: good for air's fractions and brine's threshold, medium for the limewater range's lower end (a choice).

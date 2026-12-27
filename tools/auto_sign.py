@@ -27,7 +27,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLING = ("tools/", ".github/", "docs/", "Makefile", "CHANGELOG.md")
 HAND = ("tools/train.py", ".github/workflows/gate.yml", "tools/inbox.py", "tools/auto_sign.py", "tools/ask_runs.py",
-        "tools/ask_complete.py", "tools/ask_gate.py", "tools/kernel_run.py", "tools/review_gate.py", "tools/review_gate_test.py")
+        "tools/ask_complete.py", "tools/ask_gate.py", "tools/kernel_run.py", "tools/review_gate.py", "tools/review_gate_test.py", "tools/review_audit.py")
 HAND_UNDER = "tools/review/"  # (Stage 1591) the reviewer's rules, and what it is told
 EVERY = 5
 SELF_TEST_S = 150

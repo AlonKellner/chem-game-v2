@@ -255,7 +255,8 @@ repository.
 
 (The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
 review of its commit by Opus or Fable. `make review` (committed, in the background; `AGAIN=1` anew), `make review-show [SHA=]`,
-`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `tools/review/`: `required.json` who needs one
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `make review-audit` (Stage 1632): the day's audit
+by Fable; `make review-card`: what the reviews cost and were worth. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. The inbox goes past it with a reason
 alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
 

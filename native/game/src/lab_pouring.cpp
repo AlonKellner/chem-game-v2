@@ -4041,6 +4041,14 @@ auto Lab::Impl::lip_drop_m3(const Item &x) const -> double {
 	if (!(of.tension > 0.0) || !(of.density > 0.0)) {
 		return 0.0;
 	}
+	// (Stage 1625, GAME_SPEC §13 A pour's least) the rim a drop hangs from: a delivery outlet's (a pipette's or a burette's, whose
+	// liquid is let out at its tip, to a standard's delivery time) own tip rim, its bore and the glass about it as its drops are made
+	// in `set_outlets` (Stage 174); any other vessel's (a funnel's stem is no delivery outlet: a funnel tipped to pour leaves over its
+	// mouth) a lip, as wide as the liquid's own length lets a drop be
+	const glass::Vessel *tip = outlet_of(x);
+	if (tip != nullptr && tip->delivery_s > 0.0 && tip->tip_bore > 0.0 && !(tip->frit_area > 0.0)) {
+		return drops::drop_cm3(of, drops::rim_cm(of, 0.5 * tip->tip_bore + TIP_GLASS)) * 1.0e-6;
+	}
 	return drops::drop_cm3(of, drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)))) * 1.0e-6;
 }
 

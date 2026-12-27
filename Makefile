@@ -842,13 +842,19 @@ shares-smoke: core
 # (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
 # review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
-.PHONY: review review-show review-check
+.PHONY: review review-show review-check review-audit review-card
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again)
 review-show:
 	@python3 -I tools/review_gate.py show $(SHA)
 review-check:
 	@python3 -I tools/review_gate.py check $(B)
+# (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md) the reviews' audit by Fable, its request put in the inbox (in the background, some
+# minutes; IF_DUE=1: once a day at most); make review-card: what the reviews cost and what they were worth, no model asked
+review-audit:
+	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
+review-card:
+	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
 # in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
 # make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).

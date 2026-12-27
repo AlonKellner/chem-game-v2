@@ -142,6 +142,7 @@ TEST_CASE("every authored file under data/ is of its format (Stage 143)") {
 	CHECK_MESSAGE(check(text_of(data / "colour_names.json"), "chem-colour-names/1", why), why); // (Stage 273)
 	CHECK_MESSAGE(check(text_of(data / "knobs.json"), "chem-knobs/1", why), why); // (Stage 269)
 	CHECK_MESSAGE(check(text_of(data / "smooth.json"), "chem-smooth/1", why), why); // (Stage 526)
+	CHECK_MESSAGE(check(text_of(data / "mixtures.json"), "chem-mixtures/1", why), why); // (Stage 1622)
 	CHECK(files > 150);
 }
 
