@@ -4,6 +4,12 @@
 
 - Goals review (PZ1): run on the old goal, the cold cup stirred with no seed gives 2.2 g by 25 min and 2.5 g by 30: physics, kept; the explanation and the walk-through say it, and a test holds the measured numbers (`docs/TDD_1634_GOALS_REVIEW_25.md`). No kernel change, no record.
 
+## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
+
+- `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
+  Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
+  loaded goes on as the one that was not (D2).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -274,6 +280,37 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1650.3 (2026-12-27, Stage 1636; what was lifted leaves the bench's layer only where nothing is under it)
+
+- **What was lifted leaves the bench's layer only where nothing is under it** (GAME_SPEC 0.1632.0, §12.3 "A layer is
+  only a depth"; `docs/TDD_1636_SM1_ROWS.md`): in flames, the barium lifted from under the viewer's probe cable went up
+  to the hand's layer at once, and the cable seen through it changed at once (main's walk 52045730524, step 21, by
+  110.9 over 2 tiles). What stood on the bench's layer in the scene before stays there while its picture is over a
+  bar of the bench's (a rod, a clamp, a probe's cable), as a bar seen through glass is traced one way within a layer
+  and another from the layer in front. Test: `test_sm1_rows.cpp`, the barium carried at a person's
+  pace; the walk's helper shared (`sm1_walk.hpp`); `chem_tool smooth` names a probe's parts.
+
+## 0.1650.2 (2026-12-23, Stage 890; iron rusts, and iron(II) turns to rust, by the oxygen in its water)
+
+- `docs/TDD_890_IRON_RUSTS.md`. Iron in water under air loses about 0.1 mm a year, none with no oxygen; iron(II) goes to iron(III) hydroxide by
+  King 1998's five routes, in minutes above pH 8 and hardly at all in acid. Within a factor of 3 at five of six measured points.
+- Known wrong: iron(II) at pH 7 in water with no carbonate goes 8 times too slowly.
+- A gas dissolved in a cell where nothing can use it no longer shortens the step.
+- 129 readings in eight experiments pass their resolution, none of a report's: most in `henry` (its flask 791 to 741 kPa, the air's oxygen dissolving)
+  and `triiodide`; `activity_series`'s iron(II) sulfate reads 0.03 of a pH lower, by a trace of rust.
+- Known wrong: in a film dried to the edge of the activity model's range iron(II) rusts at about half its rate.
+
+## 0.1650.1 (2026-12-27, Stage 1646; a click that was never played)
+
+- **copper_ore's lesson is 14 minutes, not 42**: its drying step's click on 60x was never played, since the step had nothing but a
+  wait. It asks for the clock now, as the lesson's other fast steps do. A test refuses such a step (eight others are listed, owed), and
+  `make ask` names a lesson made more than a quarter longer (`docs/TDD_1646_A_CLICK_NEVER_PLAYED.md`).
+
+## 0.1650.0 (2026-12-27, Stage 1650; the main checkout off main)
+
+- Tooling only: `make errors` says when the main checkout is not on `main`, where a train that passed is pushed and never settled
+  (`docs/TDD_1650_CHECKOUT_OFF_MAIN.md`).
 
 ## 0.1643.2 (2026-12-27, Stage 1633; the acid in a reaction sign is written as the species table writes it)
 

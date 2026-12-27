@@ -800,6 +800,12 @@
 			"why": "Dry is when its mass stops falling. Weighed before, the copper reads high by the water still in it.",
 			"checks": [
 				{
+					"text": "the clock at 10x or more",
+					"when": {
+						"speed_at_least": 10
+					}
+				},
+				{
 					"text": "dry",
 					"wait": true,
 					"when": {

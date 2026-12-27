@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1643.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1650.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2959,7 +2959,11 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   6.865; carbonate 9.987 against 10.012; 0.05 mol/kg KHP 3.987 against 4.005), and the salts' pH (sodium acetate
   basic, ammonium chloride acid).
 - **Gases dissolve by Henry's law**: CO₂ and NH₃ between a solution and the gas over it, a fast equilibrium; a layer
-  with no gas makes a bubble only when what is dissolved exceeds what 1 atm of it holds.
+  with no gas makes a bubble only when what is dissolved exceeds what 1 atm of it holds. (Stage 830,
+  `docs/TDD_830_DISSOLVED_OXYGEN.md`) Oxygen too: 8.3 mg in a litre under air at 25 °C.
+- **Dissolved oxygen rusts iron** (Stage 890, `docs/TDD_890_IRON_RUSTS.md`): the metal to iron(II) and hydroxide at 0.000848 mol/m²/s for a molal of
+  oxygen (NISTIR 90-4266, 23 °C), in series with its transport; iron(II) to iron(III) hydroxide by the sum over Fe²⁺, FeOH⁺, Fe(OH)₂, Fe(CO₃)₂²⁻ and
+  Fe(CO₃)(OH)⁻ (King 1998): hardly at all in acid, in minutes above pH 8. A dissolved gas that nothing in its cell can use does not limit the step.
 - **The indicators** are weak acids whose forms absorb as measured (their spectra read from published plots):
   phenolphthalein colourless to pH 8, pink above 9.5; bromothymol blue yellow, green near 7, blue; methyl red red to
   yellow about 5. Each is a trace beside what it reads, and in pure water a trace of it is itself the acid.
@@ -5484,7 +5488,14 @@ of every ray through its area, and its colour is their average (a box filter).
     other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
-    behind it), and a reflected or branched ray meets its own layer's flat things too.
+    behind it) where that complex's glassware stands off the layer's plane (what was let down
+    there), and a reflected or branched ray meets its own layer's flat things too only where
+    such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
+    let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
+    clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
+    seen through glass is traced one way within a layer and another from the layer in front (Stage
+    1636: the barium lifted from under a viewer's probe cable). Over the bench's glassware it goes
+    up as it is lifted: there the two ways agree, and it stays out of the bench's complexes.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of
@@ -6811,7 +6822,7 @@ cabinet, unlimited). Items:
   (`glassware`: a kind of `data/glassware.json` and its nominal capacity, `volume_ml`): its volume
   is the glassware's capacity to the brim, and its wall's and floor's thicknesses are the
   glassware's (§12.3, Stage 24). It starts open to the room's air and full of it. One with a
-  `coolant` is a condenser.
+  `coolant` is a condenser. An item's water begins with the oxygen the room's air gives it (Stage 830); `boiled_out`: with none.
 - **balloon:** an elastic cell with a wall, and a capacity.
 - **burner:** a Bunsen burner (Stage 514, below): `gas_ml_min`, its gas with its valve wide open (a laboratory
   Bunsen's 1750 mL/min of methane where it says none); and what it is with its gas's burning off (H11, §13.19), a
@@ -12293,6 +12304,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
 | Bromine's and chlorine's reactions in water are at their balance at once, and there is no liquid bromine; BrCl, Cl3-, chlorate and bromate, and the light that slowly turns chlorine water to acid and oxygen, are left out (Stage 898) | Chlorine takes a few hundredths of a second to react with water at 25 C, longer in the cold; bromine past its solubility, 34 g/L, stays dissolved here; bleach kept hot, or bromine in base, would go on to chlorate and bromate; bromine's solubility in 1 mol/L of bromide is 8 % low |
+| Oxygen dissolves at Henry's equilibrium with the gas in its cell (Stage 830); no salt lowers it, nitrogen does not dissolve, and what is dissolved oxidises nothing yet but by the listed reactions | In sea water (35 g/kg of salt) a fifth less oxygen dissolves at 25 °C; water met by air takes hours to fill where it stands still, and minutes stirred, where the game's surface fills at once; warmed water gives off no bubbles of air's nitrogen |
+| Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it | The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here |
+| Iron(II) is oxidised by oxygen as the sum over Fe2+, FeOH+, dissolved Fe(OH)2, Fe(CO3)2 2- and Fe(CO3)(OH)-, by one set of constants for micromolar iron at an ionic strength of 0.1 (Stage 890); the iron that carbonate and chloride hold in slower forms is counted as free, and the superoxide and peroxide made on the way, and rust's own speeding of it are left out | Three published sets differ by up to 70 times in the constant for dissolved Fe(OH)2. Under pH 7, iron at nanomolar levels goes up to a hundred times faster than here; strong salt slows it several times more than here. Held to six measured points it is within a factor of 3 at five: 0.4 to 1.2 of the rate in salt water with 2 mM of bicarbonate (pH 7.4 to 8.05) and 0.85 in almost pure water at pH 8; there at pH 7 it is 8 times too slow, no cause known |
+| At the edge of the activity model's range (an ionic strength of 20 mol/kg) no reaction may make a solution stronger (Stages 85, 130), so there iron(II) is oxidised by the bare ion alone: the faster route, by FeOH+, stops (Stage 890) | Too slow, never too fast: a film of iron(II) chloride drying at 60 C for 300 s oxidises 346 nmol of its iron where the rate law comes to 683 |
+| Zinc dissolves in acid at the rate measured for 99.99 % zinc in still 1 M hydrochloric acid, first order in the acid by design; what a bottle's granules hold besides zinc, copper put out on them and the stirring of the acid do not speed it | Less pure zinc is said to go faster: 99.3 % sheet in 0.5 M hydrochloric acid at 30 C lost about 11 times as much over a day (Ali and others 2014), zinc wired to a copper plate in sulfuric acid 6 times as much as alone (Stanojevic and others 2005), a disc turned at 1600 rpm 15 to 20 times (Hauser 1984). No rate of a bottle's granules in 1 to 5 M acid was found: a hydrogen generator here may be some ten times too slow |
 | Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
 | Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C) |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
