@@ -592,6 +592,9 @@ private:
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
 	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
+	// (Stage 830) and of those the ones no other reaction names (oxygen's): the gas each follows, -1 for every other species
+	std::vector<int32_t> guide_follows_;
+	std::vector<std::vector<std::vector<int32_t>>> guide_needs_; // (Stage 890) and what each side of each other reaction of it needs beside it
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
@@ -1253,6 +1256,7 @@ private:
 	// is. `dry_slot_`: each of its reactions' place among the flows' (the rated, then the equilibria)
 	mutable EquilibriumSolver dry_solver_;
 	std::vector<size_t> dry_rated_, dry_slot_;
+	std::vector<std::pair<size_t, size_t>> dry_gases_; // (Stage 830) the dissolved gases no crystal takes: each's place in dry_slot_, its equilibrium
 	// (Stage 563) the equilibria by which a solvent leaves as its own gas, for boiled_out; a cell at the range's edge whose
 	// solvent would boil and whose salt does not come out by itself gives both up together: what it takes, its extents each at
 	// its place among the flows. solved false: nothing to take

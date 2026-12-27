@@ -205,7 +205,9 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 	REQUIRE(dish.body >= 0);
 	REQUIRE(plate.body >= 0);
 	must(*ui, R"({"do": "hold", "item": "cold", "over": "dish"})");
-	must(*ui, R"({"do": "pour", "from": "cold", "rate": 0.86})");
+	// (Stage 830: 0.8 of a pour, 0.86 before: its front ran 16.6 px a frame down the 49 px it is timed on, two steps of it or one by where
+	// in a frame it came over the brim; under 16.4 px two always fit)
+	must(*ui, R"({"do": "pour", "from": "cold", "rate": 0.8})");
 	// the longest stretch drawn (what the dish's water's warming lets over, a few nanolitres a step, is a dot)
 	const auto longest = [&]() {
 		Box out;

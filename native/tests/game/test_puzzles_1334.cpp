@@ -140,6 +140,10 @@ TEST_CASE("puzzles: 27, which ones hold salt: a cup boiled whole is lost to its 
 		must(*l, pour_ml(c, "dish", 2));
 		boil_down(*l, "dish", 0.01, 0.1);
 		must(*l, wait_s(60));
+		// (Stage 890) the dish let cool to 60 C for the next drops: dried to its last quantum at 130 C, it cracks under 2 mL
+		// from the room (Stage 714; a film of some quanta the solve had held at the edge read as its glass already wet)
+		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", "dish" }, { "below_c", 60.0 }, { "timeout", 1800 } });
+		CHECK_FALSE(item(*l, "dish").cracked);
 		const bool salt = grams_in(*l, "dish", "sodium_chloride") > crust + 0.01;
 		MESSAGE(std::string(c) << ": " << (grams_in(*l, "dish", "sodium_chloride") - crust) << " g of crust, " << std::string(salt ? "salt water" : "water"));
 		must(*l, pour(c, salt ? "jug_salt" : "jug_water"));
