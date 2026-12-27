@@ -87,12 +87,16 @@ bool fizzes(lab::Lab &l, const std::string &tube) {
 	must(l, wait_s(120));
 	return grams_in(l, tube, "calcium_carbonate") < 0.015;
 }
-// a few drops boiled dry on the dish: whether they leave a crust (the dish keeps the crusts before)
+// a few drops boiled dry on the dish: whether they leave a crust (the dish keeps the crusts before); then the dish let
+// cool to 60 C, to take the next drops (Stage 890: a dish dried to its last quantum, at 130 C, cracks under 2 mL from
+// the room, strain 1.09 (Stage 714); a film of 15 quanta the solve had held at the edge read as its glass already wet)
 bool crust(lab::Lab &l, const std::string &cup) {
 	const double before = solids(l, "dish");
 	must(l, pour_ml(cup, "dish", 2));
 	boil_down(l, "dish", 0.01, 0.1);
 	must(l, wait_s(60));
+	must(l, nlohmann::json{ { "do", "wait_until" }, { "item", "dish" }, { "below_c", 60.0 }, { "timeout", 1800 } });
+	CHECK_FALSE(item(l, "dish").cracked);
 	return solids(l, "dish") > before + 0.01;
 }
 // 5 mL boiled down in a tube to under `left` g of water, cooled 5 minutes, stood in the ice and stirred 20 minutes:

@@ -245,7 +245,7 @@ TEST_CASE("phase: distilled water runs into the beaker, and it is water alone (S
 	for (int s = 0; s < builtin_species().species_count(); ++s) {
 		const SpeciesId id{ s };
 		const bool expected = id == builtin::water || id == builtin::steam || id == builtin::nitrogen || id == builtin::oxygen || id == builtin::glass ||
-				id == builtin::hydrogen_ion || id == builtin::hydroxide_ion;
+				id == builtin::hydrogen_ion || id == builtin::hydroxide_ion || id == builtin::oxygen_aq; // (Stage 830: its air's oxygen, dissolved)
 		CAPTURE(builtin_species().species(id).id);
 		CHECK((expected || sim.world().amount(beaker, id).quanta == 0));
 	}

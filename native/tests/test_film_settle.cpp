@@ -124,11 +124,11 @@ const std::vector<Speck> &specks() {
 	return all;
 }
 
-// the speck's cell made, settled by the simulation (its solve skipped: `solves` the solves it took), and the full solve
-// of the same state
+// the speck's cell made, settled by the simulation (`solves` the solves it took, `unsolved` those given up), and the full
+// solve of the same state
 struct Made {
 	CellState met, settled, solved;
-	uint64_t solves = 0;
+	uint64_t solves = 0, unsolved = 0;
 	bool built = false;
 	std::string solve; // what the full solve did: "moved N species", "at rest", or why it gave no answer
 };
@@ -161,6 +161,7 @@ Made made(const Speck &k, int64_t more_water = 0) {
 	sim.settle_cell(cell);
 	out.settled = sim.world().snapshot_cell(cell);
 	out.solves = sim.solved() + sim.unsolved();
+	out.unsolved = sim.unsolved();
 	const Settling s = settle_open(table, sim.equilibria(), out.met, &sim.world().meta(cell));
 	out.solved = s.solved && s.moved ? s.after : out.met;
 	int moved = 0;
@@ -173,7 +174,7 @@ Made made(const Speck &k, int64_t more_water = 0) {
 
 } // namespace
 
-TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped, reads as the full solve of it to every reading's resolution: the balance's mass, the thermometer's temperature, a graduation's volume (Stage 1345)") {
+TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, solved as any film and its solve answering, reads as the full solve of it to every reading's resolution: the balance's mass, the thermometer's temperature, a graduation's volume (Stage 1345)") {
 	const SpeciesTable &table = builtin_species();
 	const Resolutions r = resolutions();
 	REQUIRE(r.balance_g == doctest::Approx(1e-4));
@@ -181,13 +182,15 @@ TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
 	for (const Speck &k : specks()) {
 		const Made m = made(k);
 		REQUIRE_MESSAGE(m.built, k.name);
-		// (the rule: a speck with ions in it, no solve; one of a liquid and neutral solutes alone, its solve)
+		// (Stage 890: a speck is solved as any film, ions in it or not, and its solve answers; Stage 1345 skipped one with
+		// ions, its solve having crawled with its traces measured by the cell's gas)
 		bool ions = false;
 		for (const auto &[id, q] : k.amounts) {
 			const SpeciesDef &d = table.species(table.find(id));
 			ions = ions || (d.phase == Phase::Aqueous && d.charge != 0 && q > 0);
 		}
-		CHECK_MESSAGE((m.solves == 0) == ions, k.name << ": " << m.solves << " solves taken, ions " << ions);
+		CHECK_MESSAGE(m.solves > 0, k.name << ": no solve taken, ions " << ions);
+		CHECK_MESSAGE(m.unsolved == 0, k.name << ": " << m.unsolved << " of " << m.solves << " solves given up");
 		CHECK(m.settled.energy == m.met.energy); // (a settling keeps the cell's energy)
 		if (m.solve.rfind("no answer: no activity", 0) == 0) {
 			// (the activity model has none for it: the full solve gives no answer, and the step's own settling took it before
@@ -212,13 +215,11 @@ TEST_CASE("film settle: a speck of liquid under GUIDE_QUANTA, its solve skipped,
 		CHECK_MESSAGE(apart.empty(), k.name << ": " << apart);
 		CHECK(worst < 1e-2); // (two powers of ten under every resolution)
 
-		// over GUIDE_QUANTA the solve is taken (the threshold is the rule's, not the cell's)
-		if (!ions) {
-			continue;
-		}
+		// and over GUIDE_QUANTA as under it
 		const Made over = made(k, 2000);
 		REQUIRE(over.built);
 		CHECK_MESSAGE(over.solves > 0, k.name << " with 2000 more quanta of water: no solve taken");
+		CHECK_MESSAGE(over.unsolved == 0, k.name << " with 2000 more quanta of water: " << over.unsolved << " solves given up");
 	}
 }
 
@@ -242,4 +243,21 @@ TEST_CASE("film settle: the comparison fires: a speck's settled state with a ten
 	REQUIRE(t.defined);
 	warmer.energy += static_cast<int64_t>(t.heat_capacity * 0.2 / JOULE_PER_QUANTUM);
 	CHECK(told_apart(table, warmer, m.solved, r, worst).find("the temperature") == 0);
+}
+
+TEST_CASE("film settle: a film of 10 mol/kg sulfuric acid under a million times its air is solved: the case Stage 563 kept its last solvent for (Stage 890)") {
+	// TDD_563: 4,000 or 40,000 quanta of water as 10 mol/kg sulfuric acid under 1.4e10 of air, "no rest in 64 rounds", so
+	// a film its gas outnumbered ten thousand to one kept its last solvent. Its traces were measured by the air; by their
+	// water they are not, and the solve answers
+	for (const int64_t water : { int64_t{ 4000 }, int64_t{ 40000 } }) {
+		const int64_t acid = water * 10 * 18015 / 1000000; // (10 mol per kg of water, 18.015 g/mol)
+		const Speck k{ "acid under air", { { "water", water }, { "hydrogen_ion", acid }, { "hydrogen_sulfate_ion", acid }, { "nitrogen", 11000000000 }, { "oxygen", 3000000000 } }, {}, 298.15,
+			3.42e-4 };
+		const Made m = made(k);
+		REQUIRE(m.built);
+		MESSAGE(water << " quanta of water: the full solve " << m.solve << "; the settling " << m.solves << " solves, " << m.unsolved << " given up");
+		CHECK_MESSAGE(m.solve.rfind("no answer", 0) != 0, water << ": the full solve " << m.solve);
+		CHECK(m.solves > 0);
+		CHECK(m.unsolved == 0);
+	}
 }

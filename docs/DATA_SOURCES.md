@@ -2159,6 +2159,9 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - First order in H⁺ (design: none measured). Each the blank of a corrosion-inhibitor study, one study each: medium-low.
   Hauser 1984 (LBL-17461, a zinc disc at 1600 rpm, de-aerated) found 12 mA/cm², 15–20 times more: flow and impurity.
   Kamel et al. 2025 (RSC Adv. 15, 8506; 99.2 % zinc) found 1.53 mg/cm²/h, near Abdallah's.
+- Bottle zinc (searched 2026-12-23, for a hydrogen generator; no rate of granules in 1 to 5 M acid was found, and none is taken): Ali et al. 2014
+  (J. Mater. Environ. Sci. 5, 923, Table 1; 99.3 % sheet, 0.5 M HCl, 30 °C, 24 h) 6.99 mg/cm²/h, 3.0e-4 mol/m²/s, 11 times the row's; Stanojević et al.
+  2005 (J. Min. Metall. 41B, 47; 99.995 %, 20 % H₂SO₄) 0.22 g/h alone, 1.34 g/h wired to copper. Simplification `zinc_in_acid_purity`.
 - So in 1 M HCl magnesium (transport-limited) is far the fastest, zinc about twice iron, copper none: the series.
 
 **Copper's hydroxo complexes and the base route to copper oxide**:
@@ -5874,6 +5877,38 @@ process C, K about 0.03: under one per cent of the sulfur(IV) at 0.1 mol/kg of h
 1 mol/kg); air's slow oxidation of sulfite to
 sulfate; the dissolved species' diffusion coefficients and Born radii (none read: they do not move by diffusion, and
 take the default radius); sulfur's change to its monoclinic form at 95.3 °C, its melting at 115 °C, and its burning.
+
+## Dissolved oxygen (Stage 830)
+
+`oxygen_aq`, O2(aq), at Henry's balance with O2(g) (`oxygen_dissolution`, a fast equilibrium with no constant of its own).
+
+- **Its row** (measured): OBIGT (CHNOSZ), O2 aq, after Shock, Helgeson and Sverjensky 1989: ΔfH° −2900 cal/mol, S° 26.04 and Cp° 56
+  cal/(mol K), V° 30.38 cm³/mol: −12.134 kJ/mol, 108.951 and 234.304 J/(mol K). The NBS tables' row, tried on paper, gives 6 % more
+  than the check below at 25 °C.
+- **Diffusion**: 2.35 × 10⁻⁹ m²/s at 25 °C (PHREEQC v3's `phreeqc.dat`, -dw).
+- **The check** (nothing set by it): Benson and Krause 1980, 1984, as USGS Office of Water Quality Technical Memorandum 2011.03 gives
+  their equations: fresh water under air at 1 atm holds 14.62, 11.29, 9.09, 8.26, 7.56 and 6.41 mg/L at 0, 10, 20, 25, 30 and 40 °C;
+  the rows give 14.69, 11.34, 9.12, 8.28, 7.57 and 6.43.
+- Salt's lowering of it is left out (a fifth at 35 g/kg and 25 °C).
+
+## Iron rusting (Stage 890)
+
+2 Fe + O2(aq) + 2 H2O -> 2 Fe²⁺ + 4 OH⁻ (`iron_rusts`), a surface law with dissolved oxygen its driver.
+
+- **Its rate** (calibrated): E. Escalante, S. Oka and U. Bertocci, NISTIR 90-4266 (1990, public domain), Fig. 15, p. 29: steel in still aerated
+  NaCl solution at 23 °C, 7.6 µA/cm² at 3.5 % and 8 to 10 at 0.0035 to 0.35 %. The middle, 8.8, is 2.28e-07 mol/(m² s) by 4 F; over the oxygen water
+  holds under air at 23 °C (Benson and Krause, 8.58 mg/L), 0.000848 mol/(m² s) for each mol/kg.
+- **The check** is at the conditions the constant came from: it says the number was carried over, and no more.
+- **Iron(II) by oxygen** (`iron_ii_oxidation`, `iron_ii_hydroxo_oxidation`, `iron_ii_alkaline_oxidation`; measured): −d[Fe(II)]/dt = (k0 [Fe²⁺] + k1 [FeOH⁺] +
+  k2 [Fe(OH)2]) [O2], King 1998's constants for micromolar iron, log k −6.40, 0.48, 5.58 in 1/(M s), 25 °C, I = 0.1. **Second hand**: his paper
+  (*Environ. Sci. Technol.* 32, 2997) is not openly readable; from A. N. Pham and T. D. Waite, *Geochim. Cosmochim. Acta* 72 (2008) 3616, Table 4,
+  p. 3621, read as a picture. As printed there, at I = 0.1. Dissolved Fe(OH)2 is no species here: k2 [Fe(OH)2] is
+  written in [Fe²⁺][OH⁻]² by their Table 2 (log K −20.6, water's 14.0).
+- Its activation energy: 29 ± 2 kJ/mol, Millero, Sotolongo and Izaguirre 1987 (the abstract alone), for all three.
+- **The independent checks**, a factor of 3 set before they were looked for: Santana-Casiano, González-Dávila and Millero 2005 (*Environ.
+  Sci. Technol.* 39, 2073), Table 1, 20 µM in 0.7 M NaCl and 2 mM NaHCO3, 25 °C, air; Mundra, Tits, Wieland and Angst 2023 (*Chemosphere* 335,
+  138955, CC BY), p. 5, 20 µM, 1 mM HEPES, air: a weaker check, their temperature for these runs not being stated (25 °C taken).
+- The metal: no temperature dependence and no effect of salt (theirs shows none that speeds it from 0.0035 to 3.5 %).
 
 ## Bromine and chlorine water (Stage 898)
 - **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
