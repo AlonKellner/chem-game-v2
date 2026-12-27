@@ -194,3 +194,45 @@ TEST_CASE("reference body: the notebook's \"with\" search is where main put it: 
 		pinned(hand, low ? "the search, the page read down" : "the search, the page as opened", low ? PIN_WITH_LOW : PIN_WITH_HIGH);
 	}
 }
+
+namespace {
+
+constexpr uint64_t PIN_CITE_OPEN = 0x0ull, PIN_CITE_AWAY = 0x0ull, PIN_CITE_FAR = 0x0ull;
+
+} // namespace
+
+TEST_CASE("reference body: the notebook's source box is where main put it: open on a long page, and as the page is read down it goes with its marker (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.open_compendium();
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("oxygen");
+	hand.pause(1.0);
+	hand.press("compendium:open:oxygen");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "oxygen");
+	std::string source;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (source.empty() && e.name.rfind("page:source:", 0) == 0) {
+			source = e.name;
+		}
+	}
+	REQUIRE_MESSAGE(source != "", "no source marker on oxygen's page in view");
+	hand.press(source);
+	hand.pause(1.0);
+	pinned(hand, "a source open, its marker in view", PIN_CITE_OPEN);
+	const Origin o = origin_of(hand);
+	hand.glide(o.x + 265.0f, o.y + 500.0f, 0.3);
+	for (int notch = 0; notch < 8; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+	}
+	pinned(hand, "the page read down a little", PIN_CITE_AWAY);
+	for (int notch = 0; notch < 40; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+	}
+	pinned(hand, "the page read to its end", PIN_CITE_FAR);
+}
+

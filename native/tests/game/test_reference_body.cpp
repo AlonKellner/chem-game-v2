@@ -945,3 +945,139 @@ TEST_CASE("reference body: the \"with\" choice is picked by the pointer in the n
 	CHECK_MESSAGE(bx < 960.0f, "the notebook's button is at the window's " << bx << ", not in the real lab's half");
 	pick_with_choice(hand);
 }
+
+namespace {
+
+// copper's page in the tab (its properties have source markers), the notebook shut
+void open_copper(Hand &hand, const Box &box) {
+	hand.remember(progress_of(many(), {}));
+	tab(hand, box);
+	hand.pause(0.5);
+	hand.press("compendium:search");
+	hand.type("copper");
+	hand.pause(1.0);
+	hand.press("compendium:open:copper");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "copper");
+}
+
+std::string cite_name(Hand &hand) {
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.rfind("page:cite:", 0) == 0) {
+			return e.name;
+		}
+	}
+	return {};
+}
+
+} // namespace
+
+TEST_CASE("reference body: in the tab a source's box shows only while its marker is in the view: it goes as the marker scrolls out, is not found, and comes back with the marker (SM1) (Stage 1649)") {
+	Hand hand;
+	open_copper(hand, MID);
+	REQUIRE(wheel_to(hand, MID, "page:source:molar_mass", 0.2f * MID.h, 0.5f * MID.h));
+	hand.press("page:source:molar_mass");
+	hand.pause(0.6);
+	const std::string cite = cite_name(hand);
+	REQUIRE_MESSAGE(cite != "", "the source's box is not in the tree with its marker in view");
+	float cx = 0.0f, cy = 0.0f;
+	CHECK(hand.seen(cite, cx, cy));
+	check_within(hand, MID, "the box and its marker in view");
+	// the page read on, a notch at a time, until the marker is out of the view
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	bool gone = false;
+	for (int notch = 0; notch < 60 && !gone; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+		gone = !hand.seen("page:source:molar_mass");
+	}
+	REQUIRE_MESSAGE(gone, "the marker never left the view");
+	for (int k = 0; k < 3; ++k) { // (a little further: not even its edge)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.45);
+	}
+	CHECK_MESSAGE(cite_name(hand) == "", "the box is still in the tree after its marker left the view: " << cite_name(hand));
+	CHECK_FALSE(hand.seen(cite));
+	check_within(hand, MID, "the marker out of view");
+	// read back: the marker returns, and the box open with it
+	bool back = false;
+	for (int notch = 0; notch < 80 && !back; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		hand.pause(0.45);
+		back = hand.seen("page:source:molar_mass");
+	}
+	REQUIRE(back);
+	hand.pause(0.6);
+	CHECK_MESSAGE(cite_name(hand) == cite, "the box did not come back with its marker");
+	check_within(hand, MID, "the marker back in view");
+}
+
+TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab: the table has its button back to the list, and the search list is held within it (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.press("notebook");
+	hand.press("notebook:tab:reference");
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("notebook:close", cx, cy));
+	const Box corner{ cx - 504.0f, cy - 27.0f + 100.0f, 530.0f, 910.0f }; // (the notebook's body: its corner, its width, its height)
+	hand.press("notebook:close");
+	tab(hand, corner);
+	hand.pause(0.5);
+	hand.press("compendium:ptable");
+	hand.pause(1.0);
+	CHECK_MESSAGE(hand.seen("ptable:compounds"), "a tab at the notebook's corner has no way back from the table");
+	hand.press("ptable:compounds");
+	hand.pause(1.0);
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(1.0);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	check_within(hand, corner, "the search open, its button low in a tab at the notebook's corner");
+}
+
+TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(0.5);
+	hand.press("page:predict:pick:sodium_chloride_aq");
+	hand.press("page:predict:run");
+	REQUIRE(wait_answer(hand, MID));
+	hand.pause(0.8);
+	// the notebook opened on the same page; the page read to its end by the tab's wheel (the tab's view is the shorter: its end is the later)
+	hand.press("notebook");
+	hand.press("notebook:tab:reference");
+	hand.press("notebook:ref:compendium");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "silver_nitrate_aq");
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("notebook:close", cx, cy));
+	const Box nb{ cx - 504.0f, cy - 27.0f, 530.0f, 1010.0f };
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	for (int notch = 0; notch < 40; ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.3);
+	}
+	float ux = 0.0f, uy = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("page:predict:unmet:silver_chloride", ux, uy), "the grey name is not on the screen");
+	CHECK_MESSAGE(nb.has(ux, uy), "the name is found at " << ux << ", " << uy << ", not in the notebook (the notebook's first)");
+	hand.glide(ux, uy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
+	hand.held = true;
+	hand.frame();
+	hand.held = false;
+	hand.pause(0.3);
+	const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
+	REQUIRE(c != nullptr);
+	const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
+	CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the notebook's name at " << uy);
+}
+
