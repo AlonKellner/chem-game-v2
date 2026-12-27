@@ -5,8 +5,7 @@
 27's last hint ("one cup at a time, and boil it dry"), its explanation, 41's hint and explanation, and 40's first hint. Whether a hot
 dish should crack so readily is the kernel's (Stage 714's strain), not this stage's.
 
-**What:** the hints and explanations of 27 (`hold_salt`), 41 (`four_clear_cups`) and 40 (`salt_from_two`) say to let the dish cool
-before the next cup (and why: a dish boiled dry is far over 100 C, and cold water on it breaks it). The other puzzles that say
+**What:** 27's (`hold_salt`) last hint and explanation say to let the dish cool before the next cup, and why (a dish boiled dry is far over 100 C, and cold water on it breaks it); 41's (`four_clear_cups`) last hint and explanation say to let it cool between cups; 40's (`salt_from_two`) first hint says to cool it after the acid, and its third hint and explanation to cool it before all of both go in. The other puzzles that say
 "dry" use one boil (28, 57, 64, 71) or no dish (27a's tubes). `test_puzzle_dish_texts.cpp` holds the three.
 
 **Not done, told:** a test that follows the text at a person's pace with no wait the text does not mention (Watch's suggestion) needs

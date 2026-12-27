@@ -9,18 +9,6 @@
 
 #include <string>
 
-namespace {
-
-bool says_cool(const nlohmann::json &e) {
-	std::string all = e.value("explain", std::string());
-	for (const nlohmann::json &h : e.value("hints", nlohmann::json::array())) {
-		all += " " + h.get<std::string>();
-	}
-	return all.find("cool") != std::string::npos;
-}
-
-} // namespace
-
 TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say to let the dish cool between them (Stage 1654)") {
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	int seen = 0;
@@ -34,11 +22,9 @@ TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say 
 		for (const nlohmann::json &h : e.at("hints")) {
 			hints += h.get<std::string>() + " ";
 		}
-		CHECK_MESSAGE(hints.find("cool") != std::string::npos, id << "'s hints do not say to let the dish cool");
-		CHECK_MESSAGE(says_cool(e), id << " does not say to let the dish cool");
-		if (id != "salt_from_two") { // (40's explanation boils all of both in the dish once)
-			CHECK_MESSAGE(e.at("explain").get<std::string>().find("cool") != std::string::npos, id << "'s explanation does not say it");
-		}
+		// (the words "dish cool": 41's ice-bath step already said "let it cool", which is not the dish)
+		CHECK_MESSAGE(hints.find("dish cool") != std::string::npos, id << "'s hints do not say to let the dish cool");
+		CHECK_MESSAGE(e.at("explain").get<std::string>().find("dish cool") != std::string::npos, id << "'s explanation does not say it");
 	}
 	CHECK(seen == 3);
 }

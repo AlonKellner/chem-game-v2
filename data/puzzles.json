@@ -754,9 +754,9 @@
 			"hints": [
 				"Boil a little of the acid in the dish until no more steam comes, let the dish cool, and do the same with a little of the soda. Is either one salt?",
 				"Neither liquid has salt in it. But when an acid and a base undo each other they do not vanish: they become something.",
-				"Pour all of the acid and all of the soda into the dish, and boil it dry over the burner."
+				"Let the dish cool, then pour all of the acid and all of the soda into it, and boil it dry over the burner."
 			],
-			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: pour all of both into the dish. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
+			"explain": "First: boiled alone, the acid and the soda each leave at most a syrup, never dry salt. Then: they undo each other. What do they become? Solved: let the dish cool, then pour all of both into it. A crumb of chalk now lies in it unharmed. Boil it dry: 2.32 g of white table salt. Acid and base together make a salt and water."
 		},
 		{
 			"id": "four_clear_cups",
