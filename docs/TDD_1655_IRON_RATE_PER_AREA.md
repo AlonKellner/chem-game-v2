@@ -41,3 +41,20 @@ is warned, not held (`iron_rust_still_water_diffusion`, owner Pack), until a sou
 - `docs/TDD_890_IRON_RUSTS.md`: `test_over_brim.cpp`'s pour 0.86 to 0.8 said (Stage 830's, a timing of the test).
 - Puzzles 27 and 41's text (the dish to cool before the next drops) is Puzzle's; Watch told them.
 - No behaviour changes: no record moves.
+
+## The pace Stage 890 left owed (the inbox's word, requests 1801/1802 and q1812, 2026-12-27)
+
+Stage 890's dissolved oxygen is a new species that every solve in these experiments carries. Its cost is owed here, each
+row naming 890 apart from the older debt it sits beside. Measured on this branch with `make pace-work` (the Mac):
+
+| experiment | read | record | measured | ratio | the inbox's limit |
+|---|---|---|---|---|---|
+| ammine | work_most | 10 238 M | 13 286 M | 1.30 | 1.33 |
+| ammine | x100 work_most | 9 586 M | 12 683 M | 1.32 | 1.33 |
+| rates | x100 work_most | 357.1 M | 442.0 M | 1.24 | 1.27 |
+| rates | x100 work_all | 5 746 M | 7 265 M | 1.26 | 1.27 |
+| specific_heat | x100 work_most | 623.2 M (owed) | 656 M, set | 1.05 | 656 M, under 1049's debt |
+
+The ammine row goes into its open debt (Stage 1345's, which already raised its steps). The rates row is a new debt,
+"since Stage 890; Pack owes the fix". specific_heat's is the figure the inbox set: main read 653.3, 653.9 and 654.5 M
+over its last three holds, so 654.5 M would keep ringing.
