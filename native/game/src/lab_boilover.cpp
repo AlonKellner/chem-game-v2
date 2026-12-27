@@ -335,6 +335,12 @@ auto Lab::Impl::carry_swell(const Item &x) const -> double {
 // 1e-3 that cost is a tenth of a millilitre in the same bath, and still 70 times the drift it must cover.
 constexpr double SOLID_ROOM_SHARE = 1e-3;
 
+// a glassware id as the player reads it: "measuring_cylinder" is a key, not a name (lab_save.cpp:436, lab_step.cpp:234)
+static auto spaced(std::string name) -> std::string {
+	std::replace(name.begin(), name.end(), '_', ' ');
+	return name;
+}
+
 auto Lab::Impl::swell_room(const Item &x) const -> double {
 	if (x.cell.index < 0) {
 		return 0.0;
@@ -368,7 +374,7 @@ auto Lab::Impl::set_swells() -> void {
 		// the silence back in another place.
 		const bool capped = x.kind == Kind::Vessel && !x.retired && swell < want - 1e-12;
 		if (capped && !x.swell_capped) {
-			note(Notice::Event, x.id, "the solids stay packed in the " + (x.glassware.empty() ? x.id : x.glassware));
+			note(Notice::Event, x.id, "the solids stay packed in the " + spaced(x.glassware.empty() ? x.id : x.glassware));
 		}
 		x.swell_capped = capped;
 	}

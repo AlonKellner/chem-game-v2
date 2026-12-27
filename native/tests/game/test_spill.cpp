@@ -886,5 +886,34 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 			ui->frame(1.0 / 60.0);
 		}
 		CHECK_MESSAGE(screen_says("stay packed"), "the words went with the cap, two seconds on, before a person could read them");
+		// AND A SECOND SHAKE SAYS IT AGAIN -- "once a shake", not once a bench. Watch read the fault off the code:
+		// the words were remembered and never forgotten, so the next shake asked for words equal to the remembered
+		// ones and put up nothing at all. The memory is let go now the moment the lab holds nothing back.
+		//
+		// WHAT THIS CAN AND CANNOT SEE. The lab's half is checked outright, below. The SCREEN's half is not: the line
+		// stays up on purpose, so that a person can read it, and heating_curve's two vessels of solids are both
+		// beakers, so a second telling draws the very same words as the first and no reading of the drawn text can
+		// tell them apart. (I wrote a click of the bench in here to clear the line first; the clearing at
+		// ui_input.cpp:360 is the brush's Escape, not an ordinary click, so that would have proved nothing.) What
+		// settles the screen's half is that `message` is only ever written where this value changes, which is read
+		// from the code and not from here.
+		for (int f = 0; f < 240 && !ui->lab().view().held_back.empty(); ++f) {
+			ui->frame(1.0 / 60.0); // the cap passes as the shake ends
+		}
+		REQUIRE_MESSAGE(ui->lab().view().held_back.empty(), "the cap never passed, so a second shake proves nothing");
+		ui->pointer(ix, iy, false);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, true);
+		ui->frame(1.0 / 60.0);
+		ui->pointer(ix, iy, false);
+		ui->frame(1.0 / 60.0);
+		ui->key(lab::Ui::KeyText, 's');
+		bool again = false;
+		for (int f = 0; f < 180 && !again; ++f) {
+			ui->frame(1.0 / 60.0);
+			again = !ui->lab().view().held_back.empty();
+		}
+		CHECK_MESSAGE(again, "a second shake held nothing back, so the lab had nothing to say a second time");
+		CHECK(ui->lab().view().held_back == "the solids stay packed in the beaker");
 	}
 }

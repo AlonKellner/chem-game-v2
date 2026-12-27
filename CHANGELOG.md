@@ -18,6 +18,8 @@
   (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
   special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
+  Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
+  is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
 - Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at
   20 m/s2 (13 opened, 76 shaken, 0 stopped). Hand-picked cases had named two of the thirteen.
 - Of the 19.60 mL that leaves the bath, 0.0696 g of water is not where the view can find it, while the lab's own total

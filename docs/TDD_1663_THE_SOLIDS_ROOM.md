@@ -166,3 +166,20 @@ So what stands is: **0.07 g not located by the view, total mass kept, and a coun
 The test says exactly that and asserts only what the lab can answer for -- its total mass. What would settle
 it is one run counting every species that holds water (ice, vapour, hydrates) in kernel amounts, cell by
 cell, not through the view. That is written in the handover, unrun.
+
+## The telling, after Watch read it twice
+
+Two more faults, both found by reading, neither by any test:
+
+- **Once a bench, not once a shake.** The words last put on the screen were remembered so that one cap would
+  not repeat them every frame -- and never forgotten. A second shake then asked for words equal to the ones
+  remembered and put up nothing at all. The memory is let go the moment the lab holds nothing back, which is
+  what makes the telling once a *shake*. The test checks the lab's half outright: the cap passes, a second
+  shake is made, and `held_back` is set again. The screen's half it cannot see, and the comment says why --
+  the line stays up on purpose so a person can read it, and heating_curve's two vessels of solids are both
+  beakers, so a second telling draws the very same words.
+- **"the measuring_cylinder".** A glassware id is a key, not a name. Spaced now, as `lab_save.cpp:436` and
+  `lab_step.cpp:234` do.
+
+With two beakers on a bench the line does not say *which*, which is a real limit of it, and it wants
+whatever the labels stage settles on.

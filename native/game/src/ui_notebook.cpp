@@ -204,8 +204,14 @@ auto Ui::Impl::refresh_face() -> void {
 	// nothing at all. Here because both ways pass through here, threaded and not, and because the view is ALREADY
 	// made: reading it in Ui::frame built the whole view, totals and all, on every stepped frame to read one string.
 	// It stays up as a refusal's reason does, rather than going when the cap goes about a second later -- a line that
-	// clears itself before it can be read is the fault over again.
-	if (const std::string &held = lab_view.held_back; !held.empty() && held != held_back_said) {
+	// clears itself before it can be read is the same fault wearing another hat.
+	//
+	// ONCE A SHAKE, which means the remembering must END with the cap. Said and never forgotten, it was once a BENCH:
+	// a click clears `message` (ui_input.cpp), the next shake asks for words equal to the ones remembered, and nothing
+	// at all is shown. So the memory is let go the moment the lab holds nothing back, and the line it put up may stay.
+	if (const std::string &held = lab_view.held_back; held.empty()) {
+		held_back_said.clear();
+	} else if (held != held_back_said) {
 		message = held;
 		held_back_said = held;
 	}

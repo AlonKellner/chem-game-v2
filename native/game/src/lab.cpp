@@ -1619,7 +1619,9 @@ LabView Lab::view() const {
 			// packed in ice" reads as solids packed inside ice. Where a bench gives no glassware the id is all there
 			// is. With two beakers on a bench "the beaker" does not say which, and that is a real limit of this line:
 			// it is named in the TDD rather than papered over, and wants whatever the labels stage settles on.
-			out.held_back = "the solids stay packed in the " + (x.glassware.empty() ? x.id : x.glassware);
+			std::string called = x.glassware.empty() ? x.id : x.glassware;
+			std::replace(called.begin(), called.end(), '_', ' '); // (a glassware id is "measuring_cylinder": spaced, as lab_save.cpp:436 and lab_step.cpp:234 do)
+			out.held_back = "the solids stay packed in the " + called;
 			break;
 		}
 	}
