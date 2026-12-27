@@ -32,8 +32,9 @@ So the texts say what the model gives:
 - `CHANGELOG.md`, Stage 890's entry: 0.04 mm a year, the measured 0.1.
 - `data/sources.json`: the constant's entry names the new test.
 
-The new test stands failing until the user's word (through the inbox) makes it a known wrong, or a sourced law of
-transport in still water mends it.
+The user's word (2026-12-27, through the inbox): "Iron rust known-wrong: recommendation approved". The test's lower bound
+is warned, not held (`iron_rust_still_water_diffusion`, owner Pack), until a sourced law of transport in still water
+(natural convection at a corroding surface) or a source for the surface step apart from transport.
 
 ## Also
 

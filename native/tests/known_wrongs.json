@@ -440,6 +440,19 @@
    "why": "the dry time against nitrogen's within 5 %, warned and not held: potassium alum melts in its own crystal water at 92.5 C, and the kernel melts it only into a liquid already there, so a run whose acid film is boiled out by 355 s is dry then (the alum solid to 149 C) and one whose film survives is dry at 710 s (docs/TDD_890_IRON_RUSTS.md)",
    "until": "C-14 under T-CORE-5: potassium alum melting in its own water at 92.5 C",
    "decided": "the user, 2026-12-27, to the Inbox"
+  },
+  {
+   "id": "iron_rust_still_water_diffusion",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "measured: a lump of iron in still aerated water at 23 C loses iron per area at NISTIR 90-4266's rate (Stage 1655)",
+   "kinds": [
+    "said",
+    "warn"
+   ],
+   "owner": "Pack",
+   "why": "a 2.8 g lump in still aerated water at 23 C rusts at 3.3 uA/cm2 (0.038 mm a year), under half NISTIR 90-4266's 7.6 to 10: the measured whole rate is taken for the surface's step with oxygen's diffusion in series again, and in still water the kernel has no convection of its own (docs/TDD_1655_IRON_RATE_PER_AREA.md)",
+   "until": "a sourced law for transport in still water (natural convection at a corroding surface), or a source for the surface step apart from transport",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Iron rust known-wrong: recommendation approved\""
   }
  ]
 }
