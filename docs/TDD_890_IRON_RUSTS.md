@@ -265,3 +265,38 @@ again from the same cells on the merged kernel. Three entries are red, each wher
 The inbox's answers (2026-12-27): no known wrongs (the user's word alone); the test's reference keeps its dissolved gas; the
 mend is in the solve itself, the slope share's credit near the edge first, the same family as the speck's overshoot. The
 acid's vapour (H2SO4 and SO3 gases, NIST-JANAF) is a stage of its own after this one, not this test's cause.
+
+### The mend's design (proposed 2026-12-27; the inbox's word asked on its three parts)
+
+The bisect's first reading (the slope share) was wrong: the slope share only exposed it. Traced round by round, all three
+red entries are one rule, **a dissolved trace's room measured against a mixture larger than its own solvent**:
+
+- `open()` (equilibrium.cpp) counts a species a trace, and lets it grow, against the whole cell's matter. Separate's dried
+  dish holds 11 quanta of water under 6e-4 mol of air: in one round copper_ion grew to exactly 1e-4 of the cell (6.34e-8
+  mol, 6,000 times its film), and from there the hydroxide went to 1e-89 and the rounds crawled.
+- Stage 1589's solve counts a major against its mixture already, but a trace's room against the whole solution. In
+  separating_funnel's step 14 a water film merges into cyclohexane, and five solutes grew to exactly 2e-4 of the oil-led
+  solution (Stage 1593's cap), 16 times their water, and the rounds diverged (441 K). Main's corpus has no separating_funnel
+  line; these two cells are this stage's harvest, true states of the game (one holds no dissolved oxygen).
+
+**The rule, one for both solves:** a dissolved species is a trace or not, and grows as one, against its solvent (the sum its
+own activity is over), by its share of it: its change less its solvent's (1589's `turn`, the mixture's own growth apart).
+A liquid and a gas keep the cell's matter: a liquid forming from its seed is its own mixture's whole, and measured so it
+could grow only e^2 a round (Stage 152's steam coming down as water stood). With it (scratch switch): film_settle.1 passes,
+its reference unchanged; equilibrium_solve answers every open cell (0 of 1416; the most rounds 65 to 26 in a beaker, 66 to
+26 in a film); equilibrium, corpus, rusting and alum pass.
+
+**Two guards whose reason the rule takes away:**
+
+- Stage 563's `FILM_BESIDE_GAS` keeps a film's last solvent where its gas outnumbers it ten thousand to one, because "the
+  solver gives up on a trace of acid under much gas" (TDD_563): this fault.
+- Stage 1345's speck rule skips the solve of a speck with ions in it, because the full solve gave a speck no answer: this
+  fault too. With both gone the alum film boils out with its salt, and the last speck (378 quanta at 520 K) is solved and
+  answers, at rest at the edge.
+
+**And the edge to the cell's numbers:** `at_edge` asks for the ionic strength within DRY_EDGE (0.1 %) of the range's edge;
+one quantum of a 378-quanta film is 0.26 %, so the whole-number cell can stand just under it for good (19.97 against
+19.98).
+Allowed to a quantum of the liquid (as X3 has allowed since Stage 563), every run dries, the acid gone as KHSO4 and
+Al2(SO4)3. A film of more than a thousand quanta reads as before. Owed: the dry time is two-valued (near 365 s or 708 s, by
+whether the last speck goes before the liquor's second portion), and the invariant's 5 % between gases fails in two of six.
