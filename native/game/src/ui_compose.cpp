@@ -541,6 +541,20 @@ auto Ui::Impl::plume_met(const ItemView &at, const glass::Vessel &g, const std::
 	return dip;
 }
 
+// (Stage 1186, GAME_SPEC §12.3) a body of one liquid lying in another, drawn a layer nearer the eye than its vessel (a
+// drop's liquid under the surface it met): the share of its liquid's refraction it bends by (OpticsBody::bends), its
+// index relative to the liquid around it (the scene draws a body's index 1 + (n - 1) times the share, as in air): a drop
+// of the vessel's own index bends nothing there, as it would not. None where it is no denser optically than what is around
+// it (the scene draws no index under air's); as its own (1) where either has no index known
+static double bends_in(const chem::SpeciesTable &table, const LayerView &its, const ItemView &around) {
+	const double n = optics_liquid_index(table, its.contents, its.solutes_mixing_ml, its.liquids_mixing_ml);
+	const double n_around = optics_liquid_index(table, around.contents, around.solutes_mixing_ml, around.liquids_mixing_ml);
+	if (!(n > 1.0) || !(n_around > 1.0)) {
+		return 1.0;
+	}
+	return std::clamp((n / n_around - 1.0) / (n - 1.0), 0.0, 1.0);
+}
+
 // the share of the way to the lab's gone in `dt` of its seconds at the blend time `theta` (Stage 697's law)
 static double blended_in(double dt, double theta) {
 	return theta > 0.0 ? 1.0 - chem::portable::exp(-std::max(dt, 0.0) / theta * 2.995732273553991) : 1.0; // (0.05^x: ln 20)
@@ -4065,7 +4079,8 @@ auto Ui::Impl::compose() -> void {
 			if (l.made && s.most > 0.0 && age < s.closed_s) {
 				const double its_r = 0.5 * l.across_cm, given = std::clamp(s.half * s.half / (s.most * s.most), 0.0, 1.0), flattened = its_r * (1.0 - given);
 				if (flattened > 0.0) {
-					blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - s.half - flattened, 0.0, -1.0, flattened, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get());
+					// (under the surface, it bends by its index relative to the liquid around it: bends_in)
+					blob(view.items[static_cast<size_t>(left_from)], l.from + "~landed", bench_cm_x(column), bench_cm_z(y) - s.half - flattened, 0.0, -1.0, flattened, its_r, its_r, std::min(body.layer + 1, OPTICS_LAYERS - 1), l.made.get(), bends_in(table_of(t.table), *l.made, t));
 				}
 			}
 			if (s.jet > 0.0 && l.made) {
@@ -4115,6 +4130,7 @@ auto Ui::Impl::compose() -> void {
 			const double per_cm = static_cast<double>(r.w) / (2.0 * g->widest());
 			const float column = r.cx() + static_cast<float>(x_cm * per_cm), y = lands_at(i, r, column);
 			const LayerView liquid = plume_mix(s, 0); // (the drop's own liquid: band 0's mix)
+			const double bends = bends_in(table_of(t.table), liquid, t);
 			const int layer = std::min(bodies[static_cast<size_t>(vb)].layer + 1, OPTICS_LAYERS - 1);
 			for (const Flowing::Plume &p : s.plumes) {
 				const double kept = depth > 0.0 ? plume_kept(s, p, now_s) : 0.0;
@@ -4138,7 +4154,8 @@ auto Ui::Impl::compose() -> void {
 						k.g *= kept;
 					}
 				}
-				blob(view.items[static_cast<size_t>(source)], s.from + "~core" + text_of("%.6f", p.at), bench_cm_x(column) + p.lean * (deep - first * p.a_cm), bench_cm_z(y) - deep, 0.0, -1.0, tall, wide, wide, layer, &thinned, kept);
+				// (its refraction the share its index has over the vessel's liquid around it, as it fades: bends_in)
+				blob(view.items[static_cast<size_t>(source)], s.from + "~core" + text_of("%.6f", p.at), bench_cm_x(column) + p.lean * (deep - first * p.a_cm), bench_cm_z(y) - deep, 0.0, -1.0, tall, wide, wide, layer, &thinned, kept * bends);
 			}
 		}
 	}

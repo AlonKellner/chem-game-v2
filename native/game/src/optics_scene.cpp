@@ -930,6 +930,44 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 
 } // namespace
 
+double optics_liquid_index(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, double solutes_mixing_ml, double liquids_mixing_ml) {
+	const chem::optics::Media &lit = table.media();
+	const auto weighed = [&](const SubstanceView &s) {
+		const chem::SpeciesId id = s.wall || s.phase != 'l' || !(s.ml > 0.0) ? chem::SpeciesId{ -1 } : table.find(s.species);
+		return id.index < 0 || lit.refractive_index(id)[0] == 1.0 ? chem::SpeciesId{ -1 } : id;
+	};
+	double weighed_ml = 0.0;
+	for (const SubstanceView &s : contents) {
+		weighed_ml += weighed(s).index >= 0 ? s.ml : 0.0;
+	}
+	if (!(weighed_ml > 0.0)) {
+		return 0.0;
+	}
+	Spectrum n_sum{};
+	for (const SubstanceView &s : contents) {
+		const chem::SpeciesId id = weighed(s);
+		if (id.index < 0) {
+			continue;
+		}
+		if (is_metal(lit, id)) {
+			return 0.0;
+		}
+		const double share = index_share(s.ml, weighed_ml);
+		const Spectrum &n = lit.refractive_index(id);
+		for (size_t i = 0; i < n.size(); ++i) {
+			n_sum[i] += share * n[i];
+		}
+	}
+	std::array<float, std::tuple_size_v<Spectrum>> n{};
+	for (size_t i = 0; i < n.size(); ++i) {
+		n[i] = static_cast<float>(n_sum[i]);
+	}
+	Solutes solutes;
+	count_solutes(table, contents, solutes_mixing_ml, liquids_mixing_ml, solutes);
+	add_solutes(solutes, lit.refractive_index(table.find("water")), n.data());
+	return static_cast<double>(n[static_cast<size_t>(589 - chem::optics::FIRST_NM)]);
+}
+
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries() {
 	return panel().primaries;
 }

@@ -782,6 +782,9 @@ void optics_wall(OpticsScene &scene, const OpticsRoom &room);
 void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles);
 // The shapes, from the scene's own table (optics_compose calls it).
 void optics_shapes(OpticsScene &scene);
+// (Stage 1186) a liquid's index at the sodium D line as the scene draws it (its liquids' by their volumes, its solutes'
+// by Lorentz and Lorenz): 0 where none of it has an index known, or a metal is in it
+double optics_liquid_index(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, double solutes_mixing_ml, double liquids_mixing_ml);
 
 // ---- the reference: the per-pixel source compiled as C++, in float64
 
