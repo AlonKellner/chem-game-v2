@@ -113,9 +113,9 @@
 			"minutes": 8
 		},
 		"copper_ore": {
-			"screen_s": 2101.9,
+			"screen_s": 383.8,
 			"reading_s": 432.5,
-			"minutes": 42
+			"minutes": 14
 		},
 		"crystal_violet": {
 			"screen_s": 716.0,
