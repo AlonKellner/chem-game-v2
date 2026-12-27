@@ -282,7 +282,7 @@ TEST_CASE("flames: a loop's heating and leaving are the same at 120 steps a seco
 	}
 }
 
-TEST_CASE("measured: the film's Fuller constants are estimators.json's own, (Stage 1575)") {
+TEST_CASE("measured: the film's Fuller constants are estimators.json's own (Stage 1575)") {
 	// flame.json's loop/film copies estimators.json/fuller's constants (the lab's flame has no estimator in reach): they must not drift
 	const nlohmann::json est = nlohmann::json::parse(pupil::read("data/estimators.json")).at("fuller");
 	const nlohmann::json flame = nlohmann::json::parse(pupil::read("data/flame.json")).at("model").at("loop").at("film");

@@ -6604,7 +6604,7 @@ GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `dat
   20 to 70), `flame_loop_film`. Gate: `measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a
   cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)`.
 - **Its radiation** (Stage 1575): the hot wire gives heat to the room, emissivity(T) sigma A (T^4 - T_room^4), A the wire's
-  surface, T_room the room's air (the burner's): platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
+  surface, T_room the room's reservoir temperature: platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
   [@foote1915emissivity] (0.030 at 0 C to 0.175 at 1700 C, in 100 C steps, +-0.01 by the paper's own account; read
   2026-12-27 from NIST's scan), straight between its rows. It was the term `flame_loop_wire` declared left out. Gate:
   `measured: a hot platinum wire radiates Foote's total emissivity, slowing its heating (Stage 1575)`.
