@@ -18,8 +18,13 @@
 - Two tests of Stage 1637 mended: one checked `why` for the word "stopper" on a command that succeeded, where `why`
   is left empty, so it passed for every success and could never fail. Both now say what is true of the vessel they
   read -- a 100 mL measuring cylinder, whose profile holds 105.67 mL at 63.9 degrees, so 85 mL in it sheds nothing.
-- That figure is pinned and questioned (1811): a plain cylinder shedding a tenth at 64 degrees, where a 250 mL beaker
-  sheds three quarters, is not explained. A test tube and a foam cup have no profile at all, and the tilt passes both by.
+- That figure is pinned AND derived (question 1811, answered against me twice): the loss from a full tilted cylinder
+  is `pi r^3 tan(turn)`, and with the PROFILE's own bore at the lip (1.2224617013189023 cm) the wedge is
+  11.70482644675555 mL against the profile's own loss of 11.704826446755547 mL -- fifteen figures, so the profile's
+  loss IS the integral. The whole puzzle was the radius: I worked it back from the 100 mL scale (1.18 cm) on a glass
+  whose scale ends 22 mm under its brim, having first guessed 1.9 cm, wider than the glass itself; r^3 made that an
+  eightfold error. A beaker sheds three quarters for the same reason. Still left out: a test tube and a foam cup have
+  no profile at all, and the tilt passes both by.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

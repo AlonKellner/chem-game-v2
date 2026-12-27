@@ -92,7 +92,8 @@ itself is measured where a vessel can spill: a beaker.
 
 ## What is left out, named
 
-**The cylinder's own figure, question 1811.** `held_at` at 63.9°, measured today:
+**Nothing, for the cylinder's figure: question 1811 is answered, and against me.** `held_at` at 63.9°,
+measured today:
 
 | glassware | level | tilted | shed |
 |---|---|---|---|
@@ -103,12 +104,32 @@ itself is measured where a vessel can spill: a beaker.
 | test tube 20 mL | — | — | **no profile: the tilt passes it by** |
 | foam cup 250 mL | — | — | **no profile: the tilt passes it by** |
 
-A plain cylinder shedding a tenth where a beaker sheds three quarters is not something I can explain. By
-hand the wedge a 64° tilt cuts off a 117 mL cylinder 3.8 cm across is about 44 mL, leaving some 73 mL and
-not 106. Either my reckoning is wrong or the profile is. No bench spills from a cylinder, so nothing in
-the game is wrong because of it today; the figure is pinned to 1e-9 in a test so it cannot move
-unnoticed, and the question is with the inbox. The two **no profile** rows belong with it: a test tube and
-a foam cup are carried by hand all the time.
+I raised the cylinder's row as a fault I could not explain, and it was **mine, twice over**.
+
+The loss from a full tilted cylinder is the wedge its lip's plane cuts: integrating (x + r)·tan(turn)
+over the bore gives **π r³ tan(turn)**. Watch derived that and the bore with it; the inbox then caught
+that I was checking the derivation against what is HELD rather than against the LOSS -- 2 % of 106 mL
+would have let the loss itself be a fifth wrong, a check that cannot see the thing it is about -- and
+gave the bore to the tenth of a millimetre from the glass's own profile.
+
+Held the right way round, with the profile's own bore at the lip (**1.2224617013189023 cm**):
+
+```
+wedge = pi r^3 tan(turn) = 11.70482644675555  mL
+the profile's own loss   = 11.704826446755547 mL
+```
+
+**Fifteen significant figures.** The profile's loss IS the wedge integral, so there was never anything to
+explain: the whole puzzle was the radius I chose. I worked it back from the 100 mL scale --
+√(100 / (π · 22.8)) = 1.18 cm -- and this glass runs 250 mm with its scale ending 22 mm under the brim,
+so that was the bore of a different cylinder; my first guess of 1.9 cm was wider than the glass itself.
+Because the loss goes as r³, that was an eightfold error: 43.9 mL against 11.70. A beaker sheds three
+quarters where this sheds a tenth for the same r³ -- a 250 mL beaker's bore is some three times a
+cylinder's.
+
+The test carries the integral beside the pinned figure and holds the two to 1e-9. **What is still left
+out is the two `no profile` rows** -- a test tube and a foam cup are carried by hand all the time, and
+the tilt passes both by. They go with the solids' own design.
 
 **Solids leaving a tilted vessel** -- option B of question 1809, which this cap stands in for. Crushed
 ice really does slide out of a beaker turned 64°, and `spill_out` moves no solid anywhere in the kernel.

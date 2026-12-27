@@ -607,17 +607,37 @@ TEST_CASE("the tilt's own reach: which glassware has a profile for it (Stage 166
 	// the test that reads it must say which. Stage 1637 measured beakers alone.
 	const lab::glass::Vessel *cyl = lab::glass::find("measuring_cylinder", 100.0);
 	REQUIRE_MESSAGE(cyl != nullptr, "a 100 mL measuring cylinder has no profile at all");
-	const double cyl_tilted = lab::contents::held_at(*cyl, turn, 1);
+	const double cyl_tilted = lab::contents::held_at(*cyl, turn, 1), level_of_cyl = lab::contents::held_at(*cyl, 0.0, 1);
 	// THE ANSWER, and it is the second of the two: the cylinder has a profile, and the profile says it still holds
 	// 105.67 of its 117.37 mL at 63.9 degrees -- a tenth shed, where a 250 mL beaker sheds three quarters. So an 85 mL
 	// cylinder spills nothing, and Stage 1637's two tests that read it were reading a vessel that cannot spill.
 	//
-	// I DO NOT UNDERSTAND THAT FIGURE and am not going to pretend to. A measuring cylinder is tall and narrow: tilt one
-	// 64 degrees and the plane through its lip cuts a long wedge off the top, which by hand is about 44 mL of a 117 mL
-	// cylinder 3.8 cm across, leaving some 73 mL and not 106. Either the hand reckoning is wrong or the profile is, and
-	// this case exists to hold the number still until someone measures which. It is question 1811 to the inbox, named
-	// in the TDD as left out: it is Stage 1637's law and not this stage's cap, and no bench spills from a cylinder.
+	// AND THE FIGURE IS RIGHT, which I had down as a fault until it was derived for me (question 1811, answered against
+	// me twice over). The loss from a full tilted cylinder is the wedge its lip's plane cuts: integrating
+	// (x + r) tan(turn) over the bore gives pi r^3 tan(turn). THE BORE is all I had wrong. I worked it back from the
+	// 100 mL scale -- sqrt(100 / (pi * 22.8)) = 1.18 cm -- where the glass runs 250 mm with its scale ending 22 mm
+	// under the brim, and the profile's own bore at the lip is 1.2224617013189023 cm. My first guess was 1.9 cm, wider
+	// than the glass itself; since the loss goes as r^3 that was an eightfold error, 43.9 mL instead of 11.70.
+	//
+	// A BEAKER sheds three quarters where this sheds a tenth for the same r^3: a 250 mL beaker's bore is some three
+	// times a cylinder's. The figure stays pinned, because a profile that moves should be seen to move -- pinned now
+	// as correct, and with the integral beside it.
 	CHECK_MESSAGE(cyl_tilted == doctest::Approx(105.66606557202375).epsilon(1e-9),
 		"the cylinder's tilted hold has moved; the figure this stage wrote down was 105.66606557202375 mL");
+	// AND THE DERIVATION HELD TO THE LOSS, not to what is left (the inbox, question 1811: 10.57 against 11.70 mL is a
+	// tenth apart, and "within 2 % of the 106 mL held" would let the loss itself be a fifth wrong -- a check that
+	// cannot see the thing it is about). The bore is the PROFILE's own at the lip, not one worked back from the scale:
+	// my sqrt(100 / (pi * 22.8)) = 1.18 cm was the bore of a cylinder whose 100 mL ends at its 228 mm line, and this
+	// glass runs 250 mm with its scale ending 22 mm below the brim.
+	const double bore_cm = cyl->radius_inside(cyl->height - 1e-6); // (at the lip, where the tilt's plane turns)
+	const double wedge = PI * bore_cm * bore_cm * bore_cm * chem::portable::tan(turn);
+	const double lost = level_of_cyl - cyl_tilted;
+	MESSAGE("the cylinder's bore at its lip is " << bore_cm << " cm, so the wedge is " << wedge << " mL against the profile's own loss of " << lost << " mL");
+	// They agree to ROUNDOFF: 11.70482644675555 against 11.704826446755547 mL, the bore at the lip being
+	// 1.2224617013189023 cm. The profile's loss IS pi r^3 tan(turn) -- not "about" it -- so the whole puzzle was the
+	// radius I chose and nothing else. Held to 1e-9, which is what agreement to fifteen figures deserves; 2 % was a
+	// bound I set while I still thought there was something to explain.
+	CHECK_MESSAGE(wedge == doctest::Approx(lost).epsilon(1e-9),
+		"the wedge integral and the profile's loss have parted: " << wedge << " mL against " << lost << " mL");
 	MESSAGE("a 100 mL measuring cylinder holds " << cyl_tilted << " mL at 63.9 deg, so a cylinder holding 85 mL sheds nothing at all");
 }
