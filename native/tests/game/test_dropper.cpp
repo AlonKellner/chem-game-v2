@@ -350,9 +350,12 @@ TEST_CASE("dropper: at a person's pace: a dropper in hand over a cup, the right 
 	}
 }
 
-TEST_CASE("dropper: at a person's pace: its readout at the mark gives its spread and names no class (Stage 1664)") {
+TEST_CASE("dropper: at a person's pace: pointed at, a full dropper's readout gives its volume and names no class (Stage 1664)") {
 	Held h = held_over_cup(1.0);
-	const std::string told = h.hand->act("move " + h.middle("item:cup_1"));
-	MESSAGE("told over the cup: " << told);
+	h.hand->act("move " + h.middle("item:cup_1")); // (away from the dropper: it is in hand over the cup)
+	h.hand->act("click"); // let go: it stands on the bench again, or drains
+	const std::string told = h.hand->act("move " + h.middle("item:pipette"));
+	MESSAGE("told over the dropper: " << told);
 	CHECK(told.find("class A") == std::string::npos);
+	CHECK(told.find("mL") != std::string::npos);
 }
