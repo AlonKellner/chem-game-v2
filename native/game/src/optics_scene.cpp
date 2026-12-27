@@ -1415,9 +1415,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double dz = std::fabs(z_of(i) - z_of(j)), dx = 0.5 * (static_cast<double>(a[0]) + a[2] - b[0] - b[2]);
 			return bars ? dz < deep(i) + deep(j) : std::hypot(dx, dz) < deep(i) + deep(j);
 		};
+		// (a vessel's stream, its tails and its foot's streams, "<id>~...", are where it is: on its layer at every frame,
+		// Stage 1354)
+		const auto family = [&](size_t i) -> std::string {
+			if (resolved[i].item == nullptr) {
+				return std::string();
+			}
+			const std::string &id = resolved[i].item->id;
+			return id.substr(0, id.find('~'));
+		};
 		std::vector<char> down(many, 0);
 		for (bool more = true; more;) {
 			more = false;
+			for (size_t i = 0; i < many; ++i) {
+				if (down[i] || resolved[i].layer != 1 || family(i).empty()) {
+					continue;
+				}
+				for (size_t j = 0; j < many && !down[i]; ++j) {
+					if (j != i && down[j] && family(j) == family(i)) {
+						down[i] = 1;
+						more = true;
+					}
+				}
+			}
 			for (size_t i = 0; i < many; ++i) {
 				if (down[i] || resolved[i].layer != 1 || !plain(i)) {
 					continue;
@@ -4180,14 +4200,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// own layer; one turned back toward the eye meets the layers in front, whose bodies its pixel then does not follow:
 	// it is traced at every read (the per-pixel source's ray_chained). A mirror's follow every body; (Stage 109) a clear
 	// surface's, every body of another layer (its first reflection's ray walks them, in front and behind).
+	// (Stage 1616) the layers where glassware stands off its plane: their flat things are met by depth (the pass's
+	// layer_apart, stands_apart), and the beams there follow them
+	std::array<char, 8> layer_apart{};
+	for (int b = 0; b < count; ++b) {
+		const size_t r = static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4;
+		const int l = static_cast<int>(t[r + 1] + 0.5f);
+		if (t[r + 3] > 0.5f && std::abs(lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + DEPTH_LIE]) > 1.0e-3 && l >= 0 && l < 8) {
+			layer_apart[static_cast<size_t>(l)] = 1;
+		}
+	}
+	const auto apart_at = [&](float layer) { const int l = static_cast<int>(layer + 0.5f); return l >= 0 && l < 8 && layer_apart[static_cast<size_t>(l)] != 0; };
 	const auto reaches = [&](int o, int b, float layer, const float *, const float *other) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
 		const std::array<float, 4> &rect = group_rect[static_cast<size_t>(root[static_cast<size_t>(b)])];
 		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
 			return false;
 		}
-		// (Stage 1616) a flat thing of its own layer: its rays meet it by its depth, bent (as they meet one of another layer)
-		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f);
+		// (Stage 1616) a flat thing of its own layer where glassware stands off its plane: its rays meet it by its depth,
+		// bent (as they meet one of another layer)
+		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f) && apart_at(layer);
 		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)] || flat) {
 			return true;
 		}
@@ -4198,7 +4230,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	};
 	const auto mirrored = [&](int o, int b, float layer) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
-		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f); // (Stage 1616: its own layer's too)
+		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f) && apart_at(layer); // (Stage 1616: its own layer's too, off its plane)
 		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && (there != layer || flat);
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
@@ -4385,7 +4417,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			for (int c = 0; c < count; ++c) {
 				const double within = lie_of(lies, c)[WITHIN_LIE];
 				if (c != b && within > 0.5 && static_cast<int>(within - 1.0 + 0.5) % 1024 == b) {
-					h = fnv(&c, sizeof c, h);
+					h = fnv(&t[static_cast<size_t>(HEADER_VECS + c * BODY_VECS + IDS) * 4], sizeof(float), h); // (by its name: a view culls, indices move)
 				}
 			}
 			shape_rest[static_cast<size_t>(b)] = h;

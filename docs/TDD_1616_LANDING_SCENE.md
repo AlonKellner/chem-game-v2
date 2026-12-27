@@ -230,3 +230,15 @@ Frame time again on the mended shader, governed, on cc62999672 (frame ms): acros
 3.88, close 4.49, to pour 3.81, pour 5.02, upright 4.56: every mark still under the baseline (4.69, 4.26, 4.36, 4.80,
 4.10, 5.42, 4.95). O25's in-vessel case fires at its pixel again (the camera's vessel stands on its plane): back as main
 has it; the bare face's case stays, added.
+
+## The left-out optics entries, run on the runners (cc62999672)
+
+Every lab file that reads `optics_truth`, `exact_ray` or a `check_O*` (60 files, 443 entries the gate's cover left out):
+three failed, each mended here.
+- `test_stream.cpp` (Stage 1354, sulfate at a person's pace): the beaker held pouring over the crucible met it and was
+  traced on the bench's layer, its stream left on the hand's. A vessel's streams, tails and foot's streams (`<id>~...`)
+  go with it in the re-home, and it with them.
+- `test_view.cpp` (Stage 42, the probe reads on through a zoom) and `test_viewer_ui.cpp` (the probe read too slowly):
+  the kept beams' signatures took every layer's flat things into a complex's, so a zoom that moved which flat thing
+  shares a complex's rows restarted the probe. They take its own layer's only where glassware stands off its plane (the
+  pass's `layer_apart`). A complex's tag folds its members by their names, not their indices (a view culls).
