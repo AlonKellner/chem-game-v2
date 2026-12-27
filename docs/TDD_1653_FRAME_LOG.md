@@ -60,9 +60,11 @@ What each number settles (all per second in `seconds`; `load` is a ONE-MINUTE av
 seconds and lags a burst, so it is good for comparing whole files and for saying the machine was busy, not for placing a
 burst; `cpu_s` is of this process and moves at once):
 
-- A second whose `ms` per frame is long (`ms` / `frames`) and whose `cpu_s` is LOW (well under 1 of a core, with the game
-  busy meaning near 1 or more): the game was waiting, not working: the machine starved it or the GPU was the bound
-  (frames long, nothing of ours to do). With `load` high as well: the machine. With `load` low: the GPU (or the display).
+- A second whose `ms` per frame is long (`ms` / `frames`) and whose `cpu_s` is LOW (well under 1 of a core): the time is NOT
+  in our CPU work. It can be the GPU running the optical pass, vsync pacing (a frame needing 9 ms of CPU shown at 16.7 ms
+  reads about 0.54 of a core), or the machine starving the game. With `load` high as well: the machine is the likelier. The file
+  alone only narrows it to these; which one it is needs the frame's own phases (the later split) and the GPU's pass ms
+  (`make pass-times`).
 - Long frames and `cpu_s` HIGH (near a core or more, over the study's): the work is ours (the lab's steps, the scene, the
   painting, the host's own), on this machine's CPU; the split by part is the later stage.
 - `window` and `scale` differing between two files of the same play at the same load, the frame time moving with them: the
@@ -82,3 +84,11 @@ nothing, F3 toggling and the drawn text matching the statistics, and a person-pa
 `not saved`), the exit writing only what is new.
 
 No behaviour moves: no golden or record changes. The GDScript budget is untouched (host C++ only).
+
+## Known limits
+
+- After a watched replay or a sleep, frames resume with no `ms` for the gap while the process's CPU counter ran on: the first
+  second after it can report a CPU far over its share (the corner's "this game's cpu" too).
+- The first second of a file leaves out its oldest frame's CPU (its counter is the reference), so it reads a little low.
+- With the overlay on, the saved message does not expire (it expires after 3 s only with the overlay off).
+- `load` is a one-minute average; `cpu_s` is `std::clock` (not known on Windows).
