@@ -56,47 +56,45 @@ void filter(lab::Lab &l) {
 
 } // namespace
 
-// the unseeded cold cup, stirred, and what it holds each ten minutes: when does a stirred cup start by itself?
-TEST_CASE("puzzle 25's goal: the cold cup stirred with no seed, by the ten minutes (a probe, Stage 1634)") {
-	auto l = bench();
-	run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
-	run(*l, wait_s(600));
-	run(*l, stir(true));
-	for (int k = 1; k <= 12; ++k) {
-		run(*l, wait_s(300));
-		MESSAGE("stirred " << k * 5 << " min, no seed: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
-	}
-}
-TEST_CASE("puzzle 25's goal: no road skips the seed: the cold alone, the cold stirred an hour, the cup in the room stirred, each poured whole on the paper leaves under 0.2 g of saltpetre (Stage 1634)") {
+TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; stirred, it is clear at 15 min and starts by itself by 25 (physics, said true), and the room's stirred cup does nothing (Stage 1634)") {
 	{ // the cold alone, an hour
 		auto l = bench();
 		run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
 		run(*l, wait_s(3600));
-		MESSAGE("the cold alone, 1 h: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		filter(*l);
-		CHECK(grams_in(*l, "funnel", "potassium_nitrate") < 0.2);
 		CHECK_FALSE(all_met(*l));
 	}
-	{ // the cold, stirred, no seed
+	const auto stirred_for = [](double minutes) {
 		auto l = bench();
 		run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
 		run(*l, wait_s(600));
 		run(*l, stir(true));
-		run(*l, wait_s(3600));
+		run(*l, wait_s(minutes * 60.0));
 		run(*l, stir(false));
-		MESSAGE("the cold stirred, no seed, 1 h: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
+		return l;
+	};
+	{ // 15 minutes stirred, no seed: still clear, nothing on the paper
+		auto l = stirred_for(15.0);
+		MESSAGE("stirred 15 min, no seed: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		filter(*l);
-		CHECK(grams_in(*l, "funnel", "potassium_nitrate") < 0.2);
 		CHECK_FALSE(all_met(*l));
+	}
+	{ // 30 minutes stirred, no seed: a stirred cold cup that is full of what it cannot hold starts by itself, measured 2.5 g at 30 min
+		// (and 0.006 g at 20 min, 2.2 g at 25): physics, not an exploit (the same ruling as puzzle 7's two hours); the seed gives the same grams
+		// in about 20 minutes. The words (hint 1, the explanation) say it.
+		auto l = stirred_for(30.0);
+		MESSAGE("stirred 30 min, no seed: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
+		CHECK(grams_in(*l, "cup", "potassium_nitrate") > 2.0);
+		filter(*l);
+		CHECK(all_met(*l));
 	}
 	{ // in the room, stirred, no bath, no seed
 		auto l = bench();
 		run(*l, stir(true));
 		run(*l, wait_s(3600));
 		run(*l, stir(false));
-		MESSAGE("the room stirred, 1 h: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		filter(*l);
 		CHECK_FALSE(all_met(*l));
