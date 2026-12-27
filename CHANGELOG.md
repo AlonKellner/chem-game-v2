@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1618; a copy of the item)
-
-- **Tests** (`docs/TDD_1618_A_COPY_OF_THE_ITEM.md`): `test_marks.cpp` read items out of a view that was already gone (main's memory
-  run); its helper gives a copy. No game code, no data.
-
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
@@ -268,6 +263,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1618.0 (2026-12-27, Stage 1618; a copy of the item)
+
+- **Tests** (`docs/TDD_1618_A_COPY_OF_THE_ITEM.md`): `test_marks.cpp` read items out of a view that was already gone (main's memory
+  run); its helper gives a copy. No game code, no data.
 
 ## 0.1614.5 (2026-12-26, Stage 1608; puzzle 7: waiting two hours clears the cloud, and the puzzle says so)
 
