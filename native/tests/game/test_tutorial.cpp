@@ -10,8 +10,11 @@
 #include "pupil.hpp"
 #include "reach.hpp"
 
+#include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -336,6 +339,51 @@ TEST_CASE("tutorial: a report whose answer the notebook is too short for yet ope
 	CHECK_FALSE(opened("last(jug.celsius)", why));
 	CHECK_FALSE(opened("held(beaker.celsius", why));
 	CHECK_FALSE(opened("no_such(beaker.celsius)", why));
+}
+
+// (Stage 1646) A step's gestures are played while one of its checks asks something of the player (Tutorial::gestures): beside
+// waits alone they never are. copper_ore's "Until it is dry" clicked 60x so, and its lesson was played at 1x: 42 min for 11.
+static std::string dead_steps(const nlohmann::json &tutorial) {
+	std::string dead;
+	int n = 0;
+	for (const nlohmann::json &s : tutorial.value("steps", nlohmann::json::array())) {
+		++n;
+		const bool plays = s.contains("play") && !s["play"].empty();
+		const nlohmann::json checks = s.value("checks", nlohmann::json::array());
+		if (plays && std::all_of(checks.begin(), checks.end(), [](const nlohmann::json &c) { return c.value("wait", false); })) {
+			dead += (dead.empty() ? "" : ",") + std::to_string(n);
+		}
+	}
+	return dead;
+}
+
+TEST_CASE("tutorial: no step has gestures that are never played, its checks all waits, but the eight owed (Stage 1646)") {
+	// it fires: a click beside a wait alone; not beside a check that asks, nor in a step without gestures
+	CHECK(dead_steps(nlohmann::json::parse(R"({"steps": [{"checks": [{"wait": true}], "play": [{"click": "speed:60"}]},
+		{"checks": [{"wait": true}, {"text": "the clock at 10x or more"}], "play": [{"click": "speed:60"}]}, {"checks": [{"wait": true}]}]})")) == "1");
+	// owed (the Chem group): each clicks a speed. The first five are played slower than their words say, and mending one makes its
+	// records again; the last three stand at 60x already. One mended comes out of this list; none goes in.
+	const std::map<std::string, std::string> owed{ { "alum", "19" }, { "ammine", "22" }, { "dumas", "13" }, { "gravimetric", "21" }, { "sulfate", "21" },
+		{ "copper_cycle", "20" }, { "separate", "13" }, { "yield", "21" } };
+	std::map<std::string, std::string> found;
+	int read_files = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/tutorials")) {
+		if (f.path().extension() != ".json") {
+			continue;
+		}
+		++read_files;
+		const std::string dead = dead_steps(nlohmann::json::parse(read("data/tutorials/" + f.path().filename().string())));
+		if (!dead.empty()) {
+			found[f.path().stem().string()] = dead;
+		}
+	}
+	CHECK(read_files > 50);
+	for (const auto &[id, steps] : found) {
+		CHECK_MESSAGE((owed.count(id) != 0 && owed.at(id) == steps), id << " step " << steps << ": its gestures are never played: give it a check that asks (\"the clock at 10x or more\")");
+	}
+	for (const auto &[id, steps] : owed) {
+		CHECK_MESSAGE(found.count(id) != 0, id << " is mended: take it out of the list");
+	}
 }
 
 TEST_CASE("tutorial: conditions read the lab's view (Stage 12)") {
