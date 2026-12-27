@@ -2,6 +2,8 @@
 	"format": "chem-gestures/1",
 	"note": "Every gesture of the screen (GAME_SPEC §13.21, Every gesture; tools/gestures.py): a row's script is data/gestures/<id>.txt.",
 	"no_gesture": {
+		"do lift": "the screen tells the lab what is in the hand (Stage 1559, Ui's tell_hand), no hand asks it: taking a thing up does (take_up)",
+		"do set_down": "the screen tells the lab what is in the hand (Stage 1559, Ui's tell_hand), no hand asks it: putting a thing down does (put_down)",
 		"do wait": "the clock runs by itself: no hand waits for the lab (its speed and its pause are rows)",
 		"do wait_until": "a command of scripts and recorded lessons alone",
 		"do scrap": "a command of older recordings: a part is put in the trash (to_trash)",
@@ -23,6 +25,9 @@
 	"not_played": {
 		"do button": "no experiment or puzzle has a safety burner yet; tested in test_safety.cpp",
 		"button": "a safety burner's (do button)",
+		"do wear": "no experiment or puzzle offers gear yet (Stage 1570: each piece \"not on this bench\"); tested in test_gear_pill.cpp and test_gear.cpp",
+		"do take_off": "gear taken off (do wear's): no experiment or puzzle offers gear yet; tested in test_gear_pill.cpp",
+		"gear": "a piece of gear's (do wear, do take_off)",
 		"journal": "the question asked as the game's window is closed: a script closes none",
 		"minimised": "the question asked as the game's window is minimised: a script minimises none",
 		"replay": "a recorded run played back: its list needs a recorded run, which a script has none of; tested in test_library.cpp",

@@ -1,6 +1,13 @@
 key tab
 key tab
 key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
 key right
 key left
 key right
