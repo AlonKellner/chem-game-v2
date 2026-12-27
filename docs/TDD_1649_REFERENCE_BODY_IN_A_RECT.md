@@ -249,6 +249,10 @@ notebook's field: 0 rows, 1 before" and "the notebook's field says ''"; (4) "1 o
 not move on the unmended code, whose box stood for eight rows always; it holds the step on the mended) and Esc and a press elsewhere (they
 never reset the side: the tests cover them as the paths the latch must keep).
 
+**Runs of the third round**: the batch with main merged `fix6` (GitHub run of the 21 files; its one failing case was my focus test's own
+reading of the notebook's field, mended), the cut a11y and secret_log tests `42e5cbc48` passed, the new tests alone `2f467f877` passed, the
+commit gate on the tip (GitHub 52145920665) passed.
+
 ## Unproven / open
 
 - The tab's own panel (background, title, the button that opens it) is Screen's: the body's commands are tested within the rectangle given.
