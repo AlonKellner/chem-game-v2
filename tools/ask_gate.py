@@ -103,10 +103,25 @@ def false_claim(text, root=ROOT, gate=None, run_ok=None):
     return ""
 
 
+def heads_changed(tip="HEAD", root=ROOT, main="origin/main"):
+    """(Stage 1640) What TIP changed of the two lines the land writes or the merges keep, by hand or by a merge gone wrong:
+    GAME_SPEC.md's Version line is its main's (the merge base's), CHANGELOG.md's first is its title. "" where both stand."""
+    base = git("merge-base", main, tip, root=root)
+    version = lambda rev: next((l for l in git("show", f"{rev}:GAME_SPEC.md", root=root).splitlines() if re.match(r"Version \d", l)), "")
+    out, was, now = [], version(base) if base else "", version(tip)
+    if was and was != now:
+        out.append(f"GAME_SPEC.md's Version line is {now[:16]!r}, and its main's ({base[:9]}) is {was[:16]!r}: the land writes it; put this back whole: {was}")
+    title = "# GAME_SPEC version history"
+    first = git("show", f"{tip}:CHANGELOG.md", root=root).split("\n")[0]
+    if first and first != title:
+        out.append(f"CHANGELOG.md begins with {first[:50]!r}: its first line is {title!r}, the stage's Unreleased entry under it")
+    return "; ".join(out)
+
+
 def off_for_tests(ok=True):
     """The self-tests of the tools that ask this (their commits are made up)."""
     globals().update(look=lambda *a, **k: {"ok": ok, "state": "passed" if ok else "none", "sha": "", "run": "", "said": "" if ok else "no gate judges what is asked"},
-                     false_claim=lambda *a, **k: "")
+                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "")
 
 
 def self_test():
@@ -162,6 +177,18 @@ def self_test():
         put("native/a.cpp", "both\n", "main merged")
         assert not see()["ok"] and "native/a.cpp" in see()["said"], see()
         assert look("HEAD", d, lambda c: (None, None, None, "GitHub not answering"))["state"] == "unknown"
+        # (Stage 1640) the Version line edited by hand, or taken wrong in a merge; a CHANGELOG that lost its first line
+        run("checkout", "-q", "-B", "stage-2", "main")
+        put("CHANGELOG.md", "# GAME_SPEC version history\n\n## Unreleased\n")
+        put("GAME_SPEC.md", "# Spec\n\nVersion 0.7.0 (history).\n\n# A\n")
+        run("update-ref", "refs/remotes/origin/main", "HEAD")
+        put("GAME_SPEC.md", "# Spec\n\nVersion 0.7.0 (history).\n\n# A\n- mine\n")
+        assert heads_changed("HEAD", d) == "", heads_changed("HEAD", d)
+        put("GAME_SPEC.md", "# Spec\n\nVersion 0.8.0 (history).\n\n# A\n- mine\n")
+        assert "put this back whole: Version 0.7.0 (history)." in heads_changed("HEAD", d), heads_changed("HEAD", d)
+        put("GAME_SPEC.md", "# Spec\n\nVersion 0.7.0 (history).\n")
+        put("CHANGELOG.md", "## Unreleased\n\n# GAME_SPEC version history\n")
+        assert heads_changed("HEAD", d).startswith("CHANGELOG.md begins with '## Unreleased'"), heads_changed("HEAD", d)
         # the words: a gate that passed is named by its run or its commit; else it is a false claim
         ran = lambda r: r == "123456789"
         lie = lambda text: false_claim(text, d, gate, ran)

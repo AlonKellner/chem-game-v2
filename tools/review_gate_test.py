@@ -75,11 +75,11 @@ class Bench:
         self.runs += 1
         sid = f"{RUN}{self.runs % 10}"[:36] if self.runs < 10 else f"44444444-4444-4444-4444-4444444444{self.runs:02d}"
         routing = R.rules("routing.json")
-        route = route or R.route_of(R.changed(since, tip), routing)
+        route = route or R.route_of(R.changed(since or over.get("on", ""), tip), routing)
         model = model or routing["routes"][route]["model"]
         if said:
             self.session(sid, model, f"the commit {tip}")
-        rec = {"format": 1, "sha": tip, "branch": "b", "base": "b", "since": since, "verdict": verdict, "summary": "s", "findings": list(findings),
+        rec = {"format": 1, "sha": tip, "branch": f"stage-{self.stage}", "base": "b", "since": since, "verdict": verdict, "summary": "s", "findings": list(findings),
                "prompt": "v1", "prompt_sha256": R.prompts()["v1"][0], "route": route, "model": model, "effort": "high", "session": sid,
                "usage": {}, "cost_usd": 1.0, "duration_s": 60.0, "at": time.time(), **over}
         R.save(rec)
@@ -202,6 +202,81 @@ def goes_on(t, d, refused, taken):
     with contextlib.redirect_stdout(io.StringIO()):
         assert R.run(again=True) == 7 and open(os.path.join(d, "ran")).read() == "run --again"
     t.main("taken back", {"tools/review_gate.py": ""})
+    stacked(t, d, refused, taken)
+
+
+def stacked(t, d, refused, taken):
+    """(Stage 1641) A stage on another: read for what it adds, once the other's own review is a pass; and held to that at the signature."""
+    below = t.branch({"tools/x.py": "below\n", "native/tests/b.cpp": "CHECK(b);\n"})
+    lower = f"stage-{t.stage}"
+    upper_tip = t.branch({"tools/y.py": "above\n"})
+    upper = f"stage-{t.stage}"
+    # a merge of the other's commit, as a stage takes another's work in: not on its first-parent line
+    t.git("merge", "-q", "--no-edit", below)
+    tip = t.git("rev-parse", "HEAD")
+    assert R.stands_on(tip, upper) == ("", []), "a stage never reviewed is read with this one, as before"
+    ran = lambda: len([f for f in os.listdir(d) if f.startswith("told")])
+    path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
+    out, said, n = io.StringIO(), json.load(open(os.path.join(d, "answers.json"))), ran()
+    json.dump([*said[:n], {"judged": []}, {"judged": []}, {"judged": []}], open(os.path.join(d, "answers.json"), "w"))
+    told = lambda k: open(os.path.join(d, f"told{k}")).read()
+    try:
+        with contextlib.redirect_stdout(out):
+            t.reviewed(below, "block", [BLOCKER], branch=lower)
+            assert R.stands_on(tip, upper) == ("", [(lower, below, "its review blocks it")])
+            assert R.run() == 2 and ran() == n and f"{lower} at {below[:9]}: its review blocks it" in out.getvalue(), out.getvalue()
+            # read now, by its author's word: the other's work with it
+            assert R.run(again=True) == 0 and "tools/x.py" in told(n) and "stands on another" not in told(n) and "on" not in R.load(tip), out.getvalue()
+            # passed: this one's own change alone
+            os.remove(os.path.join(R.folder(), f"{tip}.json"))
+            t.reviewed(below, branch=lower)
+            assert R.run() == 0 and "+above" in told(n + 1) and "+below" not in told(n + 1) and f"{lower} at {below[:9]}" in told(n + 1), out.getvalue()
+    finally:
+        os.environ["PATH"] = path
+    rec = R.load(tip)
+    assert rec["on"] == below and not rec["since"]
+    taken(t.ask())
+    # the signature holds it to that, whatever was so when it was read
+    t.reviewed(below, "block", [BLOCKER], branch=lower)
+    refused(t.ask(), f"it stands on {lower} at {below[:9]}, and there: its review blocks it")
+    t.reviewed(below, said=False, branch=lower)
+    refused(t.ask(), "and there: no run of")
+    os.remove(os.path.join(R.folder(), f"{below}.json"))
+    refused(t.ask(), "is gone")
+    t.reviewed(below, branch=upper)
+    refused(t.ask(), "is its own")
+    t.reviewed(below, branch=lower)
+    taken(t.ask())
+    for bad in (dict(on=upper_tip), dict(on=t.git("rev-parse", "main^")) if t.git("rev-parse", "main^") else {}):
+        t.reviewed(tip, **{"route": rec["route"], **bad})
+        refused(t.ask(), "is gone")
+    # a commit of the other's that this one does not hold; the other's own last commit, mended after: this one still stands on the first
+    t.git("checkout", "-q", lower)
+    later = t.put("mended", {"tools/x.py": "below, mended\n"})
+    t.reviewed(later, branch=lower)
+    t.git("checkout", "-q", upper)
+    assert R.stands_on(tip, upper) == (below, [])
+    t.reviewed(tip, route=rec["route"], on=later)
+    refused(t.ask(), "not under it")
+    t.reviewed(tip, on=below)
+    taken(t.ask())
+    # the other lands, by a review that went on from an earlier one (nothing is left for it to have read): this one's still counts,
+    # and so it does with that main merged in
+    before = t.git("rev-parse", f"{below}^")
+    t.reviewed(below, branch=lower, since=before, route="full")
+    refused(t.ask(), "and there: ")
+    t.git("checkout", "-q", "main")
+    t.git("merge", "-q", "--no-ff", "-m", "Merge the other", lower)
+    t.git("update-ref", "refs/remotes/origin/main", "main")
+    t.git("checkout", "-q", upper)
+    taken(t.ask())
+    t.git("merge", "-q", "--no-edit", "main")
+    assert R.changed(below, t.git("rev-parse", "HEAD")) == ["tools/y.py"]
+    taken(t.ask())
+    more = t.put("more of its own", {"tools/y.py": "above, and more\n"})
+    refused(t.ask(), "stale")
+    t.reviewed(more, since=tip)
+    taken(t.ask())
 
 
 def not_yet(t, d, out):
