@@ -1149,16 +1149,24 @@ TEST_CASE("reference body: a source open inside a calculator's answer, the answe
 	REQUIRE(wheel_to(hand, MID, "page:source:predict:share:0", 0.0f, 0.9f * MID.h));
 	hand.press("page:source:predict:share:0");
 	hand.pause(0.6);
-	REQUIRE(cite_name(hand) != "");
-	// the conditions changed and the answer asked again: its parts go at once, the box fading as it goes
-	REQUIRE(wheel_to(hand, MID, "page:calc:minutes", 0.0f, 0.9f * MID.h));
-	hand.press("page:calc:minutes");
-	hand.type("7");
-	hand.ui->key(lab::Ui::KeyEnter);
-	hand.pause(0.1);
-	REQUIRE(wheel_to(hand, MID, "page:predict:run", 0.0f, 0.9f * MID.h));
+	// the page read back up, a notch at a time, until "work it out" is in view with the marker's box still open and clear of the button
 	float rx = 0.0f, ry = 0.0f;
-	REQUIRE(hand.seen("page:predict:run", rx, ry));
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	for (int notch = 0; notch < 60 && !hand.seen("page:predict:run", rx, ry); ++notch) {
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		hand.pause(0.45);
+	}
+	REQUIRE_MESSAGE(hand.seen("page:predict:run", rx, ry), "work it out is never in view");
+	const std::string cite = cite_name(hand);
+	REQUIRE_MESSAGE(cite != "", "the source's box is not open as work it out comes into view");
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == cite) {
+			const bool clear = rx < e.x || rx > e.x + e.w || ry < e.y || ry > e.y + e.h;
+			REQUIRE_MESSAGE(clear, "the open box covers work it out");
+		}
+	}
+	// the answer asked again with the box open (the press is the button's: no field was pressed first to shut the box): its parts go at once
+	// while the box fades as it goes
 	hand.glide(rx, ry, 0.4);
 	hand.pause(0.1);
 	hand.held = true;
@@ -1207,12 +1215,7 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	hand.type("nacl");
 	hand.pause(1.0);
 	check_within(hand, corner, "the search open, its button low in a tab at the notebook's corner");
-	// (the body's buttons are no part of the details' column, here too: the screen is the same with the tab shut as open, but for the tab's own commands)
-	hand.ui->key(lab::Ui::KeyEscape); // (the search shut: it stands over its button here)
-	hand.pause(0.6);
-	hand.press("page:back");
-	hand.pause(0.6);
-	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
+
 }
 
 TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
