@@ -43,7 +43,7 @@ std::unique_ptr<lab::Lab> bench(double nominal, const std::string &liquid, doubl
 	b.erase("goals");
 	std::string why;
 	// (a taller pipette stands where its height fits the grid: the first row that opens)
-	for (const int row : { 29, 27, 25, 23, 21 }) {
+	for (const int row : { 29, 26, 23, 20, 17, 14, 11, 8, 5, 2 }) {
 		for (json &i : b.at("items")) {
 			if (i.at("id") == "pipette") {
 				i["at"] = json::array({ 30, row });
