@@ -233,7 +233,7 @@ TEST_CASE("puzzle 2a: carried bare-handed at a person's pace, the hot beaker lea
 	// (Watch played exactly that). The words name the bar, what the goal asks, and the two ways out.
 	int told = 0; // (counted, not flagged: one bar carries a term in each of 2a's three goals)
 	for (const lab::Notice &n : ui->lab().view().notices) {
-		told += (n.says.find("Your hands are down to") != std::string::npos && n.says.find("Start the puzzle again") != std::string::npos) ? 1 : 0;
+		told += (n.says.find("Something reached your hands") != std::string::npos && n.says.find("Start the puzzle again") != std::string::npos) ? 1 : 0;
 	}
 	MESSAGE("the lab said it " << told << " time(s)");
 	CHECK_MESSAGE(told > 0, "nothing on the screen says why the goals cannot be met");
@@ -277,4 +277,75 @@ TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab
 	}
 	CHECK_FALSE_MESSAGE(told_of_undo, "the lab offered an undo that does not take this back");
 
+}
+
+// (Stage 1644, inbox q1793 with Screen) WHAT THE PLAYER SEES, and the reason this case exists at all. The first test of
+// this rule read lab().view().notices and passed while the screen said nothing: the lab held the words, the game drew
+// notices only in the clock's menu, and that menu is shut in this puzzle. Watch found it by playing and reading the
+// drawn text. So this case reads the DRAWN TEXT and the chip's own state, and nothing the player cannot see.
+TEST_CASE("puzzle 2a: the screen says the goal is lost and why, with no menu opened (Stage 1644)") {
+	auto ui = opened();
+	const auto screen_says = [&](const std::string &words) {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+				all += ' '; // (a space, not a bar: the reason is WRAPPED into a line each, and wrapped() cuts at spaces)
+			}
+		}
+		return all.find(words) != std::string::npos;
+	};
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:hot", ix, iy));
+	REQUIRE(ui->locate("item:spot_c", mx, my));
+	REQUIRE_FALSE_MESSAGE(screen_says("Something reached your"), "the screen said it before anything had happened");
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	walk(*ui, px, py, mx, my, 50);
+	// WHILE IT IS STILL IN HAND, nothing of the verdict is drawn: a player is not read one while still acting on it
+	CHECK_FALSE_MESSAGE(screen_says("Something reached your"), "the verdict was drawn mid-carry, with the beaker in hand");
+	click(*ui, mx, my);
+	for (int f = 0; f < 60; ++f) { // (the line eases in over 0.5 s once the hand is empty)
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(screen_says("Something reached your hands"), "nothing on the screen says why the goal cannot be met");
+	CHECK_MESSAGE(screen_says("Start the puzzle again"), "the screen does not say what to do about it");
+	CHECK_MESSAGE(screen_says("lost"), "no chip says the goal is lost");
+	// and the chip itself, as a screen reader hears it: its state, and the reason as part of the chip
+	bool heard = false;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.value.find("lost") == 0) {
+			heard = heard || e.value.find("Something reached your hands") != std::string::npos;
+			MESSAGE("the label \"" << e.label << "\" is heard as: " << e.value);
+		}
+	}
+	CHECK_MESSAGE(heard, "the tree does not give the reason with the lost chip");
+	// gloved, none of it is drawn at all
+	auto clean = opened();
+	float cgx = 0.0f, cgy = 0.0f;
+	float cx0 = 960.0f, cy0 = 540.0f;
+	REQUIRE(clean->locate("gear:gloves", cgx, cgy));
+	walk(*clean, cx0, cy0, cgx, cgy);
+	click(*clean, cgx, cgy);
+	REQUIRE(element(*clean, "gear:gloves")->value == "worn");
+	float gx = 0.0f, gy = 0.0f, gm = 0.0f, gn = 0.0f;
+	REQUIRE(clean->locate("item:hot", gx, gy));
+	REQUIRE(clean->locate("item:spot_c", gm, gn));
+	float cx = cx0, cy = cy0;
+	walk(*clean, cx, cy, gx, gy);
+	click(*clean, gx, gy);
+	walk(*clean, cx, cy, gm, gn, 50);
+	click(*clean, gm, gn);
+	for (int f = 0; f < 60; ++f) {
+		clean->frame(1.0 / 60.0);
+	}
+	const lab::DrawList &d = clean->draw();
+	std::string all;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+		}
+	}
+	CHECK_MESSAGE(all.find("Something reached your") == std::string::npos, "gloved, the screen still said something reached the hands");
 }

@@ -543,6 +543,11 @@ header. The clauses stage by stage follow, a section a layer.
   `keep_worst` also gathers, per bar, whether it had already fallen past what is asked and whether it has now, so
   `detect_goals` tells the player once for the bench ("Your hands are down to 89 %... Start the puzzle again.") and not
   once for every goal that names that bar. The
+  `Goal::lost` and `lost_says` (`include/lab/lab.hpp`) carry a goal that can never be met again and the lab's own words
+  for why, said in one place (`said_fell`). The screen shows them where that goal is drawn: `ui_labels.cpp` crosses the
+  box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)
+  puts the reason at the strip's corner, with no chip needed under it (puzzle 2a's goals are all on labels, so its strip
+  is empty) and only once `hand_carry_on` is false, so nothing is read to a player mid-carry. The
   same function now lets a goal or spoil that names neither item nor slot hold, reading its terms with no item: those are
   the person's own quantities, and such a goal could never hold before.
   Stage 1551 (the burn, and why gloves matter, `docs/TDD_1551_THE_BURN.md`): `burn.hpp` (new, pure: `burn::Material`, `burn::Skin`, `burn::Damage`, `effusivity`, `contact_celsius`, `damage_rate`, `hands_rate`, `threshold_celsius`, `gloves_stop`, over `data/burn.json`), `burn.cpp`; `lab_safety.cpp`'s `held_burn` (the hottest thing in the hand, its harm fed to the one bar law); `native/CMakeLists.txt` embeds `data/burn.json` as `lab/burn_data.hpp`

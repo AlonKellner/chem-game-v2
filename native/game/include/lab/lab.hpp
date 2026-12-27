@@ -756,6 +756,11 @@ struct GoalTerm {
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
+	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
+	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
+	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
+	bool lost = false;
+	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	int slot = 1; // 1 to 6

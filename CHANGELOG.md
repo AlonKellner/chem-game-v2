@@ -19,10 +19,21 @@
   injury (`data/burn.json` puts reversible injury at a bar of 47 %). Puzzle's half, merged.
 - The inbox's data-only route was tried first and does not fit: four spoils at 0.99 fire on the FIRST
   touch, and the spoilt card then covers the screen mid-carry, hiding the goal strip and the bars.
-- **The player is told once, where a bar first falls past what is asked**: "Your hands are down to
-  89 %, and this puzzle asks that nothing reaches them. Waiting does not take it back. Start the puzzle
-  again." Once for the bench, not once for each of 2a's three goals, which all carry terms for all four
-  bars. It does NOT offer an undo: played, eight presses of undo leave the beaker on its mark and the
+- **The player is told where they are looking**, which took three goes to get right. Watch read the drawn
+  text and found the first version said nothing at all on the screen: the lab held the notice, the game
+  draws notices only in the clock's menu, and that menu is shut in this puzzle -- while my test read
+  `view().notices` and passed. Settled with Screen and the inbox (q1793), and then a fact broke half of
+  it: **2a has no goal chips**, its goals each naming a vessel, since a vessel's own goal is drawn on its
+  label. So the LABEL says the state (the cross a wrong guess draws, in the box a met goal ticks, with
+  "lost" on the second line) and the STRIP'S CORNER says why (one wrapped block, easing in over 0.5 s, no
+  longer standing on a chip). It waits for an empty hand, so nothing is read to a player who is still
+  carrying the beaker, and in the tree the reason rides on the label's own value. No card: a card over
+  the bench hides the strip and the marks a hot beaker is being carried to.
+- **The words carry no figure**: "Something reached your hands, and this puzzle
+  asks that nothing does. Waiting does not take it back. Start the puzzle again." It read "down to 89 %"
+  until the screen showed it saying 97 % -- made at the first frame past the line, while the bar goes on
+  falling -- and the bar beside it is where a share belongs. Said once for the bench, not once for each of
+  2a's three goals, which all carry terms for all four bars. It does NOT offer an undo: played, eight presses of undo leave the beaker on its mark and the
   worst unmoved, because undoing an action is Stage 1436 and is not built. A test holds the lab silent
   about undo until that offer can be kept.
 - Bare-handed the hands read 89 % and the goals are unmet; after 400 s standing still the bar is whole

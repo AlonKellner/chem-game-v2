@@ -658,11 +658,14 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	}
 }
 
-// (Stage 1644) a bar's share as the screen says it ("89 %"), so the lab's words and the bar's own agree
-auto Lab::Impl::said_share(double share) -> std::string {
-	char at[16] = { 0 };
-	std::snprintf(at, sizeof at, "%.0f %%", 100.0 * share);
-	return std::string(at);
+// (Stage 1644) why a safety goal is lost, in one place: said as a notice when it first falls, and drawn under the goal
+// strip for as long as it stands, so the screen can never word it differently from the lab (inbox q1793).
+//
+// NO FIGURE. It was "down to 89 %", and read off the screen it said 97 %: the words are made at the first frame past
+// what is asked, while the bar goes on falling. A share said once at a crossing is wrong a frame later, and the bar
+// drawn beside these words is where a share belongs. Saying none also spares "Your body ARE down to".
+auto Lab::Impl::said_fell(const std::string &what) -> std::string {
+	return "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back. Start the puzzle again.";
 }
 
 // (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
@@ -689,7 +692,13 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 		// and not per term, or a player would be told the same thing three times in the same frame.
 		std::pair<bool, bool> &seen = fell[t.quantity.what];
 		seen.first = seen.first || (was >= 0.0 && !meets(t.comparison, was, std::nullopt));
-		seen.second = seen.second || !meets(t.comparison, t.worst, std::nullopt);
+		const bool past = !meets(t.comparison, t.worst, std::nullopt);
+		seen.second = seen.second || past;
+		// (Stage 1644) and the goal itself is lost for good, with the lab's own words for why (drawn under the strip)
+		if (past) {
+			g.lost = true;
+			g.lost_says = said_fell(t.quantity.what);
+		}
 	}
 }
 
@@ -699,6 +708,10 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	// its mark, every goal "not met" and nothing said at all, which in one of the first puzzles reads as a broken
 	// game (Watch played exactly that). The bars fill again; the goals do not forget; so the lab says so.
 	std::map<std::string, std::pair<bool, bool>> fell;
+	for (Goal &g : goals) {
+		g.lost = false; // (Stage 1644) judged afresh from the worsts, which are what is kept
+		g.lost_says.clear();
+	}
 	for (Goal &g : spoils) {
 		keep_worst(g, fell);
 	}
@@ -708,10 +721,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (const auto &[what, seen] : fell) {
 		const auto &[before, now] = seen;
 		if (now && !before && !quiet) {
-			const std::optional<double> v = reading(Quantity{ std::string(), what, std::string() });
-			note(Notice::Warning, std::string(),
-					"Your " + what + " are down to " + said_share(v.value_or(0.0))
-							+ ", and this puzzle asks that nothing reaches them. Waiting does not take it back. Start the puzzle again.");
+			note(Notice::Warning, std::string(), said_fell(what));
 		}
 	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is

@@ -102,6 +102,49 @@ is an offer of it, and a test asserts the lab stays silent about undo until the 
 Why the undo key is inert -- unwired, not delivered by the harness, or simply without an entry for a
 move -- is not settled here; it bears on 1436, which is mine, and will be found out there.
 
+## Where the player is told, and what it took to find the place
+
+Watch played the first version and read the drawn text: four bars at 100 %, every beaker on its mark,
+three goals "not met", **and none of the words on the screen**. The lab held the notice; the game draws
+notices only in the clock's menu, which is shut in this puzzle; opened, its foot showed 40 characters
+of it and wanted a second click for the rest. **My test read `view().notices`, so it passed while the
+player saw nothing** -- the same error as Stage 1551's test reading the bar it was built around. A test
+reads what the player sees, or it reads what I meant.
+
+The place was settled with Screen and the inbox (q1793): the state where the goal is drawn, the reason
+always in sight, no card -- a card over the bench while a hot beaker is in hand hides the strip and the
+marks the player is carrying it to.
+
+**Then a fact broke half of the design: puzzle 2a has no goal chips.** All three of its goals name a
+vessel, and `strip_goals()` takes only goals with no item, because "a vessel's own goal is on its
+label". The strip is empty in the one puzzle the telling was asked for, and both of my first draws
+stood on `goal_chips` being non-empty. Neither Screen nor I had looked at where 2a's goals are drawn.
+So, to Screen's second answer:
+
+- **The label says the state.** `l.lost` draws the cross a wrong guess draws, in the same box a met goal
+  ticks, so met and lost sit in one slot; the word "lost" goes on the second line, where Stage 1246's
+  "it held ..." goes, and the label grows by `SECOND` to make room. The Target sign is untouched: the
+  box says the state, the sign says what kind of label it is. Colour is never alone -- the cross and the
+  word say it twice.
+- **The strip's corner says why**, one block of the chip's width, the lab's own sentence wrapped at 13 px,
+  easing in over 0.5 s. It no longer needs a chip to stand on: with an empty strip it sits at the corner
+  on its own fade, and hides with Storage or a card as the chips do. `paint_goal_strip` draws it before
+  its own early return, which is what the first attempt got wrong -- the function returns when there are
+  no chips, so the line was never reached.
+- **It waits for an empty hand** (`hand_carry_on`, what the lab was last told the hand holds -- not the
+  cursor's `drag`, which stays set after a set-down). Nothing of the verdict appears mid-carry: the lab
+  says it at once, the screen shows it at the first frame the hand is empty, and a player is never read a
+  verdict while still acting on it. The test checks that too.
+- **In the tree** the reason rides on the label's own `value`, after its state ("lost. Something reached
+  your hands..."), so it is heard where the goal is heard. `a11y::Element` has no description field, and
+  Screen asked for no node of its own.
+
+The words carry **no figure**. "Your hands are down to 89 %" read 97 % on the screen: it is made at the
+first frame past what is asked, while the bar goes on falling. A share said once at a crossing is wrong
+a frame later, and the bar drawn beside it is where a share belongs. Saying none also spares "Your body
+ARE down to", which the four bars cannot all take. They live in one place, `Lab::Impl::said_fell`, so
+the screen can never word it differently from the lab.
+
 ## What is left out, named
 
 - **The 1 to 4 s carry still leaves the hands above 0.99 only because it does not touch them at all.**

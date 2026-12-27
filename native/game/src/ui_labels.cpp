@@ -121,6 +121,12 @@ auto Ui::Impl::follow_labels() -> void {
 					if (g.item == v.id) {
 						wear(g.name, g.met);
 						w.labels.back().goal = g.id;
+						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does
+						w.labels.back().lost = g.lost;
+						w.labels.back().lost_says = g.lost_says;
+						if (g.lost) {
+							w.labels.back().h += SECOND;
+						}
 					}
 				}
 			}
@@ -466,10 +472,19 @@ auto Ui::Impl::paint_labels() -> void {
 			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
 			rect_fill(box, white);
 			outline(box, edge, 2);
-			if (l.tick > 0.0f) {
+			if (l.tick > 0.0f && !l.lost) {
 				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
 				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
 				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
+			}
+			// (Stage 1644, Screen's answer to q1793) LOST FOR GOOD: the cross a wrong guess draws, in the box a met goal
+			// ticks, so met and lost sit in one slot as they do on a chip -- and the word below, since colour is never
+			// alone. The Target sign is left as it is: the box says the state, the sign says what kind of label it is.
+			if (l.lost) {
+				const uint32_t red = faded(0xc0262cffu, l.alpha);
+				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
+				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
+				text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], "lost"), faded(t.ink, l.alpha), TEXT);
 			}
 		}
 	}

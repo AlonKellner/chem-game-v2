@@ -9060,6 +9060,9 @@ with no item -- before Stage 1644 such a goal could never hold at all, a bench b
 hands" and be told nothing. Where a bar first falls past what is asked of it the lab says so ONCE for the bench, naming
 the bar and its share, since otherwise a player who has failed sees every bar whole, every vessel on its mark, every goal
 unmet and nothing said. It offers only what exists: not an undo, while undoing an action is unbuilt.
+A goal that can never be met again is drawn as lost where that goal is drawn -- on its vessel's label, or on its chip --
+with its reason always in sight at the goal strip's corner and no card over the bench, and neither appears while the hand
+still carries something (inbox q1793, with Screen). The words hold no figure: the bar beside them is where a share belongs.
 
 **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may

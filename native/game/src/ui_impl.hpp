@@ -2721,6 +2721,10 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
+		// word on its second line, and the lab's own sentence heard with it in the tree
+		bool lost = false;
+		std::string lost_says;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -4017,11 +4021,15 @@ struct Ui::Impl {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
+		float lost = 0.0f; // (Stage 1644) 0 to 1: lost for good, crossfaded the same way
 	};
 	std::vector<GoalChip> goal_chips;
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
+	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
+	std::string goal_lost_line() const;
+	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
