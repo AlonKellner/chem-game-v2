@@ -708,7 +708,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to
 		const bool layered = item.kind == Kind::Vessel && m.layered(item);
 		const CellState column = layered ? m.whole(item) : CellState{};
-		const double kelvin = layered ? m.kelvin(item) : m.kelvin(item.cell);
+		const double kelvin = m.kelvin(item);
 		v.celsius = kelvin - 273.15;
 		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().meta(item.cell));
@@ -2156,7 +2156,9 @@ auto Lab::Impl::layered_cell(CellId c) const -> bool {
 
 auto Lab::Impl::kelvin(const Item &x) const -> double {
 	if (!layered(x)) {
-		return kelvin(x.cell);
+		const double gas = kelvin(x.cell);
+		// (Stage 1430) a balloon's gas cell with nothing in it has no temperature: it is at its rubber's (its own cell's)
+		return gas > 0.0 || x.kind != Kind::Bag || x.rubber.index < 0 ? gas : kelvin(x.rubber);
 	}
 	const Thermal t = thermal_state(table(), whole(x), &world().open_meta());
 	return t.defined ? t.temperature : kelvin(x.cell);

@@ -946,6 +946,18 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 }
 
 auto Lab::Impl::burst_balloons() -> void {
+	// (Stage 1430) a balloon burst in an earlier step has its torn edge closed now, before any transfer of this step books the
+	// world as stepping (a disconnect between steps only)
+	for (Item &bag : items) {
+		if (bag.kind == Kind::Bag && bag.burst && bag.hole.index >= 0) {
+			world().disconnect(bag.hole);
+			bag.hole = EdgeId{};
+			bag.hole_m = 0.0;
+		}
+	}
+	// every edge it needs is made before any gas moves (a transfer books the step: a second balloon popping in the same step
+	// could connect nothing after it), then each torn one's gas is let out through its torn edge
+	std::vector<size_t> vents;
 	for (size_t i = 0; i < items.size(); ++i) {
 		Item &bag = items[i];
 		if (bag.kind != Kind::Bag || bag.burst || bag.retired) {
@@ -956,6 +968,7 @@ auto Lab::Impl::burst_balloons() -> void {
 		const double held = fill.gas + fill.condensed, capacity = bag_capacity_m3(bag);
 		if (held > capacity) { // (Stage 1430: its rubber stretched to the law's own limit on its mouth)
 			pop_balloon(bag, world().ticks(), " burst: it took more gas than its rubber holds, and the gas went into the room");
+			vents.push_back(i);
 			continue;
 		}
 		if (bag.failed_at < 0) {
@@ -966,6 +979,7 @@ auto Lab::Impl::burst_balloons() -> void {
 		const double celsius = balloon::fail_kelvin() - 273.15;
 		if (held * 1e6 >= balloon::rest_ml(bag_mouth_cm(bag))) {
 			pop_balloon(bag, bag.failed_at, text_of(" burst: its rubber over the flame passed %.0f C, and the hole it melted tore it open", celsius));
+			vents.push_back(i);
 			continue;
 		}
 		EdgeId hole;
@@ -973,16 +987,35 @@ auto Lab::Impl::burst_balloons() -> void {
 			bag.hole = hole;
 			bag.hole_m = 2.0 * std::sqrt(std::max(bag.patch_m2, 1e-8) / PI);
 			events.push_back(Event{ static_cast<int64_t>(world().step()), bag.failed_at, "holed", bag.id });
-			note(Notice::Danger, bag.id, bag.id + text_of(" is holed: its slack rubber over the flame passed %.0f C and melted, and its gas leaves through the hole", celsius));
+			note(Notice::Danger, bag.id, bag.id + text_of(" is holed: its slack rubber over the flame passed %.0f C and melted: it holds nothing on a mouth, and its gas goes out through the hole by its density", celsius));
 			mid_step = true;
 		}
 		bag.failed_at = -1;
 	}
+	for (const size_t i : vents) {
+		Item &bag = items[i];
+		if (bag.hole.index < 0) {
+			continue;
+		}
+		const CellState &cell = world().snapshot_cell(bag.cell);
+		std::vector<SpeciesAmount> gas;
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+			if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+				gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
+			}
+		}
+		if (!gas.empty()) {
+			const double t = kelvin(bag.cell);
+			world().transfer(bag.hole, bag.cell, gas, enthalpy_carried(table(), gas, t));
+		}
+		mid_step = true;
+	}
 }
 
+// (Stage 1430) the balloon torn: the event and its notice, its mouth's flask open to the room again, the edge its gas leaves
+// by made (kept as its `hole` until the next step closes it: the transfer through it books this step); the gas is let out by
+// burst_balloons after every balloon's edges are made
 auto Lab::Impl::pop_balloon(Item &bag, int64_t at, const std::string &why) -> void {
-	const CellState &cell = world().snapshot_cell(bag.cell);
-	const double t = kelvin(bag.cell);
 	bag.burst = true;
 	bag.failed_at = -1;
 	events.push_back(Event{ static_cast<int64_t>(world().step()), at, "burst", bag.id });
@@ -998,21 +1031,14 @@ auto Lab::Impl::pop_balloon(Item &bag, int64_t at, const std::string &why) -> vo
 		bag.col = v.col;
 		bag.row = v.row;
 	}
-	if (bag.hole.index >= 0) {
+	if (bag.hole.index >= 0) { // (a hole it had: the torn edge replaces it)
 		world().disconnect(bag.hole);
 		bag.hole = EdgeId{};
 	}
-	std::vector<SpeciesAmount> gas;
-	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
-		if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
-			gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
-		}
-	}
+	bag.hole_m = 0.0;
 	EdgeId torn;
-	if (!gas.empty() && world().connect(bag.cell, air, PHASES_GAS, &torn) == Refusal::None) {
-		world().transfer(torn, bag.cell, gas, enthalpy_carried(table(), gas, t));
-		world().disconnect(torn); // (Stage 1430, BB1: torn, it holds no gas after; nothing comes back in)
-		mid_step = true;
+	if (world().connect(bag.cell, air, PHASES_GAS, &torn) == Refusal::None) {
+		bag.hole = torn;
 	}
 }
 

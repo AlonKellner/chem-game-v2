@@ -2691,6 +2691,10 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			why = refuse("has_burst", "\"{id}\" has burst", { { "id", x.id } });
 			return false;
 		}
+		if (x.kind == Kind::Bag && x.hole.index >= 0) { // (Stage 1430) a holed balloon holds no gas on a mouth: its hole lets it out
+			why = refuse("is_holed", "\"{id}\" has a hole melted in it: it would hold nothing", { { "id", x.id } });
+			return false;
+		}
 		if (const glass::Vessel *g = outlet_of(x); g != nullptr) {
 			// (Stage 52) a vessel with an outlet at its foot stands on the mouth, its tip in it, and drains into the vessel
 			// through its stopcock (a pipette has none: it delivers as it stands); the mouth stays open to the room

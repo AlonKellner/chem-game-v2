@@ -446,7 +446,7 @@ std::string Lab::report() const {
 		j["on"] = item.on >= 0 ? json(m.items[static_cast<size_t>(item.on)].id) : json(nullptr);
 		const bool layered = item.kind == Kind::Vessel && m.layered(item); // (Stage 47: as a whole)
 		const CellState column = layered ? m.whole(item) : CellState{};
-		const double kelvin = layered ? m.kelvin(item) : m.kelvin(item.cell);
+		const double kelvin = m.kelvin(item);
 		j["celsius"] = kelvin - 273.15;
 		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().open_meta());
