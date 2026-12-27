@@ -162,6 +162,13 @@
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
+			},
+			"owed": {
+				"why": "since Stage 1345 (carrying 773; listed for the inbox in its ask, 2026-12-27): step 22, the cake dried on the suction by 773's measured frit air capped by the pump, some 6 to 7 times main's; every solve there settles (alum's, the same signature, counted on both sides)",
+				"most_steps": 445,
+				"x100": {
+					"most_steps": 445
+				}
 			}
 		},
 		"antacid": {
@@ -829,6 +836,15 @@
 				"worst": 59.2,
 				"work_all": 37165626492,
 				"work_most": 1195708493
+			},
+			"owed": {
+				"why": "since Stage 1345 (carrying 773; listed for the inbox in its ask, 2026-12-27): step 14, the silver chloride tipped into the filter crucible on its suction flask, where 773's measured frit air is drawn through the drained cake (read from where the steps are, as alum's; not traced)",
+				"most_steps": 255,
+				"x100": {
+					"most_steps": 255,
+					"work_all": 42534880632,
+					"work_most": 1740857333
+				}
 			}
 		},
 		"hardness": {

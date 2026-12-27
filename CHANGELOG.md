@@ -22,7 +22,8 @@
   liquid over what its paper, residue or settled bed keep (what `drained` reads), at most 1 as before; a filter paper's
   wet pores (some 1.3 g) no longer refuse a solid separated on it.
 - Pace (owed, listed for the inbox): yield 1138 to 5134 steps (step 14's flash), demo 6433 to 10279, copper_ore 7990 to
-  10086 (the wash and the oven).
+  10086 (the wash and the oven); ammine's step 22 at most 350 to 445 steps and gravimetric's step 14 at most 186 to 255,
+  both a cake on the suction under 773's air (the train's run 52059101898 found them).
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
