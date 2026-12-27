@@ -16,6 +16,10 @@ is marked `// ctest: threads N`. Each was run alone on a runner, on one and on f
 | `balloon.8` | 381 s | 143 s | 552 to 737 s, cut at 900 once in 7 |
 | `drop_body.2` | 348 s | 107 s | 390 to 704 s |
 | `drop_body.3` | 546 s | 142 s | 318 to 697 s, cut at 900 once in 8 |
+| `next_body.8.2` | 369 s | 194 s | 420 to 806 s; its first part up to 893 s, cut at 900 once in 7 |
+
+`next_body.8`'s three parts run on two threads, not four: the truth it is held to is a third of its work and runs on one, so
+two take some 250 s by those two times (worked out, not timed) and hold half the processors.
 
 What each says was compared: every number is the same to its last digit (only a pointer's address printed differs).
 

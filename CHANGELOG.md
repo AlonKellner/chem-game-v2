@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-27, Stage 1674; the longest picture tests on four threads, a landing told by its files)
 
 - `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`. Three picture tests of 6 to 12 minutes, two of them cut at their 900 s
-  on slow runners, run on four threads: 2 minutes each, every number the same. A landing is told as the game's, a fix or
+  on slow runners, run on four threads: 2 minutes each, every number the same; the ice bath's three parts on two. A landing is told as the game's, a fix or
   tooling by the files it changed. Tests and tooling alone.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
