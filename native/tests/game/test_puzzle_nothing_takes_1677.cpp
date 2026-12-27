@@ -53,7 +53,11 @@ TEST_CASE("puzzle 5: the goals' own drawn words say each liquid is for its own s
 	auto l = bench();
 	std::string salt, chalk;
 	for (const auto &g : l->view().goals) {
-		(g.id == "salt_in" ? salt : g.id == "chalk_in" ? chalk : std::string()) = g.name;
+		if (g.id == "salt_in") {
+			salt = g.name;
+		} else if (g.id == "chalk_in") {
+			chalk = g.name;
+		}
 	}
 	CHECK(salt == "the salt dissolved in the water, no chalk in it");
 	CHECK(chalk == "the chalk dissolved in the acid, no salt in it");
