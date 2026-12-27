@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -419,7 +420,8 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 	// Watch's measure (309 ms a pointer move): data/benches/lab.json played by data/tutorials/demo.json through its step 15
 	// (the balloon filled by the breakdown, taken off and handed in at the outbox, the burner lit under a flask); then the
 	// pointer rests on the burner (its card up) and moves. Counts of balloon_moved_cm's calls, never milliseconds
-	const auto moves = [](bool legacy) {
+	int64_t solves = 0;
+	const auto moves = [&solves](bool legacy) {
 		pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
 		p.ui->set_balloon_hold_legacy(legacy);
 		p.last_step = 14;
@@ -437,16 +439,25 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 			p.ui->frame(1.0 / 60.0);
 		}
 		p.ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
-		const int64_t before = p.ui->balloon_compares(), swept = p.ui->item_asks();
+		const int64_t before = p.ui->balloon_compares(), swept = p.ui->item_asks(), solved = p.ui->balloon_solves();
+		p.ui->set_balloon_log(true);
+		const auto t0 = std::chrono::steady_clock::now();
 		for (int k = 0; k < 10; ++k) {
 			p.ui->pointer(x + static_cast<float>(k & 1), y + 1.0f, false);
 		}
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10.0;
 		const int64_t compared = p.ui->balloon_compares() - before;
-		std::fprintf(stderr, "[1647] demo lesson step 15, ten pointer moves (hold of 1429: %d): compared %lld, items swept %lld\n", legacy ? 1 : 0,
-			static_cast<long long>(compared), static_cast<long long>(p.ui->item_asks() - swept));
+		solves = p.ui->balloon_solves() - solved;
+		std::fprintf(stderr, "[1647] demo lesson step 15, ten pointer moves (hold of 1429: %d): compared %lld, solved anew %lld, items swept %lld, %.2f ms a move (a runner's, not asserted)\n",
+			legacy ? 1 : 0, static_cast<long long>(compared), static_cast<long long>(solves), static_cast<long long>(p.ui->item_asks() - swept), ms);
+		for (const std::string &state : p.ui->balloon_states()) {
+			std::fprintf(stderr, "[1647]   state asked at (hold of 1429: %d): %s\n", legacy ? 1 : 0, state.c_str());
+		}
 		return compared;
 	};
-	const int64_t fixed = moves(false), legacy = moves(true);
+	const int64_t fixed = moves(false);
+	CHECK(solves == 0); // (nothing solved anew on a move that changes no balloon's state)
+	const int64_t legacy = moves(true);
 	CHECK(fixed == 0);
 	CHECK_MESSAGE(legacy > 100, "the hold of Stage 1429 compared " << legacy << " times: the scenario does not reproduce the fault"); // (Watch: hundreds)
 }

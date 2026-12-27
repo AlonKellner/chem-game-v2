@@ -570,6 +570,19 @@ int64_t Ui::waits() const {
 	return impl_->waits;
 }
 
+int64_t Ui::balloon_solves() const {
+	return impl_->balloon_solves;
+}
+
+void Ui::set_balloon_log(bool on) {
+	impl_->balloon_log = on;
+	impl_->balloon_states.clear();
+}
+
+std::vector<std::string> Ui::balloon_states() const {
+	return { impl_->balloon_states.begin(), impl_->balloon_states.end() };
+}
+
 int64_t Ui::balloon_asks() const {
 	return impl_->balloon_asks;
 }

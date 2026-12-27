@@ -205,6 +205,9 @@ public:
 	int64_t balloon_asks() const;
 	int64_t item_asks() const;
 	void set_balloon_hold_legacy(bool on);
+	int64_t balloon_solves() const; // (Stage 1647) shapes solved anew
+	void set_balloon_log(bool on); // record each state a balloon's shape is asked at
+	std::vector<std::string> balloon_states() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);

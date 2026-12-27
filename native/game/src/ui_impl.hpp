@@ -3426,6 +3426,9 @@ struct Ui::Impl {
 	mutable std::map<std::string, BalloonDrawn> balloon_drawn;
 	mutable int64_t balloon_asks = 0, item_asks = 0; // (Stage 1647) balloon_shape's calls; item_at's (Ui::balloon_asks, item_asks)
 	bool balloon_hold_legacy = false; // (Stage 1647) a test's switch: the hold as Stage 1429 made it (one entry for an id, no memory)
+	mutable int64_t balloon_solves = 0; // (Stage 1647) the shapes solved anew (Ui::balloon_solves)
+	bool balloon_log = false;
+	mutable std::set<std::string> balloon_states; // (Stage 1647) each state a balloon was asked at, when balloon_log
 	mutable int64_t balloon_compares = 0; // (Stage 1647) balloon_moved_cm's calls (Ui::balloon_compares)
 	static double balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b);
 

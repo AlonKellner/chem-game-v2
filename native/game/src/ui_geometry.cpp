@@ -1,4 +1,5 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <cstdio>
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "lab/balloon.hpp"
@@ -81,11 +82,17 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 	const double mouth = neck != necks.end() ? neck->second.at(clock) : balloon_mouth_cm(v);
 	const double gas = v.gas_ml + v.condensed_ml, rubber = rubber_g(v);
 	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));
+	if (balloon_log) { // (Stage 1647) a test's record of every state a balloon is asked at, and where it stands
+		char text[200];
+		std::snprintf(text, sizeof text, "id %s place %s gas %.4f mL mouth %.4f cm rubber %.3f g quarter %.5f cm", v.id.c_str(), v.place.c_str(), gas, mouth, rubber, quarter_cm);
+		balloon_states.insert(text);
+	}
 	BalloonDrawn &d = balloon_drawn[key];
 	// (Stage 1647) asked again at what it was asked at (a pointer move, a hit test): the same answer, nothing solved or compared
 	if (!balloon_hold_legacy && d.shape != nullptr && d.gas == gas && d.mouth == mouth && d.rubber == rubber && d.quarter == quarter_cm) {
 		return d.shape;
 	}
+	++balloon_solves;
 	std::shared_ptr<const glass::Vessel> now = balloon::vessel(gas, mouth, rubber);
 	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
 	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
