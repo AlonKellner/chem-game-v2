@@ -613,3 +613,18 @@ TEST_CASE("sign truth: no sign of an acetate bench writes an acid the table spel
 	CHECK(read == 48);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 }
+
+TEST_CASE("sign truth: chalk in acetic acid writes the acid as the table does, CH3COOH, where 1542 had thought the spelling retired (Stage 1633)") {
+	// on main 5dee0d5bc0 this bench's sign at 0.5 s read "CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)"
+	auto l = chalk_in("acetic_acid_aq", "0.1", "6");
+	wait(*l, 0.5);
+	const lab::LabView view = l->view();
+	const lab::ItemView &flask = item(view, "flask");
+	MESSAGE(said(flask));
+	bool chalk = false;
+	for (const lab::ReactionSign &s : flask.reactions) {
+		chalk = chalk || s.equation.rfind("CaCO3(s) + 2 CH3COOH(aq) -> ", 0) == 0;
+		CHECK(lab::check_RS3(flask).empty());
+	}
+	CHECK(chalk);
+}
