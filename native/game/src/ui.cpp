@@ -3620,7 +3620,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
 	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
-	const bool pours = source.kind != "burner" && source.liquid_ml > 0.0; // (Stage 783: a burner's fuel is not poured)
+	const bool pours = source.kind != "burner" && !m.has_chip("drop") && source.liquid_ml > 0.0; /* (Stage 1664: nor a dropper's, which lets drops go: no slider) */ // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());
@@ -3646,11 +3646,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(m.stand_button());
 	}
+	if (what == "panel:drop") { // (Stage 1664)
+		return m.has_chip("drop") && centre(m.chip_rect("drop"));
+	}
 	if (what == "panel:heat") { // (Stage 783)
 		return m.has_chip("heat") && centre(m.chip_rect("heat"));
 	}
 	if (what == "panel:amount") { // (Stage 50)
-		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && centre(m.amount_field());
+		return m.panel && m.view.items[static_cast<size_t>(m.pair_from())].kind != "burner" && !m.has_chip("drop") && centre(m.amount_field());
 	}
 	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
 		const Rect r = m.pour_slider();

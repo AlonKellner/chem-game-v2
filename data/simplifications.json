@@ -869,7 +869,7 @@
 				"reaction:iron_rusts"
 			],
 			"text": "Iron rusts all over at one rate, set by one measurement on steel in still aerated salt water at 23 °C (Stage 890): first order in dissolved oxygen, no change with temperature or salt, no pits, no passive film, and no rust layer slowing it",
-			"error": "The measured rate spans 7.6 to 10 µA/cm², its middle taken. Oxygen's way to the metal stands in series with it, so the whole rate is below the measured one, by half where the two are equal. Fresh iron rusts faster than one months old; warm water's rate is not known here"
+			"error": "The measured rate spans 7.6 to 10 µA/cm², its middle taken. That measured rate is the whole one, oxygen's way to the metal included, yet it is taken for the surface's step alone and oxygen's way stands in series with it again: counted twice. In still water that way is diffusion alone (Sherwood 2, no convection of its own), so a 2.8 g lump at 23 °C loses 3.3 µA/cm² (0.038 mm a year), under half the measured 7.6 to 10 (Stage 1655: held in test_rusting.cpp). Fresh iron rusts faster than one months old; warm water's rate is not known here"
 		},
 		{
 			"id": "iron_ii_oxidation_routes",

@@ -426,3 +426,9 @@ The mend: a shaken vessel keeps it, and its save tells of it then (`state_tables
 holds as before. separating_funnel 1.085 of its record (5.52 G); no reading moved, its digest did (records made again).
 Held by `separating funnel: shaken, what its swirl could hold is kept and saved, and a lab saved mid-shake goes on as
 the one that was not (Stage 890)`, and Stage 830's own D2 case.
+
+## A test's pour, said after the land (Stage 1655)
+
+`test_over_brim.cpp`'s rivulet case pours at 0.8, not 0.86 (Stage 830's change, carried here): at 0.86 its front ran 16.6 px
+a frame down the 49 px it is timed on, so two steps of it fit or one, by where in a frame it came over the brim; under
+16.4 px two always fit. The test's timing alone, no behaviour.
