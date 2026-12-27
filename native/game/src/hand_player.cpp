@@ -15,6 +15,8 @@ namespace lab {
 
 namespace {
 
+constexpr int64_t HELD_FRAMES = 30; // a press half a second long is held
+
 constexpr float ACROSS = 1920.0f, DOWN = 1080.0f;
 
 std::string_view trimmed(std::string_view s) {
@@ -121,6 +123,18 @@ std::string HandPlayer::told(const a11y::Element &e) const {
 
 // what a press at a place reaches, as the screen itself names it (Ui::name_at); a square of the bench is told in `square`
 const a11y::Element *HandPlayer::under(const std::vector<a11y::Element> &tree, float x, float y, std::string &square) const {
+	// (Stage 1438) a label over a thing of the bench, and its ring, take a press before what they lie over (Ui::Impl::press),
+	// and name_at, which names a tutorial's gestures, has none of them: until then a hand on one was told of the square
+	// behind it
+	const a11y::Element *label = nullptr;
+	for (const a11y::Element &e : tree) {
+		if (family_of(e.name) == "label" && x >= e.x && x <= e.x + e.w && y >= e.y && y <= e.y + e.h && (label == nullptr || e.w * e.h < label->w * label->h)) {
+			label = &e;
+		}
+	}
+	if (label != nullptr) {
+		return label;
+	}
 	const std::string name = ui_->name_at(x, y);
 	const bool bench = std::any_of(tree.begin(), tree.end(), [](const a11y::Element &e) { return e.name == "square:"; });
 	// the menus are not named by name_at, which names a tutorial's gestures: there, the smallest element the place is in
@@ -137,6 +151,10 @@ const a11y::Element *HandPlayer::under(const std::vector<a11y::Element> &tree, f
 		return smallest();
 	}
 	if (name.rfind("square:", 0) == 0) {
+		// (Stage 1438) a control over the bench that no tutorial's gesture names (a puzzle's hint, its walk-through, a goal's chip)
+		if (const a11y::Element *e = smallest(); e != nullptr && (e->role == a11y::Role::Button || e->role == a11y::Role::Tab || e->role == a11y::Role::TextField || e->role == a11y::Role::Slider || family_of(e->name) == "goals")) {
+			return e;
+		}
 		square = name.substr(7);
 		return nullptr;
 	}
@@ -150,6 +168,17 @@ const a11y::Element *HandPlayer::under(const std::vector<a11y::Element> &tree, f
 		return e.role == a11y::Role::Slider && e.name.rfind(family, 0) == 0 && (e.name.size() == family.size() || e.name[family.size()] == '@' || e.name[family.size()] == ':');
 	});
 	return of == tree.end() ? smallest() : &*of;
+}
+
+std::string family_of(std::string_view name) {
+	return std::string(name.substr(0, name.find_first_of(":@")));
+}
+
+const std::set<std::string> &HandPlayer::marks() {
+	for (const std::string &command : ui_->take_commands()) {
+		marks_.insert("do " + command);
+	}
+	return marks_;
 }
 
 std::string HandPlayer::here() {
@@ -198,6 +227,7 @@ void HandPlayer::go(hand::Point to, double seconds) {
 		x_ = std::clamp(p.x, 0.0f, ACROSS - 1.0f);
 		y_ = std::clamp(p.y, 0.0f, DOWN - 1.0f);
 		ui_->pointer(x_, y_, down_);
+		dragged_ = dragged_ || (down_ && (std::fabs(x_ - press_x_) > 4.0f || std::fabs(y_ - press_y_) > 4.0f)); // (as the screen takes it)
 		frame(hand::FRAME_S);
 	}
 }
@@ -206,7 +236,12 @@ std::string HandPlayer::act(std::string_view line) {
 	std::string_view rest = trimmed(line);
 	const std::string verb = word(rest);
 	if (over() || verb == "type" || verb == "key" || verb == "wait" || verb == "report" || verb == "quit") {
-		return TextPlayer::act(line);
+		const int acted = actions();
+		const std::string said = TextPlayer::act(line);
+		if (actions() > acted && (verb == "type" || verb == "key")) {
+			marks_.insert(verb == "type" ? "key text" : "key " + std::string(rest)); // (Stage 1438)
+		}
+		return said;
 	}
 	if (verb.empty() || verb == "help") {
 		return help();
@@ -259,15 +294,25 @@ std::string HandPlayer::act(std::string_view line) {
 		frames(4);
 		return finish({});
 	}
-	const bool right = rest == "right";
+	const bool right = rest == "right", adding = rest == "shift" && verb == "click"; // (Stage 1438: shift held: a thing added to the chosen)
 	if (verb == "press" || verb == "click") {
-		if (!rest.empty() && !right && rest != "left") {
+		if (!rest.empty() && !right && !adding && rest != "left") {
 			return "It is pressed where the pointer is: move there first, then " + verb + ", or " + verb + " right.\n";
 		}
 		if (down_) {
 			return "The button is down already: release it first.\n";
 		}
-		const int mods = right ? Ui::ModRight : 0;
+		const int mods = right ? Ui::ModRight : adding ? Ui::ModShift : 0;
+		{ // (Stage 1438) what it goes down on
+			const std::vector<a11y::Element> tree = ui_->elements();
+			std::string square;
+			const a11y::Element *e = under(tree, x_, y_, square);
+			pressed_ = !square.empty() ? "square" : e == nullptr ? "nothing" : family_of(e->name);
+			press_x_ = x_;
+			press_y_ = y_;
+			press_frame_ = frames();
+			dragged_ = false;
+		}
 		ui_->pointer(x_, y_, true, mods);
 		down_ = true;
 		right_ = right;
@@ -289,6 +334,7 @@ std::string HandPlayer::act(std::string_view line) {
 			ui_->zoom(x_, y_, way == "up" ? 1.25f : 0.8f);
 			frames(4);
 		}
+		marks_.insert("wheel");
 		return finish({});
 	} else if (verb == "pan") {
 		const auto by = numbers(std::string(rest), 2);
@@ -299,11 +345,13 @@ std::string HandPlayer::act(std::string_view line) {
 			ui_->pan((*by)[0] / 20.0f, (*by)[1] / 20.0f);
 			frames(1);
 		}
+		marks_.insert("pan");
 		return finish({});
 	} else {
 		return "No such command: " + verb + ".\n" + help();
 	}
-	ui_->pointer(x_, y_, false, right_ ? Ui::ModRight : 0); // (as the host sends the button's own release)
+	marks_.insert((right_ ? "right " : dragged_ ? "drag " : adding ? "shift " : frames() - press_frame_ >= HELD_FRAMES ? "hold " : "click ") + pressed_);
+	ui_->pointer(x_, y_, false, right_ ? Ui::ModRight : adding ? Ui::ModShift : 0); // (as the host sends the button's own release)
 	down_ = right_ = false;
 	frames(20);
 	return finish({});

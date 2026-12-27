@@ -170,8 +170,17 @@ double heskestad_k(const Plume &p, double zeta_m) {
 }
 
 std::string check_heat(const Plume &p, const std::vector<double> &zetas_m, double share) {
+	std::vector<std::pair<double, Slice>> slices;
+	slices.reserve(zetas_m.size());
 	for (const double z : zetas_m) {
-		const double f = flux_w(p, at(p, z));
+		slices.emplace_back(z, at(p, z));
+	}
+	return check_heat(p, slices, share);
+}
+
+std::string check_heat(const Plume &p, const std::vector<std::pair<double, Slice>> &slices, double share) {
+	for (const auto &[z, s] : slices) {
+		const double f = flux_w(p, s);
 		if (!(std::abs(f - p.heat_w) <= share * std::abs(p.heat_w))) {
 			std::ostringstream o;
 			o << "its heat flux " << f << " W at " << z << " m over its origin, not its source's " << p.heat_w << " W";

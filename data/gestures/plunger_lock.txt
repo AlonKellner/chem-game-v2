@@ -1,0 +1,4 @@
+move <item:air>
+click right
+move <lock:air>
+click

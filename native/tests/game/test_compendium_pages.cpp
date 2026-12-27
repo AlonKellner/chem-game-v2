@@ -101,6 +101,10 @@ struct Hand {
 	}
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) { // (Stage 779) the notebook's button in the clock's menu: the hand by its pill first
+			glide(px, py, 0.4);
+			pause(0.2);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -479,7 +483,7 @@ TEST_CASE("pages: at a person's pace, an element's page lists the substances met
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");
 	CHECK(hand.drawn("atomic number"));
 	CHECK(hand.drawn("63.546"));
-	CHECK(hand.drawn("SUBSTANCES YOU HAVE MET WITH COPPER"));
+	CHECK(hand.drawn("COMPOUNDS AND IONS YOU HAVE MET WITH COPPER"));
 	float px = 0.0f, py = 0.0f;
 	for (const char *s : { "copper", "copper_sulfate_pentahydrate", "copper_oxide", "malachite" }) {
 		CHECK_MESSAGE(hand.seen(std::string("page:goto:") + s, px, py), s);

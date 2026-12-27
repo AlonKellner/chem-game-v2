@@ -143,6 +143,7 @@ TEST_CASE("measured: hydrogen chloride over boiling salt water is the law's, wit
 }
 
 TEST_CASE("measured: sal ammoniac's two gases press as its rows say, over Smith and Calvert's by a quarter: known wrong, its one crystal's (Stage 1364)") {
+	// KNOWN WRONG (sal_ammoniac_pressure_high; Stage 1364, docs/TDD_1364_SAL_AMMONIAC_HEATED.md, 3): the salt's one row
 	// Table VI, mmHg. The 4 % it is held to is missed (docs/TDD_1364, 3): what is held here is the miss itself, both ways
 	const struct {
 		double celsius, mmhg;

@@ -1,0 +1,9 @@
+move <booknote:supplies>
+wait 1
+move <drawer:notice>
+press
+move <square:24,23>
+release
+says button "cancel"
+key escape
+says -

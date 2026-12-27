@@ -11,11 +11,13 @@
 #include "chem/species.hpp"
 #include "chemdata/provenance.hpp"
 #include "lab/a11y.hpp"
+#include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/reference_tables.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 #include <doctest/doctest.h>
 #include "pupil.hpp"
 
@@ -120,6 +122,7 @@ struct Hand {
 	// to a thing where the screen shows it, and a click on it (a person's reach, a moment's rest)
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		reach::rest_on_pill(*ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -328,7 +331,8 @@ TEST_CASE("reference pages: at a person's pace, the metals' order shows first in
 	for (size_t k = 1; k < alphas.size(); ++k) {
 		CHECK_MESSAGE(std::abs(alphas[k] - alphas[k - 1]) <= step, "the potential, frame " << k << ": " << alphas[k - 1] << " to " << alphas[k]);
 	}
-	const lab::a11y::Element *on = hand.element(hand.ui->elements(), "reference:metals:why");
+	const auto pressed = hand.ui->elements(); // (Stage 1579: kept while ON points into it)
+	const lab::a11y::Element *on = hand.element(pressed, "reference:metals:why");
 	REQUIRE(on != nullptr);
 	CHECK((on->state & lab::a11y::On) != 0);
 	// pressed again: shut
@@ -423,18 +427,21 @@ TEST_CASE("reference pages: a puzzle that gives a table says so where the puzzle
 		Hand hand;
 		hand.open_puzzle(puzzle_densities());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array({ "reference:densities", "reference:metals" }));
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK(hand.drawn("given: a table of densities and the metals' willingness"));
 	}
 	{
 		Hand hand;
 		hand.open_puzzle(nlohmann::json::array());
 		hand.pause(0.3);
+		CHECK(reach::rest_on_help(*hand.ui, "", hand.x, hand.y)); // (Stage 1382) the card, folded to its tab: the tab first
 		CHECK_FALSE(hand.drawn("given: a table"));
 	}
 }
@@ -467,6 +474,68 @@ TEST_CASE("reference pages: at a person's pace, the dyes' page says at which str
 	CAPTURE(deep);
 	CHECK(hand.alpha_of(few) == 255);
 	CHECK(hand.alpha_of(deep) == 255);
+	// (Stage 1546) each dye's cell says which strength each swatch is, and each swatch is a colour a person can see: at least 24 px
+	// high, a few drops' over the strong's, the words drawn beside it; every row on the page the same way
+	CHECK(hand.alpha_of("a few drops") == 255);
+	CHECK(hand.alpha_of("strong") == 255);
+	size_t rows_seen = 0;
+	for (size_t k = 0; k < dyes.rows.size(); ++k) {
+		if (!hand.seen("reference:dyes:" + std::to_string(k))) {
+			continue; // (a row scrolled off the list has no swatches on the screen)
+		}
+		++rows_seen;
+		for (size_t col = 0; col < dyes.rows[k].deep.size(); ++col) {
+			if (dyes.rows[k].deep[col].value.empty()) {
+				continue;
+			}
+			const std::string base = "reference:dyes:swatch:" + std::to_string(k) + ":" + std::to_string(col) + ":";
+			const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+			const lab::a11y::Element *few_e = hand.element(tree, base + "few"), *strong_e = hand.element(tree, base + "strong");
+			REQUIRE_MESSAGE(few_e != nullptr, base << "few not in the tree");
+			REQUIRE_MESSAGE(strong_e != nullptr, base << "strong not in the tree");
+			CHECK(few_e->label == "a few drops");
+			CHECK(strong_e->label == "strong");
+			CHECK(few_e->value == dyes.rows[k].cells[col].value);
+			CHECK(strong_e->value == dyes.rows[k].deep[col].value);
+			CHECK(few_e->h >= 24.0f);
+			CHECK(strong_e->h >= 24.0f);
+			CHECK(few_e->w >= 24.0f);
+			CHECK(few_e->y + few_e->h <= strong_e->y); // (one over the other, not overlapping)
+		}
+	}
+	CHECK(rows_seen >= 3);
+	// a hand reaches a swatch where the screen shows it and rests on it
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(hand.seen("reference:dyes:swatch:0:0:strong", sx, sy));
+	hand.glide(sx, sy, 0.4);
+	hand.pause(0.1);
+	CHECK(hand.alpha_of("strong") == 255);
+}
+
+TEST_CASE("reference pages: a bench set again into the same buffer at the same length gives its own pages, not the one before it (Stage 1546)") {
+	// two puzzles whose benches differ in one given row (iron, lead) and so in length not at all; a third opened between
+	// them frees the first's buffer for the next to take, the address and the size the old key was made of
+	Hand hand;
+	const auto first_row = [&](const char *row) {
+		hand.open_puzzle(nlohmann::json::array({ nlohmann::json{ { "reference:densities", nlohmann::json::array({ row }) } } }));
+		if (!hand.seen("notebook:tab:reference")) {
+			hand.press("notebook");
+		}
+		hand.press("notebook:tab:reference");
+		hand.press("notebook:ref:densities");
+		const std::vector<lab::a11y::Element> rows = hand.rows_of("densities");
+		REQUIRE(rows.size() == 1);
+		return rows[0].label;
+	};
+	const RefTable &all = made(Table::densities);
+	const lab::reftab::Row *iron = all.row("iron"), *lead = all.row("lead");
+	REQUIRE(iron != nullptr);
+	REQUIRE(lead != nullptr);
+	CHECK(first_row("iron").find(iron->name) != std::string::npos);
+	hand.open_puzzle(nlohmann::json::array()); // (another bench between, its pages not asked)
+	const std::string second = first_row("lead");
+	CHECK(second.find(lead->name) != std::string::npos);
+	CHECK(second.find(iron->name) == std::string::npos);
 }
 
 TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dye's row and a metal's \"why\" eased open, by the hand and by the keys (Stage 1486)") {
@@ -480,7 +549,12 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 				hand.press(name);
 				return;
 			}
-			REQUIRE_MESSAGE(hand.seen(name), name << " not on the screen");
+			if (!hand.seen(name)) { // (Stage 779) a control of the clock's menu, shut: by the keyboard, as Tab's focus on it opens it
+				REQUIRE_MESSAGE(hand.ui->press(name), name << " not on the screen");
+				CHECK(hand.ui->focused() == name);
+				hand.pause(0.3);
+				return;
+			}
 			hand.ui->focus(name);
 			hand.pause(0.1);
 			CHECK(hand.ui->focused() == name);
@@ -536,8 +610,108 @@ TEST_CASE("reference pages: at a person's pace, the notebook's reference to a dy
 		}
 		CHECK(moving >= 4); // (eased over frames, not cut)
 		CHECK(alphas.back() == 255);
-		const lab::a11y::Element *why = hand.element(hand.ui->elements(), "reference:metals:why");
+		const auto pressed = hand.ui->elements(); // (Stage 1579: kept while WHY points into it)
+		const lab::a11y::Element *why = hand.element(pressed, "reference:metals:why");
 		REQUIRE(why != nullptr);
 		CHECK((why->state & lab::a11y::On) != 0);
 	}
+}
+
+// (Stage 1581, review) the compendium's doors to the periodic table (its button, an element's slot link, an element's label chips) are the strip's
+// "elements" entry's: a bench that does not give that page has none of them
+TEST_CASE("reference pages: at a person's pace, the compendium's doors to the periodic table open only where the strip has \"elements\": the free lab has them, a puzzle none (Stage 1581)") {
+	const std::string met = R"({"format":"chem-progress/1","done":[],"met":["copper_oxide","copper","water"]})";
+	const std::vector<std::string> labels = lab::compendium::labels_of(lab::builtin_table(), "copper");
+	REQUIRE_FALSE(labels.empty());
+	for (const bool puzzle : { false, true }) {
+		Hand hand;
+		if (puzzle) {
+			hand.open_puzzle(puzzle_densities());
+		}
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->set_progress(met, why), why);
+		hand.open_reference();
+		hand.press("notebook:ref:compendium");
+		CHECK(hand.seen("compendium:ptable") == !puzzle);
+		CHECK(hand.ui->reference_pages().front() == (puzzle ? "compendium" : "elements"));
+		// copper's page, by copper oxide's: its slot link
+		hand.press("compendium:open:copper_oxide");
+		REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE(hand.seen("element:Cu", nx, ny));
+		hand.glide(nx, ny, 0.4);
+		hand.pause(0.6);
+		float ox = 0.0f, oy = 0.0f;
+		REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
+		hand.glide(ox, oy, 0.4);
+		hand.pause(0.1);
+		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+		hand.click();
+		hand.pause(0.3);
+		REQUIRE(hand.ui->compendium_page() == "element:Cu");
+		CHECK(hand.seen("page:slot:Cu") == !puzzle);
+		// its simple substance's page: each label chip of an element's opens the table, or is plain text
+		hand.press("page:goto:copper");
+		REQUIRE(hand.ui->compendium_page() == "copper");
+		for (const std::string &label : labels) {
+			CHECK_MESSAGE(hand.seen("page:label:" + label) == !puzzle, label << (puzzle ? " is a door in a puzzle" : " is no door in the free lab"));
+		}
+		if (puzzle) {
+			CHECK(hand.ui->compendium_view() == "substances");
+		}
+	}
+}
+
+// (Stage 1581, the withdrawn sign-off) the empty list's hint names the periodic table only where the bench gives that door: the list is kept by
+// what is met and the table, so the door is in its key: nothing new met between the free lab and a puzzle, and the hint is gone
+TEST_CASE("reference pages: at a person's pace, the empty list's hint names the periodic table in the free lab and not in a puzzle that does not give it, nothing new met between (Stage 1581)") {
+	Hand hand;
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->set_progress(R"({"format":"chem-progress/1","done":[],"met":["copper"]})", why), why);
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	CHECK(hand.alpha_of("elements: the periodic table") > 0);
+	CHECK(hand.seen("compendium:ptable"));
+	hand.press("notebook:close");
+	hand.open_puzzle(puzzle_densities());
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	CHECK_FALSE(hand.seen("compendium:ptable"));
+	CHECK_MESSAGE(hand.alpha_of("elements: the periodic table") < 0, "the hint names a door the puzzle does not give");
+	CHECK(hand.alpha_of("no compound met yet") > 0);
+}
+
+// (Stage 1613, review 2) a page left open from the free lab into a puzzle that gives the calculator (so the prediction's key does not move) but not
+// "elements": the page's key holds the door, so the slot link is gone, and a press on it (by its name) does nothing: never a label's press
+TEST_CASE("reference pages: at a person's pace, an element's page left open into a puzzle that withholds the periodic table loses its slot link, and a press on its name does nothing (Stage 1613)") {
+	Hand hand;
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->set_progress(R"({"format":"chem-progress/1","done":[],"met":["copper_oxide","copper","water"]})", why), why);
+	hand.open_reference();
+	hand.press("notebook:ref:compendium");
+	hand.press("compendium:open:copper_oxide");
+	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("element:Cu", nx, ny));
+	hand.glide(nx, ny, 0.4);
+	hand.pause(0.6);
+	float ox = 0.0f, oy = 0.0f;
+	REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
+	hand.glide(ox, oy, 0.4);
+	hand.pause(0.1);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+	hand.click();
+	hand.pause(0.3);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	REQUIRE(hand.seen("page:slot:Cu")); // (the free lab's door, on the page as it is built)
+	hand.press("notebook:close");
+	hand.open_puzzle(nlohmann::json::array({ "calculator" }));
+	hand.open_reference();
+	hand.pause(0.5);
+	REQUIRE_MESSAGE(hand.ui->compendium_page() == "element:Cu", "the page was not left open: " << hand.ui->compendium_page());
+	CHECK_FALSE(hand.seen("page:slot:Cu"));
+	hand.ui->press("page:slot:Cu");
+	hand.pause(0.5);
+	CHECK(hand.ui->compendium_page() == "element:Cu"); // (nothing happened: the page stays, no label's list)
+	CHECK(hand.ui->compendium_view() == "substances");
 }

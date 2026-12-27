@@ -1,0 +1,6 @@
+move <item:zinc_beaker>
+click
+move <item:c2>
+click right
+move <panel:bridge>
+click

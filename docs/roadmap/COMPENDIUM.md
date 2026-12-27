@@ -66,6 +66,7 @@ it, Screen reviews each screen stage frame by frame. Stage 1240 writes this docu
 | d2 | The periodic table, another view of the element pages: every slot hidden until its element is met and looked at; an open slot leads to its page | the user's addition below; **built: Stage 1411** (GAME_SPEC §13.33, `docs/TDD_1411_PERIODIC_TABLE.md`): the switch (substances · periodic table: no elements' list exists yet), 118 slots, opened by 1277's looks, new until rested on, sourced by 1295's rule; Stage 1487: the reference's "elements" entry opens it, Stage 58's page of every element gone (q1473); the element's shells and configuration still to come |
 | e | Structure pictures from SMILES at build; PubChem's SMILES fetched and gated to its source. **Done: Stage 1423** (`docs/TDD_1423_STRUCTURE_PICTURES.md`; 3D later) | Screen's review of 2026-12-25: the 272 x 120 box, brackets, a dye's picture on its page, the formula under the box |
 | f | Colour, hazards and descriptions as sourced data | |
+| g | **The four views** (Stage 1562, proposed stages A to F, `docs/roadmap/COMPENDIUM_VIEWS.md`): compounds over substances with the state facet, the "periodic table" button, mixtures, one search, reactions and phenomena | the user's decision of 2026-12-26 (below) |
 
 Each screen stage has person-paced tests and Screen's frame-by-frame look. Mock-ups (placeholders, not data):
 `~/Library/Caches/chem-game-v2/wip/compendium/` A–D.
@@ -92,3 +93,38 @@ The table's design picture went to the user as inbox question 1211; the user acc
 4. **One switch** over the reference's lists: substances · elements · periodic table.
 5. **Only sourced data** (IUPAC, CIAAW, NIST, CRC); a row with no source is left off, never filled in.
 6. **Its place**: row d2, after the pages; Stage 1173's metal chart stays separate.
+
+## The four views (the user, 2026-12-26)
+
+> Let's have in the compendium multiple views, one for the periodic table, one for molecules, and one for more
+> complicated compounds... iron goes to the periodic table, iron oxide goes to the molecules, and steel goes to the
+> compounds
+
+Then, to the recommendations (Stage 1562's design, `COMPENDIUM_VIEWS.md`): "Recommendations approved, including the
+reactions and phenomena view". The decision, as the Inbox gave it on 2026-12-26:
+
+> The compendium gets four views. 1. Elements: the periodic table as now (hidden slots). 2. Compounds: pure substances
+> with a formula, molecular and ionic alike (water, iron oxide, NaCl, CuSO4). Not 'molecules': iron oxide is an ionic
+> lattice. Filters: acids, bases and salts (sourced labels, q1179), and state at 25 °C as a facet. 3. Mixtures: named
+> blends with no single formula (solutions like brine and limewater, air; alloys like steel and brass once the kernel
+> has them). Only NAMED mixtures, each with a source in names.json/sources.json; never a page per arbitrary beaker.
+> Discovered by the same rule as substances. 4. Reactions and phenomena: the reaction log as a collection (dissolving,
+> precipitation, flame colours...), unlocked like the hidden slots. Later stage, after 1-3. Rules: states of matter are
+> NOT a view (ice, water and steam are one page; the state is shown on the page and as a filter). Pages link across
+> views: a compound's elements go to their slots, a mixture's components to their pages (steel -> iron, carbon). One view
+> per tab, as 1487 settled. Also add a small 'periodic table' button atop the compendium list: it opens the same view as
+> 'elements' (the user couldn't find the table today). There are no alloys in data/ or native/core (no steel, brass or
+> bronze), so Mixtures starts with solutions and air, and steel waits for a kernel stage: name that gap in the design;
+> don't fake steel.
+
+Rows (status; ids proposed, numbers claimed when taken):
+
+| Row | What | Status |
+|---|---|---|
+| g-A | substances, kinds, the state at 25 °C (engine-free; CV1, CV5) | proposed |
+| g-B | the compounds view, the "periodic table" button | proposed |
+| g-C | `data/mixtures.json`, its sources and gate (CV2) | proposed |
+| g-D | the mixtures view (CV3) | proposed |
+| g-E | one search over the views (CV4) | proposed |
+| g-F | reactions and phenomena (its own design first) | proposed, after A to E |
+| g-K | the kernel's alloys (steel, brass, bronze; Chem's, not designed here) | open, a gap |

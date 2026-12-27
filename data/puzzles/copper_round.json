@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 77 (Stage 1337; PUZZLE_WALKTHROUGHS.md, iteration 3): copper all the way round. 1 g of copper dust (fine) in a dish; 60 g of water with 20 mmol of sulfuric acid; 40 g with 45 mmol of caustic soda; 1.2 g of iron dust; two cups of hydrochloric acid (40 mmol in 40 g, and 40 mmol in 30 g); a burner; two funnels over two flasks, a third flask: burnt black, into acid (blue), caustic soda (blue flakes), the flakes into acid (blue again), iron (red copper), acid for the spare iron.",
 	"grid": [
 		56,

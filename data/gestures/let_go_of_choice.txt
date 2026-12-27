@@ -1,0 +1,4 @@
+move <item:jar>
+click
+key escape
+not in your hand

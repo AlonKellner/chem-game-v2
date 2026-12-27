@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/conditions.hpp"
 #include "lab/label_types.hpp"
 #include "lab/names.hpp"
 #include "lab/about.hpp"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <cmath>
 #include <set>
 
@@ -31,7 +33,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
-	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:again" || name == "spoilt:on") {
+	if (name == "journal:keep" || name == "journal:discard" || name == "minimised:yes" || name == "minimised:no" || name == "minimised:never" || name == "spoilt:card" || name == "spoilt:again" || name == "spoilt:on") {
 		return QuestionLayer;
 	}
 	if (starts(name, "side:")) {
@@ -54,6 +56,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (starts(name, "goals:")) {
+		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
+	}
 	if (starts(name, "label:")) {
 		if (name.ends_with(":edit") || name.ends_with(":remove") || name.ends_with(":counts") || name.ends_with(":progress")) {
 			return Role::Button; // (Stage 1246) its ring's chips
@@ -63,13 +68,13 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "card:structure:") || starts(name, "page:structure:")) {
 		return Role::Region; // (Stage 1423) a structure picture: looked at, not pressed
 	}
-	if (name == "hint:shown" || name == "given:text" || name == "walkthrough:text" || name == "summary:card") {
+	if (name == "hint:shown" || name == "given:text" || name == "walkthrough:text" || name == "summary:card" || name == "spoilt:card") {
 		return Role::Region; // (Stage 1171) words to read
 	}
 	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
+	if (name.find('@') != std::string_view::npos || starts(name, "fill:") || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "compendium:search", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -78,12 +83,18 @@ a11y::Role role_of(std::string_view name) {
 			return Role::TextField;
 		}
 	}
+	if (name == "compendium:ptable") {
+		return Role::Button; // (Stage 1581) the "periodic table" button atop the compounds' list
+	}
 	if (starts(name, "compendium:") && name.find(':', 11) == std::string_view::npos && name != "compendium:search") {
 		return Role::Row; // (Stage 1277) a compendium's row
 	}
 	if (starts(name, "reference:")) { // (Stage 1486) a reference table's: "reference:<table>:<k>" a row, ":cite:<k>" its marker, ":why", and the open source box
 		if (name == "reference:cite") {
 			return Role::Region;
+		}
+		if (name.find(":swatch:") != std::string_view::npos) {
+			return Role::Region; // (Stage 1546) a dye's colour at a strength: looked at, not pressed
 		}
 		const size_t colon = name.find(':', 10);
 		const std::string_view tail = colon == std::string_view::npos ? std::string_view() : name.substr(colon + 1);
@@ -171,7 +182,7 @@ bool control_of(std::string_view name, std::string_view id) {
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
-	if (!keep_question.empty() || mini_asking) {
+	if (!keep_question.empty() || mini_asking || spoil_shown() != nullptr) { // (Stage 1438: the spoilt bench's card too)
 		return QuestionLayer;
 	}
 	if (side_by) {
@@ -192,8 +203,14 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
+		add("spoilt:card"); // (Stage 1438) its words
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
+	}
+	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		for (const GoalChip &c : goal_chips) {
+			add("goals:" + c.id);
+		}
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
@@ -334,6 +351,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (debug_shown()) {
 		out.emplace_back("debug", DEBUG);
 	}
+	if (drawer_shown(Drawer::Menu)) {
+		out.emplace_back("menu", panel_open(Drawer::Menu)); // (Stage 779, Playtest's word on 1151) the clock's menu, while open
+	}
 	return out;
 }
 
@@ -377,8 +397,24 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
 	};
-	tell("bar:pour", "pour bar, ", pour_bar(), pour_said);
+	tell(tap_fill >= 0 ? "bar:tap" : "bar:pour", tap_fill >= 0 ? "fill bar, " : "pour bar, ", pour_bar(), pour_said); // (Stage 1398: a tap's)
 	tell("bar:into", "target bar, ", into_bar(), into_said);
+	if (const std::optional<Bar> stand = tap_fill < 0 && stand_vessel >= 0 ? tap_bar() : std::nullopt) {
+		// (Stage 1400, Screen's) a standing vessel's fill bar: a slider of its square, its value the line
+		a11y::Element e;
+		e.name = "fill:" + id(stand_vessel);
+		e.role = a11y::Role::Slider;
+		e.group = "bench";
+		e.label = "fill from the tap, " + plain_name(stand_vessel);
+		const Rect r = stand->box();
+		e.x = r.x;
+		e.y = r.y;
+		e.w = r.w;
+		e.h = r.h;
+		const double in = view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale;
+		e.value = stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
+		out.push_back(std::move(e));
+	}
 }
 
 auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::string {
@@ -394,7 +430,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		}
 		return starts(name, "packs:") ? "packs" : starts(name, "models:") ? "models" : starts(name, "settings:") ? "settings" : "list"; // (Stage 1207: models)
 	}
-	if (layer_of(name) != LabLayer) {
+	if (layer_of(name) != LabLayer && name != "menu:experiments") { // (Stage 779: the experiments' button in the clock's menu, the bench's layer's)
 		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
 	if (starts(name, "sign:")) {
@@ -408,6 +444,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
+	if (name == "booknote:help") {
+		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
 	}
 	if (starts(name, "reference:") && name != "reference:cite") { // (Stage 1486) a table's rows, one stop of Tab, the arrows between them; its markers, another
 		const size_t colon = name.find(':', 10);
@@ -423,11 +462,14 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
+	if (starts(name, "goals:")) {
+		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
+	}
 	if (starts(name, "booknote:")) {
 		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
-	if (y < CABINET.y) {
-		return "top";
+	if (y < CABINET.y || drawer_in(x) == Drawer::Menu) {
+		return "top"; // (Stage 779: the bar's controls, in the clock's menu)
 	}
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";
@@ -617,6 +659,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
+			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
+				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
+				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);
+			}
 			if (v.kind == "burner" && v.flame_shows() && !v.flame_load.empty()) {
 				// (Stage 1047, Playtest: a flame test can't be done by who reads the screen) the colour its metals give its
 				// flame, named from their glow (as drawn, Stage 82) as a light is (Stage 1152)
@@ -634,6 +680,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
 				}
 			}
+			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
+				e.label = "mark " + v.label;
+				e.value = "nothing stands on it";
+				for (const ItemView &x : view.items) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+						e.value = "on it: " + a11y::words_of(x.id);
+					}
+				}
+			}
+		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
+			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
+			e.value = goal_state(*strip_goal);
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
@@ -704,6 +762,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + says;
 				}
 			}
+		}
+		if (const Goal *g = name == "spoilt:card" ? spoil_shown() : nullptr; g != nullptr) { // (Stage 1438) as painted (paint_spoilt)
+			e.label = "The bench is spoilt";
+			e.value = g->name + ". Hint: " + g->hint;
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
@@ -797,6 +859,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
+			if (starts(name, "page:goto:") && page_shown() && !starts(page_open, "element:")) { // (mend) an other state of this page's substance: which state
+				if (const chem::SpeciesId id = table_of(view.table).find(page_of_it); table_of(view.table).has(id)) {
+					const chem::Phase ph = table_of(view.table).species(id).phase;
+					e.label += std::string(", ") + (ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved");
+				}
+			}
 		}
 		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
@@ -814,8 +882,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
 			const bool whose_room = name == "safety:room";
-			const double left = whose_room ? view.room_air : view.lungs;
-			e.label = whose_room ? "the room's air" : "your lungs' health";
+			int k = 3;
+			for (int g = 0; g < 4; ++g) {
+				k = name == std::string("safety:") + GEAR[g].part ? g : k;
+			}
+			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
@@ -823,6 +895,14 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");
 			e.value = at;
+		}
+		if (starts(name, "gear:")) { // (Stage 1570) a piece of gear: what it is, and whether it is worn
+			const int k = gear_of(name.substr(5));
+			if (k >= 0) {
+				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
+				e.label = WORDS[k];
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+			}
 		}
 		if (starts(name, "speed:")) {
 			char at[32];
@@ -913,6 +993,34 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 			e.name = std::move(name);
+			out.push_back(std::move(e));
+		}
+	}
+	// (Stage 779, D28) each item's card the pointer shows (its readings by the item, on the screen): one region by its item,
+	// its value every row it reads, in order, as who reads the screen needs them
+	if (layer == LabLayer) {
+		for (const auto &[i, r] : hud_cards) {
+			if (i < 0 || i >= static_cast<int>(view.items.size())) {
+				continue;
+			}
+			std::string rows;
+			for (const DrawCommand &c : drawn.commands) {
+				if (c.type != DrawCommand::Text || !r.has(c.x + 1.0f, c.y - 0.3f * c.h)) {
+					continue;
+				}
+				const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+				rows += t.empty() ? std::string() : (rows.empty() ? "" : "; ") + t;
+			}
+			a11y::Element e;
+			e.name = "card:" + view.items[static_cast<size_t>(i)].id;
+			e.role = a11y::Role::Region;
+			e.group = "cards";
+			e.x = r.x;
+			e.y = r.y;
+			e.w = r.w;
+			e.h = r.h;
+			e.label = a11y::words_of(view.items[static_cast<size_t>(i)].id) + "'s card";
+			e.value = std::move(rows);
 			out.push_back(std::move(e));
 		}
 	}
@@ -1039,6 +1147,25 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+// (Stage 779: effusion's keys, the bench seen closer: a syringe's plunger over its body's middle and its square's, so the
+// press was the plunger's, which the tutorial refused) the point of a thing's body nearest a square's middle that the screen
+// names it at; none, the point as it was
+auto Ui::Impl::nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const -> void {
+	const std::string named = "item:" + id(item);
+	float best = std::numeric_limits<float>::infinity();
+	for (int j = 0; j <= 8; ++j) {
+		for (int k = 0; k <= 8; ++k) {
+			const float qx = body.x + body.w * static_cast<float>(j) / 8.0f, qy = body.y + body.h * static_cast<float>(k) / 8.0f;
+			const float d = (qx - square.cx()) * (qx - square.cx()) + (qy - square.cy()) * (qy - square.cy());
+			if (d < best && name_at(qx, qy, "") == named) {
+				best = d;
+				x = qx;
+				y = qy;
+			}
+		}
+	}
+}
+
 auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
 	Rect r;
 	item = -1;
@@ -1079,6 +1206,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 				return true;
 			}
 		}
+		nearest_own(item, r, b, x, y);
 		return true;
 	}
 	const int c = std::atoi(square.c_str() + 7), row = std::atoi(square.c_str() + square.find(',') + 1);
@@ -1092,6 +1220,8 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			if (item < 0) {
 				x = r.cx();
 				y = r.cy();
+			} else if (name_at(x, y, "") != "item:" + id(item)) {
+				nearest_own(item, r, b, x, y);
 			}
 			return true;
 		}
@@ -1103,12 +1233,20 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 // in the middle of the view's part of the screen (held within the room), as a page scrolls to what the keys move to
 auto Ui::Impl::reveal(const std::string &name) -> void {
 	float x = 0.0f, y = 0.0f;
-	if (!room_name(name) || !locate_area(name, x, y, nullptr) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
+	Rect area{};
+	if (!room_name(name) || !locate_area(name, x, y, &area) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
 		return;
 	}
 	float sx0 = x, sy0 = y;
 	to_screen(sx0, sy0);
-	if (in_view(sx0, sy0) && !under_panel(sx0, sy0)) {
+	// (Stage 779: galvanic_cell's keys, the bench seen closer: the meter's square, its middle half a pixel inside the screen's
+	// edge, its jack past it) shown means all of it where all of it can be: its area's corners in the view too
+	float ax0 = area.x, ay0 = area.y, ax1 = area.x + area.w, ay1 = area.y + area.h;
+	to_screen(ax0, ay0);
+	to_screen(ax1, ay1);
+	const bool fits = name.rfind("square:", 0) == 0 && ax1 - ax0 <= VIEWED.w && ay1 - ay0 <= VIEWED.h; // (a square of the bench: what stands on it is the keys' next stop)
+	const bool whole = !(area.w > 0.0f && area.h > 0.0f) || !fits || (ax0 >= VIEWED.x && ay0 >= VIEWED.y && ax1 <= VIEWED.x + VIEWED.w && ay1 <= VIEWED.y + VIEWED.h);
+	if (in_view(sx0, sy0) && whole && !under_panel(sx0, sy0)) {
 		return; // (Stage 679: nor under a booknote or an open panel, where a press of the keys would be the panel's)
 	}
 	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
@@ -1312,7 +1450,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
 		Drawer d = Drawer::None;
-		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
 		}
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
@@ -1320,6 +1458,14 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
+		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
+	}
+	{
+		// (Stage 1382) the puzzle's help card as a booknote's panel: the focus on its tab, or on a name in it, opens it; on any
+		// other name it folds (pinned, it stays)
+		const std::vector<HelpPart> open = help_layout_as(true);
+		const bool in_help = std::any_of(open.begin(), open.end(), [&](const HelpPart &p) { return !p.name.empty() && p.name == name; });
+		help_fold.set_hover(in_help, a11y_clock);
 	}
 	const bool square = starts(name, "square:");
 	if (square) {
@@ -1329,6 +1475,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
 			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
 		}
+	}
+	float tx = 0.0f, ty = 0.0f;
+	if (int it = -1; square && kb_square_point(name, tx, ty, it) && it >= 0 && (!in_view(tx, ty) || under_panel(tx, ty))) {
+		// (Stage 779: effusion's keys, the bench seen closer: a syringe's square clear of the storage's booknote, the body its
+		// press takes it by under it, so Enter opened the panel) the point a press takes the thing by brought clear too
+		to_layout(tx, ty);
+		set_view(view_within(view_centred_on(VIEW_ROOM, tx, ty, vw.scale), VIEW_ROOM));
 	}
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -1800,7 +1953,14 @@ bool Ui::press(std::string_view name, bool menu) {
 	impl_->collect();
 	Rect r;
 	if (!impl_->kb_rect(std::string(name), r)) {
-		return false;
+		// (Stage 779) a control of the clock's menu, shut: pressed by name, the menu opened for it, as Tab's focus on it opens it
+		Impl::Side &side = impl_->right_notes;
+		const Impl::Drawer was = side.hover;
+		side.hover = Impl::Drawer::Menu;
+		if (was == Impl::Drawer::Menu || !impl_->kb_rect(std::string(name), r)) {
+			side.hover = was;
+			return false;
+		}
 	}
 	focus(name);
 	if (role_of(name) != a11y::Role::TextField || menu) {
@@ -1933,3 +2093,4 @@ auto Ui::Impl::plunger_graduation(int index) const -> double {
 }
 
 } // namespace lab
+

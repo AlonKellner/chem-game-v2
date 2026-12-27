@@ -1,0 +1,5 @@
+given {"do": "place", "item": "balloon", "at": [12, 24]}
+move <item:balloon>
+click
+move <item:flask>
+click

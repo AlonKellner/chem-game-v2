@@ -19,6 +19,7 @@
 #include <fstream>
 #include <memory>
 #include <sstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -117,11 +118,11 @@ using Holdings = std::map<std::string, std::map<std::string, double>>;
 // what `now` does not hold as `was` does, a line each: every species either side holds, one the other lacks as none,
 // within the margin, or within two of the amounts' units (1e-12 mol), what the fast equilibrium rounds differently where
 // a copy is made at the opening rather than taken (Stage 232: a limewater taken on lab.json, made again, holds one unit
-// of ammonia, a unit of nitrogen less and of oxygen and water more). `but`: an item left out, "" for none
-std::vector<std::string> unlike(const Holdings &was, const Holdings &now, const std::string &but) {
+// of ammonia, a unit of nitrogen less and of oxygen and water more). `but`: the items left out, none for none
+std::vector<std::string> unlike(const Holdings &was, const Holdings &now, const std::set<std::string> &but) {
 	std::vector<std::string> out;
 	for (const auto &[id, h] : was) {
-		if (id == but) {
+		if (but.contains(id)) {
 			continue;
 		}
 		const auto at = now.find(id);
@@ -177,7 +178,7 @@ json stated(const json &source, const lab::Lab &l) {
 // D14: the lab's items form, opened, holds the same items at the same squares, and writes the same items form again;
 // where its setup is the bench's own and that made nothing, the same digest. Returns the form.
 // (Stage 1364) `but`: an item not held to the lab's, whose opening draws in what others on the bench give off
-json written_as_items(const lab::Lab &l, const std::string &what, bool same_digest, const std::string &but = "") {
+json written_as_items(const lab::Lab &l, const std::string &what, bool same_digest, const std::set<std::string> &but = {}) {
 	std::string why;
 	const std::string text = l.bench(why, Form::items);
 	REQUIRE_MESSAGE(!text.empty(), what << ": " << why);
@@ -260,14 +261,16 @@ TEST_CASE("author: every bench of the game, its supplies taken out and its items
 		// ledger of what came out of supplies; a bench makes its items before its tray and supplies none
 		const bool own_setup = own > 0;
 		// (Stage 1364; question 1452, the user's) lab.json's limewater alone is not held to the lab's: opened on the bench it draws in air
-		// with the strong acid's vapour (107 units of chloride), which a copy taken, made by itself, does not. It is held below
+		// with the strong acid's vapour (107 units of chloride), which a copy taken, made by itself, does not. It is held below.
+		// (Stage 1345, from 773; question 1623, the user's, 2026-12-26) its ice bath likewise: 14 units of the acid's vapour
+		// in its meltwater as it opens on the bench, none in a copy made alone
 		const bool fumes = std::filesystem::path(path).filename() == "lab.json";
-		const json items = written_as_items(*l, path, !own_setup && l->view().supplies.empty(), fumes ? "limewater" : "");
+		const json items = written_as_items(*l, path, !own_setup && l->view().supplies.empty(), fumes ? std::set<std::string>{ "limewater", "bath" } : std::set<std::string>{});
 		// (Stage 1364) where copies were taken, the written bench against the source's own items opened where they stand: like with
 		// like, each having drawn its air as it opened
 		if (taken > before) {
 			++alike;
-			for (const std::string &row : unlike(holdings(*opened(stated(source, *l).dump(), path)), holdings(*opened(items.dump(), path)), "")) {
+			for (const std::string &row : unlike(holdings(*opened(stated(source, *l).dump(), path)), holdings(*opened(items.dump(), path)), {})) {
 				FAIL_CHECK(path << ", opened from its source: " << row);
 			}
 		}
@@ -285,18 +288,18 @@ TEST_CASE("author: every bench of the game, its supplies taken out and its items
 
 TEST_CASE("author: the comparison of holdings fires: an amount three units off, a species more, an item missing; two units off is alike (Stage 1364)") {
 	const Holdings was = { { "limewater", { { "celsius", 20.0 } } }, { "salt", { { "sodium_chloride", 0.3 } } } };
-	CHECK(unlike(was, was, "").empty());
+	CHECK(unlike(was, was, {}).empty());
 	Holdings off = was;
 	off["limewater"]["chloride_ion"] = 2e-12;
-	CHECK(unlike(was, off, "").empty());
+	CHECK(unlike(was, off, {}).empty());
 	off["limewater"]["chloride_ion"] = 3e-12;
-	CHECK(unlike(was, off, "").size() == 1);
-	CHECK(unlike(was, off, "limewater").empty());
+	CHECK(unlike(was, off, {}).size() == 1);
+	CHECK(unlike(was, off, { "limewater" }).empty());
 	off = was;
 	off["salt"]["ammonia"] = 3e-12;
-	CHECK(unlike(was, off, "limewater").size() == 1);
+	CHECK(unlike(was, off, { "limewater" }).size() == 1);
 	off.erase("salt");
-	CHECK(unlike(was, off, "").size() == 1);
+	CHECK(unlike(was, off, {}).size() == 1);
 }
 
 TEST_CASE("author: the fold stops at the first command with no item's square; it and every one after it stay in the setup (Stage 220)") {

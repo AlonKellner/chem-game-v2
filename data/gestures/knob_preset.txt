@@ -1,0 +1,9 @@
+move <booknote:clock>
+move <menu:experiments>
+click
+move <menu:settings>
+click
+move <settings:knobs:presets>
+click
+move <settings:preset:no_losses>
+click

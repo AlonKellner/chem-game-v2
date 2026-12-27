@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 76 (Stage 1321; PUZZLE_WALKTHROUGHS.md, iteration 3): three metals in one water. 50 g of water with 3 mmol each of iron(III) and copper nitrate and aluminium chloride; caustic soda (35 mmol in 50 g); acid (50 mmol in 50 g) and a small cup of acid (20 mmol in 30 g); ammonia (80 mmol in 30 g); strong caustic soda (30 mmol in 30 g); the first dye; two funnels with paper over two flasks, a third flask: too much caustic soda keeps brown and blue and takes the white; acid gives the white back; acid takes brown and blue, ammonia brings the brown down and holds the blue; strong caustic soda pushes the ammonia aside and the blue falls at once (R12 a16: rust 0.321, white 0.234, blue 0.292 g; boiled, the blue goes black). Its goals are handed in. The hood and gear of the walkthrough are not in the lab yet.",
 	"grid": [
 		56,

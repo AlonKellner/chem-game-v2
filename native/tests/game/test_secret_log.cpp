@@ -89,7 +89,8 @@ struct Hand {
 	float x = 960.0f, y = 540.0f;
 	void to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
-		REQUIRE_MESSAGE(reach::locate(ui, what, tx, ty), "not on the screen: " << what);
+		reach::rest_on_pill(ui, what, x, y); // (Stage 779) a control in the clock's menu: its pill first
+		REQUIRE_MESSAGE(ui.locate(what, tx, ty), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;
 			ui.pointer(x + (tx - x) * s, y + (ty - y) * s, false);
@@ -422,7 +423,23 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		// Stage 1531: the bath's other row (its steam condensing, half a micromole a second, under a fiftieth of the freezing
 		// in both amount and heat) is not told: two rows, not
 		// three
-		REQUIRE(rows_of(*ui).size() == (id == "four_clear_cups" ? 2u : 1u));
+		// (Stage 779) the hand's rest on the clock's pill before the notebook (0.8 s) reads the log later, by when the
+		// bath may have logged its steam's row too (Watch: whether it should is asked of Year1): exactly one row the
+		// chalk's, every other row the ice bath's own, its freezing among them; the no-name checks as they were
+		{
+			const nlohmann::json rows = logged(*ui);
+			int chalk = 0, bath = 0, freezing = 0;
+			for (const nlohmann::json &r : rows) {
+				chalk += r.at("equation") == CHALK ? 1 : 0;
+				bath += r.at("vessel") == "ice bath" ? 1 : 0;
+				freezing += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(l) -> H2O(s)" ? 1 : 0;
+			}
+			REQUIRE(chalk == 1);
+			REQUIRE(static_cast<size_t>(chalk + bath) == rows.size());
+			REQUIRE(rows_of(*ui).size() == rows.size());
+			CHECK(freezing == (id == "four_clear_cups" ? 1 : 0));
+			CHECK((id == "four_clear_cups" || bath == 0));
+		}
 		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
@@ -640,6 +657,26 @@ TEST_CASE("secret log: at a person's pace: a puzzle solved with the reactions ta
 		CHECK(heights[0].back().back() > heights[0].front().front() + 10.0f); // (it did change: the test is of an ease, not of nothing)
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK_MESSAGE(row.value.find(longer) != std::string::npos, row.value);
+		}
+	}
+}
+
+TEST_CASE("secret log: puzzle 41's log holds the chalk's row and the bath's freezing and melting, never its steam, at every second from 1 to 20 (Stage 1542)") {
+	// (the ice bath's steam condensing was told from 3 s to 6 s as its freezing turned to melting: a row for those seconds only;
+	// read from the log, no hand and no tab, so no moment is the test's. The melting row comes when the melting is told, 15 s)
+	std::unique_ptr<lab::Ui> ui = catalogue_screen();
+	std::string why;
+	REQUIRE_MESSAGE(ui->choose("four_clear_cups", why), why);
+	frames(*ui, 2);
+	set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", "four_clear_cups" }, { "ticks", 60000000 }, { "hidden", "all" } } }), {}));
+	for (int t = 1; t <= 20; ++t) {
+		frames(*ui, 60);
+		const nlohmann::json rows = logged(*ui);
+		MESSAGE("t=", t, ": ", rows.dump());
+		CHECK_MESSAGE(rows.dump().find("H2O(g)") == std::string::npos, "t=" << t << ": the steam is told");
+		CHECK_MESSAGE((rows.size() >= 2 && rows.size() <= 3), "t=" << t << ": " << rows.size() << " rows");
+		if (t <= 10) {
+			CHECK_MESSAGE(rows.size() == 2, "t=" << t << ": " << rows.size() << " rows");
 		}
 	}
 }

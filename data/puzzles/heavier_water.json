@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:densities"],
 	"note": "Puzzle 19a (Stage 1470; PUZZLE_WALKTHROUGHS.md, iteration 4): heavier water. Four clear 250 mL cups, each holding 50 mL, alike in height: two of 10 % salt water (1.071 g/mL at 20 C: 53.54 g, 5.354 g of salt) and two of water (49.91 g); a top-loading balance; two jugs whose labels give each one's grams in each mL. The cups tell neither what they hold nor their weight, until they stand on the scale.",
 	"grid": [56, 30],
 	"room": {"celsius": 20},

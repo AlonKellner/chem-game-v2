@@ -1,0 +1,5 @@
+given {"do": "insert", "spectrophotometer": "spec1", "cuvette": "c0"}
+move <item:spec1>
+click
+move <square:23,28>
+click

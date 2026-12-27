@@ -45,8 +45,10 @@ auto Ui::Impl::type_search(Ui::Key key, uint32_t codepoint) -> bool {
 auto Ui::Impl::paint_search(int which) -> void {
 	const Rect r = search_rect(which);
 	const std::string &q = which == 1 ? supplies_query : storage_query;
-	rect_fill(r, PANEL_FILL);
-	outline(r, search_focus == which ? GUIDE : GRID, search_focus == which ? 2.0f : 1.0f);
+	card(r, PANEL_FILL, r.h / 2.0f); // (Stage 779, the mockup: a rounded field, lit while typed in)
+	if (search_focus == which) {
+		outline(r, GUIDE, 2.0f);
+	}
 	text(r.x + 8, r.y + 18, q.empty() && search_focus != which ? "search" : q + (search_focus == which ? "_" : ""), q.empty() ? DIM : INK, 14);
 }
 
@@ -299,7 +301,7 @@ auto Ui::Impl::paint_calculator() -> void {
 	// (Stage 1404, §13.32; Screen: no eighth tab, so it is found) what two substances do: on a substance's page
 	const Rect link = notebook_rect("calc:compendium");
 	text_in(NOTEBOOK.x + 20, link.y + 17.0f, CALC_TO_PAGE, DIM, 13.0f, typeset::Face::Regular);
-	text_in(link.x, link.y + 17.0f, "compendium", cards::ACCENT, 13.0f, typeset::Face::Bold);
+	text_in(link.x, link.y + 17.0f, "compounds", cards::ACCENT, 13.0f, typeset::Face::Bold);
 	line(link.x, link.y + 20.0f, link.x + link.w - 4.0f, link.y + 20.0f, cards::ACCENT, 1);
 	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
@@ -308,7 +310,7 @@ auto Ui::Impl::paint_reference() -> void {
 	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
 	for (int k = 0; k < PAGE_COUNT; ++k) {
 		if (Rect strip; ref_button(k, strip)) {
-			button(strip, PAGES[k], ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
+			button(strip, page_word(k), ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 		}
 	}
 	if (!ref_given(reference_page)) {

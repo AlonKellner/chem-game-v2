@@ -92,6 +92,13 @@ TEST_CASE("breath: at a person's pace, both bars full, and the room's own emptyi
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.5})", why), why);
 	{ // the speed's slider pressed where it stands, as a hand presses it (a key press focuses a stop, it does not take it)
 		float sx = 0.0f, sy = 0.0f;
+		REQUIRE(ui->locate("booknote:clock", sx, sy)); // (Stage 779) the speed's slider in the clock's menu: the hand by its pill first
+		ui->pointer(sx, sy, false);
+		for (int k = 0; k < 12; ++k) { // (Stage 1326: rested on, as a hand rests, it opens)
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(sx, sy + 40.0f, false);
+		ui->frame(1.0 / 60.0);
 		REQUIRE(ui->locate("speed:600", sx, sy));
 		ui->pointer(sx, sy, true);
 		ui->pointer(sx, sy, false);

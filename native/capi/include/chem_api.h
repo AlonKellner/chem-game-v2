@@ -305,15 +305,17 @@ CG_API const char *cg_ui_playing(cg_ui *ui);
 CG_API const char *cg_ui_play_shot(cg_ui *ui);
 
 enum {
-	CG_DRAW_RECT = 0, /* x, y, w, h: filled */
-	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width */
+	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach */
+	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width. (Stage 779) count from 1 up: its corners' radius */
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
 	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
 	                     font (data/fonts/, Open Sans, kerning off): 0 the screen's own text, SemiBold as Godot draws its
 	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
-	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width) */
+	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
+	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
+	                     and turned */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -454,7 +456,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 69
+#define CG_OPTICS_KEPT_VECS 71
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a

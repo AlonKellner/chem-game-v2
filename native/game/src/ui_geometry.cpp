@@ -1,6 +1,7 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/balloon.hpp"
 #include "lab/conditions.hpp"
 #include "lab/flame_field.hpp"
 
@@ -16,6 +17,73 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	size_of(v, w, h);
 	c = std::clamp(static_cast<int>(static_cast<float>(v.w) * square() / 2 / square()), 0, v.w - 1);
 	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - stand_px() - h / 2) / square()), 0, v.h - 1);
+}
+
+auto Ui::Impl::balloon_mouth_cm(const ItemView &v) const -> double {
+	if (v.place == "on" && v.on >= 0 && static_cast<size_t>(v.on) < view.items.size()) {
+		if (const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(v.on)]); g != nullptr) {
+			return std::max(g->radius_outside(g->height), balloon::neck_cm());
+		}
+	}
+	return balloon::neck_cm();
+}
+
+auto Ui::Impl::rubber_g(const ItemView &v) -> double {
+	double g = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		g += s.wall ? s.g : 0.0;
+	}
+	return g;
+}
+
+// (Stage 1429) how far the outline of one balloon's rubber is from another's, cm: the most any point of either lies from the
+// other's (each as a line through its outside's radius at depths from its brim, the mouth both are held at, and its top;
+// a point's distance to the other line's nearest piece, so that near its top, where the outline turns level, a top a hair
+// higher is a hair away, not the width its radius at one depth would say)
+auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) -> double {
+	constexpr int SAMPLES = 64;
+	const auto outline = [](const glass::Vessel &v) {
+		std::array<std::array<double, 2>, SAMPLES + 2> p{};
+		for (int k = 0; k <= SAMPLES; ++k) {
+			const double u = static_cast<double>(k) / SAMPLES, s = v.height * (1.0 - (1.0 - u) * (1.0 - u)); // (closer near the top)
+			p[static_cast<size_t>(k)] = { v.radius_outside(v.height - std::min(s, v.height * (1.0 - 1e-9))), s };
+		}
+		p[SAMPLES + 1] = { 0.0, v.height };
+		return p;
+	};
+	const auto from = [](const std::array<std::array<double, 2>, SAMPLES + 2> &p, const std::array<std::array<double, 2>, SAMPLES + 2> &q) {
+		double most = 0.0;
+		for (const std::array<double, 2> &x : p) {
+			double near = 1e30;
+			for (size_t k = 0; k + 1 < q.size(); ++k) {
+				const double dx = q[k + 1][0] - q[k][0], dy = q[k + 1][1] - q[k][1], len = dx * dx + dy * dy;
+				const double t = len > 0.0 ? std::clamp(((x[0] - q[k][0]) * dx + (x[1] - q[k][1]) * dy) / len, 0.0, 1.0) : 0.0;
+				const double ex = x[0] - q[k][0] - t * dx, ey = x[1] - q[k][1] - t * dy;
+				near = std::min(near, std::sqrt(ex * ex + ey * ey));
+			}
+			most = std::max(most, near);
+		}
+		return most;
+	};
+	const auto pa = outline(a), pb = outline(b);
+	return std::max(from(pa, pb), from(pb, pa));
+}
+
+auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const glass::Vessel> {
+	if (v.kind != "balloon" || v.burst) {
+		balloon_drawn.erase(v.id);
+		return nullptr;
+	}
+	std::shared_ptr<const glass::Vessel> now = balloon::vessel(v.gas_ml + v.condensed_ml, balloon_mouth_cm(v), rubber_g(v));
+	// (GAME_SPEC §13 A balloon's shape) held while it moves by no more than a quarter of the screen's pixel at the view (SM1:
+	// the picture within that of the shape it holds), so a balloon filling by a sliver a frame is not traced anew each frame
+	std::shared_ptr<const glass::Vessel> &held = balloon_drawn[v.id];
+	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));
+	if (held != nullptr && now != nullptr && held != now && balloon_moved_cm(*held, *now) <= quarter_cm) {
+		return held;
+	}
+	held = now;
+	return now;
 }
 
 auto Ui::Impl::height_y(int vessel, double mm, float &y) const -> bool {
@@ -83,9 +151,14 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "stopper") { // a rubber bung (Stage 28)
 		w = 24;
 		h = 16;
+	} else if (v.kind == "balloon" && v.burst) {
+		w = h = 20.0f;
 	} else if (v.kind == "balloon") {
-		const double r = v.burst ? 10.0 : std::fmin(90.0, 14.0 + 6.0 * chem::portable::cbrt(v.gas_ml + v.condensed_ml));
-		w = h = static_cast<float>(2.0 * r);
+		// (Stage 1429, GAME_SPEC §13 A balloon's shape) its simulated shape at what it holds, on its mouth, at glassware's scale
+		// (its rubber's outside: what the optics draws in this box)
+		const std::shared_ptr<const glass::Vessel> shape = balloon_shape(v);
+		w = static_cast<float>(shape->diameter) * GLASS_PX_PER_CM;
+		h = static_cast<float>(shape->height) * GLASS_PX_PER_CM;
 	} else if (v.condenser) {
 		w = 44;
 		h = 120;

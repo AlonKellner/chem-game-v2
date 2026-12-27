@@ -73,7 +73,8 @@ inline constexpr double GUIDE_GAS = 0.06;
 inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // (Stage 256) the part of a cell's matter under which a liquid is held by the cell's measure, not its own: a trace no
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
-// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
+// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on, (Stage
+// 773) where a solution is there for a surface law to grow it from (a cell no such law could run in holds it as a trace)
 inline constexpr double GUIDE_TRACE = 0.01;
 // (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
 // trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
@@ -396,6 +397,21 @@ public:
 	std::vector<double> speciation(const CellState &state, const CellMeta &meta) const;
 	uint64_t solved() const { return solved_; }
 	uint64_t unsolved() const { return unsolved_; }
+	// (Stage 1600) the joint solves tried of project()'s rounds (solve_together), and how many of those settled
+	uint64_t joint_tried() const { return joint_tried_; }
+	uint64_t joint_settled() const { return joint_settled_; } // (those that settled and moved something: not a call that left nothing to do)
+	// (Stage 1600) a test's look at the matrix: probe_joint(true) keeps, of each joint solve, its first iteration's slopes
+	// (row i, column j of n * n) beside central differences of the same reactions' affinities (one reaction's extent
+	// moved by about a thousandth of its scarcest species, the others' held, Richardson's of two steps), and each row's reaction as
+	// its species
+	struct JointProbe {
+		std::vector<std::string> reaction;
+		std::vector<double> slope, central;
+		std::vector<char> defined; // (1 where the difference could be taken: the affinities defined at every step, none below a quantum)
+		std::vector<double> bound; // (each column's relative error of its difference, the step's own: 0.8 (h / scarcest species)^4)
+	};
+	void probe_joint(bool on) { probe_joint_ = on; }
+	const std::vector<JointProbe> &joint_probes() const { return joint_probes_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
 	// (Stage 561) how often two sealed cells were brought to one pressure, and the pressures measured for it
@@ -615,6 +631,8 @@ private:
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
 	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
+	std::vector<std::vector<int32_t>> guide_grain_laws_; // (Stage 773) by species: the surface laws that read its grains
+	std::vector<int32_t> guide_solvents_; // (Stage 773) the liquids a solution is made in (a surface law's, guide_after)
 	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
 	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
 	struct MouthBurned {
@@ -659,6 +677,8 @@ public:
 	void clear_counts() {
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
 		solved_ = unsolved_ = reach_rounds_ = equalized_ = gaps_measured_ = 0;
+		joint_tried_ = joint_settled_ = 0;
+		joint_probes_.clear();
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
@@ -1244,6 +1264,9 @@ private:
 	Settling boiled_out(CellId cell, const CellState &state) const;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
+	uint64_t joint_tried_ = 0, joint_settled_ = 0; // (Stage 1600)
+	bool probe_joint_ = false;
+	std::vector<JointProbe> joint_probes_;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
 

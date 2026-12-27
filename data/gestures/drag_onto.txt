@@ -1,0 +1,6 @@
+move <item:oil>
+press
+move <item:flask_a>
+release
+move <panel:pour>
+click

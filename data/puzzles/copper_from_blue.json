@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:metals"],
 	"note": "Puzzle 64 (Stage 1313; PUZZLE_WALKTHROUGHS.md, iteration 3): red copper out of blue crystals. 2.5 g of blue crystals (copper sulfate pentahydrate, 10 mmol) with 2 g of sand (quartz); 50 mL of water; a funnel with paper over a flask, and a second flask; a burner; an ice bath; 0.5 g of iron dust (9 mmol, a little less than the copper): iron takes copper's place in the water (R13 a22, a23: 0.57 g of copper and no iron after three hours). Its goal is handed in.",
 	"grid": [
 		56,

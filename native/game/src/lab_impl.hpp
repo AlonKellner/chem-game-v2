@@ -53,6 +53,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -193,6 +194,7 @@ constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at mos
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
 // (the mains: chem::WORK_KELVIN, a reservoir of work)
 constexpr double GENTLE_POUR = 2e-6; // m^3/s: a gentle pour's trickle down the wall (a design value)
+constexpr double LEAST_DROP_BOUND_M3 = 0.3e-6; // m^3: above any drop the law gives a pouring lip (Stage 1561: water's, under a wide face, 0.22 mL), so a larger request skips it
 // a pouring lip, an outlet, a cap over the mouth it runs into, m (Stage 51: the screen's 10 pixels at its scale; a
 // design value)
 constexpr double LIP_GAP = 0.01;
@@ -239,7 +241,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge, Analytical, BlackCard, WaterTap, Mark };
 // (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
@@ -311,6 +313,7 @@ struct Item : Air {
 	// `fill_most` of full
 	double fill_to_ml = 0.0, fill_most = 1.0;
 	int fill_into = -1;
+	int held_under = -1; // (Stage 1398) a water tap: the vessel a hand holds under its spout (its index; none: what stands there)
 	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
 	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
 	// at no speed), for a scripted pour's while
@@ -680,10 +683,20 @@ struct Item : Air {
 	mutable double bed_field = chem::STANDARD_GRAVITY, gelled = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
+	// (Stage 1464, GAME_SPEC §6 A stir near the brim) what the room to its brim allows its stir, worked out with
+	// `swirl_most`: whether a vortex could come near its lip, the margin it keeps under it (its liquid's capillary length,
+	// cm), how deep its free vortex hangs a centimetre it lifts its rim, and the share of the stir's power its liquid
+	// takes; and the vortex share that fits, for the volume and turn it was last asked of (a cache: `cap_cm3`, `cap_turn`)
+	bool brim_near = false;
+	double brim_margin_cm = 0.0, brim_deep = 0.0, brim_power = 1.0;
+	mutable double cap_share = 1.0, cap_cm3 = -1.0, cap_turn = 0.0;
+	mutable bool cap_exact = false; // (cap_share the halvings' cap; else a share known to fit, the cap at it or over: derived)
+	mutable double brim_cm3 = -1.0; // (its glass's capacity to the brim, cm^3, worked out once: derived)
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
+	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -856,7 +869,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap", "mark" }; // (Stage 1559: mark)
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1184,8 +1197,17 @@ struct Lab::Impl {
 	// level each has spoken at, so it is said once (0 nothing, 1 warned, 2 in danger)
 	double lungs = 1.0; // (the room's air is read from the air itself: breathed_air, LabView::room_air)
 	int lungs_said = 0, room_said = 0;
+	// (Stage 1550) the person's other three bars and what they wear. The three heal by the lungs' own law and nothing
+	// harms them yet: the gloves wait on the burn table (Stage 1551), the goggles and coat on the spill stage.
+	// (named *_bar: `hands` is already the hand's count of amounts, Stage 340)
+	double eyes_bar = 1.0, body_bar = 1.0, hands_bar = 1.0;
+	int eyes_said = 0, body_said = 0, hands_said = 0;
+	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
+	std::set<std::string> gear; // what this bench offers to wear
 	void breathe(double seconds);
-	double breathed_air(double &harm) const; // what the air does to them over a step (src/lab_safety.cpp)
+	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
+	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).
+	double breathed_air(double &harm, double *lungs_share = nullptr) const;
 	bool unsafe() const {
 		double harm = 0.0;
 		return lungs <= 0.0 || breathed_air(harm) <= 0.0;
@@ -1269,6 +1291,10 @@ struct Lab::Impl {
 	static constexpr size_t SIGN_QUARTERS = 5;
 	std::array<SignQuarter, SIGN_QUARTERS> sign_quarters;
 	size_t sign_now = 0;
+	// (Stage 1542) a sign judged too small beside its vessel's largest (by the vessel's first cell and the reactions it joins:
+	// "cell|id id") keeps the amount it turned then, mol/s: it is told only once it has grown to twice that, so a sign's being
+	// told does not flicker as the vessel's largest wanes (a bath's freezing turning to melting, its steam told for four seconds)
+	mutable std::map<std::string, double> sign_untold;
 	// (Stage 1391, GAME_SPEC §13.32 The calculator) every step's extents summed since Lab::keep_totals (none, as opened)
 	std::optional<SignQuarter> sign_total;
 
@@ -1533,6 +1559,8 @@ struct Lab::Impl {
 	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
 	// floor, what its strata hold
 	double sediment_m3(const Item &x, double solid_m3) const;
+	// (Stage 773) the pressure across a bed `depth_m` deep: its liquid's weight, and a suction flask's pump under a frit
+	double drop_across(const Item &x, double depth_m) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
@@ -1543,6 +1571,10 @@ struct Lab::Impl {
 	// does where the depth under it is the same. Stage 36: a turning liquid's energy changes at every step, and a
 	// share is a dozen searches of how the contents lie)
 	double vortex(const Item &x) const;
+	// (Stage 1464) its share as its turning alone gives it, before the brim's cap: what a pour by hand lifts over its lip
+	double free_vortex(const Item &x) const;
+	void brim_of(Item &x) const; // (Stage 1464)
+	double brim_cap(const Item &x, double asked) const; // (Stage 1464)
 	// (Stage 701) and with EXTRA_CM3 more of its solids on its floor, the picture's (not cached)
 	double vortex(const Item &x, double extra_cm3) const;
 	// (Stage 701) its floor's heap that goes, drawn going: V's going_ml and going (and its strata where none is left)
@@ -1647,6 +1679,9 @@ struct Lab::Impl {
 	double bed_keeps_m3(const Item &x) const;
 	// (Stage 1167) solids tipped out of a bed, `solids_m3` of them, take their share of what its pores keep: added to `moved`
 	void wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const;
+	// (Stage 773) m^3 of its liquid that its solids keep, drained: a filter's cake as its drain leaves it (cake_keeps_m3,
+	// less its paper's or frit's own), any other vessel's bed by bed_keeps_m3; none with no liquid
+	double solids_keep_m3(const Item &x) const;
 	double lip_drop_m3(const Item &x) const; // (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
@@ -2631,6 +2666,8 @@ struct Lab::Impl {
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
+	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
+	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);

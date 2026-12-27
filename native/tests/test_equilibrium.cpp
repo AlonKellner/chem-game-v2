@@ -865,3 +865,154 @@ TEST_CASE("equilibrium: a pour of manganese sulfate and phosphate into a little 
 	CHECK(made == 0);
 	CHECK(fell == 0);
 }
+
+namespace {
+// (Stage 1600) a sealed two litres of sodium iodide and bromide with iodine in it, as the 75th joint solve of the
+// solution, equilibrium and iodide tests had it (its temperature taken as 20 C); the iodine's second liquid and the
+// bromine's amounts as given
+std::optional<World> iodide_flask(CellId &flask, int64_t iodine_l, int64_t bromine) {
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	flask = b.add_rigid_cell("flask", 2e-3);
+	const auto put = [&](const char *id, int64_t q) { b.set_amount(flask, table.find(id), Amount{ q }); };
+	put("water", 55508013481004);
+	put("steam", 1284143535);
+	put("hydrogen_ion", 185739);
+	put("hydroxide_ion", 77898);
+	put("sodium_ion", 100000000000);
+	put("iodide_ion", 70190862532);
+	put("iodine_aq", 188205616);
+	put("triiodide_ion", 9809393598);
+	put("iodine_vapour", 2272719);
+	put("iodine_l", iodine_l);
+	put("bromine_vapour", bromine);
+	put("bromine_aq", bromine);
+	put("bromide_ion", 19999825699);
+	put("tribromide_ion", 23117);
+	put("hypobromite_ion", 2895);
+	put("hypobromous_acid", 102051);
+	b.set_temperature(flask, 293.15);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	return world;
+}
+int64_t amount_of(const Simulation &sim, CellId cell, const char *id) {
+	return static_cast<int64_t>(sim.world().snapshot_cell(cell).amount[static_cast<size_t>(builtin_species().find(id).index)]);
+}
+} // namespace
+
+TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a trace of iodine, whose iodine has a second liquid of two quanta, is joined by solves that settle (Stage 1600)") {
+	// Stage 1600: the joint solve's matrix summed Aqueous and Gas species only, so a solute with a share in a liquid of
+	// its own (iodine_l) had no slope of its own there: the matrix held a thirteenth of it (in the funnel's flask, where the liquid is
+	// a thirteenth of the aqueous; in this cell, whose liquid holds two quanta, far less), so the step was far too long, the Newton overshot, and 22,636 of triiodide's 23,008 solves ran their 32 iterations and settled
+	// nothing. This cell: 0 of 45 settled before the mend
+	CellId flask;
+	std::optional<World> world = iodide_flask(flask, 2, 1);
+	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_checking(false);
+	const auto iodine_atoms = [&]() {
+		return 2 * (amount_of(sim, flask, "iodine_aq") + amount_of(sim, flask, "iodine_l") + amount_of(sim, flask, "iodine_vapour")) + amount_of(sim, flask, "iodide_ion") + 3 * amount_of(sim, flask, "triiodide_ion");
+	};
+	const int64_t atoms_before = iodine_atoms();
+	sim.equilibrate();
+	INFO("joint solves tried ", sim.joint_tried(), ", settled and moved ", sim.joint_settled());
+	REQUIRE(sim.joint_tried() > 0);
+	CHECK(2 * sim.joint_settled() >= sim.joint_tried());
+	// the end state: the iodine's atoms as they were; the cell settled to the answer the mended matrix reaches (the
+	// amounts in quanta, to a millionth)
+	CHECK(iodine_atoms() == atoms_before);
+	for (const auto &[id, expected] : std::initializer_list<std::pair<const char *, int64_t>>{ { "iodine_aq", 164699144 }, { "iodine_l", 2 }, { "iodine_vapour", 1517375 }, { "iodide_ion", 70166216527 }, { "triiodide_ion", 9833783477 } }) {
+		const int64_t got = amount_of(sim, flask, id);
+		INFO(id, ": ", got, " against ", expected);
+		CHECK(std::llabs(got - expected) <= 2 + expected / 1000000);
+	}
+}
+
+TEST_CASE("equilibrium: the joint solve's matrix is the affinities' slope, as central differences read it, in a flask whose iodine has a second liquid (Stage 1600)") {
+	// the stage's evidence: each slope of the first matrix of one joint solve, beside a central difference of the same
+	// reactions' affinities (Simulation::probe_joint: Richardson's of two steps, a thousandth of the scarcest species,
+	// whose own error is 0.8 (h / n)^4, JointProbe::bound). EVERY entry whose affinities are defined at the steps is
+	// held, the near-zero ones too: |slope - difference| <= abs + (3 % + the step's bound) |difference|, the 3 % set
+	// before the numbers (the matrix leaves out an ionic strength's slope and the mixture's excess one); abs, a
+	// millionth of the entry's two diagonals' geometric mean, is what a rounding of the affinities reads as; the iodine's own
+	// diagonal, iodine_aq to iodine_l (it was 13 times short), within 3 % as well. And the same held to a matrix with one
+	// coupling taken out, which must fail
+	CellId flask;
+	std::optional<World> world = iodide_flask(flask, 5000000000, 1000000);
+	Simulation sim(*world, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_checking(false);
+	sim.probe_joint(true);
+	sim.equilibrate();
+	REQUIRE(!sim.joint_probes().empty());
+	const auto liquid_of = [](const Simulation::JointProbe &candidate) {
+		for (size_t i = 0; i < candidate.reaction.size(); ++i) {
+			if (candidate.reaction[i].find("iodine_l") != std::string::npos && candidate.reaction[i].find("iodine_aq") != std::string::npos) {
+				return i;
+			}
+		}
+		return candidate.reaction.size();
+	};
+	// the solve with the most differences to read, the iodine's diagonal among them (a scarce species of a few quanta takes the rest)
+	const auto readable = [&](const Simulation::JointProbe &candidate) {
+		const size_t m = candidate.reaction.size(), row = liquid_of(candidate);
+		size_t count = 0;
+		for (size_t q = 0; q < m * m; ++q) {
+			count += candidate.defined[q] ? 1 : 0;
+		}
+		return row < m && candidate.defined[row * m + row] ? count : 0;
+	};
+	const Simulation::JointProbe *probe = &sim.joint_probes().front();
+	for (const Simulation::JointProbe &candidate : sim.joint_probes()) {
+		probe = readable(candidate) > readable(*probe) ? &candidate : probe;
+	}
+	REQUIRE(readable(*probe) > 0);
+	const size_t n = probe->reaction.size();
+	const size_t liquid_row = liquid_of(*probe);
+	struct Held {
+		size_t compared = 0, failed = 0;
+		double worst = 0.0; // the largest |slope - difference| in units of its limit
+	};
+	const auto hold = [&](const std::vector<double> &slope, bool say) {
+		Held held;
+		for (size_t i = 0; i < n; ++i) {
+			for (size_t j = 0; j < n; ++j) {
+				if (!probe->defined[i * n + j]) {
+					continue;
+				}
+				const double m = slope[i * n + j], d = probe->central[i * n + j];
+				const double abs_tol = 1e-6 * std::sqrt(std::fabs(probe->slope[i * n + i] * probe->slope[j * n + j]));
+				const double limit = abs_tol + (0.03 + probe->bound[j]) * std::fabs(d);
+				++held.compared;
+				held.worst = std::max(held.worst, std::fabs(m - d) / limit);
+				if (std::fabs(m - d) > limit) {
+					++held.failed;
+					if (say) {
+						FAIL_CHECK("[", probe->reaction[i], "] | [", probe->reaction[j], "]: slope ", m, ", difference ", d, ", limit ", limit);
+					}
+				}
+			}
+		}
+		return held;
+	};
+	const Held real = hold(probe->slope, true);
+	INFO("n ", n, ", compared ", real.compared, ", the worst ", real.worst, " of its limit");
+	CHECK(real.compared >= 20);
+	CHECK(real.failed == 0);
+	// the iodine's diagonal on its own, within the 3 % and the step's own bound
+	const double m = probe->slope[liquid_row * n + liquid_row], d = probe->central[liquid_row * n + liquid_row];
+	INFO("the iodine's diagonal: slope ", m, ", difference ", d, ", bound ", probe->bound[liquid_row]);
+	CHECK(std::fabs(d / m - 1.0) <= 0.03 + probe->bound[liquid_row]);
+	// a self-check: with one off-diagonal coupling zeroed in the matrix (the iodine's with the triiodide's, a coupling the
+	// mend does not touch), the same hold fails
+	std::vector<double> broken = probe->slope;
+	size_t zeroed = 0;
+	for (size_t j = 0; j < n && !zeroed; ++j) {
+		if (j != liquid_row && probe->defined[liquid_row * n + j] && std::fabs(probe->central[liquid_row * n + j]) > 1e-6 * std::sqrt(std::fabs(probe->slope[liquid_row * n + liquid_row] * probe->slope[j * n + j]))) {
+			broken[liquid_row * n + j] = 0.0;
+			zeroed = j + 1;
+		}
+	}
+	REQUIRE(zeroed > 0);
+	CHECK(hold(broken, false).failed >= 1);
+}

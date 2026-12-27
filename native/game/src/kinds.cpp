@@ -66,6 +66,17 @@ void report_electrode(const Lab::Impl &m, const Item &x, json &j) {
 
 // ------------------------------------------------------------- a multimeter (Stage 110, 151)
 
+// (Stage 1559) a mark: the bench's, clamped where it is put
+bool build_mark(Lab::Impl &, const json &j, Item &x, KindBuild &, std::string &why) {
+	if (!j.contains("label") || !j.at("label").is_string() || j.at("label").get<std::string>().empty()) {
+		why = "item \"" + x.id + "\": a mark's label is its letter, some text";
+		return false;
+	}
+	x.label = j.at("label").get<std::string>();
+	x.clamped = true;
+	return true;
+}
+
 bool build_nothing(Lab::Impl &, const json &, Item &, KindBuild &, std::string &) {
 	return true; // no matter, no cell, no edge
 }
@@ -706,6 +717,7 @@ void step_fill(Lab::Impl &m, Item &x) {
 		x.cap = 0.0;
 		x.fill_to_ml = 0.0;
 		x.fill_into = -1;
+		x.held_under = -1;
 		m.note(Notice::Event, x.id, x.id + ": shut, nothing to fill under its spout");
 		return;
 	}
@@ -718,6 +730,7 @@ void step_fill(Lab::Impl &m, Item &x) {
 		m.note(Notice::Event, x.id, v.id + text_of(" filled to %.0f mL from ", x.fill_to_ml) + x.id);
 		x.fill_to_ml = 0.0;
 		x.fill_into = -1;
+		x.held_under = -1;
 		return;
 	}
 	x.cap = std::min({ x.fill_most, std::max(left / (full * FILL_EASE_S), FILL_LEAST), left / (full * m.sim->step_seconds()) });
@@ -819,6 +832,10 @@ const KindDef KINDS[] = {
 	// (Stage 1164, GAME_SPEC §13 water tap) a cold tap on the water main, its cell the main's
 	{ .kind = Kind::WaterTap, .name = "water_tap", .w = 4, .h = 2, .cell = true, .reads = { "tap" }, .build = build_tap, .view = view_tap, .report = report_tap,
 		.a = "a water tap", .commands = {}, .words = { "tap", "faucet", "water", "sink", "main", "rinse", "wash" }, .measure = measure_tap, .step = step_tap, .theme = "glass" },
+	// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") a square of tape on the bench, its letter the author's:
+	// the bench's own, never lifted; what is set down on it stands on it (on_mark)
+	{ .kind = Kind::Mark, .name = "mark", .w = 1, .h = 1, .cell = false, .build = build_mark, .matter = false, .a = "a mark", .commands = {},
+		.words = { "mark", "spot", "tape", "place" } },
 };
 
 } // namespace
@@ -924,7 +941,21 @@ bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
 		why = refuse("fill_rate_share", "\"rate\" is how far the tap opens at most, a share of full: more than nought, at most 1");
 		return false;
 	}
+	int held = -1; // (Stage 1398) a vessel held in hand under its spout: filled there, wherever it stands
+	if (c.contains("item")) {
+		if (!item(c, "item", Kind::Vessel, held, why)) {
+			return false;
+		}
+		const Item &h = items[static_cast<size_t>(held)];
+		if (h.screwed || h.burst || h.mouth.index < 0 || h.holds >= 0 || h.place != Place::Bench) {
+			why = refuse("fill_held_shut", "\"{id}\" is not open on the bench to be held under a tap", { { "id", h.id } });
+			return false;
+		}
+	}
+	const int was = t.held_under;
+	t.held_under = held;
 	const int under = t.place == Place::Bench ? under_tap(t) : -1;
+	t.held_under = was;
 	if (under < 0) {
 		why = refuse("tap_nothing_under_spout", "nothing open stands under the spout of \"{id}\"", { { "id", t.id } });
 		return false;
@@ -943,6 +974,7 @@ bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
 	t.fill_to_ml = to_ml;
 	t.fill_most = most;
 	t.fill_into = under;
+	t.held_under = held;
 	return true;
 }
 
@@ -957,6 +989,12 @@ CellId Lab::Impl::sink_at(double x_cm) const {
 }
 
 int Lab::Impl::under_tap(const Item &tap) const {
+	if (tap.held_under >= 0 && tap.held_under < static_cast<int>(items.size())) { // (Stage 1398) held in hand under it
+		const Item &h = items[static_cast<size_t>(tap.held_under)];
+		if (h.kind == Kind::Vessel && h.place == Place::Bench && h.holds < 0 && !h.screwed && !h.burst && h.mouth.index >= 0) {
+			return tap.held_under;
+		}
+	}
 	const double at = spout_x_cm(tap) / glass::square_cm();
 	int best = -1;
 	for (size_t i = 0; i < items.size(); ++i) {

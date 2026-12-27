@@ -1,0 +1,17 @@
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key tab
+key right
+key left
+key right
+key right
+key down
+key up
+says 10x

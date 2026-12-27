@@ -1,11 +1,13 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "kinds.hpp"
 #include "lab_impl.hpp"
+#include "lab/conditions.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
 #include <bit>
 #include <map>
+#include <set>
 
 namespace lab {
 
@@ -372,6 +374,49 @@ auto Lab::Impl::find_binned(const std::string &id) const -> int {
 }
 
 auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars: theirs, not any item's, so they are read before any item
+	// is looked for and whatever item a goal is judged on is ignored.
+	if (q.what == "lungs") {
+		return lungs;
+	}
+	if (q.what == "eyes") {
+		return eyes_bar;
+	}
+	if (q.what == "body") {
+		return body_bar;
+	}
+	if (q.what == "hands") {
+		return hands_bar;
+	}
+	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
+	// another's mouth, not standing in one, and (Stage 1559) not in the hand: the screen tells the lab of a carry
+	// (`lift`, `set_down`), so a vessel carried reads nothing, never the square it is over: a goal asking for a mark
+	// is not met by carrying a cup across it, and is met once it is put down.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const Item &i : items) {
+			if (i.id == q.item) {
+				if (i.place != Place::Bench || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand (lift, set_down); a vessel standing on a mark
+	if (q.what == "in_hand") {
+		const int at = find(q.item);
+		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);
+	}
+	if (q.what == "on_mark") {
+		const int at = find(q.item), m = q.measure.empty() ? -1 : find(q.measure);
+		if (at < 0 || m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+			return std::nullopt;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		return stands && stands_on_square(i.col, i.row, i.w, i.h, mark.col, mark.row) ? 1.0 : 0.0;
+	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
@@ -561,6 +606,17 @@ static double term_progress(const GoalTerm &t, double v) {
 	return way == 0.0 ? 0.0 : std::clamp((v - t.from) / way, 0.0, 1.0);
 }
 
+// (Stage 1513) a term asking for at least an amount: a species' mass, count or moles, or a volume
+static bool amount_asked(const GoalTerm &t) {
+	const Quantity &q = t.quantity;
+	const bool amount = q.measure == "g" || q.measure == "count" || q.measure == "mol" || q.measure == "mL" ||
+						(q.what.size() > 3 && q.what.compare(q.what.size() - 3, 3, "_ml") == 0);
+	// (what is not an amount, whatever its measure's default: a temperature, a setting, a reading of a kind)
+	static const std::set<std::string> not_amounts{ "celsius", "valve", "fill", "ph", "kpa", "pressure", "colour", "labelled", "conductivity", "us_cm", "tap", "holder", "hand_n", "tubes" };
+	const bool kept_out = not_amounts.count(q.what) > 0;
+	return amount && !kept_out && (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above);
+}
+
 auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
@@ -568,7 +624,9 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
 			t.started = true;
-			t.from = *v;
+			// (Stage 1513, PUZZLES.md §8 rule 3) a slot goal asking for at least an amount measures from what an empty slot
+			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
+			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
 		least = std::min(least, v ? term_progress(t, *v) : 0.0);
 	}

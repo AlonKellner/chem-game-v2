@@ -1,0 +1,6 @@
+move <booknote:clock>
+move <pause>
+click
+says play
+click
+says pause

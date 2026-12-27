@@ -28,6 +28,11 @@ def lint(changelog, spec_version=None):
     seen = {}
     newest = None
     released = None  # (Stage 318) the first versioned entry's line
+    # (Stage 1607) the title first, and once
+    titles = [n for n, line in enumerate(changelog.splitlines(), 1) if line == "# GAME_SPEC version history"]
+    if titles and titles != [1]:
+        errors.append(f"line {titles[-1]}: the title stands at line {', '.join(map(str, titles))}: at line 1 alone "
+                      "(tools/merge_changelog.py settles it)")
     for n, line in enumerate(changelog.splitlines(), 1):
         if re.match(r"^(<<<<<<<|=======$|>>>>>>>|\|\|\|\|\|\|\|)", line):
             errors.append(f"line {n}: a conflict marker")

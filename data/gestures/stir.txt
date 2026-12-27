@@ -1,0 +1,4 @@
+move <item:stirred>
+click right
+move <stir:stirred>
+click

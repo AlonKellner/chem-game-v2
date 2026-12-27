@@ -89,7 +89,7 @@ TEST_CASE("secret walk-throughs: 18, heavier for its size, by what the screen te
 		REQUIRE_MESSAGE(!std::isnan(before), "the glass tells no level");
 		h.tip_solid(lump, "cylinder");
 		const double rise = told(h.details("cylinder"), "mL solids and liquids") - before;
-		REQUIRE(rise > 1.0);
+		REQUIRE(rise >= 1.0);
 		const double per_ml = g / rise;
 		const char *tray = per_ml < 5.0 ? "tray_al" : (per_ml < 9.6 ? "tray_fe" : "tray_pb"); // between the trays' labels
 		MESSAGE(lump << ": " << g << " g, the water up " << rise << " mL, " << per_ml << " g in each mL, to " << tray);
@@ -143,13 +143,13 @@ TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand 
 		CHECK_MESSAGE(rows.find("aluminium") == std::string::npos, rows);
 		CHECK_MESSAGE(rows.find("mL solids and liquids") == std::string::npos, rows);
 	}
-	CHECK_MESSAGE(told(rows, "g in it") > 26.9, rows); // (27.0 g of aluminium, its weight told)
+	CHECK_MESSAGE(told(rows, "g in it") > 2.6, rows); // (2.7 g of aluminium, its weight told; Stage 1540 made the lumps whole millilitres)
 }
 
 TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight and its room, so its density is a road, not a reading; its weight is told (Stage 1424)") {
 	// (q1472: weight to 0.01 g beside room to 0.01 mL is density to 0.001 g/mL: salt water, acid, caustic soda and water told
 	// apart by reading two numbers, puzzle 18's lesson for nothing)
-	for (const char *puzzle : { "hold_salt", "heavier_for_size", "acid_or_water", "acid_water_base", "four_clear_cups", "two_dyes", "one_dye_a_little_base", "sharp_or_deep" }) {
+	for (const char *puzzle : { "hold_salt", "full_or_not", "heavier_for_size", "acid_or_water", "acid_water_base", "four_clear_cups", "two_dyes", "one_dye_a_little_base", "sharp_or_deep" }) {
 		CAPTURE(puzzle);
 		Hand h(puzzle);
 		bool weighed = false;

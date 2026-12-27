@@ -87,6 +87,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	CHECK(t->act("report confused: which powder is green?") == "Noted. Play on.\n");
 	took(*t, "hover item:balloon");
 	CHECK(has(t->read(), "balloon"));
+	took(*t, "hover booknote:clock"); // (Stage 779: the clock's controls in its menu)
 	took(*t, "click speed:10");
 	std::string last;
 	for (int i = 0; i < 40 && t->ui().tutorial()->view().state == lab::TutorialView::Running; ++i) {
@@ -196,12 +197,14 @@ TEST_CASE("text player: no button of the pour menu or of a chosen item in the el
 
 TEST_CASE("text player: the clock says how it is set, and a click on the card's words says it did nothing (Stage 688)") {
 	auto t = played("fizz"); // (a model clicked the card's line about the clock a hundred times: "Click 10x on the clock")
+	took(*t, "hover booknote:clock"); // (Stage 779: the clock's controls in its menu)
 	CHECK(has(t->look(), "speed:1, slider: 1x (it slides from a millionth to a million times; click speed:60"));
 	CHECK(has(t->look(), "tutorial:clock \"about the clock\""));
 	CHECK(has(took(*t, "click tutorial:clock"), "Those are words to read: a click on them does nothing."));
 	CHECK(has(took(*t, "click tutorial:check:0"), "Those are words to read"));
 	CHECK(!has(took(*t, "click tutorial:strict"), "Those are words to read")); // (a button)
 	CHECK(!has(took(*t, "click item:jar"), "Those are words to read"));
+	took(*t, "hover booknote:clock");
 	CHECK(has(took(*t, "click speed:10"), "slider: 10x"));
 }
 
@@ -287,6 +290,7 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, beside), why);
 	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
 	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click booknote:help"); // (Stage 1382) its card folded to its tab: pinned open by a click
 	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
 	for (int r = 0; r < 12; ++r) {
@@ -332,6 +336,7 @@ TEST_CASE("text player: hold keeps the button down: what is in hand pours by han
 TEST_CASE("text player: what an open panel lies over is not told as there to press, and a press on it says what covers it (D35) (Stage 1151)") {
 	auto t = played("galvanic_cell");
 	CHECK(has(t->look(), "\nitem:meter "));
+	took(*t, "hover booknote:clock"); // (Stage 779: the notices' button in the clock's menu)
 	took(*t, "click notices");
 	const std::string look = t->look(); // (the notices are open over the meter; the zinc stands beside them)
 	CHECK(!has(look, "\nitem:meter "));
@@ -379,6 +384,16 @@ struct Person {
 		REQUIRE_MESSAGE(ui.locate(name, x, y), name);
 		press_at(x, y);
 	}
+	void hover(const std::string &name) { // (Stage 779) the pointer gone to it, and rested there
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+		for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+			ui.pointer(p.x, p.y, false);
+			frames(1);
+			at = p;
+		}
+		frames(20);
+	}
 	void key(lab::Ui::Key k) {
 		ui.key(k);
 		frames(12);
@@ -396,6 +411,11 @@ struct Person {
 	// Tab through what stands there; whether the focus came to `name`, and the squares it stood on that a panel covers
 	bool reaches(const std::string &name, int col, int row, int &covered) {
 		const auto on_square = [&]() { return ui.focused().rfind("square:", 0) == 0; };
+		// (Stage 779) into the squares by Tab from off them: a focus left on one from a walk before (as the stops round the
+		// screen fall) is not a way in, and a square an open panel covers is never Tab's way in
+		for (int i = 0; i < 80 && on_square(); ++i) {
+			key(lab::Ui::KeyTab);
+		}
 		for (int i = 0; i < 80 && !on_square(); ++i) {
 			key(lab::Ui::KeyTab);
 		}
@@ -472,6 +492,7 @@ TEST_CASE("text player: at a person's pace, a stopper in a flask's neck under th
 	CHECK_MESSAGE(p.reaches("item:stopper", col, row, covered), p.walked);
 	CHECK(covered == 0);
 
+	p.hover("booknote:clock"); // (Stage 779: the notices' button in the clock's menu)
 	p.press("notices");
 	REQUIRE(p.find("notices:close") != nullptr);
 	float now_x = 0.0f, now_y = 0.0f;
