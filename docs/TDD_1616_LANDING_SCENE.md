@@ -164,3 +164,17 @@ landings smooth before it lands.
 - crystal_violet's t2 at 69.75 s: the frame it lands it still glides 3 px (the frames before change 33 to 56 samples of a
   tile each, by its glide: 40, 28, 16 px a frame). At a person's pace the landing's end cannot be told from its motion,
   so its case was taken out of `test_emptied_tube.cpp`; the walk (its frames 31.8 ns apart) judges it, and seed's.
+
+## The re-home by where things meet in the room; kept beams; the walk
+
+- The re-home is now by where two meet in the room: glassware and bars by their feet seen from above (a disc about each
+  axis, a bar's box), a flat thing (the bench's top, an instrument's case) by its plane passing through the other's
+  depth. A vessel carried a gap in front of the bench meets nothing there and stays on the hand's layer (the kept test's
+  carry: in hand as on main); one let go meets the bench's top as it comes back to it, and is traced there with what it
+  meets (peroxide's landings).
+- Kept beams (Stage 518): a body on another layer than in the scene before is not the one it was; a body's tag holds its
+  layer and its complex's bodies; and a complex's beams follow its own layer's flat things (its rays meet them by their
+  depth now), as they follow other layers'. O12 holds in every kept test.
+- The walk on 9c241428f (before the last two): peroxide no row; crystal_violet's t2 and its step-6 rows gone, its step-8
+  rows (c1, c2) as main's record has them (bench/smooth/crystal_violet.json); seed's landing rows gone, its step-6
+  "stirred" row main's (the stir's spin-up, Stage 1610, Chem's law).
