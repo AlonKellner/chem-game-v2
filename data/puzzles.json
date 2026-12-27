@@ -208,11 +208,11 @@
 			"bench": "puzzles/nothing_takes.json",
 			"tutorial": null,
 			"hints": [
-				"Try each solid in each liquid, a pinch at a time. What does each one do?",
-				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither."
+				"Try each solid in each liquid, a pinch at a time, and keep what you try from spoiling a cup: a whole gram in the wrong liquid cannot be taken back. What does each one do?",
+				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere. The salt dissolves in the acid as well as in the water, but each liquid is to hold only its own solid.",
+				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither. The acid is kept for the chalk and the water for the salt."
 			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), each liquid holding only its own solid (the salt would dissolve in the acid too, but then the acid is not the chalk's alone), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",

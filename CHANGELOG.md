@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
+
+- The user's note 12: the salt dissolved in the acid too, so the water had no purpose. Puzzle 5's goals now ask the water cup to hold none of the chalk's calcium and the acid cup none of the salt's sodium (beyond a pinch tried); hints and explanation say so. `docs/TDD_1677_NOTHING_TAKES.md`.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
