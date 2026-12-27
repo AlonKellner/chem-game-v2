@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1624; 55a's whole-cup test holds each pair's own solid)
+
+- The whole-cup test of puzzle 55a names each pair's solid and its goal's own minimum, so a cup handed in whole misses its goal
+  by its water alone for all five pairs (`docs/TDD_1624_WHOLE_CUP_OWN_SOLID.md`). Test only; no record moves.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
