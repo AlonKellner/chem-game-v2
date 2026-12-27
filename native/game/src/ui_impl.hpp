@@ -1983,7 +1983,7 @@ struct Ui::Impl {
 	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
 	// below is its old one over it
 	static constexpr double POUR_PACE = 2.0;
-	static constexpr double MOVE_SECONDS = 0.5 / POUR_PACE, FOLLOW_RATE = 12.0;
+	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0; // (the hand's own turn and reach keep their pace: its smoothness limits, SM1, are not loosened)
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
