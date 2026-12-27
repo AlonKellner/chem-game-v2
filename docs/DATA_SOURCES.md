@@ -6749,9 +6749,9 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   threshold is read in mg/L by the one page and in ppm by weight by the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (35 g in some 1.02 kg), 2 % under
   the by-weight page's 0.035, which the row takes. The two are the sources' own statements and differ; no upper end is stated, and
   the model's saturation (IUPAC-NIST SDS 47, 6.157 mol/kg at 25 °C, Stage 64) is the one found where it lies.
-- **Limewater**: NIST, Certificate of Analysis of SRM 2193b (23 December 2024), p. 2: "approximately 1 week is required to obtain a truly saturated solution
+- **Limewater** (the row: calcium hydroxide solution, near saturation at 25 C; not "saturated", for it counts from nine tenths of saturation up): NIST, Certificate of Analysis of SRM 2193b (23 December 2024), p. 2: "approximately 1 week is required to obtain a truly saturated solution
   (0.0203 mol kg-1)" of Ca(OH)₂ at 25 °C. The row counts from nine tenths of it (a choice: the certificate says a day's mixing leaves a pH 0.02 low), with no upper end.
-  The model's own saturation is 0.0198 mol/kg of calcium, 2.5 % under the certificate's (Stage 76's pH gate holds it to the certified pH within 0.05).
+  The model's own saturation is 0.01981 mol/kg of calcium, 2.4 % under the certificate's ((0.0203 - 0.01981) / 0.0203) (Stage 76's pH gate holds it to the certified pH within 0.05).
 - **Gates**: `test_mixtures.cpp`: dry air's fractions and the omitted sum to the paper's total within 1e-6; the model dissolves salt past the brine's lower end, saturates it at
   SDS 47's 6.157 mol/kg (saturation index within 0.05) and saturates calcium hydroxide within 5 % of the certificate's 0.0203.
 - **Left off, with no source read**: seawater (the ions are in the table; Millero et al. 2008's reference composition was not to be had), alloys (steel, brass,

@@ -245,7 +245,7 @@ M one mechanism, L several.
 |---|---|---|---|---|
 | A | T-COMPEND-A | The substance and its kind, engine-free: `kind_of`, `substance_of`, `states_of`, the state at 25 °C, rows over substances with the state facet; CV1, CV5 | M | Year1 |
 | B | T-COMPEND-B | The compounds view: the tab's word, the list over substances, the facet chips, the substance page's states section, the elements' "as a substance" section, the "periodic table" button | M | Year1, Screen reviews |
-| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic reads the sources) |
+| C | T-COMPEND-C | `data/mixtures.json`: the schema, the loader, solutions and air with their sources, the gate test; CV2 | M | Year1 (Critic may read the sources later) |
 | D | T-COMPEND-D | The mixtures view: recognizer, `met_mixtures` in progress, the tab, the page, links in and out; CV3 | M | Year1, Screen reviews |
 | E | T-COMPEND-E | One search over the views and the "also in ..." line; CV4 | S | Year1, Screen reviews |
 | F | T-COMPEND-F | Reactions and phenomena: its own design first (kinds, the phenomena log), then the view | L | Year1, after A to E |
@@ -270,13 +270,13 @@ rows, `schema_tables.cpp`, `native/game/src/mixtures.cpp`/`include/lab/mixtures.
 embed; tests `native/tests/game/test_mixtures.cpp`: each row at its source's conditions (dry air's fractions; a named
 solution's range makeable by the model), the id space unique over species and mixtures, a row without source or with a
 component the table lacks refused, the CV2 self-test. **Needs first**: nothing of A (the file reads species only);
-Critic's read of the sources before the ask.
+Critic may read the sources later (nothing waits on it).
 
 **D. Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests
 `test_mixtures_screen.cpp`: **person-paced**: pour salt into water in a beaker the hand holds, a rest on the brine's name,
 the mixtures list shows brine only after, the page's component names open the cards, a press goes to sodium chloride's
-page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told; an OPENED lab's room air (read, not typed: lab.cpp's 0.79/0.21 and ROOM_CO2_PPM) matches `air`, and a room with `co2_ppm` 0 (ksp.json, salts_ph.json) is shown as the design decides (Stage 1622's finding). **Needs first**: A (the
+page and back; a beaker of arbitrary blend adds no row; a hidden row is neither drawn nor told; **owed by stage C's honesty mends (written here, not mended in C)**: a lab-opening case passing a real poured vessel (not hand-typed contents) and the room's air to `recognizes`; the mostly-steam gas (a gas that is mostly water vapour: is it air? the dry basis ignores steam); two salts sharing an ion (sodium chloride and potassium chloride) before any multi-solute row; an OPENED lab's room air (read, not typed: lab.cpp's 0.79/0.21 and ROOM_CO2_PPM) matches `air`, and a room with `co2_ppm` 0 (ksp.json, salts_ph.json) is shown as the design decides (Stage 1622's finding). **Needs first**: A (the
 page's component links), B (the tab), C.
 
 **E. Files**: `ui_compendium.cpp` (the search's "also in" line), `compendium.cpp` (a cross-view `search_all`);

@@ -2,14 +2,19 @@
 
 ## Unreleased (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
 
-- **The named mixtures are a file of sourced rows** (GAME_SPEC 0.1621.3, §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+- **The named mixtures are a file of sourced rows** (GAME_SPEC 0.1624.2, §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
   `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
   (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
-  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide saturated at 25 C, 0.0203 mol/kg), each with its works in
+  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide solution near saturation at 25 C, from nine tenths of 0.0203 mol/kg up; named "near saturation", not "saturated"), each with its works in
   `data/references.json`. A row with no source, fewer than two components or a component the table lacks is refused by the loader, and no id is a
   species' or another's (CV2, `check_CV2`, with its self-test). One recognizer for each kind (`recognizes_solution`, `recognizes_gas`), none for a
   mixture. Nothing on the screen: the view is stage D. Found (the runners' output, run 52054691349): the model's saturated limewater is 0.01981 mol/kg, 2.4 % under the certificate's
   0.0203. A share is judged by its own relative tolerance (a row's data), so air's carbon dioxide is judged as a small one. Test: `test_mixtures.cpp`. Seawater, alloys, dilute acids and normal saline wait (the TDD names why).
+  Mends to the review and the Inbox's honesty rejection: the cases that could not fail now can (the three-gas air under 0.05 mg in all, a salt under 0.05 mg in a droplet above
+  3.5 %, each shown to fail with the trace checks removed; TDD); the lab's own air is read from an opened lab, so a change to lab.cpp's room is caught; the loader also refuses a gas
+  row with no `total` or one its fractions and omitted do not add to, an omitted constituent twice or without a share, and a solution naming a substance twice or a `gas` part; the brine
+  reading is a stated choice (0.035 by weight, the mg/L page's 0.0342), the limewater shortfall is 2.4 % in every document; stage D's test list names what is owed (a poured vessel with the
+  room's air, the mostly-steam gas, two salts sharing an ion). A version-number correction in Stage 1613's entry below: its GAME_SPEC is 0.1620.2 (the merge's), not 0.1618.1.
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
@@ -355,7 +360,7 @@
 
 ## 0.1620.3 (2026-12-26, Stage 1613; the compendium's list lays out smoothly when a species is met, and the review's five minors)
 
-- **A species met with the list open eases in** (GAME_SPEC 0.1618.1, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
+- **A species met with the list open eases in** (GAME_SPEC 0.1620.2, §13.27; `docs/TDD_1613_COMPENDIUM_LIST_RELAYOUT.md`): picking up a
   vessel that meets a new species laid the list anew at once (new rows at full strength, the rows below 44 px or more down in a
   frame, the empty line gone in a frame). `meet()` now records the shown list as a search's change does (`comp_changed(false)`):
   new rows fade in, rows below glide, the empty line fades, the scroll stays. Minors: the page's key holds the door to the

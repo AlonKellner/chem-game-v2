@@ -151,6 +151,14 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 				why = m.id + ": its solute " + q.solute + " has no dissolved form (a species of its substance in data/names.json that is dissolved), so no vessel can hold it dissolved";
 				return std::nullopt;
 			}
+			std::set<std::string> listed;
+			for (const Component &c : m.components) {
+				const bool part = c.part == "solvent" || c.part == "solute";
+				if (!part || !listed.insert(c.species).second) {
+					why = m.id + ": a solution's components are each a solvent or a solute, each substance once (" + c.species + (part ? " is listed twice)" : " is a " + c.part + ")");
+					return std::nullopt;
+				}
+			}
 			if (q.foreign <= 0.0 || q.foreign >= 1.0) {
 				why = m.id + ": a solution's proportions give `foreign`, the share of the dissolved mass that may be none of its solutes, between 0 and 1";
 				return std::nullopt;
@@ -163,6 +171,23 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 			}
 			if (!each || given.size() != m.components.size() || q.foreign <= 0.0 || q.foreign >= 1.0 || std::any_of(m.components.begin(), m.components.end(), [](const Component &c) { return c.part != "gas"; })) {
 				why = m.id + ": a gas's proportions give each of its components' fraction once, with a tolerance between 0 and 1, and `foreign` between 0 and 1";
+				return std::nullopt;
+			}
+			// the source's own sum (the paper's text) holds: the shares and what is omitted add to `total`; each omitted constituent is named once, its share above 0
+			double sum = 0.0;
+			std::set<std::string> left;
+			for (const Fraction &f : q.fractions) {
+				sum += f.x;
+			}
+			for (const Omitted &o : q.omitted) {
+				sum += o.x;
+				if (o.constituent.empty() || o.x <= 0.0 || !left.insert(o.constituent).second) {
+					why = m.id + ": an omitted constituent (" + o.constituent + ") is named once with a share above 0";
+					return std::nullopt;
+				}
+			}
+			if (q.total <= 0.0 || std::fabs(sum - q.total) > 1e-6) {
+				why = m.id + ": a gas's proportions give `total`, the source's own sum of its fractions and what is omitted, which they add to within 1e-6 (they add to " + std::to_string(sum) + ", total is " + std::to_string(q.total) + ")";
 				return std::nullopt;
 			}
 			for (const std::string &g : q.ignore) {

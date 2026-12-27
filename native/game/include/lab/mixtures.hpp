@@ -56,13 +56,13 @@ struct Mixture {
 	std::string rule;
 };
 
-// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg; the same figure as ui_compendium.cpp's, which is the screen's and stays
-// there: stage D moves both to one place when Memory reads mixtures)
+// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The literal 0.00005 repeats ui_compendium.cpp:71's (the screen's), left
+// there on purpose: stage D unifies the two in one place when Memory reads mixtures. Until then a change to one is not seen by the other.
 inline constexpr double TRACE_G = 0.00005;
 
 // JSON read as the file's rows against TABLE: a row with no source, with fewer than two components, with a component TABLE lacks, with an id
 // that is a species' or another row's, of no known kind or with proportions its kind cannot read is REFUSED (nothing returned, WHY says
-// which and why). A row is never filled in.
+// which and why: a solution's components are each a solvent or a solute, each substance once; a gas's `total` is the sum of its fractions and `omitted` within 1e-6). A row is never filled in.
 std::optional<std::vector<Mixture>> read(std::string_view json, const chem::SpeciesTable &table, std::string &why, const std::set<std::string> *works = nullptr);
 // the build's rows (data/mixtures.json, embedded) against the lab's table
 const std::vector<Mixture> &all();

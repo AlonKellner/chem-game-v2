@@ -1,8 +1,7 @@
 # TDD 1622: the named mixtures' data (stage C of the four views)
 
 `docs/roadmap/COMPENDIUM_VIEWS.md` section 3 and stage C (T-COMPEND-C), the design `docs/TDD_1562_COMPENDIUM_VIEWS.md`, on stage A's
-conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic reads the sources before the
-ask. Nothing on the screen and nothing in `Memory`: the view is stage D.
+conventions (`docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`). A data stage: GAME_SPEC §13.27, §18 CV2. Session Year1; Critic may read the sources later (nothing waits on it). Nothing on the screen and nothing in `Memory`: the view is stage D.
 
 ## What is built
 
@@ -25,12 +24,13 @@ ask. Nothing on the screen and nothing in `Memory`: the view is stage D.
 |---|---|---|
 | `air` (gas) | A. Picard, R. S. Davis, M. Gläser, K. Fujii, "Revised formula for the density of moist air (CIPM-2007)", Metrologia 45, 149-155 (2008), doi 10.1088/0026-1394/45/2/004, read from NIST's copy (https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf), Table 1 (p. 3) and p. 2's text | N₂ 0.780 848, O₂ 0.209 390, CO₂ 0.000 40; left out (`omitted`): Ar 0.009 332, Ne 18.2e-6, He 5.2e-6, CH₄ 1.5e-6, Kr 1.1e-6, H₂ 0.5e-6, N₂O 0.3e-6, CO 0.2e-6, Xe 0.1e-6; total 1 − 2.9e-6 (text) |
 | `brine` (solution) | USGS, National Brackish Groundwater Assessment, "Sources of Dissolved Solids in Brackish Groundwater" (https://www.usgs.gov/mission-areas/water-resources/science/national-brackish-groundwater-assessment-sources-dissolved, Wayback capture 2025-02-02); USGS Water Science School, "Saline Water and Salinity" (https://www.usgs.gov/water-science-school/science/saline-water-and-salinity, capture 2025-08-01) | brine: "total dissolved-solids concentration greater than 35,000 milligrams per liter"; the second page's ppm are by weight (10,000 ppm is one percent), the ocean about 35,000 ppm: 0.035 by mass, read as sodium chloride |
-| `limewater` (solution) | NIST, Certificate of Analysis, SRM 2193b "Calcium Carbonate (used as saturated calcium hydroxide solution)", 23 December 2024 (https://tsapps.nist.gov/srmext/certificates/2193b.pdf), p. 2 | "approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)" at 25 C; the row's lower end 0.9 of it, 0.01827 (a choice) |
+| `limewater` (solution; "calcium hydroxide solution, near saturation at 25 C") | NIST, Certificate of Analysis, SRM 2193b "Calcium Carbonate (used as saturated calcium hydroxide solution)", 23 December 2024 (https://tsapps.nist.gov/srmext/certificates/2193b.pdf), p. 2 | "approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)" at 25 C; the row's lower end 0.9 of it, 0.01827 (a choice) |
 
 Choices, not sources: the gas shares' relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share, 1 %; limewater's nine tenths; brine and limewater have no upper end (a solution may be stronger where it is colder
-or hotter than 25 C, and the USGS states none); the dry basis (steam not counted: the source's air is dry). **Reading to be confirmed by Critic:**
-the USGS states brine in mg/L on one page and in ppm by weight on the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass, the by-weight page's 35,000 ppm is 0.035,
-2 % apart, the sources' own two statements; the row takes 0.035, and reads "dissolved salts" as sodium chloride, which the Water Science School names as the common one.
+or hotter than 25 C, and the USGS states none); the dry basis (steam not counted: the source's air is dry). **The brine reading is a stated choice:**
+the USGS states brine in mg/L on one page and in ppm by weight on the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (the mg/L page gives about 0.0342), the by-weight page's 35,000 ppm is 0.035,
+2 % apart, the sources' own two statements. The row takes 0.035 (the second USGS page, by weight), and reads "dissolved salts" as sodium chloride, which the Water Science School names as the common one. Critic may check the reading later; nothing here waits on it.
+Limewater: the row is named "near saturation", not "saturated": it counts from nine tenths of NIST's 0.0203 mol/kg (0.01827) up, so a solution short of saturation is not called saturated. The model's own saturation, 0.01981 mol/kg, is (0.0203 - 0.01981) / 0.0203 = 2.4 % under the certificate's (every place says 2.4 %).
 CO₂'s 0.000 40 is the paper's assumed background for laboratory air, not a measurement of the atmosphere.
 
 ## Left off
@@ -58,10 +58,14 @@ test_mixtures.cpp:154: MESSAGE: limewater in the model: 0.019809966920999907 mol
   the row's lower end 0.01827 is below it). Nothing was fitted. (Stage 76's recorded 0.0198 is the same figure; its pH gate against the certified pH within 0.05 is Stage 76's
   record, not run again here.)
 - **Air**: the sums are the test's own arithmetic (the fractions and the omitted sum to 0.9999971, the source's 1 − 2.9e-6, within 1e-6), run in the same runs.
-- **The lab's own air is not the row's.** The two-gas 79/21 air (nitrogen and oxygen alone) does not match `air`: with no carbon dioxide the row, as the source states it, is
+- **The lab's own air is not the row's, and it is air.** The two-gas 79/21 air (nitrogen and oxygen alone) does not match `air`: with no carbon dioxide the row, as the source states it, is
   not it, and a row that accepted 25 times the source's carbon dioxide (the first version's absolute tolerance, which the review found) would not be CIPM-2007's. The lab's own air
-  as `lab.cpp` makes it with a room's 420 ppm of carbon dioxide (0.79 and 0.21 of what the carbon dioxide leaves) matches, and the test holds it, so a change to the tolerances is caught (the
-  numbers are typed into the test, not read from an opened lab: a change to the room itself is not caught here; `test_compendium_substances.cpp` (Stage 1563, lines ~395-413) already opens a lab and holds its air at 79/21 and the 420 ppm it sets, so a change to lab.cpp's shares is caught there; what nothing holds yet is the default ROOM_CO2_PPM (that test sets 420 itself) and that an opened room's air matches the `air` row: stage D's test list in COMPENDIUM_VIEWS.md now names it). Rooms with `co2_ppm` 0 (`ksp.json`, `salts_ph.json`) hold no carbon dioxide, so no `air`: what the player is shown there is stage D's to decide.
+  as `lab.cpp` makes it with the room's default 420 ppm of carbon dioxide (`ROOM_CO2_PPM`; 0.79 and 0.21 of what the carbon dioxide leaves) matches, and the test now **reads it from an opened lab**
+  (`room_air`: `LabView::air_mol` of a lab opened with the default room), so a change to the tolerances, to lab.cpp's shares or to the default room's carbon dioxide is caught here; a room with `co2_ppm` 0 or 4200
+  is not air there. Rooms with `co2_ppm` 0 (`ksp.json`, `salts_ph.json`) hold no carbon dioxide, so no `air`: what the player is shown there is stage D's to decide.
+  Owed to stage D, written in its test list (`docs/roadmap/COMPENDIUM_VIEWS.md`), not mended here: a lab-opening case passing a real poured vessel (and the room's air) to `recognizes`;
+  the mostly-steam gas (is a gas that is mostly water vapour air? the dry basis ignores steam, so a vessel of steam and a trace of air would read as air); two salts sharing an ion
+  (sodium chloride and potassium chloride) before any multi-solute row.
 
 ## Tests
 
@@ -69,8 +73,8 @@ test_mixtures.cpp:154: MESSAGE: limewater in the model: 0.019809966920999907 mol
 fractions and the omitted sum to the paper's total within 1e-6; the model makes the brine and limewater; every number a `sources.json` entry says a test holds is pinned
 (brine's 0.035, limewater's 0.01827 and its nine tenths of 0.0203, the tolerances and `foreign`); the loader refuses each fault (no source, one component, a component the
 table lacks, a species' or repeated id, an unknown kind, a solute not among the components or with no dissolved form, a lower end above the upper, a gas giving one fraction twice
-and another none, an ignored gas the table lacks, a source not in `data/references.json`, no tolerance, no `foreign`); the recognizers on contents (salt water is brine, limewater
-limewater, the three-gas air at 420 ppm air; no carbon dioxide, 1 % of it or twice it, the lab's 79/21 air, a blend, a wall, a trace, an empty vessel: nothing); CV2 holds and fires on
+and another none, an ignored gas the table lacks, a source not in `data/references.json`, no tolerance, no `foreign`, a gas row with no `total` or one its fractions and omitted do not add to (within 1e-6), an omitted constituent twice or with no share, a solution naming one substance twice or a `gas` part); the recognizers on contents (salt water is brine, limewater
+limewater, the three-gas air at 420 ppm air and the opened lab's own room air (read, not typed); no carbon dioxide, 1 % of it or twice it, the lab's 79/21 air, a blend, a wall, an empty vessel: nothing; a trace: the row's own three-gas air under 0.05 mg in all, and a salt under 0.05 mg in a droplet above 3.5 % by mass, are nothing while 100 times the first and a 60 microgram droplet are air and brine); CV2 holds and fires on
 each corruption. `test_schema.cpp` holds the file to its schema.
 
 ## What failed on the way
@@ -91,3 +95,11 @@ remainder test returning true) and a share's tolerance of 1 or more accepted, ru
 `run/stage-1622/b814b7ba4`): 2 of 7 cases failed, 5 assertions: helium at 1.3 % of the gas still read as air; a second salt at 2 % of the dissolved mass (and the older 46 % case)
 still read as brine; a share tolerance of 1 not refused. The good file passed the same cases (and the schema test) in run 52061739326 (`run/stage-1622/e944b8e16`). The cases that `foreign` alone decides
 cannot pass with the check removed.
+
+### What fails with the trace check removed (Stage 1622, the Inbox's honesty mend)
+
+The review found the old trace case empty with or without `TRACE_G` (it had no carbon dioxide), and the solution's `named_g < TRACE_G` decided no case. The two cases added
+(the three-gas air at 1.5 micromol, 43 microgram in all; 40 microgram of salt in a milligram of water, 3.8 %) were run on a worktree snapshot with both checks removed (the gas's
+total-mass gate, the solution's `named_g < TRACE_G`): GitHub Actions run 52077800950 (`run/stage-1622/454df2c73`): of 7 cases, 6 passed and 1 failed, 2 assertions: exactly `names(droplet(1.0e-3, 4.0e-5)).empty()` (the sub-trace salt in a droplet at 3.8 %, read as brine) and
+`names(three(1.5e-6)).empty()` (the three-gas air under 0.05 mg in all, read as air); the opened lab's air, the loader's new refusals and every other case passed there. (The first try, run 52076832717, never ran a test: the variant left `total_g` set but unused, which the
+build refuses; it is the variant's fault, not the tree's.)

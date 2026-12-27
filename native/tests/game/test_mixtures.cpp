@@ -52,6 +52,20 @@ std::vector<lab::SubstanceView> salt_water(double water_g, double mol, const cha
 	return { held("water", 'l', water_g / 18.015), held(cation, 'a', mol * cations), held(anion, 'a', mol * anions) };
 }
 
+// the air of an opened lab's room as its view lists it (LabView::air_mol: species id to mol), written as a vessel's contents of gas: ROOM, text added to the room's keys
+std::vector<lab::SubstanceView> room_air(const std::string &room) {
+	const std::string text = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "humidity_pct": 0)" + room +
+			R"(}, "items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 7], "contents": {"water": {"g": 50}}}]})";
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	std::vector<lab::SubstanceView> out;
+	for (const auto &[species, mol] : l->view().air_mol) {
+		out.push_back(held(species.c_str(), 'g', mol));
+	}
+	return out;
+}
+
 // a row's JSON as the file has it, to be corrupted
 json file() {
 	return json::parse(lab::mixtures_data::MIXTURES_JSON);
@@ -281,6 +295,26 @@ TEST_CASE("mixtures: a row with no source, one component, a component the table 
 	f = file();
 	f["mixtures"][0]["proportions"]["fractions"][2]["tolerance"] = 1.0;
 	CHECK(refused(f, why).find("a tolerance between 0 and 1") != std::string::npos);
+	// a gas with no `total` (read as 0), a `total` its fractions and omitted do not add to, an omitted constituent twice or with no share
+	f = file();
+	f["mixtures"][0]["proportions"].erase("total");
+	CHECK(refused(f, why).find("give `total`") != std::string::npos);
+	f = file();
+	f["mixtures"][0]["proportions"]["total"] = 0.9999;
+	CHECK(refused(f, why).find("give `total`") != std::string::npos);
+	f = file();
+	f["mixtures"][0]["proportions"]["omitted"][1]["constituent"] = "argon";
+	CHECK(refused(f, why).find("an omitted constituent (argon) is named once") != std::string::npos);
+	f = file();
+	f["mixtures"][0]["proportions"]["omitted"][1]["x"] = 0.0;
+	CHECK(refused(f, why).find("an omitted constituent (neon) is named once") != std::string::npos);
+	// a solution listing a substance twice, or a part that is a gas
+	f = file();
+	f["mixtures"][1]["components"].push_back({ { "species", "water" }, { "part", "solvent" } });
+	CHECK(refused(f, why).find("water is listed twice") != std::string::npos);
+	f = file();
+	f["mixtures"][1]["components"].push_back({ { "species", "nitrogen" }, { "part", "gas" } });
+	CHECK(refused(f, why).find("nitrogen is a gas") != std::string::npos);
 }
 
 TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is brine, limewater limewater, an air-like gas air, and an arbitrary blend nothing (Stage 1622)") {
@@ -325,6 +359,10 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	spirit.push_back(held("ethanol", 'l', 1.0));
 	CHECK(names(spirit).empty()); // a liquid that is not the solvent
 	CHECK(names({ held("water", 'l', 2.77) }).empty()); // water alone
+	// a droplet: 1 mg of water holding 40 microgram of salt is 3.8 % by mass, above brine's 3.5 %, but a salt under the trace limit (0.05 mg) is no brine; 60 microgram in 1.5 mg (3.8 %) is
+	const auto droplet = [&](double water_g, double salt_g) { return salt_water(water_g, salt_g / 58.4428, "sodium_ion", 1, "chloride_ion", 1); };
+	CHECK(names(droplet(1.0e-3, 4.0e-5)).empty());
+	CHECK(names(droplet(1.5e-3, 6.0e-5)) == Names{ "brine" });
 	// limewater: 0.0198 mol/kg of calcium hydroxide (the model's, Stage 76) in 50 g of water, the lime lying; 0.002 mol/kg is no limewater
 	std::vector<lab::SubstanceView> lime = salt_water(50.0, 0.0198 * 0.05, "calcium_ion", 1, "hydroxide_ion", 2);
 	CHECK(names(lime) == Names{ "limewater" });
@@ -342,8 +380,17 @@ TEST_CASE("mixtures: the recognizer of each kind says a beaker of salt water is 
 	CHECK(names({ held("nitrogen", 'g', 0.78), held("oxygen", 'g', 0.21), held("carbon_dioxide", 'g', 0.01) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0008) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.7882), held("oxygen", 'g', 0.2114), held("carbon_dioxide", 'g', 0.0003) }) == Names{ "air" }); // 25 % low: within its 50 %
-	// the lab's own air as lab.cpp makes it with a room's 420 ppm of carbon dioxide: 0.79 and 0.21 of what the carbon dioxide leaves (typed in here, not read from an opened lab: a change to the tolerances is caught, a change to lab.cpp's room is stage D's to hold)
-	CHECK(names({ held("nitrogen", 'g', 0.79 * (1.0 - 420e-6)), held("oxygen", 'g', 0.21 * (1.0 - 420e-6)), held("carbon_dioxide", 'g', 420e-6) }) == Names{ "air" });
+	// the lab's own air, read from an OPENED lab (its room's default carbon dioxide, ROOM_CO2_PPM, and lab.cpp's 0.79 and 0.21 of the rest): it is `air`, so a
+	// change to either, or to the row's tolerances, is caught here; a room with no carbon dioxide holds the two-gas 79/21 air, which is not
+	CHECK(names(room_air("")) == Names{ "air" });
+	CHECK(names(room_air(R"(, "co2_ppm": 0)")).empty());
+	CHECK(names(room_air(R"(, "co2_ppm": 4200)")).empty()); // ten times the room's: not the row's air
+	// a trace is not a vessel's contents (§13.27's 0.05 mg): the three-gas air at the row's own shares, 1.5 micromol (43 microgram) of it is nothing, 100 times that is air
+	const auto three = [&](double mol) {
+		return std::vector<lab::SubstanceView>{ held("nitrogen", 'g', 0.780848 * mol), held("oxygen", 'g', 0.209390 * mol), held("carbon_dioxide", 'g', 0.0004 * mol) };
+	};
+	CHECK(names(three(150e-6)) == Names{ "air" });
+	CHECK(names(three(1.5e-6)).empty());
 	// `foreign` decides these (each share is within its own tolerance in both): helium 1.3 % of the gas is not air, 0.5 % is
 	CHECK(names({ held("nitrogen", 'g', 0.781), held("oxygen", 'g', 0.2056), held("carbon_dioxide", 'g', 0.0004), held("helium", 'g', 0.013) }).empty());
 	CHECK(names({ held("nitrogen", 'g', 0.781), held("oxygen", 'g', 0.2056), held("carbon_dioxide", 'g', 0.0004), held("helium", 'g', 0.005) }) == Names{ "air" });

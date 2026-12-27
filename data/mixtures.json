@@ -52,7 +52,7 @@
 		{
 			"id": "limewater",
 			"everyday": "limewater",
-			"scientific": "saturated calcium hydroxide solution",
+			"scientific": "calcium hydroxide solution, near saturation at 25 C",
 			"kind": "solution",
 			"components": [
 				{"species": "water", "part": "solvent"},
@@ -60,7 +60,7 @@
 			],
 			"proportions": {"solute": "calcium_hydroxide", "basis": "molality", "min": 0.01827, "foreign": 0.01},
 			"source": ["nist2024srm2193b"],
-			"rule": "water saturated with calcium hydroxide, 0.0203 mol per kg at 25 C (NIST SRM 2193b's certificate); a solution within a tenth of that or beyond it, the lime lying or not"
+			"rule": "water near saturation with calcium hydroxide, which is 0.0203 mol per kg at 25 C (NIST SRM 2193b's certificate): a solution from nine tenths of that up, the lime lying or not; one that is not saturated is not called so"
 		}
 	]
 }
