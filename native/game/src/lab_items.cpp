@@ -670,8 +670,28 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 // NO FIGURE. It was "down to 89 %", and read off the screen it said 97 %: the words are made at the first frame past
 // what is asked, while the bar goes on falling. A share said once at a crossing is wrong a frame later, and the bar
 // drawn beside these words is where a share belongs. Saying none also spares "Your body ARE down to".
-auto Lab::Impl::said_fell(const std::string &what) -> std::string {
-	return "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back. Start the puzzle again.";
+// every game goal of the bench met, as the last detection left them: the bench was solved when this loss happened
+// (Stage 1644). A bench with no game goals is not "solved", so it keeps the sentence.
+auto Lab::Impl::all_goals_met() const -> bool {
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (!g.game) {
+			continue;
+		}
+		any = true;
+		if (!g.met) {
+			return false;
+		}
+	}
+	return any;
+}
+
+// AND NOT "START AGAIN" OF A BENCH ALREADY SOLVED (Stage 1644, found in review): a player who solves 2a in gloves and
+// then picks the hot beaker up bare-handed kept the solve, and telling them to start the puzzle again is untrue. The
+// loss still stands and is still said; only the last sentence goes, and only where every goal of the bench was met.
+auto Lab::Impl::said_fell(const std::string &what, bool solved) -> std::string {
+	const std::string said = "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
+	return solved ? said : said + " Start the puzzle again.";
 }
 
 // (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
@@ -720,7 +740,7 @@ auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>>
 		// (Stage 1644) and the goal itself is lost for good, with the lab's own words for why (drawn under the strip)
 		if (past) {
 			g.lost = true;
-			g.lost_says = said_fell(t.quantity.what);
+			g.lost_says = said_fell(t.quantity.what, all_goals_met());
 		}
 	}
 }
@@ -747,7 +767,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	for (const auto &[what, seen] : fell) {
 		const auto &[before, now] = seen;
 		if (now && !before && !quiet) {
-			note(Notice::Warning, std::string(), said_fell(what));
+			note(Notice::Warning, std::string(), said_fell(what, all_goals_met()));
 		}
 	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is

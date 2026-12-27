@@ -281,8 +281,12 @@ auto Ui::Impl::paint_slots() -> void {
 		if (g == nullptr) {
 			continue;
 		}
-		circle(r.x + r.w - 10, r.y + 14, 5, g->met ? GOOD : BUTTON);
-		text(r.x + 6, r.y + 44, met ? "met" : short_of ? "not met" : "open", met ? GOOD : short_of ? WARN : DIM, 13); // (Stage 779: light, on the dark card)
+		// (Stage 1644, found in review) a slot whose goal is lost says so: it read "open" or "not met" of a goal that
+		// can never be met again, and a handed-in one could read its "now 100 %" in green from a bar that has healed
+		const bool goal_lost = g->lost && lost_shown();
+		circle(r.x + r.w - 10, r.y + 14, 5, goal_lost ? BAD : g->met ? GOOD : BUTTON);
+		text(r.x + 6, r.y + 44, goal_lost ? "lost" : met ? "met" : short_of ? "not met" : "open",
+			goal_lost ? BAD : met ? GOOD : short_of ? WARN : DIM, 13); // (Stage 779: light, on the dark card)
 		float y = r.y + 60;
 		for (const std::string &line : wrapped(g->name, 15)) {
 			text(r.x + 6, y, line, DIM, 12);
@@ -311,7 +315,8 @@ auto Ui::Impl::paint_slots() -> void {
 								   : t.quantity.what == "colour"	? colour_named(*in)
 								   : in->second_label.empty()	   ? std::string("unlabelled")
 																   : "\"" + in->second_label + "\"";
-				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
+				// never green on a lost goal: the reading may be right again while the goal cannot be (Stage 1644)
+				text(r.x + 6, y, "now " + is, goal_lost ? BAD : ok ? GOOD : WARN, 10);
 				y += 12;
 			}
 		}

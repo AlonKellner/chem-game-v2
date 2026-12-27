@@ -220,7 +220,9 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
-		return !goal_chips.empty();
+		// with no chips the corner card still rides that alpha (Stage 1644, found in review), so the ease is movement
+		// on the screen and SM1 must be told of it; with neither chips nor card there is nothing to move
+		return !goal_chips.empty() || !goal_lost_line().empty() || goal_lost_alpha > 0.0f;
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
@@ -365,9 +367,11 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 void Ui::Impl::goal_lost_draw() {
 	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
 	const std::string says = goal_lost_alpha > 0.0f && goal_lost_line().empty() ? goal_lost_said : goal_lost_line();
-	// (with no chip standing, the strip's own alpha is nought and the corner is still the right place: the line carries
-	// its own fade, and hides with Storage or a card as the chips do)
-	const float a = (goal_chips.empty() ? (drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f) : goal_strip_alpha) * goal_lost_alpha;
+	// THE STRIP'S OWN ALPHA, with chips or without (Stage 1644, found in review). My ground for the hard 0-or-1 above
+	// was simply wrong -- `ease_goal_strip` eases `goal_strip_alpha` whether or not there are chips -- and on puzzle
+	// 2a, which has no chips, opening Storage cut the reason away in a single frame and shutting it brought it back
+	// in one. The one-frame test did not cover opening Storage; that is a gap this line closes rather than hides.
+	const float a = goal_strip_alpha * goal_lost_alpha;
 	if (says.empty() || a <= 0.0f || menu) {
 		return;
 	}

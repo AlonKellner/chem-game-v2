@@ -546,7 +546,10 @@ header. The clauses stage by stage follow, a section a layer.
   `detect_goals` tells the player once for the bench ("Something reached your hands... Start the puzzle again.") and not
   once for every goal that names that bar. The
   `Goal::lost` and `lost_says` (`include/lab/lab.hpp`) carry a goal that can never be met again and the lab's own words
-  for why, said in one place (`said_fell`). The screen shows them where that goal is drawn: `ui_labels.cpp` crosses the
+  for why, said in one place (`said_fell`, which leaves off "Start the puzzle again" where `all_goals_met` says the bench
+  was already solved). The screen shows them where that goal is drawn -- EVERY place one is drawn: the goals' pill
+  (`Ui::Impl::paint_goals_pill`, `src/ui_booknotes.cpp`) draws a red cross for a lost goal where it draws an open ring,
+  Storage's slot (`src/ui_paint.cpp`) says "lost" and never draws a term's "now" line in green on one, `ui_labels.cpp` crosses the
   box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)
   puts the reason at the strip's corner, with no chip needed under it (puzzle 2a's goals are all on labels, so its strip
   is empty) and only once `hand_carry_on` is false, so nothing is read to a player mid-carry. The

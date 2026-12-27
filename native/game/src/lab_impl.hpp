@@ -1382,7 +1382,8 @@ struct Lab::Impl {
 	// (Stage 1644) its safety terms' worst readings kept; `fell` gathers, per bar, whether it had already fallen past
 	// what is asked of it and whether it has now, so the telling is once for the bench and not once for every goal
 	void keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell);
-	static std::string said_fell(const std::string &what); // (Stage 1644) why a safety goal is lost, in one place
+	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
+	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);

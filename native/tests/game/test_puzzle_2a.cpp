@@ -568,8 +568,10 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 //   - THE CORNER CARD'S FADE, which four earlier tests of mine could not hold and which this one missed twice before
 //     it was pointed at the right thing. Without it: "the reason went 1 to 0 in one frame" at taking it again.
 //   - the chip's crossfade (Watch's mark: a second "lost" in ink at full strength beside the red one at a set-down),
-//     by the opacity of the chip's own state word "open", which is what the `1 - c.lost` factor fades. The run that
-//     holds it is still owed below, and until it is run this line claims nothing. I HAD WRITTEN that taking the
+//     by the opacity of the chip's own state word "open", which is what the `1 - c.lost` factor fades. THIS ONE IS
+//     REASONED AND NOT MEASURED, said plainly (found in review: I had written that a run was "owed below", and no
+//     such run exists in this file or the TDD). By reading, taking the factor out would cut "open" from full to
+//     nothing in the frame `c.lost` reaches 1, which rule 1 would catch; nobody has run it. I HAD WRITTEN that taking the
 //     factor out failed with "the word lost went 0 to 1 in one frame", here and in the TDD and the CHANGELOG. The
 //     reviewer showed it could not: the faded word is `goal_state(g, false)`, which reads "open" on this bench, and
 //     the reading watched the text "lost" alone. Of the counterfactual runs I kept, none holds the line I quoted.

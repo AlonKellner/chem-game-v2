@@ -204,7 +204,9 @@ pattern: **I had built the rule in one place and told it in three, and only gate
   that the bar at the end is not what decides it -- that test reads only the bar after a chosen hold, so
   the title now says what it measures. GAME_SPEC said the lab names "the bar and its share" five lines
   above the line saying the words hold no figure, and my insert had broken the clause's bullet into
-  loose text.
+  loose text. (The bullet was NOT in fact put back then: a third review found "A spoilt bench" still
+  hanging as loose text, with this very paragraph listing it among the findings as though it were
+  mended. It is put back now, and the blank line above it dropped.)
 
 ### And a second round of it, on the mend itself
 
@@ -269,10 +271,11 @@ the set-down, and measured a fade that never began. It is in the code and read b
 
 ## What is left out, named
 
-- **The 1 to 4 s carry still leaves the hands above 0.99 only because it does not touch them at all.**
-  Rule 1 catches any dip. Whether 2a's task is long enough to be a fair test of the gear is Puzzle's
-  question, not this stage's: at 82 °C a hold has to last over about 4 s before the bar falls far, and
-  the inbox's answer was that 0.99 stands in for that.
+- **Whether 2a's task is long enough to test the gloves is Puzzle's question, not this stage's.** At 82 °C a
+  hold has to last over about 4 s before the bar falls far, and the inbox's answer was that 0.99 stands in for
+  that. (This bullet read that a 1 to 4 s carry "still leaves the hands above 0.99 only because it does not
+  touch them at all", which contradicts this document's own table -- 88 % at 0.83 s, 51 % at 4 s -- and the new
+  tests, where such a carry loses the goals. Found in review; the sentence was simply wrong.)
 - **The dead floor branch and the semi-infinite declaration from 1551's review are NOT in this stage.**
   They are real (confirmed: `wall_material` wants exactly three rings, so the `rings.size() > 1 ? 1 : 0`
   fallback cannot run) and they wait for the gloves-on-hot-benches stage.
@@ -342,3 +345,38 @@ took two wrong turns of mine and a reading by Watch to get there:
 The place is looked up again now, and two checks at the end hold that the hand really did take it up: without
 them a pick-up that grasps nothing leaves everything standing and the whole case passes, which is what it did.
 
+
+### A third review, and the one place the stage had not looked
+
+The whole review of `b8f51cb0f` PASSED (claude-opus-5-6, 2.6 min, $2.20) with one major and five minors. All six are
+mended; the answers are in the review's answers file. The major is the one worth keeping in this document, because it
+is the stage's own claim turned against it:
+
+**The spec says a lost goal is drawn as lost WHERE THAT GOAL IS DRAWN, and two places that draw goals were not
+touched.** The goals' pill at the top left passed on only `met`, so a goal that can never be met again kept the ring
+that means "still open" -- directly above the corner card saying it cannot be met. Storage's slots said "open" or "not
+met" of the same goal, and a handed-in goal's "now 100 %" could read green off a bar that had healed. Both now take the
+lost state behind `lost_shown()`: the pill draws a red cross and the name in BAD, the slot says "lost" with a red dot,
+and the "now" line is red rather than green on a lost goal.
+
+The minors, each a sentence or a line: the corner card's alpha is the strip's own always (my ground for the hard 0-or-1
+was wrong -- `ease_goal_strip` eases it chips or none -- and on 2a, which has no chips, opening Storage cut the reason
+away in one frame), with `goal_strip_moving` reporting that ease so SM1 is told of it; the "A spoilt bench" bullet is
+back in the spec, and the paragraph of this document that listed it as mended says now that it was not; the bullet
+claiming a 1 to 4 s carry leaves the hands above 0.99 is gone, since this document's own table says 88 % at 0.83 s and
+51 % at 4 s; the chip's `1 - c.lost` counterfactual is marked reasoned and not measured, in place of a run "owed below"
+that does not exist; and the loss no longer tells a player who has already solved the bench to start the puzzle again.
+
+### What is left out of this stage, measured and named
+
+**A lost goal's bar cannot be read on any bench that exists.** Watch asked for a case that fails without the
+`goal_way` mend -- a lost goal's chip filling its bar again. Six runs say it cannot be written against a shipped
+bench. While a goal is lost its spoilt card stands, and the strip's alpha eases to 0 while that card stands, so no
+chip is painted at all: a case that located the chip, pressed on for 240 frames and counted the rectangles in the
+bar's row read 0 where five bare segments were expected, and a probe found no chip text anywhere on the screen. Nor
+is there a bench to put it on: every puzzle in `data/puzzles` whose goal can be lost is a vessel goal, drawn on its
+label, and not one has a goal without a vessel carrying a safety term. The mend is still right -- `goal_way`
+reporting progress for a goal that can never be met is wrong whatever draws it -- but what it prevents is not
+reachable by a player today. A case for it needs a bench built for the purpose and a locatable "go on"
+(`locate("spoilt:on")` fails even while the card stands). The reset counterfactual, which IS player-visible, is in
+the stage and fires.

@@ -449,33 +449,39 @@ auto Ui::Impl::paint_clock_pill() -> void {
 
 // (Stage 779, the mockup) the goals at a glance, at the top left: each its name, ticked once met, a ring while open
 auto Ui::Impl::paint_goals_pill() -> void {
-	std::vector<std::pair<std::string, bool>> goals;
+	// (Stage 1644, found in review) its mark says LOST as well as met: a goal that cannot be met again kept the ring
+	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
+	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.
+	std::vector<std::tuple<std::string, bool, bool>> goals;
 	for (int k = 1; k <= storage_count(); ++k) {
 		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
-			goals.emplace_back(g->name, g->met);
+			goals.emplace_back(g->name, g->met, g->lost && lost_shown());
 		}
 	}
 	if (goals.empty()) {
 		return;
 	}
 	float w = 16;
-	for (const auto &[name, met] : goals) {
+	for (const auto &[name, met, lost] : goals) {
 		w += 22 + 9.2f * static_cast<float>(name.size()) + 14;
 	}
 	const Rect r{ GOALS_PILL_AT.x, GOALS_PILL_AT.y, w, GOALS_PILL_AT.h };
 	card(r, BACKGROUND, 10.0f, 8);
 	float x = r.x + 16;
 	const float cy = r.cy();
-	for (const auto &[name, met] : goals) {
+	for (const auto &[name, met, lost] : goals) {
 		if (met) {
 			line(x, cy, x + 5, cy + 6, GOOD, 3.0f);
 			line(x + 5, cy + 6, x + 14, cy - 7, GOOD, 3.0f);
+		} else if (lost) { // a cross, not a ring: the shape says it as well as the colour (§13.5)
+			line(x + 2, cy - 6, x + 12, cy + 6, BAD, 3.0f);
+			line(x + 12, cy - 6, x + 2, cy + 6, BAD, 3.0f);
 		} else {
 			circle(x + 7, cy, 6.0f, DIM);
 			circle(x + 7, cy, 4.0f, BACKGROUND);
 		}
 		x += 22;
-		bold(x, cy + 6, name, INK, 17);
+		bold(x, cy + 6, name, lost ? BAD : INK, 17);
 		x += 9.2f * static_cast<float>(name.size()) + 14;
 	}
 }

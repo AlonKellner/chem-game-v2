@@ -9100,8 +9100,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   A goal that can never be met again is drawn as lost where that goal is drawn -- on its vessel's label, or on its chip --
   with its reason always in sight at the goal strip's corner and no card over the bench, and neither appears while the hand
   still carries something (inbox q1793, with Screen). The words hold no figure: the bar beside them is where a share belongs.
-
-**A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
+- **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
   list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
   one is met the bench is spoilt for good (pouring back does not mend it), said once as a warning ("the bench is

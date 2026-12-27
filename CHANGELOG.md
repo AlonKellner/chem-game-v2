@@ -2,6 +2,15 @@
 
 ## Unreleased (2026-12-27, Stage 1644; a safety goal judged by its bar's worst, and puzzle 2a mended)
 
+- A lost goal is drawn as lost in EVERY place a goal is drawn, which until now was the label and the chip alone: the
+  goals' pill at the top left wore the ring meaning "still open" directly above the card saying the goal cannot be met,
+  and Storage's slot said "open" or "not met" of it, with a term's "now" reading green off a bar that had healed. The
+  pill draws a red cross, the slot says "lost", the "now" line is red; all three behind the same `lost_shown()` as the
+  rest, so nothing of a loss shows while the hand still carries the thing.
+- A player who has already solved the bench is no longer told to "Start the puzzle again" when a bar falls afterwards:
+  the loss stands and is still said, the last sentence goes.
+- The corner card's reason fades with the strip's own alpha whether or not there are chips, so opening Storage on a
+  bench with none (puzzle 2a) no longer cuts it away in a single frame, and SM1 is told of that ease.
 - The chip's crossfade: the words a lost goal would wear if it were not lost, faded by `(1 - met) * (1 - lost)`. Asked
   for with the loss in, they read "lost" too, so at a set-down a second "lost" stood in ink at full strength beside the
   red one for 14 frames (Watch's frame-by-frame play; no bench in `data/` writes such a goal, so no player saw it).
