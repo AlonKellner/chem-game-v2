@@ -415,7 +415,7 @@ TEST_CASE("balloon: filled at a person's pace, its pixels on the pass's own fram
 
 
 // (Stage 1647, a fault on main since Stage 1429: with a filled balloon on the bench and a burner's card up, a pointer move cost
-// 309 ms) every hit test re-solved and compared outlines (a Supplies copy sharing the id: not on this bench); a move that changes no balloon's state compares none. Counts, never milliseconds.
+// 309 ms) every hit test re-solved and compared outlines (on this bench the cabinet's balloon, the view at place "cabinet", shares the id); a move that changes no balloon's state compares none. Counts, never milliseconds.
 TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in and the burner's card up, a pointer move compares no balloon shape (Stage 1647)") {
 	// Watch's measure (309 ms a pointer move): data/benches/lab.json played by data/tutorials/demo.json through its step 15
 	// (the balloon filled by the breakdown, taken off and handed in at the outbox, the burner lit under a flask); then the
@@ -438,6 +438,8 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 		for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
 			p.ui->frame(1.0 / 60.0);
 		}
+		float kx = 0.0f, ky = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("knob:gas:burner@0", kx, ky), "the burner's card is up");
 		p.ui->pointer(x + 1.0f, y, false); // (settled: every shape asked for once at this state)
 		const int64_t before = p.ui->balloon_compares(), swept = p.ui->item_asks(), solved = p.ui->balloon_solves();
 		p.ui->set_balloon_log(true);
@@ -461,71 +463,4 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 	const int64_t legacy = moves(true);
 	CHECK(fixed == 0);
 	CHECK_MESSAGE(legacy > 100, "the hold of Stage 1429 compared " << legacy << " times: the scenario does not reproduce the fault"); // (Watch: hundreds)
-}
-
-// (Stage 1647, the user played puzzle 35: "the frame rate was very low, especially moving, placing and joining things") its
-// own moves at a person's pace, a pointer move and a frame each step: for each action, what the balloon's shape was asked,
-// compared, and what the hit tests swept, as the fix leaves it and as Stage 1429's hold left it (a test switch). Counts only.
-namespace {
-struct Spent {
-	std::string action;
-	int64_t asks = 0, compares = 0, sweeps = 0;
-};
-std::vector<Spent> play_35(bool legacy) {
-	std::string why;
-	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/balloon_full.json");
-	std::stringstream text;
-	text << in.rdbuf();
-	auto ui = lab::Ui::open(text.str(), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->set_balloon_hold_legacy(legacy);
-	std::vector<Spent> out;
-	const auto act = [&](const std::string &name, const auto &gesture) {
-		const int64_t a = ui->balloon_asks(), c = ui->balloon_compares(), i = ui->item_asks();
-		gesture();
-		for (int k = 0; k < 30; ++k) { // (half a second at 60 Hz, the pointer moving)
-			ui->pointer(600.0f + static_cast<float>(k), 500.0f, false);
-			ui->frame(1.0 / 60.0);
-		}
-		out.push_back({ name, ui->balloon_asks() - a, ui->balloon_compares() - c, ui->item_asks() - i });
-	};
-	std::string missed;
-	const auto lands = [&](bool landed) { CHECK_MESSAGE(landed, "a gesture did not land: " << missed); };
-	act("pour the acid into the flask", [&] { lands(lab::drag(*ui, "item:acid", "item:flask", missed)); });
-	act("join the balloon to the flask", [&] { lands(lab::drag(*ui, "item:balloon", "item:flask", missed)); });
-	act("tip the chalk into the flask", [&] { lands(lab::drag(*ui, "item:chalk", "item:flask", missed)); });
-	act("the fizz fills the balloon (2 s)", [&] {
-		for (int k = 0; k < 120; ++k) {
-			ui->frame(1.0 / 60.0);
-		}
-	});
-	float x = 0.0f, y = 0.0f;
-	REQUIRE(reach::locate(*ui, "item:burner", x, y));
-	{
-		act("rest on the burner: its card up", [&] {
-			ui->pointer(x, y, false);
-			for (int k = 0; k < 15; ++k) {
-				ui->frame(1.0 / 60.0);
-			}
-		});
-	}
-	return out;
-}
-} // namespace
-
-TEST_CASE("balloon: puzzle 35 played action by action, the balloon's shape is compared no more than the hold of Stage 1429 did, counts logged (Stage 1647)") {
-	const std::vector<Spent> now = play_35(false), before = play_35(true);
-	REQUIRE(now.size() == before.size());
-	int64_t compared_now = 0, compared_before = 0;
-	for (size_t k = 0; k < now.size(); ++k) {
-		MESSAGE(now[k].action << ": shape asked " << before[k].asks << " -> " << now[k].asks << " times, compared " << before[k].compares << " -> "
-			<< now[k].compares << ", items swept by hit tests " << before[k].sweeps << " -> " << now[k].sweeps);
-		std::fprintf(stderr, "[1647] %s: asked %lld -> %lld, compared %lld -> %lld, swept %lld -> %lld\n", now[k].action.c_str(), static_cast<long long>(before[k].asks),
-			static_cast<long long>(now[k].asks), static_cast<long long>(before[k].compares), static_cast<long long>(now[k].compares), static_cast<long long>(before[k].sweeps),
-			static_cast<long long>(now[k].sweeps));
-		compared_now += now[k].compares;
-		compared_before += before[k].compares;
-	}
-	CHECK(compared_now <= compared_before);
-	CHECK(compared_now <= 4 * static_cast<int64_t>(now.size()) * 30); // (at most a compare or two a frame: the fill itself)
 }

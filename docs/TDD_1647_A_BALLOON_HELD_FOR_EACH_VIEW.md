@@ -15,7 +15,7 @@ The states log (the test, on the demo lesson played through step 15, every state
 pointer moves) answers: TWO states, not one. The cabinet's balloon (place "cabinet", 0.0000 mL) and the one in the outbox
 (place "outbox", 792.0505 mL) bear one id, and the two take turns on one entry. Each ask finds the other's shape held, solves
 afresh and compares (10.2 cm apart: over the quarter pixel), overwrites the held, and the next ask does the same. As Stage
-1429 left it: 10680 compares and 16020 solves anew for ten moves (1068 compares a move), 303 ms a move on a runner (the gate's runner, with Stage 1647's hold: 21 to 33 ms a move, 0 solves anew, 0 compares; the 10680 hit-test sweeps a move that remain are the burner card's `covers_any`, for a stage of its own).
+1429 left it: 10680 compares and 16020 solves anew for ten moves (about 1068 a move), 303 ms a move on a runner (the gate's runner, with Stage 1647's hold: 21 to 33 ms a move, 0 solves anew, 0 compares; the 10680 hit-test sweeps a move that remain are the burner card's `covers_any`, for a stage of its own).
 Watch's reading was right. (A run with the entry keyed by id alone and a memo of the last ask failed in the same way: the
 memo is lost at each turn.)
 
@@ -25,18 +25,20 @@ Each view its own entry (keyed by its id and where it stands), and an entry reme
 rubber, the quarter pixel) and its answer: asked again at the same state, it returns the answer, solving and comparing
 nothing. The hold's intent is kept: a shape within a quarter pixel of the held one is still the held one. Test-only:
 `Ui::balloon_compares()`, `balloon_solves()`, `balloon_asks()`, `item_asks()`, `balloon_states()` with `set_balloon_log()`,
-and `set_balloon_hold_legacy()` (the memo off, as Stage 1429 left it, to count beside the fix; to go once the count is
-recorded).
+and `set_balloon_hold_legacy()` (the memo off, as Stage 1429 left it, to count beside the fix; to go with the stage that mends `covers_any`, below).
 
 ## The tests (counts, never milliseconds)
 
 - `balloon: after step 15 of the demo lesson, ... compares no balloon shape (Stage 1647)`: 0 compares and 0 solves anew with
   the fix, two states asked at (the cabinet's and the outbox's); more than 100 compares required of the old hold (10680
   measured; ms a move printed from a runner: 303 before, the fix's in the gate's log).
-- `balloon: puzzle 35 played action by action ...`: its gestures must land; 0 compares before and after (that puzzle's bench
-  has the balloon filled by the fizz and no outbox copy): its low frame rate is not the balloon's outline.
+- Puzzle 35's own low frame rate (the user's report) is NOT measured here: a play of it was tried and dropped, as it never
+  joined or filled the balloon (a drag's right button only opens a menu). Whether its cost is the balloon's outline is open.
 
 ## Not in this stage
 
 The burner card's about 680 `item_at` questions a move (`covers_any`, `ui_booknotes.cpp`) are worth a look: its places
-could be asked of the bench's rectangles once rather than at every point. Each pointer move sweeps about 1068 items on the demo lesson; left for its own stage.
+could be asked of the bench's rectangles once rather than at every point. Ten pointer moves made 10680 sweeps over the items on the demo lesson (about 1068 a move); left for its own stage.
+
+Known limit: a real and an ideal lab side by side keep one `balloon_drawn` (`swap_face` swaps `view`, not it), so two balloons at one
+place and id there still take turns; left for a stage of its own.

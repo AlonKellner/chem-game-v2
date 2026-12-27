@@ -5,7 +5,7 @@
 - `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
   balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
   turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
-  demo lesson at step 15). Each view now has its own entry. A balloon asked again at the same state is now
+  demo lesson at step 15). Each view of a balloon (by id and place) now has its own entry (a real and an ideal lab side by side still share one). A balloon asked again at the same state is now
   answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
