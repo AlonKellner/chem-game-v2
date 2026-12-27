@@ -758,8 +758,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (size_t i = 0; i < bound_colours.size() && i < slots; ++i) {
 		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px, BAR_W - 2, slot_px }, bound_colours[i]);
 	}
-	for (size_t i = 0; i + 1 < bound_colours.size() && i + 1 < slots; ++i) {
-		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], bound_colours[i + 1]));
+	for (size_t i = 0; i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
+		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
+		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
 	}
 	if (outlined >= 0 && v.layers.size() > 1) {
 		const int want = static_cast<int>(v.layers.size()) - 1 - outlined;
@@ -814,8 +815,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
-			if (right) { // (the mL column's heights: a line across the layers' column to the writing)
-				edged_line(left + BAR_W, n.y, BAR_FULL - BAR_W + 4, BAR_WRITING);
+			if (right) {
+				edged_line(left + BAR_FULL, n.y, 4, BAR_WRITING); // (outside the pair: never across the layers' column)
 			} else {
 				edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
 			}

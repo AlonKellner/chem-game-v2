@@ -535,9 +535,11 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	const std::vector<int> shown = hud_items();
 	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
-			layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
+			const ItemView &iv = view.items[static_cast<size_t>(k)];
+			// (Stage 1665) the layers' column: its slot's layer, the bed's slot the bottom layer's, the air's none
+			layer = x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP ? layer_at_slot(iv, bar, y) : layer_at_ml(iv, bar.ml_at(y));
 			found = true;
 			break;
 		}
@@ -600,6 +602,28 @@ auto Ui::Impl::hud_hover_settle() -> void {
 	hud_pending = HUD_NONE;
 	hud_layer_of = hud_pending_layer >= 0 && hud_hover >= 0 ? hud_hover : -1;
 	hud_layer = hud_layer_of >= 0 ? hud_pending_layer : -1;
+}
+
+// (Stage 1665) the layer in the slot at height y of a bar's layers' column: its slots from the foot are the bed (if it has one),
+// each layer with liquid from the bottom, and the air over them, all of one height, as `paint_bar` draws them; -1 in the air
+auto Ui::Impl::layer_at_slot(const ItemView &v, const Bar &bar, float y) const -> int {
+	std::vector<int> from_bottom; // the view's index of each layer with liquid, from the bottom
+	for (size_t k = v.layers.size(); k-- > 0;) {
+		if (v.layers[k].liquid_ml > 0.0) {
+			from_bottom.push_back(static_cast<int>(k));
+		}
+	}
+	const bool bed = v.bed_ml() > 0.0;
+	const size_t slots = from_bottom.size() + (bed ? 1 : 0) + 1;
+	const float slot_px = bar.px / static_cast<float>(slots);
+	const long s = static_cast<long>(std::floor((bar.foot - y) / slot_px)) - (bed ? 1 : 0);
+	if (s < 0) {
+		return from_bottom.empty() ? 0 : from_bottom.front();
+	}
+	if (static_cast<size_t>(s) >= from_bottom.size()) {
+		return -1;
+	}
+	return from_bottom[static_cast<size_t>(s)];
 }
 
 // (Stage 779) the layer at `ml` up a vessel's column (its liquid's layers from the bottom, each its solution and its solids,
@@ -727,11 +751,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		for (const Told *t : rest) {
 			widest = std::max(widest, t->text.size());
 		}
-		const float left = g != nullptr ? 170.0f : 22.0f; // (right of its bar and the bar's notes)
+		const float left = g != nullptr ? 170.0f + (BAR_FULL - BAR_W) : 22.0f; // (right of its bar and the bar's notes; Stage 1665: 36 px more for the second column)
 		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
 		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
 		// (its bar with it) as what it tells changes
-		const float w = g != nullptr ? 520.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float w = g != nullptr ? 520.0f + (BAR_FULL - BAR_W) : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
 		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);

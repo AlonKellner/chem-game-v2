@@ -182,6 +182,7 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 	}
 	const Marks m = marks_of(*ui, -1); // (both bars, both sides)
+	CHECK_MESSAGE(m.lines.size() >= size_t(2), "a boundary line on each of the target bar's two columns: ", m.lines.size());
 	CHECK_MESSAGE(!m.fills.empty(), "a bar is drawn while the green is poured");
 	CHECK_MESSAGE(!m.lines.empty(), "the target bar of the layered beaker has its boundary line");
 	CHECK_MESSAGE(m.outlines.empty(), "no layer outlined on a pour's bars: ", m.outlines.size());
@@ -198,6 +199,7 @@ TEST_CASE("bar boundaries: at a person's pace, a bar has a second side with its 
 	REQUIRE(layers >= 2);
 	p.reach(vx, vy, 0.7, 0.8);
 	const Marks ml = marks_of(*p.ui, 0), by_layer = marks_of(*p.ui, 1);
+	// (the line under the air is the target line's place when the card's bar is at what it holds: edged over, not counted)
 	REQUIRE_MESSAGE(by_layer.lines.size() == layers - 1, "the second side has a line between every two layers: ", by_layer.lines.size());
 	REQUIRE(by_layer.fills.size() >= layers);
 	// its slots are all one height: the lines are evenly spaced, and the foot to the first the same
@@ -209,7 +211,6 @@ TEST_CASE("bar boundaries: at a person's pace, a bar has a second side with its 
 	for (size_t k = 1; k < ys.size(); ++k) {
 		CHECK_MESSAGE(std::fabs((ys[k] - ys[k - 1]) - by_layer.fills[0].h) < 1.0f, "layers evenly spaced: ", ys[k] - ys[k - 1], " against ", by_layer.fills[0].h);
 	}
-	// and not the mL side's spacing, unless its layers are as even (the two sides are two scales)
 	CHECK(ml.lines.size() == by_layer.lines.size());
 	// the pointer on a layer outlines it on both sides
 	float tx = 0.0f, ty = 0.0f;
@@ -217,4 +218,84 @@ TEST_CASE("bar boundaries: at a person's pace, a bar has a second side with its 
 	p.reach(tx, ty, 0.8, 0.6);
 	CHECK_MESSAGE(marks_of(*p.ui, 0).outlines.size() == 1, "outlined on the mL side");
 	CHECK_MESSAGE(marks_of(*p.ui, 1).outlines.size() == 1, "outlined on the layers' side");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the layers' side gives three unequal layers one height each, the mL side their volumes (Stage 1665)") {
+	std::unique_ptr<lab::Ui> three = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "layers": [
+		{"mercury": {"g": 300.0}}, {"water": {"g": 90.0}}, {"cyclohexane": {"g": 25.0}}]})");
+	const lab::LabView v = three->lab().view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "v"; });
+	REQUIRE(it != v.items.end());
+	REQUIRE_MESSAGE(it->layers.size() == 3, "three layers: ", it->layers.size());
+	const Marks ml = marks_of(*three, 0), by_layer = marks_of(*three, 1);
+	REQUIRE(by_layer.fills.size() == 3);
+	REQUIRE(by_layer.lines.size() == 2); // (the line under the air is the target's)
+	// the slots: three layers and the air, each a quarter of the bar
+	const float slot = by_layer.fills[0].h;
+	for (const lab::DrawCommand &f : by_layer.fills) {
+		CHECK_MESSAGE(std::fabs(f.h - slot) < 0.6f, "one height for every layer: ", f.h, " against ", slot);
+	}
+	std::vector<float> a, b;
+	for (const lab::DrawCommand &l : by_layer.lines) {
+		a.push_back(l.y);
+	}
+	for (const lab::DrawCommand &l : ml.lines) {
+		b.push_back(l.y);
+	}
+	std::sort(a.begin(), a.end());
+	std::sort(b.begin(), b.end());
+	REQUIRE(b.size() == 2);
+	CHECK_MESSAGE(std::fabs((a[1] - a[0]) - slot) < 0.6f, "the lines a slot apart");
+	CHECK_MESSAGE(std::fabs((b[1] - b[0]) - slot) > 3.0f, "the mL side's lines are at the volumes, not at a slot: ", b[1] - b[0], " against ", slot);
+}
+
+TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column picks the layer of its slot (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, bx = 0.0f, foot = 0.0f, top = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8); // (the card and its bar shown)
+	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
+	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
+	const float px = foot - top, col = bx + 36.0f; // (the layers' column: 36 px right of the mL column's middle)
+	// the beaker's two layers and the air over them: three slots, the lowest slot the bottom layer's, the next the top layer's
+	p.reach(col, foot - px / 6.0f, 0.8, 0.6);
+	const Marks low = marks_of(*p.ui, 1);
+	REQUIRE_MESSAGE(low.outlines.size() == 1, "the slot's layer outlined on the layers' side: ", low.outlines.size());
+	p.reach(col, foot - px / 2.0f, 0.8, 0.6);
+	const Marks mid = marks_of(*p.ui, 1);
+	REQUIRE_MESSAGE(mid.outlines.size() == 1, "the next slot's layer outlined: ", mid.outlines.size());
+	CHECK_MESSAGE(mid.outlines[0].y < low.outlines[0].y - 4.0f, "the outline went up a slot with the pointer");
+	// (over the air slot the last layer is kept, as over a vessel top with nothing)
+	p.reach(col, foot - px * 5.0f / 6.0f, 0.8, 0.6);
+	CHECK_MESSAGE(marks_of(*p.ui, 1).outlines.size() == mid.outlines.size(), "the last layer kept over the air");
+}
+
+TEST_CASE("bar boundaries: at a person's pace, no word of a vessel card's bar notes lies over another of its words (Stage 1665)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	const lab::DrawList &d = p.ui->draw();
+	// a word's box: from its x, 0.5 of its size wide a character (as the screen lays them out: 13 px at size 15 is the widest)
+	struct Box { float x0, x1, y0, y1; std::string s; };
+	std::vector<Box> words;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			const std::string s(d.text.c_str() + c.first);
+			if (!s.empty() && c.width < 3.0f) { // (plain or bold, not turned)
+				words.push_back({ c.x, c.x + 0.55f * c.h * static_cast<float>(s.size()), c.y - 0.8f * c.h, c.y + 0.2f * c.h, s });
+			}
+		}
+	}
+	REQUIRE(words.size() > 4);
+	for (size_t i = 0; i < words.size(); ++i) {
+		for (size_t j = i + 1; j < words.size(); ++j) {
+			const Box &a = words[i], &b = words[j];
+			if (a.s == b.s) {
+				continue; // (a word drawn twice, edged)
+			}
+			const bool over = a.x0 < b.x1 - 2.0f && b.x0 < a.x1 - 2.0f && a.y0 < b.y1 - 3.0f && b.y0 < a.y1 - 3.0f;
+			CHECK_MESSAGE(!over, "words over each other: '", a.s, "' and '", b.s, "'");
+		}
+	}
 }

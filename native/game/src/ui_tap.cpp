@@ -265,7 +265,8 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		bar_colours.clear();
 		bar_bed = BED_COLOUR;
 	}
-	stand_preview_y = on_bar ? pointer_screen_y : -1.0f;
+	const Rect line_zone = bar ? bar->box() : Rect{}; // (Stage 1665: the line is read on the mL column alone until S2c)
+	stand_preview_y = on_bar && Rect{ line_zone.x - BAR_GAP, line_zone.y - BAR_GAP, line_zone.w + 2.0f * BAR_GAP, line_zone.h + 2.0f * BAR_GAP }.has(pointer_screen_x, pointer_screen_y) ? pointer_screen_y : -1.0f;
 }
 
 auto Ui::Impl::press_stand_bar() -> bool {
@@ -276,7 +277,7 @@ auto Ui::Impl::press_stand_bar() -> bool {
 	if (!bar) {
 		return false;
 	}
-	const Rect b = bar->pair();
+	const Rect b = bar->box(); // (the mL column: the layers' column is read by S2c)
 	const Rect zone{ b.x - BAR_GAP, b.y, b.w + 2.0f * BAR_GAP, b.h };
 	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
 		return false;
