@@ -283,6 +283,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.2 (2026-12-27, Stage 1626; alum's cake drained before each wash)
+
+- `docs/TDD_1626_ALUM_DRAINED_CAKE.md`. Alum's tutorial waits for its cake to drain to its pores before and after each
+  ethanol wash, and for it to dry to what its acid holds (0.02 g of water): the gram tipped from it carries 0.002 g of the
+  liquor's water, and the report holds the balance's figures (main's long tier, `alum_lab.4`, after Stage 773).
+
 ## 0.1630.1 (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
 
 - A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,
