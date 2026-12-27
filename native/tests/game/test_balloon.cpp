@@ -472,23 +472,22 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 // for an id: the cabinet's balloon and the outbox's bear one id, and asked in turn each reset the other's burst and volume
 TEST_CASE("balloon: the snap-back remembers the cabinet's balloon and the outbox's apart, after step 15 of the demo lesson (Stage 1430)") {
 	pupil::Pupil p("data/benches/lab.json", "data/tutorials/demo.json");
+	p.ui->set_balloon_log(true); // (every state a balloon is asked at, and where it stands: Stage 1647)
 	p.last_step = 14;
 	std::string why;
 	CHECK_MESSAGE(lab::follow_through(p, 3600, why), why);
 	for (int k = 0; k < 3; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	// one entry for each (id, place) balloon view the screen shows, no more: counted from its own items
-	std::set<std::string> views;
-	for (const lab::ItemView &v : p.ui->lab().view().items) {
-		if (v.kind == "balloon") {
-			views.insert(v.id + " at " + v.place);
-		}
+	// one entry for each (id, place) the screen asked a balloon's shape at, no more and no fewer, counted from its own log
+	std::set<std::string> asked;
+	for (const std::string &state : p.ui->balloon_states()) {
+		asked.insert(state.substr(0, state.find(" gas ")));
 	}
 	std::string shown;
-	for (const std::string &k : views) {
+	for (const std::string &k : asked) {
 		shown += " [" + k + "]";
 	}
-	CHECK_MESSAGE(views.size() >= 2, "the lesson shows the cabinet's balloon and the outbox's:" << shown);
-	CHECK_MESSAGE(p.ui->balloon_snaps() == views.size(), "the memory holds " << p.ui->balloon_snaps() << " entries for the views" << shown << " (keyed by id alone it held 1)");
+	CHECK_MESSAGE(asked.size() >= 2, "the lesson asks for the cabinet's balloon and the outbox's:" << shown);
+	CHECK_MESSAGE(p.ui->balloon_snaps() == asked.size(), "the memory holds " << p.ui->balloon_snaps() << " entries for the places asked" << shown << " (keyed by id alone it held 1)");
 }
