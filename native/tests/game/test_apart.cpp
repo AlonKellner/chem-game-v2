@@ -10,7 +10,10 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdint>
 #include <fstream>
+#include <utility>
+#include <vector>
 #include <memory>
 #include <sstream>
 #include <string>
