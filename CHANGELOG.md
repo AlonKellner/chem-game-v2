@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1629; the 400 C crucible written into puzzle 70)
+
+- Docs only: puzzle 70's walk-through entry gains the 400 C crucible the user moved there from 2a ("78 C glass beaker, 400 C crucible to 70", 2026-12-26); built with 70, after the hood. No data, no code, no record (`docs/TDD_1629_CRUCIBLE_TO_70.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
