@@ -333,6 +333,31 @@ s; 1.0 times 361, 389 and 389; 1.3 times 366, 710 and 367. The invariant takes t
   2.9e6 to 553 to 3 to none quanta as it warms from 405 to 494 K. A hot bisulfate film keeping its water is the nearer the
   bench.
 
+### The two paths' cause, traced (2026-12-27), and the user's word
+
+Neither a "dry for good" measure (it reads as the first dry step does) nor a boiled_out rule that leaves a film its own
+step's reactions feed (it never fires: the dehydration gives its water off as steam) changes the two paths: measured, the
+latter's runs read 356, 355, 355 / 354, 712, 355 / 710, 713 s. Traced step by step at 1.3 times, nitrogen against air,
+they part at 350 to 355 s and 125 C, where each has crystallised KHSO4 out of a 112 to 115 ug acid film. In air the film
+goes at 355 s; in nitrogen it stays at the edge, and at 372 s and 131 C the 668 umol of alum still solid dissolve into
+it in one step (59.7 mg of water), which then dehydrates and dries by 710 s. With no film the same alum stays solid from
+355 s to past 460 s at 125 to 149 C, going slowly to the trihydrate, its water off as steam.
+
+The physics missing: potassium alum melts in its own crystal water at 92.5 C, and the kernel melts it only into a liquid
+already there, so whether a film happens to last to 131 C decides it. That is C-14's (hydrates that melt in their own
+water, under T-CORE-5, Chem's). The comparison of dry times is a known wrong, warned, by the user's word of 2026-12-27
+to the Inbox (`alum_melts_only_into_a_film`, owner Chem, until C-14); the case's other checks, the 5 % and the first
+step with no liquid, are as they were.
+
+## Records on the merged tip (2026-12-27, main a2a0311b2 with Stage 1626)
+
+- alum: 23 lines of readings beyond their resolution, listed for the user (`make approvals`); cause: the trace judged against its
+  own solvent in both solves (the acid film's water held as the kernel holds it), on 1626's drained tutorial. Its points
+  cut again; its whole cheaper (16848 to 16777 steps, its busiest 1718 to 1691); its second part's busiest sample at 100
+  times 24 steps over the 18 owed, recorded under Stage 1376's debt, for the inbox's word.
+- emulsion, extraction, separating_funnel, soap, triiodide: digests only, no reading moved; cause: the swirl a shaken
+  vessel can hold kept while it is shaken (`set_stirring`).
+
 ## A dish dried to its last quantum cracks under the next drops (kernel-check, run 52070081618)
 
 Puzzles 27 and 41 (`puzzles_1334.3`, `puzzles_1528.1`, `.2`) boil 2 mL drops dry on one dish, then pour the next
