@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1630.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1630.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5478,6 +5478,13 @@ of every ray through its area, and its colour is their average (a box filter).
     hand keeps it). A body's own scale gives only
     its lengths in centimetres: what its liquid absorbs along a chord, its glass's share of its
     radius. A vessel picked up sees the wall from a gap further.
+  - **A layer is only a depth** (Stage 1616, the user's word through the Inbox, q1736): where a held
+    body meets a body of the bench in the room (glassware and bars by their feet seen from above,
+    a flat thing such as the bench's top or an instrument's case by its plane passing through the
+    other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
+    into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
+    a layer is met by its depth against the complex a ray goes through (in front of it, within it,
+    behind it), and a reflected or branched ray meets its own layer's flat things too.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of

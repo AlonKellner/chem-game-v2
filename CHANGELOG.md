@@ -287,6 +287,24 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1630.3 (2026-12-27, Stage 1616; a layer is only a depth)
+
+- **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
+  `docs/TDD_1616_LANDING_SCENE.md`; inbox q1736 A, folding 1587): a held body that meets a body of the bench in the
+  room is traced on the bench's layer at its own depth (`optics_scene.cpp`'s re-home); a layer's flat things are met by
+  depth against the complex a ray goes through, and a reflected or branched ray meets its own layer's (pass and
+  truth); a complex's trace starts before its nearest member; the hand's ease is kept to a landing's end
+  (`ui_compose.cpp`). Peroxide's landings, crystal_violet's and seed's are smooth on the walk; frame time on the carry
+  play is under its baseline at every mark. Re-aimed, listed for the user: O25's self-test moves the frame two pixels,
+  not one (`test_lwir.cpp`). Tests: `test_depth_true.cpp` (a tube in front of a beaker and of a clamp's bar),
+  `test_emptied_tube.cpp` (peroxide's landing ends).
+
+## 0.1630.2 (2026-12-27, Stage 1626; alum's cake drained before each wash)
+
+- `docs/TDD_1626_ALUM_DRAINED_CAKE.md`. Alum's tutorial waits for its cake to drain to its pores before and after each
+  ethanol wash, and for it to dry to what its acid holds (0.02 g of water): the gram tipped from it carries 0.002 g of the
+  liquor's water, and the report holds the balance's figures (main's long tier, `alum_lab.4`, after Stage 773).
+
 ## 0.1630.1 (2026-12-27, Stage 1625; the least pour off an outlet's own tip)
 
 - A pour of less than one drop from a vessel with an outlet (a pipette) now gives the drop of its own tip's rim (Tate's law,
