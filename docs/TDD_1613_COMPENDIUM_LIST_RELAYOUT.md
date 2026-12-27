@@ -49,5 +49,6 @@ section's quote says "compounds", the blank line after the Version line is back.
 Tests (`test_compendium_compounds.cpp`): a species that adds no row met with a row's card open (card stays, nothing eases); rows added
 under a row whose card is open (card stays, new rows ease); a second vessel handled three frames into the first one's ease (no jump).
 Failed first on the previous tip (a remote run of the new tests on it, sources reverted): the first two, the card shut by its fade
-(share 1 to 0 over nine frames). The third passed there (it is a guard: the ghosts already carried a change inside a change); its first
-form asked for a sulfuric acid row the flask does not give, and asks for water's.
+(share 1 to 0 over nine frames). The third passed there (it is a guard: the ghosts already carried a change inside a change). UNPROVEN: that the flask's Enter, with the jar selected, meets its contents
+(the run showed it met nothing new), so a second meeting inside the first one's ease is not shown by this test; the jar's five species met in one frame
+(each a `comp_changed` call on the one before's) are what the ease tests hold. The card tests hand the jar by the keyboard focus and Enter (a press elsewhere lets go of a card).
