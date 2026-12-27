@@ -1,0 +1,25 @@
+{
+	"format": "chem-play/1",
+	"note": "(Stage 1651) puzzle 35, 'Fill the balloon, keep it full', as the user played it: a vessel carried along the bench, set down, the balloon joined to the flask, the chalk tipped, the fizz. make pass-times PLAY=data/plays/balloon_35.json",
+	"steps": [
+		{"to": "menu:experiments", "frames": 10, "button": "click"},
+		{"to": "menu:puzzles", "frames": 10, "button": "click"},
+		{"to": "experiment:balloon_full", "frames": 20, "button": "click"},
+		{"frames": 90, "mark": "settled"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "square:30,26", "frames": 90, "mark": "move acid"},
+		{"to": "square:30,26", "frames": 2, "button": "click"},
+		{"frames": 60, "mark": "place acid"},
+		{"to": "item:balloon", "button": "click"},
+		{"to": "item:flask", "frames": 90, "mark": "move balloon"},
+		{"to": "item:flask", "frames": 2, "button": "click"},
+		{"frames": 90, "mark": "join balloon"},
+		{"do": {"do": "tip", "species": "calcium_carbonate", "from": "chalk", "to": "flask", "all": true}},
+		{"frames": 120, "mark": "chalk lands"},
+		{"frames": 240, "mark": "fizz fills"},
+		{"to": "item:flask", "button": "click"},
+		{"to": "square:20,24", "frames": 90, "mark": "move flask and balloon"},
+		{"to": "square:20,24", "frames": 2, "button": "click"},
+		{"frames": 60, "mark": "set down"}
+	]
+}

@@ -148,6 +148,11 @@ bool played(const Sample &sample, const Asked &asked) {
 		std::fprintf(stderr, "pass: the experiments: %s\n", why.c_str());
 		return false;
 	}
+	// (Stage 1651) and the puzzles', for a play that chooses one: menu:puzzles, then experiment:ID
+	if (!ui->puzzles(read_file("data/puzzles.json"), why, [](const std::string &path) -> std::optional<std::string> { return read_file("data/" + path); })) {
+		std::fprintf(stderr, "pass: the puzzles: %s\n", why.c_str());
+		return false;
+	}
 	// a run is the run before it, line for line: the view's rest after a zoom goes by the screen's clock, the play's
 	// frames (Stage 280); this clock, the machine's in a host, is what a frame's work costs: it stands within a frame,
 	// so each probe reads its rays' most, not what this machine's time allows
