@@ -3151,8 +3151,10 @@ void Simulation::stratify(const Column &col) {
 			again = false;
 			for (size_t i = split ? 2 : 1; i < n; ++i) {
 				if (!empty(state(i)) && (!liquid(i - 1) || !liquid(i))) {
-					move(i, i - 1, PHASES_ALL & ~gas, 1.0);
-					again = true;
+					// (Stage 1671) its gas too, a vapour the layer kept (Stage 1192) or a trace its last liquid left: left behind,
+					// it was a layer still, dry, and this went round for ever. Again only where one was emptied: it ends, whatever is left
+					move(i, i - 1, PHASES_ALL, 1.0);
+					again = again || empty(state(i));
 				}
 			}
 		}
