@@ -1043,7 +1043,6 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_marks(); // (Stage 1559) each mark's letter, on its square
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
-	paint_next(); // (Stage 1670) a solved puzzle's way on, in the room's top strip
 	paint_goal_strip(); // (Stage 1513) the bench's handed-in goals, in the room's top-left corner
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
@@ -1071,6 +1070,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_editor();
 	}
 	paint_help(); // (Stage 1171) a puzzle's help, a section's summary
+	paint_next(); // (Stage 1670) a solved puzzle's way on, over the card's blank tab row where it is pinned open
 	paint_menu();
 	if (tutorial && !menu) {
 		paint_guide();

@@ -139,23 +139,51 @@ std::unique_ptr<lab::Ui> opened(bool in_order) {
 	return ui;
 }
 
-// NX1: where the button stands, against what else stands on the top strip and the bench: wholly below the pills (y 64, the
-// room's top), above the bench (y 440), and clear of every goal chip, the help tab and the booknotes; "" where it does
-const float ROOM_TOP = 64.0f, BENCH_TOP = 440.0f;
+// NX1: where the button stands, against what else the tree says stands on the screen: it is over no goal chip, no booknote
+// or help tab and no item of the bench, as the screen is laid out at its first view (a bench zoomed in may lie under it: a
+// card over the room is how a floating card behaves); "" where it does. Compared with the elements as drawn, never with a
+// constant of the layout.
+bool overlaps(const lab::a11y::Element &a, const lab::a11y::Element &e) {
+	return a.x < e.x + e.w && e.x < a.x + a.w && a.y < e.y + e.h && e.y < a.y + a.h;
+}
 std::string nx1(const lab::a11y::Element &b, const std::vector<lab::a11y::Element> &tree) {
-	if (b.y < ROOM_TOP) {
-		return "the button is over the pills (y " + std::to_string(b.y) + ")";
-	}
-	if (b.y + b.h > BENCH_TOP) {
-		return "the button reaches the bench (to y " + std::to_string(b.y + b.h) + ")";
-	}
 	for (const lab::a11y::Element &e : tree) {
-		const bool apart = e.name.rfind("goals:", 0) == 0 || e.name.rfind("booknote:", 0) == 0;
-		if (apart && e.name != b.name && b.x < e.x + e.w && e.x < b.x + b.w && b.y < e.y + e.h && e.y < b.y + b.h) {
+		const bool apart = e.name.rfind("goals:", 0) == 0 || e.name.rfind("booknote:", 0) == 0 || e.name.rfind("item:", 0) == 0;
+		if (apart && e.name != b.name && overlaps(b, e)) {
 			return "the button is over " + e.name;
 		}
 	}
 	return {};
+}
+
+// how many of the tree's elements are goal chips
+int chips_in(const std::vector<lab::a11y::Element> &tree) {
+	return static_cast<int>(std::count_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name.rfind("goals:", 0) == 0; }));
+}
+
+// the last puzzle's solution replayed on its own bench, a command and a frame at a time (native/tests/data/puzzle_solutions.json)
+std::unique_ptr<lab::Ui> copper_round_solved() {
+	std::unique_ptr<lab::Ui> ui = screen(true);
+	std::string why;
+	REQUIRE_MESSAGE(ui->choose("copper_round", why), why);
+	ui->frame(1.0 / 60.0);
+	const nlohmann::json solutions = nlohmann::json::parse(pupil::read("native/tests/data/puzzle_solutions.json"));
+	for (const nlohmann::json &step : solutions.at("solutions").at("copper_round")) {
+		REQUIRE_MESSAGE(ui->lab().command(step.dump(), why), step.dump() << ": " << why);
+		ui->frame(1.0 / 60.0);
+	}
+	frames(*ui, 40);
+	return ui;
+}
+
+// a bench with a goal handed in to a slot (its chip on the strip), solved by progress: the strip's place shows
+std::unique_ptr<lab::Ui> slotted() {
+	std::unique_ptr<lab::Ui> ui = screen(true);
+	std::string why;
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["copper_round"]})", why));
+	REQUIRE_MESSAGE(ui->choose("copper_round", why), why);
+	frames(*ui, 60);
+	return ui;
 }
 
 void sequence_case(bool in_order) {
@@ -183,7 +211,7 @@ void sequence_case(bool in_order) {
 	CHECK(b->label == "next puzzle");
 	CHECK(b->value == "opens " + second);
 	CHECK(b->role == lab::a11y::Role::Button);
-	ui->take_spoken();
+	CHECK(ui->take_spoken().find("Solved. Next is open: " + second) != std::string::npos); // said in both modes: the button shows in both
 	glide_press(*ui, "puzzle:next_solved");
 	CHECK(ui->experiment() == "one_cup_short");
 	CHECK(ui->take_spoken().find(second) != std::string::npos); // its number and title, said (the order's switch only locks)
@@ -226,12 +254,10 @@ TEST_CASE("puzzle next: an unsolved puzzle never shows it, a solved one reopened
 	CHECK(ui->experiment() == "one_cup_short");
 }
 
-TEST_CASE("puzzle next: the last puzzle's reads \"back to the puzzles\" and opens the puzzles' list (Stage 1670)") {
-	std::unique_ptr<lab::Ui> ui = screen(true);
-	std::string why;
-	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["copper_round"]})", why));
-	REQUIRE_MESSAGE(ui->choose("copper_round", why), why);
-	frames(*ui, 30);
+TEST_CASE("puzzle next: the last puzzle, solved by its replayed solution, says so, reads \"back to the puzzles\" and opens the puzzles' list (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = copper_round_solved();
+	REQUIRE(ui->puzzle_list().back().solved);
+	CHECK(ui->take_spoken().find("Solved: the last puzzle. Back to the puzzles opens the list") != std::string::npos);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
 	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 	REQUIRE(b);
@@ -264,15 +290,41 @@ TEST_CASE("puzzle next: a menu, the notebook or the open help card covers it (it
 	glide_press(*ui, "notebook");
 	away(*ui);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
-	// the help card opened by a hand on its tab: it is over the button's place, which fades without a jump
+	// the help card opened by a hand on its tab is no cover: the button stands over its blank tab row, unfaded
 	float fx = 960.0f, fy = 540.0f;
 	REQUIRE(reach::rest_on_help(*ui, "puzzle:next", fx, fy));
 	frames(*ui, 40);
-	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
-	CHECK(drawn_share(*ui, "next puzzle") == 0.0f);
+	CHECK(there(*ui, "hint")); // the card is open
+	CHECK(there(*ui, "puzzle:next_solved"));
+	CHECK(drawn_share(*ui, "next puzzle") == 255.0f);
 }
 
-TEST_CASE("puzzle next: NX1, it stands in the top strip, over no pill, goal chip, help tab or the bench, in each state of the screen (Stage 1670)") {
+TEST_CASE("puzzle next: NX1, on a bench with a goal chip, the button stands clear of it, with Supplies shut and open (Stage 1670)") {
+	for (const bool supplies : { false, true }) {
+		std::unique_ptr<lab::Ui> ui = slotted();
+		if (supplies) {
+			float fx = 960.0f, fy = 540.0f;
+			REQUIRE(reach::rest_on_note(*ui, "booknote:supplies", "", fx, fy));
+			frames(*ui, 40); // the strip eased right of the cabinet
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
+		REQUIRE(b);
+		REQUIRE(chips_in(tree) == 1); // the chip is there to be cleared
+		CHECK_MESSAGE(nx1(*b, tree).empty(), nx1(*b, tree));
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.rfind("goals:", 0) == 0) {
+				CHECK(b->x >= e.x + e.w); // right of the strip's real extent
+				if (supplies) {
+					CHECK(e.x > 500.0f); // the strip stood right of the cabinet: where the home would have been under it
+				}
+			}
+		}
+		CHECK(drawn_share(*ui, "back to the puzzles") == 255.0f);
+	}
+}
+
+TEST_CASE("puzzle next: NX1 on a bench without a chip, in each order, and the tree puts the button after the chips (Stage 1670)") {
 	for (const bool in_order : { false, true }) {
 		std::unique_ptr<lab::Ui> ui = opened(in_order);
 		solve_pour_apart(*ui);
@@ -281,47 +333,94 @@ TEST_CASE("puzzle next: NX1, it stands in the top strip, over no pill, goal chip
 		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
 		CHECK(b->x == doctest::Approx(NEXT_X));
 		CHECK(b->y == doctest::Approx(NEXT_Y));
-		// the supplies' panel open on the left, as a hand opens it: still clear (it stands left of the button)
-		float fx = 960.0f, fy = 540.0f;
-		reach::rest_on_note(*ui, "booknote:supplies", "", fx, fy);
-		frames(*ui, 20);
-		if (const std::optional<lab::a11y::Element> again = element(*ui, "puzzle:next_solved")) {
-			CHECK_MESSAGE(nx1(*again, ui->elements()).empty(), nx1(*again, ui->elements()));
-		}
 	}
-	// the tree puts it after the goal strip's chips
-	std::unique_ptr<lab::Ui> ui = opened(false);
-	solve_pour_apart(*ui);
+	std::unique_ptr<lab::Ui> ui = slotted();
 	int chip = -1, button = -1, k = 0;
 	for (const lab::a11y::Element &e : ui->elements()) {
 		chip = e.name.rfind("goals:", 0) == 0 ? k : chip;
 		button = e.name == "puzzle:next_solved" ? k : button;
 		++k;
 	}
+	REQUIRE(chip >= 0);
+	REQUIRE(button >= 0);
 	CHECK(button > chip);
 }
 
-TEST_CASE("puzzle next: NX1 fires on a button over the bench, over the pills, or over a goal chip (Stage 1670)") {
-	std::unique_ptr<lab::Ui> ui = opened(false);
-	solve_pour_apart(*ui);
+TEST_CASE("puzzle next: NX1 fires on a button over a goal chip, a booknote or an item of the bench (Stage 1670)") {
+	std::unique_ptr<lab::Ui> ui = slotted();
+	const std::vector<lab::a11y::Element> tree = ui->elements();
 	const std::optional<lab::a11y::Element> found = element(*ui, "puzzle:next_solved");
 	REQUIRE(found);
-	lab::a11y::Element b = *found;
-	const std::vector<lab::a11y::Element> tree = ui->elements();
+	const lab::a11y::Element b = *found;
 	REQUIRE(nx1(b, tree).empty());
-	lab::a11y::Element on_bench = b;
-	on_bench.y = 420.0f; // a corrupted layout: the button's foot on the bench
-	CHECK_FALSE(nx1(on_bench, tree).empty());
-	lab::a11y::Element on_pills = b;
-	on_pills.y = 30.0f;
-	CHECK_FALSE(nx1(on_pills, tree).empty());
-	for (const lab::a11y::Element &e : tree) {
-		if (e.name.rfind("goals:", 0) == 0) {
-			lab::a11y::Element on_chip = b;
-			on_chip.x = e.x + 4.0f;
-			on_chip.y = e.y + 4.0f;
-			CHECK_FALSE(nx1(on_chip, tree).empty());
-			break;
+	int entered = 0;
+	for (const char *family : { "goals:", "booknote:", "item:" }) {
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.rfind(family, 0) == 0 && e.w > 0.0f && e.h > 0.0f) {
+				lab::a11y::Element on = b; // a corrupted layout: the button laid on it
+				on.x = e.x + 1.0f;
+				on.y = e.y + 1.0f;
+				CHECK_MESSAGE(!nx1(on, tree).empty(), "NX1 did not fire on " << e.name);
+				++entered;
+				break;
+			}
 		}
 	}
+	CHECK(entered == 3); // each family's branch was entered
+}
+
+TEST_CASE("puzzle next: the card pinned open does not hide the button; the hand reaching Storage's booknote or a chip pinning it does not drop it (Stage 1670)") {
+	// the card pinned by a press on its tab, the hand taken away
+	std::unique_ptr<lab::Ui> ui = opened(false);
+	solve_pour_apart(*ui);
+	glide_press(*ui, "booknote:help");
+	away(*ui);
+	CHECK(there(*ui, "hint")); // still open: pinned
+	REQUIRE(there(*ui, "puzzle:next_solved"));
+	CHECK(drawn_share(*ui, "next puzzle") == 255.0f);
+	glide_press(*ui, "puzzle:next_solved"); // and it opens the next puzzle from there
+	CHECK(ui->experiment() == "one_cup_short");
+
+	// the hand to Storage's booknote at a person's pace: no frame moves the button by more than its ease's step
+	std::unique_ptr<lab::Ui> solved = slotted();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(solved->locate("booknote:storage", x, y));
+	std::vector<float> shares{ drawn_share(*solved, "back to the puzzles") };
+	for (int f = 1; f <= 30; ++f) {
+		const float s = static_cast<float>(f) / 30.0f;
+		solved->pointer(960.0f + (x - 960.0f) * s, 540.0f + (y - 540.0f) * s, false);
+		solved->frame(1.0 / 60.0);
+		shares.push_back(drawn_share(*solved, "back to the puzzles"));
+	}
+	for (int f = 0; f < 40; ++f) { // rested on: the drawer opens
+		solved->frame(1.0 / 60.0);
+		shares.push_back(drawn_share(*solved, "back to the puzzles"));
+	}
+	bool storage = false;
+	for (const lab::a11y::Element &e : solved->elements()) {
+		storage = storage || e.group == "storage";
+	}
+	CHECK(storage); // Storage is open
+	float last = shares.front();
+	for (const float share : shares) {
+		CHECK(std::abs(share - last) <= 255.0f / 15.0f + 2.0f);
+		last = share;
+	}
+	CHECK(last == 255.0f); // Storage lies nowhere near the button: it stands
+	// a goal's chip pressed pins Storage; the solved puzzle still shows its way on
+	std::unique_ptr<lab::Ui> pinned = slotted();
+	std::string chip;
+	for (const lab::a11y::Element &e : pinned->elements()) {
+		chip = e.name.rfind("goals:", 0) == 0 ? e.name : chip;
+	}
+	REQUIRE(!chip.empty());
+	glide_press(*pinned, chip);
+	away(*pinned);
+	bool open = false;
+	for (const lab::a11y::Element &e : pinned->elements()) {
+		open = open || e.group == "storage";
+	}
+	CHECK(open);
+	CHECK(there(*pinned, "puzzle:next_solved"));
+	CHECK(drawn_share(*pinned, "back to the puzzles") == 255.0f);
 }

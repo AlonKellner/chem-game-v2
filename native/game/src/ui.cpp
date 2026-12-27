@@ -2887,7 +2887,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return centre(bar->box());
 	}
 	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
-		return m.next_told() && centre(NEXT_SOLVED);
+		return m.next_told() && centre(m.next_rect());
 	}
 	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:" || what.substr(0, 6) == "given:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help

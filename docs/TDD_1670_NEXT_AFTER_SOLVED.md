@@ -26,25 +26,57 @@ says it itself). On the last puzzle (`puzzle_beside(k, +1) < 0`, `copper_round`)
 
 ## Where it stands, and why
 
-`NEXT_SOLVED` {860, 66, 220, 34} in the 1920 x 1080 design space (the HUD is not scaled by the window; `pass_scale` scales the
-bench's pass only). The strip between the pills (they end at y 62) and the panels' tops (92); right of the goal chips (x 12
-to 332 a column) and the shadow lab's switch; clear of the help tab (700 to 820); the help card, open under a resting hand,
-spans 700 to 1240 from y 72 and so lies over it, which is why the button fades while that card is open; left of the pills' 1070, the details (1340) and the right-edge reference
-tab (x > 1500, Stage 1649). Above the bench (440) by 330 px. The S1 look: `floating_card`.
+Home `NEXT_SOLVED` {860, 66, 220, 34} in the 1920 x 1080 design space (the HUD is not scaled by the window; `pass_scale`
+scales the bench's pass only): the strip between the pills (they end at y 62) and the panels' tops (92); right of the
+chips' corner (x 12 to 332) and the shadow lab's switch; right of the help tab (700 to 820); left of the pills' 1070, the
+details (1340) and the right-edge reference tab (x > 1500, Stage 1649). The S1 look: `floating_card`.
+
+The one rule for its place (`next_rect`): home, or 16 px right of the goal strip's chips as they stand (the strip's eased
+x, its columns of four): with Supplies open the strip stands from x 584 (review of bfc8e5fb5: the home lay under the
+chip), a chip 584 to 904, so the button stands at x 920; the shipped puzzle with most slot goals, `make_solids` (5, two
+columns), gives a right end of 1236 and the button 1252 to 1472, still left of 1500. The strip's x eases, so the button's does.
+
+The open help card (pinned, or under a hand) spans x 700 to 1240 from y 72 with its tab row blank right of the tab:
+the button is painted over it (after `paint_help`) and pressed before it, as a floating card over the room; it is not
+hidden while the card is pinned (review: it was, for the session).
+
+What covers it: `next_modal` (a menu, the notebook, a scene, a replay, a question: another screen, at once), and
+`next_under` (the rects of the debug view, the editor, an open Supplies, Storage, details or circuit, the chip ring, tested
+by intersection with the button's rect: one rule), which fades it over 0.15 s as the goal strip fades. Storage (y 760 down)
+and the other panels that lie elsewhere do not cover it: they did, outright, before the review.
+
+What NX1 holds, and does not: the button's rect is over no goal chip, booknote, help tab or item of the bench at the first
+view; a bench zoomed in may lie under it: the room's view fills the screen under the bar, and a floating card lies over the
+room. The fade by rects (a details panel over a button pushed right by many chips) is by the rule, not tested.
 
 ## Tests (`test_puzzle_next_1670.cpp`, at a person's pace)
 
-1. Order off: absent before the goals hold (tree, draw list); solved frame by frame: share rises by no more than a frame's
-   part, from nothing; pressed after a 30-frame glide, `one_cup_short` opens, the button is gone.
-2. The same with the order on.
-3. An unsolved puzzle never shows it though an earlier one is solved; a solved one opened again shows it from nothing; the
+1. Order off, and on: absent before the goals hold; solved frame by frame: the share rises by no more than a frame's part,
+   from nothing; the solving said ("Solved. Next is open: ..."); pressed after a 30-frame glide, `one_cup_short` opens, the
+   button is gone.
+2. An unsolved puzzle never shows it though an earlier one is solved; a solved one opened again shows it from nothing; the
    keys (focus, Enter) press it.
-4. The last puzzle (shipped list, progress `done: [copper_round]`: the goals' 20-step solution is not replayed; the rule is
-   `done`): "back to the puzzles", pressing it shows the puzzles' page of the menu and opens nothing.
-5. A menu, the notebook and the open help card cover it.
-6. NX1 over the screen's states, its self-test on a button put onto the bench, the pills and a goal chip.
+3. The last puzzle, `copper_round`, solved by replaying its solution of `puzzle_solutions.json` (92 steps, as PZ1 does):
+   the line "Solved: the last puzzle. Back to the puzzles opens the list", the label "back to the puzzles", and its press
+   shows the puzzles' page and opens nothing.
+4. A menu and the notebook cover it; the open help card does not.
+5. NX1, on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
+   required present), on a bench with none, the button after the chips in the tree; and its self-test, entering each of the
+   three families (chip, booknote, item) and requiring it to fire.
+6. The card pinned: the button stands and opens the next puzzle; the hand to Storage's booknote at a person's pace: no frame
+   moves the button by more than the ease's step, and Storage open and pinned by a chip's press leave it standing.
 
-Fail first: run `run/stage-1670/eb835cb45` (the base's sources with the tests): see the stage's report.
+## Fail first
 
-No behaviour moves a digest; the screen records are not remade here: no record pins a solved puzzle's top strip (grep of
-`tests/records` for `puzzle:next` found none).
+Run `run/stage-1670/eb835cb45` (the base's sources with the first tests: all 7 failed by assertion) is a remote ref, not in
+the tree. For this round the new and changed tests were run on the round's first tip (see the stage's report).
+
+## Records
+
+No digest moves: the draw list and the tree only. Checked, by looking at what each holds: `bench/verify/*.jsonl` (digests of
+the lab's experiments, no puzzle's screen); `bench/smooth/*.json` (109 SM1 walks of experiments' pictures: the room's pass,
+not the HUD's draw list; none is named for a puzzle or walks a solved one); `bench/o4/screenshots.json` (the host's demo
+shots, no puzzle); `bench/carry`, `bench/states`, `bench/estimates`, `bench/sessions`, `bench/smell` (neither pictures of
+a solved puzzle's strip). A grep for `puzzle:next` proves nothing (the name is new); this is what each record is of. The
+tests that read the tree or the draw list of a solved puzzle (`puzzle sequence*`, `puzzle help*`, the a11y entries) ran
+and passed.

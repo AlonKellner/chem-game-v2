@@ -340,14 +340,53 @@ namespace lab {
 // puzzle shown is solved (`done`: its goals held once; reopened, it stands again from the start) and nothing covers the
 // strip. The order switch only locks: with it off the next is open, with it on it is open because this is solved.
 
-// what covers the strip: the screens over the lab, a panel wide enough to reach it, a card or a field being written
-auto Ui::Impl::next_covered() const -> bool {
-	return menu || shown_scene || replaying || side_by || notebook_open || debug_shown() || panel || draft.edit != Draft::None || scanning() >= 0 || !keep_question.empty() || mini_asking || spoil_shown() != nullptr ||
-			drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Circuit);
+// the screens that are another's while they stand: no button is shown over them
+auto Ui::Impl::next_modal() const -> bool {
+	return menu || shown_scene || replaying || side_by || notebook_open || scanning() >= 0 || !keep_question.empty() || mini_asking || spoil_shown() != nullptr;
+}
+
+// its place: its home, or 16 px right of the goal strip's chips as they stand (their eased x, their columns), so no chip
+// lies under it (Supplies open moves the strip right, over the home)
+auto Ui::Impl::next_rect() const -> Rect {
+	Rect r = NEXT_SOLVED;
+	if (!goal_chips.empty()) {
+		const float columns = static_cast<float>((goal_chips.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN);
+		r.x = std::max(r.x, goal_strip_shown_x + (columns - 1.0f) * (GOAL_CHIP_W + 12.0f) + GOAL_CHIP_W + 16.0f);
+	}
+	return r;
+}
+
+// what really lies over its place: a panel, the debug view, the editor, the chip ring: by the rects, one rule for all
+auto Ui::Impl::next_under() const -> bool {
+	const Rect r = next_rect();
+	const auto over = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit }) {
+		if (drawer_shown(d) && over(panel_open(d))) {
+			return true;
+		}
+	}
+	if (debug_shown() && over(DEBUG)) {
+		return true;
+	}
+	if (draft.edit != Draft::None && over(EDITOR)) {
+		return true;
+	}
+	if (panel) {
+		const ChipRing ring = chip_ring();
+		if (over(ring.head)) {
+			return true;
+		}
+		for (const auto &[name, at] : ring.chips) {
+			if (over(at)) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 auto Ui::Impl::next_wanted() const -> bool {
-	return puzzle_shown() && done.count(catalogue[static_cast<size_t>(shown_k)].id) != 0 && !next_covered();
+	return puzzle_shown() && done.count(catalogue[static_cast<size_t>(shown_k)].id) != 0 && !next_modal() && !next_under();
 }
 
 auto Ui::Impl::next_told() const -> bool {
@@ -362,29 +401,27 @@ auto Ui::Impl::next_label() const -> std::string {
 	return next_is_last() ? "back to the puzzles" : "next puzzle";
 }
 
-// each frame: its share toward 1 over 0.25 s while it is wanted, toward 0 over 0.15 s while it is not or the open help card
-// is over it (SM1: nothing at once; another puzzle opened starts it from nothing)
+// each frame: its share toward 1 over 0.25 s while it is wanted, toward 0 over 0.15 s while a panel comes over its place
+// (as the goal strip fades; SM1: nothing at once; another puzzle opened starts it from nothing)
 auto Ui::Impl::ease_next(double seconds) -> void {
 	const float dt = static_cast<float>(std::clamp(seconds, 0.0, 0.05));
 	if (next_of != shown_k) {
 		next_of = shown_k;
 		next_alpha = 0.0f;
 	}
-	const bool card_over = help_fold.shown() && help_layout().size() > 2;
-	const float goal = next_wanted() && !card_over ? 1.0f : 0.0f;
+	const float goal = next_wanted() ? 1.0f : 0.0f;
 	next_alpha = goal > next_alpha ? std::min(goal, next_alpha + dt / 0.25f) : std::max(goal, next_alpha - dt / 0.15f);
 }
 
 auto Ui::Impl::next_moving() const -> bool {
-	const bool card_over = help_fold.shown() && help_layout().size() > 2;
-	return next_alpha != (next_wanted() && !card_over ? 1.0f : 0.0f) || next_of != shown_k;
+	return next_alpha != (next_wanted() ? 1.0f : 0.0f) || next_of != shown_k;
 }
 
 auto Ui::Impl::paint_next() -> void {
-	if (next_alpha <= 0.0f || next_covered() || !puzzle_shown()) {
+	if (next_alpha <= 0.0f || next_modal() || !puzzle_shown()) {
 		return;
 	}
-	const Rect r = NEXT_SOLVED;
+	const Rect r = next_rect();
 	floating_card(r, next_alpha);
 	const std::string label = next_label();
 	text(r.x + (r.w - 9.0f * static_cast<float>(label.size())) / 2.0f, r.y + r.h / 2.0f + 5.0f, label, faded(INK, next_alpha), 16);
@@ -402,7 +439,7 @@ auto Ui::Impl::speak_puzzle(int k) -> void {
 // a press on it: the next puzzle in the catalogue's order opened (nothing locks it: this one is solved); on the last, the
 // puzzles' list
 auto Ui::Impl::next_press(float x, float y) -> bool {
-	if (!next_told() || !NEXT_SOLVED.has(x, y)) {
+	if (!next_told() || !next_rect().has(x, y)) {
 		return false;
 	}
 	const int after = puzzle_beside(shown_k, 1);
