@@ -155,8 +155,10 @@ int main(void) {
 		return 1;
 	}
 	/* Stages 9 and 10: the screen: a draw list in two parts, and the optical pass's table between them */
-	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
-			"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
+	/* (Stage 1669, the user, play note 4, 2026-12-27) a bench opens on its grid whole and no view goes past it: this screen is read at
+	   that view, so its bench is a grid a cup stands in whole (it was 4 x 1 squares of 280 px, a cup 980 px high, read at 1x) */
+	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [56, 30], \"items\": ["
+			"{\"id\": \"cup\", \"at\": [24, 19], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
 	if (ui == NULL) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
 		return 1;
@@ -313,12 +315,6 @@ int main(void) {
 	 * tubing's after it */
 	const float *cup = optics.table + 4 * (12 + 8 * 7); /* (Stage 721: a source its seven vectors) */ /* (after the header: its twelve vec4s, Stage 78; Stage 290: ten and eleven; Stage 319: twelve; Stage 380: eight sources of heat, five each; Stage 706: six) */
 	if (optics.rectangle_count < 1 || optics.rectangles == NULL || optics.rectangles[0] > cup[0] || optics.rectangles[1] > cup[1] || optics.rectangles[2] < cup[0] + cup[2] || optics.rectangles[3] < cup[1] + cup[3]) {
-		fprintf(stderr, "TRACE rectangle_count %d rect0 (%g, %g, %g, %g) cup (%g, %g, %g, %g) view (%g, %g, %g) view_now (%g, %g, %g) room (%g, %g, %g, %g) body_count %g\n", (int)optics.rectangle_count,
-				optics.rectangles != NULL ? optics.rectangles[0] : -1.0f, optics.rectangles != NULL ? optics.rectangles[1] : -1.0f, optics.rectangles != NULL ? optics.rectangles[2] : -1.0f, optics.rectangles != NULL ? optics.rectangles[3] : -1.0f,
-				cup[0], cup[1], cup[2], cup[3], optics.view[0], optics.view[1], optics.view[2], optics.view_now[0], optics.view_now[1], optics.view_now[2], optics.room[0], optics.room[1], optics.room[2], optics.room[3], optics.table[0]);
-		for (int k = 0; k < (int)optics.rectangle_count && k < 4; ++k) {
-			fprintf(stderr, "TRACE rectangle %d (%g, %g, %g, %g)\n", k, optics.rectangles[4 * k], optics.rectangles[4 * k + 1], optics.rectangles[4 * k + 2], optics.rectangles[4 * k + 3]);
-		}
 		fprintf(stderr, "the optical pass's scene does not name the cup's rectangle for the pass over what bends\n");
 		return 1;
 	}
@@ -352,7 +348,7 @@ int main(void) {
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
-	const char *drags[][2] = { { "drawer:timer", "square:2,0" }, { "drawer:alarm", "square:3,0" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
+	const char *drags[][2] = { { "drawer:timer", "square:34,3" }, { "drawer:alarm", "square:38,3" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
 	for (int i = 0; i < 2; ++i) {
 		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
 		const int revealed = cg_ui_reveal(ui, drags[i][0], &x, &y), to = revealed && cg_ui_locate(ui, drags[i][1], &x1, &y1);
