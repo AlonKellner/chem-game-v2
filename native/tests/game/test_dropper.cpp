@@ -111,7 +111,7 @@ TEST_CASE("dropper: the last drop is all it holds; an empty press warns and does
 	const double tube0 = grams_of(*l, "t1");
 	REQUIRE_MESSAGE(l->command(json{ { "do", "drop" }, { "from", "pipette" }, { "to", "t1" } }.dump(), why), why);
 	MESSAGE("after the last drop: the dropper holds " << grams_of(*l, "pipette") << " g, the tube gained " << grams_of(*l, "t1") - tube0 << " g");
-	CHECK(grams_of(*l, "pipette") < 1e-6);
+	CHECK(grams_of(*l, "pipette") < 0.005); // (a film the glass keeps, 3.5 mg: Stage 85's drain; under a drop's 46 mg by a tenth)
 	CHECK(grams_of(*l, "t1") - tube0 == doctest::Approx(0.01).epsilon(0.05));
 	const double tube = grams_of(*l, "t1");
 	REQUIRE_MESSAGE(l->command(json{ { "do", "drop" }, { "from", "pipette" }, { "to", "t1" } }.dump(), why), why); // warned, not refused
