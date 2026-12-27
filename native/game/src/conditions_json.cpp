@@ -216,6 +216,11 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "drained", c.drained);
 		} else if (key == "pumping") {
 			ok = flag(v, "pumping", c.pumping);
+		} else if (key == "in") { // (Stage 1682) a water tap's sink or drain
+			ok = (v.is_string() && (v.get<std::string>() == "sink" || v.get<std::string>() == "drain")) || fail("\"in\" is \"sink\" or \"drain\"");
+			if (ok) {
+				c.in = v.get<std::string>();
+			}
 		} else if (key == "walls") { // (Stage 441)
 			ok = flag(v, "walls", c.walls);
 		} else if (key == "caught_up") { // (Stage 111)
@@ -380,6 +385,9 @@ bool CondReader::cond(const json &j, Cond &c) {
 	}
 	if (!c.species.empty() && !c.above_g && !c.below_g && !c.purity_above) {
 		return fail("a condition names \"" + c.species + "\" but no \"above_g\", \"below_g\" or \"purity_above\"");
+	}
+	if (!c.in.empty() && (c.species.empty() || (!c.above_g && !c.below_g) || c.purity_above || c.walls)) {
+		return fail("a condition's \"in\" reads an amount of a species in the tap's sink or drain: \"species\" with \"above_g\" or \"below_g\", no \"purity_above\" or \"walls\""); // (Stage 1682)
 	}
 	if (c.walls && !c.above_g && !c.below_g) {
 		return fail("a condition's \"walls\" counts an amount: it wants \"above_g\" or \"below_g\""); // (Stage 441)

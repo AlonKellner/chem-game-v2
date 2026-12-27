@@ -175,6 +175,16 @@ double grams(const ItemView &v, const std::string &species) {
 	return g;
 }
 
+double grams_in(const ItemView &v, const std::string &part, const std::string &species) {
+	if (part.empty()) {
+		return grams(v, species);
+	}
+	ItemView of; // (a tap's sink or drain read as a vessel's contents are: its species by name, a dissolved one as a unit's)
+	of.table = v.table;
+	of.contents = part == "sink" ? v.sink_contents : v.drain_contents;
+	return grams(of, species);
+}
+
 double grams_on_walls(const ItemView &v, const std::string &species) {
 	double g = 0.0;
 	for (const SubstanceView &s : v.contents) {
@@ -1354,7 +1364,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 	}
 	if (!c.species.empty()) {
-		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
+		const double g = grams_in(v, c.in, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
 		if ((c.above_g && !(g > *c.above_g)) || (c.below_g && !(g < *c.below_g)) || (c.purity_above && !(purity(v, c.species) > *c.purity_above))) {
 			return false;
 		}
@@ -1415,7 +1425,7 @@ std::string now_of(const Cond &c, const CondContext &x) {
 				return fmt("%.3f%%", 100.0 * purity(*v, c.species));
 			}
 			if (!c.species.empty() && (c.above_g || c.below_g)) {
-				return fmt("%.3f g", grams(*v, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
+				return fmt("%.3f g", grams_in(*v, c.in, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
 			}
 			if (c.above_c || c.below_c) {
 				return fmt("%.1f C", v->celsius);

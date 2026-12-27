@@ -1184,6 +1184,7 @@ const Object &condition() {
 			K("purity_above", NUMBER).d("the species' share above this"),
 			K("speed_at_least", NUMBER).d("the screen's speed at least this"),
 			K("species", STRING).d("the species of above_g, below_g, purity_above"),
+			K("in", STRING).words({ "sink", "drain" }).d("(Stage 1682) of a water tap: above_g and below_g read what its sink holds, or what has gone down its drain, of the species"),
 			K("walls", BOOL).d("(Stage 441) above_g and below_g count what its walls hold too (dew, crystals): dry to its glass"),
 			K("holds_only", ARRAY).el(STRING).d("(Stage 63) it holds only these species"),
 			K("quantity", OBJECT).of_(quantity()).d("a quantity compared"),
