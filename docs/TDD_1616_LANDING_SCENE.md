@@ -120,3 +120,20 @@ The tubes' feet (peroxide 16.50, 27.73, 38.97): a tube let go stays on the hand'
 hand_s), but the hand's ease (`nearness`, HAND_S 0.15 s) was dropped once it had run, and with it the depth that put the
 tube as far back as the bench (`behind_hand`): it stood a gap in front of the bench until its last frame there, then at
 it. The ease is now kept while the thing lands. Peroxide's landing test passes (every landing's end: no tile at once).
+
+## Frame time, governed (the inbox's condition: no mark past ~5 % above the baseline)
+
+`make pass-times PLAY=data/plays/carried.json GOVERNED=1`, the Mac, on 74021d8ea3 (frame ms; baseline on 1056d7199):
+
+| mark | baseline | 1616 | change |
+|---|---|---|---|
+| across | 4.69 | 3.95 | −16 % |
+| before another | 4.26 | 3.67 | −14 % |
+| set down | 4.36 | 3.84 | −12 % |
+| close | 4.80 | 4.23 | −12 % |
+| to pour | 4.10 | 3.48 | −15 % |
+| pour | 5.42 | 4.18 | −23 % |
+| upright | 4.95 | 4.16 | −16 % |
+
+No mark rises. (Fewer layers to walk where a carried thing is over the bench: its complex is traced once, on the bench's
+layer; some of the fall may be the machine's own state, one turn each.)
