@@ -380,7 +380,9 @@ TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column
 TEST_CASE("bar boundaries: at a person's pace, the layers' column over a bed tells a layer even where it holds no liquid or all of it in its gaps (Stage 1665)") {
 	// a dry powder: a bed and no liquid; and a wet bed: its water in its gaps, none standing over it
 	const Told2 dry = told_from_both_columns(R"({"quartz": {"g": 60.0, "particles": 10000000}})");
+	CHECK_MESSAGE(dry.none_first, "nothing told over the dry bed's vessel above it");
 	CHECK_MESSAGE(dry.layers_tell, "a dry bed's slot tells");
 	const Told2 wet = told_from_both_columns(R"({"water": {"g": 12.0}, "quartz": {"g": 100.0, "particles": 10000000}})");
+	CHECK_MESSAGE(wet.none_first, "nothing told over the wet bed's vessel above it");
 	CHECK_MESSAGE(wet.layers_tell, "a wet bed's slot tells");
 }

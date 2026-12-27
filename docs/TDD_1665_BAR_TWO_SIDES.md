@@ -18,7 +18,7 @@ preview read the mL column only, up to half the gap (S2c reads the layers' colum
 |---|---|---|
 | 1 | second side, evenly spaced, a line per boundary | `test_bar_boundaries.cpp` (Stage 1665): two layers; three unequal layers (mercury, water, cyclohexane) one slot height each |
 | 2 | outline on both sides | same file, the pointer on the top layer |
-| 3 | the pointer on the layers' column picks its slot's layer; one liquid tells what the mL column tells | same file, at a person's pace |
+| 3 | the pointer on the layers' column picks its slot's layer; one liquid tells what the mL column tells | same file, at a person's pace: one liquid, a dry bed, a wet bed (all mixed vessels); NOT tested: a bed under several layers (the bed's slot is the lowest layer with liquid), left to a later stage |
 | 4 | no word of the card's notes over another word | same file; fails with the old 170 ('max 250 mL' over the pressure line) |
 | 5 | a pour's target bar: a line on each column, 36 px apart | same file |
 
