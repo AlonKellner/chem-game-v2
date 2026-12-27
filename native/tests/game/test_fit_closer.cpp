@@ -185,3 +185,51 @@ TEST_CASE("fit: the fit command on a compact bench is closer than the opening vi
 		CHECK(p.ui->view() == first);
 	}
 }
+
+TEST_CASE("fit: 'whole' is the grid whole, no more; at the farthest zoom out and at 'whole', nothing past the grid is visible (Stage 1669)") {
+	for (const char *bench : { "data/benches/demo.json", "data/puzzles/carry_safely.json", "data/benches/torricelli.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::View first = p.ui->view();
+		const lab::LabView &lv = p.ui->lab().view();
+		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
+		const float gw = static_cast<float>(lv.cols) * square, gh = static_cast<float>(lv.rows) * square + BENCH_FRONT;
+		p.ui->zoom(960.0f, 600.0f, 3.0f);
+		p.pause(0.5);
+		float wx = 0, wy = 0;
+		REQUIRE(p.ui->locate("view:whole", wx, wy));
+		p.x = wx;
+		p.y = wy;
+		p.pause(0.3);
+		p.down = true;
+		p.frame();
+		p.down = false;
+		p.pause(0.5);
+		const lab::View v = p.ui->view();
+		CHECK(v == first);
+		const float vw = ROOM_W / v.scale, vh = ROOM_H / v.scale;
+		CHECK((vw <= gw * 1.001f || vh <= gh * 1.001f));
+		CHECK(v.scale > 1.0f);
+		CHECK_FALSE(p.ui->locate("view:whole", wx, wy)); // (whole: no "whole")
+	}
+}
+
+TEST_CASE("fit: the fit command takes in the squares a lesson's step asks the hand to reach (Stage 1669)") {
+	std::string why;
+	nlohmann::json tut = nlohmann::json::parse(pupil::read("data/tutorials/tap.json"));
+	tut.at("steps").at(0)["play"] = nlohmann::json::array({ { { "drag", { "item:beaker_1000ml", "square:52,26" } } } });
+	std::unique_ptr<lab::Pupil> made = lab::Pupil::open(pupil::read("data/benches/tap.json"), tut.dump(), true, why);
+	REQUIRE_MESSAGE(made != nullptr, why);
+	made->ui->frame(1.0 / 60.0);
+	made->ui->zoom(900.0f, 600.0f, 4.0f);
+	made->ui->frame(1.0);
+	float fx = 0, fy = 0;
+	REQUIRE(made->ui->locate("view:fit", fx, fy));
+	made->ui->pointer(fx, fy, false);
+	made->ui->pointer(fx, fy, true);
+	made->ui->pointer(fx, fy, false);
+	made->ui->frame(1.0);
+	float sx = 0, sy = 0;
+	CHECK(made->ui->locate("square:52,26", sx, sy)); // (the step's far square, in view)
+	CHECK(made->ui->locate("item:beaker_1000ml", sx, sy)); // (and what is placed)
+}

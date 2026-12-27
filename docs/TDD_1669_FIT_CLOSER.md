@@ -54,6 +54,14 @@ Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, 
 The first view of every experiment is a little closer, so a golden or a screenshot that shows it moves: the records are
 remade on the runners and listed (`make records`, `make approvals`).
 
+## The user's note 4, its three parts and where each is tested
+
+| Part | Rule | Test |
+|---|---|---|
+| (a) "the default view fits the entire grid within" | the opening view is the grid whole, with what is placed past it | `test_fit_closer.cpp` (first view is the grid whole, on four grids), the 18 screen tests that need a view with the lesson's squares on it |
+| (b) "the farthest zoom should at most fit the entire grid on screen, no more than that" | the wheel, the pan and the "whole" button stop at the grid | `test_fit_closer.cpp` (zoom out at three points, pan to its limits; "whole" after a zoom in is the first view) |
+| (c) "the margins for `fit` are too large... fit should be closer" | `fit_view`: what is placed (and a step's squares) with a twentieth, not a quarter | `test_view.cpp` (the pure `view_fit` margins, the Stage 42 case), `test_fit_closer.cpp` (fit closer than the opening view and never wider than the grid; the step's far square in view) |
+
 ## The opening view is the grid whole (after the wide run, 52161983804)
 
 The first mend left the opening view fitted to what is placed (twentieth margin, at most 4x): 18 lab tests that read the
@@ -63,7 +71,7 @@ gestures_4 `spectro_take_out`, ...). Each was a lesson or a test needing a squar
 the screen, so the rule is the user's own: "the grid is the definition of the level bounds" and "on most levels, the default
 view fits the entire grid": `default_view` fits the level's bounds (`view_limit`: the grid and what is placed past it)
 with `FIT_MARGIN` (a twentieth), where the screen allows, never farther than the grid whole, so the opening view of a level with
-something placed is the grid whole (1.58x for a 56 x 30 grid), the farthest zoom out. **The fit command is a second view** (note 4's third part, "fit should be closer"): the top bar's "fit" (`Impl::fit_view`) is what is placed with `FIT_MARGIN` (a twentieth of its size) more on every side, no closer than `FIT_MOST`, never wider than the grid, and is shown wherever the view is not it (also at the opening view when the content is compact); Home, Ctrl/Cmd+0 and a reset are the opening view (the grid whole). Not done: a lesson's active target squares are not yet added to the fit's box. `test_view.cpp`'s Stage 42 case changed with it (the user, play note 4, 2026-12-27): at the first view "fit" is shown (it was hidden: the fit was the first view), and pressed it is closer than the first view (`>` its scale, `<= FIT_MOST`; it was `== first`). The 'whole' button is unchanged (1x, the screen's whole room: the user's note on the farthest zoom is the wheel's and the hand's; to ask).
+something placed is the grid whole (1.58x for a 56 x 30 grid), the farthest zoom out. **The fit command is a second view** (note 4's third part, "fit should be closer"): the top bar's "fit" (`Impl::fit_view`) is what is placed with `FIT_MARGIN` (a twentieth of its size) more on every side, no closer than `FIT_MOST`, never wider than the grid, and is shown wherever the view is not it (also at the opening view when the content is compact); Home, Ctrl/Cmd+0 and a reset are the opening view (the grid whole). The fit's box also holds the squares a lesson's step asks the hand to reach (`step_gestures`' `square:C,R`). `test_view.cpp`'s Stage 42 case changed with it (the user, play note 4, 2026-12-27): at the first view "fit" is shown (it was hidden: the fit was the first view), and pressed it is closer than the first view (`>` its scale, `<= FIT_MOST`; it was `== first`). The 'whole' button is the opening view now (the grid whole; it was 1x, the screen's whole room): it is shown wherever the view is not that, so the player's farthest view is the grid's too (`Ui::whole_view()`, the API the tests and the journal use, is as it was).
 
 No other test's measure changed: the three
 tests changed in the first mend (`ui_tap_held`, `puddles`, `knob_area_screen`) and the author mode's own first view are

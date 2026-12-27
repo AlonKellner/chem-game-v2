@@ -3806,7 +3806,7 @@ struct Ui::Impl {
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
-	bool view_button_shown() const { return zoomed(); }
+	bool view_button_shown() const { return vw != default_view(); } // (Stage 1669) "whole": the grid whole, the opening view, where the view is not it
 	bool fit_button_shown() const { return vw != fit_view(); } // (Stage 1669) "fit": the contents close, where the view is not that
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||

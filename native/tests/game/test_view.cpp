@@ -206,7 +206,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(h.ui->view().scale <= lab::FIT_MOST);
 	h.move_to("view:whole"); // the view's corner's button
 	h.click();
-	CHECK(h.ui->view().scale == 1.0f);
+	CHECK(h.ui->view() == first); // (Stage 1669, the user, play note 4, 2026-12-27: "whole" is the grid whole, no more; it was 1x, the screen's whole room)
 	float wx = 0, wy = 0;
 	CHECK_FALSE(h.ui->locate("view:whole", wx, wy)); // (whole: no "whole")
 	CHECK(reach::locate(*h.ui, "view:fit", wx, wy));

@@ -543,7 +543,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (view_button_shown() && view_rect().has(x, y)) {
-		set_view(view_whole(VIEW_ROOM)); // the player's at any time, like the clock (Stage 42)
+		set_view(default_view()); // the player's at any time, like the clock (Stage 42); (Stage 1669, the user, play note 4) the grid whole, no more: the farthest zoom out
 		return;
 	}
 	if (fit_button_shown() && fit_rect().has(x, y)) {

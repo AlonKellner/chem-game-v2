@@ -84,7 +84,23 @@ auto Ui::Impl::fit_view() const -> View {
 	if (!placed) {
 		return default_view();
 	}
-	return view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, view_limit());
+	// (Stage 1669) and the squares the lesson's step is asking the hand to reach: what a player must see
+	float l = placed->x, t = placed->y, r = placed->x + placed->w, b = placed->y + placed->h;
+	if (tutorial && running()) {
+		const float sq = square();
+		for (const TutorialGesture &g : tutorial->step_gestures()) {
+			for (const std::string &name : { g.what, g.to }) {
+				int col = 0, row = 0;
+				if (std::sscanf(name.c_str(), "square:%d,%d", &col, &row) == 2 && col >= 0 && row >= 0) {
+					l = std::min(l, BENCH.x + static_cast<float>(col) * sq);
+					t = std::min(t, BENCH.y + static_cast<float>(row) * sq);
+					r = std::max(r, BENCH.x + static_cast<float>(col + 1) * sq);
+					b = std::max(b, BENCH.y + static_cast<float>(row + 1) * sq);
+				}
+			}
+		}
+	}
+	return view_fit(VIEW_ROOM, ViewRoom{ l, t, r - l, b - t }, FIT_MARGIN, FIT_MOST, view_limit());
 }
 
 auto Ui::Impl::default_view() const -> View {
