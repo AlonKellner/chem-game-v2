@@ -960,7 +960,7 @@ TEST_CASE("reference body: the list over a low button stands on it, its foot at 
 	const bool near = by - foot >= 0.0f && by - foot <= 60.0f * s;
 	CHECK_MESSAGE(near, "the list's foot note is at " << foot << ", the button at " << by);
 	// a letter at a time to fewer rows, then a letter deleted at a time back to eight: each frame, the foot where it was and the field's top
-	// by a step (a row is 30 design px; eased over 9 frames it is some 2.4 px a frame at this scale)
+	// by a step (seven rows of 30 design px eased over 9 frames at 0.72: some 7 px a frame; the jump was 20 px and more)
 	float worst_top = 0.0f, worst_foot = 0.0f;
 	std::string query;
 	float last_top = text_y(hand, "_");
@@ -994,7 +994,7 @@ TEST_CASE("reference body: the list over a low button stands on it, its foot at 
 		most_after = std::max(most_after, offered());
 	}
 	CHECK_MESSAGE(most_after == 8, "deleting the letters brought back " << most_after << " rows, not eight");
-	CHECK_MESSAGE(worst_top <= 6.0f, "the search field moved " << worst_top << " px in a frame as the list narrowed or grew");
+	CHECK_MESSAGE(worst_top <= 10.0f, "the search field moved " << worst_top << " px in a frame as the list narrowed or grew");
 	CHECK_MESSAGE(worst_foot <= 1.5f, "the list's foot moved " << worst_foot << " px: it is not on the button as rows come and go");
 	check_within(hand, MID, "the list grown again");
 }

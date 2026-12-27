@@ -263,7 +263,7 @@ commit gate on the tip (GitHub 52145920665) passed.
 2. **The narrowing test could not fail** (MAJOR): `open_silver` remembered only two substances (the page's own left out), so the search
    offered 0 or 1 and the rows were 1 for every query. It now remembers `many()` and the silver nitrate (`open_silver(hand, true)`), asserts
    that eight are offered at the start, that typing "nacl" takes rows away and that deleting the letters brings eight back, and asserts per
-   frame that the box's foot does not move (1.5 px) and the field's top moves at most 6 px.
+   frame that the box's foot does not move (1.5 px) and the field's top moves at most 10 px (the run measured 7.2 px: seven rows eased over 9 frames; the unmended code 20.5).
 3. **A press outside the body gave up the body's focus only after earlier handlers** (MINOR): `ref_focus_press` now runs at the start of
    `Ui::pointer`'s press edge, before any handler (a booknote, a Supplies search, a knob, a label, a name); a press in the body or in the tab
    keeps its own focus as designed. Tested with a burner's knob and a Supplies search.
