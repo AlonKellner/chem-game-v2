@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1680",
+ "build": [
+  "lab_tests",
+  "chem_tests"
+ ],
+ "command": "for t in lab_tests chem_tests; do timeout 900 native/build-core/$t -tc=\"*Stage 1680*\" > $OUT/$t.txt 2>&1; echo \"exit $?\" >> $OUT/$t.txt; done",
+ "items": [
+  "after"
+ ],
+ "kind": "cmd",
+ "made": 1798410632,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "for t in lab_tests chem_tests; do timeout 900 native/build-core/$t -tc=\"*Stage 1680*\" > $OUT/$t.txt 2>&1; echo \"exit $?\"",
+ "worktree": "watch10"
+}
