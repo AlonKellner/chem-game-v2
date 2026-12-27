@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1673; a hand's pour twice as quick)
+
+- `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still and the chips' rest are halved: a 240 mL bottle is out in 2.6 s of the screen's clock where it took 5.2. The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
