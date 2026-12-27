@@ -483,7 +483,7 @@ TEST_CASE("reference body: a page's calculator in the tab: its fields typed into
 	Hand hand;
 	open_silver(hand);
 	// the button low in the tab: the search hangs under it, and must not leave the tab
-	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.62f * MID.h, 0.92f * MID.h));
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.8f * MID.h, 0.9f * MID.h));
 	hand.press("page:predict:with");
 	hand.type("nacl");
 	hand.pause(1.0);
@@ -554,9 +554,16 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
 	REQUIRE(wheel_to(hand, MID, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * MID.h));
 	check_within(hand, MID, "the answer shown");
+	float ux = 0.0f, uy = 0.0f;
+	REQUIRE(hand.seen("page:predict:unmet:silver_chloride", ux, uy));
 	hand.press("page:predict:unmet:silver_chloride");
 	hand.pause(0.5);
 	REQUIRE(hand.card("name:silver_chloride") != nullptr);
+	{ // (its card stands beside the tab, level with the name pressed: its word is where the tab shows it)
+		const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
+		CHECK_MESSAGE((c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f) || (c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f), "the card at " << c->x << ", " << c->w << " is not beside the tab");
+		CHECK_MESSAGE(c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f, "the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
+	}
 	const std::vector<std::string> after = hand.ui->met_substances();
 	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
 	hand.pause(1.0);
