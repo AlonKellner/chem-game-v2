@@ -1685,6 +1685,38 @@ struct BarPour {
 	double printed() { return p.item("acid").liquid_ml * p.item("acid").print_scale; }
 };
 
+TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, the pour begins within a second of the press and all of it is out by three and a half seconds of the lab's clock (Stage 1673; the user, 2026-12-27, play note 8)") {
+	Player p;
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true); // picked up
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	const double all = p.item("acid").liquid_ml;
+	const int64_t pressed = p.ui->lab().view().ticks;
+	p.ui->pointer(fx, fy, true);
+	double first = -1.0, empty_at = -1.0;
+	for (int k = 0; k < 600; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		const HandFrame h = hand_frame(p, "acid", true, pressed);
+		first = first < 0.0 && (h.flow > 0.0 || h.liquid < all - 1.0e-6) ? h.lab_s : first;
+		if (empty_at < 0.0 && h.liquid < 0.005 * all) {
+			empty_at = h.lab_s;
+		}
+	}
+	MESSAGE(all << " mL: the first out " << first << " s from the press; all but its lip's out at " << empty_at << " s");
+	CHECK(first > 0.0);
+	CHECK(first < 1.4); // (was 2.1: its second, its half second to the lip, then the plan's start)
+	CHECK(empty_at > 0.0);
+	CHECK(empty_at < 3.8); // (was 6.5: the bar's second, then the plan's five seconds)
+}
+
 TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
