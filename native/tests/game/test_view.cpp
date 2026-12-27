@@ -195,12 +195,15 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(first.scale > 1.0f); // (what is placed, fitted: the bench's middle part)
 	CHECK(first.scale <= lab::FIT_MOST);
 	float fx = 0, fy = 0;
-	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (at the first view: no "fit")
+	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the first view is the grid whole; "fit" is shown there
+	// where what is placed (the monitor to the burner: a part of the bench) is closer than that
+	CHECK(h.ui->locate("view:fit", fx, fy));
 	h.ui->zoom(ax, ay, 3.0f);
 	h.frame();
 	h.move_to("view:fit");
 	h.click();
-	CHECK(h.ui->view() == first);
+	CHECK(h.ui->view().scale > first.scale); // (closer than the first view, and no closer than FIT_MOST)
+	CHECK(h.ui->view().scale <= lab::FIT_MOST);
 	h.move_to("view:whole"); // the view's corner's button
 	h.click();
 	CHECK(h.ui->view().scale == 1.0f);

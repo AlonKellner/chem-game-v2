@@ -154,3 +154,34 @@ TEST_CASE("fit: seen whole, a hand that goes from a small vessel under the tap t
 	}
 	CHECK(open);
 }
+
+TEST_CASE("fit: the fit command on a compact bench is closer than the opening view and never wider than the grid; Home is the opening view (Stage 1669)") {
+	for (const char *bench : { "data/benches/demo.json", "data/puzzles/carry_safely.json", "data/benches/torricelli.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::View first = p.ui->view();
+		const lab::LabView &lv = p.ui->lab().view();
+		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
+		const float least = std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT));
+		// zoomed away, then "fit" pressed as a hand does
+		p.ui->zoom(960.0f, 600.0f, 2.0f);
+		p.pause(0.5);
+		float fx = 0, fy = 0;
+		REQUIRE(p.ui->locate("view:fit", fx, fy));
+		p.x = fx;
+		p.y = fy;
+		p.pause(0.3);
+		p.down = true;
+		p.frame();
+		p.down = false;
+		p.pause(0.5);
+		const lab::View fit = p.ui->view();
+		CHECK(fit.scale >= least - 0.001f); // (never wider than the grid)
+		CHECK(fit.scale >= first.scale - 0.001f); // (as close as the opening view, or closer)
+		CHECK(fit.scale <= lab::FIT_MOST);
+		// Home: the opening view again
+		p.ui->key(lab::Ui::KeyView);
+		p.pause(0.5);
+		CHECK(p.ui->view() == first);
+	}
+}

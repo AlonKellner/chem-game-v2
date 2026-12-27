@@ -547,7 +547,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (fit_button_shown() && fit_rect().has(x, y)) {
-		set_view(default_view());
+		set_view(fit_view());
 		return;
 	}
 	if (!author.on && gear_press(x, y)) { // (Stage 1570) a piece of gear in the person's pill: worn or taken off

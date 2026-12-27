@@ -79,6 +79,14 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 	return ViewRoom{ l, t, r - l, b - t };
 }
 
+auto Ui::Impl::fit_view() const -> View {
+	const std::optional<Rect> placed = placed_bounds();
+	if (!placed) {
+		return default_view();
+	}
+	return view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, view_limit());
+}
+
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	const ViewRoom limit = view_limit();
