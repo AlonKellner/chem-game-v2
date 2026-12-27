@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1643; an endless measuring loses no other's)
+
+- **After a land, one experiment whose shares never end is stopped at 45 min, loses no other's result, and is said in the error ledger**
+  (tools only; `docs/TDD_1643_AN_ENDLESS_MEASURE.md`).
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
