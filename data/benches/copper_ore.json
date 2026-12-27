@@ -197,6 +197,16 @@
 				23
 			],
 			"label": "weighing dish"
+		},
+		{
+			"id": "oven",
+			"kind": "oven",
+			"celsius": 110,
+			"conductance": 0.3,
+			"at": [
+				49,
+				24
+			]
 		}
 	]
 }

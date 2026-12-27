@@ -773,16 +773,32 @@
 			]
 		},
 		{
-			"title": "Let it dry",
-			"text": "Speed up time to 60x and watch the copper dry: point at the dish, its water falls to nothing.",
-			"why": "The paper gave up its copper wet: weighed now, it would read high by the water still in it. And warm air over a dish is lighter than the room's, so the balance reads low: never weigh anything warm.",
+			"title": "Into the oven",
+			"text": "Pick up the dish and click the oven.",
+			"why": "The paper gave up its copper wet: weighed now, it would read high by the water still in it. At 110 C the water leaves the copper in minutes, where the room's air takes hours.",
 			"checks": [
 				{
-					"text": "the clock at 10x or more",
+					"text": "the dish in the oven",
 					"when": {
-						"speed_at_least": 10
+						"item": "oven",
+						"under": "dish"
 					}
-				},
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:oven"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is dry",
+			"text": "Click 60x on the clock and watch the copper dry: point at the dish, its water falls to nothing.",
+			"why": "Dry is when its mass stops falling. Weighed before, the copper reads high by the water still in it.",
+			"checks": [
 				{
 					"text": "dry",
 					"wait": true,
@@ -791,14 +807,6 @@
 						"species": "water",
 						"below_g": 0.0005,
 						"walls": true
-					}
-				},
-				{
-					"text": "the dish under 20.5 C",
-					"wait": true,
-					"when": {
-						"item": "dish",
-						"below_c": 20.5
 					}
 				}
 			],
@@ -809,9 +817,48 @@
 			]
 		},
 		{
-			"title": "Its mass",
-			"text": "Right-click the balance and write down what it reads.",
+			"title": "Out, to cool",
+			"text": "Pick up the dish and click a free square. Let it cool to the room's temperature.",
+			"why": "Warm air over a dish is lighter than the room's, so the balance reads low. Never weigh anything warm.",
 			"checks": [
+				{
+					"text": "out of the oven",
+					"when": {
+						"not": {
+							"item": "oven",
+							"under": "dish"
+						}
+					}
+				},
+				{
+					"text": "cool",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"below_c": 20.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"square:44,23"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its mass",
+			"text": "Pick up the dish and click the balance. Right-click the balance and write down what it reads.",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish"
+					}
+				},
 				{
 					"text": "its mass recorded",
 					"when": {
@@ -822,6 +869,12 @@
 				}
 			],
 			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
 				{
 					"click": "item:scale"
 				},
