@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1621.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1621.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2632,7 +2632,7 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   salt's, copper oxide's from cuprate), with every fast equilibrium that trades with no gas, its solvent as it
   stands. What can crystallize comes out, and the solve takes the solvent on toward the edge again; up to eight such
   passes a step, the last the solve's (P1). (Stage 555: where a pass leaves the cell as it met it, to the quantum, the
-  rest would do the same, and the last is taken at once.) (One solve of both has its answer at the corner where the liquid
+  rest would do the same, and the last is taken at once.) (Stage 1345: the passes end where one moved no species by more than the step guide's floor, its dry solve and solve together: the film drying slower than passes help, the next step's settling takes it on.) (One solve of both has its answer at the corner where the liquid
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
@@ -2755,6 +2755,10 @@ The solve's answer is made a state, and a step can take it:
   and forth. A cell past the activity model's range, which
   the solve would bring back to the range's edge against its entropy, is left to the step's own settling; so is a
   cell the solve finds no answer for (among them one so far past the range that its excess is no number).
+  (Stage 1345) A round's step that would take a cell within the range past its edge is taken only to the edge and the
+  cell held there from the next round (a film at the edge, stepped past it by the ideal slope, came back in a score of
+  part steps); a cell stands past the edge only by more than the numbers can tell (a part in 1e12 of the range's sums).
+  A speck of liquid holding ions, fewer than 1000 quanta, is left to the step's own settling: no solution the activity model can say.
 - **In the step** (`Simulation::set_solving`; Stage 160: on as a simulation is made and as a lab opens): an open cell that
   is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
   step's settling would take its fast reactions one by one. The change is told in the step's flows as whole
@@ -3605,6 +3609,17 @@ any angle about the eye's axis:
   slower, to a heap's packing at most; the lab reads its solids, not their bulk. Calibrated to Guerra et al.'s
   measured flocs (iron(III) hydroxide's at 1.42 mm/s, settling together at 100 mg/L of iron). One floc size a vessel,
   its solids' mean grain; its instruments' turbidity is its grains' (§12.3, §13).
+- **A wet solid** (Stage 1167; `flocs::drained_share`, `Lab::Impl::bed_keeps_m3`). What lies on a vessel's floor keeps
+  the liquid in its pores when the rest is poured off, by a hand's tilt or a script's amount alike: its pores stay full to
+  the height the liquid's tension holds against its weight, `0.275 σ cos θ / (ρ g √K)` (some 0.2 m in 0.2 mm sand), and past
+  that keep a film, `(K ρ g / σ cos θ)^−0.264 / 86.3` of them (Brownell and Katz); K is Kozeny and Carman's of the heap,
+  its grains' size by their surface. So fine sand keeps half its bulk of liquid, with what is dissolved in it, and
+  pebbles a part; a liquid that does not wet (mercury) runs off whole. A piece alone, or what is held up, keeps none. Tipped out, a wet
+  solid takes its share of that liquid with it (off a filter's paper or frit, its cake's share as its drain leaves it,
+  the paper's or the frit's own staying: Stage 773). Many small rinses take a salt out, each leaving its pores' share. A
+  filter paper and a filter crucible keep their own rules (§13; Stage 773, Wakeman's curve for a cake under a pump) until
+  they take this one; what a vessel's solids keep is told the screen by one rule, this one's or its filter's
+  (`ItemView::pores_ml`, Stage 773).
 - **Grains held apart by their charge** (Stage 1166; `data/flocs.json` `charged`). A clay's grains carry a surface charge
   and part again when they meet, unless what is dissolved with them screens it: each kind of positive ion counts its
   concentration over the solid's critical concentration (measured, for one charge), times `z^valence` (measured: a
@@ -3613,15 +3628,6 @@ any angle about the eye's axis:
   millimetres an hour, and a pinch of salt clumps them, which then settle by the zones as any flocs. What has clumped
   stays so. A solid not listed sticks as its size says. A filter keeps a clay as it keeps every solid.
 - **A pour's least** (Stage 1561; `Lab::Impl::cmd_pour`, `lip_drop_m3`; the user, 2026-12-26: "a hand pour is controlled only to the resolution of what it is poured from or measured by, with a lower bound: nothing smaller than one pourable drop"). An `"ml"` or `"about"` pour of less than one drop of the source's liquid off its lip (Tate's law with Harkins and Brown's correction, Stage 174, its liquid's own tension and density at its own temperature; a water drop off a bottle's lip at 20 C, 0.078 mL; ethanol's 0.019 mL) gives that drop, or all the vessel holds if less, told once as a warning ("the least a pour gives is one drop: 0.078 mL of this", folded when told again), not refused (the user's rule: warn, don't refuse). A request over it is poured as asked: a floor, not whole drops (0.1 mL is 0.1 mL though it is 1.3 drops); `"all"` and a held pour's `"rate"` are no request under a drop. The lip's rim is chosen (the liquid's capillary length, Stage 174: no source was read for a drop leaving a beaker's lip), and the rule leans on it. A hand's own step (a vessel's `graduation_ml`, the pour bar's) is a stage of the screen's, not this.
-- **A wet solid** (Stage 1167; `flocs::drained_share`, `Lab::Impl::bed_keeps_m3`). What lies on a vessel's floor keeps
-  the liquid in its pores when the rest is poured off, by a hand's tilt or a script's amount alike: its pores stay full to
-  the height the liquid's tension holds against its weight, `0.275 σ cos θ / (ρ g √K)` (some 0.2 m in 0.2 mm sand), and past
-  that keep a film, `(K ρ g / σ cos θ)^−0.264 / 86.3` of them (Brownell and Katz); K is Kozeny and Carman's of the heap,
-  its grains' size by their surface. So fine sand keeps half its bulk of liquid, with what is dissolved in it, and
-  pebbles a part; a liquid that does not wet (mercury) runs off whole. A piece alone, or what is held up, keeps none. Tipped out, a wet
-  solid takes its share of that liquid with it (but off a filter's paper or frit). Many
-  small rinses take a salt out, each leaving its pores' share. A filter paper and a filter crucible keep their own rules
-  (§13) until they take this one.
 - **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
   place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
   heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
@@ -8701,7 +8707,9 @@ so the sessions' records are unchanged.
       gas), purity (`purity`), and for a solid its particle count (`count`) and size (`size`);
     - **the vessel**: its temperature (`celsius`), its pressure (`kpa`, Stage 28: an open one's is
       the room's), its liquid's pH (`ph`, Stage 43: while it holds one; a goal's term can read
-      it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its solids
+      it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its liquid over what
+      its paper, its residue's pores or a settled bed keep (`free_ml`, Stage 1345: 0 once drained, the
+      figure a lesson's `drained` reads, so a goal can ask for a solid apart from its water), its solids
       (`solid_ml`), its solids and liquids (`condensed_ml`), its gas (`gas_ml`); how high its
       bubbles reach over its floor (`bubbles_cm`, Stage 45: its liquid's depth where they reach the
       surface, 0 with none; while it holds a liquid);
@@ -12385,3 +12393,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1429) The rubber's pressure on the gas, the simulated shell's (some 1.3 to 1.9 kPa over the room's for the shapes drawn), is not fed to the kernel: its bag stays a slack cell at the room's pressure | A balloon's gas is 1 to 2 % denser than the room's in a real one; its volume, for a given gas, 1 to 2 % larger in the lab |
 | (Stage 1594) Iodic acid is one dissolved molecule and its ions; the pairs and chains its molecules make in a strong solution, and its solid, are left out; its heat capacity is one number, 87 J/(mol K), where the measurements ask for less in a weak solution and more in a strong one | Its particles counted by their effect on the freezing point are 7 % too many at 0.10 mol/kg, 12 % at 0.26 and 20 % at 0.44 (Groschuff 1905), and about three times too many at 6.7 mol/kg; a strong solution never gives crystals |
 | (Stage 1550) A worn gas mask takes away ALL the harm of the gases named in data/breath.json's `mask`, which are every gas this lab gives limits for: the acid gases and ammonia, the class a cartridge respirator is rated for. Read from no filter's own rating. What no filter can hold is named and never stopped (carbon dioxide goes through a cartridge; too little oxygen is not cured by a mask at all). A mask spares the person and never the room. | Always too kind, and by an unmeasured amount: a real cartridge passes a rising share of the gas from the moment it is opened, is rated for a protection factor of 10 to 50 rather than for everything, and leaks at the face seal; nothing is modelled of any of that, so a masked person here is safer than a masked person anywhere. To be read against NIOSH's Pocket Guide, which gives each gas its own respirator recommendations and the concentration above which no cartridge is allowed at all |
+| (Stage 773) A cake sucked on a frit keeps Wakeman's irreducible saturation, S_inf = 0.155 (1 + 0.031 N_cap^-0.49), at any capillary number: its fit's are 1e-5 to 0.14, and a crop of millimetre crystals under a pump is at some 100, where the correlation gives its floor, 0.155 of the pores | Past its range the correlation is not held to anything: a coarse crop's real irreducible saturation (its pendular liquid at the grains' contacts) is likely less than 0.155, so the cake is kept wetter, if anything; its breakthrough constant and pore size index are sand's (4.6 and 5), fine coal's are 0.83 and 0.7 |
+| (Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it | A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything |
+| (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
+| (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |

@@ -530,8 +530,12 @@ auto Ui::Impl::hud_items() const -> std::vector<int> {
 auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	int want = hud_hover, layer = -1; // (what the pointer is with now, and the layer it points at there)
 	bool found = false;
+	// (Stage 773) what was drawn last counts only while its item still has a card: a screen not painted since (a text
+	// player's, a person's play) else holds a card gone since, a burner's over the balance a vessel was set on
+	const std::vector<int> shown = hud_items();
+	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_W + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
 			layer = layer_at_ml(view.items[static_cast<size_t>(k)], bar.ml_at(y));
 			found = true;
@@ -540,8 +544,9 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	}
 	// (on a card shown, or within reach of it: the card's own item kept, never what stands behind the card; a burner's card
 	// where it stands now, painted or not)
-	std::vector<std::pair<int, Rect>> cards = hud_cards;
-	for (const int k : hud_items()) {
+	std::vector<std::pair<int, Rect>> cards;
+	std::copy_if(hud_cards.begin(), hud_cards.end(), std::back_inserter(cards), [&](const std::pair<int, Rect> &c) { return showing_card(c.first); });
+	for (const int k : shown) {
 		if (BurnerCard c; burner_card(k, c)) {
 			cards.emplace_back(k, c.card);
 		}
