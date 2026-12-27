@@ -1,4 +1,4 @@
-# Stage 1616: a carried body's stale pixels re-traced in one frame (draft, findings so far)
+# Stage 1616: what a landing changes at once in the scene (draft, findings so far)
 
 Status: investigation; nothing mended yet. Owner: Screen. Joined with Stage 1578 (across O50), likely one cause.
 
@@ -21,14 +21,23 @@ Not yet looked at: siphon 4, solution_heat 7, redox_titration 14.
 - The clamp's unfolding (Support::share, UNFOLD_S 0.25 s, smoothstep) and the focus outline's ring (painted, not in
   the optics picture): crossfading the ring as a chosen complex changes moved nothing in the peroxide trace.
 
-## Where it points
+## Where it points (revised)
 
-Stage 578's carry (optics_scene.cpp, "What moves is shown where it is"; optics_frames.hpp `carry`, `left`,
-`urgent_interleaved`, `urgent_fill`, `rest`): a moved body's pixels are shifted with it, and the pixels it leaves or
-covers keep a picture that is not this scene's until their turn to be traced. The rows fit that picture being
-replaced in one frame some 0.3 to 0.4 s later. Next: find what holds those pixels that long (rest, a tile's turn, the
-carry's revision) and why their re-trace lands whole in one frame; mend so they never show a stale picture, or come
-to the traced one over frames.
+The walk's picture is no renderer's history: `SmoothPicture` reads each sample as a pixel's first frame
+(`smooth_first`), a function of the scene alone. So the carry's stale pixels (Stage 578) cannot be it: the scene itself
+changes on the jump frame. In peroxide's (screen 32.50, tile (896, 576), reproduced in-process: 8 samples), the scene
+before and after differ by:
+
+- the header's nearest layer (vec 3's y, `put(3, 1, nearest)`): 1 to 0: the last body on the hand's layer is gone from
+  it on that frame (a landing);
+- every body's SET z (the stamps of what its surroundings were) to 0;
+- bodies' order: the bodies at a given index are other bodies after (a body list reordered as one leaves the hand's
+  layer), and their lies' blocks with them.
+
+Ruled out by experiment on that frame: complexes split four at a time (whole complexes: the jump stays), and the eye
+ray's start before the nearest layer (shader lines 7565, 8153: fixed at the frontmost layer, the jump stays).
+Next: which of the scene's numbers the tile's samples read differ (the clamp bar's and its syringe's bodies, by their
+items, before and after), then why a landing changes them.
 
 ## Reproduction
 
