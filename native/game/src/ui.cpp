@@ -1230,6 +1230,18 @@ void Ui::frame(double seconds) {
 	if (m.sleep_frame(seconds)) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
+	if (!m.in_rounds && m.pouring && m.drag >= 0 && seconds > 0.0 && !m.paused) {
+		// (Stage 1673; the user, 2026-12-27, play note 8, the Inbox's answer to question 1829) a hand's pour at twice the clock:
+		// a frame is HAND_POUR_PACE rounds, each the hand's turn and the lab's step of what it used to be (1/60 of a lab
+		// second), so the hand and the lab go through the sequence they did before, only quicker: the stop at a boundary is as exact
+		m.in_rounds = true;
+		const int rounds = static_cast<int>(HAND_POUR_PACE);
+		for (int r = 0; r < rounds; ++r) {
+			frame(seconds / rounds);
+		}
+		m.in_rounds = false;
+		return;
+	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
 	m.booknotes_rest(seconds); // (Stage 1326) a booknote rested on opens its panel, whatever the frame does after

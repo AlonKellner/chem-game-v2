@@ -1571,8 +1571,8 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		// was 85 px/s in a frame where the lip's film took hold of its last drops; 2 now)
 		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.begin() + 480));
 		MESSAGE("held at its pouring place: its turning's speed changed by " << held.turning << " deg/s in a frame at the most, its middle's by " << held.moving << " px/s");
-		CHECK(held.turning < 10.0 * lab::HAND_POUR_PACE); // (Stage 1673: per frame, the same smoothness in half the time; 5.2 at the old pace: where the approach hands over to the plan, its follower starting from rest)
-		CHECK(held.moving < 10.0 * lab::HAND_POUR_PACE);
+		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
+		CHECK(held.moving < 10.0);
 	}
 }
 
@@ -2888,7 +2888,6 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 	// the bottom liquid or some mixture ... the visual color of the stream and drops are wrong"
 	LayeredPour pour;
 	Player &p = pour.p;
-	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: half the clock, at twice its speed while a hand pours: the stream as it ran at a pace of the frames')
 	std::vector<float> green, blue;
 	{
 		// the beaker's bands: the blue at the bottom, the green at the top (and between them, where the two meet, what
@@ -2967,7 +2966,6 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
-		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: half the clock, at twice its speed while a hand pours: the stream as it ran at a pace of the frames')
 		std::vector<double> fronts; // where the blue's first is along the stream, cm, frame by frame
 		for (int f = 0; f < static_cast<int>(6.0 / seconds) && fronts.size() < 40; ++f) { // (Stage 345: its bar's second first)
 			p.ui->pointer(pour.fx, pour.fy, true);

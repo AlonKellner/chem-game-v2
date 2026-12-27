@@ -443,7 +443,6 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is drawn joined to the surface while it comes, and its top, once it has stopped, runs down from the brim as its front does, never jumping down the wall (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -629,7 +628,6 @@ TEST_CASE("over the brim: a vessel turned barely past where its lip lets go drip
 // width moved at once, 1.6 to 3.4 px.)
 TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and slows, its rivulet's way and width move a little a frame, never at once as a new length begins (Stage 264)") {
 	auto ui = open("data/benches/layers.json");
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -692,7 +690,6 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small dish, on a fast screen's uneven frames: its stream, its own place and the dish's rivulet never go to and fro, and the rivulet runs from the brim to the bench (Stage 265)") {
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -771,7 +768,6 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 	text.replace(at, 16, "\"volume_ml\": 50 ");
 	auto ui = lab::Ui::open(text, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -878,7 +874,6 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 	};
 	put("item:beaker", "square:30,27");
 	put("item:acid", "square:22,27");
-	ui->key(lab::Ui::KeyText, static_cast<uint32_t>('[')); // (Stage 1673: the clock at half its speed, a hand's pour at twice it: the lab's steps a frame as they were, whose frame-by-frame drawing this holds)
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}

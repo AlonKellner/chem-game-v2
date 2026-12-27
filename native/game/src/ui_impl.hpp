@@ -1985,6 +1985,7 @@ struct Ui::Impl {
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still, the chips' rest) are over it
 	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	bool in_rounds = false; // (a frame of a hand's pour is being run as its rounds)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
