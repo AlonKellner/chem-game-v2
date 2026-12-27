@@ -15,6 +15,7 @@ file); 2 or fewer, dropped.
 import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,10 @@ AT_ONCE = 3
 ROUTE = "full"
 GAME = ("native/core/", "native/game/", "native/capi/", "native/hosts/", "native/tables/", "native/datagen/", "engines/", "data/")
 FOR, AGAINST = 6, 2
+CITED = re.compile(r"\b(?:questions?|requests?|q)\s*#?(\d{3,5}(?:(?:\s*,\s*|\s+and\s+)\d{3,5})*)", re.I)
+LESS = "cited in the ask. "      # (what G.weighed puts before the reviewer's own words)
+COVERED = re.compile(r"(?:^|" + re.escape(LESS) + r")\W*the user's word, question (\d+)\s*:", re.I)
+WORDS_MOST, QUESTIONS_MOST = 20000, 20
 
 
 def path():
@@ -49,6 +54,44 @@ def due(read, now=None, start=START):
     return out
 
 
+def words(stage, tree, papers, asks):
+    """(Stage 1656; the inbox, 2026-12-27) What the reviewer of STAGE is given beside the diff: its last ask as it was signed, and every
+    question that the stage (or one whose TDD it carries) asked, or that the ask or its TDDs cite, with who answered. The second: the ids of
+    those the user answered; no other word covers a check that judges less."""
+    ask = next((e for e in reversed(asks) if e.get("stage") == stage and e.get("kind") == "signoff" and e.get("status") == "signed"), None)
+    said = json.dumps({k: ask.get(k) for k in ("why", "question", "summary", "evidence")}, ensure_ascii=False, indent=1) if ask else ""
+    about, stages = said, {stage}
+    for p in papers:
+        stages.add(A.number(os.path.basename(p)))
+        try:
+            with open(os.path.join(tree, p), encoding="utf-8") as f:
+                about += f.read()
+        except OSError:
+            pass
+    cited = {int(n) for m in CITED.finditer(about) for n in re.findall(r"\d+", m[1])}
+    asked = [e for e in asks if e.get("kind") == "question" and e.get("status") == "answered" and (e.get("stage") in stages or e.get("id") in cited)]
+    out = []
+    if ask:
+        out.append(f"The stage's ask, which the inbox signed (request {ask['id']}). It is the author's account and the inbox's word, not the user's:\n{said[:WORDS_MOST]}")
+    if asked:
+        out.append("Questions the stage asked or cites, and their answers:\n" + json.dumps(
+            [{"id": e["id"], "asked": (e.get("question") or "")[:1500], "answered_by": e.get("by"), "answer": (e.get("why") or "")[:1500]} for e in asked[-QUESTIONS_MOST:]],
+            ensure_ascii=False, indent=1))
+    if asked:
+        out.append("Judge every check as you would without these. Where an answer BY THE USER above allows exactly what you find (that check, that change, no "
+                   "more), still list it, and begin its `why` or `text` with \"The user's word, question N:\". An answer by the inbox, or one about "
+                   "something near it, allows nothing.")
+    return "\n\n".join(out), {e["id"] for e in asked[-QUESTIONS_MOST:] if e.get("by") == "user"}
+
+
+def by_the_users_word(finding, ids):
+    """A finding the reviewer says the user's own answer allows, where that answer was given to it: kept, and a minor one."""
+    m = COVERED.search(finding["text"])
+    if finding["severity"] != "blocker" or not m or int(m[1]) not in ids:
+        return finding
+    return {**finding, "severity": "minor", "was": "blocker", "word": int(m[1])}
+
+
 def ask_model(route, system, text, tree):
     r = subprocess.run(G.command(route, system), cwd=tree, input=text, capture_output=True, text=True, env=G.clean_env(), timeout=G.RUN_MOST_S)
     try:
@@ -66,6 +109,9 @@ def read_one(x, routing, texts, ask):
     try:
         G.git("worktree", "add", "-q", "--detach", tree, sha)
         text = G.message(sha, f"stage-{x['n']}", base, "", base, None, routing, tree)
+        papers = [f for f in G.git("diff", "--name-only", "--diff-filter=d", base, sha).splitlines() if re.match(r"docs/TDD_\d+", f)]
+        given, ids = words(x["n"], tree, papers, A.requests())
+        text, row["words"] = f"{text}\n\n{given}" if given else text, sorted(ids)
         items = G.judging(base, sha, routing)
         got = ask(route, texts[version][1], text, tree)
         row["cost_usd"], said = got.get("total_cost_usd") or 0, got.get("structured_output")
@@ -73,8 +119,10 @@ def read_one(x, routing, texts, ask):
             return {**row, "failed": str(got.get("subtype") or "no answer")[:300]}
         if items:
             said, _ = G.weighed(said, items)
-        blocked = any(f["severity"] == "blocker" for f in said["findings"])
-        return {**row, "verdict": "block" if blocked else said["verdict"], "summary": said["summary"], "findings": said["findings"]}
+        findings = [by_the_users_word(f, ids) for f in said["findings"]]
+        blocked = any(f["severity"] == "blocker" for f in findings)
+        verdict = "block" if blocked else "pass" if any("word" in f for f in findings) else said["verdict"]
+        return {**row, "verdict": verdict, "summary": said["summary"], "findings": findings}
     except (G.Unknown, OSError, subprocess.TimeoutExpired) as e:
         return {**row, "failed": str(e)[:300]}
     finally:
