@@ -275,6 +275,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1624.1 (2026-12-27, Stage 1623; a balloon's neck rolled onto a mouth, a vessel made where another lay its own to every kept answer)
+
+- **A balloon put on a mouth rolls its neck onto it** (GAME_SPEC §13 "A balloon's shape", SM1;
+  `docs/TDD_1623_BALLOON_EASE.md`): main's smooth walk (run 52005635878) found the fizz balloon, let go on the flask,
+  changed at once (75.3 on the eye over 2 tiles): its neck went from its own 5 mm radius to the mouth's in a frame. It
+  is now drawn rolled from the one to the other over 0.3 s of the screen's clock, as a screw cap is put on.
+- **A vessel made where another lay is its own to every answer kept of its shape** (`glass::Vessel::Serial`): a vessel
+  made or copied is numbered anew, and what is worked out of its shape and kept by its place in memory (the truth's
+  traced shape, its wall's rings, what lies in it and how it pours, the lab's shape of it) is kept by its place and its
+  serial. A balloon's rubber, made afresh as it fills, was taken for the one that lay there before: the walk's halo rows
+  (14 to 17 over 29 to 30 tiles at some 185 mL). Walked to 72 s, no balloon row is left. Tests: `test_sm1_fizz.cpp`.
+- Not built here: the flames walk's Copper rows are the copper beaker crossing the probe cable (Screen's Stage 1616)
+  and the flame as copper enters it (Stage 1575); a chord rule for a sub-pixel shell (not the cause: see the TDD). No
+  record moves.
+
+## 0.1624.0 (2026-12-27, Stage 1624; 55a's whole-cup test holds each pair's own solid)
+
+- The whole-cup test of puzzle 55a names each pair's solid and its goal's own minimum, so a cup handed in whole misses its goal
+  by its water alone for all five pairs (`docs/TDD_1624_WHOLE_CUP_OWN_SOLID.md`). Test only; no record moves.
+
 ## 0.1621.3 (2026-12-25, Stage 1345; a dried film settles in a few rounds)
 
 - `docs/TDD_1345_TRACE_FILM_SETTLE.md`. A dried microgram film at the activity model's edge is solved to the edge and

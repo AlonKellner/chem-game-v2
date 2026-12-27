@@ -133,18 +133,18 @@ auto Lab::Impl::set_outlets() -> void {
 }
 
 auto Lab::Impl::shape_of(const glass::Vessel *g) -> const Shape & {
-	static thread_local std::map<const glass::Vessel *, Shape> cut;
+	static thread_local std::map<const glass::Vessel *, std::pair<uint64_t, Shape>> cut;
 	auto found = cut.find(g);
-	if (found == cut.end()) {
+	if (found == cut.end() || found->second.first != g->serial.id) { // (Stage 1623: another vessel made where one lay is not it)
 		Shape shape;
 		shape.rings = walls::rings_of(*g);
 		shape.rise = g->height / 255.0;
 		for (int k = 0; k < 256; ++k) {
 			shape.volume.push_back(g->volume_below(k * shape.rise));
 		}
-		found = cut.emplace(g, std::move(shape)).first;
+		found = cut.insert_or_assign(g, std::make_pair(g->serial.id, std::move(shape))).first;
 	}
-	return found->second;
+	return found->second.second;
 }
 
 auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {

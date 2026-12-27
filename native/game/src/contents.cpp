@@ -41,10 +41,11 @@ struct Section {
 
 const Section &section_of(const glass::Vessel &vessel) {
 	static std::mutex lock;
-	static std::map<const glass::Vessel *, std::unique_ptr<Section>> made;
+	static std::map<const glass::Vessel *, std::pair<uint64_t, std::unique_ptr<Section>>> made;
 	const std::lock_guard<std::mutex> hold(lock);
-	std::unique_ptr<Section> &s = made[&vessel];
-	if (!s) {
+	auto &[serial, s] = made[&vessel];
+	if (!s || serial != vessel.serial.id) { // (Stage 1623: another vessel made where one lay is not it)
+		serial = vessel.serial.id;
 		s = std::make_unique<Section>();
 		constexpr int N = 1024;
 		s->floor = vessel.floor;
@@ -70,12 +71,13 @@ struct Rim {
 
 const std::vector<Rim> &rims_of(const glass::Vessel &vessel) {
 	static std::mutex lock;
-	static std::map<const glass::Vessel *, std::unique_ptr<std::vector<Rim>>> made;
+	static std::map<const glass::Vessel *, std::pair<uint64_t, std::unique_ptr<std::vector<Rim>>>> made;
 	const std::lock_guard<std::mutex> hold(lock);
-	std::unique_ptr<std::vector<Rim>> &out = made[&vessel];
-	if (out) {
+	auto &[serial, out] = made[&vessel];
+	if (out && serial == vessel.serial.id) { // (Stage 1623: another vessel made where one lay is not it)
 		return *out;
 	}
+	serial = vessel.serial.id;
 	out = std::make_unique<std::vector<Rim>>();
 	std::vector<Rim> &rims = *out;
 	const auto length_of = [](const glass::Piece &p) { return p.arc ? p.radius * std::fabs(p.t1 - p.t0) : chem::portable::hypot(p.b.r - p.a.r, p.b.y - p.a.y); };
@@ -227,7 +229,7 @@ struct Footing {
 
 const Footing &footing_of(const glass::Vessel &vessel, double turn, const surface::Liquid &of) {
 	struct Kept {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, length = 0.0, wall_cos = 0.0, dry_cos = 0.0;
 		Footing footing;
 	};
@@ -571,7 +573,7 @@ double below_made(const glass::Vessel &vessel, double turn, double level);
 // every step of a pour by hand)
 double below(const glass::Vessel &vessel, double turn, double level) {
 	struct Asked {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, level = 0.0, answer = 0.0;
 	};
 	// (the last few: a pour asks for the lip's and the surface's in turn, Stage 36; Stage 312: KEPT)
@@ -678,7 +680,7 @@ double level_of(const glass::Vessel &vessel, double turn, double cm3) {
 	// from the whole reach took sixty (Stage 33).
 	constexpr int LEVELS = 32;
 	struct Known {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0;
 		double under[LEVELS + 1] = {};
 	};
@@ -1059,11 +1061,11 @@ double full_tilt(const glass::Vessel &vessel, int side) {
 	// vessel (a pour asks every step)
 	const double sense = side < 0 ? -1.0 : 1.0;
 	static std::mutex lock;
-	static std::map<const glass::Vessel *, double> found;
+	static std::map<const glass::Vessel *, std::pair<uint64_t, double>> found; // (Stage 1623: with its serial)
 	{
 		const std::lock_guard<std::mutex> hold(lock);
-		if (const auto at = found.find(&vessel); at != found.end()) {
-			return sense * at->second;
+		if (const auto at = found.find(&vessel); at != found.end() && at->second.first == vessel.serial.id) {
+			return sense * at->second.second;
 		}
 	}
 	double lo = 0.0, hi = PI;
@@ -1072,7 +1074,7 @@ double full_tilt(const glass::Vessel &vessel, int side) {
 		(held_at(vessel, mid, 1) > 1e-9 * vessel.capacity() ? lo : hi) = mid;
 	}
 	const std::lock_guard<std::mutex> hold(lock);
-	found[&vessel] = hi;
+	found[&vessel] = { vessel.serial.id, hi };
 	return sense * hi;
 }
 
@@ -1091,7 +1093,7 @@ unsigned long long pour_levels_filled() {
 PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side, bool whole) {
 	constexpr int N = 128;
 	struct Table {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0;
 		int side = 0;
 		double lo = 0.0, hi = 0.0, lip_level = 0.0, lip_holds = 0.0, brim = 0.0;
@@ -1291,7 +1293,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // searches were 44 % of composing ksp's scene (TDD 312).)
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex, double level_cm3) {
 	struct Asked {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE, apex = 0.0, level = 0.0;
 		int side = 0;
 		surface::Liquid of;
@@ -1390,7 +1392,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 		// sediment changes at every step.)
 		constexpr int PEAKS = 32;
 		struct Table {
-			const glass::Vessel *vessel = nullptr;
+			glass::Known vessel; // (Stage 1623: and its serial)
 			double turn = 0.0;
 			double slope = REPOSE, lowest = 0.0;
 			// (Stage 528: each peak's found when it is first asked: a hand's search asks a tilt once, and a little sediment
@@ -1467,7 +1469,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 }
 Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope, double level_cm3) {
 	struct Asked {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, solid = 0.0, slope = REPOSE, level = 0.0;
 		Settled answer;
 	};
