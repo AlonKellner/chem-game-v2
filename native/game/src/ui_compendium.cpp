@@ -28,8 +28,15 @@ constexpr uint32_t ROW_FILL = 0x2c4a55ffu, SOLID = 0xd8d8d8ffu, LIQUID = 0x64a8f
 
 auto Ui::Impl::meet(std::string_view species) -> void {
 	if (memory.meet(table_of(view.table), species)) {
+		bool lays_anew = false; // (Stage 1613, SM1) the list open: whether its rows, or an empty list's lines, really change (an ion with the chip off, an element's simple substance change none: nothing eases, no card is shut)
 		if (compendium_shown()) {
-			comp_changed(false); // (Stage 1613, SM1) the list open: the new rows ease in as a search's change does, the scroll kept (the cache still holds the list shown, the stamp not yet moved)
+			const std::vector<compendium::Row> after = compendium::compound_rows(table_of(view.table), memory.met, comp_query, comp_filter, comp_label, comp_ions);
+			const CompKept &shown = comp(); // (the cache still holds the list shown: the stamp not yet moved)
+			lays_anew = after.empty() || shown.rows.size() != after.size() ||
+					!std::equal(after.begin(), after.end(), shown.rows.begin(), [](const compendium::Row &a, const compendium::Row &b) { return a.species == b.species; });
+		}
+		if (lays_anew) {
+			comp_changed(false); // (the new rows ease in as a search's change does, the scroll kept)
 		} else {
 			++memory_stamp;
 		}
@@ -495,7 +502,9 @@ auto Ui::Impl::paint_compendium() -> void {
 		const std::string key = comp_key(k, e);
 		const auto was = comp_prev_a.find(key);
 		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
-		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), t >= 1.0f);
+		const auto stood = comp_prev_y.find(key); // (Stage 1613: a row that stays in its place keeps its name's spot through a swap, so a card open on it stays)
+		const bool stays = t >= 1.0f || (stood != comp_prev_y.end() && std::fabs(stood->second - (COMP_LIST.y + e.y - comp_scroll())) < 0.5f);
+		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), stays);
 	}
 	{ // the empty list's lines (SM1, mend): each by its own words, easing on from the alpha it was shown at, or in from 0; one the list no longer says, out
 		const auto put = [&](const std::string &words, int slot, float alpha) {

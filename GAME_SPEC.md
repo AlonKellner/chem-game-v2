@@ -1,6 +1,7 @@
 # Chem Game v2: Game Specification
 
 Version 0.1614.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
 specified but not yet implemented; an unmarked statement in an implemented section is enforced by
@@ -11388,7 +11389,7 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   filled green kept for the action, "work it out" (`page:predict:run`). A page whose own substance may not be asked (an
   ion, a gas, water) says why in the box. No notebook tab: with Stage 1368's short tabs the row ends 4 px before the
   close ×, so the calculator tab carries one line instead, "what one substance does with another: on its page (the
-  compendium)", its last word a link to the compendium (`notebook:calc:compendium`).
+  compounds)", its last word, the strip's own word for the entry, a link to the compendium list (`notebook:calc:compendium`).
 - **Run off the frame**: "work it out" starts a `Job` with the player's memory and the sources. Past 0.3 s of the screen's
   clock with no answer, "working it out" fades in (`page:predict:working`, a turning quarter); the answer fades in where it
   was (0.3 s) and the parts under the box move as its height eases, at most 420 px a second (7 px a frame), never at once
