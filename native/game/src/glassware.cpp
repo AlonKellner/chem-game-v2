@@ -941,6 +941,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	v.tolerance_ml = row->value("tolerance_ml", 0.0);
 	v.graduation_ml = row->value("graduation_ml", 0.0);
 	v.delivery_s = row->value("delivery_s", 0.0);
+	v.drained_ml = row->value("drained_ml", v.tolerance_ml);
+	v.classed = row->value("classed", true);
 	v.outlet = k->value("outlet", false);
 	v.mark = k->value("mark", false);
 	v.floor = v.wall * k->at("floor_per_wall").get<double>();

@@ -102,6 +102,8 @@ struct Vessel {
 	// its foot (a burette's, a pipette's) and its tip's bore, cm, made to give the standard's delivery time `delivery_s`
 	// (Torricelli's, the orifice's Cd, from its zero line or its mark to empty); a burette's zero line, cm over its tip
 	double tolerance_ml = 0.0, graduation_ml = 0.0, delivery_s = 0.0, tip_bore = 0.0, zero = 0.0;
+	double drained_ml = 0.0; // (Stage 1631) what a drained tip keeps: no more is an empty one, which draws up (a pipette's: its tolerance; a dropper's: under a drop of any liquid)
+	bool classed = true; // a class's tolerance (ISO 648, 385...); false: a design row's spread, no class named
 	double tap = 0.0; // (Stage 569) where its liquid's head is over, cm over its base: its stopcock's, its stem dry under it (a separating funnel's); 0: its tip
 	bool outlet = false;
 	bool mark = false; // one mark it is filled to (a pipette's, a volumetric flask's)

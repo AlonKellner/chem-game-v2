@@ -1415,7 +1415,7 @@ auto Ui::Impl::kb_tip(Ui &ui, int step) -> bool {
 	// its tip now: at the liquid's surface first, then a millimetre a press
 	const ItemView &p = view.items[static_cast<size_t>(drag)], &t = view.items[static_cast<size_t>(over)];
 	const glass::Vessel *made = glass::drawing(p.glassware, p.nominal_ml), *g = glass_of(t);
-	if (made == nullptr || g == nullptr || p.condensed_ml > made->tolerance_ml || !(t.liquid_ml > 0.0)) {
+	if (made == nullptr || g == nullptr || p.condensed_ml > made->drained_ml || !(t.liquid_ml > 0.0)) {
 		return false;
 	}
 	const double level = std::floor((g->level(t.condensed_ml) - g->floor) * 10.0);

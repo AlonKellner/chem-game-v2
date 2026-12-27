@@ -123,7 +123,7 @@
 			"name": "dropper",
 			"standard": "a glass Pasteur dropper (design, Stage 1631: a straight glass tube 150 mm tall, 7 mm outside, 5 mm inside, drawn to a fine tip; it holds 1 mL to its first 51 mm and empties in 5 s)",
 			"sizes": [
-				{"ml": 1, "height_mm": 150, "diameter_mm": 7, "mark_mm": 51, "tolerance_ml": 0.02, "delivery_s": 5}
+				{"ml": 1, "height_mm": 150, "diameter_mm": 7, "mark_mm": 51, "tolerance_ml": 0.1, "drained_ml": 0.005, "classed": false, "delivery_s": 5}
 			],
 			"floor_per_wall": 1.0,
 			"pour_ml_s": 0.2,

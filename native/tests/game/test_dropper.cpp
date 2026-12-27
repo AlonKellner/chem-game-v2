@@ -180,7 +180,12 @@ TEST_CASE("dropper: the written procedure says how many presses, and what they m
 	CHECK(text.find("pipette over t1") != std::string::npos);
 }
 
-TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn up from it, as a pipette is (Stage 1631)") {
+namespace {
+// the dropper holding `g` grams of water, carried by the hand onto a cup of water: what it holds after, and what the cup does
+struct Carried {
+	double held_ml = 0.0, cup_before_ml = 0.0, cup_after_ml = 0.0;
+};
+Carried carried(double g) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/full_or_not.json");
 	std::ostringstream text;
 	text << in.rdbuf();
@@ -190,7 +195,11 @@ TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn 
 		if (i.at("id") == "pipette") {
 			i["glassware"] = "dropper";
 			i["volume_ml"] = 1.0;
-			i.erase("contents");
+			if (g > 0.0) {
+				i["contents"] = json{ { "water", json{ { "g", g } } } };
+			} else {
+				i.erase("contents");
+			}
 			i["at"] = json::array({ 30, 20 });
 			kept.push_back(i);
 		} else if (i.at("id") == "cup_1") {
@@ -212,16 +221,36 @@ TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn 
 		FAIL("not on the screen: " << name);
 		return std::string();
 	};
+	Carried out;
+	for (const lab::ItemView &v : hand.ui().lab().view().items) {
+		if (v.id == "cup_1") {
+			out.cup_before_ml = v.condensed_ml;
+		}
+	}
 	hand.act("move " + middle("item:pipette"));
 	hand.act("click"); // taken up
 	hand.act("move " + middle("item:cup_1"));
 	hand.act("click"); // let go over the cup
-	double held = 0.0;
 	for (const lab::ItemView &v : hand.ui().lab().view().items) {
 		if (v.id == "pipette") {
-			held = v.condensed_ml;
+			out.held_ml = v.condensed_ml;
+		} else if (v.id == "cup_1") {
+			out.cup_after_ml = v.condensed_ml;
 		}
 	}
-	MESSAGE("the dropper holds " << held << " mL after being carried onto the cup");
-	CHECK(held > 0.5); // (drawn to its mark, 1 mL: not stood on the cup's mouth, drawing nothing)
+	return out;
+}
+} // namespace
+
+TEST_CASE("dropper: on the screen, an empty dropper carried onto a cup is drawn up from it, as a pipette is (Stage 1631)") {
+	const Carried c = carried(0.0);
+	MESSAGE("the dropper holds " << c.held_ml << " mL after being carried onto the cup");
+	CHECK(c.held_ml > 0.5); // (drawn to its mark, 1 mL: not stood on the cup's mouth, drawing nothing)
+}
+
+TEST_CASE("dropper: on the screen, a dropper holding its last two drops, or one of ethanol's, is no empty one: carried onto a cup it is stood to drain, not filled over (Stage 1631)") {
+	const Carried two = carried(0.09); // (two drops of water, 46 mg each)
+	MESSAGE("two drops: the dropper holds " << two.held_ml << " mL, the cup " << two.cup_before_ml << " to " << two.cup_after_ml << " mL");
+	CHECK(two.held_ml < 0.2);
+	CHECK(two.cup_after_ml >= two.cup_before_ml - 1e-9); // (nothing drawn out of the cup)
 }
