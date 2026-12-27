@@ -6,6 +6,7 @@
 #include "ui_kinds.hpp"
 
 #include <algorithm>
+#include <cstdio>
 
 namespace lab {
 
@@ -308,6 +309,19 @@ auto Ui::Impl::stand_fill(double ml) -> void {
 	stand_to = ml;
 	stand_seen_open = false;
 	stand_running = act({ { "do", "fill" }, { "tap", tap_id }, { "to_ml", ml - (held - liquid) } });
+}
+
+auto Ui::stand_trace() const -> std::string {
+	const Impl &m = *impl_;
+	char b[900];
+	std::optional<Impl::Bar> bar = m.stand_vessel >= 0 ? m.bar_beside(m.stand_vessel, m.stand_tap) : std::nullopt;
+	const Rect box = bar ? bar->box() : Rect{};
+	const int under = m.item_at(m.px, m.py, -1, true);
+	const std::string on = m.name_at(m.pointer_screen_x, m.pointer_screen_y, {});
+	std::snprintf(b, sizeof b, "stand_vessel %d tap %d running %d drag %d carrying %d hover %d | bar box (%g, %g, %g x %g) | pointer screen (%g, %g) layout (%g, %g) | item_at %s | name_at '%s' | bar_ml %g",
+		m.stand_vessel, m.stand_tap, m.stand_running ? 1 : 0, m.drag, m.carrying ? 1 : 0, m.stand_hover, box.x, box.y, box.w, box.h, m.pointer_screen_x, m.pointer_screen_y, m.px, m.py,
+		under >= 0 ? m.id(under).c_str() : "none", on.c_str(), m.bar_ml);
+	return b;
 }
 
 } // namespace lab
