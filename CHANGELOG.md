@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1621; a branch is reviewed by main's own tool)
+
+- **`make review` runs main's review tool, whatever copy the branch has** (tools only; `docs/TDD_1621_MAINS_OWN_TOOL.md`): a branch from
+  before a rule was told of it and not held to it. The lock refuses a review that was not asked about the changed checks.
+
 ## Unreleased (2026-12-26, Stage 1574; the goal strip under the shadow lab's switch)
 
 - **The goal strip stands under the shadow lab's switch** (GAME_SPEC 0.1580.14, §13.5 "The goal strip";
