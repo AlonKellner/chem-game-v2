@@ -332,17 +332,17 @@ auto Ui::Impl::comp_key(const CompKept &k, const CompEntry &e) -> std::string {
 }
 
 auto Ui::Impl::comp_entry_rect(const CompEntry &e) const -> Rect {
-	float y = COMP_LIST.y + e.y - comp_scroll();
+	float y = comp_list().y + e.y - comp_scroll();
 	if (const float t = comp_swap_t(); t < 1.0f) { // (Stage 1581, SM1) a row that stood in the list that was eases from where it stood
 		if (const auto was = comp_prev_y.find(comp_key(comp(), e)); was != comp_prev_y.end()) {
 			y += (was->second - y) * (1.0f - t); // (Stage 1613: from where it is placed now, the scroll in it: a species met keeps the scroll)
 		}
 	}
-	return Rect{ COMP_LIST.x, y, COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
+	return Rect{ comp_list().x, y, comp_list().w, e.h - (e.head ? 0.0f : 4.0f) };
 }
 
 auto Ui::Impl::comp_shown(const Rect &r) const -> float {
-	const float out = std::max({ 0.0f, COMP_LIST.y - r.y, r.y + r.h - (COMP_LIST.y + COMP_LIST.h) });
+	const float out = std::max({ 0.0f, comp_list().y - r.y, r.y + r.h - (comp_list().y + comp_list().h) });
 	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
 }
 
@@ -354,7 +354,7 @@ auto Ui::Impl::comp_row_rect(std::string_view species, Rect &r) const -> bool {
 	for (const CompEntry &e : k.entries) {
 		if (!e.head && k.rows[e.row].species == species) {
 			r = comp_entry_rect(e);
-			return r.y >= COMP_LIST.y - 0.5f && r.y + r.h <= COMP_LIST.y + COMP_LIST.h + 0.5f; // (all of it in the list)
+			return r.y >= comp_list().y - 0.5f && r.y + r.h <= comp_list().y + comp_list().h + 0.5f; // (all of it in the list)
 		}
 	}
 	return false;
@@ -408,7 +408,7 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 		// a row pressed pins its substance's card, beside its name
 		const std::string name = "name:" + k.rows[e.row].species;
 		for (const NameSpot &s : name_spots) {
-			if (s.name == name && COMP_LIST.has(s.box.cx(), s.box.cy())) {
+			if (s.name == name && comp_list().has(ref_ux(s.box.cx()), ref_uy(s.box.cy()))) { // (a spot is on the screen, the list in the host's design)
 				open_card(s);
 				for (NameCard &c : name_cards) {
 					c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
@@ -561,7 +561,7 @@ auto Ui::Impl::paint_compendium() -> void {
 		for (const CompEntry &e : comp_prev.entries) {
 			const std::string key = comp_key(comp_prev, e);
 			if (now.count(key) == 0) {
-				const Rect r{ COMP_LIST.x, comp_prev_y.at(key), COMP_LIST.w, e.h - (e.head ? 0.0f : 4.0f) };
+				const Rect r{ comp_list().x, comp_prev_y.at(key), comp_list().w, e.h - (e.head ? 0.0f : 4.0f) };
 				paint_comp_entry(comp_prev, e, r, comp_shown(r) * comp_prev_a.at(key) * (1.0f - t), false);
 			}
 		}
@@ -572,13 +572,13 @@ auto Ui::Impl::paint_compendium() -> void {
 		const auto was = comp_prev_a.find(key);
 		const float a0 = t >= 1.0f || was == comp_prev_a.end() ? (t >= 1.0f ? 1.0f : 0.0f) : was->second;
 		const auto stood = comp_prev_y.find(key); // (Stage 1613: a row that stays in its place keeps its name's spot through a swap, so a card open on it stays)
-		const bool stays = t >= 1.0f || (stood != comp_prev_y.end() && std::fabs(stood->second - (COMP_LIST.y + e.y - comp_scroll())) < 0.5f);
+		const bool stays = t >= 1.0f || (stood != comp_prev_y.end() && std::fabs(stood->second - (comp_list().y + e.y - comp_scroll())) < 0.5f);
 		paint_comp_entry(k, e, r, comp_shown(r) * (a0 + (1.0f - a0) * t), stays);
 	}
 	{ // the empty list's lines (SM1, mend): each by its own words, easing on from the alpha it was shown at, or in from 0; one the list no longer says, out
 		const auto put = [&](const std::string &words, int slot, float alpha) {
 			if (!words.empty() && alpha > 0.0f) {
-				text(NOTEBOOK.x + 20, COMP_LIST.y + (slot == 0 ? 24.0f : 46.0f), words, faded(DIM, alpha), slot == 0 ? 14 : 13);
+				text(NOTEBOOK.x + 20, comp_list().y + (slot == 0 ? 24.0f : 46.0f), words, faded(DIM, alpha), slot == 0 ? 14 : 13);
 			}
 		};
 		const auto was_a = [&](const std::string &words, int slot) { // (its alpha when the rows last changed: -1 where it was not shown)
@@ -605,11 +605,11 @@ auto Ui::Impl::paint_compendium() -> void {
 	// the foot: what is below, and that what is not met stays hidden
 	int below = 0;
 	for (const CompEntry &e : k.entries) {
-		below += !e.head && comp_entry_rect(e).y + e.h - 4.0f > COMP_LIST.y + COMP_LIST.h + 0.5f ? 1 : 0;
+		below += !e.head && comp_entry_rect(e).y + e.h - 4.0f > comp_list().y + comp_list().h + 0.5f ? 1 : 0;
 	}
 	const std::string foot = (below > 0 ? text_of("... %.0f more below \xC2\xB7 ", static_cast<double>(below)) : std::string()) + "substances not yet met stay hidden";
 	const float w = static_cast<float>(typeset::width(foot, 12.0f));
-	text_in(NOTEBOOK.x + (NOTEBOOK.w - w) / 2.0f, NOTEBOOK.y + NOTEBOOK.h - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
+	text_in(NOTEBOOK.x + (NOTEBOOK.w - w) / 2.0f, NOTEBOOK.y + ref_dh() - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
 }
 
 std::vector<std::string> Ui::met_substances() const {
