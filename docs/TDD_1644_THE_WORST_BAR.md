@@ -221,6 +221,24 @@ had read only `at_least` and `above` terms, which keeps a spoil out -- and takes
 be `between` 0.99 and 1 out with it, against the rule this very stage states. The worsts are goals' own;
 `keep_worst` no longer runs over spoils at all, and a goal keeps its worst whatever it compares.
 
+### The bench that guards it, which I had said could not be built
+
+I wrote in the first round that the chip's own lost state is "built and drawn but exercised through the
+lab's side only", because 2a's goals are all on labels and no bench in `data/` has chip goals. Watch had
+already built one for their play, and pointed out the obvious: a bench can simply be written. So there
+is now a case that takes 2a's own puzzle and adds **a goal with a slot and no item** -- which is what
+`strip_goals` puts on a chip -- and plays the hot beaker bare-handed through it. Mid-carry: nothing says
+"lost", nothing draws the reason, no element's value begins with "lost". At the set-down: the chip says
+it, the reason is drawn, and the tree reads `goals:unhurt` as lost. That is the only bench that can show
+the hole the second round found, and it now guards it.
+
+Two things the writing of it taught, both worth having in the next stage that builds a bench in a test:
+a bench's goal MUST name a slot of the outbox (1 to 6), so "neither item nor slot" is not writable for a
+goal at all -- only a spoil may leave both out, which is why the latent fault was reachable only through
+spoils. And a second goal in the same case asks the bar to be `between` 0.99 and 1, which the first mend
+of the spoils fault would have robbed of its worst: it is lost with the rest now, so the rule the spec
+states is the rule the code keeps.
+
 ## What is left out, named
 
 - **The 1 to 4 s carry still leaves the hands above 0.99 only because it does not touch them at all.**

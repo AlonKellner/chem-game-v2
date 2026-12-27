@@ -461,3 +461,90 @@ TEST_CASE("a spoil that names neither item nor slot is read of the person, and s
 	MESSAGE("with the hot beaker carried bare-handed, the person's own spoil reads " << (spoilt() ? std::string("spoilt") : std::string("not spoilt")));
 	CHECK_MESSAGE(spoilt(), "a spoil of the person's own never fired, though the hands fell past what it names");
 }
+
+// (Stage 1644) A PERSON'S OWN GOAL ON THE STRIP, which is the bench Watch built to guard the mend and which this stage
+// had no test for. 2a's three goals each name a vessel, so they are drawn on labels and its strip is empty; a goal that
+// names neither item nor slot is the person's own, and `strip_goals` puts it on a CHIP. So this is the only bench that
+// exercises the chip's own lost state -- the crossed box, the drained bar, the word in the tree -- which is where the
+// second round of the review found the gate on the empty hand missing after I had written that all of it asked.
+//
+// It also asks one goal `between` 0.99 and 1, which the first mend of the spoils fault would have robbed of its worst.
+TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, and never mid-carry (Stage 1644)") {
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	nlohmann::json mine = puzzle;
+	const auto term = [](const char *compare, const nlohmann::json &how) {
+		nlohmann::json t{ { "quantity", nlohmann::json{ { "what", "hands" }, { "measure", "of itself" } } },
+			{ "compare", compare } };
+		t.update(how); // ("value" for one bound; "values" for `between`, which takes the pair)
+		return t;
+	};
+	// a bench's goal must name a SLOT of the outbox (1 to 6; 2a uses 1, 2 and 3), so "neither item nor slot" is not
+	// writable in a bench at all -- only a spoil may leave both out, which the case above this one plays. What IS
+	// writable, and what strip_goals puts on a chip, is a goal with a slot and NO ITEM: with nothing handed into that
+	// slot its terms are read with no item, which is the very path this stage mended
+	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt" }, { "name", "nothing reached your hands" }, { "slot", 4 },
+		{ "terms", nlohmann::json::array({ term("at_least", nlohmann::json{ { "value", 0.99 } }) }) } });
+	mine["goals"].push_back(nlohmann::json{ { "id", "unhurt_between" }, { "name", "your hands between 0.99 and 1" },
+		{ "slot", 5 },
+		{ "terms", nlohmann::json::array({ term("between", nlohmann::json{ { "values", nlohmann::json::array({ 0.99, 1.0 }) } }) }) } });
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto says = [&](const char *what) {
+		const lab::DrawList &d = ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				all += std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) + " ";
+			}
+		}
+		return all.find(what) != std::string::npos;
+	};
+	const auto lost_of = [&](const char *id) {
+		for (const lab::Goal &g : ui->lab().view().goals) {
+			if (g.id == id) {
+				return g.lost;
+			}
+		}
+		FAIL("no goal " << id);
+		return false;
+	};
+	// the person's goals are ON THE STRIP, which is what makes this bench worth having
+	bool chipped = false;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		chipped = chipped || e.name == "goals:unhurt";
+	}
+	CHECK_MESSAGE(chipped, "a goal of the person's own did not reach the strip, so this bench tests nothing of the chip");
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f;
+	REQUIRE(ui->locate("item:hot", ix, iy));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy); // the hot beaker, bare-handed, and kept in hand
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(lost_of("unhurt"), "the hands never fell past 0.99, so the rest proves nothing");
+	CHECK_MESSAGE(lost_of("unhurt_between"), "a `between` goal kept no worst: the spoils mend took the symptom for the cause");
+	// MID-CARRY, NOTHING OF IT ANYWHERE: this is the hole the review found, on the one bench that can show it
+	CHECK_FALSE_MESSAGE(says("lost"), "the chip said \"lost\" with the hot beaker still in hand");
+	CHECK_FALSE_MESSAGE(says("Something reached your"), "the reason was drawn mid-carry");
+	for (const lab::a11y::Element &e : ui->elements()) {
+		CHECK_FALSE_MESSAGE(e.value.find("lost") == 0, "the tree read the verdict mid-carry: " << e.name);
+	}
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:spot_c", mx, my));
+	walk(*ui, px, py, mx, my, 50);
+	click(*ui, mx, my); // set down: the hand is empty, and now all of it shows
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(says("lost"), "the chip does not say the goal is lost once the hand is empty");
+	CHECK_MESSAGE(says("Something reached your hands"), "the reason is not drawn once the hand is empty");
+	bool heard = false;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		heard = heard || (e.name == "goals:unhurt" && e.value.find("lost") != std::string::npos);
+	}
+	CHECK_MESSAGE(heard, "the chip is not heard as lost in the tree");
+}
