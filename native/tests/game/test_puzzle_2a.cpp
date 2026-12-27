@@ -561,17 +561,20 @@ TEST_CASE("at a person's pace: a goal of the person's own is lost on its chip, a
 	CHECK_MESSAGE(heard, "the chip is not heard as lost in the tree");
 }
 
-// (Stage 1644) HOW STRONGLY IT IS DRAWN, every frame, which is Watch's instrument kept as a test. The mend this stage
-// made to the corner card -- that it fades instead of vanishing -- went in with NO test behind it: four attempts each
-// passed with the mend taken out, because the lab learns the hand is full at its next STEP, and on a quiet bench that
-// is most of a second, so a gate's lag swallowed the whole fade. Watch's way round it: read the drawn ALPHA each
-// frame, not whether the words are there. A lag moves where a fade begins; it never changes its slope. So a step of
-// more than 0.12 in one frame is a thing that appeared or vanished, whatever the lag did.
+// (Stage 1644) HOW STRONGLY IT IS DRAWN, every frame, which is Watch's instrument kept as a test: the drawn ALPHA each
+// frame, not whether the words are there. A step of more than 0.12 in one frame is a thing that appeared or vanished.
 //
-// It is also the test that catches the chip's own mark, which Watch found by playing this bench frame by frame: at a
-// set-down a SECOND "lost" stood in ink at full strength beside the red one fading in, for fourteen frames, because
-// the words the chip crossfades out of were asked for WITH the loss (so they read "lost" too) and were faded only by
-// 1 - met, never by 1 - lost.
+// WHAT IT CATCHES, measured by taking each mend out and running it on a runner:
+//   - the chip's crossfade (Watch's mark: a second "lost" in ink at full strength beside the red one at a set-down).
+//     Without the `1 - c.lost` factor the run FAILS, "the word lost went 0 to 1 in one frame" at setting it down.
+//   - with everything mended it passes, both drawn at full strength, no step over 0.12.
+//
+// WHAT IT DOES NOT CATCH, and this is the honest part: the corner card's own fade. Taking that mend out, this test
+// still PASSES -- the fifth attempt at a test for it and the fifth to pass with it removed. The reason is now clear
+// and is not the lag's size: the lab learns the hand is full at its next STEP, up to a second on a quiet bench, so
+// `goal_lost_line()` goes on returning the line while the alpha eases out, and by the time it empties the alpha is
+// already nought. There is nothing left to cut, so nothing for any alpha reading to see. A bench that steps often
+// enough for the line to empty mid-fade is what would show it, and no bench in data/ is such a bench.
 TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644)") {
 	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	nlohmann::json mine = puzzle;
@@ -603,43 +606,62 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 		}
 		if (was_word >= 0.0f && std::fabs(word - was_word) > 0.12f) {
 			++jumps;
-			MESSAGE("JUMP (" << phase << "): the word \"lost\" went " << was_word << " to " << word << " in one frame");
+			MESSAGE("JUMP (" << std::string(phase) << "): the word \"lost\" went " << was_word << " to " << word << " in one frame");
 		}
 		if (was_reason >= 0.0f && std::fabs(reason - was_reason) > 0.12f) {
 			++jumps;
-			MESSAGE("JUMP (" << phase << "): the reason went " << was_reason << " to " << reason << " in one frame");
+			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
 		was_word = word;
 		was_reason = reason;
 		most_word = std::max(most_word, word);
 		most_reason = std::max(most_reason, reason);
 	};
+	// EVERY FRAME IS LOOKED AT, including the ones a walk and a click run. The file's own walk() and click() step the
+	// lab themselves, so using them here left frames unobserved -- and a fade crossing those frames then read as a
+	// jump. The test failed on the mended tip as well as on the counterfactual, which is how I know: Watch's own play
+	// of this bench was clean, and their reader looked at every frame. The fault was in my hand, not in the game.
 	float px = 0.0f, py = 0.0f, ix = 0.0f, iy = 0.0f;
-	for (int f = 0; f < 30; ++f) {
+	const auto step = [&](const char *phase) {
 		ui.frame(1.0 / 60.0);
-		look("before");
+		look(phase);
+	};
+	const auto walk_seen = [&](float x, float y, int frames, const char *phase) {
+		for (int f = 1; f <= frames; ++f) {
+			const float s = static_cast<float>(f) / static_cast<float>(frames);
+			ui.pointer(px + (x - px) * s, py + (y - py) * s, false);
+			step(phase);
+		}
+		px = x;
+		py = y;
+	};
+	const auto click_seen = [&](float x, float y, const char *phase) {
+		ui.pointer(x, y, true);
+		step(phase);
+		ui.pointer(x, y, false);
+		step(phase);
+	};
+	for (int f = 0; f < 30; ++f) {
+		step("before");
 	}
 	REQUIRE(ui.locate("item:hot", ix, iy));
-	walk(ui, px, py, ix, iy);
-	click(ui, ix, iy); // the hot beaker bare-handed: the goal is lost, and nothing of it may show while it is carried
+	walk_seen(ix, iy, 24, "reaching for it");
+	click_seen(ix, iy, "taking it"); // the hot beaker bare-handed: the goal is lost, and nothing may show while carried
 	for (int f = 0; f < 120; ++f) {
-		ui.frame(1.0 / 60.0);
-		look("carried");
+		step("carried");
 	}
 	float mx = 0.0f, my = 0.0f;
 	REQUIRE(ui.locate("item:spot_c", mx, my));
-	walk(ui, px, py, mx, my, 50);
-	click(ui, mx, my); // set down: all of it comes in, and must come in by fading
+	walk_seen(mx, my, 50, "carrying it over");
+	click_seen(mx, my, "setting it down"); // all of it comes in, and must come in by fading
 	for (int f = 0; f < 90; ++f) {
-		ui.frame(1.0 / 60.0);
-		look("set down");
+		step("set down");
 	}
 	// pick it up again: the fade the other way, which is the mend that had no test
-	walk(ui, px, py, ix, iy, 30);
-	click(ui, ix, iy);
+	walk_seen(ix, iy, 30, "reaching again");
+	click_seen(ix, iy, "taking it again");
 	for (int f = 0; f < 90; ++f) {
-		ui.frame(1.0 / 60.0);
-		look("picked up again");
+		step("picked up again");
 	}
 	MESSAGE("the strongest each was drawn: the word " << most_word << ", the reason " << most_reason << "; jumps " << jumps);
 	// and a run where neither was ever drawn would pass every check above it

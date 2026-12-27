@@ -6,8 +6,10 @@
   for with the loss in, they read "lost" too, so at a set-down a second "lost" stood in ink at full strength beside the
   red one for 14 frames (Watch's frame-by-frame play; no bench in `data/` writes such a goal, so no player saw it).
 - And the instrument as a test: nothing of a lost goal appears or vanishes in one frame, read from the DRAWN opacity at
-  every frame. A lag moves where a fade begins, never its slope -- which is how the corner card's fade, whose four
-  earlier tests all passed with the mend removed, is held at last.
+  every frame. Taking each mend out on a runner: without the chip's `1 - lost` factor it fails ("the word lost went 0
+  to 1 in one frame"); with everything mended it passes. It does NOT cover the corner card's fade -- the fifth test
+  written for that mend and the fifth to pass with it removed, because the line outlives the fade on a quiet bench.
+  The card's fade rests on Watch's play, and is stated as untested.
 - **Stage 1551's claim that bare hands can no longer carry 2a's beaker was false.** Watch played the
   puzzle and read the goals: a bare carry of 0.83 to 4 s leaves the hands at 88 to 51 %, never under
   the old goal's half, and all three goals were met every time; and after a 12 s carry that does empty

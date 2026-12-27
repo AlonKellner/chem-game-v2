@@ -301,5 +301,27 @@ a goal**, so no player sees it today -- but it is this stage's own mark and it i
 **The instrument is now a test**: "nothing of a lost goal appears or vanishes in one frame". It reads the
 drawn alpha of the chip's word and the corner's reason at every frame through carry, set-down and pick-up,
 fails on a step over 0.12, and checks that each was drawn at full strength at some point -- a run where
-neither was ever drawn would otherwise pass everything in it. A lag moves where a fade begins and never
-changes its slope, which is why reading the alpha works where reading the words did not.
+neither was ever drawn would otherwise pass everything in it.
+
+### What it catches, and what it does not
+
+Measured by taking each mend out and running it on a runner, three runs:
+
+| the tree | the run |
+| --- | --- |
+| everything mended | **passes**, jumps 0, both drawn at full strength |
+| the chip's `(1 - c.lost)` factor out | **fails**: "the word lost went 0 to 1 in one frame" at setting it down |
+| the corner card's fade out | **passes** |
+
+So it earns its place for Watch's chip mark. **It does not cover the card's fade**, which is the fifth test
+written for that mend and the fifth to pass with the mend removed. The reason is now understood, and it is
+not the lag's size: the lab learns the hand is full at its next STEP, up to a second on a quiet bench, so
+`goal_lost_line()` keeps returning the line while the alpha eases out, and by the time it empties the alpha
+is already nought -- there is nothing left to cut, so there is nothing for an alpha reading to see. What
+would show it is a bench stepping often enough for the line to empty mid-fade, and no bench in `data/` is
+one. The mend stays in, on Watch's play of it (1 to 0 in 30 frames, seen), and is **stated as untested**.
+
+I also had to mend the test itself: it first used the file's own `walk()` and `click()`, which step the lab
+inside themselves, so frames went unobserved and a fade crossing them read as a jump. It failed on the
+mended tip as well as on the counterfactual -- which is how the fault was found, since Watch's own play of
+the bench was clean. Every frame is looked at now.
