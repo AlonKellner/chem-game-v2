@@ -225,3 +225,8 @@ row; the rows left are main's, older than its records (bench/smooth, 2026-12-21)
   overlaps the complex and lies within its depth, still met the burner (it overlaps the beaker on the screen).
 - The kept test through cost.json (Stage 401's worst settled difference, under 4) read 4.12 at one pixel with the first
   mend alone (legs' own flats left everywhere); with both, it passes.
+
+Frame time again on the mended shader, governed, on cc62999672 (frame ms): across 4.57, before another 3.86, set down
+3.88, close 4.49, to pour 3.81, pour 5.02, upright 4.56: every mark still under the baseline (4.69, 4.26, 4.36, 4.80,
+4.10, 5.42, 4.95). O25's in-vessel case fires at its pixel again (the camera's vessel stands on its plane): back as main
+has it; the bare face's case stays, added.
