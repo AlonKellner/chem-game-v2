@@ -875,7 +875,17 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 			ui->frame(1.0 / 60.0);
 			said = screen_says("stay packed");
 		}
-		MESSAGE("thread " << (threaded ? "on" : "off") << ": the screen's words after the press: " << (said ? "the solids stay packed" : "NOTHING"));
+		// (a ternary of two string literals prints a POINTER through doctest: std::string, every time)
+		MESSAGE("thread " << std::string(threaded ? "on" : "off") << ": the lab holds back [" << ui->lab().view().held_back
+						  << "], the lab " << std::string(ui->lab().failed() ? "STOPPED" : "runs") << ", and the screen "
+						  << std::string(said ? "says it" : "says NOTHING"));
+		// what the carry and the shake came to, since a press that took nothing explains everything below it
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			if (x.id == "ice") {
+				MESSAGE("ice: in_hand " << x.in_hand << ", shaken " << x.shaken_w_kg << " W/kg, solids " << x.solid_ml
+									   << " mL, liquid " << x.liquid_ml << " mL, of " << x.volume_ml << " mL");
+			}
+		}
 		CHECK_MESSAGE(said, "the player pressed s on a vessel of solids and the screen never said why nothing ran out");
 		// and the words name the GLASSWARE, not the bench's own id for it ("ice"), which would read as solids in ice
 		CHECK_MESSAGE(screen_says("packed in the beaker"), "the words do not name the vessel as the player sees it");
