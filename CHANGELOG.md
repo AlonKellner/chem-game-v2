@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1671; a dry layer that holds only gas)
-
-- `docs/TDD_1671_A_DRY_LAYER_OF_GAS.md`. A layer of a vessel that had lost its liquid and still held a trace of gas made the kernel go round
-  for ever, and the lab stood still. Its gas now goes up with the rest of it. No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1672.1 (2026-12-27, Stage 1671; a dry layer that holds only gas)
+
+- `docs/TDD_1671_A_DRY_LAYER_OF_GAS.md`. A layer of a vessel that had lost its liquid and still held a trace of gas made the kernel go round
+  for ever, and the lab stood still. Its gas now goes up with the rest of it. No record moves.
 
 ## 0.1672.0 (2026-12-27, Stage 1672; a quick test is never left out of a branch's gate)
 
