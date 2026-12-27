@@ -213,7 +213,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		}
 	}
 	if (next_told()) {
-		add("puzzle:next_solved"); // (Stage 1670) after the goal strip: a solved puzzle's "next puzzle"
+		add("puzzle:next_solved"); // (Stage 1670) a solved puzzle's "next puzzle"
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);

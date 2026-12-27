@@ -61,7 +61,7 @@ room. The fade by rects (a details panel over a button pushed right by many chip
    shows the puzzles' page and opens nothing.
 4. A menu and the notebook cover it; the open help card does not.
 5. NX1, on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
-   required present), on a bench with none, the button after the chips in the tree; and its self-test, entering each of the
+   required present), on a bench with none, both in the tree (which is in reading order: the button's row, the strip's top, comes first); and its self-test, entering each of the
    three families (chip, booknote, item) and requiring it to fire.
 6. The card pinned: the button stands and opens the next puzzle; the hand to Storage's booknote at a person's pace: no frame
    moves the button by more than the ease's step, and Storage open and pinned by a chip's press leave it standing.

@@ -9295,7 +9295,7 @@ stand on.
   and covers it outright. Pressed (or by the keys), it opens the next puzzle in the catalogue's order and says its title and
   goals; on the last puzzle it reads "back to the puzzles" and opens the puzzles' list, and the solving says so ("Solved:
   the last puzzle. Back to the puzzles opens the list"); the solving is said, once, with the order on or off
-  ("Solved. Next is open: <title>"), the button standing in both. In the tree it stands after the goal strip's chips. The in-card
+  ("Solved. Next is open: <title>"), the button standing in both. In the tree it stands in reading order, with the strip's top row. The in-card
   "next" and "previous" are as they were.
   **Every one can be solved** (Stage 1439, §18 PZ1; the user's R-PUZ-SEQ, so a playtester's failure is about teaching, never
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
