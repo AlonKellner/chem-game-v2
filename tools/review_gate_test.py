@@ -186,6 +186,18 @@ def goes_on(t, d, refused, taken):
     refused(e, "blocks it (1 blocker)")
     taken(e, review_override="the user, 2026-12-27, request 9: this limit may be 0.5")
 
+    # (Stage 1621) a review by a branch's older tool, told main's rules and not asked of the places: refused; asked of them: taken
+    told = {"prompt": "v3", "prompt_sha256": R.prompts()["v3"][0]}
+    t.reviewed(reasoned, **told)
+    refused(t.ask(), "not asked about 1 changed places")
+    t.reviewed(reasoned, judged=[{"n": 1, "judges": "same", "why": "w"}], **told)
+    taken(t.ask())
+    # and make review runs main's own tool, on this worktree, where the branch has another
+    t.main("a newer tool", {"tools/review_gate.py": "import os, sys\nopen(os.environ['CHEM_REVIEW_REPO'] + '/../ran', 'w').write(' '.join(sys.argv[1:]))\nsys.exit(7)\n"})
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert R.run(again=True) == 7 and open(os.path.join(d, "ran")).read() == "run --again"
+    t.main("taken back", {"tools/review_gate.py": ""})
+
 
 def self_test():
     import inbox
