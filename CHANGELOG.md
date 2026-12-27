@@ -277,6 +277,29 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1632.0 (2026-12-27, Stage 1632; the reviews are audited each day)
+
+- **`make review-audit`: once a day Fable looks at landed stages afresh, says what each blocking review was worth, and decides, free of
+  any plan, what would land the most game stages a week** (tools only; `docs/TDD_1632_REVIEW_AUDIT.md`). It changes no rule by itself:
+  each decision is a stage; the user's own two rules on reviews are the user's to change. `make review-card` prints the cost of a game landing by the model
+  that wrote it.
+
+## 0.1630.4 (2026-12-27, Stage 1622; compendium stage C: the named mixtures' data, `data/mixtures.json`)
+
+- **The named mixtures are a file of sourced rows** (GAME_SPEC §13.27 "The mixtures' data", §18 CV2; `docs/TDD_1622_MIXTURES_DATA.md`,
+  `docs/roadmap/COMPENDIUM_VIEWS.md` stage C): `data/mixtures.json` (`chem-mixtures/1`, embedded at build, read by `lab/mixtures.hpp`) holds dry air
+  (CIPM-2007's Table 1: nitrogen, oxygen and carbon dioxide, argon and the trace gases left out and said), brine (USGS: above 35,000 ppm by weight,
+  read as sodium chloride) and limewater (NIST SRM 2193b: calcium hydroxide solution near saturation at 25 C, from nine tenths of 0.0203 mol/kg up; named "near saturation", not "saturated"), each with its works in
+  `data/references.json`. A row with no source, fewer than two components or a component the table lacks is refused by the loader, and no id is a
+  species' or another's (CV2, `check_CV2`, with its self-test). One recognizer for each kind (`recognizes_solution`, `recognizes_gas`), none for a
+  mixture. Nothing on the screen: the view is stage D. Found (the runners' output, run 52054691349): the model's saturated limewater is 0.01981 mol/kg, 2.4 % under the certificate's
+  0.0203. A share is judged by its own relative tolerance (a row's data), so air's carbon dioxide is judged as a small one. Test: `test_mixtures.cpp`. Seawater, alloys, dilute acids and normal saline wait (the TDD names why).
+  Mends to the review and the Inbox's honesty rejection: the cases that could not fail now can (the three-gas air under 0.05 mg in all, a salt under 0.05 mg in a droplet above
+  3.5 %, each shown to fail with the trace checks removed; TDD); the lab's own air is read from an opened lab, so a change to lab.cpp's room is caught; the loader also refuses a gas
+  row with no `total` or one its fractions and omitted do not add to, an omitted constituent twice or without a share, and a solution naming a substance twice or a `gas` part; the brine
+  reading is a stated choice (0.035 by weight, the mg/L page's 0.0342), the limewater shortfall is 2.4 % in every document; stage D's test list names what is owed (a poured vessel with the
+  room's air, the mostly-steam gas, two salts sharing an ion).
+
 ## 0.1630.3 (2026-12-27, Stage 1616; a layer is only a depth)
 
 - **A layer is only a depth** (GAME_SPEC 0.1628.3, §12 "A ray is followed layer by layer";
