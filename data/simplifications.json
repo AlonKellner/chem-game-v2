@@ -2203,6 +2203,15 @@
 			],
 			"text": "(Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar",
 			"error": "With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled"
+		},
+		{
+			"id": "gloves_stop_the_burn",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating",
+			"error": "Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life"
 		}
 	]
 }

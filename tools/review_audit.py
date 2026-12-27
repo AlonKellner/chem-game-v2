@@ -35,7 +35,7 @@ MODEL, EFFORT = "claude-fable-5-2", "high"
 PROMPT = "audit_v1.md"      # in tools/review, read from main as the reviewer's is
 FIRST_USD, FIRST = 15.0, 3  # (Stage 1635; the inbox, request 1776) an audit in all, the first three; then what the last one named
 LEAST_USD, MOST_PCT = 5.0, 2.0  # its bounds: enough to decide, and about 2 % of a week's use over seven days
-DECIDE_USD = 3.0            # of it, kept for the day's decisions
+DECIDE_USD = 5.0            # of it, kept for the day's decisions (Stage 1638: the first had $3 and reached it as it answered)
 SAMPLE_USD = 3.0            # a sampled stage's most, both its turns; a new one is begun only with this left
 DUE_H = 20.0
 SAMPLE_H = 48.0             # landings an audit samples from
@@ -270,6 +270,7 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
         got = [r for r in mine if (r["route"], bool(r.get("since"))) == name]
         out["by_route"][f"{name[0]}, {'going on' if name[1] else 'whole'}"] = {
             "runs": len(got), "usd": round(sum(r.get("cost_usd") or 0 for r in got), 2), "blocked": sum(r.get("verdict") == "block" for r in got)}
+    out["without_gate"] = [{"branch": r["branch"], "why": r["without_gate"]} for r in mine if r.get("without_gate")]  # (Stage 1642; the inbox, request 1780)
     for r in mine:
         out["rounds"][r["branch"]] = out["rounds"].get(r["branch"], 0) + 1
     told = collections.Counter(b.get("outcome", "not judged") for b in (blocks(rows, asks, spent) if done is None else done) if b["at"] >= since)
@@ -290,6 +291,8 @@ def card_text(c):
     out += [f"{r}: {v['runs']} runs, ${v['usd']}, {v['blocked']} blocked" for r, v in c["by_route"].items()]
     most = sorted(c["rounds"].items(), key=lambda kv: -kv[1])[:8]
     out.append(f"rounds a branch: {sum(c['rounds'].values()) / max(1, len(c['rounds'])):.1f}; the most: " + ", ".join(f"{b} {n}" for b, n in most))
+    early = c.get("without_gate") or []
+    out.append(f"reviews made before a gate had passed (WITHOUT_GATE): {len(early)}" + "".join(f"; {e['branch']}: {e['why'][:160]}" for e in early))
     out.append("blocks: " + (", ".join(f"{k} {v}" for k, v in sorted(c["outcomes"].items())) or "none")
                + (f"; right {c['precision']:.0%} of those judged" if c["precision"] is not None else ""))
     return "\n".join(out)
@@ -356,9 +359,28 @@ DAY = shape(
     look_at={"type": "array", "items": {"type": "integer"}}, budget_usd={"type": "number"}, note=TEXT, summary=TEXT)
 
 
-def ask_model(system, text, schema, cwd, most, resume=None):
-    """The auditor's answer to TEXT: (its fields, its session, dollars); G.Unknown where it gives none (its dollars in .usd)."""
-    argv = G.command({"model": MODEL, "effort": EFFORT, "most_usd": round(most, 2)}, system)
+def accepted(session, schema):
+    """The answer a stopped run had given to its last message, from its own record: one the run's own check accepted, by MODEL,
+    with every field asked for; None where there is none. (Stage 1638: a run that reaches its dollars as it answers says only that.)"""
+    given, answer = {}, None
+    for path in glob.glob(os.path.join(G.PROJECTS, "*", f"{session}.jsonl")) if session else []:
+        for e in lines(path):
+            m = e.get("message") or {}
+            if e.get("type") == "user" and isinstance(m.get("content"), str):
+                given, answer = {}, None  # a new message: what was answered before it is not its answer
+            for c in m["content"] if isinstance(m.get("content"), list) else []:
+                if c.get("type") == "tool_use" and c.get("name") == "StructuredOutput" and m.get("model") == MODEL:
+                    given[c["id"]] = c["input"]
+                if c.get("type") == "tool_result" and c.get("tool_use_id") in given and "provided successfully" in str(c.get("content")):
+                    answer = given[c["tool_use_id"]]
+    return answer if answer is not None and set(schema["required"]) <= set(answer) else None
+
+
+def ask_model(system, text, schema, cwd, most, resume=None, before=0.0):
+    """The auditor's answer to TEXT: (its fields, its session, dollars); G.Unknown where it gives none (its dollars in .usd).
+    A resumed run's dollars and its limit both count the session's earlier ones, BEFORE: they are taken out of the first and
+    added to the second (Stage 1638)."""
+    argv = G.command({"model": MODEL, "effort": EFFORT, "most_usd": round(before + most, 2)}, system)
     argv[argv.index("--json-schema") + 1] = json.dumps(schema)
     argv += ["--resume", resume] if resume else []
     r = subprocess.run(argv, cwd=cwd, input=text, capture_output=True, text=True, env=G.clean_env(), timeout=RUN_MOST_S)
@@ -366,7 +388,11 @@ def ask_model(system, text, schema, cwd, most, resume=None):
         got = json.loads(r.stdout)
     except ValueError:
         got = {"subtype": f"ended {r.returncode}: {(r.stderr or r.stdout).strip()[-200:]}"}
-    usd = got.get("total_cost_usd") or 0
+    usd = max((got.get("total_cost_usd") or 0) - before, 0)
+    if got.get("subtype") == "error_max_budget_usd":
+        said = accepted(got.get("session_id"), schema)
+        if said is not None:
+            return said, got["session_id"], usd
     if got.get("is_error") or not isinstance(got.get("structured_output"), dict) or MODEL not in (got.get("modelUsage") or {}):
         e = G.Unknown(f"the auditor gave no answer ({got.get('subtype') or 'no reason said'}; answered by {sorted(got.get('modelUsage') or {})})")
         e.usd = usd
@@ -380,7 +406,7 @@ def looked_at(x, why, system, rows, ask_one):
     base = G.git("rev-parse", f"{x['sha']}^1")
     routing = G.rules("routing.json")
     read = G.read_of(base, x["sha"], routing)
-    cost = 0.0
+    cost, blind = 0.0, None
     try:
         G.git("worktree", "add", "-q", "--detach", tree, x["sha"])
         diff = G.git("diff", "--no-renames", base, x["sha"], "--", *read) if read else ""
@@ -403,11 +429,11 @@ def looked_at(x, why, system, rows, ask_one):
         later = G.git("log", G.MAIN, "--first-parent", f"--grep=Stage {x['n']}\\b", "--extended-regexp", "--format=%h %s", f"{x['sha']}..{G.MAIN}")
         text = (f"TASK: COMPARE. Its reviews, first to last ({len(reviews)}; none: a trusted model wrote it):\n" + json.dumps(reviews, indent=1, ensure_ascii=False)
                 + f"\n\nWhy it was sampled: {why}.\nMain's later landings that name it:\n{later[:4000] or 'none'}")
-        said, _, usd = ask_one(system, text, COMPARE, tree, SAMPLE_USD * 0.4, resume=session)
+        said, _, usd = ask_one(system, text, COMPARE, tree, SAMPLE_USD * 0.4, resume=session, before=usd)
         cost += usd
         return {"stage": x["n"], "sha": x["sha"], "why_sampled": why, "reviews": len(reviews), "blind": blind, **said, "cost_usd": round(cost, 4)}
     except G.Unknown as e:
-        return {"stage": x["n"], "sha": x["sha"], "why_sampled": why, "failed": str(e), "cost_usd": round(cost + getattr(e, "usd", 0), 4)}
+        return {"stage": x["n"], "sha": x["sha"], "why_sampled": why, "failed": str(e), **({"blind": blind} if blind else {}), "cost_usd": round(cost + getattr(e, "usd", 0), 4)}
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=G.REPO, capture_output=True)
         shutil.rmtree(tree, ignore_errors=True)
@@ -478,6 +504,7 @@ RECORDS = {
     "ideas.md": "the Inbox's suggestions and your earlier decisions on them", "scorecard.jsonl": "each audit's scorecard, the newest last",
     "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
     "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
+    "shadow.jsonl": "the shadow (Stage 1642): unreviewed Opus stages read by Opus after they landed, its findings",
     "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
     "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
     "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
@@ -491,7 +518,7 @@ def desk(tree, c, rows, asks, spent, now):
     os.makedirs(d)
     root, reviews = inbox_root(), G.folder()
     shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")])
-    for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl")},
+    for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl", "shadow.jsonl")},
                      **{n: os.path.join(root, n) for n in ("efficiency.log", "efficiency.json", "METRIC.md", "sessions_plan.py", "review_gate_design.md", "verdicts.jsonl")},
                      "ideas.md": ideas_path(), "train.log": os.path.join(os.path.dirname(root), "land", "train.log")}.items():
         if os.path.exists(at):
@@ -517,13 +544,16 @@ def desk(tree, c, rows, asks, spent, now):
         f.writelines(f"- {n}: {what}{'' if os.path.exists(os.path.join(d, n)) else ' (none yet)'}\n" for n, what in RECORDS.items())
 
 
-def decide_message(c, done, looked, ideas, note=""):
+def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow=""):
     fresh = [b for b in done if "outcome" not in b]
-    return ("TASK: DAY.\n\n<scorecard>\n" + card_text(c) + "\n</scorecard>\n\nBlocks not judged yet; give an outcome for every one, by its sha:\n<blocks>\n"
+    rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
+    return (f"TASK: DAY. You have ${most:.2f} for this, what you read here included; answer before it is spent: past it the run is stopped."
+            + "\n\nWho reviews what now, and whose stages must be reviewed:" + rules + "\n\n<scorecard>\n" + card_text(c) + "\n</scorecard>\n\nBlocks not judged yet; give an outcome for every one, by its sha:\n<blocks>\n"
             + json.dumps(fresh, indent=1, ensure_ascii=False) + "\n</blocks>\n\nBlocks judged on earlier days: "
             + json.dumps([{k: b.get(k) for k in ("sha", "branch", "route", "cost_usd", "rounds_to_pass", "reviews_to_pass_usd", "outcome")} for b in done if "outcome" in b])
             + "\n\nThe stages you looked at today:\n<looked>\n" + json.dumps(looked, indent=1, ensure_ascii=False)
             + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>"
+            + (f"\n\nWhere {shadow}. Its blocked stages are among the blocks to judge." if shadow else "")
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
 
 
@@ -557,6 +587,8 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     spent = answers(now - CARD_H * 3600) if spent is None else spent
     done = blocks(rows, asks, spent)
     c = card(now, rows=rows, asks=asks, spent=spent, done=done)
+    import review_shadow
+    done, shadow = done + review_shadow.blocks(), review_shadow.line()
     last = next((a["said"] for a in reversed(before) if a.get("said")), {})
     wanted = [x for x in landings(now - 14 * 86400) if x["n"] in last.get("look_at", []) and x["at"] < now - SAMPLE_H * 3600]
     order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))
@@ -571,7 +603,8 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     try:
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
         desk(tree, c, rows, asks, spent, now)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", "")), DAY, tree, max(DECIDE_USD, most - usd))
+        left = max(DECIDE_USD, most - usd)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow), DAY, tree, left)
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
@@ -595,7 +628,7 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     if put is None:
         import inbox
         put = lambda words: inbox.ask(words, question="Which of these do you order built? What is marked FOR THE USER goes to them at once.", kind="question", cwd=G.REPO)
-    words = told(day, said, looked, c, usd, seed, len(order), most)
+    words = told(day, said, looked, c, usd, seed, len(order), most) + f"\nWhere {shadow}."
     n = put(words)
     keep("audits.jsonl", {**row, "cost_usd": round(usd, 4), "asked": n, "said": said, "not_looked_at": len(order)})
     print(words + f"\nreview-audit: request {n} in the inbox")
