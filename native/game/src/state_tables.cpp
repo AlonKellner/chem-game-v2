@@ -452,7 +452,7 @@ Record<Item> make_item_record() {
 	// (Stage 1464: and where its brim is near, for its brim was worked out with them: a load that worked them out again
 	// would work the brim out again too, from the liquid as it is then, not as it was)
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
-			.when([swirls](const Item &x) { return swirls(x) || x.brim_near; })
+			.when([swirls](const Item &x) { return swirls(x) || x.brim_near || x.shaken > 0.0; }) // (Stage 890: kept while shaken)
 			.since(32));
 	// (Stage 1464) what the room to its brim allows its stir, worked out with swirl_most (none: room enough), and the share
 	// that fits as last worked out and for what (asked again past a part in a hundred thousand: saved, so a save resumes as

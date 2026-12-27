@@ -696,7 +696,11 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		}
 		const bool thinned = take < 1.0;
 		// a species' share of its mixture moves by what its own change is over the mixture's, of the amount the round leaves
-		const auto of_mixture = [&](size_t r) { return (in_solution(r) ? sums.liquid + sums.dissolved : sums.gas) * MOL_PER_QUANTUM; };
+		// (Stage 890) a dissolved species' against its solvent: the whole solution's, where a water film had merged into an
+		// oil, let five solutes grow to 16 times their water (separating_funnel's step 14), and the rounds went to 441 K
+		const auto of_mixture = [&](size_t r) {
+			return (def[r]->phase == Phase::Aqueous && sums.solvent > 0.0 ? sums.solvent : in_solution(r) ? sums.liquid + sums.dissolved : sums.gas) * MOL_PER_QUANTUM;
+		};
 		const auto turn = [&](size_t r) { return (step[r] / m[r] - grows[r]) / std::max(1.0, 1.0 + take * grows[r]); };
 		// A large species that falls does so by a power of e, by e^2 in a round at most, and one that grows by its change as it
 		// is, so that the balances hold what the round gives them; a trace grows by a power of e, to a ten-thousandth of its
