@@ -98,3 +98,14 @@ TEST_CASE("smooth: as a person plays peroxide, a landing's end (the last body le
 	CHECK(ends > 0);
 	CHECK(most <= lab::SmoothMeasure{}.most);
 }
+
+// (Stage 1616) a tube let go stands as far back as the bench to its landing's last frame on the hand's layer (its ease
+// toward the bench kept while it lands): crystal_violet's t2 (the walk's row at its step 6) and seed's tubes
+TEST_CASE("smooth: as a person plays crystal_violet and seed, a tube's landing's end changes no tile at once (Stage 1616)") {
+	for (const auto &[bench, tutorial, last] : { std::tuple{ "data/benches/crystal_violet.json", "data/tutorials/crystal_violet.json", 7 }, std::tuple{ "data/benches/seed.json", "data/tutorials/seed.json", 99 } }) {
+		CAPTURE(bench);
+		const auto [most, ends] = landing_ends(bench, tutorial, last);
+		CHECK(ends > 0);
+		CHECK(most <= lab::SmoothMeasure{}.most);
+	}
+}
