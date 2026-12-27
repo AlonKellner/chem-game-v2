@@ -264,6 +264,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1619.1 (2026-12-27, Stage 1619; a review goes on from the last one)
+
+- **A stage's next review reads what is new since the last one, over a conflict with main too** (tools only;
+  `docs/TDD_1619_GOING_ON.md`): 13 of 34 repeats had started over because GAME_SPEC's version line conflicts. The reviewer sees how
+  each conflict was settled and what main changed in the stage's files, and says of each changed check or limit whether it judges
+  less: one that does blocks. Over 300 lines, or a change to `known_wrongs.json`, the stage is read whole.
+
 ## 0.1614.6 (2026-12-27, Stage 1600; the joint solve's matrix holds a liquid's own slope)
 
 - `docs/TDD_1600_THE_LIQUIDS_OWN_SLOPE.md`. `Simulation::solve_together` summed Aqueous and Gas species only in its
