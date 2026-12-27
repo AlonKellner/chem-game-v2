@@ -18,6 +18,10 @@
   (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
   special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
+  It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only
+  inside the Details panel, which is shut, so the words were set and nothing drawn (Watch's finding, and every
+  refusal's reason on main has it too; Screen is building one notice line for all of them, and this becomes a call to
+  it). The test reads the drawn text, with the lab's thread on and off.
   Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
   is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
 - Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at

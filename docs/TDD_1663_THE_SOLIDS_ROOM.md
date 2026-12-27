@@ -183,3 +183,31 @@ Two more faults, both found by reading, neither by any test:
 
 With two beakers on a bench the line does not say *which*, which is a real limit of it, and it wants
 whatever the labels stage settles on.
+
+## Where the player reads it
+
+The first telling was invisible, and it took Watch two findings to see why.
+
+First, the mend sat in `Ui::frame` **after** the threaded path's own `return`. The Godot host puts the lab on
+its own thread, so a player would have seen nothing, while this test -- like every `lab_test` -- runs
+unthreaded and passed. It is in `refresh_face()` now, where both ways pass and the view is already made, and
+the case runs with the thread **on and off**.
+
+Then, with the words set, nothing was still painted. `message` -- a refusal's reason, and this line -- is
+painted in one place only, `paint_readout` (`ui_readout.cpp`), and that is the **Details panel**: shut unless
+it is hovered, pinned, opened by the right button, or the debug view is on, and a shut panel's commands leave
+the draw list. Watch read that and then showed it: `message()` held the line at the first frame after every
+press, on heating_curve's ice and alum's bath, thread on and off, while the drawn text never held "packed" in
+240 frames of each.
+
+**Every refusal's reason on main is invisible the same way**, so where a line is drawn with every panel shut
+is one decision for the whole screen. Screen is building a single notice line for all of them as their own
+stage, and asked me not to wait. So this stage draws its own: `paint_held_back()`, called beside
+`paint_goal_strip()` in `ui_paint.cpp`, eased half a second each way (SM1), under the bench and over the
+room. It could not hang off the goal strip itself, which Screen suggested, because `goal_strip_on()` wants
+goal chips and a free-lab bench like heating_curve has none -- the line would have been invisible exactly
+where the shake happens. When Screen's notice exists this becomes a call to it.
+
+The test reads the **drawn text**, which is the only thing that settles it, and it asks for the words rather
+than their absence: `the solids stay packed in the beaker`, with the thread on and off, and still drawn while
+the cap stands.

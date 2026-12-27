@@ -554,7 +554,14 @@ header. The clauses stage by stage follow, a section a layer.
   reports it (measured: `heating_curve`'s ice beaker and `alum`'s ice bath both stopped the lab at step 0). The cap is
   drawn at `meta.volume`, not `volume + brim`, a brim being a liquid's bulge that a cell of solids alone has none of, and
   leaves `SOLID_ROOM_SHARE` (1e-3) of the solids' volume for their own movement within a step. It never cuts back a swell
-  already standing, so a boil-over keeps its numbers, and `Item::swell_capped` keeps the telling to once a shake.
+  already standing, so a boil-over keeps its numbers, and `Item::swell_capped` (saved, not derived: the telling reads this
+  step's value against the last one, so a bench saved mid-shake would tell a second time, D2) keeps the telling to once a
+  shake. `LabView::held_back` is what the lab held back of a command it TOOK, the other half of `message`'s refusal: picked
+  up in `refresh_face` (`src/ui_notebook.cpp`), where the threaded and unthreaded ways both pass and the view is already
+  made, let go the moment the lab holds nothing back, and PAINTED by `Ui::Impl::paint_held_back` (`src/ui_goal_strip.cpp`,
+  eased by `ease_held_back`) under the bench and over the room -- `message` itself is painted only inside the Details
+  panel, which is shut, so a line there is set and never drawn (every refusal's reason on main has that fault; Screen is
+  building one notice line for all of them, and this becomes a call to it).
   (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the
   vessel still holds; the difference is added to the cell's `swell`, so the kernel's own `overflow()` spills it over the brim
   and Stage 264's coat and Stage 265's puddles carry it. `Item::carried_m_s2` holds the hand's acceleration; `cmd_shake`

@@ -1235,6 +1235,7 @@ void Ui::frame(double seconds) {
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
 	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
+	m.ease_held_back(seconds); // (Stage 1663) the line of what the lab held back of a command it took, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {

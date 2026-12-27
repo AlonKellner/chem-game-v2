@@ -323,4 +323,36 @@ auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goa
 	return nullptr;
 }
 
+
+// (Stage 1663, GAME_SPEC §13.26) WHAT THE LAB HELD BACK, over the room. `message` -- a refusal's reason, and the line
+// this stage adds -- is painted in one place only, paint_readout (ui_readout.cpp), and that is the Details panel,
+// which is shut unless it is hovered, pinned, opened or the debug view is on. A shut panel's commands leave the draw
+// list, so the words were set and nothing at all was painted: Watch found it by reading and showed it by playing
+// (message() reads the line at the first frame after every press while the drawn text never holds "packed", 240
+// frames, thread on and off). It is not this stage's fault alone -- every refusal's reason on main is invisible the
+// same way -- and Screen is building one notice line for all of them as their own stage. They asked me not to wait,
+// so this draws its own, and becomes a call to theirs when it exists.
+auto Ui::Impl::ease_held_back(double seconds) -> void {
+	const std::string &now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
+	const float want = now.empty() ? 0.0f : 1.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
+	held_back_shown = now.empty() ? held_back_shown : now; // (kept while it eases out, as the lost card's words are)
+	const float step = static_cast<float>(seconds) / 0.5f; // half a second each way: SM1, nothing appears at once
+	held_back_alpha = want > held_back_alpha ? std::min(want, held_back_alpha + step) : std::max(want, held_back_alpha - step);
+	if (held_back_alpha <= 0.0f && now.empty()) {
+		held_back_shown.clear();
+	}
+}
+
+auto Ui::Impl::paint_held_back() -> void {
+	if (held_back_alpha <= 0.0f || held_back_shown.empty() || menu) {
+		return;
+	}
+	// under the bench, over the room, where a person's eyes already are for the thing they just shook
+	const float y = BENCH.y + BENCH.h + 48.0f;
+	const float w = 9.0f * static_cast<float>(held_back_shown.size()); // (the font's own width is not asked of here)
+	const Rect box{ BENCH.x + (BENCH.w - w) / 2.0f - 16.0f, y - 22.0f, w + 32.0f, 36.0f };
+	rect_fill(box, faded(INSET_FILL, 0.85f * held_back_alpha));
+	text(box.x + 16.0f, y, held_back_shown, faded(WARN, held_back_alpha), 16);
+}
+
 } // namespace lab
