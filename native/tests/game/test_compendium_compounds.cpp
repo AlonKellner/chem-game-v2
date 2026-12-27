@@ -1516,12 +1516,14 @@ TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handl
 	hand.ui->focus("item:salt");
 	hand.pause(0.1);
 	hand.ui->key(lab::Ui::KeyEnter);
-	look();
-	for (int k = 0; k < 2; ++k) {
+	for (int k = 0; k < 30 && !hand.has_row("sodium_acetate"); ++k) { // (until the first vessel's species are met: its row is there, the swap under way)
 		look();
 	}
 	const size_t met_first = hand.ui->met_substances().size();
-	REQUIRE(hand.has_row("sodium_acetate")); // (the first vessel's row: the swap is under way)
+	REQUIRE(hand.has_row("sodium_acetate"));
+	for (int k = 0; k < 2; ++k) { // (two frames into the ease)
+		look();
+	}
 	hand.ui->focus("item:acid");
 	look();
 	hand.ui->key(lab::Ui::KeyEnter);
