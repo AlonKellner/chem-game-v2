@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,6 +56,16 @@ std::vector<Corner> inward(const std::vector<Corner> &corners);
 Chain below(const Chain &chain, double y);
 
 struct Vessel {
+	// (Stage 1623) which vessel it is: a number of its own for each one made or copied, so that what is worked out of a
+	// vessel's shape and kept by its place in memory is held to the one it was worked out of (one made while the screen
+	// runs, a balloon's rubber, is let go, and another may be made where it lay)
+	struct Serial {
+		uint64_t id;
+		Serial();
+		Serial(const Serial &);
+		Serial &operator=(const Serial &);
+	};
+	Serial serial;
 	std::string kind;
 	double nominal_ml = 0.0;
 	double diameter = 0.0, height = 0.0, wall = 0.0, floor = 0.0; // the outside's greatest; overall; least; at the base
@@ -215,6 +226,15 @@ const Vessel *find(std::string_view kind, double nominal_ml);
 // (Stage 591) whether `v` is one `find` made and keeps: its shape never changes and its address is never another's (what
 // is worked out of its shape may be kept by its address)
 bool kept(const Vessel *v);
+// (Stage 1623) a vessel as what is worked out of its shape is kept by: its place in memory and its serial (Vessel::Serial)
+struct Known {
+	const Vessel *at = nullptr;
+	uint64_t serial = 0;
+	Known() = default;
+	Known(const Vessel *v) : at(v), serial(v != nullptr ? v->serial.id : 0) {}
+	bool operator==(const Vessel *v) const { return at == v && v != nullptr && serial == v->serial.id; }
+	const Vessel &operator*() const { return *at; }
+};
 // What the table offers: each kind and its capacities.
 struct Offer {
 	std::string kind, standard;
