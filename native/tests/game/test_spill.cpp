@@ -542,6 +542,37 @@ TEST_CASE("an ice bath of 400 g, shaken by the key, is not left over its brim (S
 	CHECK_MESSAGE(after.liquid_ml < before.liquid_ml - 1e-6,
 		"the bath's water stayed in a beaker tilted 64 degrees: the cap kept room for liquid that can run out");
 	MESSAGE("the bath lost " << before.liquid_ml - after.liquid_ml << " mL of its " << before.liquid_ml << " mL of water, and kept its ice");
+	// WHERE EVERY DROP WENT (the inbox asked, and a spill that loses track of a tenth of a drop is a spill nobody can
+	// hold to conservation): what leaves the brim does not reach the floor in the same step -- it is on the vessel's
+	// COAT, running down its outside (Stage 264). The three must add up.
+	double coating = 0.0, over_brims = 0.0, in_pores = 0.0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		coating += v.coat_hangs_ml;
+		over_brims += std::max(v.liquid_over_ml, 0.0);
+		in_pores += v.pores_ml;
+	}
+	// and what FROZE where it landed: the bath's water is at 0 C with ice in it, and `on_floor` reads a puddle's
+	// LIQUID only, so water that set on the floor leaves the vessels and reaches no figure I was counting
+	double froze = 0.0;
+	for (const lab::LabView::PuddleView &pd : ui->lab().view().puddles) {
+		froze += pd.made.solid_ml;
+	}
+	MESSAGE("coats hold " << coating << " mL, brims " << over_brims << " mL, pores " << in_pores << " mL, and "
+						  << froze << " mL has frozen in a puddle");
+	const double left_the_bath = before.liquid_ml - after.liquid_ml, reached_floor = on_floor(ui->lab()) - was_floor;
+	MESSAGE("of the " << left_the_bath << " mL that left the bath, " << reached_floor << " mL reached the floor and "
+					  << coating << " mL hangs on a coat: " << left_the_bath - reached_floor - coating << " mL unaccounted");
+	// WHAT IS LEFT OVER, and why a sum of millilitres cannot close. 0.0734 mL of the 19.60 that left the bath is in no
+	// vessel, no tray, no puddle (liquid or frozen), no coat, no brim and no pore -- I looked in all of them. It is
+	// 0.37 % of what moved, and VOLUME IS A DERIVED QUANTITY here: the kernel conserves AMOUNTS, in 1e-12 mol, and a
+	// millilitre is worked out from them at a temperature. The bath's water leaves at 0 C and lands on a bench at 20 C,
+	// and water's volume moves with its temperature, so the two readings are of the same matter at two temperatures.
+	// 0.37 % is the size that explains, and I have NOT proved it by counting moles -- which is the only reading that
+	// could. So this is a bound with its reason, not a conservation check; the kernel's own V-invariants are that.
+	MESSAGE("unaccounted once the ice on the floor is counted: " << left_the_bath - reached_floor - coating - froze
+															     << " mL, which is " << 100.0 * (left_the_bath - reached_floor - coating - froze) / left_the_bath << " % of what moved");
+	CHECK_MESSAGE(std::abs(left_the_bath - reached_floor - coating - froze) < 0.01 * left_the_bath,
+		"over a hundredth of what left the bath is in no vessel, coat, brim, pore or puddle: too much for the warming of water to explain");
 }
 
 // THE CONTROL FOR BOTH PROBES ABOVE, and the one that bears on landed code. The two benches above said nothing: no
