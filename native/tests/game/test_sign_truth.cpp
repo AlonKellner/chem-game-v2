@@ -542,3 +542,74 @@ TEST_CASE("sign truth: puzzle 41's ice bath tells its freezing and melting and n
 	}
 	CHECK(told.size() == 1); // (freezing, then melting: one reaction both ways)
 }
+
+TEST_CASE("sign truth: RS3 fires on an acid spelt H-first where the table has it (Stage 1633)") {
+	lab::ItemView v;
+	v.id = "flask";
+	lab::ReactionSign good;
+	good.equation = "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)";
+	good.ionic = "CaCO3(s) + 2 H+(aq) -> CO2(g) + Ca2+(aq) + H2O(l)";
+	v.reactions.push_back(good);
+	CHECK(lab::check_RS3(v).empty());
+	lab::ItemView h_first = v; // the pairing's own order: the acid's hydrogen, then its carboxylate
+	h_first.reactions[0].equation = "CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)";
+	CHECK(lab::check_RS3(h_first).find("HCH3COO") != std::string::npos);
+	lab::ItemView salt = v; // a compound the table has, spelt by atoms the other way round
+	salt.reactions[0].equation = "NaCH3COO(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)";
+	CHECK(lab::check_RS3(salt).find("NaCH3COO") != std::string::npos);
+	lab::ItemView untabled = v; // a salt the table has no row for keeps the pairing's spelling
+	untabled.reactions[0].equation = "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)";
+	CHECK(lab::check_RS3(untabled).empty());
+}
+
+namespace {
+
+// water with sodium acetate dissolved, an acid and chalk tipped in: an acetate the vessel's most plentiful anion, so an acid taken
+// up is paired with it where the vessel holds the acid
+std::unique_ptr<lab::Lab> acetate_bench(const std::string &acid, const std::string &mol, const std::string &chalk_g) {
+	const std::string text = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
+		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
+			"contents": {"water": {"g": 100}, "sodium_acetate": {"g": 20}, ")" + acid + R"(": {"mol": )" + mol + R"(}}},
+		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
+			"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}],
+		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": )" + chalk_g + "}]}";
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_checking(false);
+	return l;
+}
+
+} // namespace
+
+TEST_CASE("sign truth: no sign of an acetate bench writes an acid the table spells otherwise, in acid, buffer and chalk (Stage 1633)") {
+	// the acid paired with the vessel's acetate is where "HCH3COO" could be written: strong acid and weak, chalk or none
+	std::string wrong, all;
+	int read = 0;
+	for (const char *acid : { "hydrochloric_acid_aq", "acetic_acid_aq" }) {
+		for (const char *mol : { "0.02", "0.1", "0.3" }) {
+			for (const char *grams : { "0.5", "6" }) {
+				auto l = acetate_bench(acid, mol, grams);
+				double at = 0.0;
+				for (const double t : { 0.5, 2.0, 6.0, 20.0 }) {
+					wait(*l, t - at);
+					at = t;
+					const lab::LabView view = l->view();
+					const lab::ItemView &flask = item(view, "flask");
+					++read;
+					all += "\n" + std::string(acid) + " " + mol + " mol, " + grams + " g at " + std::to_string(t) + " s:" + said(flask);
+					const std::string rs3 = lab::check_RS3(flask);
+					if (!rs3.empty()) {
+						wrong += "\n" + rs3 + said(flask);
+					}
+					for (const lab::ReactionSign &s : flask.reactions) {
+						CHECK_FALSE(has(s.equation, "HCH3COO"));
+					}
+				}
+			}
+		}
+	}
+	MESSAGE(read << " readings:" << all);
+	CHECK(read == 48);
+	CHECK_MESSAGE(wrong.empty(), wrong);
+}

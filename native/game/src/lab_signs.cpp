@@ -3,6 +3,7 @@
 // slot, and read as a view is made
 #include "lab_impl.hpp"
 #include "lab/calculator.hpp"
+#include "chem/formula.hpp"
 
 #include <array>
 #include <cmath>
@@ -36,7 +37,7 @@ std::string part(const std::string &ion, int64_t count) {
 
 // (Stage 1531) a salt's or acid's formula, its cation first: hydrogen's count joins the hydrogens an anion already names
 // (H+ with HCO3-: H2CO3, never HHCO3; two H+ with HPO4 2-: H3PO4)
-std::string salt_text(const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
+std::string salt_spelt(const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
 	if (cation == "H" && n_anion == 1 && anion.size() > 1 && anion[0] == 'H' && !(anion[1] >= 'a' && anion[1] <= 'z')) {
 		size_t at = 1;
 		while (at < anion.size() && anion[at] >= '0' && anion[at] <= '9') {
@@ -47,6 +48,43 @@ std::string salt_text(const std::string &cation, int64_t n_cation, const std::st
 		return "H" + (all > 1 ? std::to_string(all) : std::string()) + anion.substr(at);
 	}
 	return part(cation, n_cation) + part(anion, n_anion);
+}
+
+// (Stage 1633) a formula as the species table spells it: itself where the table has a species of that formula, else the formula
+// of a neutral species of the same atoms ("HCH3COO" is acetic acid's CH3COOH), else itself (a salt the table has no row for)
+std::string as_tabled(const SpeciesTable &table, const std::string &formula) {
+	static thread_local std::map<std::pair<const SpeciesTable *, int>, std::map<chemdata::AtomCounts, std::string>> atoms;
+	static thread_local std::map<std::pair<const SpeciesTable *, int>, std::set<std::string>> spelt;
+	const std::pair<const SpeciesTable *, int> key{ &table, table.species_count() };
+	if (!atoms.count(key)) {
+		atoms.clear();
+		spelt.clear();
+		std::map<chemdata::AtomCounts, std::string> &by = atoms[key];
+		std::set<std::string> &all = spelt[key];
+		for (int k = 0; k < key.second; ++k) {
+			const SpeciesDef &d = table.species(SpeciesId{ k });
+			all.insert(std::string(d.formula));
+			chemdata::AtomCounts a;
+			std::string why;
+			if (d.charge == 0 && chemdata::parse_formula(d.formula, a, why)) {
+				by.emplace(a, std::string(d.formula)); // (the first row of its atoms)
+			}
+		}
+	}
+	if (spelt[key].count(formula)) {
+		return formula;
+	}
+	chemdata::AtomCounts a;
+	std::string why;
+	if (!chemdata::parse_formula(formula, a, why)) {
+		return formula;
+	}
+	const auto at = atoms[key].find(a);
+	return at != atoms[key].end() ? at->second : formula;
+}
+
+std::string salt_text(const SpeciesTable &table, const std::string &cation, int64_t n_cation, const std::string &anion, int64_t n_anion) {
+	return as_tabled(table, salt_spelt(cation, n_cation, anion, n_anion));
 }
 
 const char *phase_text(Phase p) {
@@ -141,7 +179,7 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		}
 		const SpeciesDef &p = table.species(SpeciesId{ partner });
 		const int64_t z = std::abs(t.charge), zp = std::abs(p.charge), l = std::lcm(z, zp);
-		const std::string salt = t.charge > 0 ? salt_text(bare(t.formula), l / z, bare(p.formula), l / zp) : salt_text(bare(p.formula), l / zp, bare(t.formula), l / z);
+		const std::string salt = t.charge > 0 ? salt_text(table, bare(t.formula), l / z, bare(p.formula), l / zp) : salt_text(table, bare(p.formula), l / zp, bare(t.formula), l / z);
 		const double units = t.n / static_cast<double>(l / z);
 		const auto have = [&](int32_t sp) { return held.count(sp) ? held.at(sp) : 0.0; };
 		if (t.hub && s == 0 && !(have(t.species.front()) >= ReactionSign::TOLD_SHARE * have(partner) || std::fabs(t.mol_s) * seconds >= ReactionSign::TURNED_SHARE * have(partner))) {
@@ -178,7 +216,7 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 		if ((cat.charge > 0) == (an.charge > 0) || std::fabs(n_cat * static_cast<double>(zc) - (one.charge > 0 ? a->second : c->second) * static_cast<double>(za)) > 1e-9 * n_cat) {
 			return {};
 		}
-		sides[s].push_back(Piece{ salt_text(bare(cat.formula), l / zc, bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
+		sides[s].push_back(Piece{ salt_text(table, bare(cat.formula), l / zc, bare(an.formula), l / za) + "(aq)", n_cat / static_cast<double>(l / zc) });
 	}
 	// alike pieces together on a side, and what both sides have taken off both
 	for (std::vector<Piece> &side : sides) {
@@ -928,6 +966,16 @@ std::string check_RS3(const ItemView &v) {
 						if (term.substr(0, term.rfind('(')) == other.substr(0, other.rfind('('))) {
 							return "RS3: " + v.id + "'s sign \"" + text + "\" holds " + term.substr(0, term.rfind('(')) + " on both sides, in two phases";
 						}
+					}
+				}
+			}
+			// (Stage 1633) a formula as the species table spells it where the table has the compound: "HCH3COO" is acetic acid's
+			// CH3COOH, whatever order its ions were paired in
+			for (const auto &side : sides) {
+				for (const auto &[n, term] : side) {
+					const std::string formula = term.substr(0, term.rfind('('));
+					if (!formula.empty() && formula.back() != '+' && formula.back() != '-' && as_tabled(builtin_table(), formula) != formula) {
+						return "RS3: " + v.id + "'s sign \"" + text + "\" spells " + formula + " as the table does not (" + as_tabled(builtin_table(), formula) + ")";
 					}
 				}
 			}

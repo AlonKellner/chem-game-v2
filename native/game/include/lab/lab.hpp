@@ -705,8 +705,8 @@ std::string check_WP2(const ItemView &v);
 // it holds; else what fails
 std::string check_RS1(const ItemView &v);
 // (Stage 1531, GAME_SPEC §18 RS3) a sign tells one reaction: no term on both sides of its equation (a spectator, a species
-// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"). "" where it
-// holds; else what fails
+// that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"), (Stage 1633) no
+// formula the table spells otherwise ("HCH3COO" for CH3COOH). "" where it holds; else what fails
 std::string check_RS3(const ItemView &v);
 // (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
 // more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
