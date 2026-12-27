@@ -1016,6 +1016,8 @@ struct Ui::Impl {
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
 	std::string held_back_shown;
 	float held_back_alpha = 0.0f;
+	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
+	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
 	void ease_held_back(double seconds);
 	void paint_held_back();
 	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab

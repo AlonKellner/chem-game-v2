@@ -845,14 +845,28 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 		CAPTURE(threaded);
 		std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
 		ui->set_threaded(threaded);
+		// WHAT A PERSON CAN ACTUALLY READ, which is not the same as what is in the draw list. A command drawn off the
+		// bottom of the screen is still IN the list, and my first line was painted at y 1088 on a screen 1080 high --
+		// the test passed and the player saw nothing. Watch found that from the numbers. So this asks three things of
+		// every piece of text: that it says the words, that the whole of it stands inside the screen, and that it is
+		// drawn at half strength or more. Fainter or off the edge does not count as said.
 		const auto screen_says = [&](const std::string &words) {
 			const lab::DrawList &d = ui->draw();
 			std::string all;
 			for (const lab::DrawCommand &c : d.commands) {
-				if (c.type == lab::DrawCommand::Text) {
-					all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
-					all += ' '; // (the line is WRAPPED at about 52 characters, so the words are drawn in pieces)
+				if (c.type != lab::DrawCommand::Text) {
+					continue;
 				}
+				// (Text: x, y is the baseline's start and h its SIZE -- `width` is the style, 1 plain, 2 bold. Half the
+				// size a letter is a fair width for this font, and the check only needs the line's far end on screen.)
+				const float wide = 0.5f * c.h * static_cast<float>(c.count);
+				const bool on_screen = c.x >= 0.0f && c.x + wide <= 1920.0f && c.y >= 64.0f && c.y <= 1080.0f;
+				const bool read_able = (c.color & 0xffu) >= 0x80u;
+				if (!on_screen || !read_able) {
+					continue;
+				}
+				all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+				all += ' '; // (the line is WRAPPED at about 52 characters, so the words are drawn in pieces)
 			}
 			return all.find(words) != std::string::npos;
 		};
@@ -895,27 +909,33 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 		}
 		CHECK_MESSAGE(said, "the lab held it back and said so, and the screen still painted nothing a person could read");
 		CHECK_MESSAGE(screen_says("packed in the beaker"), "the drawn words do not name the vessel as the player sees it");
-		// IT STAYS UP long enough to read. The cap passes about a second after the press; the line eases out over
-		// half a second after that, which is the fade a person reads it by, so two seconds on it is gone -- what
-		// must not happen is its going in ONE frame, and the words standing while the cap stands.
-		for (int f = 0; f < 30; ++f) {
+		// IT STAYS UP LONG ENOUGH TO READ, two seconds after the press, which is where this check started. When the
+		// line followed the cap I moved it to "half a second after it appears" so that it would pass: that is a check
+		// loosened to fit the code, Watch said so, and the line now holds three seconds from its last telling instead.
+		for (int f = 0; f < 120; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
-		CHECK_MESSAGE(screen_says("stay packed"), "the line went while the cap still stood, before a person could read it");
+		CHECK_MESSAGE(screen_says("stay packed"), "the words went inside two seconds, before a person could read them");
 		// AND A SECOND SHAKE SAYS IT AGAIN -- "once a shake", not once a bench. Watch read the fault off the code:
 		// the words were remembered and never forgotten, so the next shake asked for words equal to the remembered
 		// ones and put up nothing at all. The memory is let go now the moment the lab holds nothing back.
 		//
-		// WHAT THIS CAN AND CANNOT SEE. The lab's half is checked outright. The screen's half cannot be read while
-		// there is nowhere to paint it (above), and in any case heating_curve's two vessels of solids are both
-		// beakers, so a second telling would draw the very same words as the first. (An earlier comment of mine said
-		// an ordinary click does not clear `message`, reading ui_input.cpp:360, the brush's Escape. Watch PLAYED it:
-		// a click does clear the line and the next shake sets it again, in all four of their cases. Mine was a
-		// reading, theirs was a run.)
+		// AND IT IS READ FROM THE DRAWN TEXT, now there is a line to read: let the first telling go entirely, shake
+		// again, and the words must come back. (An earlier comment of mine said an ordinary click does not clear
+		// `message`, reading ui_input.cpp:360, the brush's Escape. Watch PLAYED it: a click does clear the line and
+		// the next shake sets it again. Mine was a reading, theirs was a run.)
 		for (int f = 0; f < 240 && !ui->lab().view().held_back.empty(); ++f) {
 			ui->frame(1.0 / 60.0); // the cap passes as the shake ends
 		}
 		REQUIRE_MESSAGE(ui->lab().view().held_back.empty(), "the cap never passed, so a second shake proves nothing");
+		// and the first telling must be off the screen before the second is asked for, or the check below passes on
+		// words that were already there: the line holds three seconds from its last telling and then eases out
+		bool gone = false;
+		for (int f = 0; f < 300 && !gone; ++f) {
+			ui->frame(1.0 / 60.0);
+			gone = !screen_says("stay packed");
+		}
+		REQUIRE_MESSAGE(gone, "the line never left the screen, so a second telling cannot be told from the first");
 		ui->pointer(ix, iy, false);
 		ui->frame(1.0 / 60.0);
 		ui->pointer(ix, iy, true);
@@ -930,5 +950,11 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 		}
 		CHECK_MESSAGE(again, "a second shake held nothing back, so the lab had nothing to say a second time");
 		CHECK(ui->lab().view().held_back == "the solids stay packed in the beaker");
+		bool drawn_again = false;
+		for (int f = 0; f < 60 && !drawn_again; ++f) {
+			ui->frame(1.0 / 60.0);
+			drawn_again = screen_says("stay packed");
+		}
+		CHECK_MESSAGE(drawn_again, "the second shake drew nothing: the telling is once a bench, not once a shake");
 	}
 }

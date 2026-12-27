@@ -21,7 +21,10 @@
   It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only
   inside the Details panel, which is shut, so the words were set and nothing drawn (Watch's finding, and every
   refusal's reason on main has it too; Screen is building one notice line for all of them, and this becomes a call to
-  it). The test reads the drawn text, with the lab's thread on and off.
+  it). It stands above the bench, and for three seconds from its last telling: drawn first under the bench, its baseline
+  fell 8 px below a 1080-high screen, and following the cap left it readable for about a second -- for eight words.
+  The test reads the drawn text, with the lab's thread on and off, and counts a piece of text as said only if the whole
+  of it is inside the screen at half strength or more, since a command drawn off the screen is still in the draw list.
   Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
   is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
 - Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at

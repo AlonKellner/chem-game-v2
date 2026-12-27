@@ -211,3 +211,25 @@ where the shake happens. When Screen's notice exists this becomes a call to it.
 The test reads the **drawn text**, which is the only thing that settles it, and it asks for the words rather
 than their absence: `the solids stay packed in the beaker`, with the thread on and off, and still drawn while
 the cap stands.
+
+### Drawn where nobody could read it
+
+The first drawing was off the bottom of the screen, and the test passed on it. Watch worked it out from the
+numbers alone: the bench runs from y 440 to 1040 (`BENCH`, with `BENCH_H_PX` 600), the screen is 1080 high,
+and my baseline at `BENCH.y + BENCH.h + 48` was 1088 -- at size 16 the letters stood at some 1076 to 1088, so
+at most their tops showed, and the foot of the screen is the replay strip's besides. **A command drawn off the
+screen is still in the draw list**, which is why reading the list was not enough. The line is above the bench
+now, clear of the goal strip (y 76) and the pills (y 16 to 56), and `screen_says` asks three things of every
+piece of text: that it says the words, that the whole of it stands inside the screen, and that it is drawn at
+half strength or more.
+
+### A time of its own
+
+The line first followed the cap, which passes about a second after the press. With half a second of easing
+each way that leaves it at half strength or more for about a second -- for eight words. When the case's
+"still there two seconds on" failed on that, I moved the check to "half a second after it appears" and it
+passed. **That is a check loosened to fit the code**, Watch named it as such, and it is the same fault as the
+three measurement claims this stage has already had to take back. The line is held three seconds from its
+last telling instead, and the two-second check is back where it started. The second telling is read from the
+drawn text as well, after waiting for the first to leave the screen entirely -- without that wait it would
+pass on words that were already there.
