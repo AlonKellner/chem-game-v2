@@ -114,6 +114,60 @@ print(json.dumps({"structured_output": {"summary": "s", "findings": [], "verdict
 """
 
 
+def own_lines(t):
+    """(Stage 1668; the user, 2026-12-27) A stage's own test, never on main, may go where no cover is lost; main's never so."""
+    routing = R.rules("routing.json")
+    base = t.main("two tests", {"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\nCHECK(b);\n"})
+    mine = "CHECK(a < 0.1);\n// between\nCHECK(b);\n// mine\nCHECK(c == 7);\n"
+    first = t.branch({"native/tests/m.cpp": mine, "tools/x.py": "5\n"})
+    base = R.git("merge-base", R.MAIN, first)
+
+    def places(files, since=first, frm=None):
+        t.git("checkout", "-q", "-B", f"stage-{t.stage}", since)
+        tip = t.put("next", files)
+        return R.to_judge(since, base, R.own_tree(since, tip), tip, f"stage-{t.stage}", routing)
+
+    def verdict(items, *said):
+        return R.weighed({"verdict": "pass", "findings": [], "judged": [{"n": n + 1, "why": "w", **s} for n, s in enumerate(said)]}, items)[0]["verdict"]
+    less = {"judges": "less"}
+    # its own case dropped: passes on the reviewer's word that no cover is lost, on nothing less
+    dropped = places({"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\nCHECK(b);\n"})
+    assert [(i["was"], i.get("own")) for i in dropped] == [(["// mine", "CHECK(c == 7);"], True)], dropped
+    assert verdict(dropped, {**less, "cover_lost": False}) == "pass"
+    assert verdict(dropped, less) == verdict(dropped, {**less, "cover_lost": True}) == "block"
+    # a case of main's dropped, alone or in one piece with its own: blocked whatever is said of cover
+    for files in ({"native/tests/m.cpp": mine.replace("CHECK(b);\n", "")}, {"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\n"}):
+        gone = places(files)
+        assert len(gone) == 1 and "CHECK(b);" in gone[0]["was"] and not gone[0].get("own"), gone
+        assert verdict(gone, {**less, "cover_lost": False}) == "block"
+    # its own limit made wider, or a weaker check put for its own, there or further on: not taken out, so blocked whatever is said of cover
+    lim = t.put("a limit", {"native/tests/m.cpp": mine + "CHECK(d < 0.05);\n"}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
+    for text in (mine + "CHECK(d < 0.09);\n", mine + "CHECK(d);\n", "CHECK(d < 0.09);\n" + mine):
+        wider = places({"native/tests/m.cpp": text}, since=lim)
+        assert wider and all("CHECK(d < 0.05);" in i["was"] and not i.get("own") for i in wider), wider
+        assert verdict(wider, {**less, "cover_lost": False}) == "block"
+    assert [i.get("own") for i in places({"native/tests/m.cpp": mine}, since=lim)] == [True]
+    # main's limit made stricter and reviewed, then wider than main had it, or taken out: blocked
+    tight = t.put("tight", {"native/tests/m.cpp": mine.replace("0.1", "0.05")}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
+    wide = places({"native/tests/m.cpp": mine.replace("0.1", "0.9")}, since=tight)
+    assert [(i["was"], i.get("own")) for i in wide] == [(["CHECK(a < 0.05);"], None)] and verdict(wide, {**less, "cover_lost": False}) == "block", wide
+    out = places({"native/tests/m.cpp": mine.replace("CHECK(a < 0.1);\n", "")}, since=tight)
+    assert [(i["was"], i.get("own"), i.get("against")) for i in out] == [(["CHECK(a < 0.1);"], None, "main"), (["CHECK(a < 0.05);"], True, None)], out
+    assert verdict(out, less, {**less, "cover_lost": False}) == "block"
+    # main's case moved by the stage, then its copy dropped: main's own is missed
+    moved = places({"native/tests/m.cpp": "CHECK(a < 0.1);\n"}, since=t.put("moved", {"native/tests/m.cpp": "CHECK(a < 0.1);\n// here now\nCHECK(b);\n"}))
+    assert any("CHECK(b);" in i["was"] and not i.get("own") for i in moved), moved
+    # another stage's lines, held and not landed, are never this one's own; nor is anything in a whole review
+    other, R.stands_on = R.stands_on, lambda sha, branch: ("a" * 40, [])
+    try:
+        assert not any(i.get("own") for i in places({"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\nCHECK(b);\n"}))
+    finally:
+        R.stands_on = other
+    tip = t.git("rev-parse", "HEAD")
+    assert R.to_judge("", base, base, tip, f"stage-{t.stage}", routing) == R.judging(base, tip, routing)
+    t.git("checkout", "-q", "main")
+
+
 def goes_on(t, d, refused, taken):
     """(Stage 1619) A re-review: over a conflict with main, whole again where it must be, and a test that judges less."""
     routing = R.rules("routing.json")
@@ -160,7 +214,7 @@ def goes_on(t, d, refused, taken):
         f.write(CLAUDE)
     os.chmod(os.path.join(d, "claude"), 0o755)
     with open(os.path.join(d, "answers.json"), "w") as f:
-        json.dump([j("cannot_tell", "same"), {}, j("less"), {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
+        json.dump([j("cannot_tell", "same"), {}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "w", "cover_lost": False}]}, {**j("less"), "judged": [{"n": 1, "judges": "less", "why": "Noise; the TDD says so."}]}], f)
     path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
     out = io.StringIO()
     try:
@@ -203,6 +257,7 @@ def goes_on(t, d, refused, taken):
         assert R.run(again=True) == 7 and open(os.path.join(d, "ran")).read() == "run --again"
     t.main("taken back", {"tools/review_gate.py": ""})
     stacked(t, d, refused, taken)
+    own_lines(t)
 
 
 def stacked(t, d, refused, taken):

@@ -3434,7 +3434,18 @@ struct Ui::Impl {
 	std::shared_ptr<const glass::Vessel> balloon_shape(const ItemView &v) const;
 	// (Stage 1429) each balloon's shape as last drawn: held while no point of its drawn outline has moved by more than a
 	// quarter of the screen's pixel at the view since (what its rays were traced through is kept the while)
-	mutable std::map<std::string, std::shared_ptr<const glass::Vessel>> balloon_drawn;
+	// (Stage 1647) what each balloon was last asked at and the answer
+	struct BalloonDrawn {
+		double gas = -1.0, mouth = -1.0, rubber = -1.0, quarter = -1.0;
+		std::shared_ptr<const glass::Vessel> held, shape;
+	};
+	mutable std::map<std::string, BalloonDrawn> balloon_drawn;
+	mutable int64_t balloon_asks = 0, item_asks = 0; // (Stage 1647) balloon_shape's calls; item_at's (Ui::balloon_asks, item_asks)
+	bool balloon_hold_legacy = false; // (Stage 1647) a test's switch: the hold as Stage 1429 made it (one entry for an id, no memory)
+	mutable int64_t balloon_solves = 0; // (Stage 1647) the shapes solved anew (Ui::balloon_solves)
+	bool balloon_log = false;
+	mutable std::set<std::string> balloon_states; // (Stage 1647) each state a balloon was asked at, when balloon_log
+	mutable int64_t balloon_compares = 0; // (Stage 1647) balloon_moved_cm's calls (Ui::balloon_compares)
 	static double balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b);
 
 	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42; Stage 185 its parts' rectangles: ui_kinds.hpp)
