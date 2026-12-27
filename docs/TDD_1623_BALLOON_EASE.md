@@ -1,4 +1,4 @@
-# TDD 1623: SM1 rows on main: the balloon going onto the flask made smooth, the truth's kept shapes mended; the flames' Copper rows are the cable's
+# TDD 1623: SM1 rows on main: the balloon going onto the flask made smooth, a vessel made where another lay its own to every kept answer; the flames' Copper rows are the cable's
 
 Session Torch. Main's smooth walk, run 52005635878 at a340e1cc1, found new and worse rows in two experiments, the
 smooth-blame putting them on Stage 1293 (flames, the inbox's q1746) and Stage 1429 (fizz, q1747). GAME_SPEC §13
@@ -35,13 +35,21 @@ every other salt's (Ba's 27.9 over 11 tiles), Stage 1575's salt dip from nought.
    - The truth (`optics_reference.cpp`) took a vessel's traced shape from `trace::revolved_of`, kept by the vessel's
      place in memory alone. Stage 1429 makes a balloon's rubber afresh as it fills (`balloon::vessel`, which keeps 256
      and lets them go; the walk's replays make many), and a rubber made where an earlier one had lain was traced as that
-     one. The screen's own scene builder already made a balloon's shape by what it is (1429); the truth did not. Fixed.
-   - **Not fixed: the rows stand without it.** With the kept shape mended, the same walk here (fizz from its first step
-     to 72 s) still finds the balloon at its hold's releases: 8 rows, 10.9 to 19.6 on the eye over 2 to 30 tiles, at 20
-     to 62 s. At one (20.9 s) the two scenes differ only as above, and the truth's pictures are a crisp balloon and
-     one with a soft pink glow over and beyond its outline. So the truth's trace of the thin shell (0.11 mm) answers a
-     shape moved by a twentieth of a pixel with another picture of the whole balloon. Where in the trace is not found;
-     it is the renderer's (the balloon's optics, Stage 1429's, traced as glass), and is left to Torch to place.
+     one. The screen's own scene builder already made a balloon's shape by what it is (1429); the truth did not.
+   - With that alone mended, the same walk here (fizz from its first step to 72 s) still found the balloon at its
+     hold's releases: 8 rows, 10.9 to 19.6 on the eye over 2 to 30 tiles, at 20 to 62 s, the truth's pictures a crisp
+     balloon and one with a soft pink glow over and beyond its outline and another lower part. Its shell is under a
+     pixel (wall 0.11 mm, 0.21 px at 23.5 px/cm; its top 0.45 px), so the first reading was the trace's hit-or-miss on
+     a sub-pixel shell, and a chord rule (such a shell absorbing by its path length) was agreed with Screen and the
+     inbox. **It was not the cause, and is not built.** The two pictures (one at 20.9 s, 200 x 200 px about the
+     balloon) differ across whole rows of its lower part and its top (by 4 to 39 in a channel over some 100 px of a
+     row), not in single pixels at its outline, and the same picture at a shape moved a twentieth of a pixel is not a
+     whole lower part's change. Every other answer worked out of a vessel's shape and kept by its place in memory alone
+     was the same fault as `revolved_of`'s: its wall's rings (`walls::rings_kept`), what lies in it and how it pours
+     (`contents::`: its sections and rims, `below`, `full_tilt`, `lying`, the sediment's, the pour's tables), the lab's
+     own shape of it (`Lab::Impl::shape_of`). Keyed by place and serial (below), the same walk to 72 s finds **no**
+     balloon row (4349 frames). So whether the game's pass also samples the shell hit-or-miss was not asked: no row
+     is left for a chord rule to mend.
 
 ## What is built
 
@@ -50,27 +58,33 @@ every other salt's (Ba's 27.9 over 11 tiles), Stage 1575's salt dip from nought.
    smoothstep over the screen's clock, as a screw cap is put on (Stage 644); its box follows, being its shape's.
    First seen, it is as it is (a bench opened with a balloon on). While it rolls the hand is at work (`unfolding()`),
    so the walk's screens are never placed in the middle of it. The lab's is on or off at once.
-2. **The truth keeps a vessel's traced shape by its shape** (`trace::revolved_of`): each kept shape with the pieces it
-   was made of, made again where the vessel at that place in memory is not made of them. General: any vessel made
-   while the screen runs; the glassware's table, made once, is kept as before.
+2. **A vessel made where another lay is its own to every answer kept of its shape** (`glass::Vessel::Serial`,
+   `glass::Known`): a vessel made or copied is numbered anew (a process-wide count; the glassware table's, made once,
+   keep theirs), and every answer worked out of a vessel's shape and kept by its place in memory (`trace::revolved_of`,
+   `walls::rings_kept`, `contents::`'s nine, `Lab::Impl::shape_of`, the pour's `Held`) is kept by its place and its
+   serial. General: any vessel made while the screen runs (a balloon's rubber; glassware.cpp's `trial` copies in a
+   loop). The answers asked of the outline itself (`widest`, the level search) were already kept by what they read.
+   Its size in `glassgen.cpp` (648 to 656, 664 to 672 bytes): the serial is not written.
 
 ## Tests (`test_sm1_fizz.cpp`; every limit written before the number was read)
 
 | test | main's code | this stage |
 | --- | --- | --- |
 | the balloon put on the flask at a person's pace: walked from step 2, the hand at rest, to step 3's 0.5 s (the walk's measure); no balloon body changed at once | 1 (75.3 on the eye, 2 tiles, the lab's 0.017 s: the walk's row) | 0 |
-| the fill at a person's pace to 90 s, frame by frame: each frame's rubber put where the last lay, taken as the truth takes it, held to its own shape | 145 of 188 frames traced as another shape | 0 |
+| the fill at a person's pace to 90 s (some 185 mL at 67 to 71 s, the shape moving by a twentieth of a pixel), frame by frame: each frame's rubber put where the last lay (as the allocator may), its traced shape and its wall's rings held to its own | 145 of 188 frames another's | 0 |
+| a vessel made where another lay (a 250 mL beaker, then a conical flask, in one place): `below` at two turns, `full_tilt`, its rings, its traced shape, held to the flask's own | another's | its own |
 
 Walked here, not kept (some 3 minutes each): the fizz from its first step to 72 s on main's code found the balloon at
 67.9, 68.5, 69.8 and 70.4 s (14.2 to 41.9 over 7 to 25 tiles) in one run and none before 69 s in another (where the
-allocator puts things); with this stage, 8 rows at 20 to 62 s (10.9 to 19.6 over 2 to 30 tiles), and none at the
-balloon's going on.
+allocator puts things); with the neck's roll and `revolved_of` alone, 8 rows at 20 to 62 s (10.9 to 19.6 over 2 to 30
+tiles); with this stage, none of the balloon (one row at the walk's first frame, the lab's 0 s, body 27: the walk
+started from step 1 before its first hand, not the balloon's).
 
 ## What is left
 
 - (A) to Screen's Stage 1616; once it is on main, the flames walk is checked against it (Torch).
-- (B) 2: the truth's picture of the balloon at its hold's releases (above). Next to test: the trace through the shell
-  at a shape moved by a twentieth of a pixel, pixel by pixel, the rays' surfaces met in each.
+- (B) 2 is held to main's next walk (fizz step 3); a sub-pixel shell's chord rule is built only if a row is left that
+  is the trace's own.
 - The walk names a body by its item alone; the cable's role is not among `role_of`'s, so the row says `body 52`.
 
 ## Records
