@@ -38,6 +38,7 @@ KEPT = "data/shares.json"
 PENDING = "bench/verify/shares_pending.txt"  # (Stage 416)
 JOBS = 4  # a Linux runner's cores (remote.py CORES)
 FOLLOW_TRIES = 2  # (Stage 416) an experiment's follow-up tried at most this often for one golden record
+RECORD_MOST_S = 45 * 60  # (Stage 1643) an experiment's measuring on a runner: it takes some 5 to 20 min (its budget 1200 s of CPU)
 MOVED = re.compile(r"^MOVED\s+(\S+): (.*)$")
 
 
@@ -215,7 +216,7 @@ def follow_running(path):
     return pid if pid and alive(pid) else None
 
 
-def follow(main_rev="main", path=None, measure=None, scratch=None):
+def follow(main_rev="main", path=None, measure=None, scratch=None, say=None):
     """main's pending experiments measured on the runners from SCRATCH (a worktree of its own at main), kept in PATH
     with each one's golden record's hash: the ids measured. MEASURE(scratch, ids): those measured (tests give
     theirs)."""
@@ -244,6 +245,8 @@ def follow(main_rev="main", path=None, measure=None, scratch=None):
         doc["shares"].update({i: {"readings": wanted[i], "entry": e} for i, e in found.items()})
         write_follow(path, doc)
         missing = [i for i in todo if i not in found]
+        if missing:
+            (say or tell)(missing, doc["tries"], sha)
         print(f"shares follow: {', '.join(found) or 'none'} measured" + (f"; not: {', '.join(missing)}" if missing else "")
               + f" ({path}); the next train writes them in")
         return list(found)
@@ -304,6 +307,21 @@ def measured_out(ids):
             f.write(pending_removed(text, ids))
 
 
+def record_command():
+    """One experiment's measuring on a runner. (Stage 1643) Ended past RECORD_MOST_S: copper_cycle's, a step waiting for what its
+    knob had put off, ran into the job's 3 h twice on 2026-12-27, and separate's and yield's, done in 4 min, were lost with it. One
+    that fails or is ended leaves no file: the one it began on holds the old entry, which would be taken for its new one."""
+    return (f"mkdir -p $OUT && cp {KEPT} $OUT/shares.json 2>/dev/null; "
+            f"timeout {RECORD_MOST_S} {TOOL} shares {{item}} --record $OUT/shares.json --jobs {JOBS} || (rm -f $OUT/shares.json; false)")
+
+
+def tell(missing, tries, sha):
+    """(Stage 1643) A follow-up that brought nothing for MISSING is a row of the error ledger: it was a line of a log nobody reads."""
+    what = "main's shares not measured after a land: " + ", ".join(f"{i} (try {tries[i]['n']} of {FOLLOW_TRIES} for its record)" for i in missing)
+    subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "errors.py"), "report", f"{what}; see land/shares_follow.log", "Watch"],
+                   cwd=ROOT, capture_output=True)
+
+
 def record(ids, local, then_drift=True):
     drift_ = drift if then_drift else (lambda: 0)
     if local:
@@ -312,9 +330,7 @@ def record(ids, local, then_drift=True):
         if code == 0:
             measured_out(ids)
         return code if code != 0 else drift_()
-    command = (f"mkdir -p $OUT && cp {KEPT} $OUT/shares.json 2>/dev/null; "
-               f"{TOOL} shares {{item}} --record $OUT/shares.json --jobs {JOBS}")
-    out, ok = remote(command, ids)
+    out, ok = remote(record_command(), ids)
     if out is None:
         print("shares: the runners' run brought nothing back: nothing merged")
         return 1
@@ -361,6 +377,7 @@ def self_test():
     assert ids_of("x, y") == ["x", "y"]
     assert "calorimeter" in ids_of(None)
     self_test_416()
+    self_test_1643()
     print("shares: self-test ok")
     return 0
 
@@ -388,6 +405,33 @@ def arg(argv, name, default=None):
 def branch_of(root):
     return subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True,
                           text=True).stdout.strip()
+
+
+def self_test_1643():
+    """The runner's own line, by a shell, with a stand-in for the tool: a new entry is kept; one that fails, or is ended, leaves no file."""
+    import tempfile
+    global RECORD_MOST_S
+    most, RECORD_MOST_S = RECORD_MOST_S, 1
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, os.path.dirname(TOOL)))
+            os.makedirs(os.path.join(d, "data"))
+            os.makedirs(os.path.join(d, "bin"))
+            open(os.path.join(d, KEPT), "w").write('{"experiments": {"ok": "old", "bad": "old", "long": "old"}}')
+            with open(os.path.join(d, TOOL), "w") as f:
+                f.write('#!/bin/sh\n[ "$2" = long ] && exec sleep 20\n[ "$2" = bad ] && exit 1\necho \'{"experiments": {"ok": "new"}}\' > "$4"\n')
+            with open(os.path.join(d, "bin", "timeout"), "w") as f:  # (the runners have it; a Mac need not)
+                f.write(f'#!{sys.executable}\nimport subprocess, sys\ntry:\n    sys.exit(subprocess.run(sys.argv[2:], timeout=float(sys.argv[1])).returncode)\n'
+                        'except subprocess.TimeoutExpired:\n    sys.exit(124)\n')
+            for p in (TOOL, "bin/timeout"):
+                os.chmod(os.path.join(d, p), 0o755)
+            codes = {}
+            for i in ("ok", "bad", "long"):
+                env = {**os.environ, "OUT": os.path.join(d, "out", i), "PATH": os.path.join(d, "bin") + os.pathsep + os.environ["PATH"]}
+                codes[i] = subprocess.run(["bash", "-c", record_command().replace("{item}", i)], cwd=d, env=env, stderr=subprocess.DEVNULL).returncode
+            assert codes == {"ok": 0, "bad": 1, "long": 1} and fetched(os.path.join(d, "out"), set(codes)) == {"ok": ("new", "")}, (codes, fetched(os.path.join(d, "out"), set(codes)))
+    finally:
+        RECORD_MOST_S = most
 
 
 def self_test_416():
@@ -433,9 +477,12 @@ def self_test_416():
         global ROOT
         root, ROOT = ROOT, d
         try:
-            assert follow(sha, path, measure, scratch=d) == ["a", "b"] and got["ids"] == ["a", "b", "c"]
-            assert follow(sha, path, lambda s, ids: got.update(ids=ids) or {}, scratch=d) == [] and got["ids"] == ["c"]
-            assert follow(sha, path, lambda s, ids: 1 / 0, scratch=d) == []  # (c tried twice: none measured again)
+            told = []
+            say = lambda missing, tries, sha: told.append((missing, tries["c"]["n"]))
+            assert follow(sha, path, measure, scratch=d, say=say) == ["a", "b"] and got["ids"] == ["a", "b", "c"]
+            assert follow(sha, path, lambda s, ids: got.update(ids=ids) or {}, scratch=d, say=say) == [] and got["ids"] == ["c"]
+            assert told == [(["c"], 1), (["c"], 2)], told  # (Stage 1643) each that failed is said
+            assert follow(sha, path, lambda s, ids: 1 / 0, scratch=d, say=say) == [] and len(told) == 2  # (c tried twice: none measured again)
         finally:
             ROOT = root
         assert not os.path.exists(path + ".pid")

@@ -27,6 +27,100 @@ def finding(severity, text="it is wrong"):
     return {"severity": severity, "category": "c", "file": "a.cpp", "line": 1, "text": text}
 
 
+def stopped(d, run_dir):
+    """The model's own call, before a stand-in for claude that keeps a record as it does and stops on its dollars."""
+    bin_, where = os.path.join(d, "bin"), os.path.join(G.PROJECTS, "-x-audit")
+    os.makedirs(bin_); os.makedirs(where, exist_ok=True)
+    with open(os.path.join(bin_, "claude"), "w") as f:
+        f.write('#!/bin/sh\ncat > /dev/null\necho "$@" > "%s/argv"\ncat "%s/out"\n' % (d, d))
+    os.chmod(os.path.join(bin_, "claude"), 0o755)
+    schema = A.shape(summary=A.TEXT)
+    use = lambda i, said, model=A.MODEL: {"type": "assistant", "message": {"model": model, "content": [{"type": "tool_use", "id": i, "name": "StructuredOutput", "input": said}]}}
+    result = lambda i, words: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": words}]}}
+    task, ok, no = {"type": "user", "message": {"content": "TASK"}}, "Structured output provided successfully", "Output does not match required schema: x"
+    path = os.environ["PATH"]
+
+    def call(record, before=0.0, **out):
+        with open(os.path.join(where, "sid.jsonl"), "w") as f:
+            f.writelines(json.dumps(e) + "\n" for e in record)
+        json.dump({"session_id": "sid", "is_error": True, "subtype": "error_max_budget_usd", "total_cost_usd": 3.0, "modelUsage": {A.MODEL: {}}, **out}, open(os.path.join(d, "out"), "w"))
+        os.environ["PATH"] = bin_ + os.pathsep + path
+        try:
+            return A.ask_model("s", "t", schema, run_dir, 1.5, resume="sid" if before else None, before=before)
+        except G.Unknown as e:
+            return None, None, e.usd
+        finally:
+            os.environ["PATH"] = path
+    good = {"summary": "whole"}
+    assert call([task, use("a", {}), result("a", no), use("b", good), result("b", ok)]) == (good, "sid", 3.0), "a finished answer thrown away"
+    for record in ([task, use("a", good)], [task, use("a", good), result("a", no)], [task, use("a", {"x": 1}), result("a", ok)],
+                   [task, use("a", good, "claude-haiku-5-5"), result("a", ok)], [task, use("a", good), result("a", ok), task], []):
+        assert call(record) == (None, None, 3.0), record
+    # another failure is no answer, whatever its record holds; and a resumed run counts the dollars before it once
+    assert call([task, use("a", good), result("a", ok)], subtype="error_during_execution")[0] is None
+    got = call([], before=1.25, is_error=False, subtype="success", structured_output=good)
+    assert got == (good, "sid", 1.75) and "--max-budget-usd 2.75" in open(os.path.join(d, "argv")).read(), got
+
+
+def shadowed(box, repo, write, g, request, now):
+    """(Stage 1642) The shadow: which landings it reads, what it keeps and where, when it stops, and the audit's word on it."""
+    import review_shadow as S
+    os.makedirs(os.path.join(repo, "native", "game"), exist_ok=True)
+    write("tools/review/routing.json", json.dumps({"order": ["full"], "routes": {"full": {"model": "claude-opus-5-6", "effort": "high", "most_usd": 12}}, "default": "full",
+                                                   "rules": [], "not_read": []}))
+    write("tools/review/prompt_v1.md", "review well\n"); g("add", "-A"); g("commit", "-qm", "a prompt")
+
+    def land(n, subject, file="native/game/a.cpp"):
+        g("checkout", "-qb", f"stage-{n}"); write(file, f"{n}\n"); g("add", "-A"); g("commit", "-qm", f"Stage {n}: x")
+        g("checkout", "-q", "main"); g("merge", "-q", "--no-ff", "-m", f"Merge Stage {n}: {subject}", f"stage-{n}")
+    # read: an Opus game stage; not: a Sonnet one, a reviewed one, a fix, one that changes no game file
+    for n, subject, model, file in ((21, "a flask", "claude-opus-5-6", "native/game/a.cpp"), (22, "a cup", "claude-sonnet-5-5", "native/game/a.cpp"),
+                                    (23, "a dish", "claude-opus-5-6", "native/game/a.cpp"), (24, "a red fix", "claude-opus-5-6", "native/game/a.cpp"),
+                                    (25, "a page", "claude-opus-5-6", "tools/p.py"), (26, "a rod", "claude-opus-5-6", "native/game/a.cpp")):
+        land(n, subject, file); request(n, n, model, "s2")
+    A.keep("runs.jsonl", {"at": now, "sha": "a" * 40, "branch": "stage-23", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 1.0, "verdict": "pass", "findings": {}})
+    assert [x["n"] for x in S.due([], start=now - 9000)] == [21, 26], [x["n"] for x in S.due([], start=now - 9000)]
+    assert S.due([{"stage": 21}, {"stage": 26}], start=now - 9000) == [] == S.due([], start=now + 9000)
+    asked, told = [], []
+
+    def opus(route, system, text, tree):
+        asked.append((route["model"], system, text, os.path.exists(os.path.join(tree, "native", "game", "a.cpp"))))
+        if len(asked) == 2:
+            return {"is_error": True, "subtype": "error_max_budget_usd", "total_cost_usd": 12.0}
+        return {"structured_output": {"summary": "s", "verdict": "pass", "findings": [finding("blocker"), finding("minor")], "judged": []}, "modelUsage": {route["model"]: {}}, "total_cost_usd": 1.5}
+    runs = len(A.runs())
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        assert S.run(ask=opus, say=told.append, start=now - 9000) == 0 == S.run(ask=opus, say=told.append, start=now - 9000)
+    assert len(asked) == 2 and asked[0][0] == "claude-opus-5-6" and asked[0][1] == "review well" and "+21" in asked[0][2] and asked[0][3], asked
+    a, b = A.lines(S.path())
+    assert (a["stage"], a["verdict"], b["stage"], b["cost_usd"]) == (21, "block", 26, 12.0) and "budget" in b["failed"] and told == [a], (a, b)
+    # it blocks nothing: no record where the gate looks, no run of the gate's
+    assert not os.path.exists(os.path.join(G.folder(), f"{a['sha']}.json")) and len(A.runs()) == runs
+    assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
+    assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
+    # the audit is given it to judge, and its word is kept
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s"}
+    words, texts = [], []
+
+    def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
+        texts.append(text)
+        return (said, "x", 1.0) if text.startswith("TASK: DAY") else ({"summary": "", "findings": [], "missed": [], "wrong": [], "grade": "good", "why": ""}, "x", 9.0)
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert A.run(ask_one=auditor, put=lambda w: words.append(w) or 79, now=now + 200000) == 0
+    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 20 read" in texts[-1] and "1 of 20 read" in words[0], texts[-1][-900:]
+    assert S.blocks()[0]["outcome"] == "confirmed" and "1 confirmed, 0 not judged" in S.line()
+    assert "confirmed 1" in A.card_text(A.card(now)), "the shadow counted among the gate's own blocks"
+    # it stops at twenty, and at its dollars; what it then says
+    row = lambda n, **k: {"at": now, "stage": n, "sha": f"{n:040d}", "model": "m", "cost_usd": 1.0, "verdict": "pass", "findings": [], **k}
+    assert not S.over([row(n) for n in range(19)]) and S.over([row(n) for n in range(20)]) and S.over([row(1, cost_usd=35.0)])
+    assert not S.over([row(n, failed="x") for n in range(30)]) and "so it is dropped" in S.line([row(n) for n in range(20)])
+    with contextlib.redirect_stdout(io.StringIO()):
+        for n in range(20):
+            A.keep("shadow.jsonl", row(100 + n))
+        land(27, "a tap"); request(27, 27, "claude-opus-5-6", "s2")
+        assert S.run(ask=opus, start=now - 9000) == 0 and len(asked) == 2, "read past its end"
+
+
 def self_test():
     saved = {k: getattr(G, k) for k in ("ROOT", "REPO", "PROJECTS", "MAIN")}, os.environ.get("CHEM_INBOX")
     with tempfile.TemporaryDirectory() as d:
@@ -41,6 +135,7 @@ def self_test():
             now = time.time()
             write = lambda name, text: open(os.path.join(repo, name), "w", encoding="utf-8").write(text)
             write("a.cpp", "0\n"); write("tools/review/" + A.PROMPT, "audit well\n")
+            write("tools/review/required.json", '{"whose": "the user"}')
             write("tools/review/routing.json", json.dumps({"order": ["full"], "routes": {}, "default": "full", "rules": [], "not_read": []}))
             g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "base")
             shas = {}
@@ -113,9 +208,9 @@ def self_test():
             fails, given = set(), {}
             open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 
-            def auditor(system, text, schema, cwd, most, resume=None):
+            def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
                 task = text.split()[1].strip(".")
-                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp"))))
+                asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "a.cpp")), before))
                 if task == "DAY":
                     given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if n != "reviews"})
                 if task in fails:
@@ -134,6 +229,8 @@ def self_test():
                 fails.clear(); os.remove(os.path.join(G.folder(), "audits.jsonl")); asked.clear()
                 assert run(if_due=True) == 0
             tasks = [a[0] for a in asked]
+            assert asked[1][5] == 1.0 and '"default": "full"' in asked[-1][1] and '"whose": "the user"' in asked[-1][1], "the day's decision without the rules it decides on"
+            assert asked[-1][2] >= A.DECIDE_USD and f"${asked[-1][2]:.2f}" in asked[-1][1][:80], asked[-1][1][:80]
             assert tasks[-1] == "DAY" and tasks[:2] == ["BLIND", "COMPARE"] and asked[1][3] == "sess" and asked[0][4], tasks
             assert "it is wrong" not in asked[0][1] and "no finding" not in asked[0][1], "told of its reviews before it judged"
             assert "Mend all, then ask" in asked[-1][1] and "nobody said it" in asked[-1][1] and shas[1, 0] in asked[-1][1]
@@ -153,6 +250,12 @@ def self_test():
             assert A.blocks()[0]["outcome"] == "confirmed" and A.card(now)["audit_usd"] > 0
             with contextlib.redirect_stdout(io.StringIO()) as said:
                 assert run(if_due=True) == 0 and "not due" in said.getvalue() and len(put) == 1
+            # a compare that fails leaves what was seen blind
+            fails.add("COMPARE")
+            one = A.looked_at(dict(lands[0]), "x", "s", A.runs(), auditor)
+            fails.clear()
+            assert one["failed"] and one["blind"]["findings"] and one["cost_usd"] == 1.25, one
+            stopped(d, run_dir=repo)
             # its budget: the first three's, then its own word within the bounds; one at a time
             said_ = lambda *usd: [{"said": {"budget_usd": u}} for u in usd] + [{"failed": "x"}]
             assert [A.budget(said_(*u)) for u in ((), (9, 9), (9, 9, 9), (9, 9, 1), (9, 9, 99))] == [15, 15, 9, 5, 2 * A.PCT_USD / 7]
@@ -169,6 +272,10 @@ def self_test():
                 assert A.run(ask_one=auditor, put=lambda words: 78, now=now + 86400) == 0
             assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
+            G.load = load
+            A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})
+            assert "(WITHOUT_GATE): 1; stage-9: the pace-hold is the Mac's" in A.card_text(A.card(now)), A.card_text(A.card(now))
+            shadowed(box, repo, write, g, request, now)
         finally:
             for k, v in saved[0].items():
                 setattr(G, k, v)

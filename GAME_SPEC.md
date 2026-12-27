@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1635.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1643.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11101,6 +11101,27 @@ limits and by how much of it is in the air.
     whatever is on your face. Which gases it stops is a declared simplification, not a filter's measured rating
     (`data/simplifications.json`, `gas_mask_stops`): no breakthrough time, no cartridge class, no face-seal leak. What
     a filter cannot hold is named and never stopped (carbon dioxide passes one; too little oxygen is not cured by one).
+  - **A hot thing burns the hands that hold it** (Stage 1551, `docs/TDD_1551_THE_BURN.md`; the user, 2026-12-27,
+    because puzzle 2a's review found bare hands also solved it): two measured laws and no third. Where the skin
+    settles is a weighted mean of its own temperature and the surface's, each weighted by its thermal effusivity
+    sqrt(k rho c) -- the square root of the thermal inertia CENELEC Guide 29 §3.3 defines -- so steel at 60 °C gives
+    the skin 57 °C where plastic at 60 °C gives it 39 °C, which is why that guide's own burn thresholds are lowest for
+    metal and highest for plastics and wood. What that does to the skin is the Henriques-Moritz damage integral at
+    that temperature, `omega = integral exp(ln_a - Ea/RT) dt`, and **the hands' bar is one less omega**: it empties
+    exactly at necrosis of the basal epidermal layer and passes half near the reversible injury Henriques named. It
+    then falls and fills by the same law as every other bar. **A hand lies on the GLASS, not on what the glass
+    holds**: the burn reads the vessel's own wall rings (Stage 591), not the reading `celsius`, which for a vessel is
+    its contents' and for a burner its flame zone's. Of those rings it takes the ones above the floor, where a grip
+    closes round the glass -- over a flame the floor is the hottest ring by far and nobody lifts a beaker by its
+    floor -- and a vessel whose floor is all it has, a watch glass or a shallow dish, is held by that floor. The
+    glass's own effusivity comes from the material the crack model uses (Stage 714's `shock::props`), and the contact
+    temperature and the effusivity are Stage 714's `contact_share` and `effusivity`, not second copies of them;
+    `data/burn.json` holds CENELEC's own Annex C numbers and its four material groups for the law's gate test. The
+    law is steep as burns are, and steeply enough that it has a cliff rather than a grade: near these temperatures it
+    doubles about every kelvin, so 2a's beaker at 78 °C cost a bare twelve-second carry two fifths of the bar while
+    the same beaker at the 82 °C it now holds empties it -- which is why the guide's thresholds for every material from metal to wood
+    sit inside nine degrees. **Gloves take all of it away**, a declared simplification as the mask's is
+    (`gloves_stop_the_burn`): no breakthrough time, no thickness, no wrist.
   - **Where a vessel stands** (`square_x`, `square_y`): read only while it stands on the bench, so a goal may ask for
     one at a marked place. A vessel held, carried, in the cabinet, the outbox or the trash, on another's mouth or
     standing in one reads nothing, so a cup carried over a mark can never count as placed and a goal's `for_s` (§13.5)
@@ -12427,3 +12448,4 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it | A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything |
 | (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
 | (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |
+| (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |
