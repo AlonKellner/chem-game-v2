@@ -84,7 +84,7 @@ drop's warming and boiling are energy-accounted (never more than the heat given)
 crust holds, and its rate follows the wire's temperature, smooth over 8 ms. A test holds it: a 10 uL drop of 1 umol of
 sodium or barium chloride in 1900 K gas at 1 m/s is spent within 5 % of the same time at 120 and at 480 steps a second
 (`flames: a loop's heating and leaving are the same at 120 steps a second as at 480 ...`). The seven-salt table of
-section 4 was made at 480 and is made again on the gate's run at 120 (its read times may move by under a twentieth).
+section 4 was read at 480 steps a second; a passing test prints no message, so its times were not read again at 120 (they may move by under a twentieth: the test above). The gate at 120 passed every test and held the pace (88 of 88 experiments; `qualitative` is not at its edge: only `magnesium_oxide`, 0.975, is).
 No separate hoisting was tried first: the film and radiation terms need the wire's temperature, which changes every step,
 so only the step count bought a real saving.
 
