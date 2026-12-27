@@ -469,11 +469,15 @@ const char *const LAYERED = R"({"format": "chem-bench/2", "grid": [28, 15], "roo
 	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [12, 8],
 		"layers": [{"water": {"g": 180}}, {"cyclohexane": {"g": 12}}]}]})";
 
-void spilled_quietly(const std::string &text, const std::string &vessel, double m_s2, bool must_lose) {
+// `waits`: the frames let go by before it is shaken (at the first its air has not yet settled: battery's pot stopped at the second)
+void spilled_quietly(const std::string &text, const std::string &vessel, double m_s2, bool must_lose, int waits) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	const std::string called = vessel + " at " + std::to_string(m_s2) + " m/s^2";
+	const std::string called = vessel + " at " + std::to_string(m_s2) + " m/s^2 after " + std::to_string(waits) + " frames";
+	for (int f = 0; f < waits; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
 	const auto held = [&] {
 		for (const lab::ItemView &v : ui->lab().view().items) {
 			if (v.id == vessel) {
@@ -508,16 +512,20 @@ std::string file(const char *bench) {
 } // namespace
 
 TEST_CASE("a vessel split by a divider is shaken and spills, and the lab goes on: battery's pots, the divider's beaker, two sides with nothing between (Stage 1680)") {
-	for (const double a : { 5.0, 10.0, 20.0 }) {
-		spilled_quietly(file("data/benches/battery.json"), "pot1", a, a == 20.0);
-		spilled_quietly(file("data/benches/divider.json"), "beaker", a, false);
-		spilled_quietly(file("data/benches/sides.json"), "split", a, false);
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(file("data/benches/battery.json"), "pot1", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/divider.json"), "beaker", a, true, waits);
+			spilled_quietly(file("data/benches/sides.json"), "split", a, a == 20.0, waits);
+		}
 	}
 }
 
 TEST_CASE("a spill that takes a vessel's upper layer whole, and water from under it, and the lab goes on (Stage 1680)") {
-	for (const double a : { 5.0, 10.0, 20.0 }) {
-		spilled_quietly(LAYERED, "cup", a, a == 20.0);
-		spilled_quietly(file("data/benches/sides.json"), "layered", a, false);
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(LAYERED, "cup", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/sides.json"), "layered", a, a == 20.0, waits);
+		}
 	}
 }
