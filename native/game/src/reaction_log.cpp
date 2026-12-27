@@ -111,7 +111,7 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 			return false;
 		}
 		LoggedReaction row;
-		row.equation = r.at("equation").get<std::string>();
+		row.equation = respelt_equation(builtin_table(), r.at("equation").get<std::string>()); // (Stage 1633) as the table spells it now: an old row is the same reaction
 		if (r.contains("heat_kj_mol") && r.at("heat_kj_mol").is_number()) {
 			row.heat_j_mol = std::round(r.at("heat_kj_mol").get<double>() * 100.0) * 10.0; // (to 0.01 kJ/mol, as logged: written back the same)
 		} else if (r.contains("heat_kj_mol") && !r.at("heat_kj_mol").is_null()) {
@@ -163,8 +163,10 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 				return false;
 			}
 		}
-		if (!log.has(row.equation)) {
+		if (const auto was = std::find_if(log.rows.begin(), log.rows.end(), [&](const LoggedReaction &x) { return x.equation == row.equation; }); was == log.rows.end()) {
 			log.rows.push_back(std::move(row));
+		} else {
+			was->hidden = std::min(was->hidden, row.hidden); // (an old and a new spelling of one reaction: one row, the less kept)
 		}
 	}
 	out = std::move(log);
