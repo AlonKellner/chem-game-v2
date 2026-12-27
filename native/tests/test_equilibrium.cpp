@@ -903,8 +903,8 @@ int64_t amount_of(const Simulation &sim, CellId cell, const char *id) {
 
 TEST_CASE("equilibrium: a sealed two litres of sodium iodide and bromide with a trace of iodine, whose iodine has a second liquid of two quanta, is joined by solves that settle (Stage 1600)") {
 	// Stage 1600: the joint solve's matrix summed Aqueous and Gas species only, so a solute with a share in a liquid of
-	// its own (iodine_l) had no slope of its own there: the matrix held a thirteenth of it, so the step was thirteen
-	// times too long, the Newton overshot, and 22,636 of triiodide's 23,008 solves ran their 32 iterations and settled
+	// its own (iodine_l) had no slope of its own there: the matrix held a thirteenth of it (in the funnel's flask, where the liquid is
+	// a thirteenth of the aqueous; in this cell, whose liquid holds two quanta, far less), so the step was far too long, the Newton overshot, and 22,636 of triiodide's 23,008 solves ran their 32 iterations and settled
 	// nothing. This cell: 0 of 45 settled before the mend
 	CellId flask;
 	std::optional<World> world = iodide_flask(flask, 2, 1);

@@ -27,7 +27,8 @@ liquid of its own (iodine into iodine_l) had no slope of its own there.
 `solve_together`: `liquids` (the cell's non-wall Liquid species, the way `gases` is) and `liquid_total`; in each
 `m[i][j]` the terms of Liquid species join those of Aqueous and Gas ones, `nu_i nu_j / n_s`, minus
 `(sum nu_i)(sum nu_j) / N` over the liquid species, as the gas's. Off-diagonals too, so two solutes crossing into the
-same liquid are joined through it; symmetric, never negative on the diagonal. No exception by name or for water: a
+same liquid are joined through it; symmetric, never negative on the diagonal. The only exception is by form: a cell with a single liquid species keeps its old solve (below, `mixture`; one stray quantum of a
+second liquid switches the path). No exception by name or for water: a
 pure liquid gives 1/n − 1/n = 0, the aqueous solvent next to nothing. `joint_tried()` and `joint_settled()` count the
 solves (`clear_counts()` clears them).
 
@@ -62,7 +63,7 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
   of 4e-7 against a diagonal of 44 and 8e-7 is held while 4e-11 against a difference of 1e-14 is noise. The iodine's own
   diagonal (iodine_aq to iodine_l) within the 3 % and its bound. A self-check: with the iodine's coupling to the
   triiodide's reaction zeroed in a copy of the matrix, the same hold fails.
-- Before, 98 of 408 solves settled; after, 299 of 308, 1,140 iterations against 9,954.
+- Before, 98 of 408 solves settled; after, 299 of 308 (a scratch counter of solves that settled; the landed `joint_settled()` counts those that also moved something), 1,140 iterations against 9,954.
 
 ## Pace (the Mac, `chem_tool pace`, instructions; main 59e91d3738 against main plus the mend)
 
@@ -79,8 +80,8 @@ activity coefficient's slope, a later stage's (1589's second derivatives).
 
 The branch's gate found 28 of the 1,534 kept settlings (`native/tests/data/corpus/settled.jsonl`) leaving another state
 or another count of rounds or joint solves. Each line's outcome is made again from the same cell, as Stages 539's, 850's,
-1135's and 1364's were; no cell is changed. All 1,534 cells still settle (the test holds every one to a settled answer,
-and it passes on the remade sample: runner run 52000200086); the 28 are the same cells with a nearby answer or another
+1135's and 1364's were; no cell is changed. Every cell holds as the test holds it (settled, or at the 1,024-round cap as the file has it: 8 lines are at the
+cap, three of them among the 12 re-made, at the cap before and after; the test passes on the remade sample: runner run 52000200086); the 28 are the same cells with a nearby answer or another
 count of rounds. The file's text changed on 12 lines (ammine 10, alum 2: cells that hold a real second liquid; the other 16 of the
 28 settle to what they left once a cell with one liquid species keeps its old solve). The most: `alum` step 6, 65,341 quanta (65 nmol) of aluminium hydroxide, in 15 rounds against 9, and
 59,014 quanta in 14 against 30; `ammine` step 12, 18,305 quanta (18 nmol) of ammonium ion.

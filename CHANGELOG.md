@@ -270,7 +270,7 @@
   matrix, so iodine with a second liquid had no slope of its own there (a finite difference of the matrix: 13.228 times
   it, against 1 + n_aq / n_l = 13.26). Its Newton overshot, and 98 % of triiodide's solves ran their 32 iterations and
   settled nothing. A liquid species' slope, 1/n minus 1/N over the cell's liquid, is in it. 98 of 408 solves
-  settled before, 299 of 308 after; triiodide's dearest step 187.4 G to 16.4 G instructions.
+  settled before, 299 of 308 after (a scratch count of settled solves); triiodide's dearest step 187.4 G to 16.4 G instructions.
 
 ## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
