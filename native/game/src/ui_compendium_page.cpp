@@ -31,7 +31,6 @@ bool starts(std::string_view s, std::string_view p) {
 	return s.substr(0, p.size()) == p;
 }
 
-constexpr uint32_t BOX_FILL = 0x30353cffu, BOX_EDGE = 0x4a5260ffu, CITE_FILL = 0x2b2f36ffu, CITE_EDGE = 0x5a6270ffu;
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
 
 } // namespace
@@ -898,7 +897,7 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Picture:
-			rect_fill(r, faded(BOX_FILL, a));
+			inset_box(r, a);
 			if (k.element) { // its tile, as the element's card has it
 				const ElementFacts &e = *k.el.element;
 				text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);
@@ -934,8 +933,7 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Box: {
-			rect_fill(r, faded(BOX_FILL, a));
-			outline(r, faded(BOX_EDGE, a), 1);
+			inset_box(r, a);
 			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, a), 14.0f, typeset::Face::Bold);
 			const double M = k.sub.g_per_mol;
 			if (p.text == "making a solution") {
@@ -1001,9 +999,13 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
 			const bool on = p.index == 1;
-			rect_fill(r, faded(on ? BOX_FILL : BUTTON, a));
 			if (on) {
-				outline(r, faded(cards::ACCENT, a), 2);
+				inset_box(r, a);
+			} else {
+				rect_fill(r, faded(BUTTON, a));
+			}
+			if (on) {
+				rounded_outline(r, faded(cards::ACCENT, a), INSET_RADIUS, 2);
 			}
 			const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
 			text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);
@@ -1034,10 +1036,10 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Seen: // (Stage 1488) a reaction seen with it: its box, its runs over it
-			rect_fill(r, faded(BOX_FILL, a));
+			inset_box(r, a);
 			break;
 		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
-			rect_fill(r, faded(BOX_FILL, a));
+			inset_box(r, a);
 			std::string first = p.text;
 			if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
 				first = rows[0].first;
@@ -1070,8 +1072,7 @@ auto Ui::Impl::paint_page() -> void {
 	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
 	if (share > 0.0f && !page_cite.empty()) {
 		const Rect c = page_cite_rect();
-		rect_fill(c, faded(CITE_FILL, share));
-		outline(c, faded(CITE_EDGE, share), 1);
+		floating_card(c, share);
 		float y = c.y + 22.0f;
 		for (const std::string &l : wrapped(page_cite_text(page_cite), 54)) {
 			text_in(c.x + 10.0f, y, l, faded(INK, share), 12.0f, typeset::Face::Regular);

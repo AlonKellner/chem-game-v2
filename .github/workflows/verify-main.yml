@@ -84,8 +84,9 @@ jobs:
       level: full
       tree: asan
       # (Stage 235) on Linux; (Stage 263) the Mac share on this Mac by hand. (Stage 1157; ten before) at most: ten took a whole
-      # run's 3,701 entries at 92 minutes each by the plan, a shard ends itself at 105 (Stage 958), and 986 never ran
-      linux-shards: 16
+      # run's 3,701 entries at 92 minutes each by the plan, a shard ends itself at 105 (Stage 958), and 986 never ran. (Stage 1659; sixteen before)
+      # sixteen left 1,058 of 4,750 unstarted on 2026-12-27; twenty-four, sixteen at once at most (tools/ci.py SANITIZER_MOST)
+      linux-shards: 24
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}
