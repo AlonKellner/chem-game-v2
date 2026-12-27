@@ -332,3 +332,17 @@ s; 1.0 times 361, 389 and 389; 1.3 times 366, 710 and 367. The invariant takes t
 - **B** (707 to 710 s): none does; the alum is gone by 440 s, and the acid film dries by its own evaporation at the edge,
   2.9e6 to 553 to 3 to none quanta as it warms from 405 to 494 K. A hot bisulfate film keeping its water is the nearer the
   bench.
+
+## A dish dried to its last quantum cracks under the next drops (kernel-check, run 52070081618)
+
+Puzzles 27 and 41 (`puzzles_1334.3`, `puzzles_1528.1`, `.2`) boil 2 mL drops dry on one dish, then pour the next
+drops after 60 s, at 130 C. On main the dried dish kept 15 quanta of liquid at the activity model's edge (DRY_EDGE
+0.999 held every film); with the edge at a quantum of the liquid, the solve boils them out and the dish is dry. Stage
+714's strain reads a contact by its liquid's effusivity, not its amount: main's 15 quanta read as the glass already
+wet, and the next 2 mL from the room arrived as no new contact (strain 0.84). On the dry dish it arrives whole: strain
+1.09, the dish cracks, its drops run out and leave no crust. Bisected: the edge alone (the speck skip and the solves'
+rule leave the strain at 1.09 and 0.84 as before).
+
+The cold drops on a dry 130 C glass dish cracking it is Stage 714's model as it stands; the 15-quanta film was what
+spared it. The two walks let the dish cool to 60 C before the next drops (and check it is whole). For the strain's
+owner: a contact's share does not weigh how much liquid makes it (a film of 15 quanta wets the whole face).
