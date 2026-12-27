@@ -7481,6 +7481,10 @@ float stood_before(Path q) {
 // route and the rows it passes, and its reflections are not walked: a ray of a beam's corner, or one that finds where a
 // way changes. A call that says so as a constant is written out by the GPU's compiler without them.)
 RayMet ray_met(vec2 p, float nm, bool lit) {
+	// (Stage 1681) no ray's edge skip is another's: one that ended where it was set left it for the next ray of its pixel to read, in
+	// place (a part read apart begins fresh, as the GPU's invocation does)
+	edge_skip = 0.0;
+	edge_settle = 0.0;
 	RayMet r;
 	r.count = 0;
 	r.s0 = vec4(-1.0, 0.0, 1.0, 0.0);
