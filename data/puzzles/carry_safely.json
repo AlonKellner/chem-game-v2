@@ -19,9 +19,9 @@
 			"id": "empty",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 60,
+			"wall_g": 80,
 			"size": [
 				2,
 				4
@@ -36,9 +36,9 @@
 			"id": "acid",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 60,
+			"wall_g": 80,
 			"size": [
 				2,
 				4
@@ -57,10 +57,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 90
+					"g": 150
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.1
+					"mol": 0.15
 				}
 			}
 		},
@@ -68,9 +68,9 @@
 			"id": "hot",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 100,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 60,
+			"wall_g": 80,
 			"size": [
 				2,
 				4
@@ -90,7 +90,7 @@
 			],
 			"contents": {
 				"water": {
-					"g": 90
+					"g": 150
 				}
 			}
 		},
