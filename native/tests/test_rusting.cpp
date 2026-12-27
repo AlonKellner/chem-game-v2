@@ -146,7 +146,7 @@ TEST_CASE("measured: micromolar iron(II) is oxidised by oxygen as Santana-Casian
 	for (const auto &p : points) {
 		const double ours = per_minute(p.ph, p.salt, p.salt > 0.1 ? 2e-3 : 0.0);
 		MESSAGE(std::string(p.who) << " pH " << p.ph << ": " << ours << " a minute, measured " << p.theirs << ", " << ours / p.theirs << " times");
-		// KNOWN WRONG past the factor of 3, said and not held: 8 times too slow at Mundra's pH 7, with no carbonate; no cause known
+		// KNOWN WRONG (iron_ii_oxidation_ph7) past the factor of 3, said and not held: 8 times too slow at Mundra's pH 7, with no carbonate; no cause known
 		// (iron_ii_oxidation_routes). The four with bicarbonate missed too until iron's carbonate forms were put in, after they were seen
 		if (p.ph == 7.0) {
 			continue;
@@ -216,7 +216,7 @@ TEST_CASE("rusting: a film drying at the edge of the activity model's range rust
 }
 
 TEST_CASE("rusting: a drying film whose acid leaves as gas rusts no faster than its rate law (Stage 890)") {
-	// (question 1500; Stage 1364's gas) less acid as it dries, it does rust. KNOWN WRONG, said and not held: at the range's edge
+	// (question 1500; Stage 1364's gas) less acid as it dries, it does rust. KNOWN WRONG (drying_acid_film_rusts_half), said and not held: at the range's edge
 	// one of the two routes stops, and the iron oxidised is about half the law's (docs/TDD_890_IRON_RUSTS.md)
 	const Film film = dried_film(true);
 	MESSAGE("iron oxidised " << film.oxidised * 1e9 << " nmol, the law's " << film.law * 1e9 << ", rust " << film.rust * 1e9);

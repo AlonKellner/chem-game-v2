@@ -377,8 +377,8 @@
    "why": "the humidity a dry salt takes up water from, against Greenspan 1977, limit 2 points: ammonium chloride 74.6 for 78.6 %, magnesium chloride 29.4 for 32.8, strontium chloride 68.3 for 70.9: their data dissolves too much of them (docs/TDD_1593_A_SALT_IN_DAMP_AIR.md, 5)",
    "until": "finding C-14, what holds past the activities' measured range, and those salts' solubilities (Chem)",
    "decided": "the user, 2026-12-26 (via the Inbox, q1704): approved on its recommendation, the 2-point limit kept"
-   },
-   {
+  },
+  {
    "id": "balloon_fill_grid_lag",
    "file": "native/tests/game/test_balloon.cpp",
    "case": "balloon: filled at a person's pace, its pixels on the pass's own frames never jump and are never torn (SM1, O50) (Stage 1429)",
@@ -403,6 +403,30 @@
    "why": "after a 600x jump, 610 pixels traced that very frame still show the balloon's earlier shape (from 13,934; limit 0): turns, fill, idling, rest, the history rule, the lean pass, held beams and the kept record ruled out; the relays or a part of the trace reading the pixel's own estimate untested",
    "until": "Stage 1552",
    "decided": "the user, 2026-12-26 (via the Inbox, q1655): A: known wrong until Stage 1552, owner Torch"
+  },
+  {
+   "id": "iron_ii_oxidation_ph7",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "measured: micromolar iron(II) is oxidised by oxygen as Santana-Casiano and Mundra measured, within a factor of 3 at five points of six (Stage 890)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Pack",
+   "why": "at Mundra's pH 7 with no carbonate, iron(II) is oxidised at 0.13 of the measured rate (8 times too slow), said and not held; the other five points within a factor of 3; no cause found (docs/TDD_890_IRON_RUSTS.md)",
+   "until": "a stage finds iron(II)'s oxidation route at pH 7",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Recommendations approved\""
+  },
+  {
+   "id": "drying_acid_film_rusts_half",
+   "file": "native/tests/test_rusting.cpp",
+   "case": "rusting: a drying film whose acid leaves as gas rusts no faster than its rate law (Stage 890)",
+   "kinds": [
+    "said"
+   ],
+   "owner": "Chem",
+   "why": "a drying film whose acid leaves as gas oxidises about half the iron its rate law does (346 of 683 nmol): at the activity model's edge one of the two routes stops, said and not held (docs/TDD_890_IRON_RUSTS.md)",
+   "until": "the activity model past its edge (C-14, under T-CORE-5)",
+   "decided": "the user, 2026-12-27 (via the Inbox): \"Recommendations approved\""
   }
  ]
 }
