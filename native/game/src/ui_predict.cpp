@@ -195,11 +195,21 @@ auto Ui::Impl::pred_choices() const -> std::vector<std::string> {
 	return out;
 }
 
+// (Stage 1649, RB1) the search hangs under its "with" button; where that would leave the page's view (a body in a rectangle, or a page
+// scrolled with the button low) it stands over the button instead, and where it fits in neither it is held within the view. The room it
+// takes is the most the list can take, so that it does not jump as the typing narrows it (SM1)
 auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
-			const Rect w = page_rect(p);
-			return Rect{ w.x, w.y + w.h + 4.0f, PRED_LIST_W, FIELD_H };
+			const Rect w = page_rect(p), v = page_view();
+			constexpr float ABOVE_LIST = 6.0f, BELOW_LIST = 4.0f + 22.0f; // (the list box's margin over the field; under its last row, and its note)
+			const float most = ABOVE_LIST + FIELD_H + 4.0f + static_cast<float>(PRED_LIST_MOST) * PRED_ROW + BELOW_LIST;
+			float top = w.y + w.h + 4.0f - ABOVE_LIST; // the list box's top, under the button
+			if (top + most > v.y + v.h) {
+				top = w.y - 4.0f - most; // over it
+			}
+			top = std::max(v.y, std::min(top, v.y + v.h - most)); // (and held in the view, the top the one that stays)
+			return Rect{ w.x, top + ABOVE_LIST, PRED_LIST_W, FIELD_H };
 		}
 	}
 	return Rect{};
@@ -281,7 +291,8 @@ auto Ui::Impl::pred_unmet_press(const std::string &species, const Rect &at) -> v
 	// frame it is drawn as a name of §13.26 where it stood, and its card follows that word
 	const std::string name = "name:" + species;
 	const auto box = pred_unmet_boxes.find(species);
-	const NameSpot word{ name, box != pred_unmet_boxes.end() ? box->second : at, 0 };
+	// (Stage 1649) the box as painted, and the page's part, are of the host's design: a spot is of the screen
+	const NameSpot word{ name, ref_to_screen(box != pred_unmet_boxes.end() ? box->second : at), 0 };
 	name_spots.push_back(word); // (this frame's: the card's word, until the name is painted there)
 	open_card(word);
 	for (NameCard &c : name_cards) {
@@ -655,7 +666,7 @@ auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	const chem::SpeciesTable &table = table_of(view.table);
 	for (size_t i = 0; i < choices.size(); ++i) {
 		const Rect r = pred_choice_rect(i);
-		if (r.has(name_px, name_py)) {
+		if (r.has(ref_ux(name_px), ref_uy(name_py))) { // (Stage 1649: the pointer is of the screen, the row of the host's design)
 			rect_fill(r, faded(ROW_ON, share));
 		}
 		typeset::Run n;

@@ -118,6 +118,52 @@ run d21ce8bad (GitHub 52114060217), 22 test files, 256 cases, 92948 assertions, 
 copper's page and the table's tiles among them), so a later stage that changes what a page says re-pins them in its own TDD, as it
 re-makes any golden; a stage that changes no page moves none.
 
+## The review of cbe8a5b73 (one round)
+
+The review (blocked) found that the first tests pressed the list, the table and a page's rows, and none a page's own controls; six findings,
+all of one kind: a place that did not know the body might be hosted elsewhere, or that the host's design is not the screen.
+
+1. **RB1 with the search open.** The "with ..." search hung under its button with no bound (`pred_list_rect`), so in a small tab its list was
+   painted over the room and its choices named there, while the tab refused the press. Now one rule, in `pred_search_rect`: the list stands
+   under the button; where the most it can take (8 rows and its note) would leave the page's view it stands over the button; and it is held
+   within the view. It takes the room of its most, not of its rows, so that it does not jump as the typing narrows it (SM1). In the notebook,
+   where the button stood low enough that the most would have left the view, the list now stands over it (a list that fewer rows would fit
+   under moves too: the rule is the same one there); where the button is high the list is where it was (the pins open no search).
+2. **A grey name pressed in the tab** pushed its box (the design's) as a `NameSpot` (the screen's): `pred_unmet_press` maps it with
+   `ref_to_screen` (the host's `to_host`; the notebook's identity).
+3. **The search's hover row** compared the row (design) with the pointer (screen): `ref_ux(name_px)`, `ref_uy(name_py)`, as `comp_press` does.
+4. **The tab is a cover.** One helper, `tab_covers(x, y)` (`tab_live()` and the rectangle), used by every place that treats a panel of the
+   screen as over the room: `room_at` (the zoomed view, hover, the room's presses), `knob_press` (a burner card's knob under the tab took the
+   press before `ref_tab_press` ran), `a11y_regions` (a region "reference tab": `covered_by`, the HUD labels' `label_covered` and the tree's
+   group of a thing under it) and `covers()` (the kept beam's tiles hidden). The places that name the notebook as a cover, searched
+   (`NOTEBOOK.has`, `notebook_open &&`): `room_at`, `knob_press`, `a11y_regions`, `covers()` (these four: the tab too); `lists_wheel` and
+   `ui_log` (the notebook's own lists: not a cover); `notebook_press` and `ui_reference_body` (the notebook's own presses, the tab's after);
+   `Ui::locate`'s notebook rows (its own names).
+5. **Tests of a page's own controls in the tab**: see below.
+6. **The wheel test** now compares the distance with 3 x 44 x s (a row a notch at the tab's scale), in a tab (380 x 500) in which the list is
+   far longer than its view, so that the scroll's limit is not what stops it (in the tall tab the 30 met substances overflow its view by
+   33 design px, which is what the first test's loose bound hid).
+
+**Design against screen, searched.** Every `NameSpot` pushed (`ui_compendium.cpp`, `ui_compendium_page.cpp`, `ui_ptable.cpp`,
+`ui_reference.cpp`, `ui_name_cards.cpp`) is pushed while painting, under the host's `RefScope`, and is mapped by `paint_reference_body`; the
+one pushed at a press (`pred_unmet_press`) was the one that was not (2). Every use of the pointer (`name_px`, `name_py`) in the body:
+`pt_frame` (`pt_at_screen`), the wheel and the pan (`ref_host_at`), the search's hover row (3). No other.
+
+New tests (`test_reference_body.cpp`): the search open with its button low in a tab a page scrolls in (`check_within`, every choice located
+within the tab, the hover row lit under the pointer, a choice pressed); the calculator's fields typed into (minutes, degrees); a run, its
+grey name pressed frame by frame (its card beside the tab, level with the name, from its first frame: not placed by the design and moved), a
+source's box open within the tab; `page:goto` and a property's source box in the tab; the tab as a cover (the knob under it takes no press,
+`covered("item:burner")` says "reference tab").
+
+**Failed first**: one run of the new tests on the unmended code (the tests alone on 388a3fb38d's source, before any of the mends: remote run
+483b0131b, GitHub 52122932369; the two before it, 80ad5daa7 and 10b52e407, showed (3) and (4) only: the first of them the test's band for
+"low" was too high and the card was looked at after the frames that moved it, so (1) and (2) passed; both were made to see what the review
+read). In 483b0131b: (1) `check_RB1`: "the search open, its button low: command 168 (a text) at 1518, 511 is outside 1500, 60, 380 x 500"
+(the list's first choice painted under the tab's foot); (2) the grey name's card, in the first frame after the press, "beside the tab: no, at
+797, level with the name: no, 670 to 862 against 442", and open in 1 of the 12 frames; (3) "the row under the pointer is not lit"; (4)
+`covered("item:burner")` empty and "the knob under the tab took the press: valve 1". Seven assertions failed of 3797; the rest of the file
+passed (the tab's other presses, the wheel in its new tab, `page:goto` and the source's box).
+
 ## Unproven / open
 
 - The tab's own panel (background, title, the button that opens it) is Screen's: the body's commands are tested within the rectangle given.

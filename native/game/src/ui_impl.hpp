@@ -1333,6 +1333,7 @@ struct Ui::Impl {
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
+	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
 	bool body_hosted() const { return nb_body() || tab_live(); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
@@ -1366,6 +1367,7 @@ struct Ui::Impl {
 	float ref_dh() const;
 	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
 	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
+	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
 	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, ref_dh() - 318.0f }; }
 	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
 	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)

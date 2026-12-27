@@ -345,6 +345,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);
 	}
+	if (tab_live()) {
+		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
+	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
 	}
