@@ -6469,6 +6469,44 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
 
+## A dipped loop's salt (Stage 1575)
+GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `data/flame.json` "model" "loop"; `lab::flame`
+(`loop_after`, `salt_vapour_pa`, `salt_leaves_mol_m2_s`).
+- **Each salt's vapour pressure**: NIST-JANAF (Chase 1998; janaf.nist.gov, each table read 2026-12-27), its chloride's
+  monomer gas over its condensed salt (cr,l): log10 p (bar) = log Kf(g) − log Kf(cr,l), at 1000, 1200 and 1400 K
+  (`log_kf`, the tables named in `janaf`). Between and past the rows, Clausius and Clapeyron's law (log p straight in
+  1/T). Through the first and last rows alone it misses the middle by 0.02 to 0.14 decades (barium chloride's two
+  transitions, 1198 and 1235 K, between them), so every row is kept.
+
+| salt | tables (gas, cr,l) | log10 p at 1000 K | 1200 K | 1400 K | heat of vaporisation, 1000–1400 K (kJ/mol) |
+|---|---|---|---|---|---|
+| NaCl | Cl-056, Cl-055 | −4.212 | −2.499 | −1.386 | 189 |
+| KCl | Cl-039, Cl-038 | −3.880 | −2.268 | −1.203 | 179 |
+| LiCl | Cl-044, Cl-043 | −3.683 | −2.152 | −1.089 | 174 |
+| CaCl2 | Ca-012, Ca-011 | −7.658 | −5.155 | −3.463 | 281 |
+| SrCl2 | Cl-122, Cl-121 | −8.690 | −5.911 | −4.069 | 310 |
+| BaCl2 | Ba-016, Ba-015 | −8.810 | −5.855 | −3.985 | 323 |
+| CuCl | Cl-012, Cl-011 | −4.927 | −3.199 | −2.001 | 196 |
+
+  Gate: `measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its
+  chloride's over its condensed salt, rising with temperature between them (Stage 1575)` (each row to 1e-9; Hertz and
+  Knudsen's flux by hand; a metal with no table, sodium chloride's).
+- **How fast it leaves**: Hertz and Knudsen's free evaporation, p / √(2π M R T) mol/m² s (M, the formula's, from CIAAW's
+  weights), from a crust over the loop's wire (π² × wire × loop, 19.7 mm²) until it is spent. Declared:
+  `data/simplifications.json` `flame_loop_evaporation` (every metal as its chloride; the dimers left out).
+- **The loop**: Albers and Fletcher's calibrated 4 mm loop (the one model/drop_ml's 10 µL is from), of platinum wire 0.5 mm
+  thick: the diameter an estimate (`design`): neither Wikipedia's Flame test nor its Inoculation loop gives a wire's
+  gauge, and no supplier's page was read. Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
+  Arblaster 2018): 7.0 mJ/K for the loop's length of wire. Gate: `measured: a dipped loop is a calibrated 4 mm loop of
+  platinum wire, its heat capacity platinum's 21.452 g/cm3 and 132.561 J/(kg K) at 20 C over the loop's length of its
+  0.5 mm wire (Stage 1575)`. Declared: `flame_loop_wire` (its radiation left out, the gas's properties past 1000 K air's
+  at 1000 K).
+- **Its heat and its drop's drying**: no number of its own. The burnt gas's temperature and speed are the Bunsen's
+  (`flame::burnt`, Stage 514), its coefficient the safety thermocouple's (Churchill and Bernstein's cylinder in a
+  stream with Churchill and Chu's free convection, Stage 608): through the wire, and wet, the drop's film across the loop
+  too. The drop's water warms and boils at the species table's own boiling point (`bubbles::boiling_point`), its heat
+  of boiling the table's water and steam (ΔfH and Cp: 40.9 kJ/mol at 373 K).
+
 ## Bezold-Bruecke (Stage 1275)
 
 GAME_SPEC §12.5 "A light past the display's white". Read 2026-12-24 (`docs/TDD_1275_FLAME_EDGES.md`). `data/display.json`;

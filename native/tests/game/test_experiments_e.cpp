@@ -263,7 +263,7 @@ TEST_CASE("experiment qualitative: each of the twelve salts answers its own test
 			return lab::ItemView{};
 		}();
 		std::string flame;
-		for (const auto &[element, mol] : burner.flame_load) {
+		for (const auto &[element, mol] : burner.flame_bead) { // (Stage 1575: on its loop at the dip, the flame's as it heats)
 			flame += element;
 		}
 		ok(R"({"do": "wait", "seconds": 5})");

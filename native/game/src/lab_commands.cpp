@@ -1657,9 +1657,10 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
 			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol) || (chlorides && flame::binds(symbol)))) {
 				const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
-				auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
-				if (at == flame.flame_load.end()) {
-					flame.flame_load.emplace_back(symbol, mol);
+				// (Stage 1575) onto the loop: it leaves it into the flame as the loop dries and heats there (fade_flames)
+				auto at = std::find_if(flame.flame_bead.metals.begin(), flame.flame_bead.metals.end(), [&](const auto &x) { return x.first == symbol; });
+				if (at == flame.flame_bead.metals.end()) {
+					flame.flame_bead.metals.emplace_back(symbol, mol);
 				} else {
 					at->second += mol;
 				}
@@ -1667,7 +1668,13 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			}
 		}
 	}
-	std::sort(flame.flame_load.begin(), flame.flame_load.end());
+	std::sort(flame.flame_bead.metals.begin(), flame.flame_bead.metals.end());
+	if (!flame.flame_bead.metals.empty()) {
+		// (Stage 1575) the loop comes out of the solution at its temperature, with its drop's water
+		const SpeciesId water = t.find("water");
+		flame.flame_bead.kelvin = kelvin(cell);
+		flame.flame_bead.water_mol += water.index >= 0 && static_cast<size_t>(water.index) < state.amount.size() ? share * static_cast<double>(state.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM : 0.0;
+	}
 	record(flame.id, "flame_test", 1.0, "player");
 	note(Notice::Event, flame.id, any ? "the flame takes the colour of what " + items[static_cast<size_t>(from)].id + " holds" : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
 	return true;

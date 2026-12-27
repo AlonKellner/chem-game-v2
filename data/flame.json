@@ -692,6 +692,26 @@
 		"band_gap_nm": 60.0,
 		"fade_s": 3.0,
 		"drop_ml": 0.01,
+		"loop": {
+			"note": "(Stage 1575) a loop dipped in a solution and held in a gas burner's flame (GAME_SPEC §13 flame_test): its drop dries, its wire heats, and its salt leaves it into the flame as its vapour, at its vapour pressure. The loop: `loop_mm` across (Albers and Fletcher's calibrated 4 mm loop, model/drop_ml's), of platinum wire `wire_mm` thick (an estimate: no measured diameter found), its density and specific heat platinum's at 20 C (`wire`). It takes heat from the burnt gas it stands in as the safety burner's thermocouple does (a cylinder in its stream, Churchill and Bernstein's, with Churchill and Chu's free convection): through its wire (the loop's length of it) and, wet, its drop's film across the loop too (its two faces, the loop's breadth across the stream). Its drop's water warms and boils at the table's own boiling point, its heat of boiling the table's water and steam. Each salt: its chloride's vapour pressure, NIST-JANAF's at each of `kelvin` (log10 p, bar, the gas's log Kf less the condensed salt's, `log_kf`: `gas`, `condensed`, the tables `janaf`), Clausius and Clapeyron's law between them and past them (log p straight in 1/T), leaving its crust (over the loop's wire) as Hertz and Knudsen's free evaporation, `g_mol` its formula's (CIAAW's weights); a metal with none leaves as `like`'s, a chloride's chlorine with its metals",
+			"loop_mm": 4.0,
+			"wire_mm": 0.5,
+			"wire": {
+				"density_g_cm3": 21.452,
+				"cp_j_kg_k": 132.561
+			},
+			"kelvin": [1000, 1200, 1400],
+			"like": "Na",
+			"salts": {
+				"Na": {"formula": "NaCl", "g_mol": 58.443, "janaf": ["Cl-056", "Cl-055"], "log_kf": {"gas": [12.439, 10.658, 8.852], "condensed": [16.651, 13.157, 10.238]}},
+				"K": {"formula": "KCl", "g_mol": 74.551, "janaf": ["Cl-039", "Cl-038"], "log_kf": {"gas": [13.954, 11.459, 9.561], "condensed": [17.834, 13.727, 10.764]}},
+				"Li": {"formula": "LiCl", "g_mol": 42.393, "janaf": ["Cl-044", "Cl-043"], "log_kf": {"gas": [13.529, 11.725, 10.424], "condensed": [17.212, 13.877, 11.513]}},
+				"Ca": {"formula": "CaCl2", "g_mol": 110.984, "janaf": ["Ca-012", "Ca-011"], "log_kf": {"gas": [25.86, 21.665, 18.622], "condensed": [33.518, 26.82, 22.085]}},
+				"Sr": {"formula": "SrCl2", "g_mol": 158.526, "janaf": ["Cl-122", "Cl-121"], "log_kf": {"gas": [26.479, 22.241, 19.177], "condensed": [35.169, 28.152, 23.246]}},
+				"Ba": {"formula": "BaCl2", "g_mol": 208.233, "janaf": ["Ba-016", "Ba-015"], "log_kf": {"gas": [27.748, 23.208, 19.94], "condensed": [36.558, 29.063, 23.925]}},
+				"Cu": {"formula": "CuCl", "g_mol": 98.999, "janaf": ["Cl-012", "Cl-011"], "log_kf": {"gas": [-0.116, 0.62, 1.116], "condensed": [4.811, 3.819, 3.117]}}
+			}
+		},
 		"band_light": {
 			"Ca": 0.56,
 			"Sr": 6.2,

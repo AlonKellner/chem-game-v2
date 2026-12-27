@@ -1296,6 +1296,24 @@
 			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
 		},
 		{
+			"id": "flame_loop_wire",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop is 0.5 mm platinum wire, an estimate (no measured loop wire's diameter found), its heat capacity platinum's at 20 C at every temperature, and it takes heat from the burnt gas by convection alone: its radiation to the room is left out, and the burnt gas's properties past 1000 K are air's at 1000 K (walls.json's table ends there). Wet, its drop is a film across the loop taking heat on its two faces beside the wire",
+			"error": "A loop of 0.3 to 1 mm wire heats some 2 to 0.5 times as fast once dry; platinum's heat capacity rises some 15 % to 1500 K, and its radiation (an emissivity of about 0.1 to 0.2) takes a tenth or so of what the gas gives it there: the salt's light comes in a few tenths of a second sooner or later, its colour unchanged"
+		},
+		{
+			"id": "flame_loop_evaporation",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop's salt leaves it as its chloride's monomer vapour, at its vapour pressure over the condensed salt (NIST-JANAF's, Clausius and Clapeyron's law between and past its rows) and Hertz and Knudsen's free evaporation (every molecule that strikes the surface from the vapour stays), from a crust over the loop's wire whose area holds until the salt is spent. Every metal leaves as its chloride does, whatever its anion (a sulfate's copper as copper(I) chloride); a metal with no table, as sodium chloride; a chloride's chlorine with its metals",
+			"error": "The dimers (some tenths of an alkali chloride's vapour) and copper(I) chloride's trimer are left out, and a sulfate or nitrate decomposes before it evaporates: each salt's leaving could be several times faster or slower, its light coming a few tenths of a second sooner or later; free evaporation is the most a surface gives, so the light's rise is its fastest"
+		},
+		{
 			"id": "flame_free_atoms",
 			"about": "model",
 			"touches": [

@@ -14,6 +14,8 @@
 
 #include <doctest/doctest.h>
 
+#include <map>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -45,13 +47,44 @@ lab::ItemView item(lab::Lab &l, const std::string &id) {
 	return lab::ItemView{};
 }
 
+// what a burner holds of the drops put in it (Stage 1575: in its flame, and on its dipped loop, not yet in it), each element
+std::vector<std::pair<std::string, double>> held(const lab::ItemView &v) {
+	std::map<std::string, double> all;
+	for (const auto *of : { &v.flame_load, &v.flame_bead }) {
+		for (const auto &[e, mol] : *of) {
+			all[e] += mol;
+		}
+	}
+	return { all.begin(), all.end() };
+}
+
 double load_of(const lab::ItemView &v, const std::string &el) {
+	for (const auto &[e, mol] : held(v)) {
+		if (e == el) {
+			return mol;
+		}
+	}
+	return 0.0;
+}
+
+// its flame's alone
+double in_flame(const lab::ItemView &v, const std::string &el) {
 	for (const auto &[e, mol] : v.flame_load) {
 		if (e == el) {
 			return mol;
 		}
 	}
 	return 0.0;
+}
+
+// (Stage 1575) the lab run until the burner's dipped loop is spent: its light at its most. Its seconds
+double to_peak(lab::Lab &l, const std::string &burner) {
+	std::string why;
+	int f = 0;
+	for (; f < 36000 && !item(l, burner).flame_bead.empty(); ++f) {
+		REQUIRE_MESSAGE(l.command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
+	}
+	return f / 60.0;
 }
 
 // a lab burner (1927 C, the benches') and a beaker of 0.1 M sodium chloride, one of strontium chloride, one of water
@@ -157,20 +190,24 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "salt"})");
 	// a 0.01 mL drop of 0.1 mol/kg (Stage 1222: a loop's 10 uL; its liquid about 20.1 mL): about 1 umol of sodium; no
 	// chlorine shown
-	const double na = load_of(item(*l, "burner"), "Na");
-	CHECK(na == doctest::Approx(0.01e-3 / 20.1e-3 * 0.002).epsilon(0.02));
-	CHECK(item(*l, "burner").flame_load.size() == 1);
+	// (Stage 1575: on its loop at the dip, the flame's as the loop dries and heats)
+	const double drop = load_of(item(*l, "burner"), "Na");
+	CHECK(drop == doctest::Approx(0.01e-3 / 20.1e-3 * 0.002).epsilon(0.02));
+	CHECK(item(*l, "burner").flame_bead.size() == 1);
 	// the vessel keeps its matter (the drop too small to count)
 	CHECK(item(*l, "salt").liquid_ml > 20.0);
-	// it fades: after 3 s, e^-1 of it
+	// it fades: after 3 s, e^-1 of it (Stage 1575: from its light's most, its loop spent)
+	const double peak_s = to_peak(*l, "burner");
+	const double na = in_flame(item(*l, "burner"), "Na");
+	MESSAGE("the drop's " << drop * 1e6 << " umol of sodium; at its light's most, " << peak_s << " s after the dip, " << na * 1e6 << " umol in the flame");
 	ok(*l, R"({"do": "wait", "seconds": 3})");
-	CHECK(load_of(item(*l, "burner"), "Na") == doctest::Approx(na * std::exp(-1.0)).epsilon(0.02));
+	CHECK(in_flame(item(*l, "burner"), "Na") == doctest::Approx(na * std::exp(-1.0)).epsilon(0.02));
 	// two metals at once; water adds nothing; (Stage 1195) strontium's chloride comes with it, its SrCl's bands shown
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "strontium"})");
 	ok(*l, R"({"do": "flame_test", "burner": "burner", "from": "water"})");
 	CHECK(load_of(item(*l, "burner"), "Sr") > 0.0);
 	CHECK(load_of(item(*l, "burner"), "Cl") > 0.0);
-	CHECK(item(*l, "burner").flame_load.size() == 3);
+	CHECK(held(item(*l, "burner")).size() == 3);
 	// a save keeps what is in the flame, and the digest follows it
 	const std::string saved = l->save();
 	auto again = lab::Lab::load(saved, why);
@@ -180,6 +217,7 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	// long after, gone
 	ok(*l, R"({"do": "wait", "seconds": 120})");
 	CHECK(item(*l, "burner").flame_load.empty());
+	CHECK(item(*l, "burner").flame_bead.empty());
 }
 
 TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees its D lines (Stage 82)") {
@@ -503,7 +541,7 @@ TEST_CASE("flame: a drop holding copper carries its chloride into the flame, whe
 	CHECK(load_of(item(*l, "one"), "Cl") == 0.0);
 	CHECK(load_of(item(*l, "two"), "Cl") == doctest::Approx(2.0 * load_of(item(*l, "two"), "Cu")).epsilon(0.01));
 	const auto blue_of = [&](const char *id) {
-		const std::array<double, 401> g = lab::flame::glow(item(*l, id).flame_load, 2200.15);
+		const std::array<double, 401> g = lab::flame::glow(held(item(*l, id)), 2200.15); // (Stage 1575: the drop's, on its loop at the dip)
 		return g[436 - 380] / g[546 - 380];
 	};
 	CHECK(blue_of("one") < 0.01);
@@ -566,7 +604,8 @@ TEST_CASE("flame: potassium's flame shows no red speck: its line at 766.5 nm, wh
 	ok(ui->lab(), R"({"do": "flame_test", "burner": "burner", "from": "potassium"})");
 	double most = 0.0;
 	int specks = 0;
-	for (int f = 0; f < 40; ++f) {
+	// (Stage 1575) from the dip, through its light's coming in from nought, to 40 frames after its most
+	for (int f = 0, after = 0; after < 40 && f < 36000; ++f, after += item(ui->lab(), "burner").flame_bead.empty() ? 1 : 0) {
 		ui->frame(1.0 / 60.0);
 		frames.frame(ui->optics());
 		std::vector<double> now;

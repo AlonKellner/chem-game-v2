@@ -51,9 +51,7 @@ void paced(const char *salt, bool edges = true) {
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-	for (int i = 0; i < 60; ++i) {
-		ui->frame(1.0 / 60.0);
-	}
+	MESSAGE(salt << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: a second after it before)
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
 	ui->zoom(bx, by - 40.0f, 2.0f);

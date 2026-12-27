@@ -63,6 +63,18 @@ struct Data {
 	Bunsen cartridge; // (Stage 565)
 	Bunsen meker; // (Stage 595)
 	Safety safety; // (Stage 608)
+	// (Stage 1575) a dipped loop (model "loop"): its breadth and its wire's thickness (m), its wire's heat capacity (J/K);
+	// each salt's formula's kg/mol and its rows (K, log10 p in bar), Clausius and Clapeyron's law between each two (log p
+	// straight in 1/T), past the ends the nearest two's; `like`, the salt of a metal with none
+	struct Salt {
+		double kg_mol = 0.0;
+		std::vector<std::pair<double, double>> rows;
+	};
+	struct Loop {
+		double loop_m = 0.0, wire_m = 0.0, wire_j_k = 0.0;
+		std::string like;
+		std::map<std::string, Salt> salts;
+	} loop;
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
 	// (Stage 770) the measured limits the critical flame temperature is taken from: carbon dioxide's share at each, and
 	// each fuel (a species of the table's, or its own formula and enthalpy of formation)
@@ -252,6 +264,25 @@ const Data &data() {
 			o.mass[el] = g.get<double>();
 		}
 		o.drop = m.at("drop_ml").get<double>();
+		{
+			// (Stage 1575) the loop: its wire's heat capacity, the loop's length of it; each salt's JANAF rows
+			const nlohmann::json &l = m.at("loop");
+			o.loop.loop_m = l.at("loop_mm").get<double>() * 1e-3;
+			o.loop.wire_m = l.at("wire_mm").get<double>() * 1e-3;
+			const double wire_m3 = 0.25 * 3.14159265358979323846 * o.loop.wire_m * o.loop.wire_m * 3.14159265358979323846 * o.loop.loop_m;
+			o.loop.wire_j_k = wire_m3 * l.at("wire").at("density_g_cm3").get<double>() * 1e3 * l.at("wire").at("cp_j_kg_k").get<double>();
+			o.loop.like = l.at("like").get<std::string>();
+			const std::vector<double> kelvin = l.at("kelvin").get<std::vector<double>>();
+			for (const auto &[el, salt] : l.at("salts").items()) {
+				Data::Salt x;
+				x.kg_mol = salt.at("g_mol").get<double>() * 1e-3;
+				const std::vector<double> gas = salt.at("log_kf").at("gas").get<std::vector<double>>(), condensed = salt.at("log_kf").at("condensed").get<std::vector<double>>();
+				for (size_t k = 0; k < kelvin.size(); ++k) {
+					x.rows.emplace_back(kelvin[k], gas.at(k) - condensed.at(k));
+				}
+				o.loop.salts[el] = x;
+			}
+		}
 		// (Stage 1195) the solution a brightness is told at (a loop's drop of it); (Stage 1222) the lines' depth from the
 		// flame as it is fed (`taken`, made only when a flame shows a metal), not fitted to any salt's colour
 		o.drop_mol = o.drop * 1e-3 * m.at("taken_back").at("molar").get<double>();
@@ -955,6 +986,136 @@ double tip_after(const Safety &s, double tip_k, double gas_k, double speed_m_s, 
 		t += dt * (gained - radiated - down) / s.capacity;
 	}
 	return t;
+}
+
+namespace {
+// (Stage 1575) an element's salt: its own, else `like`'s; none where neither is held
+const Data::Salt *salt_of(const std::string &element) {
+	const Data::Loop &l = data().loop;
+	auto found = l.salts.find(element);
+	if (found == l.salts.end()) {
+		found = l.salts.find(l.like);
+	}
+	return found == l.salts.end() ? nullptr : &found->second;
+}
+
+void add_to(std::vector<std::pair<std::string, double>> &load, const std::string &element, double mol) {
+	auto at = std::lower_bound(load.begin(), load.end(), element, [](const auto &e, const std::string &el) { return e.first < el; });
+	if (at != load.end() && at->first == element) {
+		at->second += mol;
+	} else {
+		load.emplace(at, element, mol);
+	}
+}
+} // namespace
+
+double salt_vapour_pa(const std::string &element, double kelvin) {
+	const Data::Salt *s = salt_of(element);
+	if (s == nullptr || s->rows.size() < 2 || !(kelvin > 0.0)) {
+		return 0.0;
+	}
+	size_t k = 0; // (the two rows about it, or the nearest two)
+	while (k + 2 < s->rows.size() && s->rows[k + 1].first < kelvin) {
+		++k;
+	}
+	const auto &[t0, y0] = s->rows[k];
+	const auto &[t1, y1] = s->rows[k + 1];
+	const double b = (y1 - y0) / (1.0 / t0 - 1.0 / t1); // (its heat of vaporisation over R ln 10)
+	constexpr double LN10 = 2.302585092994046;
+	return 1e5 * chem::portable::exp(LN10 * (y0 - b * (1.0 / kelvin - 1.0 / t0))); // (a bar, 1e5 Pa)
+}
+
+double salt_leaves_mol_m2_s(const std::string &element, double kelvin) {
+	const Data::Salt *s = salt_of(element);
+	if (s == nullptr || !(kelvin > 0.0)) {
+		return 0.0;
+	}
+	return salt_vapour_pa(element, kelvin) / std::sqrt(2.0 * PI_ * s->kg_mol * GAS_R * kelvin);
+}
+
+double loop_m() {
+	return data().loop.loop_m;
+}
+
+double loop_wire_j_k() {
+	return data().loop.wire_j_k;
+}
+
+std::vector<std::pair<double, double>> salt_rows(const std::string &element) {
+	const auto found = data().loop.salts.find(element);
+	return found == data().loop.salts.end() ? std::vector<std::pair<double, double>>{} : found->second.rows;
+}
+
+void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds) {
+	if (bead.metals.empty() || !(seconds > 0.0)) {
+		return;
+	}
+	const Data::Loop &l = data().loop;
+	const int steps = std::clamp(static_cast<int>(std::ceil(seconds * 480.0)), 1, 1 << 20);
+	const double dt = seconds / steps, keep = chem::portable::exp(-dt / fade_s());
+	const double wire_m2 = PI_ * l.wire_m * PI_ * l.loop_m, film_m2 = 2.0 * 0.25 * PI_ * l.loop_m * l.loop_m;
+	int n = 0;
+	for (; n < steps && !bead.metals.empty(); ++n) {
+		// its heat: through its wire, a cylinder across the burnt gas's stream, and wet, its drop's too, a film across the
+		// loop (its two faces, the loop's breadth across the stream). Its water warms to its boiling point, then boils
+		const bool wet = bead.water_mol > 0.0;
+		Safety wire, film;
+		wire.diameter = l.wire_m;
+		film.diameter = l.loop_m;
+		const double w_k = tip_w_m2_k(wire, bead.kelvin, gas_k, speed_m_s) * wire_m2 + (wet ? tip_w_m2_k(film, bead.kelvin, gas_k, speed_m_s) * film_m2 : 0.0);
+		double joules = w_k * (gas_k - bead.kelvin) * dt;
+		if (wet) {
+			const double c = l.wire_j_k + bead.water_mol * water.cp;
+			if (bead.kelvin < water.boil_k) {
+				const double warms = std::min(joules, (water.boil_k - bead.kelvin) * c);
+				bead.kelvin += warms / c;
+				joules -= warms;
+			}
+			if (joules > 0.0 && water.boils_j_mol > 0.0) {
+				const double boiled = std::min(bead.water_mol, joules / water.boils_j_mol);
+				bead.water_mol -= boiled;
+				joules -= boiled * water.boils_j_mol;
+				bead.kelvin = water.boil_k;
+			}
+			if (bead.water_mol > 0.0) {
+				joules = 0.0;
+			}
+		}
+		bead.kelvin += joules / l.wire_j_k;
+		// what is in the flame fades; its salt leaves it, each metal's by its own vapour pressure, a chloride's chlorine
+		// with its metals (their share that left)
+		for (auto &[el, mol] : load) {
+			mol *= keep;
+		}
+		double metals = 0.0, left = 0.0;
+		for (auto &[el, mol] : bead.metals) {
+			if (binds(el)) {
+				continue;
+			}
+			const double leaves = std::min(mol, salt_leaves_mol_m2_s(el, bead.kelvin) * wire_m2 * dt);
+			metals += mol;
+			left += leaves;
+			mol -= leaves;
+			add_to(load, el, leaves);
+		}
+		for (auto &[el, mol] : bead.metals) {
+			if (binds(el)) {
+				const double leaves = metals > 0.0 && left < metals ? mol * left / metals : mol;
+				mol -= leaves;
+				add_to(load, el, leaves);
+			}
+		}
+		std::erase_if(bead.metals, [](const auto &e) { return !(e.second > 0.0); });
+	}
+	if (n < steps) { // (spent within the step: what is in the flame fades over the rest of it)
+		const double rest = chem::portable::exp(-(steps - n) * dt / fade_s());
+		for (auto &[el, mol] : load) {
+			mol *= rest;
+		}
+	}
+	if (bead.metals.empty()) {
+		bead = Bead{};
+	}
 }
 
 Gas gas_at(double valve, double air, double ml_min) {

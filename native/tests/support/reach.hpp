@@ -16,6 +16,24 @@
 
 namespace reach {
 
+// (Stage 1575) after a dip, the frames until its light is at its most: the loop spent, its drop's salt all gone into the
+// flame (it leaves the loop from nought as the loop dries and heats), at 60 a second; ten minutes at most. Its seconds
+inline double to_dip_peak(lab::Ui &ui) {
+	const auto loaded = [&ui] {
+		for (const lab::ItemView &v : ui.lab().view().items) {
+			if (!v.flame_bead.empty()) {
+				return true;
+			}
+		}
+		return false;
+	};
+	int f = 0;
+	for (; f < 36000 && loaded(); ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	return f / 60.0;
+}
+
 // (Stage 1607, docs/TDD_1607_THE_SUBJECT_IN_VIEW.md) What of WHAT ("item:flask") a test that zoomed to it would not see: "" where
 // its top, its foot and its two sides are on the screen and nothing covers them. Since Stage 779 a zoom's subject may stand
 // past the screen's foot, and a test of its pixels pass seeing little (Stage 1566). It asks for places alone: nothing is

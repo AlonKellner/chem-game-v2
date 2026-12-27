@@ -9322,6 +9322,33 @@
 			"publisher": "McGraw-Hill"
 		},
 		{
+			"id": "wikipedia2026platinum",
+			"type": "webpage",
+			"title": "Platinum",
+			"publisher": "Wikipedia",
+			"URL": "https://en.wikipedia.org/wiki/Platinum",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikipedia)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "wikipedia2026fusedquartz",
 			"type": "webpage",
 			"title": "Fused quartz",

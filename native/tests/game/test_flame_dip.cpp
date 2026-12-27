@@ -5,6 +5,7 @@
 // here as chem_tool smooth plays it (lab::play_as_person, the screens' clock a quarter millisecond a call) and walked as
 // it walks (SmoothScreen, SmoothWalk, SmoothMeasure{}: the walk's own limits), from the dip's step, the hand at rest,
 // over the step after it: what changed at once in the flame's column over the burner is counted.
+#include "lab/flame.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/smooth.hpp"
@@ -17,6 +18,7 @@
 #include <doctest/doctest.h>
 
 #include <atomic>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -115,4 +117,83 @@ TEST_CASE("flames: barium dipped into the flame at a person's pace comes into it
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
+}
+
+TEST_CASE("measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its chloride's over its condensed salt, rising with temperature between them (Stage 1575)") {
+	// log10 p (bar) = the gas's log Kf less the condensed salt's: NaCl Cl-056/Cl-055, KCl Cl-039/Cl-038, LiCl
+	// Cl-044/Cl-043, CaCl2 Ca-012/Ca-011, SrCl2 Cl-122/Cl-121, BaCl2 Ba-016/Ba-015, CuCl Cl-012/Cl-011
+	for (const char *el : { "Na", "K", "Li", "Ca", "Sr", "Ba", "Cu" }) {
+		const std::vector<std::pair<double, double>> rows = lab::flame::salt_rows(el);
+		REQUIRE(rows.size() == 3);
+		for (const auto &[kelvin, log10_bar] : rows) {
+			const double got = std::log10(lab::flame::salt_vapour_pa(el, kelvin) / 1e5);
+			MESSAGE(el << " at " << kelvin << " K: " << got << " against JANAF's " << log10_bar);
+			CHECK(got == doctest::Approx(log10_bar).epsilon(1e-9));
+		}
+		double was = 0.0;
+		for (double kelvin = 300.0; kelvin <= 2000.0; kelvin += 10.0) {
+			const double p = lab::flame::salt_vapour_pa(el, kelvin);
+			CHECK(p > was);
+			was = p;
+		}
+	}
+	// Hertz and Knudsen's free evaporation: sodium chloride at 1200 K, by hand
+	const double p = lab::flame::salt_vapour_pa("Na", 1200.0);
+	CHECK(lab::flame::salt_leaves_mol_m2_s("Na", 1200.0) == doctest::Approx(p / std::sqrt(2.0 * 3.14159265358979323846 * 0.058443 * 8.314462618 * 1200.0)).epsilon(1e-9));
+	// a metal with no salt of its own leaves as sodium's does
+	CHECK(lab::flame::salt_vapour_pa("Fe", 1200.0) == p);
+}
+
+TEST_CASE("measured: a dipped loop is a calibrated 4 mm loop of platinum wire, its heat capacity platinum's 21.452 g/cm3 and 132.561 J/(kg K) at 20 C over the loop's length of its 0.5 mm wire (Stage 1575)") {
+	constexpr double PI = 3.14159265358979323846;
+	CHECK(lab::flame::loop_m() == doctest::Approx(4e-3).epsilon(1e-12)); // (Albers and Fletcher's)
+	const double m3 = 0.25 * PI * 0.5e-3 * 0.5e-3 * PI * 4e-3;
+	CHECK(lab::flame::loop_wire_j_k() == doctest::Approx(m3 * 21452.0 * 132.561).epsilon(1e-9));
+	MESSAGE("the loop's wire: " << lab::flame::loop_wire_j_k() * 1e3 << " mJ/K");
+}
+
+TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its loop dries and heats, rising until the loop is spent, the most of it then in the flame (Stage 1575)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/flames.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto burner = [&] {
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "burner") {
+				return v;
+			}
+		}
+		FAIL("no burner");
+		return lab::ItemView{};
+	};
+	const auto sum = [](const std::vector<std::pair<std::string, double>> &of, const std::string &el) {
+		double all = 0.0;
+		for (const auto &[e, mol] : of) {
+			all += e == el ? mol : 0.0;
+		}
+		return all;
+	};
+	REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 2})", why), why);
+	for (const char *salt : { "sodium", "copper", "barium", "calcium" }) {
+		const std::string el = std::string(salt) == "sodium" ? "Na" : std::string(salt) == "copper" ? "Cu" : std::string(salt) == "barium" ? "Ba" : "Ca";
+		REQUIRE_MESSAGE(l->command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
+		const double drop = sum(burner().flame_bead, el);
+		REQUIRE(drop > 0.0);
+		CHECK(sum(burner().flame_load, el) == 0.0);
+		double was = 0.0, first_s = -1.0;
+		int f = 0;
+		bool rose = true;
+		for (; f < 36000 && !burner().flame_bead.empty(); ++f) {
+			REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
+			const double now = sum(burner().flame_load, el);
+			rose = rose && now >= was;
+			first_s = first_s < 0.0 && now > 1e-4 * drop ? (f + 1) / 60.0 : first_s;
+			was = now;
+		}
+		MESSAGE(salt << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
+		CHECK(rose);
+		CHECK(first_s > 0.0);
+		CHECK(was > 0.9 * drop);
+		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 60})", why), why);
+	}
 }
