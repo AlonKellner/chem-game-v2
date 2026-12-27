@@ -668,7 +668,7 @@ static std::string plunged_across(bool solved, std::string &digest_before) {
 	ui->zoom(x, y, 2.0f); // zoomed about the handle: it stays in view
 	frames(*ui, 60);
 	REQUIRE(ui->locate("plunger:s", x, y));
-	ui->pan(400.0f - x, 250.0f - y); // the handle carried to where no button is: the press is the plunger's
+	ui->pan(400.0f - x, 140.0f - y); // the handle carried to just under the button's row, clear of it (the press is the plunger's), so a few mL are the whole way
 	frames(*ui, 60);
 	REQUIRE(ui->locate("plunger:s", x, y));
 	CHECK(there(*ui, "puzzle:next_solved") == solved);
