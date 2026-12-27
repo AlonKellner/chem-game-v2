@@ -858,3 +858,198 @@ TEST_CASE("reference body: the least rectangle is computed from the layout, not 
 	lab::Ui::reference_least(100.0f, lw, lh);
 	CHECK(lw == doctest::Approx(318.0f).epsilon(0.001)); // (a narrower one is raised to 60%)
 }
+
+namespace {
+
+// where a text is on the screen now (its baseline's y), -1 where it is not drawn
+float text_y(Hand &hand, const std::string &text, bool prefix = false) {
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string s = list.text.c_str() + c.first;
+		if (prefix ? s.rfind(text, 0) == 0 : s == text) {
+			return c.y;
+		}
+	}
+	return -1.0f;
+}
+
+// the search list's foot note's y (its box's foot), whatever it says
+float list_foot_y(Hand &hand) {
+	const float a = text_y(hand, "only substances met", true);
+	return a >= 0.0f ? a : text_y(hand, "none met matches", true);
+}
+
+// the search opened on the silver page with its button LOW in the tab (the list stands over it), "nacl" typed
+void open_search_low(Hand &hand) {
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.8f * MID.h, 0.9f * MID.h));
+	hand.press("page:predict:with");
+	hand.type("nacl");
+	hand.pause(1.0);
+	REQUIRE(list_foot_y(hand) > 0.0f);
+}
+
+} // namespace
+
+TEST_CASE("reference body: the search list shut by its own button, Esc or a press elsewhere fades where it stood: no frame moves it (SM1) (Stage 1649)") {
+	for (const int how : { 0, 1, 2 }) {
+		CAPTURE(how);
+		Hand hand;
+		open_search_low(hand);
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(hand.seen("page:predict:with", bx, by));
+		const float before = list_foot_y(hand);
+		if (how == 0) {
+			hand.glide(bx, by, 0.4);
+			hand.pause(0.1);
+		} else if (how == 2) {
+			hand.glide(MID.x + 30.0f, MID.y + 40.0f, 0.4);
+			hand.pause(0.1);
+		}
+		float worst = 0.0f, last = before;
+		int seen_frames = 0;
+		if (how == 1) {
+			hand.ui->key(lab::Ui::KeyEscape);
+		} else {
+			hand.held = true;
+		}
+		for (int k = 0; k < 24; ++k) {
+			hand.frame();
+			hand.held = false;
+			const float y = list_foot_y(hand);
+			if (y >= 0.0f) {
+				++seen_frames;
+				worst = std::max(worst, std::fabs(y - last));
+				last = y;
+			}
+		}
+		CHECK_MESSAGE(seen_frames >= 3, "the list faded in " << seen_frames << " frames");
+		CHECK_MESSAGE(worst <= 1.0f, "the list moved " << worst << " px in a frame while it faded (its foot was at " << before << ")");
+		CHECK_MESSAGE(std::fabs(last - before) <= 1.0f, "the list faded at " << last << ", not where it stood, " << before);
+	}
+}
+
+TEST_CASE("reference body: the list over a low button stands on it, its foot at the button, and narrowing it as the typing goes moves its top by a step a frame (SM1) (Stage 1649)") {
+	Hand hand;
+	open_silver(hand);
+	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.8f * MID.h, 0.9f * MID.h));
+	hand.press("page:predict:with");
+	hand.pause(1.0);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(hand.seen("page:predict:with", bx, by));
+	const float s = MID.w / 530.0f;
+	// with one or two matches the list's foot is at the button, not a list of eight rows above it
+	hand.type("nacl");
+	hand.pause(1.0);
+	const float foot = list_foot_y(hand);
+	REQUIRE(foot > 0.0f);
+	const bool near = by - foot >= 0.0f && by - foot <= 60.0f * s;
+	CHECK_MESSAGE(near, "the list's foot note is at " << foot << ", the button at " << by);
+	// the search field's own y (its query as typed) per frame, while each letter is deleted and typed again: the list takes more rows and fewer
+	float worst = 0.0f;
+	float last = text_y(hand, "nacl_");
+	REQUIRE(last > 0.0f);
+	std::string query = "nacl";
+	for (int round = 0; round < 3; ++round) {
+		for (const lab::Ui::Key key : { lab::Ui::KeyBackspace, lab::Ui::KeyBackspace, lab::Ui::KeyBackspace, lab::Ui::KeyBackspace }) {
+			hand.ui->key(key);
+			query.pop_back();
+			for (int k = 0; k < 14; ++k) {
+				hand.frame();
+				const float y = text_y(hand, query + "_");
+				if (y >= 0.0f) {
+					worst = std::max(worst, std::fabs(y - last));
+					last = y;
+				}
+			}
+		}
+		for (const char c : std::string("nacl")) {
+			hand.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+			query += c;
+			for (int k = 0; k < 14; ++k) {
+				hand.frame();
+				const float y = text_y(hand, query + "_");
+				if (y >= 0.0f) {
+					worst = std::max(worst, std::fabs(y - last));
+					last = y;
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(worst <= 6.0f, "the search field moved " << worst << " px in a frame as the list narrowed or grew");
+	CHECK_MESSAGE(std::fabs(list_foot_y(hand) - foot) <= 1.0f, "the list's foot is not where it was: " << list_foot_y(hand) << " against " << foot);
+}
+
+TEST_CASE("reference body: typing goes to the field pressed last, in the notebook or in the tab, the other's focus given up (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
+	hand.press("notebook");
+	hand.press("notebook:tab:calculator");
+	tab(hand, TALL);
+	hand.pause(0.5);
+	const size_t all = hand.ui->compendium_rows().size();
+	const auto field0 = [&]() { return element_of(hand, "notebook:calc:field:0"); };
+	REQUIRE(field0());
+	const std::string start = field0()->value;
+	// the tab's search first, then the notebook's field: the letters are the field's
+	hand.press("compendium:search");
+	hand.type("agno");
+	hand.pause(0.8);
+	const size_t found = hand.ui->compendium_rows().size();
+	CHECK(found < all);
+	hand.press("notebook:calc:field:0");
+	hand.type("Na");
+	hand.pause(0.5);
+	CHECK_MESSAGE(hand.ui->compendium_rows().size() == found, "the tab's search took letters typed in the notebook's field: " << hand.ui->compendium_rows().size() << " rows, " << found << " before");
+	CHECK_MESSAGE(field0()->value.find("Na") != std::string::npos, "the notebook's field says " << field0()->value << " (it was " << start << ")");
+	// and back: the field first, then the tab's search
+	const std::string said = field0()->value;
+	hand.press("compendium:search");
+	hand.type("e");
+	hand.pause(0.8);
+	CHECK_MESSAGE(field0()->value == said, "the notebook's field took letters typed in the tab's search: " << field0()->value << " from " << said);
+	// a page's own field in the tab, then the notebook's
+	hand.ui->key(lab::Ui::KeyBackspace);
+	hand.pause(0.5);
+	hand.press("compendium:open:silver_nitrate_aq");
+	hand.pause(0.5);
+	REQUIRE(wheel_to(hand, TALL, "page:calc:grams", 0.0f, 0.8f * TALL.h));
+	hand.press("page:calc:grams");
+	hand.type("5");
+	CHECK(element_of(hand, "page:calc:grams")->value == "5");
+	hand.press("notebook:calc:field:0");
+	hand.type("Cl");
+	hand.pause(0.3);
+	CHECK_MESSAGE(element_of(hand, "page:calc:grams")->value == "5", "a page's field took letters typed in the notebook's: " << element_of(hand, "page:calc:grams")->value);
+	CHECK_MESSAGE(field0()->value.find("Cl") != std::string::npos, "the notebook's field says " << field0()->value);
+	// the "with ..." search open in the tab, then the notebook's field
+	REQUIRE(wheel_to(hand, TALL, "page:predict:with", 0.0f, 0.8f * TALL.h));
+	hand.press("page:predict:with");
+	hand.press("notebook:calc:field:0");
+	hand.type("Fe");
+	hand.pause(0.3);
+	CHECK_MESSAGE(field0()->value.find("Fe") != std::string::npos, "the notebook's field says " << field0()->value << " after the search was open");
+	CHECK_FALSE(hand.seen("page:predict:search"));
+}
+
+TEST_CASE("reference body: the least rectangle at any width shows the body: the width's own floor, as the API returns it, without a pixel added (Stage 1649)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	int refused = 0, tried = 0;
+	float first_refused = 0.0f;
+	for (float w = 318.0f; w < 700.0f; w += 0.37f) {
+		float lw = 0.0f, lh = 0.0f;
+		lab::Ui::reference_least(w, lw, lh);
+		tab(hand, Box{ 1200.0f, 40.0f, lw, lh });
+		hand.frame();
+		++tried;
+		if (!hand.seen("compendium:search")) {
+			first_refused = refused == 0 ? w : first_refused;
+			++refused;
+		}
+	}
+	CHECK_MESSAGE(refused == 0, refused << " of " << tried << " widths' least rectangles are refused, the first at " << first_refused);
+}
