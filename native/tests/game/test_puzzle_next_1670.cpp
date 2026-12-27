@@ -466,9 +466,11 @@ TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades 
 		frames(*ui, 1);
 	}
 	ui->pointer(x, y, true);
-	frames(*ui, 1);
+	std::vector<float> shares = fade_series(*ui, 1); // (the press frame counts: the fade begins in it)
 	ui->pointer(x, y, false);
-	const std::vector<float> shares = fade_series(*ui, 30);
+	for (const float s : fade_series(*ui, 30)) {
+		shares.push_back(s);
+	}
 	bool editor = false;
 	for (const lab::a11y::Element &e : ui->elements()) {
 		editor = editor || e.group == "editor";
@@ -537,15 +539,11 @@ TEST_CASE("puzzle next: a bench item panned under the button is told covered, no
 		}
 	}
 	REQUIRE(!name.empty());
-	ui->zoom(cx, cy, 2.0f);
-	frames(*ui, 60);
-	for (const lab::a11y::Element &e : ui->elements()) {
-		if (e.name == name) {
-			cx = e.x + e.w / 2.0f;
-			cy = e.y + e.h / 2.0f;
-		}
-	}
-	ui->pan(970.0f - cx, 83.0f - cy); // the view panned: the item's middle under the button's
+	// zoomed about the point that carries the item's middle to the button's (a zoom about p moves c to p + f (c - p)): 4 times, in two wheel steps
+	const float f = 4.0f, px = (f * cx - 970.0f) / (f - 1.0f), py = (f * cy - 83.0f) / (f - 1.0f);
+	ui->zoom(px, py, 2.0f);
+	frames(*ui, 40);
+	ui->zoom(px, py, 2.0f);
 	frames(*ui, 60);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->place_of(name, x, y)); // (the item is where the view puts it)
