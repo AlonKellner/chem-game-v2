@@ -333,6 +333,32 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1675.1 (2026-12-27, Stage 1665; every bar has two sides)
+
+- **A bar of two sides** (GAME_SPEC §13.26, "The bar's two sides"; `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27: "two copies or sides, with a small gap"): every bar (pour, target, tap, card) is two columns 8 px apart: the left evenly spaced in mL as before, the right evenly spaced in layers (the bed, each layer and the air over them one slot each, a line between every two, the layer the pointer is on outlined, the target line at its place on both). Its writing stays out of the pair. The target's reading by side is S2c. Test: `test_bar_boundaries.cpp`, at a person's pace.
+
+## 0.1675.0 (2026-12-27, Stage 1675; a review kept is not written into)
+
+- `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`. A review's record is saved read-only, so answers written into it by mistake are
+  refused at once and not found later as a corrupted review. `make schema` builds `chem_tool` alone. Tooling alone.
+
+## 0.1674.1 (2026-12-27, Stage 1667; puzzle 4's chalk gone is met when the chalk is dissolved)
+
+- The user's note 11: the acid poured onto the full cup dissolved all the chalk but the goal "the chalk gone" said no, because the spill took 11 % of the calcium over the rim and the goal asked 98 %. It asks 85 % now (dissolved, not carried off; half of the chalk tipped out is no win), and B's clean water also asks chalk at most 0.02 g. `docs/TDD_1667_CHALK_GONE.md`.
+
+## 0.1674.0 (2026-12-27, Stage 1674; the longest picture tests on four threads, a landing told by its files)
+
+- `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`. Three picture tests of 6 to 12 minutes, two of them cut at their 900 s
+  on slow runners, run on four threads: 2 minutes each, every number the same; the ice bath's three parts on two. A landing is told as the game's, a fix or
+  tooling by the files it changed. Tests and tooling alone.
+
+## 0.1672.3 (2026-12-27, Stage 1653; the game reports its own frame times)
+
+- `docs/TDD_1653_FRAME_LOG.md`. F3 shows a corner overlay (fps, ms mean/p95/max, window pixels, display scale, load average),
+  off as opened; a ring of the last 600 frames is kept and written to `<cache>/chem-game-v2/frame_log/<stamp>_<n>.json` when
+  the overlay goes off, on F4 and at exit. Every save is a new file (`<stamp>_<n>.json`), said in the corner for 3 s; each second of frame time carries the machine's load
+  and this process's own CPU. It shows the user's own frame time at their window, scale and load; it does not split a frame by part (the game's CPU work, the pass). No behaviour moves.
+
 ## 0.1672.2 (2026-12-27, Stage 1648; a puzzle's number is its place in the sequence)
 
 - The user, 2026-12-27: "the index should be the actual index along the sequence". The screen numbers the puzzles 1 to N by their place in the list (no "2a", no jumps), renumbering as the list changes; the `number` in `data/puzzles.json` is now the walk-through label of the docs, not shown. `docs/roadmap/PUZZLE_PLACES.md` maps them (`tools/puzzle_places.py`). `docs/TDD_1648_NUMBERS_BY_PLACE.md`.

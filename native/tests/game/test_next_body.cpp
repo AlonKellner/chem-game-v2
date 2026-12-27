@@ -400,6 +400,8 @@ std::string read(const std::string &relative) {
 
 } // namespace
 
+// (Stage 1674) 420 to 890 s a part on one thread beside others, once past its 900 s: its frames on two
+// ctest: threads 2
 // ctest: parts 3
 TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in it, on the screen, shows what the truth's rays bring through the bath and the tubes in it (Stage 83)") {
 	std::string why;
