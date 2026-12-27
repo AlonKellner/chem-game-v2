@@ -4,6 +4,7 @@
 // HCO3-"), spectators borrowed to write a formula. Played on the benches of the puzzles that were reported, then over
 // every puzzle's first lab seconds.
 #include "lab/lab.hpp"
+#include "lab/tables.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -12,6 +13,8 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <new>
+#include <numeric>
 #include <memory>
 #include <set>
 #include <string>
@@ -627,4 +630,75 @@ TEST_CASE("sign truth: chalk in acetic acid writes the acid as the table does, C
 		CHECK(lab::check_RS3(flask).empty());
 	}
 	CHECK(chalk);
+}
+
+TEST_CASE("sign truth: a pairing is spelt by the ions of the table's species, its own spelling a fixed point of RS3's lookup, over every pair of ions (Stage 1633)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	const auto id = [&](const char *name) {
+		const chem::SpeciesId s = table.find(name);
+		REQUIRE_MESSAGE(table.has(s), name);
+		return s;
+	};
+	// the named pairings: the acid with its acid's own formula, a salt with its retired unit's, an acid's ion with a hydrogen
+	CHECK(lab::pairing_text(table, id("hydrogen_ion"), 1, id("acetate_ion"), 1) == "CH3COOH");
+	CHECK(lab::pairing_text(table, id("sodium_ion"), 1, id("acetate_ion"), 1) == "CH3COONa");
+	CHECK(lab::pairing_text(table, id("potassium_ion"), 1, id("hydrogen_phthalate_ion"), 1) == "KHC8H4O4");
+	CHECK(lab::pairing_text(table, id("hydrogen_ion"), 1, id("methyl_orange_ion"), 1) == "C14H15N3O3S");
+	CHECK(lab::pairing_text(table, id("hydrogen_ion"), 1, id("methyl_red_ion"), 1) == "C15H15N3O2");
+	// spellings that were right stay: HCl, the hydrogens joined (H2CO3, as the table has no acid of those atoms), a salt with no unit
+	CHECK(lab::pairing_text(table, id("hydrogen_ion"), 1, id("chloride_ion"), 1) == "HCl");
+	CHECK(lab::pairing_text(table, id("hydrogen_ion"), 1, id("bicarbonate_ion"), 1) == "H2CO3");
+	CHECK(lab::pairing_text(table, id("calcium_ion"), 1, id("acetate_ion"), 2) == "Ca(CH3COO)2");
+	// an isomer made of no ions is no pairing's spelling: crystal violet's ion with hydroxide has the atoms of its carbinol, C25H31N3O
+	const std::string violet = lab::pairing_text(table, id("crystal_violet_ion"), 1, id("hydroxide_ion"), 1);
+	CHECK(violet == "C25H30N3OH");
+	CHECK(lab::spelt_as_table(table, violet) == violet);
+	// every pair of the table's ions: what is written is what RS3 finds spelt as the table does
+	int pairs = 0, respelt = 0;
+	std::string listed;
+	for (int c = 0; c < table.species_count(); ++c) {
+		const chem::SpeciesDef &cat = table.species(chem::SpeciesId{ c });
+		if (cat.charge <= 0 || cat.phase != chem::Phase::Aqueous || cat.retired || cat.wall) {
+			continue;
+		}
+		for (int a = 0; a < table.species_count(); ++a) {
+			const chem::SpeciesDef &an = table.species(chem::SpeciesId{ a });
+			if (an.charge >= 0 || an.phase != chem::Phase::Aqueous || an.retired || an.wall) {
+				continue;
+			}
+			const int64_t l = std::lcm(static_cast<int64_t>(cat.charge), static_cast<int64_t>(-an.charge));
+			const std::string text = lab::pairing_text(table, chem::SpeciesId{ c }, l / cat.charge, chem::SpeciesId{ a }, l / -an.charge);
+			CHECK_MESSAGE(lab::spelt_as_table(table, text) == text, cat.id << " + " << an.id << ": " << text);
+			++pairs;
+			bool tabled = false;
+			for (const chem::SpeciesDef &d : table.all_species()) {
+				tabled = tabled || (d.charge == 0 && d.phase == chem::Phase::Aqueous && d.formula == text);
+			}
+			if (tabled) {
+				++respelt;
+				listed += "\n  " + std::string(cat.id) + " + " + std::string(an.id) + " -> " + text;
+			}
+		}
+	}
+	MESSAGE(pairs << " pairs, " << respelt << " written as a table species' formula:" << listed);
+	CHECK(pairs > 100);
+	CHECK(respelt >= 14);
+}
+
+TEST_CASE("sign truth: the spellings are made by a table's serial, not by where it stands (Stage 1633)") {
+	alignas(chem::SpeciesTable) unsigned char place[sizeof(chem::SpeciesTable)];
+	const size_t before = lab::spelling_builds();
+	auto *first = new (place) chem::SpeciesTable(lab::builtin_table());
+	CHECK(lab::spelt_as_table(*first, "HCH3COO") == "CH3COOH");
+	CHECK(lab::spelling_builds() == before + 1);
+	CHECK(lab::spelt_as_table(*first, "NaCH3COO") == "CH3COONa"); // (the same table: made once)
+	CHECK(lab::spelling_builds() == before + 1);
+	first->~SpeciesTable();
+	// another table of as many species at the same address (a loaded set freed and another loaded): its own spellings
+	auto *second = new (place) chem::SpeciesTable(lab::builtin_table());
+	CHECK(second->species_count() == lab::builtin_table().species_count());
+	CHECK(second->serial() != lab::builtin_table().serial());
+	CHECK(lab::spelt_as_table(*second, "HCH3COO") == "CH3COOH");
+	CHECK(lab::spelling_builds() == before + 2);
+	second->~SpeciesTable();
 }
