@@ -43,7 +43,7 @@ auto Ui::Impl::paint_frame_log() -> void {
 		y += 24;
 	}
 	if (!frame_log_said.empty()) { // where the last file went (F4), or why not
-		text(c.x + 10, y, frame_log_said.size() > 52 ? "..." + frame_log_said.substr(frame_log_said.size() - 49) : frame_log_said, INK, 14);
+		text(c.x + 10, y, frame_log_said.size() > 52 ? frame_log_said.substr(0, frame_log_said.find(": ") + 2) + "..." + frame_log_said.substr(frame_log_said.size() - 42) : frame_log_said, INK, 14);
 	}
 }
 
