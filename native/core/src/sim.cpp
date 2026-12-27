@@ -4473,12 +4473,12 @@ bool Simulation::solve_together(CellId cell) {
 				probe.bound[j] = 0.8 * std::pow(static_cast<double>(h) / lowest, 4.0);
 				double col[4][MOST] = {};
 				bool okay = true, def[4][MOST] = {};
-				for (int k = 0; k < 4 && okay; ++k) {
-					const int64_t step = (k < 2 ? 1 : 2) * h * (k % 2 == 0 ? 1 : -1);
+				for (int side = 0; side < 4 && okay; ++side) {
+					const int64_t shift = (side < 2 ? 1 : 2) * h * (side % 2 == 0 ? 1 : -1);
 					CellState moved = here;
 					for (const Term &tr : spans[j]) {
 						const size_t qi = static_cast<size_t>(tr.species.index);
-						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + static_cast<int64_t>(tr.nu) * step;
+						const int64_t nq = static_cast<int64_t>(moved.amount[qi]) + static_cast<int64_t>(tr.nu) * shift;
 						okay = okay && nq >= 1;
 						moved.amount[qi] = std::max<int64_t>(nq, 1);
 					}
@@ -4486,8 +4486,8 @@ bool Simulation::solve_together(CellId cell) {
 					std::array<bool, MOST> d2{};
 					affinities(table, moved, std::span<const std::span<const Term>>(spans.data(), n), t, &meta, std::span<double>(f2.data(), n), std::span<bool>(d2.data(), n));
 					for (size_t i = 0; i < n; ++i) {
-						col[k][i] = f2[i];
-						def[k][i] = d2[i];
+						col[side][i] = f2[i];
+						def[side][i] = d2[i];
 					}
 				}
 				for (size_t i = 0; i < n && okay; ++i) {
