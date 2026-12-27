@@ -1342,7 +1342,7 @@ const Object &experiments() {
 			K("section", STRING).d("(Stage 1174) a puzzle's section, by its id"),
 			K("hints", ARRAY).el(STRING).d("(Stage 1174) a puzzle's hints, asked for one at a time (session Puzzle's help layer)"),
 			K("explain", STRING).d("(Stage 1174) a puzzle's optional walk-through of its solution"),
-			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md, shown before its title; (Stage 1470) or its digits and one lower-case letter, \"19a\", until the one renumbering"),
+			K("number", INTEGER | STRING).d("(Stage 1365) a puzzle's walk-through label: its heading's number in docs/roadmap/PUZZLE_WALKTHROUGHS.md; (Stage 1470) or its digits and one lower-case letter, \"19a\"; (Stage 1648) not shown: the screen numbers a puzzle by its place in the list"),
 		} };
 	static const Object section{ .name = "a section of the puzzles",
 		.keys = {

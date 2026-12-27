@@ -1231,6 +1231,7 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
 	if (m.sleep_frame(seconds)) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
@@ -1484,6 +1485,7 @@ void Ui::Impl::draw_lab() {
 		m.paint_keep();
 		m.paint_minimised(); // (Stage 1124)
 		m.paint_preparing(); // (Stage 197)
+		m.paint_frame_log(); // (Stage 1653)
 		m.paint_focus(); // (Stage 262)
 		return;
 	}
@@ -1504,6 +1506,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
+	m.paint_frame_log(); // (Stage 1653)
 	m.paint_focus(); // (Stage 262: over everything)
 }
 
@@ -1765,16 +1768,17 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		x.kind = e.value("kind", "");
 		x.section = e.value("section", "");
 		x.explain = e.value("explain", "");
-		// (Stage 1365) its number in the walk-throughs, before its title: the user's notes, the reports and the docs use one
+		// (Stage 1365) its number in the walk-throughs; (Stage 1648, the user 2026-12-27: "the index should be the actual index along
+		// the sequence") only the docs' label now: the screen numbers a puzzle by its place in the list (Ui::puzzles), so none is
+		// skipped and none is lettered
 		if (e.contains("number")) {
-			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two until the one renumbering
+			// (Stage 1470) or digits and one lower-case letter ("19a"): a puzzle put between two, in the docs
 			std::string n = e.at("number").is_string() ? e.at("number").get<std::string>() : std::to_string(e.at("number").get<int64_t>());
 			const bool lettered = n.size() >= 2 && n.back() >= 'a' && n.back() <= 'z';
 			if (n.empty() || !std::all_of(n.begin(), n.end() - (lettered ? 1 : 0), [](char c) { return c >= '0' && c <= '9'; }) || (e.at("number").is_string() && !lettered)) {
 				why = "experiment " + x.id + ": a number is a whole number, or its digits and one lower-case letter (\"19a\")";
 				return false;
 			}
-			x.title = n + ". " + x.title;
 		}
 		for (const json &h : e.value("hints", json::array())) {
 			x.hints.push_back(h.get<std::string>());
@@ -1847,8 +1851,10 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 			return false;
 		}
 	}
+	int place = 0;
 	for (Impl::Experiment &x : out) {
 		x.puzzle = true; // (Stage 1180)
+		x.title = std::to_string(++place) + ". " + x.title; // (Stage 1648) its place in the sequence, kept so by the list itself
 	}
 	m.puzzles = std::move(out);
 	m.sections = std::move(sections);
@@ -2239,6 +2245,17 @@ void Ui::key(Key key, uint32_t codepoint) {
 		return; // (Stage 1079)
 	}
 	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
+		return;
+	}
+	if (key == KeyFrameLog || key == KeyFrameLogSave) { // (Stage 1653) a view of the host's frames: no lab action, recorded nowhere
+		if (key == KeyFrameLog) {
+			impl_->frame_log_on = !impl_->frame_log_on;
+			impl_->frame_log_used = true;
+		}
+		if (key == KeyFrameLogSave || !impl_->frame_log_on) { // (the file: F4 now, F3 as it goes off; said in the corner for 3 s)
+			std::string path, why;
+			write_frame_log(path, why);
+		}
 		return;
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
@@ -2934,6 +2951,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "frame_log") { // (Stage 1653)
+		return m.frame_log_on && centre(Impl::frame_log_card());
 	}
 	if (what == "spoilt:card") { // (Stage 1438)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_card());
