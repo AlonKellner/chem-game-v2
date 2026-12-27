@@ -354,6 +354,8 @@ TEST_CASE("balloon: filled by the fizz frame by frame at a person's pace, its dr
 	CHECK(worst_off <= 0.26);
 }
 
+// (Stage 1674) 550 to 740 s on one thread beside others, once past its 900 s; the frames' rows on four, every frame's counts the same
+// ctest: threads 4
 TEST_CASE("balloon: at the fill's jump at 600 times, no pixel within its new outline shows an earlier shape's picture, on the pass's own frames (Stage 1429)") {
 	// 600 times from the 40th frame: the balloon goes from some 19 px high to 125 in one frame and on to 164 over some ten.
 	// The pixels it covered wait their turns (Stage 537), and until then showed the smaller balloon inside the new (the
