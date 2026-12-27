@@ -1017,16 +1017,44 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		}
 		const bool hand_layer = layer > 0.5;
 		bool gone = false;
+		// (Stage 1616, inbox q1736: a layer only a depth) the complex met, ahead of the layer's flat things: each is met by
+		// its depth against it (the pass's own: in front of where the ray went in, on the line as it arrives; within it, on
+		// the line inside it; behind where it came out, on the line it left by, or not at all where it did not come out so)
+		Line hit_line = arrive;
+		ExactGroup hit_group;
+		double in_x = 0.0, in_y = 0.0, in_z = 0.0;
+		if (hit >= 0) {
+			hit_group = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, hit_line, false, spans_met);
+			const double entry = hit_group.met.empty() ? 0.0 : hit_group.met[0].entry;
+			in_x = arrive.x + entry * arrive.ux;
+			in_y = arrive.y + entry * arrive.uy;
+			in_z = arrive.z + entry * arrive.uz;
+		}
 		for (int k = last; k >= first && !gone; --k) {
 			if ((through_hand && panel(k)) || past(k)) {
 				continue;
 			}
-			const double zk = z + depth_of(k), cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			const double zk = z + depth_of(k);
+			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			if (hit >= 0 && k != hit && !bends(k)) {
+				if (zk > in_z && zk < hit_line.z) {
+					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
+					cross_k = in_x + (hit_line.x - in_x) * along_it;
+					cross_ky = in_y + (hit_line.y - in_y) * along_it;
+				} else if (zk >= hit_line.z && zk > in_z) {
+					if (!hit_group.out || hit_group.solid || hit_line.uz <= 0.05) {
+						continue;
+					}
+					cross_k = hit_line.x + (zk - hit_line.z) * hit_line.ux / hit_line.uz;
+					cross_ky = hit_line.y + (zk - hit_line.z) * hit_line.uy / hit_line.uz;
+				}
+			}
 			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3).cover > 0.5))) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line, false, spans_met);
+				const ExactGroup &g = hit_group;
+				line = hit_line;
 				gone = !g.out || line.uz <= 0.05;
 				put_group(g, gone, arrive, first, last);
 				if (gone) {
