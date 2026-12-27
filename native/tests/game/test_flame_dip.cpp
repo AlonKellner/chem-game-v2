@@ -32,8 +32,8 @@ struct Walked {
 };
 
 // The flames tutorial played as a person plays it; walked from the first frame of step `dip` (1 its first) with the hand
-// at rest, through the dip, and `after` frames of the step after it (a step that asks for a gesture holds the lab's
-// clock: frames, not the lab's seconds), then the play stopped
+// at rest, through the dip, and at least `after` frames of the steps after it, until its loop is spent (its light at
+// its most: a step that asks for a gesture holds the lab's clock but while a loop is in a flame), then the play stopped
 Walked walked(int dip, int after) {
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
@@ -74,7 +74,11 @@ Walked walked(int dip, int after) {
 			walk->frame(seconds);
 			(void)pupil->ui->locate("item:burner", bx, by);
 			frames_after += pupil->tutorial().step + 1 > dip ? 1 : 0;
-			if (pupil->tutorial().step + 1 > dip + 1 || frames_after >= after) {
+			bool loaded = false;
+			for (const lab::ItemView &v : pupil->ui->lab().view().items) {
+				loaded = loaded || !v.flame_bead.empty();
+			}
+			if (pupil->tutorial().step + 1 > dip + 2 || (frames_after >= after && !loaded)) {
 				stop.store(true);
 			}
 		} else {

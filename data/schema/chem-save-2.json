@@ -1034,6 +1034,17 @@
         "flame_load": {
           "type": "array"
         },
+        "flame_bead": {
+          "type": "array"
+        },
+        "flame_loop": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "collar": {
           "type": "string"
         },

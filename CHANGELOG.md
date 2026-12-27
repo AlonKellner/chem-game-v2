@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
+
+- `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
+  once: main's smooth walk found the flames lesson's flame changed at once as copper entered it (25.4 on the eye over 11
+  tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
+  by its chloride's vapour pressure (NIST-JANAF's, Hertz and Knudsen's free evaporation): its light comes in from nought
+  and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
+  in a flame; the flame tests read a dip at its light's most, every limit as it was.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
