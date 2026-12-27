@@ -286,6 +286,21 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1662.2 (2026-12-27, Stage 1654; the texts of 27, 40 and 41 say to let the dish cool)
+
+- Since Stage 890 a dish boiled dry breaks on cold water; the hints and explanations of puzzles 27 (hold_salt), 40 (salt_from_two) and 41 (four_clear_cups) now tell the player to let it cool between cups. A test holds the words (`docs/TDD_1654_LET_THE_DISH_COOL.md`).
+
+## 0.1662.1 (2026-12-27, Stage 1631; a dropper and its drop)
+
+- A glass Pasteur dropper (a design row: 150 mm, 1 mL, 7 mm across) and a command `drop` (`from`, `to`): one press lets one drop of its
+  tip's law go (Stage 1625; about 46 mg of water), all it holds if less; an empty press warns and does nothing; a vessel with no outlet is
+  refused. Dropper stage B, its lab half (`docs/TDD_1631_DROPPER_AND_DROP.md`); the screen's press and its gesture follow in a stage of their own. No digest moves; `data/glass_modes.json` gains the dropper's row (made again by `chem_tool glass-modes`, the other rows as they were).
+
+## 0.1662.0 (2026-12-27, Stage 1662; CLAUDE.md names the Front and the Judge)
+
+- `CLAUDE.md`, "Sessions": the user reads the Front session, and the session that answers `make ask` is written to as "Judge" (Stage 1661).
+  The user's own word, 2026-12-27 15:07Z: "Tell Judge to make the edit when it needs to. I approve." No tool, test or limit changes.
+
 ## 0.1661.0 (2026-12-27, Stage 1661; the signing session is named "Judge")
 
 - `docs/TDD_1661_JUDGE.md`. The tools take "Judge" and "Inbox" for the session that answers `make ask`; the queue is the inbox as ever. Tooling
