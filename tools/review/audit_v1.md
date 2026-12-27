@@ -51,6 +51,8 @@ Leave out an idea whose earlier decision stands. What you decide to implement is
 
 **`look_at`**: numbers of landed stages you want to look at in the next audit, for whatever you are exploring. They come before the drawn sample. An empty list leaves it to the draw.
 
+**`budget_usd`**: dollars at list price the next audit should have, in all. Looking at one stage costs about $3, the day's decisions about $3; a week's use is about $5400. Ask for what it is worth in landings and no more. The bounds are $5 and about $15.
+
 **`note`**: to yourself, for the next audit: what you are following, what you expect to see if today's decisions are right, what record is missing. It is given to you word for word.
 
 **`summary`**: three to six plain sentences for someone who has read nothing else: what holds landings back, your most important decision, and what you could not judge.
