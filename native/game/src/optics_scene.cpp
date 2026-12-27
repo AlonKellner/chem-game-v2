@@ -1342,9 +1342,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// its rectangle on the screen at its turn (Stage 30: about its pivot; upside down is half a turn about its middle)
 	const auto box_of = [&](size_t i) {
 		const OpticsBody &b = resolved[i];
-		if (b.shape == OpticsBody::Bar) { // (Stage 1616: a bar by its two ends, as wide as it is)
-			return std::array<float, 4>{ std::min(b.x0, b.x1) - b.size, std::min(b.y0, b.y1) - b.size, std::max(b.x0, b.x1) + b.size, std::max(b.y0, b.y1) + b.size };
-		}
 		std::array<float, 4> r{ b.x, b.y, b.x + b.w, b.y + b.h };
 		if (b.angle != 0.0f && !b.flipped) {
 			const float c = std::cos(b.angle), sn = std::sin(b.angle);
@@ -1392,7 +1389,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const auto plain = [&](size_t i) { return resolved[i].tubing == nullptr && resolved[i].shaped == nullptr; };
 		const auto z_of = [&](size_t i) { return -static_cast<double>(resolved[i].layer) * room.gap_px + resolved[i].depth; };
 		const auto deep = [&](size_t i) { return resolved[i].shape == OpticsBody::Bar ? static_cast<double>(resolved[i].size) : 0.5 * static_cast<double>(resolved[i].w); };
-		const auto meets = [&](size_t i, size_t j) { return std::fabs(z_of(i) - z_of(j)) < deep(i) + deep(j) && overlaps(i, j); };
+		const auto box = [&](size_t i) { // (a bar by its two ends, as wide as it is)
+			const OpticsBody &b = resolved[i];
+			return b.shape == OpticsBody::Bar ? std::array<float, 4>{ std::min(b.x0, b.x1) - b.size, std::min(b.y0, b.y1) - b.size, std::max(b.x0, b.x1) + b.size, std::max(b.y0, b.y1) + b.size } : box_of(i);
+		};
+		const auto meets = [&](size_t i, size_t j) {
+			const std::array<float, 4> a = box(i), b = box(j);
+			const bool over = (resolved[i].shape == OpticsBody::Bar || resolved[j].shape == OpticsBody::Bar) ? (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) : overlaps(i, j);
+			return std::fabs(z_of(i) - z_of(j)) < deep(i) + deep(j) && over;
+		};
 		std::vector<char> down(many, 0);
 		for (bool more = true; more;) {
 			more = false;
