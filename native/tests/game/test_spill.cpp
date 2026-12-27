@@ -831,3 +831,64 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 	// and it is the lab's own word, not the screen's invention
 	CHECK(ui->lab().view().held_back == "the solids stay packed in ice");
 }
+
+// ---- Watch's second probe of Stage 1663: what the player reads, how long, and what a frame costs (never landed)
+#include <chrono>
+TEST_CASE("watchsaid1663: what is read, for how long, and saved mid-shake") {
+	for (const char *bench : { "data/benches/heating_curve.json", "data/benches/alum.json" }) {
+		const std::string who = std::string(bench).find("alum") != std::string::npos ? "bath" : "ice";
+		auto ui = open(bench);
+		float x = 0.0f, y = 0.0f;
+		for (int f = 0; f < 30; ++f) { ui->frame(1.0 / 60.0); }
+		REQUIRE(ui->locate("item:" + who, x, y));
+		ui->pointer(x, y, false); ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, true); ui->frame(1.0 / 60.0);
+		ui->pointer(x, y, false); ui->frame(1.0 / 60.0);
+		const auto drawn = [](lab::Ui &u) {
+			const lab::DrawList &d = u.draw();
+			std::string all;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type != lab::DrawCommand::Text) { continue; }
+				const std::string s(&d.text[static_cast<size_t>(c.first)]);
+				if (s.find("packed") != std::string::npos) { all += "[" + s + "]"; }
+			}
+			return all;
+		};
+		const auto notices = [](lab::Ui &u) {
+			std::string all;
+			for (const lab::Notice &n : u.lab().view().notices) { if (n.says.find("packed") != std::string::npos) { all += "{" + n.says + "}"; } }
+			return all;
+		};
+		std::unique_ptr<lab::Ui> twin;
+		for (int k = 0; k < 2; ++k) {
+			ui->key(lab::Ui::KeyText, 's');
+			std::string last = "?";
+			for (int f = 0; f < 240; ++f) {
+				ui->frame(1.0 / 60.0);
+				if (twin) { twin->frame(1.0 / 60.0); }
+				const std::string now = drawn(*ui) + " message '" + ui->message() + "'";
+				if (now != last) { MESSAGE("PLAY " << who << " press " << k + 1 << " f" << f << ": " << now); last = now; }
+				if (k == 0 && f == 20) { std::string why; twin = lab::Ui::open(ui->lab().save(), why); REQUIRE_MESSAGE(twin != nullptr, why); }
+				if (k == 0 && f == 200) { MESSAGE("PLAY " << who << " notices, never saved " << notices(*ui) << ", saved mid-shake and loaded " << notices(*twin)); }
+			}
+			twin.reset();
+		}
+	}
+}
+TEST_CASE("watchsaid1663: what a frame costs") {
+	for (const char *bench : { "data/benches/alum.json", "data/benches/ammine.json", "data/benches/heating_curve.json" }) {
+		auto ui = open(bench);
+		for (int f = 0; f < 60; ++f) { ui->frame(1.0 / 60.0); }
+		std::vector<double> ms;
+		for (int f = 0; f < 600; ++f) {
+			const auto a = std::chrono::steady_clock::now();
+			ui->frame(1.0 / 60.0);
+			ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count());
+		}
+		std::sort(ms.begin(), ms.end());
+		const auto a = std::chrono::steady_clock::now();
+		for (int k = 0; k < 50; ++k) { (void)ui->lab().view(); }
+		const double v = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count() / 50.0;
+		MESSAGE("PLAY COST " << std::string(bench) << ": a frame's median " << ms[300] << " ms, 95th " << ms[570] << "; one lab view " << v << " ms");
+	}
+}
