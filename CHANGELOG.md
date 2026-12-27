@@ -25,6 +25,10 @@
   fell 8 px below a 1080-high screen, and following the cap left it readable for about a second -- for eight words.
   The test reads the drawn text, with the lab's thread on and off, and counts a piece of text as said only if the whole
   of it is inside the screen at half strength or more, since a command drawn off the screen is still in the draw list.
+  A bench opened again says nothing the last one held back: words remembered so they can outlive their line outlive
+  their bench as well, so `ease_held_back` keeps a pointer of its own and clears them when the lab behind it is
+  another (the same fault Stage 1644 had an hour earlier, in the same file). Both are held by cases that fail without
+  their mend, and the line's place, time and easing are Watch's measurements, in the TDD.
   Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
   is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
 - Watch's sweep kept as a test: the thirteen benches a shake stopped before this stage, every vessel of each shaken at

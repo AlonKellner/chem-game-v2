@@ -238,3 +238,38 @@ three measurement claims this stage has already had to take back. The line is he
 last telling instead, and the two-second check is back where it started. The second telling is read from the
 drawn text as well, after waiting for the first to leave the screen entirely -- without that wait it would
 pass on words that were already there.
+
+### The words' own bench
+
+Watch played the line with every panel shut on both benches, thread on and off, and found one fault left: it
+**outlived its bench**. Shake, wait 40 frames, press reset from the clock's menu, and the old words stood on
+the fresh bench at half strength or more for 172 frames -- 2.9 s -- because `held_back_shown`,
+`held_back_for_s` and `held_back_alpha` were all kept across the new lab.
+
+It is the very fault Stage 1644 had an hour earlier, in this same file, and from the same cause: words
+remembered so they can outlive their LINE outlive their bench too unless something clears them. I had mended
+it there and still did not look for it here.
+
+`ease_held_back` keeps a pointer of its own, `held_back_of`, and clears all three the frame the lab behind it
+is another. The goal strip's `goal_chips_of` cannot serve: `ease_goal_strip` runs first in `Ui::frame` and has
+already moved it on. A load and a choice from the list go the same way, each being a new `Lab`. Watch also
+read that the step took `seconds` raw while `ease_goal_strip` clamps its own to 0.05 s, so a hitch of half a
+second would have put the line up in one frame; it is clamped now, while the three seconds still spend real
+time.
+
+**Held by its own case**, and the case fails without the mend: with `held_back_of` taken out, both checks fire
+on a runner -- "the fresh bench opened with the last one's words still on it" and "the old words came back on
+the fresh bench, which held nothing back" (run `run_stage-1663_2287dc9fd`). It took two reds to write, and
+each was the screen telling me something true: nothing of this is drawn before the pointer has walked, and
+`reset` is not on the screen at all until the clock's menu card is out (Stage 779) -- which is what Watch's
+"from the clock's menu" meant and I read past.
+
+### What the line does, measured
+
+Watch's play of `db6ccd426c`, with every panel shut (their run 52155826379), on heating_curve's ice and alum's
+bath, thread on and off, all four alike:
+
+- **place**: x 798 to about 1144 at y 420, inside the screen, no text under it and no panel or text over it
+- **time**: drawn from frame 1 to frame 269; at half strength or more for 240 frames (4.0 s), full for 213
+- **ease**: at most 9 of 255 in a frame, in and out (SM1)
+- a second shake says it again, the same
