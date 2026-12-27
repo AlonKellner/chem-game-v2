@@ -82,6 +82,11 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	const ViewRoom limit = view_limit();
+	if (author.on && view_limited(limit)) {
+		// (Stage 1669) an author works on the level's bounds: the grid whole, its squares all on the screen (what is placed
+		// is fitted for a player, who is shown what it needs)
+		return view_centred_on(VIEW_ROOM, limit.x + limit.w / 2.0f, limit.y + limit.h / 2.0f, view_least(VIEW_ROOM, limit), limit);
+	}
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
 	// longer; Stage 290's "the room's middle" was the bench's)
 	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, limit) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE, limit);

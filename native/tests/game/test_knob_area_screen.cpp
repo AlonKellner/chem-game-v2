@@ -12,7 +12,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include <cstdio>
 #include <map>
 #include <string>
 
@@ -202,12 +201,6 @@ TEST_CASE("knob areas on the screen: the author mode's inspector makes an area i
 	REQUIRE(on_screen(*p.ui, "inspect:bench:scope:new"));
 	p.click("inspect:bench:scope:new");
 	p.frames(3);
-	{ // TRACE (Stage 1669, to be taken out)
-		float tx = 0, ty = 0;
-		const bool loc = p.ui->locate("square:22,14", tx, ty);
-		std::fprintf(stderr, "TRACE author: view %g (%g, %g) square:22,14 located %d (%g, %g) past_view %d view:whole %d fit %d\n", p.ui->view().scale, p.ui->view().x, p.ui->view().y, loc ? 1 : 0, tx, ty, p.ui->past_view("square:22,14") ? 1 : 0, p.ui->locate("view:whole", tx, ty) ? 1 : 0, p.ui->locate("view:fit", tx, ty) ? 1 : 0);
-		std::fprintf(stderr, "TRACE author: view:whole at (%g, %g); square:20,14 %d square:30,14 %d square:22,10 %d square:22,20 %d\n", tx, ty, p.ui->locate("square:20,14", tx, ty) ? 1 : 0, p.ui->locate("square:30,14", tx, ty) ? 1 : 0, p.ui->locate("square:22,10", tx, ty) ? 1 : 0, p.ui->locate("square:22,20", tx, ty) ? 1 : 0);
-	}
 	drag_squares(p, "square:22,14", "square:25,16");
 	json file = json::parse(p.ui->authored_bench());
 	REQUIRE(file.contains("areas"));
