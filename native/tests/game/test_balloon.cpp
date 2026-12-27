@@ -450,6 +450,7 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 		solves = p.ui->balloon_solves() - solved;
 		std::fprintf(stderr, "[1647] demo lesson step 15, ten pointer moves (hold of 1429: %d): compared %lld, solved anew %lld, items swept %lld, %.2f ms a move (a runner's, not asserted)\n",
 			legacy ? 1 : 0, static_cast<long long>(compared), static_cast<long long>(solves), static_cast<long long>(p.ui->item_asks() - swept), ms);
+		CHECK(p.ui->balloon_states().size() == 2); // (the cabinet's balloon at 0 mL and the outbox's at 792 mL: one id, two states)
 		for (const std::string &state : p.ui->balloon_states()) {
 			std::fprintf(stderr, "[1647]   state asked at (hold of 1429: %d): %s\n", legacy ? 1 : 0, state.c_str());
 		}

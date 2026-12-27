@@ -3,8 +3,9 @@
 ## Unreleased (2026-12-27, Stage 1647; a balloon's shape held for each view alone)
 
 - `docs/TDD_1647_A_BALLOON_HELD_FOR_EACH_VIEW.md`. Fix forward of Stage 1429: a pointer move over a bench with a filled
-  balloon and a burner's card up cost about 309 ms, every hit test re-solving the balloon's shape and comparing it with the
-  one held (10680 compares for ten moves on the demo lesson at step 15). A balloon asked again at the same state is now
+  balloon and a burner's card up cost about 309 ms: the cabinet's balloon (0 mL) and the outbox's (792 mL) bear one id and took
+  turns on one held shape, so every hit test solved afresh and compared (10680 compares, 16020 solves for ten moves on the
+  demo lesson at step 15). Each view now has its own entry. A balloon asked again at the same state is now
   answered with no solving or comparing (a counter, `Ui::balloon_compares`, in the test); no behaviour of the picture moves.
 
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
