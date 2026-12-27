@@ -107,7 +107,7 @@ def self_test():
             asked, answers = [], {
                 "decisions": [{"idea": 1, "title": "Mend all", "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "users_word": False},
                               {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False}],
-                "look_at": [1], "note": "follow the trains",
+                "look_at": [1], "budget_usd": 9.5, "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
                 "summary": "They work."}
             fails, given = set(), {}
@@ -137,7 +137,7 @@ def self_test():
             assert tasks[-1] == "DAY" and tasks[:2] == ["BLIND", "COMPARE"] and asked[1][3] == "sess" and asked[0][4], tasks
             assert "it is wrong" not in asked[0][1] and "no finding" not in asked[0][1], "told of its reviews before it judged"
             assert "Mend all, then ask" in asked[-1][1] and "nobody said it" in asked[-1][1] and shas[1, 0] in asked[-1][1]
-            assert sum(1.0 for _ in tasks) <= A.DAY_USD, tasks
+            assert sum(1.0 for _ in tasks) <= A.FIRST_USD, tasks
             text = open(A.ideas_path(), encoding="utf-8").read()
             assert "each commit.\n   - **" in text and "Fable: implement.** refuse a round with no mend Numbers: 4 rounds\n2. **Narrower" in text, text
             assert "3. **Fewer sessions.** (Fable's own" in text and text.index("3. **Fewer") < text.index("## When to drop it"), text
@@ -153,6 +153,14 @@ def self_test():
             assert A.blocks()[0]["outcome"] == "confirmed" and A.card(now)["audit_usd"] > 0
             with contextlib.redirect_stdout(io.StringIO()) as said:
                 assert run(if_due=True) == 0 and "not due" in said.getvalue() and len(put) == 1
+            # its budget: the first three's, then its own word within the bounds; one at a time
+            said_ = lambda *usd: [{"said": {"budget_usd": u}} for u in usd] + [{"failed": "x"}]
+            assert [A.budget(said_(*u)) for u in ((), (9, 9), (9, 9, 9), (9, 9, 1), (9, 9, 99))] == [15, 15, 9, 5, 2 * A.PCT_USD / 7]
+            assert A.budget([{"said": {}}] * 3) == 15 and "for the next it asks $9.50" in words
+            import fcntl
+            with open(os.path.join(G.folder(), "audit.lock"), "w") as held, contextlib.redirect_stdout(io.StringIO()) as said:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                assert run() == 0 and "one is running" in said.getvalue() and len(put) == 1
             d_ = {"title": "x", "how": "a lighter route in routing.json", "decision": "implement", "users_word": False}
             assert not A.held(d_) and A.held({**d_, "users_word": True}) and A.held({**d_, "how": "required.json"}) and not A.held({**d_, "users_word": True, "decision": "reject"})
             # the next audit: its own note comes back, and the stage it asked for is looked at first, though looked at before
