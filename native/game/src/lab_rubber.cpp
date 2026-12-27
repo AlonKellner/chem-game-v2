@@ -88,6 +88,7 @@ auto Lab::Impl::set_rubbers() -> void {
 		const double held_ml = x.burst ? balloon::torn_ml() : (fill.gas + fill.condensed) * 1e6;
 		const balloon::Profile p = balloon::step_profile(held_ml, bag_mouth_cm(x));
 		const double area = std::max(area_m2(p), 1e-6), height_m = std::max(p.height * 1e-2, 1e-3);
+		x.patch_m2 = std::min(x.patch_m2, area); // (an oven's "all of it" is the rubber's own area: a hole in it is no wider than its patch)
 		const double share = flamed && !x.burst ? std::clamp(x.patch_m2 / area, 0.0, 1.0) : 0.0;
 		x.patch_share = share; // (its latex moved there last before the step, move_rubbers: a transfer holds every edge where it is)
 		// (as it will be: its patch at that share, at its own temperature where it has latex, else the rest's)

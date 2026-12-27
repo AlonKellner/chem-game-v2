@@ -2158,7 +2158,11 @@ auto Lab::Impl::kelvin(const Item &x) const -> double {
 	if (!layered(x)) {
 		const double gas = kelvin(x.cell);
 		// (Stage 1430) a balloon's gas cell with nothing in it has no temperature: it is at its rubber's (its own cell's)
-		return gas > 0.0 || x.kind != Kind::Bag || x.rubber.index < 0 ? gas : kelvin(x.rubber);
+		if (gas > 0.0 || x.kind != Kind::Bag || x.rubber.index < 0) {
+			return gas;
+		}
+		// (its latex is in the patch where an oven or a flame stands under it all of it, in the rest where none does)
+		return world().snapshot_cell(x.rubber).amount.any() || x.patch.index < 0 ? kelvin(x.rubber) : kelvin(x.patch);
 	}
 	const Thermal t = thermal_state(table(), whole(x), &world().open_meta());
 	return t.defined ? t.temperature : kelvin(x.cell);

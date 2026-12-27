@@ -109,7 +109,7 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 			// it fits is the command's to say
 			out.push_back(PairAction{ "heat", "heat", "", false, true });
 			out.push_back(PairAction{ "stand", "stand it in", "", false, true });
-		} else if (t.kind == "vessel") {
+		} else if (t.kind == "vessel" || t.kind == "balloon") {
 			out.push_back(drop_of("heat", "Under it"));
 		} else if (stands_any(t) && v.spirit && takes_on(t)) {
 			out.push_back(drop_of("onto", "Set it on the pan")); // (Stage 124)

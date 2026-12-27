@@ -243,7 +243,8 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		items[static_cast<size_t>(x.under)].patch_m2 = v.kind == Kind::Bag ? m2 : 0.0; // (Stage 1430: its patch's, next step)
 		// (H10 off: its gas leaves at the temperature of what it heats)
 		const double mouth_k = air_k + left * (f.kelvin - air_k), over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
-		into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
+		const bool gone = v.kind == Kind::Bag && (v.burst || v.hole.index >= 0); // (a torn or holed balloon's patch is gone: its flame's heat goes by its plume)
+		into = gone ? 0.0 : over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
 		plume = std::max(f.carries_w_k - into * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
 		if (!knob_on(x, knobs::Knob::BurnerLosses)) {
 			into += plume + light; // (H9 off: those two held off, set_knobs' masks)

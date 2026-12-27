@@ -348,19 +348,26 @@ TEST_CASE("balloon burst: a slack balloon of air over a spirit burner is holed w
 	CHECK(slack.burst_s < 0.0);
 }
 
-TEST_CASE("balloon burst: a slack balloon holes at 10x and 100x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
+TEST_CASE("balloon burst: a slack balloon holes at 100x within one step of its moment at 1x (Stage 1430, q1759 (a))") {
+	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
+	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
+	const OverFlame fast = over_flame(slack_air, 100, 15.0, false);
+	MESSAGE("100x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
+	CHECK(fast.holed_s >= 0.0);
+	CHECK(std::abs(fast.holed_s - slack.holed_s) <= 100 / 60.0);
+}
+
+TEST_CASE("balloon burst: a slack balloon holes at 10x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
 // KNOWN WRONG slack_balloon_step_10x (the user, 2026-12-27, q1788 (c)): the one-step limit stays exactly as written, and its
 // row fails (doctest::may_fail: reported, the gate not red): slack holes 0.21 s (2.3 %) late at 10x (9.05 s at 1x, 9.26 s at
 // 10x, 9.12 s at 100x): the lab's edges are set from a step's starting temperatures (Stage 101). Owner Pack. The taut
 // balloon's row (above) holds at one step.
 	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
 	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
-	for (const int speed : { 10, 100 }) {
-		const OverFlame fast = over_flame(slack_air, speed, 15.0, false);
-		MESSAGE(speed << "x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
-		CHECK(fast.holed_s >= 0.0);
-		CHECK(std::abs(fast.holed_s - slack.holed_s) <= speed / 60.0);
-	}
+	const OverFlame fast = over_flame(slack_air, 10, 15.0, false);
+	MESSAGE("10x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
+	CHECK(fast.holed_s >= 0.0);
+	CHECK(std::abs(fast.holed_s - slack.holed_s) <= 10 / 60.0);
 }
 
 // (q1759 (a)) model-independent: the heat to the melting patch is the flame's, so the time to hole goes by the patch's latex,
@@ -499,9 +506,10 @@ TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace,
 	}
 }
 
-// (Stage 1430, the review's mends) the rubber's patch is by exposure, not by the flame object: a plain burner (1927 C, 0.25 W/K)
-// under a taut balloon bursts it as a spirit burner's flame does, and an oven (110 C) warms it with no burst.
-TEST_CASE("balloon burst: a plain burner under a taut balloon bursts it, an oven under it only warms it (Stage 1430)") {
+// (Stage 1430, the review's mends) the rubber's patch is by exposure: a burner (a Bunsen, whose reach is set each step) under a taut
+// balloon bursts it, and an oven (110 C, no flame to reach it: the whole balloon is its patch) warms it with no burst, and an empty
+// balloon in it never reads absolute zero.
+TEST_CASE("balloon burst: a burner under a taut balloon bursts it, an oven under it only warms it (Stage 1430)") {
 	const auto under = [&](const std::string &heater, double seconds, bool &burst, double &gas_c) {
 		std::string why;
 		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
@@ -520,10 +528,23 @@ TEST_CASE("balloon burst: a plain burner under a taut balloon bursts it, an oven
 	bool burst = false;
 	double gas_c = 0.0;
 	under(R"("kind": "burner", "celsius": 1927, "conductance": 0.25)", 60.0, burst, gas_c);
-	CHECK_MESSAGE(burst, "a plain burner burst it: " << burst);
+	CHECK_MESSAGE(burst, "a burner burst it: " << burst);
 	under(R"("kind": "oven", "celsius": 110, "conductance": 0.3)", 300.0, burst, gas_c);
 	CHECK_FALSE(burst);
 	CHECK_MESSAGE(gas_c > 50.0, "its gas warmed by the oven: " << gas_c << " C");
+	// an empty balloon in the oven reads its rubber's temperature, wherever its latex is (all in the patch)
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hob", "at": [4, 12], "kind": "oven", "celsius": 110, "conductance": 0.3},
+		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7]}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
+	REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * 60, why), why);
+	const lab::ItemView e = of(*l, "balloon");
+	CHECK_MESSAGE(e.celsius > -50.0, "an empty balloon in an oven reads " << e.celsius << " C");
+	for (const double c : e.rubber_c) {
+		CHECK(c > -50.0);
+	}
 }
 
 // a holed patch is gone: no heat goes into it, so the gas (and what it heats) does not go on warming past the hole
@@ -551,10 +572,10 @@ TEST_CASE("balloon burst: once holed, a slack balloon takes no more heat into it
 	CHECK(rest_most < lab::balloon::fail_kelvin() - 273.15);
 }
 
-// the moment found inside a step: a plain burner's steps are not held to 1/60 s (a lit spirit burner's are), so the frame at
-// 10x and 100x is one long step, and fail_rubbers' search places the burst where the short steps of 1x put it, within the
-// 1x step and 2 % of the time (the step actually taken is the frame's, at most)
-TEST_CASE("balloon burst: a taut balloon over a plain burner bursts where 1x puts it when its steps are long (Stage 1430)") {
+// the moment found inside a step: a Bunsen's steps are not held to 1/60 s (a lit spirit burner's are), so the frame at 10x and
+// 100x may be long steps (the guide chooses them, at most the frame's), and fail_rubbers' search places the burst where the
+// short steps of 1x put it, within the 1x step and 2 % of the time
+TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it when its steps may be long (Stage 1430)") {
 	const auto burst_at = [&](int speed) {
 		std::string why;
 		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [

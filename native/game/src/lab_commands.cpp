@@ -1226,8 +1226,9 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	}
 	flame.under = vessel;
 	flame.place = Place::Under;
-	// (Stage 1430) the rubber's patch is by exposure: a heater with no flame of its own to reach it (a plain burner, an oven) heats
-	// all of the balloon it stands under; a gas or a spirit flame's reach is set each step by its burner (reached_m2)
+	// (Stage 1430) the rubber's patch is by exposure: a heater with no flame of its own to reach it (an oven) heats all of the
+	// balloon it stands under (set_rubbers holds it to the rubber's area); a gas or a spirit flame's reach is set each step by
+	// its burner (reached_m2)
 	items[static_cast<size_t>(vessel)].patch_m2 = items[static_cast<size_t>(vessel)].kind == Kind::Bag && !flame.gas.on && !flame.spirit.on ? 1.0 : 0.0;
 	set_burner(flame); // (Stage 514)
 	return true;

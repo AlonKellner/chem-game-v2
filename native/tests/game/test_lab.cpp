@@ -455,7 +455,8 @@ TEST_CASE("lab: a balloon filled past its capacity bursts, and its gas is the ro
 	CHECK(bag.at("burst").get<bool>());
 	CHECK(bag.at("on").is_null());
 	CHECK(bag.at("gas_ml").get<double>() == 0.0); // its gas went to the room
-	CHECK(bag.at("gas_ml").get<double>() + bag.at("condensed_ml").get<double>() <= lab::balloon::burst_ml(lab::balloon::neck_cm())); // (its rubber's own limit on its mouth, Stage 1430)
+	CHECK(bag.at("capacity_ml").get<double>() == doctest::Approx(lab::balloon::burst_ml(lab::balloon::neck_cm()))); // (its rubber's own limit on its mouth, Stage 1430)
+	CHECK(bag.at("condensed_ml").get<double>() <= 60.0 + 1e-6); // (what the flask held: 60 g of water)
 	CHECK(report.at("conserved").at("unchanged").get<bool>());
 	CHECK_FALSE(lab->failed()); // the flask was never sealed: its mouth opened as the balloon came off
 	CHECK_FALSE(run(*lab, R"({"do": "attach", "item": "bag", "to": "flask"})", &why));

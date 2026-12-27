@@ -357,7 +357,8 @@ auto Lab::Impl::set_spirits() -> void {
 				Item &v = items[static_cast<size_t>(x.under)];
 				const double m2 = reached_m2(f, v);
 				v.patch_m2 = v.kind == Kind::Bag ? m2 : 0.0; // (Stage 1430: a balloon's patch, next step)
-				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0;
+				const bool gone = v.kind == Kind::Bag && (v.burst || v.hole.index >= 0); // (its patch is gone: its flame's heat goes by its plume)
+				const double share = gone ? 0.0 : knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0;
 				into = share * f.carries_w_k;
 				plume *= std::max(1.0 - share * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
 			}

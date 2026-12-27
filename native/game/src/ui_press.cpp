@@ -195,10 +195,10 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			}
 		} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && v.kind == "vessel" && takes_on(t)) {
 			act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // set on its pan (Stage 50), into its well (Stage 55; Stage 185: its entry's)
-		} else if (t.kind == "burner" && t.oven && v.kind == "vessel") {
+		} else if (t.kind == "burner" && t.oven && (v.kind == "vessel" || v.kind == "balloon")) {
 			// (Stage 85) a vessel onto a drying oven: into it, warmed at its temperature
 			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
-		} else if (t.kind == "burner" && t.spirit && v.kind == "vessel") {
+		} else if (t.kind == "burner" && t.spirit && (v.kind == "vessel" || v.kind == "balloon")) {
 			// (Stage 124) a vessel onto a spirit burner: over it, on a gauze on a tripod
 			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
 		} else if (t.kind == "burner" && !t.lamp.empty()) {
