@@ -123,3 +123,55 @@ TEST_CASE("apart: O37 fires on parts read apart without their corrections' rays 
 	}
 	CHECK(fired != "");
 }
+
+TEST_CASE("apart: DIAG variants") {
+	const char *names[] = { "default", "no lean pass", "no fresh", "no lean, no fresh" };
+	for (int v = 0; v < 4; ++v) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+		to_mark(*ui, play, "settled");
+		lab::OpticsFrames whole{ STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP };
+		lab::OpticsFrames apart{ STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP };
+		const bool lean = v == 0 || v == 2, fresh = v == 0 || v == 1;
+		whole.split(lean);
+		apart.split(lean);
+		apart.apart(true, false);
+		apart.fresh(fresh);
+		whole.fresh(fresh);
+		std::vector<lab::OpticsPixelWork> sw, sa;
+		int first = -1;
+		for (int f = 0; f < 6; ++f) {
+			const lab::OpticsScene sc = ui->optics();
+			whole.frame(sc);
+			apart.frame(sc);
+		}
+		for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest" && first < 0; ++i) {
+			ui->frame(1.0 / 120.0);
+			if (i % 4 == 0) {
+				const lab::OpticsScene now = ui->optics();
+				sw.clear();
+				sa.clear();
+				whole.study(&sw);
+				apart.study(&sa);
+				whole.frame(now);
+				apart.frame(now);
+				const std::string r = lab::check_O37(whole, apart, now, STEP / 2, STEP / 2, 1920, 1080, STEP);
+				if (!r.empty() && first < 0) {
+					first = i;
+					MESSAGE("DIAG ", names[v], ": first fail at ", i, ": ", r);
+					for (int w = 0; w < 2; ++w) {
+						for (const auto &p : (w == 0 ? sw : sa)) {
+							if (p.x >= 892 && p.x <= 908 && p.y >= 972 && p.y <= 988) {
+								MESSAGE("DIAG ", w == 0 ? "whole" : "apart", " pixel ", p.x, ",", p.y, " rays ", p.rays, " walls ", p.walls, " corr ", p.corrections, " traced ", p.traced, " keep ", p.keep, " lean_tried ", p.lean_tried);
+							}
+						}
+					}
+				}
+			}
+		}
+		MESSAGE("DIAG ", names[v], " first=", first);
+	}
+}
