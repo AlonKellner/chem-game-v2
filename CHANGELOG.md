@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1646; a click that was never played)
 
-- **copper_ore's lesson is some 11 minutes again, not 42**: its drying step's click on 60x was never played, since the step had nothing but a
+- **copper_ore's lesson is 14 minutes, not 42**: its drying step's click on 60x was never played, since the step had nothing but a
   wait. It asks for the clock now, as the lesson's other fast steps do. A test refuses such a step (eight others are listed, owed), and
   `make ask` names a lesson made more than a quarter longer (`docs/TDD_1646_A_CLICK_NEVER_PLAYED.md`).
 

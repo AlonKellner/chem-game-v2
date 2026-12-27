@@ -342,7 +342,7 @@ TEST_CASE("tutorial: a report whose answer the notebook is too short for yet ope
 }
 
 // (Stage 1646) A step's gestures are played while one of its checks asks something of the player (Tutorial::gestures): beside
-// waits alone they never are. copper_ore's "Until it is dry" clicked 60x so, and its lesson was played at 1x: 42 min for 11.
+// waits alone they never are. copper_ore's "Until it is dry" clicked 60x so, and its lesson was played at 1x: 42 min for 14.
 static std::string dead_steps(const nlohmann::json &tutorial) {
 	std::string dead;
 	int n = 0;
