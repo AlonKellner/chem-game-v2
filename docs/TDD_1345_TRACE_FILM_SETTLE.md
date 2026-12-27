@@ -247,12 +247,9 @@ points), so no test shard ran, only 168 entries and 16 of verify_golden (Chem's 
 replays (`chemsim_run`, `chem_tool_tables_in_play`, `pressure_session`) differ by some 1e-5 of a reading. Limits 1 to
 3 and 5 are read by runs of their own filters, below.
 
-Left: yield's step 14 (most_steps 648 against its record's 85) and demo's 10,279 steps against 6,433 were already so
-before this rule, from 1393's merge (run 51967653503). The inbox, as pace authority (2026-12-26, under q1310 and
-q1392): both owed to Speed (Stage 1595, the general mend after 1577, on the same secant), as measured on c83c06ef6:
-- yield's step 14 (The rest of the powder): most_steps 648 against the record's 85; at 100x, all_steps 2993 against
-  the 2519 owed before;
-- demo: all_steps 10,279 against the record's 6,433.
+Yield's step 14 (most_steps 648 against its record's 85) and demo's 10,279 steps against 6,433 were already so before
+this rule, from 1393's merge (run 51967653503). They were first owed to Speed. The inbox withdrew that (2026-12-26):
+a rise of four to eight times is a fault to find first. Both were found, below ("Yield's step 14, traced").
 
 ### The edge's hold let go at the crawl's end (Chem's case, 2026-12-26)
 
@@ -276,3 +273,36 @@ Tried on the runners, each with every chem_tests case and the release counted:
 Only the two together close the dish, so both stay. The release fires nowhere else in chem_tests: no cell that settles
 today goes another way. The second variant Chem agreed beforehand (the amounts taken back to the round the hold was
 taken in) was not needed.
+
+### Yield's step 14, traced (Chem's questions, 2026-12-26)
+
+Traced on a833b3e9f with the guide's trace (`CHEM_GUIDE_TRACE`), the beaker's energy by process
+(`CHEM_DEBUG_CELL=beaker`) and scratch prints of each solve, never committed. The pace runs were made on the Mac, since
+the runners refuse pace.
+
+The worst sample is step 14's first 10 lab seconds, 648 steps, and step 13's pour is still running in it:
+
+| Window (s) | What | Steps with the slopes | With every slope held at 1 | Limited by |
+|---|---|---|---|---|
+| 168.7–170.0 | 75 g of liquor at 363 K | 54 | 54 | copper_oxide |
+| 170.0–174.7 | the pour | 86 | 86 | copper_oxide |
+| 174.7–178.7 | the cake after it | 510 | 241 | the beaker's T (364; 141 at 1), pinned 44 |
+
+- **The cake's 510 steps are 1345's own.** The pour leaves 0.22 mmol (3.9 mg) of liquor in the cake, on a floor at
+  473 K fresh off the burner. On main the pour leaves no liquor.
+  - It flashes off in about 0.5 s (settling up to 477 W).
+  - The cake then cools by about 7.7 K/s.
+- **All 717 of the beaker's solves there converge** (at most 34 rounds, median 18). Their T is smooth from 176.8 s;
+  before that, a step's two solves are its floor heat in and the flash's latent heat out.
+- **The slopes' 510 are the honest count.** With every slope held at 1, 120 of 169 solves give up ("no rest in 64 rounds
+  of the same phases"), leaving T standing. That is where the 241 come from. Where the two runs first part, both
+  answers are the same to the last digit, with the same entropy gained; only the rounds differ (3 against 5).
+- **The exchange's 262 W is no heat.** It is the steam's enthalpy, formation included: 1.04e-3 mol/s, 19 mg/s, against
+  Chem's 9 to 15 mg/s by hand, and held to the dry wall's gain of water. The 264 W in is the floor at 536 K through
+  G 1.42 W/K.
+- **Chem's own finding, not 1345's:** after 174.72 s the floor counts no bed under the cake (the bare branch,
+  0.012 W/K).
+
+Demo's step 39 on a833b3e9f: its worst sample is 374 steps, its record's own, with 6292 steps over 73 of 76 samples
+against 6433 whole. The 10,279 were measured before the release.
+
