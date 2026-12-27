@@ -205,7 +205,7 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 		const double drop = sum(burner().flame_bead, el);
 		REQUIRE(drop > 0.0);
 		CHECK(sum(burner().flame_load, el) == 0.0);
-		double was = 0.0, first_s = -1.0;
+		double was = 0.0, first_s = -1.0, gone = 0.0; // gone: what the flame's fade took, the load's own rate over the frames (trapezoid)
 		int f = 0;
 		bool rose = true;
 		for (; f < 36000 && !burner().flame_bead.empty(); ++f) {
@@ -213,14 +213,17 @@ TEST_CASE("flames: a dipped drop's salt comes into the flame from nought as its 
 			const double now = sum(burner().flame_load, el);
 			rose = rose && (burner().flame_bead.empty() || now >= was); // (the frame the loop is spent in: its last crumb is less than the flame's fade of the rest)
 			first_s = first_s < 0.0 && now > 1e-4 * drop ? (f + 1) / 60.0 : first_s;
+			gone += 0.5 * (was + now) / 60.0 / lab::flame::fade_s();
 			was = now;
 		}
 		MESSAGE(name << ": a ten-thousandth of its drop in the flame " << first_s << " s after the dip, its most " << was / drop << " of it at " << f / 60.0 << " s");
 		CHECK(rose);
 		CHECK(first_s > 0.0);
-		// what is in the flame when the loop is spent: none of what fed in over the last `feed` seconds has faded more than the flame's fade takes of that long (a bound from the fade itself, not a number tried), and none is more than the drop
-		CHECK(was > std::exp(-(f / 60.0 - first_s) / lab::flame::fade_s()) * drop);
-		CHECK(was <= drop * (1.0 + 1e-9));
+		// the account (conservation): the drop is what is in the flame, what is still on the wire (none: the loop is spent) and what the flame's fade took, within a hundredth
+		const double on_wire = sum(burner().flame_bead, el);
+		MESSAGE(name << ": in the flame " << was / drop << ", on the wire " << on_wire / drop << ", faded " << gone / drop << " of the drop");
+		CHECK(on_wire == 0.0);
+		CHECK(was + on_wire + gone == doctest::Approx(drop).epsilon(0.01));
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 60})", why), why);
 	}
 }

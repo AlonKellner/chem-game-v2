@@ -61,11 +61,9 @@ Every limit in the seven tests is unchanged (their files: `test_salt_glow`, `tes
 `test_flame_brightness`, `test_display_paced`, `test_glare`, `test_flame`; also `test_glare_drawn`, `test_experiments_e`),
 and an eighth reader the gate found: `test_screen_truth` (a burner's element-tree text, "its flame coloured ..."), which reads
 after `reach::to_dip_peak` too (at step 4 the loop has just been dipped; its salt is in the flame only when it is spent).
-`test_display_paced`'s measure is as main has it (KNEE 0.86). Open for the user: at barium's peak this test's wall check
-(`wall_moved == 0`) read 2 pixels moved by the display's shoulder, whose own knee is 0.85857 (`optics_pixel.glsl`
-SHOULDER_KNEE): a pixel between 0.85857 and 0.86 is moved by that rule, so with KNEE 0.86 the check fails at the peak
-and with the shoulder's own knee it passes. Changing how the test measures is the user's word, so the constant stands at
-0.86 and the ask names the failure.
+`test_display_paced`'s KNEE is read at test time from the shader's own line (`optics_pixel.glsl`, SHOULDER_KNEE 0.85857...), not
+typed a second time. At barium's peak the wall check read 2 pixels the shoulder moves with the old typed 0.86 (a pixel between
+the two is moved by the shoulder). The user, q1838, 2026-12-27 23:11Z: "Recommendation approved".
 
 ## 5. The rows this fixes
 
@@ -101,8 +99,10 @@ multiplied before the temperature's power, an order of a product. `steps_per_s` 
 
 ## 8. The review's findings (Fable, on `6ff03465d`), and what was done
 
-- **Blocker, the user's word wanted: `test_display_paced`'s KNEE.** Restored to main's 0.86 (section 4). The check then
-  fails at barium's peak (2 pixels the shoulder moves); that is the user's to decide, named in the ask.
+- **Blocker, `test_display_paced`'s KNEE.** Now read from the shader's SHOULDER_KNEE line; the user, q1838, 2026-12-27 23:11Z:
+  "Recommendation approved" (section 4). The seven salts' share of the drop in the flame is no longer a bound: the test holds the
+  account, drop = in the flame + on the wire + what the flame's fade took (the load's own rate, trapezoid over the frames), within
+  a hundredth (q1762 (a)).
 - **Mended:** the JANAF gate pins each salt's literal log10 p at 1000, 1200, 1400 K (DATA_SOURCES's table); a test holds
   flame.json's film constants to estimators.json's (the lab's flame has no `Estimators` in reach: that object is built
   from the table set; the copy stays, held equal); `to_dip_peak` requires the loop spent; the wire radiates to the room's
