@@ -264,6 +264,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1614.4 (2026-12-27, Stage 1612; a selection let go on a mark's tape)
+
+- `docs/TDD_1612_TAPE_SNAP_GROUP.md`. GAME_SPEC 0.1614.3, §13.24 "The hand". Stage 1559's last review: the tape's snap was a
+  single thing's drop. Now a chosen pair let go with the pointer on a tape stands the one carrying it on the mark, the
+  other moved with it, and a cup standing a row low over a tape, taken through the tape and let go on it again, is set
+  on the mark (its own place is not where it goes there). Test: `test_marks.cpp`, at a person's pace, both failing on
+  1559's controls.
+
 ## 0.1614.2 (2026-12-26, Stage 1581; the compendium's compounds view: T-COMPEND-B)
 
 - `docs/TDD_1581_COMPENDIUM_COMPOUNDS.md`, GAME_SPEC §13.27 (version 0.1607.1) and CV1's list clause (`check_CV1_rows`). The

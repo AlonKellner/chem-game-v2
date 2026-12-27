@@ -482,3 +482,59 @@ TEST_CASE("marks: at a person's pace: a cup picked up by its middle and let go w
 	CHECK(item(ui->lab(), "cup")->place == "trash");
 	CHECK(item(ui->lab(), "cup3")->place == "trash");
 }
+
+TEST_CASE("marks: at a person's pace: a chosen pair carried by a cup's middle and let go with the pointer on the tape: that cup stands on the mark, the other moved with it; a cup standing a row low over the tape, taken through the tape and let go on it again, is set on the mark (Stage 1612)") {
+	std::string why;
+	const int low = cup_row() + 1, high = cup_row() - 2; // (its foot on row 11, a row below the tape; and on row 8)
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [2, )" + std::to_string(high) + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "cup2", "at": [4, )" + std::to_string(high) + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "low", "at": [14, )" + std::to_string(low) + R"(], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3},
+		{"id": "spot_a", "at": [8, 10], "kind": "mark", "label": "A"},
+		{"id": "spot_b", "at": [14, 10], "kind": "mark", "label": "B"}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(read(ui->lab(), "low", "on_mark", "spot_b") == 0.0);
+	float px = 960.0f, py = 540.0f, x = 0.0f, y = 0.0f, x2 = 0.0f, y2 = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:cup2", x2, y2));
+	walk(*ui, px, py, x2, y2);
+	ui->pointer(x2, y2, true, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x2, y2, false, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	REQUIRE(ui->locate("item:cup", x, y));
+	walk(*ui, px, py, x, y);
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
+	ui->frame(1.0 / 60.0);
+	REQUIRE(ui->selection().size() == 2);
+	const int cup2_was = item(ui->lab(), "cup2")->col, cup_was = item(ui->lab(), "cup")->col;
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	x -= 4.0f; // (by its middle, a little off the line between its columns)
+	walk(*ui, px, py, x, y);
+	ui->pointer(x, y, true); // the pair dragged by cup
+	ui->frame(1.0 / 60.0);
+	walk(*ui, px, py, mx, my, 40, true);
+	ui->pointer(mx, my, false); // let go on the tape
+	for (int f = 0; f < 3; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(read(ui->lab(), "cup", "on_mark", "spot_a") == 1.0);
+	CHECK(item(ui->lab(), "cup2")->col - cup2_was == item(ui->lab(), "cup")->col - cup_was); // (moved with it)
+	CHECK(item(ui->lab(), "cup2")->row == item(ui->lab(), "cup")->row);
+	CHECK(ui->message().empty());
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->locate("item:spot_b", bx, by)); // the low cup, through the tape it covers
+	walk(*ui, px, py, bx, by);
+	click(*ui, bx, by);
+	REQUIRE(read(ui->lab(), "low", "in_hand") == 1.0);
+	walk(*ui, px, py, bx + 40.0f, by, 20);
+	walk(*ui, px, py, bx, by, 20);
+	click(*ui, bx, by); // and let go on the tape where it was taken
+	ui->frame(1.0 / 60.0);
+	CHECK(read(ui->lab(), "low", "in_hand") == 0.0);
+	CHECK(read(ui->lab(), "low", "on_mark", "spot_b") == 1.0);
+}
