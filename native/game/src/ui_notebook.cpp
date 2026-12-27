@@ -82,23 +82,12 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	const ViewRoom limit = view_limit();
-	if (author.on && view_limited(limit)) {
-		// (Stage 1669) an author works on the level's bounds: the grid whole, its squares all on the screen (what is placed
-		// is fitted for a player, who is shown what it needs)
-		return view_centred_on(VIEW_ROOM, limit.x + limit.w / 2.0f, limit.y + limit.h / 2.0f, view_least(VIEW_ROOM, limit), limit);
-	}
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
-	// longer; Stage 290's "the room's middle" was the bench's)
-	View v = placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, limit) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE, limit);
-	if (placed) {
-		// (Stage 779) what is placed clear of the booknotes' columns at the screen's edges (the storage tab stands at the
-		// bench's height now): as large as the room between them shows it whole, centred on the screen as before
-		const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
-		const View inside = view_fit(between, ViewRoom{ placed->x, placed->y, placed->w, placed->h }, FIT_MARGIN, FIT_MOST, limit);
-		if (inside.scale < v.scale) {
-			v = view_centred_on(VIEW_ROOM, placed->x + placed->w / 2.0f, placed->y + placed->h / 2.0f, inside.scale, limit);
-		}
-	}
+	// longer; Stage 290's "the room's middle" was the bench's). (Stage 1669, the user, play note 4, 2026-12-27) what is placed:
+	// the level's bounds fitted (the grid, and what is placed past it, a twentieth of its size more on every side where
+	// the screen allows, never farther than the grid whole): a lesson's squares are all in view, and the first view is the
+	// farthest zoom out
+	View v = placed ? view_fit(VIEW_ROOM, limit, FIT_MARGIN, FIT_MOST, limit) : view_centred_on(VIEW_ROOM, BENCH.cx(), BENCH.cy(), EMPTY_SCALE, limit);
 	// (Stage 779, the mockup) the bench at the screen's foot: its top BENCH_SHOWN px over the screen's bottom
 	const float top = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	float want = top - (VIEW_ROOM.y + VIEW_ROOM.h - BENCH_SHOWN - VIEW_ROOM.y) / v.scale;

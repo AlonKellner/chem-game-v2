@@ -105,14 +105,15 @@ TEST_CASE("fit: the view's fit leaves a twentieth of what it fits on every side,
 	const lab::View held = lab::view_fit(room, lab::ViewRoom{ 300, 300, 1400, 800 }, lab::FIT_MARGIN, lab::FIT_MOST, limit);
 	CHECK(held.scale >= lab::view_least(room, limit));
 	CHECK(lab::view_least(room, limit) > 1.0f);
-	// and a first view on each bench is no farther out than the grid, its fit closer than a quarter
+	// and a first view on each bench is the grid whole, where a quarter's margin left the fit looser
 	for (const char *bench : { "data/benches/demo.json", "data/puzzles/carry_safely.json", "data/benches/torricelli.json" }) {
 		CAPTURE(bench);
 		Person p(bench);
 		const lab::View first = p.ui->view();
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
-		CHECK(first.scale >= std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT)) - 0.001f);
+		// the first view is the grid whole: a lesson's squares are all in view, and no zoom out goes past it
+		CHECK(first.scale == doctest::Approx(std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / (static_cast<float>(lv.rows) * square + BENCH_FRONT))).epsilon(0.002));
 	}
 }
 

@@ -280,11 +280,7 @@ TEST_CASE("puddles: drawn at a person's pace, each puddle lies on the floor's pl
 		MESSAGE(p.id << " drawn " << b.w << " px long, " << b.h << " px high, its foot at " << b.foot() << ", the plate's top " << plate.y);
 		CHECK(std::fabs(b.foot() - plate.y) < 1.5f);
 		CHECK(b.w == doctest::Approx(2.0 * p.radius_cm * px_cm).epsilon(0.1));
-		// (Stage 1669, the user, play note 4, 2026-12-27: the fit closer, the bench seen larger) a thin film: 4 px at the first view
-		// fitted with a quarter's margin, 4 / (5.875 px per cm * 4, the most that view could be) = 0.1702 cm, the least it could
-		// have meant; its thickness (0.169 cm) and the drawing a pixel of it: the same limit at any view
-		CHECK(p.thick_cm < 4.0 / (5.875 * 4.0));
-		CHECK(b.h < p.thick_cm * px_cm + 1.0);
+		CHECK(b.h < 4.0f);
 	}
 	// b's grows at a hand's pour until it meets a's: drawn, frame by frame
 	must(*ui, R"({"do": "pour", "from": "blue", "to": "b", "rate": 1})");

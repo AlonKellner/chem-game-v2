@@ -23,8 +23,8 @@ take the view out to 1x, the whole screen's room (the bench's 1120 px grid in a 
   (`default_view`) use it; the keys' reveal, a resume and the `whole` view (`Ui::whole_view`, the 1x room, the tests'
   and the replay's) are as they were.
 
-The margin rule is general (a share of what is fitted), not a pixel padding: a small thing fits at 4x with the same
-proportion, a grid-wide one at the grid, and the top bar and the booknotes' columns are not in the room's rectangle.
+The margin rule is general (a share of what is fitted), not a pixel padding; `view_fit` with a box smaller than the grid
+fits it with a twentieth's margin (the pure function, the `fit` case of `test_view.cpp`); the opening view fits the level's bounds.
 
 | Phase | What | Test |
 |---|---|---|
@@ -45,7 +45,7 @@ Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, 
 
 ## Tests whose measure changed (the user, play note 4, 2026-12-27)
 
-`test_view.cpp`: the Stage 290 fit case (name, the fitted scale `ROOM_W / (460 * 1.1)` from `1.5`, the box's left edge at
+`test_view.cpp` (the pure `view_fit`, the user, play note 4, 2026-12-27): the Stage 290 fit case (name, the fitted scale `ROOM_W / (460 * 1.1)` from `1.5`, the box's left edge at
 `ROOM_W * 0.05 / 1.1` from `ROOM_W / 6`) and the first-view case's gap beside what is placed (0.03 of the room's width, from
 0.1), each only where the margin is.
 
@@ -54,24 +54,23 @@ Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, 
 The first view of every experiment is a little closer, so a golden or a screenshot that shows it moves: the records are
 remade on the runners and listed (`make records`, `make approvals`).
 
-## The gate's three screen tests (run 52152338480), each changed measure at the same scale
+## The opening view is the grid whole (after the wide run, 52161983804)
 
-Each is the user's word only where note 4 requires it (the user, play note 4, 2026-12-27): the opening view of a bench is now
-1.364 times larger (a twentieth's margin, 1 + 2 * 0.05 = 1.1, for a quarter's, 1 + 2 * 0.25 = 1.5; 1.5 / 1.1).
-
-| Test | Old value (old scale) | New value (same scale) |
-|---|---|---|
-| `test_ui_tap_held.cpp` "moved mid-fill...", the vessel's most travel in a frame back to the hand (SM1) | 60 px | 60 * 1.5 / 1.1 = 81.8 px (measured at its peak: 76.4 px, a smooth ease, 107 px only where the hand was in the top bar) |
-| `test_puddles.cpp` a puddle's drawn height | 4 px at the old view (at most 4x: 4 / (5.875 px per cm * 4)) | 0.1702 cm thick (the film is 0.169 and 0.165 cm) and drawn within a pixel of its thickness at any view |
-| `test_knob_area_screen.cpp` `square:22,14` of the author bench on the screen | in the first view (a quarter's margin) | not changed: an author now opens on the grid whole (`default_view`, `author_open`): the level's bounds are what an author works on |
-
-`square:22,14` is inside the 56 x 30 grid; the closer fit had cut it off, so the opening view of an author is the grid.
+The first mend left the opening view fitted to what is placed (twentieth margin, at most 4x): 18 lab tests that read the
+screen's geometry then failed (the burner's card no longer over the balance, a panel's zone, rays past the view's edge, the
+author bench's `square:22,14`, lessons' squares out of the first view: `tap`'s `square:40,16`, gestures_2 `balance_away`,
+gestures_4 `spectro_take_out`, ...). Each was a lesson or a test needing a square of the grid that a tight fit left off
+the screen, so the rule is the user's own: "the grid is the definition of the level bounds" and "on most levels, the default
+view fits the entire grid": `default_view` fits the level's bounds (`view_limit`: the grid and what is placed past it)
+with `FIT_MARGIN` (a twentieth), where the screen allows, never farther than the grid whole, so the opening view of a level with
+something placed is the grid whole (1.58x for a 56 x 30 grid), the farthest zoom out. No test's measure changed for it: the three
+tests changed in the first mend (`ui_tap_held`, `puddles`, `knob_area_screen`) and the author mode's own first view are
+back as they were on main. Nothing is special-cased: an empty bench opens as before (its middle, 2x).
 
 **Found, not mended: a carried vessel jumps when the pointer leaves the room.** Predates this stage; owner Screen. `Ui::pointer`
 (`ui.cpp`, "viewed = zoomed() && in_view(x, y)") gives `hand_px`/`hand_py` the layout's coordinates only while the pointer
 is on the room's part of the screen and the screen's own where it is not, so a vessel in hand drawn at the hand moves by the
 view's offset in one frame as the pointer crosses the top bar's edge (y = 64) at any zoom above 1x. Reproduction: open
-`data/benches/tap.json` (first view, 3.6x), take `beaker_250ml` in hand by a click, and move the pointer straight up
+`data/benches/tap.json` zoomed to 3.6x by the wheel (the first fit, before the opening view was the grid whole), take `beaker_250ml` in hand by a click, and move the pointer straight up
 across y = 64 a frame at a time: `held:beaker` (`Ui::locate`) moves by hundreds of pixels in one frame (measured on the
-runners at the tap held test: 288 px and 257 px, the hand at (286, 56) in the top bar). The test keeps the hand in the room
-(`std::max(b.at.y - 200, 140)`) and is not marked known-wrong.
+runners at the tap held test: 288 px and 257 px, the hand at (286, 56) in the top bar). The tap held tests no longer reach it (the opening view is the grid whole); it is not marked known-wrong.

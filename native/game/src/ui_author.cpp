@@ -81,7 +81,6 @@ auto Ui::Impl::author_open(const json &file, const std::string &name, std::strin
 	}
 	author.folded = lab->stamp();
 	paused = true;
-	set_view(default_view()); // (Stage 1669) an author's first view: the grid whole
 	return true;
 }
 

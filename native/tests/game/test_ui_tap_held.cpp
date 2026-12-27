@@ -7,7 +7,6 @@
 #include "lab/hand.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
-#include "lab/view.hpp"
 
 #include <doctest/doctest.h>
 
@@ -130,9 +129,7 @@ TEST_CASE("tap held: a beaker carried to the tap and pressed over it goes under 
 TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let go early it stops short and the beaker goes back to the hand over frames (Stage 1398, SM1)") {
 	Bench b;
 	b.held_under();
-	// (well up its bar; Stage 1669, the user, play note 4, 2026-12-27: the fit closer, the tap near the screen's top, the hand kept in
-	// the room, as the way back is measured by what is on the room: a hand in the top bar is the screen's own, not the room's)
-	b.go(b.at.x, std::max(b.at.y - 200.0f, 140.0f), true);
+	b.go(b.at.x, b.at.y - 200.0f, true); // (well up its bar: some 170 mL)
 	b.frames(75);
 	REQUIRE(b.item("water_tap").cap > 0.0);
 	b.go(b.at.x, b.at.y + 20.0f, true); // moved: shut
@@ -151,9 +148,7 @@ TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let g
 	CHECK(left < 160.0);
 	b.frames(60);
 	CHECK(b.item("beaker").liquid_ml == doctest::Approx(left));
-	// (back to the hand over HAND_S) 60 px a frame at the first view fitted with a quarter's margin: the same speed at the view
-	// fitted with a twentieth's is 60 * 1.5 / 1.1 = 81.8 px (the view is 1.364 times larger; measured 76.4 at its peak)
-	CHECK(b.most_jump < 60.0f * (1.0f + 2.0f * 0.25f) / (1.0f + 2.0f * lab::FIT_MARGIN));
+	CHECK(b.most_jump < 60.0f); // (back to the hand over HAND_S)
 	const lab::hand::Point back = b.where("held:beaker");
 	CHECK(std::hypot(back.x - b.at.x, back.y - b.at.y) < 120.0f); // (in the hand again)
 }
