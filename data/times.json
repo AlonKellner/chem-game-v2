@@ -13,12 +13,12 @@
 			"minutes": 4
 		},
 		"alum": {
-			"screen_s": 1800.8,
+			"screen_s": 1802.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
 		"ammine": {
-			"screen_s": 685.9,
+			"screen_s": 654.5,
 			"reading_s": 589.5,
 			"minutes": 21
 		},
@@ -58,7 +58,7 @@
 			"minutes": 4
 		},
 		"boyle": {
-			"screen_s": 104.5,
+			"screen_s": 100.4,
 			"reading_s": 181.5,
 			"minutes": 5
 		},
@@ -98,7 +98,7 @@
 			"minutes": 4
 		},
 		"combustion_ideal": {
-			"screen_s": 38.1,
+			"screen_s": 35.4,
 			"reading_s": 142.5,
 			"minutes": 3
 		},
@@ -123,7 +123,7 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 211.3,
+			"screen_s": 193.2,
 			"reading_s": 770.0,
 			"minutes": 16
 		},
@@ -143,7 +143,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1556.2,
+			"screen_s": 1543.0,
 			"reading_s": 182.5,
 			"minutes": 29
 		},
@@ -183,12 +183,12 @@
 			"minutes": 4
 		},
 		"flames": {
-			"screen_s": 474.3,
+			"screen_s": 450.2,
 			"reading_s": 763.0,
-			"minutes": 21
+			"minutes": 20
 		},
 		"freezing_ideal": {
-			"screen_s": 46.5,
+			"screen_s": 43.5,
 			"reading_s": 176.5,
 			"minutes": 4
 		},
@@ -223,7 +223,7 @@
 			"minutes": 7
 		},
 		"henry": {
-			"screen_s": 2593.9,
+			"screen_s": 2592.9,
 			"reading_s": 300.5,
 			"minutes": 48
 		},
@@ -273,7 +273,7 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 391.3,
+			"screen_s": 380.2,
 			"reading_s": 217.0,
 			"minutes": 10
 		},
@@ -318,9 +318,9 @@
 			"minutes": 2
 		},
 		"oxygen_chlorate": {
-			"screen_s": 231.2,
+			"screen_s": 220.3,
 			"reading_s": 282.5,
-			"minutes": 9
+			"minutes": 8
 		},
 		"partial_molar_volume": {
 			"screen_s": 58.2,
@@ -378,7 +378,7 @@
 			"minutes": 4
 		},
 		"sedimentation_velocity": {
-			"screen_s": 65.9,
+			"screen_s": 62.5,
 			"reading_s": 161.0,
 			"minutes": 4
 		},
@@ -428,9 +428,9 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 217.8,
+			"screen_s": 200.8,
 			"reading_s": 177.0,
-			"minutes": 7
+			"minutes": 6
 		},
 		"spectra": {
 			"screen_s": 77.9,
@@ -508,7 +508,7 @@
 			"minutes": 24
 		},
 		"vacuum": {
-			"screen_s": 125.7,
+			"screen_s": 119.6,
 			"reading_s": 223.0,
 			"minutes": 6
 		},
