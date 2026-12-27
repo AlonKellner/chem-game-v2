@@ -7,7 +7,10 @@
 #include "chem/math.hpp"
 
 #include "chem/emulsion.hpp"
+#include "chem/quantity.hpp"
 #include "lab/bubbles.hpp"
+#include "lab/contents.hpp"
+#include "lab/glassware.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -290,10 +293,33 @@ auto Lab::Impl::heat_in(const Item &x) const -> double {
 	return walls_heat_in(x, floor_heat_w(x));
 }
 
+// (Stage 1637, GAME_SPEC §13 A carry spills) A HAND THAT MOVES A VESSEL TILTS ITS LIQUID. Accelerated at `a`, the
+// surface settles where gravity and that acceleration together stand square to it: tan(turn) = a / g, to the vessel.
+// What the vessel then holds below its lip is `contents::held_at`, on its own shape -- the very function a pour asks
+// (Stage 33), not a second guess at it. The difference is what it NO LONGER HOLDS, which is what the kernel's `swell`
+// already means ("its liquid holds that much less under its volume and its brim"), so the kernel's own overflow()
+// takes the excess over the brim, the coat runs it down the outside and the floor catches it (Stage 265). Nothing
+// here carries liquid: it only says the vessel holds less.
+auto Lab::Impl::carry_swell(const Item &x) const -> double {
+	if (!(x.carried_m_s2 > 0.0) || shut(x)) {
+		return 0.0; // (a stopper in its mouth holds it all, however it is carried: Stage 560's own refusal, now true)
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr) {
+		return 0.0;
+	}
+	const double turn = chem::portable::atan(x.carried_m_s2 / chem::STANDARD_GRAVITY);
+	// both from held_at, so the baseline and the tilt are one function's answers and cannot drift apart
+	const double less = contents::held_at(*g, 0.0, 1) - contents::held_at(*g, turn, 1);
+	return std::max(less, 0.0) * 1e-6; // cm^3 -> m^3
+}
+
 auto Lab::Impl::set_swells() -> void {
 	for (const Item &x : items) {
-		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && world().meta(x.cell).swell != x.swell) {
-			world().set_swell(x.cell, x.swell);
+		// the boil's swell and the carry's stand together: a vessel carried while it foams holds less for both reasons
+		const double swell = x.swell + carry_swell(x);
+		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && world().meta(x.cell).swell != swell) {
+			world().set_swell(x.cell, swell);
 		}
 	}
 }

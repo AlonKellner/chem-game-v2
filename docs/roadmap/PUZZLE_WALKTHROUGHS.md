@@ -567,7 +567,9 @@ cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of s
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
 **Solved:** the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and grams of them lie in the cup.
 Take the cup out of the bath, and filter.
-*A crystal needs one of its own kind to start on.*
+*A crystal starts far sooner on one of its own kind.*
+
+**Goals review (Stage 1634, measured):** the other road is real physics: left alone, the cold cup stays clear (0.0006 g in an hour), but stirred with no seed it is clear at 15 min, 0.006 g at 20, 2.2 g at 25 and 2.5 g at 30 min (and the room's stirred cup does nothing); the salt's pinch stirred 30 min gives 2.37 g too: it is no seed. So stirring with no seed also solves it, after the 10 min of cooling and some 25 min of stirring; the seed does it within five to ten minutes of stirring (the window below: 1.71 g at 150 s, 2.47 g at 10 min). The Inbox's rule for puzzle 7 (a long wait is physics, no spoils rule, no named clock) is followed: the explanation says it true, and `test_puzzle_goals_1634.cpp` holds the numbers.
 
 **Run:** Flow, 2026-12-24 (puzzle system 1): unseeded, the cold full water stays clear (0.00003 g in 40 min in ice), and the salt's grain
 starts nothing: the riddle holds. But the saltpetre's seed grows far too slowly at 0 °C: one grain 2 mg in 20 min, a pinch (0.1 g in 1000
@@ -587,7 +589,7 @@ crash when stirred (Flow to find it); only failing that, the pinches dropped in 
 The window (Flow, 2026-12-25, on 1294's model; 40 g of water, ten minutes in the ice bath, then a pinch and twenty minutes' stirring):
 with 8 g, the salt's pinch gives nothing (0.0001 g at 20 minutes) and the saltpetre's pinch 1.71 g at 150 s, 2.47 at 10 minutes, 2.75 at
 20; with 9 g and more, the salt's pinch crashes within 5 to 12 minutes. So the bench holds 8 g and the goal is at least 2 g: the seeded cup
-passes it within five minutes, the salt's never. Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
+passes it within five minutes, the salt's not within twenty minutes of stirring (past thirty, 2.37 g). Chosen over the full cup in a 10 °C water bath (as good, 2.8 g) for the same bath as 24.
 The edge, between 8 and 9 g, comes from the first-speck law, still the shared stand-in (Chem's open item): when Chem measures
 saltpetre's own, the puzzle's test tells whether it moved. A source Chem found (ACS Omega 2022, PMC9631718) has unseeded saltpetre
 crystallise on its own above a supersaturation of about 1.32 within some 12 minutes; the 8 g cup stands near 1.5 at 0 °C, so a real one
@@ -662,7 +664,7 @@ flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more 
 no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
-crystal needs a first crystal of its own kind. A few drops tell about a whole cup.
+crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
 
