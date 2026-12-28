@@ -1366,5 +1366,5 @@ TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage
 			alpha = static_cast<int>(c.color & 0xffu);
 		}
 	}
-	CHECK_MESSAGE(alpha < 128, "one second-long frame raised the ring to " << alpha);
+	CHECK_MESSAGE((alpha > 0 && alpha < 128), "one second-long frame left the ring at " << alpha << " (a step of it, not none, not whole)");
 }
