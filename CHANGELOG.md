@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-27, Stage 1673; a hand's pour twice as quick)
 
-- `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still is halved (the chips' rest keeps its 0.3 s): a 240 mL bottle is out in 2.6 s of the screen's clock where it took 5.2. The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace.
+- `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still is halved (the chips' rest keeps its 0.3 s): a 240 mL bottle is out in 2.6 s of the screen's clock where it took 5.2. The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace. A pour begun again is as smooth: `ramp_due` also where the bar's wait ends, the let-go no longer cuts the turning speed, and a press while the pour dies away goes on on the dying-away's own curve (the turn's speed changes by under 10 a frame at 60 a second, printed at 45).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
