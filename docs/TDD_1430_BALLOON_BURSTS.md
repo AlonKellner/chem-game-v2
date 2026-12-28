@@ -426,6 +426,10 @@ its owner.
   fast runs' longest step to be at least 8 times 1x's (the search inside a step is what places the burst; measured 10 and 32). The
   spirit burner's rows (the taut one, and the slack one at 100x) are held to the longest step the lab actually took. The slack 10x row
   stays as written (the user's word, q1788 (c)).
+- **Where the slack 10x spread comes from** (a probe, runs 52232791030 and 52233408057): left to its natural steps, the lab holes the slack
+  balloon at 9.0988 s at 1x and at 10x alike (599 steps each); a frame loop cuts a step at each frame's end, which changes the sequence
+  of steps, and gives 9.052 s at 1x, 9.264 s at 10x and 9.120 s at 100x. A frame loop and a step loop cut at the same frames agree at every
+  frame. So the spread is the kernel's own step dependence (the row `slack_balloon_step_10x`, owner Pack).
 
 ### q1480's pictures not built
 
