@@ -1391,7 +1391,9 @@ public:
 	// A column's top made the size its layers leave it (Stage 47): the
 	// simulation's own act within a step, as the column moves liquid between
 	// them (no more than the vessel's whole volume, more than nothing).
-	Refusal resize_column_top(CellId top, double volume);
+	// `told` (Stage 1680): said in the ledger, as a sealed vessel's always is, where gas may have moved before it in the
+	// step: that gas is judged by the room it had then (T1).
+	Refusal resize_column_top(CellId top, double volume, bool told = false);
 	// (Stage 88, GAME_SPEC §6, Liquids that give) A sealed vessel's layer set at its vessel's pressure over the room's,
 	// having taken `volume` of it: the simulation's own act as it sizes the vessel (Simulation::size_vessels). Refused
 	// (BadValue) for a cell that is no pressed layer, a volume under 0 or a pressure at or under none.

@@ -643,6 +643,9 @@
         "solved": {
           "type": "boolean"
         },
+        "solved_once": {
+          "type": "boolean"
+        },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
         },
@@ -1294,6 +1297,9 @@
         },
         "shaken": {
           "type": "string"
+        },
+        "swell_capped": {
+          "type": "boolean"
         },
         "carried": {
           "type": "string"
