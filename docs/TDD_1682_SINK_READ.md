@@ -15,8 +15,7 @@ goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms
 
 - Dissolved salt is its ions: `sodium_chloride` reads only the solid. A goal counts `sodium_ion` or `chloride_ion` (the
   retired-unit mapping of Stage 63 does not cover it).
-- A beaker running over carries its liquid and what is dissolved in it (stirred, its brine thinned; unstirred the fresh
-  water laid on its top) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
+- A beaker running over carries its liquid and what is dissolved in it (stirred or not: a vessel is one mixed cell in the lab, so the brine goes down thinned: 63 % of a dissolved 1.968 g of sodium, stirred or not, 1 - 1/e) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
   needs a vessel as its target; note 18 changes that).
 
 - The sodium balances. With a 5 g lump of solid sodium chloride (no `particles` in the bench: one lump, hardly dissolved in
@@ -29,10 +28,11 @@ goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms
 
 | test | what it holds |
 |---|---|
-| test_tap_sink "the salt dissolved in what ran over…" | a bench goal on the tap is not met at the start and met after the beaker ran over (the drain's sodium above 3 mg); the tap's own main reads none |
+| test_tap_sink "the salt dissolved in what ran over…" | from salt dissolved (1.968 g of sodium), stirred: a bench goal on the tap is not met at the start and met after; the drain holds half to three quarters of it (63 %, a mixed vessel's 1 - 1/e; measured 1.233 g), the beaker, sink and drain together the sodium put in (1e-4); the tap's own main reads none |
+| test_tap_sink "the same dissolved brine, not stirred…" | the same share unstirred (measured 1.241 g, 63 %) |
 | test_tap_sink "a solid left in a beaker that runs over…" | no solid sodium chloride in the sink or drain; it lies in the beaker |
-| test_tap_sink "a goal reads a sink or drain only of a water tap" | a goal on a tap, and on a vessel, opens |
-| test_tutorial "a condition on a water tap reads…" | the measures read for sink and drain, solid and ions apart; a vessel reads nothing |
+| test_tap_sink "a goal reads a sink or drain only of a water tap…" | a goal on a tap is met, one on a vessel reads nothing and is not |
+| test_tutorial "a condition on a water tap reads…" | the measures read for sink and drain, solid and ions apart; a vessel reads nothing; the goal strip's words " in its sink" and " down its drain" |
 
 ## Records
 

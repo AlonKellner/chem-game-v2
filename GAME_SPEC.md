@@ -7026,8 +7026,8 @@ cabinet, unlimited). Items:
   species there; a water tap's alone, a vessel reads nothing): a bench goal on the tap (`"item": "tap"`, a term
   `{"quantity": {"what": "sodium_ion", "measure": "drain_g"}, "compare": ..., "value": ...}`), a tutorial's check, a
   `wait_until` quantity. Dissolved salt is its ions (`sodium_ion`, `chloride_ion`): solid `sodium_chloride` is only what
-  lies undissolved. A beaker that runs over carries its brine over (stirred, thinned; unstirred, the fresh water laid on
-  it) and no solid.
+  lies undissolved. A beaker that runs over sends its brine down mixed, stirred or not (63 % of the sodium of a
+  dissolved 2 g with its own volume run through it: 1 - 1/e), and no solid.
   (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
   than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the

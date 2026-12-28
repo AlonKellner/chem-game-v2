@@ -162,7 +162,7 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	CHECK(lab::grams_in(tap, "drain", "chloride_ion") > 0.0);
 }
 
-TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down its share too: the fresh water laid on it leaves first (Stage 1682)") {
+TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down the same share: a vessel of the lab is one mixed cell (Stage 1682)") {
 	auto l = salted(R"({"water": {"g": 200}, "sodium_ion": {"mol": 0.0856}, "chloride_ion": {"mol": 0.0856}})");
 	const lab::ItemView start = item(*l, "dish");
 	const double na_g = lab::grams(start, "sodium_ion");
@@ -172,8 +172,8 @@ TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down its share
 	must(*l, R"({"do": "wait", "seconds": 30})");
 	const lab::ItemView tap = item(*l, "tap");
 	const double down = lab::grams_in(tap, "drain", "sodium_ion") + lab::grams_in(tap, "sink", "sodium_ion");
-	MESSAGE("DIAG unstirred: sodium " << na_g << " g, down " << down << " g, beaker " << lab::grams(item(*l, "dish"), "sodium_ion") << " g");
-	CHECK(down > 0.0);
+	CHECK(down > 0.5 * na_g); // (measured 1.241 of 1.968 g, 63 %: stirring does not change it)
+	CHECK(down < 0.75 * na_g);
 }
 
 TEST_CASE("tap sink: a solid left in a beaker that runs over stays in it, none carried into the sink or its drain (Stage 1682)") {
