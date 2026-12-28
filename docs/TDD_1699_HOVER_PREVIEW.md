@@ -120,7 +120,7 @@ passes on base: name cards: HV1 fires on another species' name, a phase chip, a 
   LSF=test_name_cards.cpp`, run 52300899954: the case failed at `REQUIRE( hand.ui->locate("item:flask", lx, ly) )` (test_name_cards.cpp:635); the
   intact code passes it. (A first try with a `LTC` filter, run 52299598268, matched nothing and proves nothing.)
 - After the mends (tip 2ab0d5168, main at 073077ef1 with Stage 1689): the 45 files, run 52301621785, passed (41.8 min); `test_tip_slurry_1689.cpp`
-  alone (1689's mended sweep), passed; the a11y run `lab_tests.(a11y.(1|3|10)|a11y_twins.3|secret_log.(2|3))` passed, run 52308959139; `make fail-first`
+  alone (1689's mended sweep), run 52308959139, passed; the a11y run `lab_tests.(a11y.(1|3|10)|a11y_twins.3|secret_log.(2|3))` passed, run 52309013724; `make fail-first`
   run 52308771955: every changed case but the five listed above failed on main (the one it named, PG3's self-test, is listed above with its new name);
   the commit gate, run 52308825867: ok (834 tests the change reaches not run: left out is not passed).
 
