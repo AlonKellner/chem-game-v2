@@ -70,6 +70,16 @@ The gesture scripts `data/gestures/zoom.txt` ("says + button fit" after the whee
 after Home) read the old appearance of the button; the fit button is there at the opening view now, so they read the
 view's other button, "whole", which a zoom shows and Home takes away (the same gestures, the same keys).
 
+The two shimmer plays (`data/plays/shimmer.json`, `shimmer_vessel.json`, read by `test_rest.cpp`'s Stage 550 case) were
+written from the free lab's opening view of 2x ("from the free lab's 2x to 4x and then 8x"). The free lab has nothing
+placed, and the farthest zoom is its grid (2.52x), so it opens at that (the first view fits the grid): the plays are
+expressed at the same scale, the first zoom two frames of 1.26 (2.52 -> 4.0x, as three were 2 -> 4.0x) and the pan 12.6 px
+a frame (252 px, the same 100 layout px as 200 px at 2x). The case read the plays at 5.04x and 10.1x before this (its
+elsewhere reading 0.08 levels, under 1); now at 4.0x and 8.0x it reads what main's does (bend 0.609 / 0.757 / 1.127 / 3.039 px
+against main's 0.609 / 0.757 / 1.129 / 3.040; 21798, 31296, 33546, 47817 pixels over an even wall against main's 21798,
+31296, 33546, 47823; https://github.com/AlonKellner/chem-game-v2/actions/runs/52248393130 and main's
+https://github.com/AlonKellner/chem-game-v2/actions/runs/52247420823). The limits (0.01 levels, 1 level) are as they were.
+
 ## What moves, listed
 
 The wide run (`make remote-check AREA=lab THOROUGH=1`, every lab entry at every sample, 6 shards;
@@ -104,8 +114,13 @@ https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632).
 
 ## Records
 
-The opening view is as it was except the fit button (drawn, now, at every opening view with something placed) and a wide
-bench's floor; what moves is listed above. The GPU plays that click "view:fit" (`view_moves.json` with its record
-`bench/carry/view_moves_gpu.json`, `pan.json`, `floor.json`) now open at, and fit to, other views: those are the Mac's
-timing and picture records and were NOT read again in this stage (no GPU run was made); they are listed for the user's
-`make approvals` and the owner of the GPU records, not made again here.
+The opening view is as it was except the fit button (drawn, now, at every opening view with something placed), a wide
+bench's floor and an empty bench's (the free lab opens at its grid, 2.52x, not 2x); what moves is listed above.
+
+**The GPU fit plays, read again this round** (`make carry-gpu CARRIED=data/plays/view_moves.json`, no game open, the
+headless build then the window under the time limit): the record `bench/carry/view_moves_gpu.json` is held by NEITHER main nor this
+tip. On main (the same play, at the main commit read): `zoom_in_again` hole_most 5 where 0 is recorded (WORSE; ghost 0). On this tip:
+`zoom_in_again` ghost_most 8 and hole_most 8 where 0 is recorded (WORSE); of 54080 sampled pixels, 0.2 % ghosts and
+3.5 % holes in the mean for that mark, the other marks as recorded; `pan` holds nothing (nothing moved). So the mark that
+moves is one main already fails, by a few more sampled pixels. Not re-recorded here. `pan.json` and `floor.json` (the
+other plays that click "fit", with `flicker` and `shadow_pan`) have no GPU record of their own in `bench/carry/`.
