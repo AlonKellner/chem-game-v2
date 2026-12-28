@@ -63,3 +63,9 @@ about 5 g of Ca(OH)2 (from ignited SRM calcium carbonate) in about 1 kg of water
 - The unit of the certificate's 0.0203 is "mol kg-1" as printed: whether per kg of water or of solution is not stated there (the data takes it per kg of solvent, as molality).
 - The paper's reference [12] (the source of the other mole fractions) and [11] (KRISS) were not fetched.
 - The model's saturation (0.01981) and the Stage 76 pH gate were not re-run here; this stage ran no simulation.
+
+## Read from the page images (the Judge, 2026-12-28)
+
+Two reads stand in this file, and they are different. **The text-layer read** is the tables above: the builder's, made from text extracted with PDFKit, including the certificate's pH(S) table (page 1). **The page-image read** is the Judge's own, recorded as his message: "rendered the PDFs' pages as images and read them (not the text layers or the builder's table), with the sha256 of both files [as listed above]: CIPM-2007 p.151 Table 1: all twelve mole fractions equal data/mixtures.json's digit for digit; p.150: the sum is 1 - 2.9e-6, as our total 0.9999971; CO2 0.000 40 is the default for laboratory air; eq. 2 reads xO2 + xCO2 = 0.209 79. SRM 2193b p.2: 0.0203 mol kg-1 for the truly saturated solution, the bottle kept at 25 C; the pH 0.02 low after a day. NOT checked by him: the certificate pH(S) table on p.1 (Stage 76's, not used by mixtures). The certificate does not say per kg of water or of solution; at this strength they differ by about 0.15 %, far inside our nine tenths."
+
+So the pH(S) table was compared from the text layer only; "not checked" is the Judge's statement of his own read, not of the builder's.

@@ -268,7 +268,7 @@ TEST_CASE("mixtures screen: at a person's pace, a dish of salt water the hand pi
 		hand.press("item:dish");
 		hand.pause(0.5);
 		CHECK_MESSAGE(hand.ui->met_mixtures() == b.met, json(hand.ui->met_mixtures()).dump());
-		// CV3 on this real run: the memory is read back from the run's own progress, the list is what the screen reports met
+		// the list agrees with the saved memory (NOT CV3 held on a screen: both are the same met set, and no list is drawn yet; the second part passes the ids actually drawn)
 		const json progress = json::parse(hand.ui->progress());
 		lab::compendium::Memory memory;
 		for (const json &id : progress.value("met_mixtures", json::array())) {
@@ -277,7 +277,7 @@ TEST_CASE("mixtures screen: at a person's pace, a dish of salt water the hand pi
 		const std::vector<std::string> listed = hand.ui->met_mixtures();
 		CHECK(lab::compendium::check_CV3(memory, listed).empty());
 		CHECK(progress.contains("met_mixtures") == !b.met.empty());
-		// and it fires where a mixture the run has not met is listed (a corrupted list)
+		// and the check fires where a mixture the run has not met is listed (a corrupted list)
 		for (const char *id : { "air", "brine", "limewater" }) {
 			if (std::find(listed.begin(), listed.end(), id) == listed.end()) {
 				std::vector<std::string> bad = listed;
@@ -288,22 +288,31 @@ TEST_CASE("mixtures screen: at a person's pace, a dish of salt water the hand pi
 	}
 }
 
-TEST_CASE("mixtures screen: limewater poured in an opened lab, is it met? (Stage 1704, a finding, nothing fitted)") {
-	// calcium hydroxide lying in water, left to settle: the lab's own dissolved oxygen and absorbed carbon dioxide are dissolved matter too, against the row's 1 % `foreign`
+TEST_CASE("mixtures screen: calcium hydroxide a lab tipped into water, an hour on, is limewater and no longer air, read as the screen reads a handled vessel (Stage 1704, a finding, nothing fitted)") {
+	// the lab's own dissolved oxygen and absorbed carbon dioxide are dissolved matter too, against the row's 1 % `foreign`; the limewater takes the headspace's carbon dioxide, so the gas is no longer air
 	std::string why;
-	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "humidity_pct": 0},
-		"items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 7], "contents": {"water": {"g": 100}, "calcium_hydroxide": {"g": 0.5}}}]})", why);
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [40, 30], "room": {"celsius": 20, "air_mol": 1000, "humidity_pct": 0},
+		"items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 7], "contents": {"water": {"g": 100}}},
+			{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 7], "contents": {"calcium_hydroxide": {"g": 5, "particles": 4000000}}}]})", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "tip", "from": "jar", "to": "dish", "species": "calcium_hydroxide", "g": 0.5})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "stir", "vessel": "dish", "on": true})", why), why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 3600})", why), why);
 	const lab::LabView view = l->view();
 	const lab::ItemView *dish = lab::item_of(view, "dish");
 	REQUIRE(dish != nullptr);
-	std::string told;
+	std::vector<lab::SubstanceView> held; // (what meet_frame passes: no wall, no dissolved trace)
 	for (const lab::SubstanceView &v : dish->contents) {
-		told += v.species + " " + std::string(1, v.phase) + (v.wall ? " wall " : " ") + std::to_string(v.g) + " g; ";
+		if (!v.wall && !(v.phase == 'a' && v.g < mx::TRACE_G)) {
+			held.push_back(v);
+		}
 	}
-	// what the player meets is written as the finding: the assertion is the observed fact, not a wish
-	const std::set<std::string> got = names(dish->contents);
-	MESSAGE("limewater dish, met: " << json(std::vector<std::string>(got.begin(), got.end())).dump() << "; " << told);
+	const std::set<std::string> got = names(held);
+	std::string told;
+	for (const lab::SubstanceView &v : held) {
+		told += v.species + " " + std::string(1, v.phase) + " " + std::to_string(v.g) + " g; ";
+	}
+	CAPTURE(told);
 	CHECK(got.count("limewater") == 1);
+	CHECK(got.count("air") == 0);
 }
