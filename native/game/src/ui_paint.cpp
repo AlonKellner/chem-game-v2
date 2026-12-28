@@ -750,12 +750,12 @@ auto Ui::Impl::scale_edges(const Bar &bar, bool *bed, bool *air) const -> std::v
 	return at->second.first;
 }
 
-// the pointer over the layers' column (it and the half gap either side); (the user's 23:53Z "right of the bars' centre line" waits for the
-// aligned pairs, Stage 1684: the pointer is beside the bars only there)
+// the pointer over the layers' column (it and the half gap either side); a pour's pairs: the side of the centre line the pointer is on
+// (the user's 2026-12-27 23:53Z "right of the bars' centre line"), kept by `side_follow`
 auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 	const float rx = bar.left + BAR_W + BAR_SIDE_GAP;
 	if (tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over)) { // (Stage 1685) a pour's pairs: the side of the centre line the pointer is on
-		return pointer_screen_x >= bar.left + 0.5f * BAR_FULL;
+		return pour_layers;
 	}
 	return pointer_screen_x >= rx - 0.5f * BAR_SIDE_GAP && pointer_screen_x <= rx + BAR_W + 0.5f * BAR_SIDE_GAP;
 }
@@ -1062,7 +1062,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	float side_f = right ? 1.0f : 0.0f; // (Stage 1685) how far the target's words have eased to the layers' side
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
-		if (a11y_clock - c.seen > 0.5 || a11y_clock < c.seen) {
+		const bool fresh_bar = a11y_clock - c.seen > 0.5 || a11y_clock < c.seen;
+		if (fresh_bar) {
 			c.side = right;
 			c.since = a11y_clock - CROSS_EASE_S;
 			c.shown = target_ml;
@@ -1076,10 +1077,19 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		c.shown = t < 1.0 ? c.from + (target_ml - c.from) * u : target_ml;
 		target_ml = c.shown;
 		side_f = static_cast<float>(c.side ? u : 1.0 - u);
-		if (bar.item == drag) {
-			words_side = side_f;
-		} else {
-			side_f = words_side; // (the target pair's words stand with the pouring pair's)
+		// (Stage 1685, the review) a pour's pairs: the words stand on the pointer's side of the centre line whatever the pointer's height,
+		// each pair's own, eased across on its own
+		if (tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over)) {
+			const bool wr = pointer_on_layers(bar);
+			if (fresh_bar) {
+				c.wright = wr;
+				c.wsince = a11y_clock - CROSS_EASE_S;
+			} else if (c.wright != wr) {
+				c.wright = wr;
+				c.wsince = a11y_clock;
+			}
+			const double wt = std::clamp((a11y_clock - c.wsince) / CROSS_EASE_S, 0.0, 1.0), wu = wt * wt * (3.0 - 2.0 * wt);
+			side_f = static_cast<float>(c.wright ? wu : 1.0 - wu);
 		}
 	}
 	std::string says = says_in;
@@ -1102,7 +1112,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const bool fill_bar = tap_fill >= 0 || drag < 0, into_bar_role = !fill_bar && bar.item != drag;
 	const double has = fill_bar && bar.item >= 0 && bar.item < static_cast<int>(view.items.size()) ? std::min(view.items[static_cast<size_t>(bar.item)].held_ml(), capacity) : 0.0;
 	const double pour_most = !fill_bar && drag >= 0 && drag < static_cast<int>(view.items.size()) ? std::min(capacity, view.items[static_cast<size_t>(drag)].held_ml()) : 0.0;
-	const auto locks = [&](double ml_at) { // (a volume on this bar, a lock on its layers' column)
+	const double near_ml = capacity / BAR_PX; // (a pixel's worth: the scene's layers and the view's differ by a hundredth of a mL)
+	const auto locks = [&](double ml_at, bool mL_column) { // (a volume on this bar, a lock on its layers' column)
 		if (fill_bar) {
 			return ml_at >= has - 1e-9;
 		}
@@ -1110,7 +1121,20 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			const double left_ml = into0 + from0 - ml_at;
 			return left_ml >= -1e-9 && left_ml <= pour_most + 1e-9;
 		}
-		return true;
+		// (the review) the pouring pair's mL column: where `bar_target` locks it, the boundaries between the layers it holds and its
+		// surface; its layers' column locks at every slot's edge
+		if (!mL_column) {
+			return true;
+		}
+		if (std::fabs(ml_at - pour_most) < near_ml) {
+			return true;
+		}
+		for (const double at : bar_layers()) {
+			if (std::fabs(ml_at - at) < near_ml) {
+				return true;
+			}
+		}
+		return false;
 	};
 	std::vector<float> wedge_left, wedge_right;
 	if (driven) {
@@ -1122,14 +1146,14 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			}
 		} else {
 			for (const double b : bounds) {
-				if (locks(b)) {
+				if (locks(b, true)) {
 					wedge_left.push_back(bar.y_of(b));
 				}
 			}
 		}
 		const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
 		for (size_t k = 0; k < wedges_right && k + 1 < edges.size(); ++k) {
-			if (locks(edges[k + 1])) {
+			if (locks(edges[k + 1], false)) {
 				wedge_right.push_back(edge_y(k + 1));
 			}
 		}

@@ -36,6 +36,20 @@ player can see the rendered pour animation. Maybe 25% opacity?"
 The 1678 and 1665 tests are moved to the new geometry (`Pouring`: the columns at x 799 and 835, the pouring pair's foot at 750, the
 pointer starting on the pouring pair): "a pour aimed at a boundary" no longer needs the layers to differ at the start.
 
+## The review of e83ce49b6, mended (Judge's ruling, q1875)
+
+- The side has play: the press starts on the mL side, a side is kept until the pointer is 5 px past the centre line the other way
+  (`side_follow`), and `crossed` compares that kept side before and after a move. The seven shake cases are back at the press's x
+  (`mx()` removed), the sideways shake is within the play (`k % 5`); two cases new: "a hand shaking by 3 px at the centre line going
+  straight up stays on one side" (passes on base: no, it fails there), and the layers' side kept while it shakes.
+- The words of each pair stand on the pointer's side whatever its height (own ease per pair; `words_side` removed, so a tap's fill bar never
+  reads a stale one); a case on the lower pair: "the target pair's words stand right of the layers' column when the pointer is there".
+- The stack's right clamp leaves room for "100% of the layer".
+- Wedges on the pouring pair's mL column only at the boundaries between its layers and its surface (what `bar_target` locks); its layers'
+  column at every slot edge.
+- GAME_SPEC's clause says a press held still pours all of it after the bar's wait; `bar_anchor` and its members (dead) removed.
+- One case weaker, named: "a pointer coming late": the surface line has come down onto the boundary by then, so the case asks for a line, not two.
+
 ## The user's words beside the changed old cases
 
 Every moved case keeps its assertion and changes only where it stands or reads, by the layout the user chose.

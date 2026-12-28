@@ -1600,7 +1600,6 @@ float bar_lock(const std::vector<float> &ys, float y) {
 struct BarPour {
 	Player p;
 	float fx = 0, fy = 0;
-	float mx() const { return fx - 18.0f; } // (Stage 1685) the pair's mL column's middle, left of the press the pair is centred on
 	// (Stage 381) the pour bar's foot, at the pivot the bottle turns about; what the bottle and the flask held at the press
 	float foot = 0;
 	double from0 = 0.0, into0 = 0.0;
@@ -1634,12 +1633,9 @@ struct BarPour {
 			foot = by + 150.0f;
 		}
 	}
-	// (Stage 1685) a pointer moved from the press up or down is on the pair's mL column (the left of the pair's centre line, which is the press's
-	// x), where these cases read the bar's marks; held at the press itself it stays there
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
-		if (x == fx && y != fy) {
-			x = fx - 18.0f;
-		}
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);
 			p.ui->frame(1.0 / 60.0);
@@ -1980,7 +1976,7 @@ TEST_CASE("ui: the pour bar's target locks onto a mark of either bar within a fe
 	b.frames(1, b.fx, y + 3.0f); // back onto the mark
 	// a hand that shakes a pixel or two about the mark, and moves sideways: the second runs on
 	for (int k = 0; k < 90; ++k) {
-		b.frames(1, b.fx - 18.0f - static_cast<float>(k % 10), y + static_cast<float>(k % 3) - 1.0f);
+		b.frames(1, b.fx + static_cast<float>(k % 5), y + static_cast<float>(k % 3) - 1.0f);
 	}
 	CHECK(b.flow() > 0.0); // (it pours: its second held)
 }
@@ -2232,14 +2228,14 @@ TEST_CASE("ui: a person pours to the flask's 100 mark by the target bar, brought
 	int f = 0;
 	const auto hold = [&](int n, float y) {
 		for (int k = 0; k < n; ++k, ++f) {
-			b.p.ui->pointer(b.mx() + shake(f), y + shake(f + 3), true);
+			b.p.ui->pointer(b.fx + shake(f), y + shake(f + 3), true);
 			b.p.ui->frame(1.0 / 60.0);
 			REQUIRE_MESSAGE(!b.p.ui->lab().failed(), b.p.ui->message());
 		}
 	};
 	const auto move = [&](float from, float to, int n) {
 		for (int k = 1; k <= n; ++k, ++f) {
-			b.p.ui->pointer(b.mx() + shake(f), from + (to - from) * static_cast<float>(k) / static_cast<float>(n) + shake(f + 3), true);
+			b.p.ui->pointer(b.fx + shake(f), from + (to - from) * static_cast<float>(k) / static_cast<float>(n) + shake(f + 3), true);
 			b.p.ui->frame(1.0 / 60.0);
 		}
 	};
@@ -2255,7 +2251,7 @@ TEST_CASE("ui: a person pours to the flask's 100 mark by the target bar, brought
 	MESSAGE("the flask: " << pouring << " mL by its marks a second into the pour to 100, then corrected to the 150 mark: " << into.printed());
 	CHECK(std::fabs(into.printed() - 150.0) < 0.01 * lab::glass::find("bottle", 500)->capacity()); // (1 % of the bottle's brim, as Stage 345's)
 	CHECK(b.flow() == 0.0);
-	b.p.ui->pointer(b.mx(), m150, false); // let go
+	b.p.ui->pointer(b.fx, m150, false); // let go
 	for (int k = 0; k < 120; ++k) {
 		b.p.ui->frame(1.0 / 60.0);
 	}
@@ -2708,7 +2704,6 @@ namespace {
 struct LayeredPour {
 	Player p;
 	float fx = 0, fy = 0;
-	float mx() const { return fx - 18.0f; } // (Stage 1685) the mL column's middle, left of the press the pair is centred on
 	LayeredPour() {
 		std::string why;
 		p.ui = lab::Ui::open(read("data/benches/layers.json"), why);
@@ -2806,11 +2801,11 @@ TEST_CASE("ui: the pour bar of a layered beaker says the volume at each boundary
 	float x = 0, y = 0;
 	REQUIRE(reach::locate(*p.ui, "pourbar:mark@100.000000", x, y));
 	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(pour.mx(), y, true);
+		p.ui->pointer(pour.fx, y, true);
 		p.ui->frame(1.0 / 60.0);
 	}
 	CHECK(bar_writing(p.ui->draw(), "100 mL left") == doctest::Approx(y + 5.0f).epsilon(1e-3));
-	p.ui->pointer(pour.mx(), y, false);
+	p.ui->pointer(pour.fx, y, false);
 	p.ui->frame(1.0 / 60.0);
 }
 
@@ -2838,25 +2833,25 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 	hold(18, pour.fx, pour.fy); // a moment's look at the bar
 	const float to50 = mark(50.0);
 	for (int k = 1; k <= 30; ++k, ++f) { // up to the 50 mark in half a second
-		p.ui->pointer(pour.mx() + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
+		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(60 + 30 + 60, pour.mx(), to50); // its second, the approach's end, then a second into the pour
+	hold(60 + 30 + 60, pour.fx, to50); // its second, the approach's end, then a second into the pour
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
 	const float to100 = mark(100.0);
 	for (int k = 1; k <= 15; ++k, ++f) { // a correction: no, to the 100 mark
-		p.ui->pointer(pour.mx() + shake(f), to50 + (to100 - to50) * static_cast<float>(k) / 15.0f + shake(f + 3), true);
+		p.ui->pointer(pour.fx + shake(f), to50 + (to100 - to50) * static_cast<float>(k) / 15.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(600, pour.mx(), to100);
+	hold(600, pour.fx, to100);
 	const double ended = left();
 	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a second into the pour to 50, then corrected to the 100 mark: " << ended);
 	CHECK(std::fabs(ended - 100.0) < 2.5); // (a 250 mL beaker's bar: 1 % of its brim)
 	CHECK(p.item("beaker").pours_ml_s == 0.0);
-	hold(30, pour.mx(), to100);
-	p.ui->pointer(pour.mx(), to100, false); // let go
+	hold(30, pour.fx, to100);
+	p.ui->pointer(pour.fx, to100, false); // let go
 	for (int k = 0; k < 120; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
@@ -3101,12 +3096,9 @@ struct SolidPour {
 			foot = by + 150.0f;
 		}
 	}
-	// (Stage 1685) a pointer moved from the press up or down is on the pair's mL column (the left of the pair's centre line, which is the press's
-	// x), where these cases read the bar's marks; held at the press itself it stays there
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
-		if (x == fx && y != fy) {
-			x = fx - 18.0f;
-		}
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);
 			p.ui->frame(1.0 / 60.0);

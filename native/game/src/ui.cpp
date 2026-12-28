@@ -877,7 +877,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
 		bool crossed = false; // (Stage 1678: across to the other column at one height; a sideways pixel within a column moves nothing, as before)
-		if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
+		if (m.pouring && m.tap_fill < 0 && m.bar_on) {
+			crossed = m.side_follow(); // (Stage 1685: a pour's pairs cross at the centre line, with play)
+		} else if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
 			for (const std::optional<Impl::Bar> &b : { m.pour_bar(), m.into_bar(), m.tap_bar() }) {
 				const float rx = b ? b->left + Impl::BAR_W + Impl::BAR_SIDE_GAP : 0.0f, lo = rx - 0.5f * Impl::BAR_SIDE_GAP, hi = rx + Impl::BAR_W + 0.5f * Impl::BAR_SIDE_GAP;
 				crossed = crossed || (b && ((was_x >= lo && was_x <= hi) != (screen_x >= lo && screen_x <= hi)));

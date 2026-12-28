@@ -850,14 +850,14 @@ TEST_CASE("bar target by side: at a person's pace, the target line stands on the
 	lv = levels_at(*p.ui, kLy);
 	REQUIRE(lv.size() == 1);
 	CHECK_MESSAGE(std::fabs(lv[0] - 590.0f) < 1.5f, "the layers' line at the pointer, right of the centre line: ", lv[0]);
-	p.reach(829.0f, 625.0f, 0.4, 0.4); // (a pixel left of the centre line, in the layers' column's own x range: the mL column's)
+	p.reach(822.0f, 625.0f, 0.4, 0.4); // (more than the play, 5 px, left of the centre line: the mL column's)
 	lv = levels_at(*p.ui, kMl);
 	REQUIRE(lv.size() == 1);
 	CHECK_MESSAGE(std::fabs(lv[0] - 625.0f) < 1.5f, "the centre line is where the sides change: ", lv[0]);
-	p.reach(832.0f, 625.0f, 0.4, 0.4);
+	p.reach(842.0f, 625.0f, 0.4, 0.4);
 	lv = levels_at(*p.ui, kLy);
 	REQUIRE(lv.size() == 1);
-	CHECK_MESSAGE(std::fabs(lv[0] - 625.0f) < 1.5f, "a pixel right of the centre line: the layers' column's line: ", lv[0]);
+	CHECK_MESSAGE(std::fabs(lv[0] - 625.0f) < 1.5f, "past the play right of the centre line: the layers' column's line: ", lv[0]);
 }
 
 namespace {
@@ -980,6 +980,42 @@ TEST_CASE("bar target by side: at a person's pace, the target's words stand on t
 	CHECK_MESSAGE((left_x >= 0.0f && left_x < kMl), "aimed on the mL column, its words are left of it: ", left_x);
 }
 
+// (Stage 1685, the review of e83ce49b6, Judge's ruling) a hand's pixel of shake at the centre line is no crossing: going straight up from the
+// press, the pointer within 3 px of the line each frame, the side stays the mL's and the words never change to the layers'
+TEST_CASE("bar target by side: at a person's pace, a hand shaking by 3 px at the centre line going straight up stays on one side (Stage 1685)") {
+	Pouring p;
+	p.reach(810.0f, 650.0f, 0.5, 0.8); // (the mL side)
+	int flips = 0;
+	for (int k = 0; k < 90; ++k) {
+		p.x = 830.0f + static_cast<float>(k % 7) - 3.0f; // (the centre line's x, shaking by 3 px)
+		p.y = 650.0f - 0.3f * static_cast<float>(k);
+		p.frame();
+		flips += says(*p.ui, "of the layer") ? 1 : 0;
+	}
+	CHECK_MESSAGE(flips == 0, "the words stay the mL's while the hand shakes at the line: ", flips, " frames read the layers");
+	p.reach(850.0f, p.y, 0.3, 0.6); // (past the play: the layers' side, kept)
+	CHECK_MESSAGE(says(*p.ui, "of the layer"), "past the play, the layers' side");
+	for (int k = 0; k < 60; ++k) {
+		p.x = 830.0f + static_cast<float>(k % 7) - 3.0f;
+		p.frame();
+	}
+	CHECK_MESSAGE(says(*p.ui, "of the layer"), "kept on the layers' side while the hand shakes at the line");
+}
+
+// (the review) the lower pair's words stand on the pointer's side, whatever the pouring pair's reading: a pointer on the target pair's layers' column
+TEST_CASE("bar target by side: at a person's pace, the target pair's words stand right of the layers' column when the pointer is there (Stage 1685)") {
+	Pouring p;
+	p.reach(850.0f, 900.0f, 0.6, 0.8); // (in the target pair, on its layers' column)
+	const lab::DrawList &d = p.ui->draw();
+	float x = -1.0f;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size() && c.y >= kPourBelow && std::string(d.text.c_str() + c.first).find("% of") != std::string::npos) {
+			x = c.x;
+		}
+	}
+	CHECK_MESSAGE(x >= kLy + 28.0f, "the target pair's words are right of its layers' column: ", x);
+}
+
 // (Stage 1685, Judge) the unshifted stack: a press in the middle of the screen (850, 500) stands the gap centred on it, both pairs whole
 TEST_CASE("bar target by side: at a person's pace, a press in the middle of the screen stands both pairs whole about it (Stage 1685)") {
 	Pouring p;
@@ -1030,11 +1066,11 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
 	// (the pointer stays off the column while the top layer pours)
 	for (int k = 0; k < 120; ++k) {
-		p.x = 1000.0f;
+		p.x = 760.0f; // (left of the pair: off both columns)
 		p.frame();
 	}
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
-	REQUIRE(later.size() == first.size());
+	REQUIRE(!later.empty()); // (the liquid's own surface line has come down onto the boundary, one line where there were two)
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
 	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
 	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());

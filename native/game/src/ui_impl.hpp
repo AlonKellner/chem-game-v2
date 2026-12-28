@@ -2205,10 +2205,8 @@ struct Ui::Impl {
 	std::vector<uint32_t> bar_colours;
 	// (Stage 381, GAME_SPEC §13, To a mark; the user, 2026-12-09) The target bar, the pour bar's companion: the vessel
 	// poured into, as the pour bar is the vessel in hand, its target line what it will hold after the pour
-	// (`into_expected`: what it held at the press and what the pour moves, added). The pour bar stands beside the vessel
-	// in hand, its foot at the pivot it turns about, on its side away from what it pours into, clear of it at any turn
-	// (`bar_turn_r`: its farthest corner from the pivot); the target bar beside what it pours into, its top at that
-	// vessel's top, on its other side. Their heights never overlap: the pointer's height says which it drives
+	// (`into_expected`: what it held at the press and what the pour moves, added). (Stage 1685) The two bars stand as pairs stacked about
+	// the press, the pouring vessel's above it and the target vessel's below it. The pointer's height says which it drives
 	// (`bar_target`), once it has left the press's height by more than SNAP_PX (`bar_armed`: a hand's shake is no choice).
 	struct Bar {
 		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
@@ -2236,16 +2234,15 @@ struct Ui::Impl {
 	float bar_aim_y = 0.0f;
 	bool bar_aim_held = false;
 	static constexpr float BAR_BAND_PX = 1.1f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
-	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
 	std::map<std::string, std::pair<std::vector<uint32_t>, uint32_t>> card_colours; // (Stage 779) each card's bar's, and its bed's, by its vessel
 	// (Stage 475) each bar's bed, its settled solids' colour as the flat picture's sediment (none known: a sand's)
 	static constexpr uint32_t BED_COLOUR = 0xb8b0a0ffu;
 	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
-	void bar_anchor(); // (at the press) the pivot and the turn's reach
 	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
-	float words_side = 0.0f; // (Stage 1685) how far the pouring bar's target words stand on the layers' side: the target pair's words follow
+	bool pour_layers = false; // (Stage 1685) the pointer on the layers' side of a pour's centre line: kept until it is SIDE_PLAY_PX past the line the other way (`side_follow`)
+	static constexpr float SIDE_PLAY_PX = 5.0f; // (more than a hand's 3 px of shake)
 	float bar_veil = 1.0f;
 	double bar_veil_at = 0.0;
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
@@ -2329,6 +2326,7 @@ struct Ui::Impl {
 	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
 	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
 	bool pointer_on_layers(const Bar &bar) const;
+	bool side_follow(); // (Stage 1685) the pour's side from the pointer's x: kept with SIDE_PLAY_PX of play either way; true if it changed
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
 	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
@@ -2341,7 +2339,8 @@ struct Ui::Impl {
 	};
 	std::map<int, SlotEase> slot_ease;
 	struct BarCross {
-		bool side = false;
+		bool side = false, wright = false; // (wright, wsince: the words' own side, a pour's pairs)
+		double wsince = -1.0e9;
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;

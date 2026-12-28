@@ -1518,32 +1518,31 @@ auto Ui::Impl::bar_scale() const -> double {
 	return f > 0.0 ? f : 1.0;
 }
 
-auto Ui::Impl::bar_anchor() -> void {
-	// (Stage 381) where the vessel in hand will pour from, as `drawn` places it: its lip's tip, the pivot it turns about,
-	// over the middle of the other's mouth; and its farthest corner from that pivot, upright (at any turn, no further)
-	bar_pivot_x = bar_pivot_y = bar_turn_r = 0.0f;
-	float lx = 0, ly = 0, tx = 0, ty = 0, w = 0, h = 0;
-	if (drag < 0 || pour_over < 0 || !lip_in(drag, pour_side, lx, ly, tx, ty)) {
-		return;
-	}
-	size_of(view.items[static_cast<size_t>(drag)], w, h);
-	const Rect over = rect(pour_over);
-	bar_pivot_x = over.cx() - stream_reach(drag);
-	bar_pivot_y = over.y - LIP_GAP;
-	for (const float cx : { 0.0f, w }) {
-		for (const float cy : { 0.0f, h }) {
-			bar_turn_r = std::max(bar_turn_r, static_cast<float>(chem::portable::hypot(cx - tx, cy - ty)));
-		}
-	}
-}
-
 // (Stage 1685) where the two stacked pairs stand: the left of both pairs' mL columns, and the height of the press the pairs keep a margin
 // from; the stack kept in the view (shifted as one, nearer neither pair to the press than the other) where the press is near its edge
 auto Ui::Impl::bar_stack(float &left, float &y) const -> void {
-	const float lo = VIEWED.x + BAR_WRITE + 2.0f, hi = VIEWED.x + VIEWED.w - BAR_FULL - 2.0f;
+	const float lo = VIEWED.x + BAR_WRITE + 2.0f, hi = VIEWED.x + VIEWED.w - (BAR_FULL + 8.0f + 132.0f) - 2.0f; // (room on the right for "100% of the layer", the review)
 	left = std::clamp(bar_x - 0.5f * BAR_FULL, lo, std::max(lo, hi));
 	const float top = VIEWED.y + BAR_STACK_GAP + BAR_PX + 2.0f, bottom = VIEWED.y + VIEWED.h - BAR_STACK_GAP - BAR_PX - 2.0f;
 	y = std::clamp(bar_y, top, std::max(top, bottom));
+}
+
+// (Stage 1685, the review) the side of the centre line the pointer reads: a side is kept until the pointer is SIDE_PLAY_PX past the line the other way, in both directions (the press starts on the mL side), so a hand's pixel of shake at the line is not a crossing each frame
+auto Ui::Impl::side_follow() -> bool {
+	if (tap_fill >= 0 || !pouring || drag < 0) {
+		return false;
+	}
+	const std::optional<Bar> bar = pour_bar();
+	if (!bar) {
+		return false;
+	}
+	const float centre = bar->left + 0.5f * BAR_FULL, was = pour_layers;
+	if (pointer_screen_x > centre + SIDE_PLAY_PX) {
+		pour_layers = true;
+	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
+		pour_layers = false;
+	}
+	return was != pour_layers;
 }
 
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
@@ -1907,12 +1906,12 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_still_s = 0.0;
 		bar_armed = false;
 		bar_aim_held = false; // (Stage 1693)
+		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
-		bar_anchor();
 		aim_tilt = -1.0;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
