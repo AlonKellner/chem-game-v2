@@ -98,3 +98,37 @@ TEST_CASE("depth-true: a test tube in front of a clamp's bar draws alike on the 
 	CHECK(over == 0);
 	CHECK(alone == 0);
 }
+
+// (Stage 1690) a flat thing behind a vessel at rest keeps its picture where a tube is let go on the bench's layer as far in
+// front as it was held beside the vessel (its box over the vessel's edge), as against the same tube on the plane, though no
+// line the flat thing's pixels take meets the tube: the pin of the per-body rule (a rule that said "the layer has a body off
+// the plane" moved it, the jumps of inbox q1825)
+TEST_CASE("depth-true: a clamp's bar behind a beaker draws alike with a tube let go beside the beaker, in front or on the plane (Stage 1690)") {
+	const lab::ItemView beaker = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
+	const lab::ItemView tube = shown(R"({"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [20, 10], "contents": {"water": {"g": 5}}})");
+	const float gap = room().gap_px;
+	const auto picture = [&](float depth) {
+		lab::OpticsBody bar;
+		bar.shape = lab::OpticsBody::Bar;
+		bar.size = 2.5f;
+		bar.surface = "burner_metal";
+		bar.x0 = 600.0f;
+		bar.y0 = 700.0f;
+		bar.x1 = 1100.0f;
+		bar.y1 = 700.0f;
+		lab::OpticsBody b{ &beaker, 700.0f, 500.0f, 300.0f, 380.0f };
+		lab::OpticsBody t{ &tube, 985.0f, 420.0f, 60.0f, 440.0f }; // (its box over the beaker's right edge)
+		t.layer = 0;
+		t.depth = depth;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room(), { bar, b, t });
+		return lab::SmoothPicture(scene);
+	};
+	lab::SmoothPicture plane = picture(0.0f), front = picture(-gap);
+	const auto [n, most] = differ(plane, front, 620, 680, 900, 720);
+	MESSAGE("the bar behind the beaker, a tube beside it in front or on the plane: " << n << " samples differ, by up to " << most);
+	// the rule of the layer: 45 samples (up to 59 L*) differ; the per-body rule: 2, by up to 9, at the beaker's left wall, where
+	// the bar's edge is seen through the glass (a cause of 1616's other than the switch, which these rows do not cure)
+	CHECK(n <= 3);
+	CHECK(most < 12.0);
+}
