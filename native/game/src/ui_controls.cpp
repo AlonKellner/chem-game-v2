@@ -1537,6 +1537,15 @@ auto Ui::Impl::bar_anchor() -> void {
 	}
 }
 
+// (Stage 1685) where the two stacked pairs stand: the left of both pairs' mL columns, and the height of the press the pairs keep a margin
+// from; the stack kept in the view (shifted as one, nearer neither pair to the press than the other) where the press is near its edge
+auto Ui::Impl::bar_stack(float &left, float &y) const -> void {
+	const float lo = VIEWED.x + BAR_WRITE + 2.0f, hi = VIEWED.x + VIEWED.w - BAR_FULL - 2.0f;
+	left = std::clamp(bar_x - 0.5f * BAR_FULL, lo, std::max(lo, hi));
+	const float top = VIEWED.y + BAR_STACK_GAP + BAR_PX + 2.0f, bottom = VIEWED.y + VIEWED.h - BAR_STACK_GAP - BAR_PX - 2.0f;
+	y = std::clamp(bar_y, top, std::max(top, bottom));
+}
+
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	if (tap_fill >= 0) {
 		return tap_bar(); // (Stage 1398)
@@ -1552,12 +1561,13 @@ auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
 		return std::nullopt;
 	}
-	// (Stage 381) its foot at the pivot it turns about; on its side away from what it pours into, clear of the circle
-	// its farthest corner turns on
-	bar.out = -pour_side;
-	bar.foot = sy(bar_pivot_y);
-	const float pivot = sx(bar_pivot_x), r = std::fabs(sx(bar_pivot_x + bar_turn_r) - pivot);
-	bar.left = bar.out > 0 ? pivot + r + BAR_GAP + BAR_WRITE : pivot - r - BAR_GAP - BAR_FULL;
+	// (Stage 1685; the user, 2026-12-27 23:53Z and 2026-12-28 07:44Z "Pouring bars: 2, Stacked") the pouring vessel's pair above the
+	// press, the target's below it, one equal margin each side of it, the same height and the same columns
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y);
+	bar.out = 1;
+	bar.foot = stack_y - BAR_STACK_GAP;
+	bar.left = stack_left;
 	return bar;
 }
 
@@ -1574,11 +1584,12 @@ auto Ui::Impl::into_bar() const -> std::optional<Bar> {
 	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
 		return std::nullopt;
 	}
-	// (Stage 381) its top at the vessel's top, on its side away from the vessel in hand
-	const Rect over = rect(pour_over);
-	bar.out = pour_side;
-	bar.foot = sy(over.y) + BAR_PX;
-	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP + BAR_WRITE : sx(over.x) - BAR_GAP - BAR_FULL;
+	// (Stage 1685) the pair under the press: its top a margin under it, in the same columns as the pouring vessel's
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y);
+	bar.out = 1;
+	bar.foot = stack_y + BAR_STACK_GAP + BAR_PX;
+	bar.left = stack_left;
 	return bar;
 }
 
@@ -1677,6 +1688,10 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
 	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, its foot
 	const std::optional<Bar> into = into_bar();
+	// (Stage 1685) the gap between the stacked pairs, the press's own place: nothing is chosen there, so nothing is poured
+	if (y >= pour->foot && y < pour->foot + 2.0f * BAR_STACK_GAP) {
+		return view.items[static_cast<size_t>(drag)].held_ml();
+	}
 	const bool by_into = into && y >= into->top();
 	// (Stage 1678, S2c; the user: "the target line follows the cursor's side ... a pour aimed at a right-side boundary stops exactly at it")
 	// the pointer on a bar's layers' column reads its slots by their own scale (a boundary within a third of a slot is the boundary, else
@@ -1766,8 +1781,8 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 }
 
 auto Ui::Impl::bar_follow(float y) -> void {
-	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
-		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
+	if (!bar_armed && std::fabs(y - bar_y) <= BAR_STACK_GAP) {
+		return; // (Stage 381: a hand's shake at the press is no choice; Stage 1685: nor is the gap between the pairs, and held still there nothing pours)
 	}
 	bar_armed = true;
 	const double ml = bar_target(y);
@@ -1855,7 +1870,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_on = liquid && bar_capacity() > 0.0;
 		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 		bar_y = sy(py);
-		bar_ml = 0.0;
+		bar_ml = pour_ml; // (Stage 1685: nothing to be poured until the pointer leaves the gap between the pairs and rests)
 		bar_still_s = 0.0;
 		bar_armed = false;
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)

@@ -2213,6 +2213,11 @@ struct Ui::Impl {
 	static constexpr uint32_t BED_COLOUR = 0xb8b0a0ffu;
 	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
 	void bar_anchor(); // (at the press) the pivot and the turn's reach
+	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
+	float bar_veil = 1.0f;
+	double bar_veil_at = 0.0;
+	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
+	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
@@ -2311,6 +2316,9 @@ struct Ui::Impl {
 	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
 	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
+		if (bar_veil != (hand == Hand::Pours && tap_fill < 0 ? POUR_VEIL : 1.0f) && a11y_clock - bar_veil_at <= 0.5) {
+			return true; // (Stage 1685: the veil still easing)
+		}
 		for (const auto &[item, e] : slot_ease) {
 			(void)item;
 			if (a11y_clock - e.seen <= 0.5 && a11y_clock >= e.seen && a11y_clock - e.since < SLOT_EASE_S) {
