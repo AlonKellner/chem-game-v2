@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1699",
+ "kind": "check",
+ "lsf": "test_a11y.cpp,test_a11y_colour.cpp,test_a11y_spectra.cpp,test_a11y_twins.cpp,test_actions.cpp,test_badge_covers.cpp,test_bar_boundaries.cpp,test_booknotes.cpp,test_breath_screen.cpp,test_calculator_screen.cpp,test_card_hand.cpp,test_card_style.cpp,test_compendium.cpp,test_compendium_compounds.cpp,test_compendium_pages.cpp,test_compendium_preview.cpp,test_elements_page.cpp,test_hand_player.cpp,test_help_fold.cpp,test_inspector.cpp,test_knob_area_screen.cpp,test_label_actions.cpp,test_label_types.cpp,test_name_cards.cpp,test_periodic_table.cpp,test_provenance.cpp,test_puzzle_2a.cpp,test_puzzle_next_1670.cpp,test_puzzle_sequence.cpp,test_reaction_signs_screen.cpp,test_reactions_seen.cpp,test_reference_body.cpp,test_reference_pages.cpp,test_safety.cpp,test_shadow.cpp,test_shimmer.cpp,test_spill.cpp,test_structure_cards.cpp,test_text_player.cpp,test_text_spans.cpp,test_trace.cpp,test_ui.cpp,test_ui_candle.cpp,test_ui_tap_front.cpp,test_ui_tap_stand.cpp",
+ "made": 1798458570,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_a11y.cpp,test_a11y_colour.cpp,test_a11y_spectra.cpp,test_a11y_twins.cpp,test_actions.cpp,test_badge_covers.cpp,test_bar_boundaries.cpp,test_booknotes.cpp,test_breath_screen.cpp,test_calculator_screen.cpp,test_card_hand.cpp,test_card_style.cpp,test_compendium.cpp,test_compendium_compounds.cpp,test_compendium_pages.cpp,test_compendium_preview.cpp,test_elements_page.cpp,test_hand_player.cpp,test_help_fold.cpp,test_inspector.cpp,test_knob_area_screen.cpp,test_label_actions.cpp,test_label_types.cpp,test_name_cards.cpp,test_periodic_table.cpp,test_provenance.cpp,test_puzzle_2a.cpp,test_puzzle_next_1670.cpp,test_puzzle_sequence.cpp,test_reaction_signs_screen.cpp,test_reactions_seen.cpp,test_reference_body.cpp,test_reference_pages.cpp,test_safety.cpp,test_shadow.cpp,test_shimmer.cpp,test_spill.cpp,test_structure_cards.cpp,test_text_player.cpp,test_text_spans.cpp,test_trace.cpp,test_ui.cpp,test_ui_candle.cpp,test_ui_tap_front.cpp,test_ui_tap_stand.cpp",
+ "worktree": "stage-1699"
+}
