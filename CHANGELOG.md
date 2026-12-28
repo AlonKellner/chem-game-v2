@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1686.0 (2026-12-28, Stage 1686; the audit's self-test passes at any hour)
+
+- Tooling alone. `review_audit_self_test` failed every night from 01:00 to 01:23 UTC, and every gate and train with it: two of its made-up
+  answers then fell on one day (`docs/TDD_1686_A_SELF_TEST_BY_THE_CLOCK.md`). No record moves.
+
 ## 0.1684.3 (2026-12-27, Stage 1681; a part read apart reads its pixel's bubbles where its step did)
 
 - `docs/TDD_1681_PART_READS_ITS_BUBBLES.md`. A kept beam's part read apart (the GPU's parts pass, the CPU's `parts_finished`) began with
