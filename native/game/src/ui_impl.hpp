@@ -587,6 +587,31 @@ inline bool is_part_kind(const std::string &kind) {
 
 } // namespace
 
+// (Stage 1698, GAME_SPEC §13) THE WORDS OF A REFUSAL, each setting stamped: the notice line tells what is set AFTER the
+// last it read, so the same words set again are told again, and a face swapped in does not make an old reason new
+// (a stamp only ever rises, and the line takes only a higher one). Every `message = ...` of the screen stamps; clearing does not.
+struct ReasonWords : std::string {
+	using std::string::string;
+	ReasonWords() = default;
+	uint64_t stamp = 0;
+	ReasonWords &operator=(const std::string &words) {
+		std::string::operator=(words);
+		stamp = words.empty() ? stamp : ++latest();
+		return *this;
+	}
+	ReasonWords &operator=(std::string &&words) {
+		const bool any = !words.empty();
+		std::string::operator=(std::move(words));
+		stamp = any ? ++latest() : stamp;
+		return *this;
+	}
+	ReasonWords &operator=(const char *words) { return *this = std::string(words); }
+	static std::atomic<uint64_t> &latest() { // (atomic: the author's test and the recorder run a screen of their own on another thread)
+		static std::atomic<uint64_t> n{0};
+		return n;
+	}
+};
+
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
 	// lab's species table is its set's, and this is made before the lab and gone after it
@@ -1079,19 +1104,17 @@ struct Ui::Impl {
 	DrawList list;
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
-	std::string message;
+	ReasonWords message;
 	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
 	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
 	std::string held_back_said;
+	uint64_t message_stamp_seen = 0; // (Stage 1698) the highest stamp of `message` the notice line has read: a higher one is a telling
 	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
-	std::string held_back_shown;
+	std::string held_back_shown, held_back_next; // (Stage 1698: a telling that came while another stood, waiting for it to ease out)
 	float held_back_alpha = 0.0f;
 	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
-	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
-	// stood on the fresh bench for 2.9 s (Watch's play, 172 frames at half strength or more). The goal strip's own
-	// `goal_chips_of` cannot answer for this, since ease_goal_strip has already moved it on by the time this runs.
-	const Lab *held_back_of = nullptr;
+	// (The line is let go with its bench: begin() and author_open() clear the four above, as Stage 1663 found it must.)
 	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
 	void ease_held_back(double seconds);
 	void paint_held_back();
@@ -3167,7 +3190,7 @@ struct Ui::Impl {
 	// screen's, both faces'
 	struct Face {
 		bool ideal_shown = false;
-		std::string message;
+		ReasonWords message;
 		uint64_t viewed = 0;
 		LabView lab_view, view;
 		int supply_base = 0, cabinet_count = 0;
@@ -4268,7 +4291,7 @@ struct Ui::Impl {
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
 	// line came up in jumps and stood past its three seconds.
-	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();
