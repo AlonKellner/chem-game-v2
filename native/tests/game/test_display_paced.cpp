@@ -6,7 +6,7 @@
 // - no pixel's shown colour moves by more than SM1's `moved` (lab/smooth.hpp SmoothMeasure: 4, half of what is visible
 //   side by side) in any one frame: no jump where the whitening starts (L* 100), nor where Bezold-Bruecke's 100 and
 //   1000 troland edges fall; and the drag carries some pixel across each of the three, so each is passed;
-// - the room's wall (every pixel of the row under the shoulder's knee, 0.86 linear) is never moved by the display's
+// - the room's wall (every pixel of the row under the shoulder's knee, read from the shader's own SHOULDER_KNEE line, 0.85857 linear: it was typed 0.86, and was changed after the wall check read 2 pixels the shoulder moves at barium's peak; the user, q1838, 2026-12-27 23:11Z: "Recommendation approved") is never moved by the display's
 //   rules: optics_display_light leaves it as it is, to the bit.
 
 #include "lab/colour.hpp"
@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -29,7 +30,24 @@
 
 namespace {
 
-constexpr double KNEE = 0.86;
+// the display shoulder's own knee, read from its line in the shader (optics_pixel.glsl SHOULDER_KNEE), not typed a second time: the user,
+// see the records: inbox/user_words.md, the 2026-12-27T23:11Z line, [q1838] "Recommendation approved.";
+// inbox/verdicts.jsonl, id 1838, by "user", answered, the same words;
+// the question in inbox/for_user.md, section 2026-12-27T23:01Z, option (a): "let the test use the display's own exact number, read from the
+// same place in the code"; the approval covers exactly this knee read from SHOULDER_KNEE and no other limit in Stage 1575.
+double shoulder_knee() { // (read once, at its first use in a test, never at the binary's start)
+	static const double knee = [] {
+	const std::string src = pupil::read("native/game/shader/optics_pixel.glsl");
+	const std::string key = "const float SHOULDER_KNEE = ";
+	const size_t at = src.find(key);
+	if (at == std::string::npos) {
+		throw std::runtime_error("SHOULDER_KNEE is gone from the shader");
+	}
+	return std::stod(src.substr(at + key.size()));
+	}();
+	return knee;
+}
+
 const double MOVED = lab::SmoothMeasure{}.moved;
 
 lab::CieLab shown_of(const double rgb[3]) {
@@ -51,9 +69,7 @@ void paced(const char *salt, bool edges = true) {
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-	for (int i = 0; i < 60; ++i) {
-		ui->frame(1.0 / 60.0);
-	}
+	MESSAGE(std::string(salt) << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: a second after it before)
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
 	ui->zoom(bx, by - 40.0f, 2.0f);
@@ -100,7 +116,7 @@ void paced(const char *salt, bool edges = true) {
 			td_least[k] = std::min(td_least[k], td);
 			td_most[k] = std::max(td_most[k], td);
 			lab::optics_display_light(c, level, exposure);
-			if (std::max({ kept[0], kept[1], kept[2] }) < KNEE && y_of(kept) < 1.0 && td < 100.0) {
+			if (std::max({ kept[0], kept[1], kept[2] }) < shoulder_knee() && y_of(kept) < 1.0 && td < 100.0) {
 				++wall;
 				wall_moved += (c[0] != kept[0] || c[1] != kept[1] || c[2] != kept[2]) ? 1 : 0;
 			}

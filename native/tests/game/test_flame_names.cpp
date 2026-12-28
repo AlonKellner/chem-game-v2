@@ -45,9 +45,10 @@ void play(lab::Ui &ui, const std::string &steps) {
 	}
 }
 
-// (Stage 1293) the frames after a dip until what the burner's flame holds stops rising (a drop's load is all in it at
-// once: the frame after)
+// (Stage 1293) the frames after a dip until what the burner's flame holds stops rising (Stage 1575: its loop spent first,
+// its salt leaving it from nought as it dries and heats)
 void most_in_flame(lab::Ui &ui) {
+	(void)reach::to_dip_peak(ui);
 	const auto load = [&] {
 		double all = 0.0;
 		for (const lab::ItemView &v : ui.lab().view().items) {
@@ -76,7 +77,7 @@ std::string flame_colour(const std::string &from) {
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": ")" + from + "\"}", why), why);
-	ui->frame(1.0 / 60.0);
+	MESSAGE(from << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: the frame after it before)
 	for (const lab::a11y::Element &e : tree(*ui)) {
 		if (e.name == "item:burner") {
 			const size_t at = e.value.find("its flame coloured ");

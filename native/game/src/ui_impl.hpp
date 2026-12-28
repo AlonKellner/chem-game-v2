@@ -3474,7 +3474,12 @@ struct Ui::Impl {
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
 	// nor while a tap fills to the height its bar was pressed at)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0; }
+	// (Stage 1575) as a tap's fill runs it (Stage 1412), a dipped loop held in a flame runs the clock: its drop dries and its
+	// salt goes into the flame
+	bool loop_in_flame() const {
+		return std::any_of(view.items.begin(), view.items.end(), [](const ItemView &v) { return !v.flame_bead.empty(); });
+	}
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0 && !loop_in_flame(); }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
