@@ -192,7 +192,7 @@ def trend_table(now, usage, lands, runs, asks, week, days, mended):
     a = usage[0][0]
     while a < now:
         b = min((a // DAY + 1) * DAY, now)
-        f, s = figures(a, b, curve, lands, runs, asks), days.get(a // DAY * DAY, {})
+        f, s = figures(a, b, curve, lands, runs, asks), days.get(a, {})  # (a day cut short has no dollars of its own)
         usd = sum(r.get("cost_usd") or 0 for r in runs if a <= r["at"] < b)
         out.append("\t".join((utc(a), told((b - a) / 3600, 1), told(f["pct"], 1), str(f["game"]), str(sum(x["n"] in mended for x in lands if a <= x["at"] < b and x["kind"] == "game")), str(f["fix"]), str(f["tooling"]), told(f[FIGURES[0]]), told(f[FIGURES[1]]),
                               told(f[FIGURES[6]], 1), told(f[FIGURES[7]], 1), *(told(s.get(k), 0) for k in ("writing_usd", "idle_usd")), told(usd, 0), *(told(s.get("house", {}).get(n), 0) for n in dict.fromkeys(HOUSE.values())), told(s.get("house_usd"), 0),
