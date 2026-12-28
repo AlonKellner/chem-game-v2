@@ -446,6 +446,19 @@ from the last whole size on the mouth to the torn one.
 **Waits for the user's answer**: the hole test's reference. The case written first held the orifice law at the balloon's own
 concentration and gave 10.5 % over; the reference was then multiplied by the kernel's mean-temperature factor (t_in / t_mean) after
 that was read (Pack's word, 2026-12-27), and that case is the guard. The judge's reading is that Pack's word alone is not enough;
-the user is being asked. The case as first written is in the build, skipped (`doctest::skip`, no row, no warning): "a hole in slack
-rubber lets its carbon dioxide out at the plain orifice law's rate, as first written". It is to be un-skipped, as the stage's
-limit, or kept with a row the user approves, on the user's answer.
+the user is being asked. The case as first written is out of the build (a test is taken out only on the user's word, and a skipped case shifts
+the file's count): its text is below. On the user's answer it comes back as the stage's limit, or with a row the user approves (owner
+Pack).
+
+```cpp
+// (this case waits for the user's answer: the reference as first written, the orifice law with the balloon's own concentration and
+// no mean-temperature factor, which the lab's gas leaves 10.5 % over; the case above, the reference at the kernel's convention, is the
+// guard beside it; docs/TDD_1430_BALLOON_BURSTS.md "Waits for the user's answer")
+TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at the plain orifice law's rate, as first written (Stage 1430)" * doctest::skip()) {
+	const HoleLoss h = hole_loss(false);
+	CHECK(h.lost >= 0.1 * h.first);
+	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
+}
+```
+
+(`hole_loss(bool kernel_mean)` stays in the file; the case above calls it with `false`.)

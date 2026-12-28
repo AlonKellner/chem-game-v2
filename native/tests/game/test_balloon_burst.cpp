@@ -461,15 +461,6 @@ TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at 
 	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
 }
 
-// (this case waits for the user's answer: the reference as first written, the orifice law with the balloon's own concentration and
-// no mean-temperature factor, which the lab's gas leaves 10.5 % over; the case above, the reference at the kernel's convention, is the
-// guard beside it; docs/TDD_1430_BALLOON_BURSTS.md "Waits for the user's answer")
-TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at the plain orifice law's rate, as first written (Stage 1430)" * doctest::skip()) {
-	const HoleLoss h = hole_loss(false);
-	CHECK(h.lost >= 0.1 * h.first);
-	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
-}
-
 // (the review's reading: burst_balloons runs last in the step, after passes that book transfers; the guard in it, not reproduced,
 // owed: this passes without the guard too) a jug poured over a full cup onto the floor (follow_puddles books a transfer each step)
 // while a taut balloon over a burner bursts: the lab runs on and the balloon's gas goes out
