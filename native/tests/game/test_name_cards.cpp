@@ -824,7 +824,7 @@ TEST_CASE("name cards: at a person's pace, a hover on an element's name opens it
 	CHECK(hand.ui->compendium_page().empty()); // (a hover opens no page)
 	hand.click(); // (the pointer is still on the word)
 	CHECK(hand.ui->compendium_page() == "element:Cu");
-	CHECK(check_HV1(texts, "copper", {}, hand.ui->compendium_page(), "element:Cu") == "");
+	CHECK(check_HV1(texts, "copper", { "Cu" }, hand.ui->compendium_page(), "element:Cu") == "");
 	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
 		CHECK_FALSE_MESSAGE(card.pinned, card.name);
 	}
