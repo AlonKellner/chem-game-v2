@@ -745,10 +745,14 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 	for (const float z : { 2.0f, 4.0f }) {
 		CAPTURE(z);
 		Hand h;
-		set_up(h);
-		// (Stage 1669: the view goes no further than the bench and what stands on it; a part at the screen's right edge
-		// has the level reach it, so the view reaches the screen's right edge as it did)
-		h.must(R"({"do":"part","kind":"monitor","id":"mon_far","at":[46, 2]})");
+		// (Stage 1669: the view goes no further than the bench's grid and what stands on it, so the room left of the grid is
+		// not panned to: the acid stands at the grid's right, where its view's edge is the screen's right edge as it was, the
+		// flask at its left, the rest as set_up has it)
+		h.must(R"({"do":"place","item":"acid","at":[46, 20]})");
+		h.must(R"({"do":"place","item":"flask","at":[27, 20]})");
+		h.must(R"({"do":"place","item":"burner","at":[32, 24]})");
+		h.must(R"({"do":"valve","burner":"burner","to":0.7})");
+		h.must(R"({"do":"part","kind":"monitor","id":"mon","at":[17, 17]})");
 		h.frame();
 		h.pause(0.2);
 		const lab::OpticsScene whole = h.ui->optics();
