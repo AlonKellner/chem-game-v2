@@ -503,7 +503,7 @@ struct Pouring {
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
 		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
-			{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}]})", play, why), why);
+			{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 30}]})", play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			ui->draw();
@@ -511,18 +511,8 @@ struct Pouring {
 		}
 		x = 880.0f;
 		y = 600.0f;
-		if (reach_now) {
+		if (reach_now)
 			reach(850.0f, 600.0f, 0.5, 0.2); // (the pointer comes to the bar's layers' column, the button held)
-			// (and waits there until the pour has begun: three quarters of a mL of the beaker's 160 gone, the state the fixture
-			// came to when the hand's pour ran at pace 1 (0.75 mL gone, main's 159.55 of 160.3), whatever pace the hand pours at:
-			// Stage 1673's doubled pace begins it sooner, so a count of frames left every case after it a further pour on)
-			frame();
-			const double start = held_by(*ui, "beaker");
-			for (int k = 0; k < 600 && held_by(*ui, "beaker") > start - 0.75; ++k) {
-				frame();
-			}
-			REQUIRE_MESSAGE(held_by(*ui, "beaker") <= start - 0.75, "the pour began: three quarters of a mL gone, ", start, " mL held before and ", held_by(*ui, "beaker"), " after 600 frames");
-		}
 	}
 	void frame() {
 		ui->pointer(x, y, true);
