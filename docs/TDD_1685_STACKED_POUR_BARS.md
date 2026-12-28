@@ -95,4 +95,4 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   The old requirement that the two layers differ (>0.5 mL) is back in the "100% of the layer" case (they differ by 0.73 mL there).
 - The 345 level-line case asks for the line at its exact height again (the review's refusal, the inbox): on the mL column at the told target's
   height (`pourbar:target`) for every point, and on the layers' column at the pointer's height (within 1.5 px) where the pointer is on that side and on
-  the pair. It looks 45 frames after each move, the line going to its target over a quarter second (main looked at 2: its line was not eased).
+  the pair. It looks 20 frames after each move, painting each frame: the line reaches its target in 16 frames (traced frame by frame at the point that failed: 690.0, 689.9, ... 684.67, 684.60 at frame 16, one ease, no second one). The earlier failure at 20 was the test painting once after the 20 frames, the ease stepping by the clock between paints at most 0.1 s; a screen paints every frame.
