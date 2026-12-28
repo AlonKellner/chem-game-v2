@@ -878,8 +878,8 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
 }
 
-TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by four pixels either way, at any frame of the pour, leaves what it asked for by what has not yet poured, and the band of two pixels is no step (Stage 1693, Judge: the sweep of a true move)") {
-	// (down: four pixels lower, the aim past the band of two by two pixels' worth, 0.8 mL each on this bar: less is left; up: more is left,
+TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by four pixels either way, at any frame of the pour, leaves what it asked for by what has not yet poured, and the band is no step (Stage 1693, Judge: the sweep of a true move)") {
+	// (down: four pixels lower, the aim half a pixel behind the pointer, 0.8 mL a pixel on this bar: less is left; up: more is left,
 	// but what has poured cannot come back, so no more than the aim and no less than what is left of the pour by then) the figures by frame are
 	// in the TDD (docs/TDD_1693_POUR_AIM_HELD.md)
 	for (int kn = 0; kn <= 400; kn += 20) {
@@ -899,13 +899,12 @@ TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by
 			}
 			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
 			MESSAGE("MOVE kn ", kn, " dir ", dir, " left ", left, " diff ", left - want);
-			// (the aim is what is past the band of two pixels: the same before the pour runs and while it does)
 			const double past = 3.5 * per_px; // (the aim half a pixel behind the pointer once it is out of the band)
 			if (dir > 0.0f) {
 				CHECK_MESSAGE(std::fabs(left - (want - past)) < 1.0, "a move down at frame ", kn, " leaves the aim, ", want - past, " mL: ", left);
 			} else {
 				CHECK_MESSAGE(left <= want + past + 1.0, "a move up at frame ", kn, " leaves no more than the aim: ", left, " of ", want + past); // (and the pour already past it cannot come back)
-				CHECK_MESSAGE(left > 0.5 * want, "a move up at frame ", kn, " leaves the pour short of empty: ", left, " of ", want);
+				CHECK_MESSAGE(left > want - 2.5, "a move up at frame ", kn, " leaves the pour short of empty: ", left, " of ", want);
 			}
 		}
 	}
@@ -920,17 +919,20 @@ TEST_CASE("bar target by side: at a person's pace, a move of four pixels over ei
 		REQUIRE(bs.size() >= 2);
 		const float mid = 0.5f * (bs.back() + 885.6f);
 		p.reach(725.0f, mid, 0.5, 0.3);
-		float last = -1.0f, biggest = 0.0f;
+		float last = -1.0f, biggest = 0.0f, first_line = 0.0f;
 		for (int k = 0; k < 60 * 6; ++k) {
 			const float moved = k < kn ? 0.0f : std::min(4.0f, 4.0f * static_cast<float>(k - kn + 1) / 8.0f);
 			p.y = mid + moved + (k >= kn + 40 && k < kn + 42 ? 1.0f : 0.0f); // (a pixel's nudge a moment after the move)
 			p.frame();
 			const std::vector<float> lv = levels_at(*p.ui, 714.1f);
-			if (lv.size() == 1) {
-				biggest = last >= 0.0f ? std::max(biggest, std::fabs(lv[0] - last)) : 0.0f;
-				last = lv[0];
+			REQUIRE_MESSAGE(lv.size() == 1, "the target line is drawn at frame ", k);
+			biggest = last >= 0.0f ? std::max(biggest, std::fabs(lv[0] - last)) : 0.0f;
+			if (k == 0) {
+				first_line = lv[0];
 			}
+			last = lv[0];
 		}
+		CHECK_MESSAGE(std::fabs(first_line - last) > 2.5f, "the line came along with the pointer's four pixels: ", first_line, " to ", last);
 		CHECK_MESSAGE(biggest <= 1.0f, "no frame moves the target line by more than the pointer's own 0.5 px, a nudge's pixel at the most: ", biggest);
 	}
 }
@@ -953,4 +955,19 @@ TEST_CASE("bar target by side: at a person's pace, crossing from the layers' col
 	const std::vector<float> lv = levels_at(*p.ui, 678.1f);
 	REQUIRE(lv.size() == 1);
 	CHECK_MESSAGE(std::fabs(lv[0] - p.y) < 6.5f, "the line is at the pointer, within the marks' snap, on the mL column: ", lv[0], " against ", p.y);
+}
+
+TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pixel for a second, never standing, leaves the aim where it was (Stage 1693)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float mid = 0.5f * (bs.back() + 885.6f);
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.y = mid + (k >= 100 && k < 160 ? 0.3f + 0.6f * static_cast<float>(k % 2) : 0.0f); // (never still: a fraction of a pixel, then another)
+		p.frame();
+	}
+	const double want = 0.5 * before.back();
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
 }

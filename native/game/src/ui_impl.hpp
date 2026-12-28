@@ -2206,7 +2206,8 @@ struct Ui::Impl {
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
-	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim follows by what goes past the band
+	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant
+	float bar_dwell_y = 0.0f;
 	double bar_dwell_s = 0.0; // (Stage 1693: how long the pointer has stood inside the band, off the aim)
 	static constexpr double BAR_DWELL_S = 0.25;
 	float bar_aim_y = 0.0f;

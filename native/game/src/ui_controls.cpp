@@ -1865,6 +1865,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_on && bar_aim_held && down) {
 		const float off = std::fabs(pointer_screen_y - bar_aim_y);
 		if (off > 0.01f && off <= BAR_BAND_PX) {
+			if (pointer_screen_y != bar_dwell_y) {
+				bar_dwell_s = 0.0; // (a pointer that moves is not standing: the count starts again)
+				bar_dwell_y = pointer_screen_y;
+			}
 			bar_dwell_s += seconds;
 			if (bar_dwell_s >= BAR_DWELL_S) {
 				bar_dwell_s = 0.0;
