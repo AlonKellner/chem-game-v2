@@ -737,37 +737,67 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 	std::vector<std::string> expected, left_out;
 	for (int k = 0; k < 2; ++k) {
 		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
-		float my = 0.0f;
-		int seen = 0;
-		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
-				my += e.y + e.h / 2.0f;
-				++seen;
+		struct Box {
+			std::string id;
+			float x, y, w, h;
+		};
+		const auto boxes = [&]() {
+			std::vector<Box> out;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+					out.push_back(Box{ e.name.substr(5), e.x, e.y, e.w, e.h });
+				}
 			}
+			std::sort(out.begin(), out.end(), [](const Box &l, const Box &r) { return l.x < r.x; });
+			return out;
+		};
+		const std::vector<Box> flat = boxes(); // as the room is laid out (the view's first, unzoomed)
+		REQUIRE(flat.size() >= 5); // acid, layers and the three cups
+		float my = 0.0f, top = 1.0e9f;
+		for (const Box &o : flat) {
+			my += o.y + o.h / 2.0f;
+			top = std::min(top, o.y);
 		}
-		REQUIRE(seen >= 5); // acid, layers and the three cups
-		ui->zoom(340.0f, my / static_cast<float>(seen), 1.5f);
+		my /= static_cast<float>(flat.size());
+		// the point the pointer means at the button, read in the room, is to fall between the second vessel and the third,
+		// and above them all: the view is zoomed, then moved so
+		const float gap = (flat[1].x + flat[1].w + flat[2].x) / 2.0f, above = top - 20.0f;
+		ui->zoom(340.0f, my, 1.5f);
 		frames(*ui, 60);
-		// the marquee from just under and left of the vessels, on the screen, to the button's place; the vessels it encloses
-		// are those whose rects lie in it, and those that lie between the button's x and where the fault puts it
+		const auto map_of = [&](float &ax, float &bx, float &ay, float &by) { // screen = a * room + b, from the first and the last vessel
+			std::vector<Box> now = boxes();
+			const auto find = [&](const std::string &id) { return std::find_if(now.begin(), now.end(), [&](const Box &o) { return o.id == id; }); };
+			const auto f0 = std::find_if(flat.begin(), flat.end(), [&](const Box &o) { return find(o.id) != now.end(); });
+			const auto f1 = std::find_if(flat.rbegin(), flat.rend(), [&](const Box &o) { return find(o.id) != now.end(); });
+			REQUIRE(f0 != flat.end());
+			REQUIRE(f1 != flat.rend());
+			REQUIRE(f0->id != f1->id);
+			const Box &n0 = *find(f0->id), &n1 = *find(f1->id);
+			ax = (n1.x - n0.x) / (f1->x - f0->x);
+			bx = n0.x - ax * f0->x;
+			ay = ax;
+			by = n0.y - ay * f0->y;
+		};
+		float ax = 1.0f, bx = 0.0f, ay = 1.0f, by = 0.0f;
+		map_of(ax, bx, ay, by);
+		ui->pan((970.0f - ax * gap) - bx, (83.0f - ay * above) - by);
+		frames(*ui, 60);
+		map_of(ax, bx, ay, by);
+		const float fault_x = ax * 970.0f + bx; // the raw point 970, read as the room's, shown on the screen
+		const std::vector<Box> now = boxes();
 		float lowest = 0.0f, leftmost = 1.0e9f;
-		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
-				lowest = std::max(lowest, e.y + e.h);
-				leftmost = std::min(leftmost, e.x);
-			}
+		for (const Box &o : now) {
+			lowest = std::max(lowest, o.y + o.h);
+			leftmost = std::min(leftmost, o.x);
 		}
 		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
-		const float fault_x = 340.0f + (970.0f - 340.0f) * 1.5f; // the raw point 970, read as the room's, shown on the screen
 		expected.clear();
 		left_out.clear();
-		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
-				if (e.x >= sx && e.x + e.w <= 970.0f && e.y >= 83.0f && e.y + e.h <= sy) {
-					expected.push_back(e.name.substr(5));
-				} else if (e.x >= 970.0f && e.x + e.w <= fault_x) {
-					left_out.push_back(e.name.substr(5));
-				}
+		for (const Box &o : now) {
+			if (o.x >= sx && o.x + o.w <= 970.0f && o.y >= 83.0f && o.y + o.h <= sy) {
+				expected.push_back(o.id);
+			} else if (o.x >= 970.0f && o.x + o.w <= fault_x) {
+				left_out.push_back(o.id);
 			}
 		}
 		ui->pointer(sx, sy, false);
