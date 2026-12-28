@@ -24,10 +24,14 @@ The lab's own numbers are right on both sides of every flip.
 - `lies_on(k, met, root)` (the pass) and `lies_on_of` (the reference): a print, a coat, a crack or soot (FORM w under
   nought) at the depth of a body the ray met is met on the line as it arrives, at any depth. A bar, a pan, a foot line are
   met as Stages 1616 and 1690 have it.
-- `Flowing::Held`: what a liquid holds up, or its vortex, changed at once beyond its own pace, is drawn from what was drawn
-  then to what it is over `ARRIVE_S`, as its liquid is. `hold_up` draws the share between: what is up as the view that holds
-  more has it (sizes, flocs, by height), what lies as the one that holds less has it, less what is still up, off its top. So
-  no grain is drawn twice. Seen by Stage 764's own measure (4 % of the light through 3 cm). Nothing where solids float.
+- `Flowing::Held`: where liquid is poured off at once, what it held up of its solids and its vortex are drawn from what was
+  drawn then to the lab's own over `ARRIVE_S`, on the clock its level goes by (`held_left`). `hold_up` draws the share
+  between: what is up as the view that holds more has it (sizes, flocs, by height), what lies as the one that holds less has
+  it, less what is still up, off its top. So no grain is drawn twice. What is up goes with the liquid it is in, too (its
+  share times the volume left): otherwise the last drops held it all, ever darker, and lost it in one frame.
+- A second pour before the first's ease is over goes on from what is drawn, its level included (`drawn_ml`).
+- Only a pour starts it: a stirring begun or ended by a command is the lab's, as before (`test_vortex.cpp`, Stage 32).
+  Nothing where solids float.
 
 No easing lies over a value that is wrong: cause 1 has none, and cause 2's value is the lab's, over the lab's time.
 
@@ -37,7 +41,8 @@ No easing lies over a value that is wrong: cause 1 has none, and cause 2's value
 |---|---|---|
 | a band on a beaker's glass over opaque crystals, 5 px off the plane against on it: pixels that differ, of 14, by the pass and by the truth | 14 | 0 |
 | quota's own frames, steps 12 and 13: the beaker's foot at each of the 4 switches, on the eye metric (limit 4, half of what is visible) | 8.9 to 17.0 | 0.8 to 2.0 |
-| separate's own frames, step 5: the largest share of what is held up that goes in one frame (limit 1/6) | all of it | 0.14 |
+| separate's own frames, step 5: the largest share of what is held up that goes in one frame (limit 1/6) | all of it | 0.10 |
+| a stirred beaker poured in one go, and in two, the second 6, 12 or 40 frames after the first: the largest step of what is held up, and of the vortex; and what is drawn at the end | all of it, all of it; the lab's | 0.105, 0.083; the lab's own, to the bit |
 
 The second row reads the pass alone; the first reads the truth's new code too (TDD 1690 said no check did for its own).
 

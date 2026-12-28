@@ -198,3 +198,85 @@ TEST_CASE("smooth: separate's stirred powder goes down as its liquid is poured o
 	MESSAGE("what is held up at its most " << most << ", its largest step in a frame " << step);
 	CHECK(step <= most / 6.0f);
 }
+
+// Two pours of a stirred mixture, the second begun while the first's ease still runs: what is held up and the vortex go on
+// from as they are drawn (no jump at the second), and ARRIVE_S (0.3 s) after the last they are the lab's own, to the bit.
+TEST_CASE("a second pour before the first's ease ends goes on from what is drawn, and both end at the lab's own value (Stage 1710)") {
+	for (const int between : { 0, 6, 12, 40 }) { // (frames from the first to the second: none, 0: one pour alone; 40: past its ease)
+		CAPTURE(between);
+		std::string why;
+		const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "seed": 1, "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 9], "contents": {"water": {"g": 100}, "copper_oxide": {"g": 1, "particles": 700000}}},
+			{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [32, 9]}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto mix = [&]() -> lab::ItemView {
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "mix") {
+					return v;
+				}
+			}
+			FAIL("no mix");
+			return {};
+		};
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "stir", "vessel": "mix", "on": true})", why), why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 30})", why), why);
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		float id = 0.0f;
+		struct Drawn {
+			double held, deep, tall;
+		};
+		const auto drawn = [&] {
+			const lab::OpticsScene &scene = ui->optics();
+			for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+				const float *t = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
+				if (id == 0.0f && t[L::FORM * 4] < 0.5f && t[L::MORE * 4] > 0.5f) {
+					id = t[L::IDS * 4];
+				}
+				if (id != 0.0f && t[L::IDS * 4] == id) {
+					const double *lie = &scene.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+					return Drawn{ seen(scene, id)->held, lie[18], lie[16] };
+				}
+			}
+			FAIL("not drawn");
+			return Drawn{};
+		};
+		Drawn was = drawn();
+		const Drawn first = was;
+		REQUIRE(first.held > 0.0);
+		REQUIRE(first.deep > 0.0);
+		const auto pour = [&](const char *command) { REQUIRE_MESSAGE(ui->lab().command(command, why), why); };
+		pour(between == 0 ? R"({"do": "pour", "from": "mix", "to": "cup", "all": true})" : R"({"do": "pour", "from": "mix", "to": "cup", "ml": 95})");
+		double step = 0.0, turned = 0.0;
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame(1.0 / 60.0);
+				const Drawn is = drawn();
+				step = std::max(step, std::fabs(is.held - was.held));
+				turned = std::max(turned, std::fabs(is.deep - was.deep));
+				was = is;
+			}
+		};
+		if (between > 0) {
+			frames(between);
+			if (between < 18) { // (the first's ease is running: the vortex is gone in the lab and still drawn)
+				CHECK(mix().vortex == 0.0);
+				CHECK(was.deep > 0.0);
+			}
+			MESSAGE("at the second: held " << was.held << " of " << first.held << ", vortex " << was.deep << " of " << first.deep << ", the lab's suspended " << mix().suspended << " vortex " << mix().vortex);
+			pour(R"({"do": "pour", "from": "mix", "to": "cup", "all": true})");
+		}
+		frames(19); // (0.3 s and the frame it ends in)
+		MESSAGE("after: held " << was.held << ", vortex " << was.deep << ", the lab's " << mix().suspended << ", " << mix().vortex << "; the largest steps " << step / first.held << ", " << turned / first.deep);
+		CHECK(mix().liquid_ml < 1.0);
+		CHECK(step <= first.held / 6.0);
+		CHECK(turned <= first.deep / 6.0);
+		const Drawn at_end = was;
+		CHECK(mix().liquid_ml < 1.0);
+		CHECK(mix().suspended == 0.0);
+		CHECK(mix().vortex == 0.0);
+		CHECK(at_end.held == 0.0);
+		CHECK(at_end.deep == 0.0);
+	}
+}

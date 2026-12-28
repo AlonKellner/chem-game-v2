@@ -1909,12 +1909,11 @@ struct Ui::Impl {
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
 		Tint tint;
-		// (Stage 1710, SM1) what its liquid holds up of its solids, or its vortex, changed at once beyond its own pace (a stirred
-		// mixture poured off in one command, its grains left on its floor and its surface flat): drawn going from as it was
-		// drawn then to as it is, over ARRIVE_S, as the liquid poured off is (hold_up); and how fast each went at its last step
-		struct Held { Eased at; ItemView from; };
+		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
+		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
+		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
-		double up_rate = 0.0, vortex_rate = 0.0;
 		struct Heaped {
 			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
 			Eased at; // (its ease's time)
@@ -1948,7 +1947,6 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
-	static constexpr double VORTEX_SEEN = 0.02; // (Stage 1710) a vortex changed at once by this share of the largest is seen (a design number)
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
 	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
@@ -1975,6 +1973,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
