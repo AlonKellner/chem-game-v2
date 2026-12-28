@@ -832,3 +832,48 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
 }
+
+TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, whenever the hand's pixel nudges the pointer, from the pour's start to its end (Stage 1693, Judge: the sweep)") {
+	// the aim is what the player sees under the pointer when it last moved, (this layer, this share): the liquid pouring away does not change it,
+	// a pixel's nudge moves it by a pixel's worth; the nudge at every twentieth frame of the pour and past it, each leaving what it should, 1 mL
+	for (int kn = 0; kn <= 400; kn += 20) {
+		CAPTURE(kn);
+		Pouring p;
+		const std::vector<double> before = layers_of(*p.ui, "beaker");
+		REQUIRE(before.size() >= 2);
+		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+		REQUIRE(bs.size() >= 2);
+		const float mid = bs.back() + 0.5f * (bs.back() - bs.front());
+		p.reach(725.0f, mid, 0.5, 0.3);
+		for (int k = 0; k < 60 * 12; ++k) {
+			p.y = mid + (k >= kn && k < kn + 2 ? 1.0f : 0.0f);
+			p.frame();
+		}
+		const double want = 0.5 * before.back();
+		CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "a nudge at frame ", kn, ": half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, the layers' column is drawn where the pour began it, so a pointer coming to it late aims at what it saw (Stage 1693)") {
+	Pouring p;
+	const std::vector<float> first = bounds_at(*p.ui, 714.1f);
+	REQUIRE(first.size() >= 2);
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	// (the pointer stays off the column while the top layer pours)
+	for (int k = 0; k < 120; ++k) {
+		p.x = 760.0f;
+		p.frame();
+	}
+	const std::vector<float> later = bounds_at(*p.ui, 714.1f);
+	REQUIRE(later.size() == first.size());
+	for (size_t i = 0; i < first.size(); ++i) {
+		CHECK_MESSAGE(std::fabs(later[i] - first[i]) < 0.6f, "the column's line ", i, " stands where it stood: ", first[i], ", ", later[i]);
+	}
+	const float mid = later.back() + 0.5f * (later.back() - later.front());
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.frame();
+	}
+	const double want = 0.5 * before.back();
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+}
