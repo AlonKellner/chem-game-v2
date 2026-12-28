@@ -164,7 +164,7 @@ auto Lab::Impl::set_brims() -> void {
 				continue; // (Stage 1319) its puddle is made at the next step's boundary: its run waits on its wall
 			}
 		}
-		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt);
+		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt, x.coat_over_rate >= 0.0 ? x.coat_over_rate : x.coat_rate); // (Stage 1707: its inflow as it came, the last step's: the quarter-second mean lags a rising flow)
 		for (size_t i = 0; i < x.coat_runs.size();) {
 			Air::Aloft &a = x.coat_runs[i];
 			const double was = arrived(a, now), will = arrived(a, now + step);
@@ -255,6 +255,7 @@ auto Lab::Impl::follow_coats() -> void {
 		// its rate: a mean over the last COAT_RATE_S, each step's weighed down as it goes by (drops landing in it bring it
 		// over one at a time, each within a step)
 		x.coat_rate = x.coat_rate * chem::portable::exp(-dt / COAT_RATE_S) + std::max(over, 0.0) / COAT_RATE_S;
+		x.coat_over_rate = std::max(over, 0.0) / dt; // (Stage 1707) what the next step's hold is let by
 		// (the user, 2026-12-08) a drop gathering on its brim has been on its way round so long: at RIM_DROP_S it leaves,
 		// whatever more comes
 		const int64_t rim_ticks = static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);

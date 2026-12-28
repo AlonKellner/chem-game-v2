@@ -54,14 +54,17 @@ def landed(now):
 	sh(["git", "fetch", "-q", "origin", "main"])
 	out = sh(["git", "log", "origin/main", "--first-parent", "--merges", "--since=@%d" % min(now - 2 * 86400, WINDOW_START)]
 	         + landing_kind.ARGS)
-	uniq = [(t, n, kind != "tooling") for t, n, kind in landing_kind.rows(out)]
+	kinds = landing_kind.rows(out)
+	uniq = [(t, n, kind != "tooling") for t, n, kind in kinds]
+	non_fix = lambda a, b: sum(1 for t, _, kind in kinds if a <= t < b and kind == "game")  # (Stage 1711: "game" below has the fixes in it)
 	def count(a, b, game_only):
 		return sum(1 for t, _, g in uniq if a <= t < b and (g or not game_only))
 	return {"all_win": count(WINDOW_START, now + 1, False), "game_win": count(WINDOW_START, now + 1, True),
 	        "all_6h": count(now - 6 * 3600, now + 1, False),
 	        "game_1h": count(now - 3600, now + 1, True), "game_6h": count(now - 6 * 3600, now + 1, True),
 	        "game_24h": count(now - 86400, now + 1, True), "game_prev24h": count(now - 2 * 86400, now - 86400, True),
-	        "all_24h": count(now - 86400, now + 1, False)}
+	        "all_24h": count(now - 86400, now + 1, False), "non_fix_win": non_fix(WINDOW_START, now + 1),
+	        "non_fix_6h": non_fix(now - 6 * 3600, now + 1), "non_fix_24h": non_fix(now - 86400, now + 1)}
 
 
 def queue(now):
@@ -147,7 +150,7 @@ def main():
 	hours_left = max(0, RESET - now) / 3600
 	week = {}
 	if u:
-		for k, w, r6 in (("all", L["all_win"], L["all_6h"]), ("game", L["game_win"], L["game_6h"])):
+		for k, w, r6 in (("all", L["all_win"], L["all_6h"]), ("game", L["game_win"], L["game_6h"]), ("non_fix", L["non_fix_win"], L["non_fix_6h"])):
 			by_rate = w + r6 / 6 * hours_left
 			by_usage = w / u * 100
 			week[k] = (round(min(by_rate, by_usage)), round(by_rate), round(by_usage), round(w / u, 2))
@@ -161,17 +164,17 @@ def main():
 		day = [h for h in hist if 20 * 3600 <= now - h[0] <= 28 * 3600]
 		if day and week["all"][0] < 0.85 * day[0][1]:
 			alerts.append("projected weekly landings %d, a day ago %d" % (week["all"][0], day[0][1]))
-	line = "%s game 1h/6h/24h %d/%d/%d (prev 24h %d; all 24h %d), queue %s (oldest %s %.1f h)%s%s" % (
+	line = "%s game with fixes 1h/6h/24h %d/%d/%d (prev 24h %d; non-fix 24h %d; all 24h %d), queue %s (oldest %s %.1f h)%s%s" % (
 		time.strftime("%m-%d %H:%M", time.gmtime(now)), L["game_1h"], L["game_6h"], L["game_24h"], L["game_prev24h"],
-		L["all_24h"], Q["queued"], Q["oldest"], Q["oldest_h"],
+		L["non_fix_24h"], L["all_24h"], Q["queued"], Q["oldest"], Q["oldest_h"],
 		"" if u is None else ", usage %d %%" % u,
-		"" if "game_per_pct" not in st else ", %.2f game stages per %%" % st["game_per_pct"])
+		"" if "game_per_pct" not in st else ", %.2f game stages with fixes per %%" % st["game_per_pct"])
 	left = to_migrate()
 	if left is not None:
 		line += ", references to migrate %d" % left  # (Stage 1040: the citations' migration, seen to fall)
 	if week:
-		line = ("WEEK: projected %d landings (%d game); by rate %d, by usage %d; %.2f landings per %% (%.2f game) | " % (
-			week["all"][0], week["game"][0], week["all"][1], week["all"][2], week["all"][3], week["game"][3])) + line
+		line = ("WEEK: projected %d landings (%d game with fixes, %d non-fix); by rate %d, by usage %d; %.2f landings per %% (%.2f game with fixes, %.2f non-fix) | " % (
+			week["all"][0], week["game"][0], week["non_fix"][0], week["all"][1], week["all"][2], week["all"][3], week["game"][3], week["non_fix"][3])) + line
 	if not record:
 		print(line)
 		for a in alerts:

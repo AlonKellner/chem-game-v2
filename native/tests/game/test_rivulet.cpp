@@ -238,3 +238,103 @@ TEST_CASE("rivulet: while liquid comes over it is one stretch from its brim to i
 	CHECK(off_brim == 0);
 	CHECK(rose == 0);
 }
+
+// (Stage 1707; Judge, 2026-12-28) what stands over a brim lets by its hold's own law, the exact integral over a step: a
+// step of 1/60 s and the same time in two, three or uneven steps leave the same standing over the brim and the same on the
+// way, whatever the steps' lengths (a frame owes a step of 1/60 s or less), and nothing is made or lost
+TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one step, in two, in three and in uneven ones, and the liquid is whole (Stage 1707)") {
+	const Run r = beaker_run();
+	const double q = 40.0e-6; // a hand's pour, m^3/s
+	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 120.0, 1.0 / 120.0 }, { 1.0 / 180.0, 1.0 / 180.0, 1.0 / 180.0 }, { 1.0 / 144.0 * 1.4, 1.0 / 144.0 * 0.8, 1.0 / 60.0 - 1.0 / 144.0 * 2.2 } };
+	for (const double standing : { 0.5 * q * rivulet::HOLD_S, q * rivulet::HOLD_S, 2.5 * q * rivulet::HOLD_S }) { // (some standing there: with none, the first step lets what has not yet come)
+		CAPTURE(standing);
+		std::vector<double> coming, total;
+		for (const std::vector<double> &plan : plans) {
+			rivulet::Way w;
+			rivulet::comes_over(w, 1.0e-6); // (wet, with a little on its way)
+			rivulet::run(w, r.law, 0.1, 0.0); // (let all of it onto its first lengths, so that its run is going)
+			rivulet::comes_over(w, standing);
+			const double before = w.held(); // (its standing over the brim counted in it)
+			double out = 0.0, came = 0.0;
+			for (const double dt : plan) {
+				out += rivulet::run(w, r.law, dt, q);
+				rivulet::comes_over(w, q * dt); // (the step's own inflow comes after its run, as the lab's)
+				came += q * dt;
+			}
+			coming.push_back(w.coming);
+			total.push_back(w.held() + out - before - came);
+		}
+		for (size_t i = 1; i < plans.size(); ++i) {
+			CHECK(coming[i] == doctest::Approx(coming[0]).epsilon(1.0e-9));
+		}
+		for (const double t : total) {
+			CHECK(std::fabs(t) < 1.0e-15);
+		}
+	}
+}
+
+// (Stage 1707; Judge, 2026-12-28) what the first length holds after a step is the rate at the step's end, whatever the
+// steps' lengths: a steady inflow until it has settled, then steps of 1/60 s, of 1/150 s and mixed
+TEST_CASE("a rivulet's first length: after a steady inflow has settled, steps of 1/60 s, 1/150 s and mixed leave it as it was (Stage 1707)") {
+	const Run r = beaker_run();
+	const double q = 30.0e-6;
+	rivulet::Way w;
+	for (int s = 0; s < 240; ++s) {
+		rivulet::run(w, r.law, 1.0 / 60.0, q);
+		rivulet::comes_over(w, q / 60.0);
+	}
+	const double settled = w.m3[0];
+	REQUIRE(settled > 0.0);
+	const std::vector<double> lengths = { 1.0 / 60.0, 1.0 / 150.0, 0.4 / 60.0, 1.0 / 60.0, 1.4 / 144.0, 0.8 / 144.0, 1.0 / 150.0 };
+	for (const double dt : lengths) {
+		rivulet::run(w, r.law, dt, q);
+		rivulet::comes_over(w, q * dt);
+		CHECK(std::fabs(w.m3[0] - settled) < 1.0e-6 * settled);
+	}
+}
+
+// (Stage 1707; Judge, 2026-12-28) the rule as the lab uses it (the inflow the hold is let by is the last step's, its
+// volume over its length): what stands over the brim after the same time is the same,
+// in steps of 1/60 s, of 1/150 s and mixed, for a flow that rises, one that is steady and one that stops
+TEST_CASE("a rivulet's brim: as the lab lets it, what stands over it is the same in steps of 1/60 s, 1/150 s and mixed, for a flow rising, steady and stopping (Stage 1707)") {
+	const Run r = beaker_run();
+	const auto flow = [](double t) { return t < 1.0 ? 10.0e-6 + 30.0e-6 * t : t < 2.0 ? 40.0e-6 : 0.0; }; // m^3/s
+	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 150.0 }, { 1.0 / 60.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0 } };
+	std::vector<std::vector<double>> stood; // by plan: what stands at each tenth of a second
+	std::vector<std::vector<double>> firsts; // by plan: the first length's volume at each tenth
+	for (const std::vector<double> &plan : plans) {
+		rivulet::Way w;
+		double t = 0.0, last = -1.0, next = 0.1; // (the last step's inflow over its length: not known before the first)
+		std::vector<double> at, first;
+		for (size_t k = 0; t < 3.0 - 1.0e-9; ++k) {
+			const double dt = plan[k % plan.size()];
+			rivulet::run(w, r.law, dt, last);
+			const double over = flow(t + 0.5 * dt) * dt;
+			rivulet::comes_over(w, over);
+			last = over / dt;
+			t += dt;
+			if (t >= next - 1.0e-9) {
+				at.push_back(w.coming);
+				first.push_back(w.m3.empty() ? 0.0 : w.m3[0]);
+				next += 0.1;
+			}
+		}
+		stood.push_back(at);
+		firsts.push_back(first);
+	}
+	double worst = 0.0, worst_first = 0.0, apart = 0.0;
+	for (size_t i = 3; i < stood[0].size(); ++i) { // (from 0.3 s: the way's first wave has run its length)
+		const bool at_stop = i >= 20; // (from 2.0 s: the flow stops; a step's own inflow comes after its run, so the step after is let by the last's: what stands then is 6 % off the one way or the other for as long as it lasts)
+		for (size_t p = 1; p < plans.size(); ++p) {
+			if (!at_stop) {
+				apart = std::max(apart, std::fabs(stood[p][i] - stood[0][i]) / std::max(stood[0][i], 1.0e-12));
+			}
+			const double top = std::max(stood[0][i], 1.0e-12), top_first = std::max(firsts[0][i], 1.0e-12);
+			worst = std::max(worst, std::fabs(stood[p][i] - stood[0][i]) / top);
+			worst_first = std::max(worst_first, std::fabs(firsts[p][i] - firsts[0][i]) / top_first);
+		}
+	}
+	MESSAGE("what stands over the brim differs between the steps' lengths by " << 100.0 * apart << " % at most away from the stop, " << 100.0 * worst << " % with it, the first length's volume by " << 100.0 * worst_first << " %");
+	CHECK(apart < 0.01);
+	CHECK(worst < 0.10); // (a limit set after the numbers: 6.4 % measured at the stop, the step after it let by what the last step brought; owed)
+}

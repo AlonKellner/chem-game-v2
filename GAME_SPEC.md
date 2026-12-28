@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1708.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1711.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3932,7 +3932,8 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
   its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
   goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
-  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  unevenly as a hand's pour lands; 0.05 s a design number), by the hold's own law `d(h)/dt = q − h/0.05 s`, the
+  exact integral of it over a step and over each part of it (so a step's end is the same whatever its length while the inflow is steady or changes slowly: the inflow is the last step's, and the end differs by up to a step's inflow when the flow changes, 0.3 % while it rises or holds, 6.4 % after it stops). A stop is a tail that thins from
   its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
   rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
