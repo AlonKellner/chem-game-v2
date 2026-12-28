@@ -66,8 +66,24 @@ TEST_CASE("shaken: an open vessel in hand spills instead of being refused (Stage
 		// vessel moved by hand tilts its liquid by atan(a / g) and loses what rides over its lip -- so the command is
 		// taken and the refusal is gone. What it then loses is test_spill.cpp's (Stage 1637).
 		auto l = shaker("", false);
-		CHECK(l->command(R"({"do": "shake", "vessel": "tube", "m_s2": 1.0})", why));
-		CHECK(why.find("stopper") == std::string::npos);
+		// at the KEY'S OWN BOUND, 20 m/s^2 -- a tilt of 63.9 deg. At 1 m/s^2 (5.8 deg) a cylinder 85 % full loses
+		// nothing, and a check that it loses something then passes on EVAPORATION: 7.3e-5 mL over two seconds, which is
+		// what my first mend of this very check measured and called a spill. A test must fail for the thing it names.
+		CHECK(l->command(R"({"do": "shake", "vessel": "tube", "m_s2": 20.0, "for_s": 2.0})", why));
+		// NOT `why.find("stopper")`: a command that is TAKEN leaves `why` as it was, so that check passes for every
+		// success and could never have failed -- it read as a guard and guarded nothing (Watch's review of Stage 1637).
+		// What the reversal promised is that the vessel SPILLS, so the thing to read is the liquid it has left.
+		CHECK_MESSAGE(why.empty(), "the command was taken and still said something: " << why);
+		const double before = tube(*l).liquid_ml;
+		run(*l, 2.0);
+		const double after = tube(*l).liquid_ml;
+		MESSAGE("the open tube held " << before << " mL and holds " << after << " mL after two seconds at 20 m/s^2");
+		// WHAT IS TRUE HERE, measured rather than wished for: this tube is a 100 mL measuring cylinder, whose profile
+		// still holds 105.67 mL at 63.9 degrees (test_spill.cpp, Stage 1663), so 85 mL in it sheds NOTHING. My first
+		// mend of this check asked for a loss over 1e-6 and passed on the 7.3e-5 mL the cylinder evaporates in two
+		// seconds -- the same vacuity in a new coat. The spill itself is measured where a vessel can spill: a beaker.
+		CHECK_MESSAGE(after > before - 0.01, "the cylinder shed liquid at 63.9 deg, where its profile says it holds 105.67 mL");
+		CHECK_MESSAGE(!l->failed(), "the lab stopped: " << l->failure());
 	}
 	auto l = shaker();
 	run(*l, 2.0);
@@ -213,8 +229,36 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 	open.pointer(x, y, false);
 	open.key(lab::Ui::KeyText, 's');
 	// (Stage 1637) and the key says no more about stoppers either: one motion cannot be a refusal by key and a spill by
-	// hand. Pressing s on an open vessel shakes it, and what rides over its lip is lost
+	// hand. Pressing s on an open vessel shakes it, and what rides over its lip is lost.
+	// (Stage 1663) `message().find("stopper")` passes on SILENCE as well as on a shake, so it cannot tell the reversal
+	// from a key that does nothing -- which is the very thing Watch's play of Stage 1637 found twice. The press must
+	// leave the vessel shaken, so the lab's own record of the hand's motion is read: `cmd_shake` writes "carry" for an
+	// OPEN vessel (and "shake" only for a shut one, which is why `shaken_w_kg` reads 0 here and cannot be the test).
 	CHECK(open.message().find("stopper") == std::string::npos);
+	double shake_work = 0.0;
+	for (const lab::ControlSetting &c : open.lab().view().controls) {
+		if (c.item == "tube" && (c.control == "carry" || c.control == "shake")) {
+			shake_work = std::max(shake_work, c.value);
+		}
+	}
+	CHECK_MESSAGE(shake_work > 0.0, "s on the open tube left no motion in the lab's own record: a dead key would pass the rest of this case");
+	double was = 0.0;
+	for (const lab::ItemView &v : open.lab().view().items) {
+		was = v.id == "tube" ? v.liquid_ml : was;
+	}
+	for (int f = 0; f < 120; ++f) {
+		open.frame(FRAME);
+	}
+	double now = 0.0;
+	for (const lab::ItemView &v : open.lab().view().items) {
+		now = v.id == "tube" ? v.liquid_ml : now;
+	}
+	MESSAGE("s pressed on the open tube: " << was << " mL before, " << now << " mL after two seconds");
+	// and the same honesty as above: this tube cannot spill at this fill, so what the press leaves is a vessel holding
+	// what it held. The press's own effect is read where it can be: an open BEAKER, in test_spill.cpp (Stage 1637).
+	// A check for a loss here would pass only on evaporation, which is what it would really be reading.
+	CHECK_MESSAGE(now > was - 0.01, "the cylinder shed liquid at 63.9 deg, where its profile says it holds 105.67 mL");
+	CHECK_MESSAGE(!open.lab().failed(), "the lab stopped: " << open.lab().failure());
 }
 
 TEST_CASE("shaken with a salt in its water, then let be in one run: the first film of oil to clear in a stoppered vessel has a temperature, every invariant held on the way (Stage 560)") {

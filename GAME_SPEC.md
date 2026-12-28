@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1684.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1684.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8420,6 +8420,16 @@ in its mouth, or its cap screwed on) it is shaken, and the motion stirs its liqu
 rides over its lip is lost. Until Stage 1637 an open vessel was refused here -- "it is open: shaken, it would spill; a stopper in
 its mouth first" -- a promise the lab could not keep, because nothing modelled the spill; it keeps it now. In main that
 refusal could be reached only by the shake key, and the key is where it is kept (the hand's own carry: below).
+  **A tilt never asks a vessel to hold less than its solids do** (Stage 1663): what spills is liquid, so a tilt deep enough to
+  leave no room for the SOLIDS would put a vessel past its brim with no way back, and V2 reports exactly that. The room the
+  solids need is kept back, the liquid above them still runs over, and the player is told once a shake that the solids stay
+  packed where they are. The room kept is a cost as well as a guard -- it is room the liquid does not spill from -- so it is
+  the solids' own volume and a thousandth of it over, which is the room they need to move in within a step (matter arrives on
+  them: water or vapour freezing on, a salt leaving its solution -- not warming, since a solid's molar volume here is the
+  table's at every temperature) and no more. The room is the COLUMN'S OWN VOLUME, which its top cell carries for the whole of
+  it, and the solids are every cell's: not the top cell's volume, which in a layered vessel is a sliver, and not the sum of
+  the cells' volumes either, since an unpressed layer's volume is nought. A vessel holding no solid has its swell capped at
+  that same volume, which is this rule with none in it.
 - *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
   more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.

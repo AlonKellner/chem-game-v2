@@ -282,6 +282,83 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1684.3 (2026-12-27, Stage 1681; a part read apart reads its pixel's bubbles where its step did)
+
+- `docs/TDD_1681_PART_READS_ITS_BUBBLES.md`. A kept beam's part read apart (the GPU's parts pass, the CPU's `parts_finished`) began with
+  its pixel's bubble place forgotten, and read a vessel's bubbles where its ray met them, not at the pixel as the step does:
+  a small difference in a few pixels (O37 at (900, 980) in the cost play under a quicker pour). Each part now sets it from its
+  pixel's path. A new O37 test reads every frame and a doubled step of the cost play; it fails on main before the mend.
+
+## 0.1684.2 (2026-12-27, Stage 1663; a tilt never asks a vessel to hold less than its solids do)
+
+- A vessel of solids shaken by the key no longer stops the lab. Stage 1637's tilt reads the glassware alone, and
+  `spill_out` moves no solids, so a deep enough tilt put a vessel past its brim with no way back: V2 reported it at
+  step 0 on `heating_curve`'s crushed-ice beaker (109 mL of ice where the tilt leaves 86) and on `alum`'s and
+  `ammine`'s 400 g ice baths (436 mL of ice and 60 mL of water where it leaves 308).
+- The swell is capped at the room above what cannot run out, over the SUM of the swells so every path to one is held
+  to it, and never below a swell already standing, so a boil-over under way keeps its numbers. The liquid above the
+  solids still spills: alum's bath loses 19.60 mL of its water and keeps its ice, and `specific_heat`'s dish loses
+  the 3.0711 mL Stage 1637 measured.
+- The cap is drawn at the WHOLE COLUMN's room and a thousandth of its solids over -- every cell of it, since a vessel's
+  `cell` is only the column's top and a bath's ice commonly lies beneath its water, where the solids read as nought
+  (found in review, after every green run this stage had). A vessel holding no solid has its swell capped at its own
+  volume, the same rule with none in it, and is never told the solids' line, which would simply be untrue there.
+- The cap is drawn at the vessel's volume and a thousandth of its solids over. A brim is a liquid's bulge and a cell
+  of solids alone has none; drawn exactly at the solids, the solids' own movement within a step (0.0015 mL of ice in
+  heating_curve, 0.0012 mL in alum) still stopped the lab. The share is a cost as well as a guard -- at 1 %, my first
+  figure, it kept 4.36 mL of alum's water in; at 1e-3 it keeps 0.44 mL and still covers 70 times the drift.
+  The room is for matter arriving on the solids (water freezing on), not for warming: a solid's molar volume here is
+  the table's at every temperature. A shake at the clock's fastest speed, where a step is longest, is held to the same
+  rule. The room is the COLUMN'S own volume, which its top cell carries: not the top cell's own (a sliver where layers
+  lie under it) and not the sum of the cells' (an unpressed layer's reads nought), each of which this stage tried first.
+  With the room read truly a shake takes 98.57 mL out of battery's pot1 and 14.41 mL of oil_and_water's oil, where the
+  broken room spilled nothing -- and battery's T1 returns, which the earlier rounds of this stage had credited to the
+  cap as a cure. It is a fault older than this stage; Watch owned the mend as Stage 1680 and said it is not the split
+  at all, but any spill that takes liquid from under the top layer in a step where the air had moved before. **That
+  mend landed first** (main `3c2285283`), so on this tip both of battery's pots spill their 98.57 mL and the lab goes
+  on: battery is back in every sweep here, and the repro is kept as the history of what this stage wrongly claimed.
+- Two of this stage's own cases were counting a shake by a field that is always 0 here, and one of them asserted
+  nothing at all because of it: `cmd_shake` sets `shaken_w_kg` only for a SHUT vessel, and an open vessel's shake
+  becomes `carried_m_s2`. Both now count by the lab's own record, `view().controls` ("shake" or "carry", written by
+  that same command), and the spill's case ends with `REQUIRE(judged > 0)` so a blind count fails loudly. Found by the
+  review (the 600x case, which failed on a runner) and by Watch (the spill's case, which passed).
+- Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
+  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
+  All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
+  special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
+  It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only
+  inside the Details panel, which is shut, so the words were set and nothing drawn (Watch's finding, and every
+  refusal's reason on main has it too; Screen is building one notice line for all of them, and this becomes a call to
+  it). It stands above the bench, and for three seconds from its last telling: drawn first under the bench, its baseline
+  fell 8 px below a 1080-high screen, and following the cap left it readable for about a second -- for eight words.
+  The test reads the drawn text, with the lab's thread on and off, and counts a piece of text as said only if the whole
+  of it is inside the screen at half strength or more, since a command drawn off the screen is still in the draw list.
+  A bench opened again says nothing the last one held back: words remembered so they can outlive their line outlive
+  their bench as well, so `ease_held_back` keeps a pointer of its own and clears them when the lab behind it is
+  another (the same fault Stage 1644 had an hour earlier, in the same file). Both are held by cases that fail without
+  their mend, and the line's place, time and easing are Watch's measurements, in the TDD.
+  Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
+  is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
+- Watch's sweep kept as a test: all thirteen benches a shake stopped before this stage, with oil_and_water beside them,
+  every vessel of each shaken at 20 m/s2 (14 opened, 79 shaken, 0 stopped), and **nothing left out** -- battery was,
+  for the round in which its own T1 was still open, and Watch's Stage 1680 closed it. Beside it, the sweep over every
+  bench and puzzle in the repository: 190 swept, 190 opened, 1095 vessels shaken, 0 labs stopped. That one counts the
+  benches its loop really swept, not the length of the list it was handed, which could not fail. Hand-picked cases had
+  named two of the thirteen.
+- Of the 19.60 mL that leaves the bath, 0.0696 g of water is not where the view can find it, while the lab's own total
+  mass is kept to sixteen digits. Reported, not explained: the count has two known holes (the ice is not all in it, and
+  the room's air reads exactly 0 either way), so nothing is claimed about where it went.
+- Two tests of Stage 1637 mended: one checked `why` for the word "stopper" on a command that succeeded, where `why`
+  is left empty, so it passed for every success and could never fail. Both now say what is true of the vessel they
+  read -- a 100 mL measuring cylinder, whose profile holds 105.67 mL at 63.9 degrees, so 85 mL in it sheds nothing.
+- That figure is pinned AND derived (question 1811, answered against me twice): the loss from a full tilted cylinder
+  is `pi r^3 tan(turn)`, and with the PROFILE's own bore at the lip (1.2224617013189023 cm) the wedge is
+  11.70482644675555 mL against the profile's own loss of 11.704826446755547 mL -- fifteen figures, so the profile's
+  loss IS the integral. The whole puzzle was the radius: I worked it back from the 100 mL scale (1.18 cm) on a glass
+  whose scale ends 22 mm under its brim, having first guessed 1.9 cm, wider than the glass itself; r^3 made that an
+  eightfold error. A beaker sheds three quarters for the same reason. Still left out: a test tube and a foam cup have
+  no profile at all, and the tilt passes both by.
+
 ## 0.1684.1 (2026-12-27, Stage 1644; a safety goal judged by its bar's worst, and puzzle 2a mended)
 
 - A lost goal is drawn as lost in EVERY place a goal is drawn, which until now was the label and the chip alone: the
