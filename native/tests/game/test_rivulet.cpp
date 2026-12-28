@@ -254,7 +254,7 @@ TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one
 			rivulet::comes_over(w, 1.0e-6); // (wet, with a little on its way)
 			rivulet::run(w, r.law, 0.1, 0.0); // (let all of it onto its first lengths, so that its run is going)
 			rivulet::comes_over(w, standing);
-			const double before = w.held() + w.coming;
+			const double before = w.held(); // (its standing over the brim counted in it)
 			double out = 0.0, came = 0.0;
 			for (const double dt : plan) {
 				out += rivulet::run(w, r.law, dt, q);
@@ -262,8 +262,7 @@ TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one
 				came += q * dt;
 			}
 			coming.push_back(w.coming);
-			MESSAGE("TEMPU plan " << plan.size() << " before " << before << " held " << w.held() << " coming " << w.coming << " out " << out << " came " << came);
-			total.push_back(w.held() + w.coming + out - before - came);
+			total.push_back(w.held() + out - before - came);
 		}
 		for (size_t i = 1; i < plans.size(); ++i) {
 			CHECK(coming[i] == doctest::Approx(coming[0]).epsilon(1.0e-9));
