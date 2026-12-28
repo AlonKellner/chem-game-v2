@@ -281,6 +281,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1711.4 (2026-12-28, Stage 1704; the mixtures remembered, stage C's mends)
+
+- `docs/TDD_1704_MIXTURES_MEMORY.md`. First part of stage D of the compendium's four views (GAME_SPEC §13.27, §18 CV3): a mixture of `data/mixtures.json` is met when a vessel the player
+  handled holds one, kept with progress (`"met_mixtures"`, additive: an older file loads as none met); a gas that is mostly steam is no longer air, two salts that share an ion are not counted twice, and
+  the trace of a vessel is one named constant. The tab, the list, the page and the names are not built.
+
+## 0.1711.3 (2026-12-28, Stage 1710; a beaker's contents no longer flip between dark and clear)
+
+- `docs/TDD_1710_BEAKER_FLIP.md`. A beaker with dew on its glass keeps its look as it is lifted, let go and set down: the
+  dew, a mark, a crack or soot is drawn where the line of sight meets the glass, at whatever depth the vessel is held
+  (quota: its blue crystals flashed clear for a moment at each lift). And a stirred mixture that is poured off is drawn
+  with its powder going down as its level does, not clear at once with the beaker still full (separate).
+
+## 0.1711.2 (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
+
+- `docs/TDD_1699_HOVER_PREVIEW.md`. A compound name's card is its page's head (names, formula, picture: no chips, no properties) by the page's own code,
+  with its "made of" line and the element cards nested from it; a click on the name opens its page at once and pins nothing (the compendium's rows too);
+  the "open the page" line of a compound's card is gone. `Ui::show_preview` matches a place to one entry (a fix of Stage 1691's), and its header says a
+  caller gives the same place each frame. HV1 (§18). No record moves.
+
 ## 0.1711.1 (2026-12-28, Stage 1707; the rivulet's top steady)
 
 - `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact

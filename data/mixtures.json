@@ -30,6 +30,7 @@
 					{"constituent": "xenon", "x": 0.0000001}
 				],
 				"ignore": ["steam"],
+				"ignored_at_most": 0.5,
 				"foreign": 0.01,
 				"total": 0.9999971
 			},

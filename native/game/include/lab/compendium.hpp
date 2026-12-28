@@ -16,6 +16,13 @@ namespace chem {
 class SpeciesTable;
 }
 
+namespace lab {
+struct SubstanceView;
+namespace mixtures {
+struct Mixture;
+}
+} // namespace lab
+
 namespace lab::compendium {
 
 // ---- labels (data/labels.json): each a rule over the table's facts, never written against a substance
@@ -33,15 +40,26 @@ std::string check_LB1(const chem::SpeciesTable &table, std::span<const std::pair
 // ---- what the player has met (kept with progress, chem-progress/1's "met", "looked", "looked_new")
 struct Memory {
 	std::set<std::string> met; // species ids: on the bench in a vessel the player handled, or named on a card they read
+	std::set<std::string> met_mixtures; // (Stage 1704, COMPENDIUM_VIEWS.md stage D) ids of data/mixtures.json's rows: a vessel the player handled held one (no card names a mixture yet: that route comes with the names)
 	std::map<std::string, bool> looked; // element symbols looked at (q1211), each with its "new" flag until its slot is seen
 	// a species kept, where it is one a row may show (the table has it, not a vessel's own wall); true where it is new
 	bool meet(const chem::SpeciesTable &table, std::string_view species);
+	// (Stage 1704) a mixture kept, where it is a row of data/mixtures.json (there is no other route in, CV2); true where it is new
+	bool meet_mixture(std::string_view id);
 	bool look(std::string_view symbol); // true where new
 	// (Stage 1411, §13.33) a looked-at element's "new" flag cleared: its slot in the periodic table was seen (rested on);
 	// true where it was new
 	bool seen(std::string_view symbol);
 	bool operator==(const Memory &) const = default;
 };
+// (Stage 1704) the rows of data/mixtures.json that CONTENTS (a vessel's, as the readout tells them: no wall, no trace) are, by each kind's
+// recognizer; a vessel of arbitrary blend is none
+std::vector<const mixtures::Mixture *> mixtures_in(const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table);
+// (Stage 1704) the rows MET, in the file's order: the mixtures' list; an id the file lacks (a save of another build) is not a row
+std::vector<const mixtures::Mixture *> mixtures_met(const Memory &memory);
+// CV3 (§18, Stage 1704): LISTED the ids a mixtures' list shows: each is a row of data/mixtures.json, is in MEMORY's met mixtures and is listed once (a mixture is
+// listed only after it is met); "" where it holds, else what fails (starting "CV3"). The page's clauses (its composition, its components' pages) come with the page
+std::string check_CV3(const Memory &memory, std::span<const std::string> listed);
 // whether a species may be a row: the table has it, and it is no vessel's own wall
 bool keepable(const chem::SpeciesTable &table, std::string_view species);
 

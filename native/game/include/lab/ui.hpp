@@ -510,6 +510,8 @@ public:
 	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
 	// as its search and chips have them now, in its order
 	std::vector<std::string> met_substances() const;
+	// (Stage 1704, COMPENDIUM_VIEWS.md stage D) the mixtures met (ids of data/mixtures.json's rows: a vessel the player handled held one; no other route is built yet), in the file's order
+	std::vector<std::string> met_mixtures() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
 	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
@@ -744,7 +746,10 @@ public:
 	// shut the one before and starts its own card from nothing; so does the same species asked for at another place (a card is a
 	// species at a place); one asked for again within its fade turns back from its share, the newest, over the cards shutting; each card fades as a name's card does. A species not yet met is
 	// drawn as the compendium draws an unmet name (grey, plain), and a glance meets nothing: only a page opened (or a card read)
-	// does. A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
+	// does. The place is the card's identity (Stage 1699): a caller gives the SAME (x, y) each frame it asks for the card, fixed while
+	// its word stays (the word's own rectangle, never the pointer); a place within 0.5 px of an entry of the species is that entry (the one
+	// shown, else the nearest), one that moves 0.5 px or more a frame starts a new card from nothing every frame, so the preview never
+	// becomes visible and leaves faint cards (a name's card allows its word FOLLOW_PX = 2 px). A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
 	// would tell what a secret vessel holds). Whoever hovers a name anywhere calls it; it names nothing of its own
 	void show_preview(std::string_view species, float x, float y);
 	// where the newest preview card lies now (its share above 0), false where none does

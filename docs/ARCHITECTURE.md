@@ -416,6 +416,8 @@ header. The clauses stage by stage follow, a section a layer.
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
   depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
   Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
+  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met (`lies_on`, the reference's
+  `lies_on_of`) is met on the line as it arrives;
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
@@ -1268,6 +1270,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_SIDE_GAP`, `BAR_FULL`; `paint_bar` draws the layers' column (`rx`, `layer_y`) beside the mL column (`Bar::left` stays the mL column).
 - (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_volumes`, `bar_edges`, `pointer_on_layers`, `layers_ml_at`, `layers_share` read the layers' column by its own scale; `slot_ease`, `bar_cross` ease its slots and the target line (SM1); `paint_bar`'s `driven` says the pointer drives the bar. `bar_target`, `bar_line`, `press_stand_bar` and the `fill:` name read both columns.
 - (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_STACK_GAP`, `POUR_VEIL`, `VEIL_EASE_S`, `bar_veil`, `bars_easing`; `ui_controls.cpp` `bar_stack` (the pairs about the press), `pour_bar`/`into_bar` stacked, `bar_target`'s gap; `ui_paint.cpp` `paint_bar`'s veil and lockable wedges, `pointer_on_layers`'s centre line; `ui.cpp` `at_rest` counts `bars_easing`.
+- (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`, GAME_SPEC §12.8) `ui_impl.hpp`: `Flowing::Held`, `held_left`; `ui_compose.cpp`: `hold_up` (what is up, what lies and the vortex, a share of the way back to another view's), noted in `note_flows`, drawn in `drawn_item`.
 - (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_aim_y`, `bar_aim_held`, `bar_dwell_s`, `BAR_BAND_PX`, `BAR_LAG_PX`, `BAR_DWELL_S` (the height the aim was taken at, the shake's band and the dwell that makes a held pointer the aim while a hand's pour to a mark runs: `bar_follow`, `hand_frame`).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
@@ -1465,7 +1468,9 @@ header. The clauses stage by stage follow, a section a layer.
   chem-mixtures/1, embedded: `mixtures_data.hpp.in`; `schema_tables.cpp`'s `mixtures`): `Mixture` (id, names, kind, `Component`s, `Proportions`, source,
   rule), `read` (a row with no source, under two components, with a component the table lacks, with a species' or another's id, of no kind or with
   proportions its kind cannot read is refused with its reason), `all`, `find`, `recognizes` (by kind: `recognizes_solution`, `recognizes_gas`; a trace
-  under `TRACE_G`, 0.05 mg, is not held), `links` (the components' species ids), `check_CV2`. Nothing reads it yet: `Memory` and the screen are stage D.
+  under `TRACE_G`, 0.05 mg, is not held), `links` (the components' species ids), `check_CV2`. (Stage 1704, `docs/TDD_1704_MIXTURES_MEMORY.md`) `Proportions::ignored_at_most` (a gas mostly its ignored species is not the row's); `recognizes_solution` reads
+  each solute from what the ones before left; `TRACE_G` is the one trace (`ui_compendium.cpp`, `names.cpp`, `ui_readout.cpp`, `ui_booknotes.cpp` read it). `compendium.hpp`: `Memory::met_mixtures`, `meet_mixture`, `mixtures_in`,
+  `mixtures_met`, `check_CV3`; `Ui::met_mixtures`; `ui.cpp` keeps `"met_mixtures"` in progress; `ui_compendium.cpp`'s `meet_frame` meets them. The tab, list and page are not built.
   Test: `test_mixtures.cpp`.
 - (Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27, §18 CV1, CV5) `compendium.hpp`, `src/compendium.cpp`: `Kind`
   (element, compound, ion; `kind_of`, `kind_word`, from the atoms and charge alone), `standard_gibbs` (hf - T s0 of the table),
@@ -1490,6 +1495,7 @@ header. The clauses stage by stage follow, a section a layer.
   `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
   (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
   `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
+- (Stage 1699, `docs/TDD_1699_HOVER_PREVIEW.md`, GAME_SPEC §13.28) `Ui::show_preview` matches a place to one entry (the one shown, else the nearest, within 0.5 px) and shuts every other; its anchor is the same each frame (stated in `ui.hpp`). (Stage 1699, GAME_SPEC §13.26, §18 HV1) `Impl::head_of(species)` (kept by species in `head_cache`) is the one head a hover draws: a preview (`preview_now`) and a compound name's card (`card_laid`: `cards::Content::head`, `CardLaid::head`) both; `Lay::head(..., chips=false)`; a compound's card is `NAME_CARD_W` (300 px, main's) wide with `CARD_PAD` 14 px pads, its head a profile of the one head (`head_of(species, card=true)`: title 20 px, formula 18 px once, a structure box only for a real structure and no taller than its drawing) and its "made of" line under it, no page line; a page left for another keeps its calculator (`PredKept` in `page_trail`); `names_press` opens the page of a `name:` at once (no pin); a compendium row's press opens its page.
 
 ## `native/capi/`
 

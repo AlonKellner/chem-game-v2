@@ -354,12 +354,13 @@ TEST_CASE("reference body: a name in the tab opens its card beside the tab, on t
 	CHECK(card->x + card->w <= 1920.0f);
 	CHECK(card->y + card->h <= 1080.0f);
 	CHECK_MESSAGE((card->x + card->w <= TALL.x + 0.5f || card->x >= TALL.x + TALL.w - 0.5f), "the card (" << card->x << ", " << card->w << ") is over the tab");
-	// the card's "open the page" opens the page in the tab
+	// (Stage 1699) the name's press opens the page in the tab (its card has no "open the page" line)
 	float ox = 0.0f, oy = 0.0f;
-	REQUIRE(hand.seen("page:open:water", ox, oy));
+	CHECK_FALSE(hand.seen("page:open:water", ox, oy));
+	REQUIRE(hand.seen("name:water", ox, oy));
 	hand.glide(ox, oy, 0.4);
 	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:water");
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "name:water");
 	hand.click();
 	hand.pause(0.4);
 	CHECK(hand.ui->compendium_page() == "water");
@@ -567,7 +568,7 @@ TEST_CASE("reference body: a page's calculator in the tab: its fields typed into
 	check_within(hand, MID, "the second chosen");
 }
 
-TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and its card stays open; a source's box opens within the tab (RB1) (Stage 1649)") {
+TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and opens its page; a source's box opens within the tab (RB1) (Stage 1649)") {
 	Hand hand;
 	open_silver(hand);
 	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
@@ -599,33 +600,29 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	hand.glide(ux, uy, 0.4);
 	hand.pause(0.1);
 	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
-	// the press, frame by frame: from the first frame its card exists it stands beside the tab, level with the name pressed (SM1: it does not
-	// appear at the word's place of the design and move)
-	hand.held = true;
-	int seen_frames = 0;
-	for (int k = 0; k < 12; ++k) {
-		hand.frame();
-		hand.held = false;
-		if (const lab::Ui::NameCardView *c = hand.card("name:silver_chloride")) {
-			++seen_frames;
-			const bool left = c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f, right = c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f;
-			CHECK_MESSAGE((left || right), "frame " << k << ": the card at " << c->x << ", " << c->w << " is not beside the tab");
-			const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
-			CHECK_MESSAGE(level, "frame " << k << ": the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
-		}
-	}
-	CHECK_MESSAGE(seen_frames >= 10, "the card was open in " << seen_frames << " of the 12 frames after the press");
-	hand.pause(0.4);
-	REQUIRE(hand.card("name:silver_chloride") != nullptr);
-	const std::vector<std::string> after = hand.ui->met_substances();
-	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
-	hand.pause(1.0);
-	CHECK_MESSAGE(hand.card("name:silver_chloride") != nullptr, "the card closed on the next frames: the word it follows is not where the name stood");
 	// a source's box: pressed, open, within the tab
 	REQUIRE(wheel_to(hand, MID, "page:source:predict:share:0", 0.0f, 0.9f * MID.h));
 	hand.press("page:source:predict:share:0");
 	hand.pause(0.6);
 	check_within(hand, MID, "a source's box open");
+	// the press (Stage 1699: a click on a compound name opens its page, always; it opened a pinned card beside the tab before, whose first
+	// frames were held level with the name and beside the tab): the page opens at the second frame, the name is met
+	hand.ui->key(lab::Ui::KeyEscape); // (the source's box shut, as a person does before the next press)
+	hand.pause(0.6);
+	REQUIRE(wheel_to(hand, MID, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * MID.h));
+	hand.press("page:predict:unmet:silver_chloride");
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_page() == "silver_chloride");
+	const std::vector<std::string> after = hand.ui->met_substances();
+	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
+	// back: the calculator as it was (its answer kept), the product a met name where it stood (main kept its card open at the word; this is what stands for it)
+	hand.press("page:back");
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	REQUIRE(wheel_to(hand, MID, "page:predict:note", 0.0f, 0.9f * MID.h)); // (the page from its top: the answer is read on)
+	REQUIRE(element_of(hand, "page:predict:result"));
+	CHECK(element_of(hand, "page:predict:result")->value.find("They react") != std::string::npos);
+	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride"));
 }
 
 TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
@@ -1227,7 +1224,7 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
 }
 
-TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
+TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook opens its page (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
 	hand.open_compendium(); // (the notebook's list, then the tab given: the page opened from the notebook is shown in both)
@@ -1270,8 +1267,15 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	hand.frame();
 	hand.held = false;
 	hand.pause(0.3);
-	const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
-	REQUIRE(c != nullptr);
-	const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
-	CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the notebook's name at " << uy);
+	CHECK(hand.ui->compendium_page() == "silver_chloride"); // (Stage 1699: its page opens; its card, level with the name, opened before)
+	hand.press("page:back"); // (back: the calculator as it was, in the notebook where it was read)
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	for (int notch = 0; notch < 40; ++notch) { // (the page from its top again, read to its end by the wheel)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.3);
+	}
+	REQUIRE(element_of(hand, "page:predict:result"));
+	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride"));
 }

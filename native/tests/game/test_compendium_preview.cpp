@@ -80,42 +80,49 @@ std::string check_PV1(const std::vector<Drawn> &preview, const std::vector<Drawn
 	return {};
 }
 
-// PG3 (§18): of a species not yet met, the head of the preview (its texts before its phase chip, PHASE: the title, the scientific name and the pieces of the
-// formula) is each a name of NAMES in the unmet look (grey, plain), every name is drawn, and no text is in the accent that marks a met name; "" where it
-// holds. (A structure's atoms are drawn in the atoms' own colours, as the page draws them: a picture, no name)
-std::string check_PG3(const std::vector<Drawn> &preview, const std::set<std::string> &names, const std::string &phase) {
+// PG3 (§18): of a species not yet met, the head of the preview is the ordered list HEAD of its texts (the title, the scientific name and the pieces of the
+// formula, each repeat counted: the second 2 of H2O2), each in the unmet look (grey, plain); after them come the picture's own texts, among which none is in
+// the accent that marks a met name, none is the phase's chip PHASE (Stage 1699: a hover says names and draws the diagram, its phase is the page's) and none is
+// a word (three lowercase letters or more in a row: an element's symbol has one); "" where it holds. (A structure's atoms are drawn in the atoms' own colours,
+// as the page draws them)
+std::string check_PG3(const std::vector<Drawn> &preview, const std::vector<std::string> &head, const std::string &phase) {
 	if (preview.empty()) {
 		return "PG3: the preview draws no text";
 	}
-	std::set<std::string> drawn;
-	size_t head = 0;
-	for (; head < preview.size() && (head == 0 || preview[head].text != phase); ++head) {
-		const Drawn &p = preview[head];
-		if (names.count(p.text) == 0) {
-			return "PG3: \"" + p.text + "\" is drawn in the head of the preview and is no name of the species";
+	if (preview.size() < head.size()) {
+		return "PG3: the preview does not draw all the species' names and formula pieces";
+	}
+	for (size_t k = 0; k < head.size(); ++k) {
+		const Drawn &p = preview[k];
+		if (p.text != head[k]) {
+			return "PG3: text " + std::to_string(k) + " of the head is \"" + p.text + "\", not \"" + head[k] + "\"";
 		}
 		if (p.color != lab::cards::UNMET || p.style != 1) {
 			return "PG3: the name \"" + p.text + "\" is not in the unmet look (grey, plain)";
 		}
-		drawn.insert(p.text);
 	}
-	if (head == preview.size()) {
-		return "PG3: the preview has no phase chip \"" + phase + "\" after its names";
-	}
-	for (const Drawn &p : preview) {
+	for (size_t k = 0; k < preview.size(); ++k) {
+		const Drawn &p = preview[k];
+		if (p.text == phase) {
+			return "PG3: \"" + p.text + "\" is a phase chip, drawn in a hover";
+		}
 		if (p.color == lab::cards::ACCENT) {
 			return "PG3: \"" + p.text + "\" is drawn in a met name's accent";
 		}
-	}
-	if (preview.front().text.empty() || names.count(preview.front().text) == 0 || drawn != names) {
-		return "PG3: the preview does not draw all the species' names and formula pieces";
+		size_t lower = 0;
+		for (const char ch : p.text) {
+			lower = ch >= 'a' && ch <= 'z' ? lower + 1 : 0;
+			if (k >= head.size() && lower >= 3) {
+				return "PG3: \"" + p.text + "\" is a stray word after the head's names";
+			}
+		}
 	}
 	return {};
 }
 
-// a species' names as a page says them: its title, its scientific name, the pieces its formula is drawn in; and its phase's word
+// a species' head as a page says it: its title, its scientific name, the pieces its formula is drawn in, in order; and its phase's word
 struct Names {
-	std::set<std::string> names;
+	std::vector<std::string> head;
 	std::string phase;
 };
 
@@ -123,13 +130,13 @@ Names names_of(const std::string &species) {
 	lab::page::SubstancePage sub;
 	REQUIRE(lab::page::substance_page(lab::builtin_table(), {}, nullptr, lab::page::Works{}, species, sub));
 	Names out;
-	out.names.insert(sub.first);
+	out.head.push_back(sub.first);
 	if (!sub.scientific.empty()) {
-		out.names.insert(sub.scientific);
+		out.head.push_back(sub.scientific);
 	}
 	for (const lab::typeset::Run &r : lab::typeset::formula_runs(sub.formula, 0, 0)) {
 		if (!r.text.empty()) {
-			out.names.insert(r.text);
+			out.head.push_back(r.text);
 		}
 	}
 	out.phase = sub.phase == 's' ? "solid" : sub.phase == 'l' ? "liquid" : sub.phase == 'g' ? "gas" : "dissolved";
@@ -138,7 +145,7 @@ Names names_of(const std::string &species) {
 
 std::string pg3(const std::vector<Drawn> &preview, const std::string &species) {
 	const Names n = names_of(species);
-	return check_PG3(preview, n.names, n.phase);
+	return check_PG3(preview, n.head, n.phase);
 }
 
 std::vector<Drawn> page_texts(Hand &hand, const std::string &species) {
@@ -171,7 +178,7 @@ TEST_CASE("preview: the card is the one card look, and holds the page's head: ea
 		CHECK(card.count == 0);
 		CHECK(edge.type == lab::DrawCommand::Outline);
 		CHECK(edge.count > 0);
-		// its head: the names and the formula, then properties (a few); no body
+		// its head: the names, the formula and the diagram (Stage 1699: no properties, no chips); no body
 		const std::vector<Drawn> texts = texts_in(g.list, g.first, g.count);
 		REQUIRE_FALSE(texts.empty());
 		const std::vector<lab::compendium::Row> rows = lab::compendium::rows(lab::builtin_table(), { species });
@@ -183,8 +190,13 @@ TEST_CASE("preview: the card is the one card look, and holds the page's head: ea
 		for (const Drawn &t : texts) {
 			facts += t.text == "molar mass" || t.text == "density" || t.text == "\xCE\x94" "fH\xC2\xB0" ? 1 : 0;
 		}
-		CHECK(facts >= 1);
-		CHECK(facts <= 3);
+		CHECK(facts == 0); // (Stage 1699: "the table of properties belongs just in the compendium page itself")
+		for (const Drawn &t : texts) {
+			CHECK(t.text != "solid");
+			CHECK(t.text != "liquid");
+			CHECK(t.text != "gas");
+			CHECK(t.text != "dissolved");
+		}
 		// shut: it goes
 		hand.ui->show_preview("", 0.0f, 0.0f);
 		hand.pause(0.5);
@@ -228,28 +240,37 @@ TEST_CASE("preview: a species not yet met is in the unmet look (grey, plain), a 
 	CHECK(hand.ui->met_substances() == met_before); // (a glance meets nothing)
 }
 
-TEST_CASE("preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name and no text (Stage 1691)") {
-	const std::set<std::string> names{ "copper(II) sulfate", "Cu", "S", "O", "4" };
-	const std::vector<Drawn> good{ { "copper(II) sulfate", lab::cards::UNMET, 1 }, { "Cu", lab::cards::UNMET, 1 }, { "S", lab::cards::UNMET, 1 }, { "O", lab::cards::UNMET, 1 },
-		{ "4", lab::cards::UNMET, 1 }, { "solid", lab::cards::DIM, 1 } };
-	CHECK(check_PG3(good, names, "solid") == "");
-	for (size_t k = 0; k < 5; ++k) {
-		std::vector<Drawn> ink = good, bold = good;
-		ink[k].color = lab::cards::INK; // (a name drawn as a met one is)
-		bold[k].style = 2;
-		CHECK_FALSE(check_PG3(ink, names, "solid").empty());
-		CHECK_FALSE(check_PG3(bold, names, "solid").empty());
+TEST_CASE("preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699)") {
+	const std::vector<std::string> head{ "copper(II) sulfate", "Cu", "S", "O", "4", "O", "4" }; // (a piece repeated, as H2O2's second 2 is)
+	std::vector<Drawn> good;
+	for (const std::string &t : head) {
+		good.push_back(Drawn{ t, lab::cards::UNMET, 1 });
 	}
-	std::vector<Drawn> accent = good;
-	accent[0].color = lab::cards::ACCENT;
-	CHECK_FALSE(check_PG3(accent, names, "solid").empty());
+	good.push_back(Drawn{ "Cu", lab::cards::INK, 1 }); // (the picture's own, in the atoms' colours)
+	CHECK(check_PG3(good, head, "solid") == "");
+	for (size_t k = 0; k < head.size(); ++k) {
+		std::vector<Drawn> ink = good, bold = good;
+		ink[k].color = lab::cards::INK; // (a name drawn as a met one is: the repeats too, the sixth and seventh)
+		bold[k].style = 2;
+		CHECK_FALSE_MESSAGE(check_PG3(ink, head, "solid").empty(), k);
+		CHECK_FALSE_MESSAGE(check_PG3(bold, head, "solid").empty(), k);
+	}
+	std::vector<Drawn> repeat = good;
+	repeat[5].color = lab::cards::ACCENT; // (the repeated O, in the accent)
+	CHECK_FALSE(check_PG3(repeat, head, "solid").empty());
 	std::vector<Drawn> lacking = good;
 	lacking.erase(lacking.begin() + 3); // (a piece of the formula not drawn)
-	CHECK_FALSE(check_PG3(lacking, names, "solid").empty());
+	CHECK_FALSE(check_PG3(lacking, head, "solid").empty());
 	std::vector<Drawn> stray = good;
 	stray.insert(stray.begin() + 2, Drawn{ "salt", lab::cards::UNMET, 1 }); // (a text of the head that is no name)
-	CHECK_FALSE(check_PG3(stray, names, "solid").empty());
-	CHECK_FALSE(check_PG3({}, names, "solid").empty());
+	CHECK_FALSE(check_PG3(stray, head, "solid").empty());
+	std::vector<Drawn> after = good;
+	after.insert(after.begin() + static_cast<long>(head.size()), Drawn{ "salt", lab::cards::UNMET, 1 }); // (a stray word after the last name)
+	CHECK_FALSE(check_PG3(after, head, "solid").empty());
+	CHECK_FALSE(check_PG3({}, head, "solid").empty());
+	std::vector<Drawn> chip = good;
+	chip.push_back(Drawn{ "solid", lab::cards::DIM, 1 }); // (a phase chip in a hover)
+	CHECK_FALSE(check_PG3(chip, head, "solid").empty());
 }
 
 TEST_CASE("preview: shown low and at the right edge it lies whole on the screen, and it fades in and out a frame at a time (NC1) (Stage 1691)") {
@@ -386,10 +407,8 @@ TEST_CASE("pages: at a person's pace, a name's card opens the page of any specie
 		hand.glide(nx, ny, 0.2);
 		hand.pause(0.4);
 		float ox = 0.0f, oy = 0.0f;
-		REQUIRE(hand.seen("page:open:" + id, ox, oy));
-		hand.glide(ox, oy, 0.2);
-		hand.pause(0.05);
-		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:" + id);
+		CHECK_FALSE(hand.seen("page:open:" + id, ox, oy)); // (Stage 1699: no "open the page" line; the name, still under the pointer, is the door)
+		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "name:" + id);
 		hand.click();
 		hand.pause(0.1);
 		CHECK(hand.ui->compendium_page() == id);
@@ -614,4 +633,47 @@ TEST_CASE("preview: the same species asked for at another place: the card at the
 	std::reverse(old_place.begin(), old_place.end());
 	CHECK(lab::cards::check_NC1(old_place, 1.0 / 60.0) == "");
 	CHECK(lab::cards::check_NC1(new_place, 1.0 / 60.0) == "");
+}
+
+TEST_CASE("preview: two entries of one species within half a pixel of the place asked (one fading, one shown): exactly one stays shown, NC1 held (Stage 1699)") {
+	Hand hand;
+	hand.ui->show_preview("water", 300.0f, 200.0f);
+	hand.pause(0.5);
+	std::vector<float> shares{ hand.ui->preview_share("water") }; // (the species' strongest share, frame by frame from here: NC1)
+	const auto step = [&] {
+		hand.frame();
+		shares.push_back(hand.ui->preview_share("water"));
+	};
+	hand.ui->show_preview("water", 1100.0f, 200.0f); // (the card at 300 shuts and fades)
+	step();
+	hand.ui->show_preview("water", 300.8f, 200.0f); // (the card at 1100 shuts; a new one at 300.8: 0.8 px from the fading one, a card of its own)
+	step();
+	hand.ui->show_preview("water", 300.4f, 200.0f); // (0.4 px from both: the shown one is the card asked for, the other shut)
+	for (int f = 0; f < 30; ++f) {
+		step();
+		int cards = 0, whole = 0;
+		for (const lab::DrawCommand &c : hand.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && std::fabs(c.x - 300.0f) < 2.0f && (c.color & 0xffu) > 0) {
+				++cards;
+				whole += (c.color & 0xffu) >= 0xf0u ? 1 : 0;
+			}
+		}
+		CHECK(whole <= 1);
+		CHECK(cards <= 2);
+	}
+	// the end: one card only, shown whole; the other is gone, not held at full beside it
+	int cards = 0;
+	for (const lab::DrawCommand &c : hand.ui->draw().commands) {
+		cards += c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && (c.color & 0xffu) > 0 ? 1 : 0;
+	}
+	CHECK(cards == 1);
+	CHECK(shares.back() == doctest::Approx(1.0f));
+	hand.ui->show_preview("", 0.0f, 0.0f); // (shut: the one shown fades out and nothing is left held)
+	for (int f = 0; f < 30; ++f) {
+		hand.frame();
+	}
+	CHECK(hand.ui->preview_share("water") == 0.0f);
+	for (size_t k = 1; k < shares.size(); ++k) { // (NC1's step, from the first share: the strongest of the species never jumps)
+		CHECK(std::fabs(shares[k] - shares[k - 1]) <= (1.0 / 60.0) / lab::cards::FADE_S + 0.01);
+	}
 }
