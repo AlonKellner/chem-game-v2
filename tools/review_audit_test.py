@@ -124,7 +124,7 @@ def shadowed(box, repo, write, g, request, now):
     assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
     assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
     # the audit is given it to judge, and its word is kept
-    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": [], "no_less": []}
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": [], "no_less": [], "strategies": [], "trend": {"shows": "", "causes": []}}
     words, texts = [], []
 
     def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
@@ -211,6 +211,64 @@ def wider(repo, write, g, land, now):
         without = R.write(d, A.inbox_root(), repo, G.PROJECTS, four, asks, {}, lambda f: f["subject"], now)
         assert "TypeError" in without["slots.tsv"] and "sessions.txt" in without and sorted(os.listdir(d)) == sorted(["prompts", *(set(R.TABLES) - set(without))]), without
         assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'
+
+
+def trended(now):
+    """(Stage 1711) The trend: each figure by hand, on records made up for it; what the records do not say is left empty."""
+    import audit_trend as T
+    day = (int(now) // T.DAY - 6) * T.DAY  # (a day's start)
+    h = 3600
+    # usage: 1 % an hour for two days, then a half; a reset's fall in it takes nothing away
+    pct, usage = 50, []
+    for k in range(0, 97):
+        usage.append((day + k * h, int(pct) if k < 30 else int(pct) - 80))
+        pct += 1 if k < 48 else 0.5
+    curve = T.Curve(usage)
+    assert curve.between(day, day + 24 * h) == 24 and curve.between(day - 1, day + h) is None and curve.between(day, day + 200 * h) is None
+    assert 22 <= curve.between(day + 24 * h, day + 48 * h) <= 24, "a reset counted as usage given back"
+    x = lambda n, kind, at: {"n": n, "sha": str(n), "at": at, "kind": kind, "subject": f"s{n}"}
+    lands = [x(n, "game", day + n * h) for n in range(1, 13)] + [x(20, "fix", day + 5 * h), x(21, "tooling", day + 6 * h), x(22, "game", day + 50 * h), x(23, "game", day + 60 * h)]
+    asks = [{"id": 1, "at": day + 48 * h, "stage": 22, "author": {"session": "s22"}, "history": [{"at": day + 46 * h, "verdict": "asked again"}]}, {"id": 2, "at": day + 59 * h, "stage": 23, "kind": "question"}]
+    runs = [{"at": day + 49 * h, "cost_usd": 6.0}]
+    f = T.figures(day, day + 24 * h, curve, lands, runs, asks)
+    assert (f[T.MAIN], f[T.FIGURES[1]], f[T.FIGURES[2]], f[T.FIGURES[5]], f["fix"]) == (0.5, 14 / 24, 12, None, 1), f
+    f = T.figures(day + 48 * h, day + 72 * h, curve, lands, runs, asks)
+    assert (f[T.FIGURES[5]], f[T.FIGURES[6]], f[T.FIGURES[7]]) == (3.0, 4.0, 2), f  # (a question is no ask of a sign-off)
+    assert T.figures(day, day + h, curve, lands, runs, asks)[T.MAIN] is None, "a figure of one per cent"
+    # the forecast: the lower of its two ceilings, in the week it was made in
+    at = T.RESET - 5 * T.WEEK + 100 * h
+    ten = [x(n, "game", at - 50 * h) for n in range(10)] + [x(50, "game", at - T.WEEK), x(51, "fix", at - h)]
+    assert T.forecast(at, [(at - h, 20)], ten) == 10 and T.forecast(at, [(at - h, 20)], ten + [x(60 + n, "game", at - h) for n in range(6)]) == 80
+    assert T.forecast(at, [(at - h, 1)], ten) is None and T.forecast(at, [(at - 101 * h, 20)], ten) is None
+    # the strategies: an audit's stage and those told by hand; before and since; what began with it; an end by the same words
+    where = os.path.join(G.folder(), "trend")
+    clock = lambda t: time.strftime("%Y-%m-%d %H:%M", time.gmtime(t))
+    T.note(where, ["Reviews first", "--began", clock(day + 24 * h), "--by", "the user"]); T.note(where, ["Fewer  sessions", "--began", clock(day + 72 * h), "--figure", "asks a landing"])
+    T.note(where, ["Reviews first", "--ended", clock(day + 48 * h)])
+    with contextlib.redirect_stderr(io.StringIO()):
+        for wrong in (["Reviews frist", "--ended"], ["x", "--figure", "luck"], ["x", "--began", "noon"]):
+            try:
+                T.note(where, wrong)
+                raise AssertionError(f"kept: {wrong}")
+            except SystemExit:
+                pass
+    every = T.strategies(where, [{"at": day + 30 * h, "what": "Stage 21: s21", "by": "audit 2026-12-27, decision 1", "figure": T.MAIN}])
+    assert [(s["what"], bool(s.get("ended"))) for s in every] == [("Reviews first", True), ("Stage 21: s21", False), ("Fewer sessions", False)], every
+    one, two, three = (T.effect(s, every, day + 96 * h, curve, lands, runs, asks) for s in every)
+    assert (one["main_before"], one["main_since"], one["hours"], one["game"], one["with"]) == (0.5, 0.0, 24, (12, 0), ["Stage 21: s21"]), one
+    assert two["with"] == ["Reviews first"] and three["with"] == [] and (three["before"], three["since"]) == (2, None), (two, three)
+    # the tables whole; the monitor forgets its oldest readings, the copy does not; a day's dollars are kept once
+    root = os.path.join(where, "root"); os.makedirs(root)
+    state = lambda rows: json.dump({"usage": rows, "week_hist": [[usage[60][0], 300, 170]]}, open(os.path.join(root, "efficiency.json"), "w"))
+    title = lambda s: {"j": "Judge", "s22": "Flow", "w": "Watch 2"}.get(s, "Year1")
+    spent = [(day + 50 * h, "j", "m", 1.0), (day + 50 * h, "s22", "m", 20.0), (day + 51 * h, "idle", "m", 5.0), (day + 51 * h, "w", "m", 2.0), (day + 80 * h, "s22", "m", 7.0)]
+    make = lambda s: T.tables(root, where, day + 96 * h, day + 40 * h, lands, runs, asks, s, title)
+    state(usage); first = make(spent); state(usage[40:]); again = make([])
+    assert first == again and first["trend.tsv"] and "until" in first["strategies.tsv"], "readings or dollars lost with the monitor's"
+    row = next(r.split("\t") for r in first["trend.tsv"].splitlines() if r.startswith(time.strftime("%m-%d 00:00", time.gmtime(day + 48 * h))) and r.count("\t") > 8)
+    assert row[3:6] == ["2", "0", "0"] and row[8:] == ["4.0", "2.0", "6", "3", "25", "5", "12.5", "4.5"], row
+    assert T.split(day, [(day + h, "a", "m", 1.0)], lands, asks, [], title)["idle_usd"] is None, "told of a day before anyone kept who wrote a stage"
+    assert "\t300\t170" in first["trend.tsv"] and T.tables(root + "x", where + "x", now, now, [], [], [], [], title) == {"trend.tsv": "", "strategies.tsv": ""}
 
 
 def self_test():
@@ -300,6 +358,8 @@ def self_test():
             asked, answers = [], {
                 "decisions": [{"idea": 1, "title": "Mend all", "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "users_word": False, "figure": "rounds a branch", "gain": 3},
                               {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False, "figure": "another", "gain": 1.5}],
+                "trend": {"shows": "It went down on 12-27.", "causes": [{"cause": "Two changes at once.", "sure": "a guess", "separates": "One ended for a day."}]},
+                "strategies": [{"strategy": "Stage 3", "moved": "cannot tell", "why": "2 landings"}],
                 "look_at": [1], "budget_usd": 9.5, "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
                 "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": [], "no_less": [{"place": "stage-9, place 1", "holds": False, "why": "an easier vessel"}]}
@@ -342,7 +402,8 @@ def self_test():
             assert "\tYear1\tclaude-sonnet-5-5\t10.00" in given["spending.tsv"] and "\t1\tgame\tclaude-sonnet\t" in given["landings.tsv"], given
             assert "none, this is the first" in asked[-1][1]
             words, = put
-            for part in ("They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%", "THE DEEP LOOK: machines (CI, the host machine). It waits.", "- CI: 12 minutes a gate", "- prompts: NOT LOOKED AT",
+            assert "trend.tsv" in given["README.md"] and "<trend.tsv>" in asked[-1][1] and "<strategies.tsv>" in asked[-1][1]  # (Stage 1711)
+            for part in ("THE TREND. It went down on 12-27.", "- a guess: Two changes at once. What would separate it: One ended for a day.", "- Stage 3: cannot tell. 2 landings", "They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%", "THE DEEP LOOK: machines (CI, the host machine). It waits.", "- CI: 12 minutes a gate", "- prompts: NOT LOOKED AT",
                          "Expected: +3 a week, by rounds a branch", "one of them is built at a time", "- none judged"):
                 assert part in words, (part, words)
             out = A.lines(os.path.join(G.folder(), "outcomes.jsonl"))
@@ -381,6 +442,7 @@ def self_test():
             A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})
             assert "(WITHOUT_GATE): 1; stage-9: the pace-hold is the Mac's" in A.card_text(A.card(now)), A.card_text(A.card(now))
             worded(repo)
+            trended(now)
             shadowed(box, repo, write, g, request, now)
         finally:
             for k, v in saved[0].items():

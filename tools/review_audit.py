@@ -5,6 +5,8 @@ docs/TDD_1702_THE_WIDER_AUDIT.md: of everything that makes landings).
   review_audit.py run [--if-due]   # make review-audit: the day's audit by Fable, its request put in the inbox (some minutes)
   review_audit.py card [--hours N] # make review-card: the scorecard alone, no model asked
   review_audit.py blocks           # every block, what became of it
+  review_audit.py trend            # make trend: the efficiency by day, the strategies and what they moved (Stage 1711)
+  review_audit.py strategy 'WHAT' [--began '2026-12-26 18:44'] [--figure NAME] [--by WHO] [--ended [WHEN]]   # make strategy: one begun, or ended
   review_audit.py --self-test
 
 The user, 2026-12-26: "randomly sample some of the reviews each day, and inspect them with ... Fable, whose goal will be to
@@ -31,11 +33,12 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit_records as R  # noqa: E402
+import audit_trend as T  # noqa: E402
 import landing_kind  # noqa: E402
 import review_gate as G  # noqa: E402
 
 MODEL, EFFORT = "claude-fable-5-2", "high"
-PROMPT = "audit_v2.md"      # in tools/review, read from main as the reviewer's is
+PROMPT = "audit_v3.md"      # in tools/review, read from main as the reviewer's is
 FIRST_USD, FIRST = 15.0, 3  # (Stage 1635; the inbox, request 1776) an audit in all, the first three; then what the last one named
 LEAST_USD, MOST_USD = 5.0, 25.0  # its bounds: enough to decide, and (Stage 1702, the Judge) about 3 % of a week's use over seven days
 DECIDE_USD = 10.0           # of it, kept for the day's looks and decisions (Stage 1638: the first had $3 and reached it as it answered; Stage 1702: every area)
@@ -59,6 +62,8 @@ USERS_OWN = re.compile(r"required\.json|CLAUDE\.md|settings(\.local)?\.json|\bpe
 AREAS = {"stages": ("stage quality and the fixes that follow", "stage choice"), "reviews": ("reviews", "the audit itself"), "sessions": ("open sessions", "prompts"),
          "setup": ("processes", "the setup's structure", "automations"), "machines": ("CI", "the host machine"), "playtests": ("playtests",)}
 DEEP_DAYS = 7
+MOVED = ("moved", "did not move", "cannot tell")
+SURE = ("the figures show it", "likely", "a guess")
 CAME = ("yes", "in part", "no", "too early", "cannot tell")
 
 
@@ -426,6 +431,23 @@ def head_of(x):
     return HEADS[x["sha"]]
 
 
+def builders(a, k, d, lands):
+    """The stages of LANDS that say they build D, the K-th decision of the audit A, the oldest first."""
+    cite = called(a, k) if d.get("figure") else f"request {a['asked']}"
+    return [x for x in reversed(lands) if re.search(re.escape(cite) + r"\b", head_of(x))]
+
+
+def begun(before, lands):
+    """(Stage 1711) The strategies the audits BEFORE began: each stage of LANDS that says it builds a decision of theirs, once."""
+    out = {}
+    for a in before:
+        for k, d in enumerate((a.get("said") or {}).get("decisions", []), 1):
+            for x in builders(a, k, d, lands) if d["decision"] in ("implement", "shadow") else ():
+                whose = called(a, k) if d.get("figure") else f"audit {a['day']}"
+                out.setdefault(x["n"], {"at": x["at"], "what": f"Stage {x['n']}: {x['subject'][:140]}", "by": whose, "figure": T.OF_CARD.get(d.get("figure"), T.MAIN)})
+    return list(out.values())
+
+
 def built(before, lands, cards, c):
     """Every decision to build of the audits BEFORE, with the stages of LANDS that say they build it, the gain it was to bring,
     and its figure on the day and now (the card C). Those of the first form name their audit's request alone."""
@@ -436,8 +458,7 @@ def built(before, lands, cards, c):
             if d["decision"] not in ("implement", "shadow"):
                 continue
             name = d.get("figure")
-            cites = [called(a, k)] if name else [f"request {a['asked']}"]
-            got = [x for x in reversed(lands) if any(re.search(re.escape(t) + r"\b", head_of(x)) for t in cites)]
+            got = builders(a, k, d, lands)
             row = {"decision": called(a, k), "title": d["title"], "landed": [f"{x['n']} on {R.day(x['at'])}" for x in got]}
             if name:
                 row.update(expected_a_week=d["gain"], figure=name, on_the_day=figure(name, then) if then else "", now=figure(name, c))
@@ -463,9 +484,11 @@ def shape(**fields):
 
 
 TEXT = {"type": "string"}
+TREND = shape(shows=TEXT, causes={"type": "array", "items": shape(cause=TEXT, sure={"type": "string", "enum": list(SURE)}, separates=TEXT)})
 BLIND = shape(summary=TEXT, findings=FINDINGS)
 COMPARE = shape(missed=FINDINGS, wrong={"type": "array", "items": shape(finding=TEXT, why=TEXT)}, grade={"type": "string", "enum": ["good", "fair", "poor"]}, why=TEXT)
 DAY = shape(
+    trend=TREND, strategies={"type": "array", "items": shape(strategy=TEXT, moved={"type": "string", "enum": list(MOVED)}, why=TEXT)},
     outcomes={"type": "array", "items": shape(sha=TEXT, outcome={"type": "string", "enum": list(OUTCOMES)}, why=TEXT)},
     decisions={"type": "array", "items": shape(idea={"type": "integer"}, title=TEXT, decision={"type": "string", "enum": list(DECISIONS)},
                                                how=TEXT, numbers=TEXT, users_word={"type": "boolean"},
@@ -607,6 +630,8 @@ def told(day, said, looked, c, usd, seed, left, most):
            f"and one of them is built at a time; the stage says in its document's head which it is, as \"{called({'day': day}, 1)}\")"]
     out += [f"{k}. " + ("idea %d" % d["idea"] if d["idea"] else "its own") + f", {d['title']}: {d['decision'].upper()}. {d['how']} [{d['numbers']}] Expected: {d['gain']:+g} a week, by {d['figure']}."
             + (" FOR THE USER, AT ONCE: it would change what is the user's own." if held(d) else "") for k, d in enumerate(said["decisions"], 1)] or ["- none"]
+    out += ["", f"THE TREND. {said['trend']['shows']}"] + [f"- {x['sure']}: {x['cause']} What would separate it: {x['separates']}" for x in said["trend"]["causes"]]
+    out += ["", "THE STRATEGIES IN FORCE"] + ([f"- {x['strategy']}: {x['moved']}. {x['why']}" for x in said["strategies"]] or ["- none judged"])
     seen = {a["area"]: a["said"] for a in said["areas"]}
     out += ["", f"THE DEEP LOOK: {said['deep']} ({', '.join(AREAS[said['deep']])}). {said['deep_found']}", "", "EVERY AREA"]
     out += [f"- {a}: {seen.get(a) or 'NOT LOOKED AT'}" for g in AREAS.values() for a in g]
@@ -631,11 +656,12 @@ RECORDS = {
     "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
     "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
     "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
-    "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "verdicts.jsonl": "every request's verdict and why",
+    "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "trend.tsv": "the efficiency: landings by kind, the usage and landings per 1 % of it, by UTC day and over a rolling 24 h; the week's landings as they were expected; a day's waits, times asked and dollars",
+    "strategies.tsv": "every strategy begun, by an audit's stage or by the Judge or the user: its figure before and since, and what else began with it", "verdicts.jsonl": "every request's verdict and why",
     "train.log": "the land trains' log: what failed, what waited", "decisions.json": "every decision to build of the earlier audits: the stages that say they built it, its figure then and now"}
 
 
-def desk(tree, c, rows, asks, spent, now, standing=()):
+def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
     """The records an audit may read, copied into TREE's AUDIT/: what it does there touches nothing."""
     d = os.path.join(tree, "AUDIT")
     os.makedirs(d)
@@ -652,9 +678,7 @@ def desk(tree, c, rows, asks, spent, now, standing=()):
     utc = lambda t, form="%m-%d %H:%M": time.strftime(form, time.gmtime(t))
     with open(os.path.join(d, "landings.tsv"), "w", encoding="utf-8") as f:
         for x in landings(now - 14 * 86400):
-            mine = [e for e in asks if e.get("stage") == x["n"] and e.get("kind", "signoff") == "signoff"]
-            first = min((h["at"] for e in mine for h in [e, *e.get("history", [])] if h.get("at")), default=None)
-            again = sum(len([h for h in e.get("history", []) if h.get("verdict") == "asked again"]) + 1 for e in mine)
+            first, again = T.asked(x["n"], asks)
             got = [r for r in rows if number(r["branch"]) == x["n"]]
             f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], title(written_by(x["n"], asks)[1] or "") or "not known", round((x["at"] - first) / 3600, 1) if first else "", again,
                                         len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"]))) + "\n")
@@ -664,6 +688,10 @@ def desk(tree, c, rows, asks, spent, now, standing=()):
         sums[utc(at, "%m-%d"), names[session], model] += usd
     with open(os.path.join(d, "spending.tsv"), "w", encoding="utf-8") as f:
         f.writelines(f"{day}\t{who}\t{model}\t{usd:.2f}\n" for (day, who, model), usd in sorted(sums.items()))
+    for name, text in (trend or {}).items():
+        if text:
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write(R.clean(text, own))
     with open(os.path.join(d, "decisions.json"), "w", encoding="utf-8") as f:
         json.dump(list(standing), f, indent=1, ensure_ascii=False)
     with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
@@ -674,7 +702,7 @@ def desk(tree, c, rows, asks, spent, now, standing=()):
         f.write("\nNot kept by anything yet:\n" + "".join(f"- {m}\n" for m in R.MISSING))
 
 
-def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None):
+def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None):
     fresh = [b for b in done if "outcome" not in b and not b.get("repeat_of")]
     again = collections.Counter(b["branch"] for b in done if b.get("repeat_of"))
     rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
@@ -686,11 +714,22 @@ def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", 
             + "\n\nThe stages you looked at today:\n<looked>\n" + json.dumps(looked, indent=1, ensure_ascii=False)
             + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>"
             + (f"\n\nWhere {shadow}. Its blocked stages are among the blocks to judge." if shadow else "")
+            + "".join(f"\n\n<{n}>\n{(trend or {}).get(n) or '(nothing kept, or it could not be made)'}\n</{n}>" for n in ("trend.tsv", "strategies.tsv"))
             + "\n\nThe groups of areas, with the days since each was last looked at deeply: "
             + "; ".join(f"{g} ({', '.join(AREAS[g])}): {'never' if (since or {}).get(g) is None else f'{since[g]:g}'}" for g in AREAS)
             + (". Your deep look may be at any." if len(may) == len(AREAS) else f". None may wait more than {DEEP_DAYS} days: today's deep look is at one of: {', '.join(may)}.")
             + "\n\nEarlier decisions to build; say of each that has landed whether its gain came:\n<decisions>\n" + json.dumps(list(standing), indent=1, ensure_ascii=False) + "\n</decisions>"
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
+
+
+def trend_of(now, before, rows, asks, spent):
+    """(Stage 1711) The trend's two tables; one that cannot be made is said so in its place, no audit lost."""
+    try:
+        lands = landings(now - 21 * 86400)
+        return T.tables(inbox_root(), G.folder(), now, now - CARD_H * 3600, lands, rows, asks, spent, title, begun(before, lands))
+    except Exception as e:  # (as audit_records.write: a record whose form changed)
+        print(f"!! review-audit: the trend could not be made: {type(e).__name__}: {e}", file=sys.stderr)
+        return {"trend.tsv": f"(it could not be made: {type(e).__name__}: {e})\n", "strategies.tsv": ""}
 
 
 def run(if_due=False, **more):
@@ -730,6 +769,7 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))
     standing = built(before, landings(now - 14 * 86400), lines(os.path.join(G.folder(), "scorecard.jsonl")), c)
     may, since = deep(before, now)
+    trend = trend_of(now, before, rows, asks, spent)
     looked, usd, most = [], 0.0, budget(before)
     while order and usd + SAMPLE_USD * 0.8 <= most - DECIDE_USD:
         x, why = order.pop(0)
@@ -740,9 +780,9 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     tree = os.path.join(G.folder(), f"tree-audit-day-{os.getpid()}")
     try:
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
-        desk(tree, c, rows, asks, spent, now, standing)
+        desk(tree, c, rows, asks, spent, now, standing, trend)
         left = max(DECIDE_USD, most - usd)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since), DAY, tree, left)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend), DAY, tree, left)
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
@@ -792,6 +832,14 @@ def main(argv):
         return run("--if-due" in argv)
     if argv[:1] == ["card"]:
         print(card_text(card(hours=float(argv[argv.index("--hours") + 1]) if "--hours" in argv else CARD_H)))
+        return 0
+    if argv[:1] == ["strategy"]:
+        print(T.note(G.folder(), argv[1:]))
+        return 0
+    if argv[:1] == ["trend"]:
+        now = time.time()
+        for name, text in trend_of(now, lines(os.path.join(G.folder(), "audits.jsonl")), runs(), requests(), answers(now - CARD_H * 3600)).items():
+            print(f"{name}\n{text}")
         return 0
     if argv[:1] == ["blocks"]:
         for b in blocks():
