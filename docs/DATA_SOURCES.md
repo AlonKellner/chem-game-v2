@@ -6934,3 +6934,8 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   bronze: no material in the kernel), dilute acids and normal saline (the sources that were found give per volume, which the recognizer does not read).
 
 Confidence: good for air's fractions and brine's threshold, medium for the limewater range's lower end (a choice).
+
+Read again (Stage 1720, `docs/reads/MIXTURES_SOURCES_READ.md`), fetched 2026-12-28 from the publishers' open copies, kept in `~/Library/Caches/chem-game-v2/sources/` (not in git):
+- Picard et al. 2008 (NIST-hosted copy), https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf, sha256 `0266277b62e34253a36af817e70af4ffbe74f079ed7c35ce3770477c2ea822e3`, folder `mixtures_1720_cipm2007/`: all twelve fractions and the total 1 - 2.9e-6 are Table 1's and the text's.
+- NIST SRM 2193b certificate (23 December 2024), https://tsapps.nist.gov/srmext/certificates/2193b.pdf, sha256 `da4aef6b4faf3ecdbad35563ff7de7332429f2c9e659cd5eed063cf3e686bd45`, folder `mixtures_1720_srm2193b/`: 0.0203 mol kg-1 at 25 C, p. 2.
+No number differs; the table lists what could not be checked.
