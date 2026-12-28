@@ -299,10 +299,12 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			return std::nullopt;
 		}
 		double all = 0.0;
-		for (const auto &[element, mol] : v->flame_load) {
-			// (Stage 90) with an element for its measure ({"what": "flame_umol", "measure": "Na"}), that element's alone
-			if ((q.measure == "g" && !flame::binds(element)) || q.measure == element) { // (Stage 498: the metals; a chloride by its name)
-				all += mol * 1e6;
+		for (const auto *held : { &v->flame_load, &v->flame_bead }) { // (Stage 1575: and what its dipped loop holds in it)
+			for (const auto &[element, mol] : *held) {
+				// (Stage 90) with an element for its measure ({"what": "flame_umol", "measure": "Na"}), that element's alone
+				if ((q.measure == "g" && !flame::binds(element)) || q.measure == element) { // (Stage 498: the metals; a chloride by its name)
+					all += mol * 1e6;
+				}
 			}
 		}
 		return all;

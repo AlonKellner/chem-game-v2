@@ -384,8 +384,13 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 	// (Stage 1573) a standing vessel's fill bar, as `locate` has it (Stage 1412's `fill:<id>@<mark>`): the mark under the hand,
 	// by the vessel's print, to the mL its marks read; the bar's keys' stop is `fill:<id>` alone
 	if (tap_fill < 0 && stand_vessel >= 0) {
-		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_W && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
-			const double marks = std::clamp(bar->ml_at(y), 0.0, bar->capacity) * bar->scale;
+		if (const std::optional<Bar> bar = tap_bar(); bar && bar->scale > 0.0 && x >= bar->left && x <= bar->left + BAR_FULL && y >= bar->top() && y <= bar->foot) { // (its ends are its marks 0 and brim)
+			// (Stage 1678, S2c) the layers' column read by its own scale: the mark the layer's height there stands at
+			const double ml = x >= bar->left + BAR_W + 0.5f * BAR_SIDE_GAP ? layers_ml_at(*bar, y) : x <= bar->left + BAR_W ? bar->ml_at(y) : -1.0;
+			if (ml < 0.0) {
+				return "fill:" + id(stand_vessel); // (the gap between the columns: the bar's own)
+			}
+			const double marks = std::clamp(ml, 0.0, bar->capacity) * bar->scale;
 			return "fill:" + id(stand_vessel) + "@" + std::to_string(std::lround(marks));
 		}
 	}

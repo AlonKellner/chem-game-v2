@@ -1637,6 +1637,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		return false;
 	}
 	const double share = flame::drop_ml() * 1e-3 / litres;
+	const bool again = !flame.flame_bead.metals.empty(); // (Stage 1575) a loop still carrying salt: dipped once more
 	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
 	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
@@ -1658,9 +1659,10 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
 			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol) || (chlorides && flame::binds(symbol)))) {
 				const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
-				auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
-				if (at == flame.flame_load.end()) {
-					flame.flame_load.emplace_back(symbol, mol);
+				// (Stage 1575) onto the loop: it leaves it into the flame as the loop dries and heats there (fade_flames)
+				auto at = std::find_if(flame.flame_bead.metals.begin(), flame.flame_bead.metals.end(), [&](const auto &x) { return x.first == symbol; });
+				if (at == flame.flame_bead.metals.end()) {
+					flame.flame_bead.metals.emplace_back(symbol, mol);
 				} else {
 					at->second += mol;
 				}
@@ -1668,9 +1670,21 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			}
 		}
 	}
-	std::sort(flame.flame_load.begin(), flame.flame_load.end());
+	std::sort(flame.flame_bead.metals.begin(), flame.flame_bead.metals.end());
+	if (!flame.flame_bead.metals.empty()) {
+		// (Stage 1575) the loop comes out of the solution at its temperature, with its drop's water
+		const SpeciesId water = t.find("water");
+		flame.flame_bead.kelvin = kelvin(cell);
+		flame.flame_bead.water_mol += water.index >= 0 && static_cast<size_t>(water.index) < state.amount.size() ? share * static_cast<double>(state.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM : 0.0;
+	}
 	record(flame.id, "flame_test", 1.0, "player");
-	note(Notice::Event, flame.id, any ? "the flame takes the colour of what " + items[static_cast<size_t>(from)].id + " holds" : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
+	// (Stage 1575) the top bar shows the first 31 characters of a notice (ui_notebook.cpp's cut): the point goes first
+	const std::string vessel = items[static_cast<size_t>(from)].id;
+	note(Notice::Event, flame.id,
+			any ? (again ? "dipped again: new drop, heat reset. The loop is dipped again in " + vessel + ": its temperature is the solution's again, with another drop on it, and the colour comes as the drops dry"
+						 : "dipped: it dries, then colours. The loop is dipped in " + vessel + ": its drop dries on the loop first, then the colour of what it holds comes")
+				: (again ? "dipped again: nothing new shows. The loop is dipped again in " + vessel + ": nothing in it colours a flame, and the loop keeps what it held (its temperature the solution's again, another drop on it)"
+						 : "the flame keeps its own colour: nothing in " + vessel + " colours a flame"));
 	return true;
 }
 

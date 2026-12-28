@@ -2264,7 +2264,32 @@ struct Ui::Impl {
 	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
 	void say_poured(double held, double runs_ml_s);
 	int layer_at_slot(int item, const Bar &bar, float y) const; // (Stage 1665) the layers' column's
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	// (Stage 1678, S2c) the layers' column read by its own scale: its slots' edges, the pointer's side, the volume at a height on it
+	void bar_volumes(const Bar &bar, std::vector<double> &layers, double &bed_ml) const;
+	std::vector<double> bar_edges(const Bar &bar, bool *bed = nullptr, bool *air = nullptr) const;
+	// (Stage 1678) the scale a pointer reads by: bar_edges as they were when a pour or a tap's fill began, held while it runs, so the
+	// volume a pointer chose does not move as the contents change under it
+	mutable std::map<int, std::pair<std::vector<double>, std::pair<bool, bool>>> frozen_scale;
+	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
+	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
+	bool pointer_on_layers(const Bar &bar) const;
+	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
+	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
+	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = 0.25;
+	struct SlotEase {
+		std::vector<float> from, to;
+		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)
+		size_t n = 0; // (the slots it eases to; the vectors are longer while a slot collapses)
+		double since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, SlotEase> slot_ease;
+	struct BarCross {
+		bool side = false;
+		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, BarCross> bar_cross;
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -3449,7 +3474,12 @@ struct Ui::Impl {
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
 	// nor while a tap fills to the height its bar was pressed at)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0; }
+	// (Stage 1575) as a tap's fill runs it (Stage 1412), a dipped loop held in a flame runs the clock: its drop dries and its
+	// salt goes into the flame
+	bool loop_in_flame() const {
+		return std::any_of(view.items.begin(), view.items.end(), [](const ItemView &v) { return !v.flame_bead.empty(); });
+	}
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0 && !loop_in_flame(); }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
