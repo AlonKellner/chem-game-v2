@@ -2115,7 +2115,7 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
 	b.frames(25, b.fx, b.fy);
 	CHECK(b.flow() == 0.0); // (its half second, from the last key)
-	b.frames(60, b.fx, b.fy);
+	b.frames(75, b.fx, b.fy);
 	CHECK(b.flow() > 0.0);
 	CHECK(fill_top() > b.foot - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
 	b.frames(300, b.fx, b.fy);
@@ -2941,7 +2941,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(30 + 30 + 15, pour.fx, to50); // its half second, the approach's end, then a half second into the pour (the lab's clock twice as fast)
+	hold(30 + 30 + 30, pour.fx, to50); // its half second, the approach's end, then a second of the lab's into the pour (the lab's clock twice as fast)
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);

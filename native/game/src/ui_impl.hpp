@@ -2632,7 +2632,7 @@ struct Ui::Impl {
 	int hover_to = -1;
 	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
 	double hover_since = 0.0;
-	static constexpr double CHIPS_REST_S = 0.3 / POUR_PACE;
+	static constexpr double CHIPS_REST_S = 0.3;
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
 	double chip_since = 0.0, chip_from_ml = -1.0;

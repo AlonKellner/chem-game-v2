@@ -521,6 +521,7 @@ struct Pouring {
 			for (int k = 0; k < 600 && held_by(*ui, "beaker") > start - 0.75; ++k) {
 				frame();
 			}
+			REQUIRE_MESSAGE(held_by(*ui, "beaker") <= start - 0.75, "the pour began: three quarters of a mL gone, ", start, " mL held before and ", held_by(*ui, "beaker"), " after 600 frames");
 		}
 	}
 	void frame() {
@@ -787,6 +788,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 		p.frame(); // (held still until the top layer is gone and the bottom's part way poured, 60 mL of its 80 left: main's 3.8 s, 230 frames, got there at pace 1 and the doubled pace gets there sooner; the layers pouring away under the line)
 	}
 	const double mid_pour = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE(mid_pour <= 60.0, "the pour reached 60 mL held: ", mid_pour);
 	REQUIRE_MESSAGE((mid_pour < before.back() - 1.0 && mid_pour > 0.5 * before.back() + 1.0), "the pour is part way through the bottom layer at 3.8 s: ", held0, " to ", mid_pour);
 	for (int k = 0; k < 60 * 20; ++k) {
 		p.y = mid + (k < 2 ? 1.0f : 0.0f); // (a pixel's nudge mid-pour, then still again)
@@ -1179,6 +1181,7 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 		p.x = 760.0f;
 		p.frame();
 	}
+	REQUIRE_MESSAGE(held_by(*p.ui, "beaker") <= h0 - 30.0, "30 mL of the top layer poured: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 600 frames");
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(later.size() == first.size());
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the

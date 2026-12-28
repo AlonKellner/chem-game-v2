@@ -138,7 +138,7 @@ void hover(lab::Pupil &p) {
 	p.ui->pointer(x, y, false, 0); // (a click picks it up, Stage 27)
 	REQUIRE(p.ui->locate("item:big", x, y));
 	float cx = 0, cy = 0;
-	for (int k = 1; k <= 5; ++k) { // passing over: none yet (Stage 738: shown once the hand has rested on it; Stage 1673: 0.15 s)
+	for (int k = 1; k <= 10; ++k) { // passing over: none yet (Stage 738: shown once the hand has rested on it)
 		p.ui->pointer(x, y, false, 0);
 		p.frame(1.0 / 60.0);
 	}
