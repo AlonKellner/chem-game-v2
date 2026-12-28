@@ -103,9 +103,9 @@ TEST_CASE("apart: frames whose kept beams' parts are read apart are the frames r
 	}
 }
 
-// (Stage 1681) the same play read at other frames: every frame of its pour to its rest, and at twice the step (a pour at twice
-// the pace reached a pixel whose parts read apart and in place parted: the bubbles' cache, kept by a point alone, answered
-// for another layer's flocs when a pixel's parts share it in place)
+// (Stage 1681) the same play read at other frames: every frame of it to its rest mark, and at twice the step (a pour at twice
+// the pace reached a pixel whose parts read apart and in place parted: a part, an invocation of its own, had its pixel's bubble
+// place (`bubble_pixel`) reset to none with its fresh globals, and read a vessel's bubbles where its ray met them)
 TEST_CASE("apart: the cost play's every frame, and at twice the step, are the frames read with the parts in place (O37) (Stage 1681)") {
 	for (int stride = 1; stride <= 2; ++stride) {
 		std::string why;
