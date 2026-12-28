@@ -174,9 +174,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		}
 		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
 		for (const Goal &g : view.goals) {
-			if (g.game) {
-				goal_lost_eased[g.id] = g.lost && lost_shown() ? 1.0f : 0.0f;
-			}
+			goal_lost_eased[g.id] = g.lost && lost_shown() ? 1.0f : 0.0f; // (every goal, not only the game's: Stage 1698)
 		}
 		// (Stage 1644, found in review) AND THE CARD, which this branch used to leave standing: the same Impl is kept
 		// across a reset and a choice from the list (`begin()`, ui_reports.cpp), and the easing below never runs on
@@ -214,9 +212,6 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	// one frame). Never mid-carry, as the label and the line are not.
 	std::map<std::string, float> lost_next;
 	for (const Goal &g : view.goals) {
-		if (!g.game) {
-			continue;
-		}
 		const float was = lost_eased(g);
 		const float lost_to = g.lost && lost_shown() ? 1.0f : 0.0f;
 		lost_next[g.id] = lost_to > was ? std::min(lost_to, was + dt / 0.25f) : std::max(lost_to, was - dt / 0.25f);
@@ -248,7 +243,7 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	}
 	// (Stage 1644) and any game goal's lost mark still crossfading, the pill's and Storage's among them
 	for (const Goal &g : view.goals) {
-		if (g.game && lost_eased(g) != (g.lost && lost_shown() ? 1.0f : 0.0f)) {
+		if (lost_eased(g) != (g.lost && lost_shown() ? 1.0f : 0.0f)) {
 			return true;
 		}
 	}
@@ -471,24 +466,52 @@ auto Ui::Impl::ease_held_back(double seconds) -> void {
 	if (const Lab *whose = lab ? lab.held.get() : nullptr; whose != held_back_of) { // (not `bench`: Impl holds one)
 		held_back_of = whose;
 		held_back_shown.clear();
+		held_back_next.clear();
 		held_back_for_s = 0.0;
 		held_back_alpha = 0.0f;
 	}
+	// (Stage 1698, GAME_SPEC §13.26) THE NOTICE LINE: every refusal's reason, and whatever else `message` is given, is
+	// told here once as it is SET (a gesture's refusal, a held-back line), by the same line, eased the same way, and held
+	// the same three seconds, so the player reads it with the Details panel shut, which is its state by default. A
+	// message that is the same words again is not set again (a click clears it first), and one cleared by a click does
+	// not take the line with it: the line has its own time, as a refusal's reason was never unreadable for want of one.
+	bool told = false;
+	if (message != message_seen) {
+		message_seen = message;
+		told = !message.empty();
+	}
 	const std::string &now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
-	held_back_shown = now.empty() ? held_back_shown : now; // (kept while it eases out, as the lost card's words are)
-	// A TIME OF ITS OWN, and not the cap's. The cap passes about a second after the press, and a line that goes with
-	// it stands at half strength or more for about a second -- for eight words. Watch asked for this and was right to:
-	// when the line followed the cap I moved the test's "still there two seconds on" to "half a second after it
-	// appears", which is a check loosened to fit the code, the very thing this session keeps being caught at. So the
-	// line is held three seconds from the last telling, and only then eases out.
-	held_back_for_s = now.empty() ? std::max(0.0, held_back_for_s - seconds) : HELD_BACK_S;
-	const float want = held_back_for_s > 0.0 ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
+	// HOW LONG A LINE STANDS is by its length (Judge): about three seconds, a second more for every fifteen characters
+	// past forty, eight at most, so a long reason can be read through. A telling that comes while another is standing
+	// does not take its place at once: the standing one eases out and the new one eases in after it (SM1).
+	const auto hold_of = [](const std::string &words) {
+		return std::min(8.0, HELD_BACK_S + std::max(0.0, static_cast<double>(words.size()) - 40.0) / 15.0);
+	};
+	const std::string incoming = !now.empty() ? now : told ? message : std::string();
+	if (incoming.empty()) {
+		held_back_for_s = std::max(0.0, held_back_for_s - seconds);
+	} else {
+		if (incoming != held_back_shown) {
+			if (held_back_alpha > 0.0f && !held_back_shown.empty()) {
+				held_back_next = incoming;
+			} else {
+				held_back_shown = incoming; // (kept while it eases out, as the lost card's words are)
+			}
+		}
+		held_back_for_s = hold_of(incoming);
+	}
+	const bool handing_over = !held_back_next.empty();
+	const float want = held_back_for_s > 0.0 && !handing_over ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
 	// half a second each way: SM1, nothing appears at once. The step is clamped as the goal strip's is (Watch, by
 	// reading): after a hitch of half a second a raw `seconds` would put the line up in one frame, ease or no ease.
 	const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05)) / 0.5f;
 	held_back_alpha = want > held_back_alpha ? std::min(want, held_back_alpha + step) : std::max(want, held_back_alpha - step);
-	if (held_back_alpha <= 0.0f && now.empty()) {
+	if (held_back_alpha <= 0.0f && now.empty() && !handing_over) {
 		held_back_shown.clear();
+	}
+	if (handing_over && held_back_alpha <= 0.0f) {
+		held_back_shown = held_back_next;
+		held_back_next.clear();
 	}
 }
 
@@ -501,10 +524,21 @@ auto Ui::Impl::paint_held_back() -> void {
 	// read them, and the foot of the screen is the replay strip's besides. Watch worked that out from the numbers
 	// while my test was passing on it. Above the bench is clear of the goal strip (y 76) and the pills (y 16 to 56).
 	const float y = BENCH.y - 20.0f;
-	const float w = 9.0f * static_cast<float>(held_back_shown.size()); // (the font's own width is not asked of here)
+	// (Stage 1698) one line, cut at a word to the bench's width with an ellipsis where a reason is longer; the whole of
+	// it is in the Details panel and `message()`
+	std::string line = held_back_shown;
+	const size_t fits = static_cast<size_t>((BENCH.w - 64.0f) / 9.0f);
+	if (line.size() > fits) {
+		line.resize(fits - 1);
+		if (const size_t sp = line.rfind(' '); sp != std::string::npos && sp > fits / 2) {
+			line.resize(sp);
+		}
+		line += "...";
+	}
+	const float w = 9.0f * static_cast<float>(line.size()); // (the font's own width is not asked of here)
 	const Rect box{ BENCH.x + (BENCH.w - w) / 2.0f - 16.0f, y - 22.0f, w + 32.0f, 36.0f };
 	rect_fill(box, faded(INSET_FILL, 0.85f * held_back_alpha));
-	text(box.x + 16.0f, y, held_back_shown, faded(WARN, held_back_alpha), 16);
+	text(box.x + 16.0f, y, line, faded(WARN, held_back_alpha), 16);
 }
 
 } // namespace lab

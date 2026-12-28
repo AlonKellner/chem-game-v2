@@ -1083,9 +1083,10 @@ struct Ui::Impl {
 	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
 	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
 	std::string held_back_said;
+	std::string message_seen; // (Stage 1698) `message` as the notice line last read it: a change to words is a telling
 	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
-	std::string held_back_shown;
+	std::string held_back_shown, held_back_next; // (Stage 1698: a telling that came while another stood, waiting for it to ease out)
 	float held_back_alpha = 0.0f;
 	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
 	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
@@ -4268,7 +4269,7 @@ struct Ui::Impl {
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
 	// line came up in jumps and stood past its three seconds.
-	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || message != message_seen; }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();

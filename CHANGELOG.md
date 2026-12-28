@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1698; a refusal's reason is read on the screen)
+
+- `docs/TDD_1698_THE_NOTICE_LINE.md`. The reason of a refused action was painted only in the shut Details panel; it is now told
+  by the one notice line (Stage 1663's), eased in and out, held by its length (3 s, 1 s more per 15 characters past 40, 8 at
+  most), a new one replacing the standing one by easing, the same refusal told again after it has gone. Mishap's leftovers of
+  1644 and 1663 are mended in tests and comments; the 1663 entry's quotation of the line is corrected.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -391,7 +398,7 @@
   that same command), and the spill's case ends with `REQUIRE(judged > 0)` so a blind count fails loudly. Found by the
   review (the 600x case, which failed on a runner) and by Watch (the spill's case, which passed).
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
-  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
+  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in the beaker" (the vessel's own glassware name; `lab_boilover.cpp`, `lab.cpp`; the entry first quoted a line the screen never says, Stage 1698).
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
   special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
   It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only
