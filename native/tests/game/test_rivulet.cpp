@@ -293,26 +293,25 @@ TEST_CASE("a rivulet's first length: after a steady inflow has settled, steps of
 	}
 }
 
-// (Stage 1707; Judge, 2026-12-28) the rule as the lab uses it (the inflow the hold is let by is the larger of the brim's
-// quarter-second mean and what stands over the brim over HOLD_S): what stands over the brim after the same time is the same,
+// (Stage 1707; Judge, 2026-12-28) the rule as the lab uses it (the inflow the hold is let by is the last step's, its
+// volume over its length): what stands over the brim after the same time is the same,
 // in steps of 1/60 s, of 1/150 s and mixed, for a flow that rises, one that is steady and one that stops
 TEST_CASE("a rivulet's brim: as the lab lets it, what stands over it is the same in steps of 1/60 s, 1/150 s and mixed, for a flow rising, steady and stopping (Stage 1707)") {
 	const Run r = beaker_run();
-	const double quarter = 0.25; // (Lab::COAT_RATE_S)
 	const auto flow = [](double t) { return t < 1.0 ? 10.0e-6 + 30.0e-6 * t : t < 2.0 ? 40.0e-6 : 0.0; }; // m^3/s
 	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 150.0 }, { 1.0 / 60.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0 } };
 	std::vector<std::vector<double>> stood; // by plan: what stands at each tenth of a second
 	std::vector<std::vector<double>> firsts; // by plan: the first length's volume at each tenth
 	for (const std::vector<double> &plan : plans) {
 		rivulet::Way w;
-		double t = 0.0, mean = 0.0, next = 0.1;
+		double t = 0.0, last = -1.0, next = 0.1; // (the last step's inflow over its length: not known before the first)
 		std::vector<double> at, first;
 		for (size_t k = 0; t < 3.0 - 1.0e-9; ++k) {
 			const double dt = plan[k % plan.size()];
-			rivulet::run(w, r.law, dt, std::max(mean, w.coming / rivulet::HOLD_S));
+			rivulet::run(w, r.law, dt, last);
 			const double over = flow(t + 0.5 * dt) * dt;
 			rivulet::comes_over(w, over);
-			mean = mean * chem::portable::exp(-dt / quarter) + over / quarter;
+			last = over / dt;
 			t += dt;
 			if (t >= next - 1.0e-9) {
 				at.push_back(w.coming);
