@@ -214,6 +214,16 @@ def wider(repo, write, g, land, now):
 
 
 def trended(now):
+    head, A.head_of = A.head_of, lambda x: x["subject"]
+    try:
+        lands = [{"n": 1300 + k, "sha": str(k), "at": now - k, "kind": kind, "subject": s} for k, (kind, s) in enumerate((("fix", "mends Stage 1302's rim"), ("game", "a"), ("game", "b")))]
+        assert A.mended_later(lands) == {1302}, A.mended_later(lands)
+    finally:
+        A.head_of = head
+    trended_figures(now)
+
+
+def trended_figures(now):
     """(Stage 1711) The trend: each figure by hand, on records made up for it; what the records do not say is left empty."""
     import audit_trend as T
     day = (int(now) // T.DAY - 6) * T.DAY  # (a day's start)
@@ -262,11 +272,11 @@ def trended(now):
     state = lambda rows: json.dump({"usage": rows, "week_hist": [[usage[60][0], 300, 170]]}, open(os.path.join(root, "efficiency.json"), "w"))
     title = lambda s: {"j": "Judge", "s22": "Flow", "w": "Watch 2"}.get(s, "Year1")
     spent = [(day + 50 * h, "j", "m", 1.0), (day + 50 * h, "s22", "m", 20.0), (day + 51 * h, "idle", "m", 5.0), (day + 51 * h, "w", "m", 2.0), (day + 80 * h, "s22", "m", 7.0)]
-    make = lambda s: T.tables(root, where, day + 96 * h, day + 40 * h, lands, runs, asks, s, title)
+    make = lambda s: T.tables(root, where, day + 96 * h, day + 40 * h, lands, runs, asks, s, title, (), {22, 21})
     state(usage); first = make(spent); state(usage[40:]); again = make([])
     assert first == again and first["trend.tsv"] and "until" in first["strategies.tsv"], "readings or dollars lost with the monitor's"
     row = next(r.split("\t") for r in first["trend.tsv"].splitlines() if r.startswith(time.strftime("%m-%d 00:00", time.gmtime(day + 48 * h))) and r.count("\t") > 8)
-    assert row[3:6] == ["2", "0", "0"] and row[8:] == ["4.0", "2.0", "6", "3", "25", "5", "12.5", "4.5"], row
+    assert row[3:7] == ["2", "1", "0", "0"] and row[9:] == ["4.0", "2.0", "25", "5", "6", "1", "0", "2", "3", "12.5", "3.0", "1.5", "2.8"], row
     assert T.split(day, [(day + h, "a", "m", 1.0)], lands, asks, [], title)["idle_usd"] is None, "told of a day before anyone kept who wrote a stage"
     assert "\t300\t170" in first["trend.tsv"] and T.tables(root + "x", where + "x", now, now, [], [], [], [], title) == {"trend.tsv": "", "strategies.tsv": ""}
 

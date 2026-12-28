@@ -26,7 +26,7 @@ STEP_S = 4 * 3600            # between the rolling day's rows
 LEAST_PCT = 2.0              # usage under which no landings a per cent are told: readings are whole per cents
 LONGEST_S, SHORTEST_S = 3 * DAY, DAY  # a strategy's figure before it: as long as it has run, within these
 TOGETHER_S = DAY             # strategies begun this close cannot be told apart by a curve
-HOUSE = ("Judge", "Inbox", "Front", "Watch")
+HOUSE = {"Judge": "Judge", "Inbox": "Judge", "Front": "Front", "Watch": "Watch"}  # the desk: a session's name's first word, and whose dollars they are (the Judge was the Inbox until 2026-12-27)
 MAIN = "non-fix game landings per 1 % of usage"
 FIGURES = (MAIN, "all landings per 1 % of usage", "non-fix game landings a day", "usage % a day", "fixes a non-fix game landing",
            "dollars of reviews a landing", "hours from the first ask to the land", "asks a landing")
@@ -135,7 +135,7 @@ def split(day, spent, lands, asks, runs, title):
     known = min((e["at"] for e in asks if (e.get("author") or {}).get("session") and e.get("at")), default=day + DAY)  # (who wrote a stage: kept since 2026-12-26)
     house = lambda s: names[s].split(" ")[0] in HOUSE
     usd = lambda test: round(sum(c for _, s, _, c in mine if test(s)), 2)
-    return {"day": day, "house_usd": usd(house), "writing_usd": usd(lambda s: not house(s)), "idle_usd": usd(lambda s: not house(s) and s not in landed) if known <= day else None,
+    return {"day": day, "house_usd": usd(house), "house": {n: usd(lambda s: HOUSE.get(names[s].split(" ")[0]) == n) for n in dict.fromkeys(HOUSE.values())}, "writing_usd": usd(lambda s: not house(s)), "idle_usd": usd(lambda s: not house(s) and s not in landed) if known <= day else None,
             "reviews_usd": round(sum(r.get("cost_usd") or 0 for r in runs if day <= r["at"] < day + DAY), 2)}
 
 
@@ -180,24 +180,27 @@ def told(x, places=2):
     return "" if x is None else f"{x:.{places}f}"
 
 
-def trend_table(now, usage, lands, runs, asks, week, days):
+def trend_table(now, usage, lands, runs, asks, week, days, mended):
     """trend.tsv: by UTC day, then over the 24 h before each STEP_S."""
     curve = Curve(usage)
     if not usage:
         return ""
     out = ["BY UTC DAY (a day's first and last may be cut; usage is read in whole per cents: a figure of few of them is rough)",
-           "\t".join(("from", "hours", "usage %", "non-fix game", "fix", "tooling", "non-fix game per 1 %", "all per 1 %", "hours first ask to land (median)", "asks a landing",
-                      "reviews $", "Judge, Front, Watch $", "other sessions $", "of them in sessions that landed nothing that day $",
-                      "other sessions $ a non-fix game landing", "reviews, Judge, Front, Watch $ a non-fix game landing"))]
+           "\t".join(("from", "hours", "usage %", "non-fix game", "of them mended by a later fix", "fix", "tooling", "non-fix game per 1 %", "all per 1 %", "hours first ask to land (median)", "asks a landing",
+                      "sessions $", "of them in sessions that landed nothing that day $", "reviews $", *(f"{n} $" for n in dict.fromkeys(HOUSE.values())), "the three $",
+                      "a non-fix game landing: sessions $", "reviews $", "the three $", "all $ in 1 % of usage"))]
     a = usage[0][0]
     while a < now:
         b = min((a // DAY + 1) * DAY, now)
         f, s = figures(a, b, curve, lands, runs, asks), days.get(a // DAY * DAY, {})
         usd = sum(r.get("cost_usd") or 0 for r in runs if a <= r["at"] < b)
-        out.append("\t".join((utc(a), told((b - a) / 3600, 1), told(f["pct"], 1), str(f["game"]), str(f["fix"]), str(f["tooling"]), told(f[FIGURES[0]]), told(f[FIGURES[1]]),
-                              told(f[FIGURES[6]], 1), told(f[FIGURES[7]], 1), told(usd, 0), *(told(s.get(k), 0) for k in ("house_usd", "writing_usd", "idle_usd")),
-                              *(told(x / f["game"], 1) if s and f["game"] else "" for x in (s.get("writing_usd", 0), usd + s.get("house_usd", 0))))))
+        out.append("\t".join((utc(a), told((b - a) / 3600, 1), told(f["pct"], 1), str(f["game"]), str(sum(x["n"] in mended for x in lands if a <= x["at"] < b and x["kind"] == "game")), str(f["fix"]), str(f["tooling"]), told(f[FIGURES[0]]), told(f[FIGURES[1]]),
+                              told(f[FIGURES[6]], 1), told(f[FIGURES[7]], 1), *(told(s.get(k), 0) for k in ("writing_usd", "idle_usd")), told(usd, 0), *(told(s.get("house", {}).get(n), 0) for n in dict.fromkeys(HOUSE.values())), told(s.get("house_usd"), 0),
+                              *(told(x / f["game"], 1) if s and f["game"] else "" for x in (s.get("writing_usd", 0), usd, s.get("house_usd", 0))),
+                              told((s["writing_usd"] + usd + s["house_usd"]) / f["pct"], 1) if s and f["pct"] and f["pct"] >= LEAST_PCT else "")))
         a = b
+    out += ["(landings per 1 % = the dollars in 1 % of usage / the dollars a landing takes, all of them: a fall is the one, the other or both)",
+            "(what the three spend is much the same each day: a landing's share of it rises when fewer land, whatever the cause. A landing of the last days has had less time to be mended)"]
     out += ["", "OVER THE 24 h BEFORE EACH TIME, and the week's landings expected then (the monitor's rule; its own count of the game's has the fixes in it)",
             "\t".join(("at", "non-fix game per 1 %", "game with fixes per 1 %", "all per 1 %", "non-fix game expected in the week", "the monitor's: all", "the monitor's: game with fixes"))]
     for k in range(int((now - usage[0][0] - DAY) // STEP_S), -1, -1):
@@ -218,12 +221,12 @@ def strategies_table(found):
     return "\n".join("\t".join(r) for r in [head, *rows]) + "\n"
 
 
-def tables(root, reviews, now, since, lands, runs, asks, spent, title, begun=()):
-    """{trend.tsv, strategies.tsv}: their text; "" for one there is nothing for. LANDS: three weeks' at the least; SPENT from SINCE."""
+def tables(root, reviews, now, since, lands, runs, asks, spent, title, begun=(), mended=()):
+    """{trend.tsv, strategies.tsv}: their text; "" for one there is nothing for. LANDS: three weeks' at the least; SPENT from SINCE; MENDED: the stages a later fix names."""
     usage, week = readings(root, reviews)
     days = splits(reviews, since, now, spent, lands, asks, runs, title)
     every = strategies(reviews, begun)
-    return {"trend.tsv": trend_table(now, usage, lands, runs, asks, week, days),
+    return {"trend.tsv": trend_table(now, usage, lands, runs, asks, week, days, set(mended)),
             "strategies.tsv": strategies_table([effect(s, every, now, Curve(usage), lands, runs, asks) for s in every])}
 
 

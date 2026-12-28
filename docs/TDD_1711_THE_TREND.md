@@ -9,8 +9,11 @@ to mitigate it somehow, and increase our expected landings."
 ## What the audit is given (`tools/audit_trend.py`, in its message and in AUDIT/)
 
 - `trend.tsv`, by UTC day: usage, landings by kind (`tools/landing_kind.py`), landings per 1 %, the median hours from the first ask to the
-  land, times asked, and dollars at list price: reviews; the Judge's, Front's and Watch's; every other session's, and of those what was
-  spent in sessions that landed nothing that day. Then over the 24 h before every fourth hour, with the week's non-fix game landings as
+  land, times asked, how many were mended by a later fix that names them, and dollars at list price: the sessions', and of those what was
+  spent in sessions that landed nothing that day; reviews; the Judge's, Front's and Watch's, each and together. The last is much the same
+  each day, so its share of a landing rises when fewer land: the table says so, that the effect is not taken for the cause. Last, all the
+  dollars in 1 % of usage: landings per 1 % are that over the dollars a landing takes, so a fall is parted between the two. From 12-25 to
+  12-27 it fell 1.83 times: a landing took 1.44 times the dollars, and 1 % held 1.27 times fewer. Why the second is not known. Then over the 24 h before every fourth hour, with the week's non-fix game landings as
   they were to be expected then, by the hourly monitor's own rule, and the monitor's own numbers, which have the fixes in them.
 - `strategies.tsv`: each strategy, when it began, its figure before (as long as it has run, one day at the least and three at the most)
   and since, the main figure too, the landings each rests on, and what else began within a day of it.

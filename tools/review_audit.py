@@ -722,11 +722,18 @@ def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", 
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
 
 
+def mended_later(lands):
+    """The game's stages of LANDS that a later fix names."""
+    rows = [r.split("\t") for r in R.fixes(lands, head_of, {}).splitlines()[1:]]
+    return {int(r[1]) for r in rows if r[2] != "0"}
+
+
 def trend_of(now, before, rows, asks, spent):
     """(Stage 1711) The trend's two tables; one that cannot be made is said so in its place, no audit lost."""
     try:
         lands = landings(now - 21 * 86400)
-        return T.tables(inbox_root(), G.folder(), now, now - CARD_H * 3600, lands, rows, asks, spent, title, begun(before, lands))
+        mended = mended_later(lands)
+        return T.tables(inbox_root(), G.folder(), now, now - CARD_H * 3600, lands, rows, asks, spent, title, begun(before, lands), mended)
     except Exception as e:  # (as audit_records.write: a record whose form changed)
         print(f"!! review-audit: the trend could not be made: {type(e).__name__}: {e}", file=sys.stderr)
         return {"trend.tsv": f"(it could not be made: {type(e).__name__}: {e})\n", "strategies.tsv": ""}
