@@ -121,12 +121,17 @@ auto Lab::Impl::held_burn() const -> double {
 // (data/burn.json), no puzzle's name is read.
 auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 	std::set<std::string> asks;
+	if (gear.empty()) { // a bench that offers nothing to wear asks nothing: no reading is made for it
+		return asks;
+	}
 	// heat: a wall past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (a warm beaker,
 	// whose contact is far below it, asks nothing)
 	const shock::Material *m = nullptr;
 	const double wall_c = grip_wall(i, m);
-	const burn::Material *bm = m != nullptr ? burn::of(m->id) : nullptr;
-	if (bm != nullptr && wall_c > -273.15 && wall_c >= burn::threshold_celsius(bm->group, 60.0)) {
+	// (the group of the wall's material; one with none is held to the lowest threshold, so a hot wall asks the gloves)
+	const std::string group = m != nullptr ? burn::wall_group(m->id) : std::string();
+	const double limit = group.empty() ? burn::lowest_threshold_celsius(60.0) : burn::threshold_celsius(group, 60.0);
+	if (m != nullptr && wall_c > -273.15 && wall_c >= limit) {
 		for (const std::string &g : burn::guards("heat")) {
 			asks.insert(g);
 		}
@@ -146,9 +151,6 @@ auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 	return asks;
 }
 
-// (Stage 1708) a step of an item's hold. A hold that is hazardous (it asks something) is THE record of the item: it opens
-// one (replacing the last), and every step of it notes each asked piece as worn or missing; a hold that asks nothing
-// (an emptied beaker) leaves the last record as it is; the put-down closes it. What is worn after a step never undoes it.
 // (Stage 1708) a piece as the screen words it ("lab coat", "gas mask"), for the notices
 static std::string piece_words(std::string piece) {
 	std::replace(piece.begin(), piece.end(), '_', ' ');
@@ -162,6 +164,9 @@ static std::string piece_list(const std::set<std::string> &pieces) {
 	return out;
 }
 
+// (Stage 1708) a step of an item's hold. A hold that is hazardous (it asks something) is THE record of the item: it opens
+// one (replacing the last), and every step of it notes each asked piece as worn or missing; a hold that asks nothing
+// (an emptied beaker) leaves the last record as it is; the put-down closes it. What is worn after a step never undoes it.
 auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 	if (!i.in_hand) {
 		if (i.hold_open) { // put down: said once, which pieces were worn through it and which were not (never refused)

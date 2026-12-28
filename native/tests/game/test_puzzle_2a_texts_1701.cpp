@@ -24,7 +24,7 @@ TEST_CASE("puzzle 2a: its words ask for the gear: each piece named against its b
 		for (const char *piece : { "goggles for the eyes", "lab coat for the body", "gloves for the hands", "gas mask for the lungs" }) {
 			CHECK_MESSAGE(has(second, piece), "the second hint does not say: " << piece);
 		}
-		CHECK(has(second, "before you pick that beaker up"));
+		CHECK(has(second, "put on before you lift it"));
 		CHECK(has(second, "left of the clock")); // (where the game draws the gear: no hook)
 		const nlohmann::json &third = e.at("hints").at(2);
 		CHECK(has(third, "lowest"));

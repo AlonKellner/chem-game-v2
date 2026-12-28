@@ -169,27 +169,19 @@ TEST_CASE("worn_throughout: a later hold of the emptied beaker does not overwrit
 	run(*l, 1.0);
 	ok(*l, R"({"do": "set_down", "item": "acid"})");
 	run(*l, 1.0);
-	// tipped out as far as the lab lets it be (the most it will pour, from the whole down), what is left is a film
-	for (int ml = 160; ml >= 100; --ml) {
-		std::string why;
-		if (l->command(R"({"do": "pour", "from": "acid", "to": "empty", "ml": )" + std::to_string(ml) + "})", why)) {
-			break;
-		}
-	}
+	// tipped out whole: what is left is under the pH reading's least volume, so it reads no pH and asks nothing
+	ok(*l, R"({"do": "pour", "from": "acid", "to": "empty", "all": true})");
 	run(*l, 3.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" });
 	lab::Quantity q;
 	q.item = "acid";
 	q.what = "ph";
-	const std::optional<double> ph = lab::measure(l->view(), q);
-	REQUIRE_MESSAGE(ph.has_value(), "no pH read of the beaker");
-	MESSAGE("the tipped beaker reads pH " << *ph);
+	CHECK_FALSE(lab::measure(l->view(), q).has_value()); // nothing left to read a pH of
 	ok(*l, R"({"do": "lift", "item": "acid"})");
 	run(*l, 1.0);
 	ok(*l, R"({"do": "set_down", "item": "acid"})");
-	// where what is left no longer asks the gear, this later, geared hold must not replace the bare one's record; where it still
-	// does (a film of the acid), it is a hold of its own, and the gear it was lifted in counts
-	CHECK(worn_through(*l, "acid", "goggles") == (lab::burn::corrosive(*ph) ? 1.0 : 0.0));
+	// the emptied beaker asks nothing, so this geared hold does not replace the bare one's record
+	CHECK(worn_through(*l, "acid", "goggles") == 0.0);
 }
 
 TEST_CASE("worn_throughout: a hazardous vessel never held reads 0, and a harmless one's reading is 0 too (Stage 1708)") {
@@ -223,4 +215,42 @@ TEST_CASE("worn_throughout: a save holds the record, and one from before loads w
 	// a save with no record (a bench where nothing hazardous was held) writes no "hold" and reads as never held
 	const nlohmann::json fresh = nlohmann::json::parse(opened()->save());
 	CHECK(fresh.dump().find("\"hold\"") == std::string::npos);
+}
+
+namespace {
+// a glass beaker of water at a temperature, on a bench offering the gloves; its gripped wall is the water's
+std::unique_ptr<lab::Lab> warm_bench(double celsius, bool gear = true) {
+	const std::string text = R"({"format": "chem-bench/2", "grid": [28, 15], )" + std::string(gear ? R"("gear": ["gloves"], )" : "") +
+							 R"("room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "at": [6, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker",
+		 "wall_g": 80, "celsius": )" + std::to_string(celsius) + R"(, "contents": {"water": {"g": 150}}}]})";
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+} // namespace
+
+TEST_CASE("worn_throughout: heat asks the gloves only past CENELEC's 56 C one-minute glass threshold (Stage 1708)") {
+	for (const double c : { 40.0, 50.0 }) { // a warm beaker: nothing asked, no notice, no record
+		auto l = warm_bench(c);
+		ok(*l, R"({"do": "lift", "item": "cup"})");
+		run(*l, 2.0);
+		CHECK_FALSE(said(*l, "You lifted"));
+		ok(*l, R"({"do": "set_down", "item": "cup"})");
+		CHECK_FALSE(said(*l, "While you carried"));
+	}
+	for (const double c : { 60.0, 80.0 }) {
+		auto l = warm_bench(c);
+		ok(*l, R"({"do": "lift", "item": "cup"})");
+		run(*l, 2.0);
+		CHECK(said(*l, "You lifted \"cup\" without: gloves"));
+	}
+}
+
+TEST_CASE("worn_throughout: a bench that offers no gear asks nothing of any hold (Stage 1708)") {
+	auto l = warm_bench(80.0, false);
+	ok(*l, R"({"do": "lift", "item": "cup"})");
+	run(*l, 2.0);
+	CHECK_FALSE(said(*l, "You lifted"));
 }
