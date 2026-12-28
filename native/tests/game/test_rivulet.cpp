@@ -265,7 +265,7 @@ TEST_CASE("TEMPWAVE: held and the weighted half by step under a rising inflow") 
 			}
 		}
 		const double wm = weights > 0.0 ? halves / weights : 0.0;
-		if (s >= 60 && s % 1 == 0 && s < 60 * 6) {
+		if (s < 45) {
 			std::printf("WAVE s %d t %.3f held %.4e dheld %.4e wm %.6f dwm %.6f half0 %.6f deep0 %.6f front %.4f coming %.3e\n", s, t, w.held(), w.held() - was_held, wm, wm - was_wm, half0, deep0, w.front, w.coming);
 		}
 		was_held = w.held();
