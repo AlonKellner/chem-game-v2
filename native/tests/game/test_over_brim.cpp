@@ -713,7 +713,6 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	};
 	std::vector<Seen> seen;
 	for (int f = 0; f < 900; ++f) {
-		if (f >= 292 && f <= 306) { std::fprintf(stderr, "OVF f %d\n", f); } // TEMPRO
 		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0); // (a fast screen, its frames uneven)
 		const lab::OpticsScene &scene = ui->optics();
 		Seen s;

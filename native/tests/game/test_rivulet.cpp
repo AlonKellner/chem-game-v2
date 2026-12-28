@@ -272,3 +272,22 @@ TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one
 		}
 	}
 }
+
+// TEMPRIVV
+TEST_CASE("TEMPRIVV: cell 0 by step under a rising rate, steps of 1/60 s and an occasional short one") {
+	const Run r = beaker_run();
+	rivulet::Way w;
+	double t = 0.0;
+	for (int s = 0; s < 120; ++s) {
+		const double dt = s % 5 == 4 ? 0.4 / 60.0 : 1.0 / 60.0;
+		const double q = 10.0e-6 + 20.0e-6 * std::min(t / 1.5, 1.0); // (rising)
+		rivulet::run(w, r.law, dt, q);
+		rivulet::comes_over(w, q * dt);
+		t += dt;
+		if (s >= 20 && s < 80) {
+			double a0, d0, a1, d1;
+			rivulet::drawn_at(r.law, rivulet::area_at(w, r.law, 0), a0, d0);
+			std::printf("RIV s %d dt %.5f m0 %.5e half0 %.6f deep0 %.6f coming %.4e\n", s, dt, w.m3[0], a0, d0, w.coming);
+		}
+	}
+}

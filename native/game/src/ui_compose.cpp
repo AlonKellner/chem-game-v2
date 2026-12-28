@@ -4192,7 +4192,6 @@ auto Ui::Impl::compose() -> void {
 			for (int n = 0; n < trace::STREAM_NODES; ++n) {
 				form.profile[n] = std::clamp(share_at((lo + (hi - lo) * n / (trace::STREAM_NODES - 1)) / scale), 0.02, 50.0);
 			}
-			if (v.id == "dish") { std::fprintf(stderr, "RO lo %.5f hi %.5f p0 %.5f p1 %.5f p2 %.5f a0 %.5f b0 %.5f head %.4f half %.5f deep %.5f over %.5f\n", lo, hi, form.profile[0], form.profile[1], form.profile[2], form.a0, form.b0, form.head, half, deep, over_cm); } // TEMPRO
 			if (run_of(v, v.id + "~coat0", path, form, lo, hi, layer, false)) {
 				joined = joins;
 				break;
