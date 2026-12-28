@@ -16,6 +16,7 @@
 // One plume for every source of heat (a flame's gas, a hot or cold vessel's; a cold one sinks: heat negative).
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lab::plume {
@@ -73,5 +74,8 @@ double heskestad_k(const Plume &p, double zeta_m);
 
 // its heat at each height: "" when the flux through each is its heat within `share` of it, else what is not
 std::string check_heat(const Plume &p, const std::vector<double> &zetas_m, double share = 1e-9);
+// (Stage 1508) the same over slices given at their heights: the first reads them from `at`, so it can fire only where
+// `at` is wrong, and a self-test hands it one that is
+std::string check_heat(const Plume &p, const std::vector<std::pair<double, Slice>> &slices, double share = 1e-9);
 
 } // namespace lab::plume

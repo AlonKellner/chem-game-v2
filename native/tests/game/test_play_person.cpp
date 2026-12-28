@@ -121,7 +121,7 @@ TEST_CASE("compose: the scene composed with every answer kept from the frames be
 			}
 			flames += burning ? 1 : 0;
 		}
-		CHECK(compared == 30);
+		CHECK_MESSAGE(compared == 30, play.missed());
 		CHECK((flames > 0) == (id == "boiling_point"));
 	}
 }

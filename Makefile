@@ -47,8 +47,11 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 # beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
 # request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
 # (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+# (Stage 1554) none before make claim: its first "Stage N" was the news's, and was taken for the number claimed
+ifneq ($(MAKECMDGOALS),claim)
 _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
 	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
+endif
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -56,7 +59,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals known-wrongs ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -246,6 +249,12 @@ remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex $(call text,RE),) $(if $(TC),--tc $(call text,TC),) $(if $(LTC),--ltc $(call text,LTC),) $(if $(LSF),--lsf $(call text,LSF),) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
+# (Stage 1599) a stage that changes native/core, before its ask: every puzzle's and experiment's test on the runners, the long
+# ones too (a branch's gate leaves those over 10 s out); make ask names the run. On the commit asked, nothing uncommitted
+.PHONY: kernel-check
+kernel-check:
+	@test -z "$$(git status --porcelain)" || { echo "kernel-check: commit first: the run counts for a commit"; exit 1; }
+	@python3 -I tools/remote.py check $(remote_os) --regex "$$(python3 -I tools/kernel_run.py re)"
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
 	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) $(if $(AGAIN),--again $(call text,AGAIN),) -- '$(subst ','"'"',$(value CMD))'
@@ -465,6 +474,11 @@ source-changes:
 .PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
+# (Stage 1438) the screen's gestures a beginner has still to play (tools/gestures.py); PLAYED='a,b' RESULT=passed|failed
+# NOTE='the finding (Stage N)' MAIN=sha: what was played; WHY='...' OWED='a,b': why they are owed still
+.PHONY: gestures
+gestures:
+	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -509,8 +523,9 @@ ci-compare:
 	@python3 -I tools/ci.py compare
 
 # `schema` writes each format's JSON Schema into data/schema/ (Stage 143, GAME_SPEC §13.8) from lab/schema.hpp's
-# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables)
-schema: core
+# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables); (Stage 1675) chem_tool
+# alone is built, not the tests' binaries with it
+schema: chem-tool
 	$(BUILD_CORE)/chem_tool schema --write data/schema
 
 # ------------------------------------------------------------------ sessions
@@ -825,6 +840,25 @@ shares-pending: core
 	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
 shares-smoke: core
 	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
+# review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
+# [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
+.PHONY: review review-show review-check review-audit review-card review-shadow
+review:
+	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+review-show:
+	@python3 -I tools/review_gate.py show $(SHA)
+review-check:
+	@python3 -I tools/review_gate.py check $(B)
+# (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md) the reviews' audit by Fable, its request put in the inbox (in the background, some
+# minutes; IF_DUE=1: once a day at most); make review-card: what the reviews cost and what they were worth, no model asked
+review-audit:
+	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
+review-card:
+	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
+# (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
+review-shadow:
+	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
 # in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
 # make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).
@@ -854,7 +888,7 @@ efficiency:
 	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
-# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Judge to wake them
 sessions-stuck:
 	@python3 -I tools/stuck.py
 inbox:
@@ -862,7 +896,7 @@ inbox:
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 # (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
@@ -874,6 +908,10 @@ inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
+# (Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) every known-wrong test with its id, owner, the user's word and what ends it
+# (native/tests/known_wrongs.json); CHECK=1 the lint (ctest known_wrongs)
+known-wrongs:
+	@python3 -I tools/known_wrongs.py $(if $(filter 1,$(CHECK)),--check,)
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
@@ -924,7 +962,7 @@ pace-hold: chem-tool
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

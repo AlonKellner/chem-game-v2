@@ -107,13 +107,36 @@ def self_test():
     assert bad[0][0] == 6, bad
     assert nearest(bad[0][1], names).startswith("kinetics: halving the step at least"), nearest(bad[0][1], names)  # (its paragraph's first line)
     assert unmapped("`lab.hpp` (a lab), `ui.hpp`", ["a/lab.hpp", "a/ui.hpp", "a/sublab.hpp", "a/lab.hpp.in"]) == ["a/sublab.hpp", "a/lab.hpp.in"]
+    # (Stage 1497) a doc or a folder of its lists that is gone is said by name, not a traceback
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "here"))
+        open(os.path.join(d, "a.md"), "w").close()
+        said = gone(d, ["a.md", "b.md"], ["here", "there"], ["here/inc"])
+        assert said == ["b.md (DOCS)", "there (TESTS)", "here/inc (HEADERS)"], said
+        assert gone(d, ["a.md"], ["here"], []) == []
     print("doc_test_names: self-test ok")
     return 0
+
+
+def gone(root, docs, tests, headers):
+    """(Stage 1497) The docs and folders this check lists that are not there, each with its list's name: one renamed or
+    deleted gave a traceback, whose last line named neither the list nor the fix."""
+    return ([f"{p} (DOCS)" for p in docs if not os.path.isfile(os.path.join(root, p))]
+            + [f"{p} (TESTS)" for p in tests if not os.path.isdir(os.path.join(root, p))]
+            + [f"{p} (HEADERS)" for p in headers if not os.path.isdir(os.path.join(root, p))])
 
 
 def main(argv):
     if "--self-test" in argv:
         return self_test()
+    lost = gone(ROOT, DOCS, TESTS, HEADERS)
+    if lost:
+        for p in lost:
+            print(f"doc_test_names: !! {p.split(' (')[0]} is gone: tools/check_doc_tests.py's {p.split(' (')[1][:-1]} names it; "
+                  f"name it as it is now, or take it off that list")
+        print(f"doc_test_names: {len(lost)} of the docs and folders it reads are gone: nothing else judged")
+        return 1
     sources = []
     for d in TESTS:
         for f in sorted(os.listdir(os.path.join(ROOT, d))):

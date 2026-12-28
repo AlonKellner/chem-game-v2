@@ -53,6 +53,10 @@ using Shares = std::map<std::string, Experiment>;
 bool read(std::string_view text, Shares &out, std::string &why);
 std::string to_json(const Shares &shares);
 
+// (Stage 1660) The first i below n that PLAYS(i) says true of, n where none does; asked in order on `jobs` threads, and none
+// begun past one that plays: the same i whatever the threads, for at most jobs - 1 more than the i + 1 it needs.
+size_t first_that_plays(size_t n, int jobs, const std::function<bool(size_t)> &plays);
+
 // The Shapley values of n players, from f's value on each of the 2^n sets of them (bit i: player i in): each player's
 // marginal f(S ∪ {i}) - f(S) weighed by |S|! (n - |S| - 1)! / n!. They add to f(all) - f(none).
 std::vector<double> shapley(int n, const std::vector<double> &f);

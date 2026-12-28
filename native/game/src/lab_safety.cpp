@@ -1,10 +1,13 @@
 // Safety: what the air does to the person at the bench (GAME_SPEC §13.24, Stage 1220,
 // docs/TDD_1220_WHAT_IS_BREATHED.md). The law and the limits are lab/breath.hpp's; here is what the lab breathes.
 #include "lab/breath.hpp"
+#include "lab/burn.hpp"
+#include "lab/shock.hpp"
 #include "lab/knobs.hpp"
 #include "lab_impl.hpp"
 
 #include <algorithm>
+#include <string_view>
 
 namespace lab {
 
@@ -14,7 +17,7 @@ namespace lab {
 // (Stage 1220) what the room's air is worth to breathe now, read from the air itself and never kept: a gas with limits
 // of its own at its share of the air, in ppm by volume, each taking its part of the bar away (1 whole, 0 nothing of it
 // safe). The plume at their face is the next stage's (T-SMELL-6): a gas is as strong here as the room's own air is.
-auto Lab::Impl::breathed_air(double &harm) const -> double {
+auto Lab::Impl::breathed_air(double &harm, double *lungs_share) const -> double {
 	harm = 0.0;
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
 	if (set != knobs.end() && !set->second) { // the knob off: nobody breathes, and both bars read full (W5)
@@ -25,37 +28,99 @@ auto Lab::Impl::breathed_air(double &harm) const -> double {
 	for (size_t s = breath.amount.first(); s < breath.amount.size(); s = breath.amount.after(s)) {
 		whole += static_cast<double>(breath.amount[s]);
 	}
-	double share = 0.0;
+	// (Stage 1550) a worn mask changes what the PERSON breathes, never what the room holds: the room's bar is every
+	// gas's share, masked or not, because the air is as foul as it is whatever is on your face. Only `harm` and the
+	// lungs' share are filtered.
+	const bool masked = worn.count("gas_mask") != 0;
+	double share = 0.0, theirs = 0.0;
 	if (whole > 0.0) {
 		for (size_t s = breath.amount.first(); s < breath.amount.size(); s = breath.amount.after(s)) {
 			if (breath.amount[s] <= 0) {
 				continue;
 			}
-			const breath::Limits *g = breath::of(table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id);
+			const std::string_view id = table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id;
+			const breath::Limits *g = breath::of(id);
 			if (g == nullptr) { // no limits of its own: it harms nothing (data/breath.json)
 				continue;
 			}
 			const double ppm = 1e6 * static_cast<double>(breath.amount[s]) / whole;
-			harm += breath::harm_rate(*g, ppm);
 			share += breath::room_share(*g, ppm);
+			if (masked && breath::mask_stops(id)) {
+				continue; // (the mask takes this one away from them: simplifications.json, gas_mask_stops)
+			}
+			harm += breath::harm_rate(*g, ppm);
+			theirs += breath::room_share(*g, ppm);
 		}
+	}
+	if (lungs_share != nullptr) {
+		*lungs_share = theirs;
 	}
 	return std::clamp(1.0 - share, 0.0, 1.0);
 }
 
 // (Stage 1220) the person at the bench breathes a step of it: the room's bar is the air's own, the lungs' is what they
 // have taken in, which only time and cleaner air give back.
+// (Stage 1551) What the hands are holding takes from their bar: the hottest thing in the hand, by its wall's own
+// material and temperature (GAME_SPEC §13.24). A vessel's contents sit within kelvins of its wall (Stage 589), so the
+// contents' temperature is what the hand touches. Gloves take it all away, a declared simplification as the mask's is.
+auto Lab::Impl::held_burn() const -> double {
+	if (worn.count("gloves") != 0 && burn::gloves_stop()) {
+		return 0.0;
+	}
+	double worst = 0.0;
+	for (const Item &i : items) {
+		if (!i.in_hand) {
+			continue;
+		}
+		// A HAND TOUCHES THE WALL, NOT WHAT IS IN IT (Watch, 2026-12-27). The reading `celsius` every vessel answers
+		// is its CONTENTS' ("its column's contents, at the temperature they come to", lab_views.cpp), and for a
+		// burner it is its flame's zone: neither is a surface a hand lies on. What the hand lies on is the glass,
+		// which Stage 591 already keeps as cells of its own -- its floor, then its rings to the brim, the wet wall
+		// beside the liquid and the dry wall over it, each at its own temperature. So the burn reads the hottest
+		// ring, which is the worst place a grip can land.
+		const shock::Material *m = wall_material(i);
+		if (m == nullptr || i.rings.empty()) {
+			continue; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
+		}
+		// WHICH RINGS A GRIP CAN REACH (Watch, 2026-12-27): its rings run floor first, then up to the brim
+		// (Stage 53), and over a flame the FLOOR is the hottest by far -- yet nobody lifts a beaker by its floor.
+		// So a hand takes the rings above the floor, where it actually closes round the glass. A vessel whose floor
+		// is all it has (a watch glass, a shallow dish: nothing to grip but the dish itself) is held by that floor,
+		// which is the same rule and not an exception to it.
+		const size_t first = i.rings.size() > 1 ? 1 : 0;
+		double wall_c = -273.15;
+		for (size_t r = first; r < i.rings.size(); ++r) {
+			if (i.rings[r].index >= 0) {
+				wall_c = std::max(wall_c, kelvin(i.rings[r]) - 273.15);
+			}
+		}
+		if (!(wall_c > -273.15)) {
+			continue;
+		}
+		// the glass's own effusivity, from the very material the crack model uses (Stage 714), not a second table
+		const double glass_e = shock::effusivity(shock::props(*m, table()));
+		worst = std::max(worst, burn::damage_rate(burn::contact_celsius(wall_c, glass_e)));
+	}
+	return worst;
+}
+
 auto Lab::Impl::breathe(double seconds) -> void {
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
-	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and neither bar moves (W5)
-		lungs = 1.0;
-		lungs_said = room_said = 0;
+	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and no bar moves (W5)
+		lungs = eyes_bar = body_bar = hands_bar = 1.0;
+		lungs_said = room_said = eyes_said = body_said = hands_said = 0;
 		return;
 	}
-	double harm = 0.0;
-	const double room_now = breathed_air(harm);
-	const double share = 1.0 - room_now;
+	double harm = 0.0, share = 0.0;
+	const double room_now = breathed_air(harm, &share);
 	lungs = std::clamp(lungs - breath::lungs_rate(harm, share) * seconds, 0.0, 1.0);
+	// (Stage 1550) the other two take the SAME law, with no harm of their own yet: the goggles and the coat wait on the
+	// spill stage. So they stand at 1, and where it harms one they fill again by this one rule and not a second that
+	// merely resembles it.
+	eyes_bar = std::clamp(eyes_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
+	body_bar = std::clamp(body_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
+	// (Stage 1551) and the hands take it with the burn of what they hold as their harm: the same law, the same filling.
+	hands_bar = std::clamp(hands_bar - breath::lungs_rate(held_burn(), 0.0) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, int &said, const char *whose, const char *falling) {
 		const breath::Law &law = breath::law();
@@ -79,6 +144,13 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	};
 	spoke(lungs, lungs_said, "Your lungs' health", ". Breathe cleaner air and it comes back");
 	spoke(room_now, room_said, "The room's air", ". Keep what you boil out of it");
+	// (Stage 1550) these three name what STOPS the harm, as the lungs' does, and not a piece of gear: a bar fills
+	// because its cause ended, and no piece of gear heals one. They cannot fire yet -- nothing harms these three until
+	// the burn table (Stage 1551) and the spill stage -- and each of those stages words its own cause in ("...:
+	// gloves keep the heat out") once it has one to name.
+	spoke(eyes_bar, eyes_said, "Your eyes", ". Stop what is hurting them and they come back");
+	spoke(body_bar, body_said, "Your skin", ". Stop what is hurting it and it comes back");
+	spoke(hands_bar, hands_said, "Your hands", ". Stop what is hurting them and they come back");
 }
 
 } // namespace lab

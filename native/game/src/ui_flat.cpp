@@ -99,9 +99,6 @@ auto Ui::Impl::body_set(size_t b) const -> int {
 // 381) and the target bar's, the vessel it pours into
 auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 	using namespace optics_layout;
-	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
-		return;
-	}
 	const auto capture = [&](int index, std::vector<uint32_t> &colours, uint32_t &bed) {
 		if (index < 0 || index >= static_cast<int>(view.items.size())) {
 			return;
@@ -133,6 +130,16 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 			return;
 		}
 	};
+	// (Stage 779) each card's bar, as a pour's
+	card_colours.clear();
+	for (const int k : hud_items()) {
+		auto &[colours, bed] = card_colours[view.items[static_cast<size_t>(k)].id];
+		bed = BED_COLOUR;
+		capture(k, colours, bed);
+	}
+	if (!(pouring || tap_fill >= 0) || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) { // (Stage 1398: a tap's fill too)
+		return;
+	}
 	capture(drag, bar_colours, bar_bed);
 	capture(pour_over, into_colours, into_bed);
 }
@@ -320,13 +327,34 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 		case OpticsBody::Item: {
 			const ItemView *v = body.item;
 			const glass::Vessel *g = v != nullptr ? glass_of(*v) : nullptr;
-			if (v != nullptr && v->kind == "balloon") { // a balloon: its rubber, an ellipse filling its rectangle
-				constexpr int STEPS = 32;
+			if (v != nullptr && v->kind == "balloon") {
+				// a balloon: its rubber's simulated shape (Stage 1429, body.shaped), its outline turned both ways about its axis
+				// and filling its rectangle; burst or on nothing, an ellipse
 				std::vector<float> xy;
-				for (int k = 0; k < STEPS; ++k) {
-					const double a = 2.0 * 3.14159265358979 * k / STEPS;
-					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * chem::portable::cos(a))));
-					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * chem::portable::sin(a))));
+				if (body.shaped != nullptr && body.shaped->height > 0.0 && !body.shaped->outside.empty()) {
+					const glass::Vessel &rubber = *body.shaped;
+					std::vector<glass::Point> half;
+					for (const glass::Piece &piece : rubber.outside) {
+						for (int k = 0; k < (piece.arc ? 4 : 1); ++k) {
+							half.push_back(piece.at(k / 4.0));
+						}
+					}
+					half.push_back(rubber.outside.back().b);
+					const double sx = body.w / std::max(rubber.diameter, 1e-9), sy = body.h / rubber.height, cx = body.x + body.w / 2.0;
+					for (int side = -1; side <= 1; side += 2) {
+						for (size_t k = 0; k < half.size(); ++k) {
+							const glass::Point &q = half[side < 0 ? half.size() - 1 - k : k];
+							xy.push_back(static_cast<float>(cx + side * q.r * sx));
+							xy.push_back(static_cast<float>(body.y + q.y * sy));
+						}
+					}
+				} else {
+					constexpr int STEPS = 32;
+					for (int k = 0; k < STEPS; ++k) {
+						const double a = 2.0 * 3.14159265358979 * k / STEPS;
+						xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * chem::portable::cos(a))));
+						xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * chem::portable::sin(a))));
+					}
 				}
 				poly(xy, (surface_colour("rubber") & 0xffffff00u) | 0xd0u);
 				break;

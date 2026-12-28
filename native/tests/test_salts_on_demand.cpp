@@ -348,3 +348,64 @@ TEST_CASE("measured: tartaric acid's two constants are Bates and Canham's from 0
 	// potassium chloride throws it out: the common ion
 	CHECK(tartar_held(0.2, 25.0) < 0.35 * at25);
 }
+
+TEST_CASE("measured: iodic acid's constant and its heat are the NBS tables', half of it whole at 1 mol/kg and nearly none at 0.01 (Stage 1594)") {
+	using namespace chem::builtin;
+	// Wagman et al. 1982, pp. 2-53 and 2-52: the free energies of formation -132.6 and -128.0, the enthalpies -211.3 and -221.3 kJ/mol
+	CHECK(std::abs(log_k_of("iodic_acid_dissociation", 25.0) - -0.806) < 0.02);
+	double heat = 0.0;
+	for (const Term &t : named("iodic_acid_dissociation").terms()) {
+		heat += t.nu * builtin_species().species(t.species).hf;
+	}
+	CHECK(std::abs(heat - -10000.0) < 200.0);
+	// a kilogram of water with so much of the acid, settled: the share that keeps its hydrogen ion
+	const auto whole = [](double mol) {
+		return (mol - dissolved_of(iodic_acid_aq, mol, {}, 25.0)) / mol;
+	};
+	const double strong = whole(1.0), weak = whole(0.01);
+	MESSAGE("whole at 1 mol/kg " << strong << ", at 0.01 " << weak);
+	CHECK(strong > 0.45);
+	CHECK(strong < 0.58);
+	CHECK(weak > 0.03);
+	CHECK(weak < 0.07);
+	// a strong acid beside it takes iodate up
+	CHECK(dissolved_of(iodic_acid_aq, 0.01, { { hydrogen_ion, 1.0 }, { chloride_ion, 1.0 } }, 25.0) < 0.01 * 0.35);
+}
+
+TEST_CASE("measured: iodic acid's solutions are as dense as Swenson and Woolley measured at 25 C, 0.015 to 1 mol/kg, and take up heat within 0.5 % (Stage 1594)") {
+	using namespace chem::builtin;
+	const SpeciesTable &table = builtin_species();
+	const auto solution = [&](double mol, double celsius) {
+		CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		put_amount(table, state, water, std::llround(1000.0 / 18.015 * 1e12));
+		if (mol > 0.0) {
+			put_amount(table, state, iodic_acid_aq, std::llround(mol * 1e12));
+		}
+		return testing::settled(state, celsius + 273.15);
+	};
+	const auto heat = [&](double mol, double celsius) {
+		bool ok = false;
+		const double h = enthalpy_at(table, solution(mol, celsius), celsius + 273.15, ok);
+		REQUIRE(ok);
+		return h;
+	};
+	const double pure = heat(0.0, 25.5) - heat(0.0, 24.5); // J/K
+	// J. Chem. Thermodyn. 40, 54 (2008), by NIST's ThermoML record: mol/kg, density and its uncertainty (kg/m3), apparent molar heat capacity
+	// (J/(mol K)). The one volume and the one heat capacity of the molecule are fitted to these, so the limits hold the rows, not nature:
+	// each density within its own uncertainty
+	const struct {
+		double m, rho, within, cp;
+	} rows[] = { { 0.0150, 999.43, 0.36, -71.0 }, { 0.0302, 1001.66, 0.36, -51.0 }, { 0.0602, 1006.06, 0.38, -60.8 }, { 0.1250, 1015.97, 0.41, -25.4 },
+		{ 0.2508, 1034.49, 0.49, -11.6 }, { 0.5019, 1070.43, 0.63, 20.4 }, { 0.8029, 1113.13, 0.81, 41.6 }, { 1.0029, 1141.45, 0.93, 54.6 } };
+	for (const auto &r : rows) {
+		CAPTURE(r.m);
+		double rho = 0.0;
+		REQUIRE(liquid_density(table, solution(r.m, 25.0), 298.15, rho));
+		const double cp = (heat(r.m, 25.5) - heat(r.m, 24.5) - pure) / r.m;
+		MESSAGE(r.m << " mol/kg: " << rho << " kg/m3, theirs " << r.rho << "; heat capacity " << cp << ", theirs " << r.cp);
+		CHECK(std::abs(rho - r.rho) < r.within);
+		CHECK(std::abs(cp - r.cp) * r.m < 0.005 * pure);
+	}
+}

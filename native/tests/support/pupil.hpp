@@ -10,8 +10,10 @@
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <cstdlib>
 #include <fstream>
@@ -32,6 +34,17 @@ inline std::string read(const std::string &relative) {
 	std::ostringstream out;
 	out << in.rdbuf();
 	return out.str();
+}
+
+// (Stage 1615) the puzzles' catalogue as it was before puzzle 2a, "Carry it safely", became the game's first: the tests of puzzles
+// 1 onward read their list from its first row; 2a, its section and its place in the list are held by test_puzzle_2a.cpp
+inline std::string puzzles_from_one() {
+	nlohmann::json catalogue = nlohmann::json::parse(read("data/puzzles.json"));
+	auto &sections = catalogue.at("sections");
+	sections.erase(std::remove_if(sections.begin(), sections.end(), [](const nlohmann::json &x) { return x.at("id") == "safety"; }), sections.end());
+	auto &experiments = catalogue.at("experiments");
+	experiments.erase(std::remove_if(experiments.begin(), experiments.end(), [](const nlohmann::json &x) { return x.at("section") == "safety"; }), experiments.end());
+	return catalogue.dump();
 }
 
 struct Pupil : lab::Pupil {

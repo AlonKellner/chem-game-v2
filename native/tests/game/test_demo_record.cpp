@@ -194,7 +194,7 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		const double g = row.at("g").get<double>();
 		INFO(s << ": " << g << " g");
 		const bool carbon = s == "carbon_dioxide" || s == "carbon_dioxide_aq" || s == "bicarbonate_ion" || s == "carbonate_ion";
-		CHECK((s == "water" || s == "steam" || s == "nitrogen" || s == "oxygen" || s == "glass" || s == "hydrogen_ion" || s == "hydroxide_ion" ||
+		CHECK((s == "water" || s == "steam" || s == "nitrogen" || s == "oxygen" || s == "glass" || s == "hydrogen_ion" || s == "hydroxide_ion" || s == "oxygen_aq" ||
 				(carbon && g < 1e-3)));
 		if (carbon) {
 			MESSAGE("the beaker's distillate: " << s << " " << g << " g");
@@ -227,7 +227,8 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		CHECK(x->liquid_ml == doctest::Approx(keeps).epsilon(0.05));
 	}
 	CHECK(grams(flask, "copper_sulfate_aq") == 0.0);
-	CHECK(grams(flask, "sulfuric_acid_aq") == 0.0);
+	MESSAGE("the acid its crystals' liquor keeps: " << grams(flask, "sulfuric_acid_aq") << " g");
+	CHECK(grams(flask, "sulfuric_acid_aq") < 0.5); // (Stage 773: only what its crystals' liquor keeps)
 	CHECK(grams(flask, "copper_sulfate") == 0.0); // not overheated
 	CHECK(crystals / (crystals + grams(flask, "malachite") + grams(flask, "copper_oxide")) > 0.999);
 	for (const json &row : flask.at("contents")) {

@@ -263,7 +263,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			boiling[i] = 0;
 			if (!quiet) {
 				if (water < 0.05) {
-					note(Notice::Warning, x.id, x.id + " boiled dry: nothing is left for crystals to grow from");
+					note(Notice::Warning, x.id, x.id + " boiled dry: no water is left"); // (Stage 1511: what stays solid is not denied)
 				} else {
 					note(Notice::Event, x.id, x.id + " stopped boiling");
 				}
@@ -347,11 +347,11 @@ auto Lab::Impl::past_tested(const Item &x, const std::vector<CellId> &its) -> vo
 		const double slack = told != untested.end() ? 1.0 : 0.0;
 		bool hot = false, strong = false;
 		for (const CellId c : its) {
-			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 			const double kg = grams(c, water) * 1e-3;
 			if (!(kg > 1e-6)) {
-				continue; // (dry: nothing dissolves)
+				continue; // (dry, or no cell at all: nothing dissolves)
 			}
+			const chem::SparseCounts &held = world().snapshot_cell(c).amount;
 			// the salt itself, or every one of its ions dissolved past a trace
 			bool there = held[static_cast<size_t>(salt)] > 0;
 			if (!there) {
@@ -745,6 +745,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	tally_signs(); // (Stage 1165, §13.24) what each reaction turned in the step, for the signs
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
+	carry_clock(); // (Stage 1637) and a hand's shake is that much nearer its end -- AFTER the step it acted in
 	follow_jets(); // (Stage 316) what a stream that landed left turning
 	follow_landings(); // (Stage 716) and what it was, for the screen's streak
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
@@ -966,8 +967,8 @@ auto Lab::Impl::burst_balloons() -> void {
 auto Lab::Impl::standing_in(int col, int row, int w, int h, int except, int also) const -> int {
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &o = items[i];
-		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0) {
-			continue;
+		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0 || o.kind == Kind::Mark) {
+			continue; // (Stage 1559: a mark is tape on the bench: it takes no room)
 		}
 		if (col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h) {
 			return static_cast<int>(i);
@@ -1014,6 +1015,28 @@ auto Lab::Impl::at_its_place(const Item &x) const -> bool {
 		return !h.retired && h.place == Place::Bench && spins(h.kind) && k != nullptr && x.held_at >= 1 && x.held_at <= k->places;
 	}
 	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
+}
+
+// (Stage 1637, GAME_SPEC §13 Shaken by hand) a hand's shake lasts the second it was asked for, and the LAB counts it
+// down: one press of the key says "shake it for a second", and this spends that second a step at a time. It is the lab's
+// and not the screen's so that a save holds it -- a bench saved half a second into a shake loads with half a second of
+// it left and ends it itself, where before, the screen's clock being no part of any save, it stayed tilted for good.
+// A hand letting go ends it sooner, which the screen says, because only the screen knows the hand.
+//
+// IT IS SPENT AFTER THE STEP IT ACTED IN, not before: the lab's steps are adaptive, and on a quiet bench one step can be
+// a whole second or more. Spent first, a second's shake was over before set_swells had read a single tilt from it, and
+// nothing spilled at all -- which is how this order was found.
+auto Lab::Impl::carry_clock() -> void {
+	const double seconds = chem::ticks_seconds(sim->step_ticks()); // (the step's own length, as breathe reads it)
+	for (Item &x : items) {
+		if (!(x.carried_for_s > 0.0)) {
+			continue;
+		}
+		x.carried_for_s = std::max(x.carried_for_s - seconds, 0.0);
+		if (!(x.carried_for_s > 0.0)) {
+			x.carried_m_s2 = 0.0; // its second spent: the vessel stands level again and holds its own full measure
+		}
+	}
 }
 
 auto Lab::Impl::release_held() -> void {

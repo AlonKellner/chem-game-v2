@@ -1,0 +1,5 @@
+given {"do": "valve", "burner": "burner", "to": 0.6}
+move <probe:viewer>
+press
+move <flame:burner>
+release

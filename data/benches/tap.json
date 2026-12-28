@@ -1,0 +1,35 @@
+{
+	"format": "chem-bench/2",
+	"note": "The water tap (GAME_SPEC §13 water tap, Stages 1164, 1373, 1378, 1386, 1398, 1400; the user's tap experiment, Stage 1412): a laboratory tap over its sink, a 1000 mL beaker standing under it and a 250 mL beaker beside. A vessel under the tap is filled to a height chosen on its bar, the tap shutting itself there; what runs past goes into the sink and down its drain.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "water_tap",
+			"kind": "water_tap",
+			"at": [20, 12],
+			"hangs": true
+		},
+		{
+			"id": "beaker_1000ml",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 350,
+			"at": [20, 16]
+		},
+		{
+			"id": "beaker_250ml",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [34, 16]
+		}
+	]
+}

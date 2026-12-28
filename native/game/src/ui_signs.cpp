@@ -81,26 +81,40 @@ auto Ui::Impl::follow_signs() -> void {
 				}
 			}
 		}
-		for (const ReactionSign *sp : order) {
-			const ReactionSign &s = *sp;
-			// its badge: the one of its vessel, not yet taken this frame, whose last sign shares the most of its reactions (a
-			// net process gains or loses an equilibrium as its rates shift: it is still the one process, its badge kept)
-			const std::string key = signs::key_of(s);
-			auto at = sign_badges.end();
-			size_t most = 0;
-			for (auto b = sign_badges.begin(); b != sign_badges.end(); ++b) {
-				if (b->vessel != v.id || met[static_cast<size_t>(b - sign_badges.begin())]) {
+		// (Stage 1531) badges to signs by the most reactions shared, the largest overlap first over every pair: a net process that
+		// regroups (its parts re-join or split) keeps the badge of the part that carries most of it, whichever sign is read first
+		struct Pair {
+			size_t shared, sign, badge;
+		};
+		std::vector<Pair> pairs;
+		for (size_t k = 0; k < order.size(); ++k) {
+			const std::string key = signs::key_of(*order[k]);
+			for (size_t b = 0; b < sign_badges.size(); ++b) {
+				if (sign_badges[b].vessel != v.id || met[b]) {
 					continue;
 				}
-				size_t shared = b->key == key ? s.reactions.size() + 1 : 0;
-				for (const std::string &id_of : s.reactions) {
-					shared += std::find(b->sign.reactions.begin(), b->sign.reactions.end(), id_of) != b->sign.reactions.end() ? 1 : 0;
+				size_t shared = sign_badges[b].key == key ? order[k]->reactions.size() + 1 : 0;
+				for (const std::string &id_of : order[k]->reactions) {
+					shared += std::find(sign_badges[b].sign.reactions.begin(), sign_badges[b].sign.reactions.end(), id_of) != sign_badges[b].sign.reactions.end() ? 1 : 0;
 				}
-				if (shared > most) {
-					most = shared;
-					at = b;
+				if (shared > 0) {
+					pairs.push_back(Pair{ shared, k, b });
 				}
 			}
+		}
+		std::stable_sort(pairs.begin(), pairs.end(), [](const Pair &x, const Pair &y) { return x.shared > y.shared; });
+		std::vector<long> badge_of(order.size(), -1);
+		std::vector<bool> badge_taken(sign_badges.size(), false);
+		for (const Pair &p : pairs) {
+			if (badge_of[p.sign] < 0 && !badge_taken[p.badge]) {
+				badge_of[p.sign] = static_cast<long>(p.badge);
+				badge_taken[p.badge] = true;
+			}
+		}
+		for (size_t sk = 0; sk < order.size(); ++sk) {
+			const ReactionSign &s = *order[sk];
+			const std::string key = signs::key_of(s);
+			auto at = badge_of[sk] >= 0 ? sign_badges.begin() + badge_of[sk] : sign_badges.end();
 			if (at == sign_badges.end()) {
 				if (!s.running) {
 					continue;

@@ -360,12 +360,12 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 		parts += kind == 5.0f ? static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FLAME_CYCLE) * 4 + 2]) : 0;
 		vessels += kind == 0.0f ? 1 : 0;
 	}
-	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
+	CHECK(vessels == 1); // the flask (Stage 779, the mockup: the cabinet's vessels, its box of the flask's too, tiles the screen paints, no bodies)
 	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
 	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
 	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
-	CHECK(prints == 6); // (Stage 345) the graduated vessels' prints: the flask's and the cabinet's
-	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
+	CHECK(prints == 1); // (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
+	CHECK(bars == 3 + 2 + 6 + 6); // the wire and the rig; (Stage 779: the condenser's outlet, in the cabinet, a tile now); the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");
 	// and none of it is drawn over the pass: no polygon (a flame) anywhere, no circle (a lamp, a port, a knob) on
@@ -377,7 +377,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	const lab::DrawList &list = p.ui->draw();
 	for (size_t k = static_cast<size_t>(list.above); k < list.commands.size(); ++k) {
 		const lab::DrawCommand &c = list.commands[k];
-		CHECK(c.type != lab::DrawCommand::Polygon);
+		CHECK((c.type != lab::DrawCommand::Polygon || list.points[2 * static_cast<size_t>(c.first) + 1] < 92.0f)); // (Stage 779: but the clock pill's play mark, over the room)
 		if (c.type == lab::DrawCommand::Circle) {
 			for (const auto &[x, y] : { std::pair{ mx, my }, std::pair{ ax, ay }, std::pair{ bx, by } }) {
 				CHECK((std::fabs(c.x - x) > 45.0f || std::fabs(c.y - y) > 45.0f));
@@ -628,21 +628,55 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.ui->message().find("outlet") != std::string::npos);
 	p.drag("outlet:condenser", "item:beaker");
 	CHECK(p.item("condenser").drains_to >= 0);
+	// (Stage 773) the wash water chilled in an ice bath while the solution boils down and the crystals grow
+	p.drag("item:bath", "square:45,27");
+	p.drag("item:wash", "square:50,27");
+	p.drag("item:wash", "item:bath");
+	p.click("panel:stand");
+	CHECK(p.item("wash").place == "in");
 	p.click("valve:burner@1");
-	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
+	p.watch([&] { return p.grams("flask", "water") < 12.0; }, 1800); // (Stage 1345; question 1623, the user's, 2026-12-26: as the lesson, "boil it down, not dry": under 12 g)
 	p.click("valve:burner@0");
 	// (Stage 53: its glass cools by its own outside; Stage 441: its walls' dew, given back slowly, hydrates its copper
 	// sulfate, whose heat holds it some 1 K over the room for hours)
 	p.watch([&] { return p.item("flask").celsius < 21.5; }, 7200);
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
 	p.drag("item:condenser", "square:37,18");
-	p.drag("item:waste", "square:37,27");
-	p.drag("item:flask", "item:waste");
+	// (Stage 773) the crop filtered on a suction flask's filter crucible: the pump draws the liquor through and leaves the
+	// cake only its irreducible share of its pores (cake_saturation); washed three times with 3 mL of the ice-cold water,
+	// then dried by the room's air the pump draws through it
+	p.drag("item:suction", "square:37,27");
+	p.drag("item:crucible", "item:suction");
+	p.drag("item:flask", "item:crucible");
 	p.click("panel:slider@1");
 	p.click("panel:pour");
-	CHECK(p.item("flask").liquid_ml == 0.0);
+	p.drag("item:flask", "item:crucible");
+	// (Stage 1345) boiled down as the lesson, not on toward dryness, the flask holds the pentahydrate alone (Stage 1511's
+	// "the solid" is for a mixed heap), as the lesson's own play tips it
+	MESSAGE("the flask holds " << p.grams("flask", "copper_sulfate_pentahydrate") << " g of the pentahydrate, " << p.grams("flask", "copper_sulfate_trihydrate") << " g of the trihydrate, " << p.grams("flask", "copper_sulfate_monohydrate") << " g of the monohydrate");
+	p.click("panel:tip:copper_sulfate_pentahydrate");
+	const auto drained = [&] { return p.item("crucible").liquid_ml < p.item("crucible").pores_ml + 0.6 + 0.1; }; // (its frit's own 0.6 mL)
+	p.watch(drained, 600);
+	MESSAGE("the cake keeps " << p.item("crucible").liquid_ml << " mL, its pores " << p.item("crucible").pores_ml << " mL, under " << p.item("crucible").solid_ml << " mL of crystals");
+	CHECK(p.item("crucible").pores_ml < 0.5 * p.item("crucible").solid_ml); // (sucked: far less than its pores' whole)
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C");
+	CHECK(p.item("wash").celsius < 2.0);
+	p.drag("item:wash", "square:50,27"); // (out of its ice to be poured from: it stays cold the few minutes of the washing)
+	for (int wash = 0; wash < 3; ++wash) {
+		p.drag("item:wash", "item:crucible");
+		for (const char c : std::string("3")) {
+			p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		p.click("panel:pour");
+		p.watch(drained, 600);
+	}
+	CHECK(p.grams("wash", "water") < 32.0);
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
+	CHECK(p.item("wash").celsius < 5.0);
+	MESSAGE("the crucible keeps " << p.grams("crucible", "water") * 1000.0 << " mg of water before its drying");
+	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 6 * 3600.0); // (some 4 hours: its pump's air at the cake's wet bulb)
 	p.drag("item:beaker", "outbox");
-	p.drag("item:flask", "outbox");
+	p.drag("item:crucible", "outbox");
 	CHECK(p.ui->message().empty());
 
 	// ---- GAME_SPEC §17: done when
@@ -655,7 +689,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	}
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
-	CHECK(p.item("flask").submitted);
+	CHECK(p.item("crucible").submitted);
 	// (Stage 591, the user 2026-12-20: the demo's balloon over 0.75 g, as test_demo_record's and the tutorial's: the wall's
 	// profile reads the flask's neck colder, more of the malachite's steam lies there and more CO2 stays in the flask; 0.788 g)
 	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
@@ -667,20 +701,21 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 		// Stage 63: and water's own ions; Stage 64: and that carbon dioxide dissolved, by Henry's law, a weak acid)
 		INFO(s.species << " " << s.g << " g");
 		CHECK((s.species == "water" || s.species == "steam" || s.species == "nitrogen" || s.species == "oxygen" || s.species == "glass" ||
-				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" ||
+				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" || s.species == "oxygen_aq" ||
 				((s.species == "carbon_dioxide" || s.species == "carbon_dioxide_aq" || s.species == "bicarbonate_ion" || s.species == "carbonate_ion") && s.g < 1e-3)));
 	}
-	const double crystals = p.grams("flask", "copper_sulfate_pentahydrate");
+	const double crystals = p.grams("crucible", "copper_sulfate_pentahydrate");
 	// (Stage 256) the copper sulfate in every hydrate, as the pentahydrate: this play heats the flask on toward dryness,
 	// where its last solution, dried out hot (GAME_SPEC §8, A solution dried out), leaves the monohydrate (2.1 g of it
 	// beside 7.4 g of the pentahydrate), and a lower hydrate takes no water back from the room's air (TDD 256, Open)
-	const double as_pentahydrate = crystals + p.grams("flask", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
-								   p.grams("flask", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("flask", "copper_sulfate") * (249.685 / 159.609);
+	const double as_pentahydrate = crystals + p.grams("crucible", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
+								   p.grams("crucible", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("crucible", "copper_sulfate") * (249.685 / 159.609);
 	CHECK(as_pentahydrate > 8.0);
 	CHECK(crystals > 0.5 * as_pentahydrate);
-	CHECK(p.grams("flask", "copper_sulfate") == 0.0);
-	CHECK(p.grams("flask", "sulfuric_acid_aq") == 0.0);
-	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
+	CHECK(p.grams("crucible", "copper_sulfate") == 0.0);
+	MESSAGE("the acid the washed crystals keep: " << p.grams("crucible", "sulfuric_acid_aq") << " g");
+	CHECK(p.grams("crucible", "sulfuric_acid_aq") < 0.5); // (Stage 773: washed off all but a trace)
+	CHECK(crystals / (crystals + p.grams("crucible", "malachite") + p.grams("crucible", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
 										<< " g of crystals, in " << view.step / 60 << " s");
@@ -1164,7 +1199,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	};
 	make("timer", "square:16,16");
 	make("alarm", "square:18,17");
-	make("monitor", "square:23,16");
+	make("monitor", "square:40,16"); // (Stage 779: right of the opened circuit, beside the cabinet card 512 px wide)
 	p.drag("port:timer1", "item:alarm1");
 	CHECK(p.seen("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
@@ -1191,7 +1226,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK_FALSE(p.ui->locate("edit:cancel", x, y)); // it senses nothing: its settings wait for that (Stage 26)
 	p.drag("port:timer1", "item:monitor1"); // a wire out of it, to the bench
 	CHECK(p.ui->lab().view().wires.size() == 2);
-	p.drag("item:alarm1", "square:26,16"); // out of the panel: it stays in
+	p.drag("item:alarm1", "square:44,18"); // out of the panel: it stays in (Stage 779: right of it, beside the cabinet card)
 	CHECK(p.ui->message().find("stays in it") != std::string::npos);
 	CHECK(p.item("alarm1").part.in == "circuit1");
 	p.click("circuit:close");

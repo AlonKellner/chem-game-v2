@@ -348,6 +348,100 @@ def merges_said(b, tip, main_tip, others, cwd=ROOT):
     return bool(with_main or found or any("not tried" in l for l in lines)), lines
 
 
+# (Stage 1516) the drivers that write a file of their own making (goldens, budgets, records, tables, the changelog):
+# their merge is held by its own checks, not by the lines each side added
+MERGES_DEEPEN = int(os.environ.get("MERGES_DEEPEN", "500") or 500)  # (Stage 1516) commits a shallow checkout fetches
+WRITES_ITS_OWN = ("tables", "golden", "keep", "budget", "records", "pending", "changelog")
+
+
+def net_lines(a, b, path, cwd=ROOT):
+    """{line: lines added less lines taken} from A to B in PATH."""
+    out = {}
+    for l in git("diff", "-U0", "--no-color", a, b, "--", path, cwd=cwd, check=False).stdout.split("\n"):
+        if l.startswith("+") and not l.startswith("+++"):
+            out[l[1:]] = out.get(l[1:], 0) + 1
+        elif l.startswith("-") and not l.startswith("---"):
+            out[l[1:]] = out.get(l[1:], 0) - 1
+    return out
+
+
+def added_blocks(a, b, path, cwd=ROOT):
+    """The runs of lines added from A to B in PATH, each a list, and {line: lines taken}."""
+    blocks, taken, run = [], {}, []
+    for l in git("diff", "-U0", "--no-color", a, b, "--", path, cwd=cwd, check=False).stdout.split("\n") + [""]:
+        if l.startswith("+") and not l.startswith("+++"):
+            run.append(l[1:])
+            continue
+        if run:
+            blocks.append(run)
+            run = []
+        if l.startswith("-") and not l.startswith("---"):
+            taken[l[1:]] = taken.get(l[1:], 0) + 1
+    return blocks, taken
+
+
+def owed_lines(blocks, taken, other):
+    """{line: count} a merge owes of one side's BLOCKS (less the lines that side TAKEN): every block's lines, but for a
+    block the other side's file (OTHER, its lines) holds whole already (both took it: a criss-cross of merges, the
+    same stage merged into each), which the merge holds once."""
+    import merge_added  # (the driver's own rule, merge_added.holds: a lone closing line or blank is never held)
+    owed = {}
+    for b in blocks:
+        if any(not merge_added.says_nothing(l) for l in b) and merge_added.runs_in(b, other):
+            continue
+        for l in b:
+            owed[l] = owed.get(l, 0) + 1
+    return {l: n - taken.get(l, 0) for l, n in owed.items() if n - taken.get(l, 0) > 0}
+
+
+def merge_losses(m, cwd=ROOT):
+    """(Stage 1516, ledger Q-21) The lines a merge commit M lost without a conflict: for each file both its parents
+    changed that merges again with no conflict and no driver of its own making, and that M holds as that merge writes
+    it (a file written by hand is its author's choice: a stacked branch's older copy of a stage dropped), each side's
+    added lines (less those the
+    other side added whole too) must be in M's diff against the other side. [(path, side, line)]: 1475's merge with main kept
+    one `endforeach()` of two (tools/merge_added.py dropped theirs, being in ours' block) and CMake failed.
+    None where it cannot be read: its parents have no common base in the history at hand (a shallow one)."""
+    parents = git("rev-list", "--parents", "-n", "1", m, cwd=cwd).stdout.split()[1:]
+    if len(parents) != 2:
+        return []
+    p, q = parents
+    # the base git's merge used: a criss-cross of merges has more than one, merged into one first (git's virtual base);
+    # one whose merge conflicts cannot be judged
+    bases = git("merge-base", "--all", p, q, cwd=cwd, check=False).stdout.split()
+    if not bases:
+        return None
+    base = bases[0]
+    for other_base in bases[1:]:
+        base, _ = merged_probe(base, other_base, cwd)
+        if not base:
+            return []
+    changed = lambda a, b: set(git("diff", "--name-only", a, b, cwd=cwd).stdout.split())
+    both = sorted(changed(base, p) & changed(base, q))
+    # (the drivers' own files left out first, in one call: the probe, a whole merge, only where a file is left to judge)
+    if both:
+        said = git("check-attr", "merge", "--", *both, cwd=cwd, check=False).stdout.split("\n")
+        own = {l.split(": ")[0] for l in said if l.rsplit(": ", 1)[-1] in WRITES_ITS_OWN}
+        both = [x for x in both if x not in own]
+    if not both:
+        return []
+    probe, conflicted = merged_probe(p, q, cwd)
+    blob = lambda rev, path: git("rev-parse", "-q", "--verify", f"{rev}:{path}", cwd=cwd, check=False).stdout.strip()
+    lost = []
+    for path in both:
+        # a file in conflict, or one the merge's author wrote other than the drivers' merge does: the author's choice
+        if path in conflicted or (probe and blob(probe, path) != blob(m, path)):
+            continue
+        sides = {s: added_blocks(base, s, path, cwd) for s in (p, q)}
+        for side, other, name in ((p, q, "the branch"), (q, p, "main")):
+            got = net_lines(other, m, path, cwd)
+            text = git("show", f"{other}:{path}", cwd=cwd, check=False).stdout.split("\n")
+            for line, n in owed_lines(*sides[side], text).items():
+                if got.get(line, 0) < n:
+                    lost.append((path, name, line))
+    return lost
+
+
 def conflicts(b, onto=""):
     """(Stage 1479) `make conflicts B=stage-N [ONTO='stage-M ...']`: a merge tried, in no worktree, with no mark left."""
     tips = {x: tip_of(x) for x in [b, *onto.split()]}
@@ -357,8 +451,208 @@ def conflicts(b, onto=""):
         return 2
     others = [{"branch": x, "tip": t} for x, t in tips.items() if x != b]
     clash, lines = merges_said(b, tips[b], tip_of(MAIN), others)
+    # (Stage 1516) and what the trial merge with main would lose with no conflict (the repository's drivers' merge)
+    probe, _ = merged_probe(tip_of(MAIN), tips[b])
+    lost = merge_losses(probe) if probe else []
+    lines += losses_said(lost, f"{b}'s merge with main")
     print("\n".join(lines))
-    return 1 if clash else 0
+    return 1 if clash or lost else 0
+
+
+def losses_said(lost, what):
+    """(Stage 1516) The lines naming what a merge lost: each file once, its lines beside it."""
+    by = {}
+    for path, side, line in lost:
+        by.setdefault((path, side), []).append(line.strip() or "(a blank line)")
+    return [f"merge: !! {what} lost {len(ls)} line(s) {side} added to {path} with no conflict: "
+            + "; ".join(repr(l[:60]) for l in ls[:4]) + (" ..." if len(ls) > 4 else "")
+            + " (put them back by hand; a driver that dropped them: tools/merge_added.py, docs/TDD_1516_A_MERGE_LOSES_NO_LINE.md)"
+            for (path, side), ls in by.items()]
+
+
+# (Stage 1576, docs/TDD_1576_A_MERGE_MEANT.md) 773's merge with 1167 wrote its own rule anew as 1167's, in the merge
+# itself; its message said so, and the check, two days younger, could be answered only by putting the old rule back
+MEANT = re.compile(r"^Merge-Meant: ([0-9a-f]{9,40}) (\S.{9,})$", re.M)
+
+
+def merges_meant(text):
+    """(Stage 1576) The merges a branch's messages (TEXT) say left lines out on purpose: {the hash given: why}. A line of
+    a commit after the merge, `Merge-Meant: HASH why` (nine digits of the hash and ten letters of a reason at least)."""
+    return {m.group(1): m.group(2).strip() for m in MEANT.finditer(text)}
+
+
+def merges_lost(root=ROOT):
+    """(Stage 1516) ctest `merges_keep_lines`: the merge commits on HEAD since main, each held to merge_losses (a line
+    the tip holds more of than the merge left: put back, mended). 0 none lost, 1 some, or one that cannot be read.
+    A shallow checkout (a train's shards check out one commit) fetches main and deepens HEAD by MERGES_DEEPEN commits
+    first; never a pass for a history it cannot read (the full gate counted a skip as failed, and a pass there would
+    have been silent just where merges are made)."""
+    shallow = git("rev-parse", "--is-shallow-repository", cwd=root, check=False).stdout.strip() == "true"
+    if shallow:
+        head = git("rev-parse", "HEAD", cwd=root).stdout.strip()
+        for args in (("--depth", str(MERGES_DEEPEN), "origin", "+refs/heads/main:refs/remotes/origin/main"),
+                     ("--deepen", str(MERGES_DEEPEN), "origin", head)):
+            r = git("fetch", "-q", "--no-tags", *args, cwd=root, check=False)
+            if r.returncode != 0:
+                print(f"merges_keep_lines: !! a shallow checkout, and `git fetch {' '.join(args)}` failed: "
+                      f"{(r.stderr or r.stdout).strip()[:200]}")
+                return 1
+    base = next((r for r in ("origin/main", "main") if git("rev-parse", "--verify", "-q", r, cwd=root,
+                                                           check=False).returncode == 0), None)
+    if base is None:
+        print("merges_keep_lines: !! no main here to read the merges since (origin/main or main)")
+        return 1
+    merges = git("rev-list", "--merges", f"{base}..HEAD", cwd=root).stdout.split()
+    said, meant = [], []
+    given = merges_meant(git("log", "--no-merges", "--format=%B", f"{base}..HEAD", cwd=root).stdout)
+    count = lambda rev, path, line: git("show", f"{rev}:{path}", cwd=root, check=False).stdout.split("\n").count(line)
+    for m in merges:
+        got = merge_losses(m, root)
+        if got is None:
+            said.append(f"merge: !! the merge {m[:9]} cannot be read: its parents have no common base within the history "
+                        f"here{f' ({MERGES_DEEPEN} commits deepened)' if shallow else ''}; MERGES_DEEPEN=N reads further")
+            continue
+        # a line put back since (the tip holds more of it than the merge left) is mended
+        lost = [x for x in got if count("HEAD", x[0], x[2]) <= count(m, x[0], x[2])]
+        why = next((w for h, w in given.items() if m.startswith(h)), None)
+        if lost and why:  # (Stage 1576) said by the branch: shown each time, and no failure
+            meant += [f"merges_keep_lines: the merge {m[:9]} left out on purpose ({why}): {path}, {side}'s: {line.strip()[:100]!r}"
+                      for path, side, line in lost]
+            continue
+        said += losses_said(lost, f"the merge {m[:9]}")
+    if meant:
+        print("\n".join(meant))
+    print("\n".join(said) or f"merges_keep_lines: ok ({len(merges)} merge(s) since {base}"
+          + (f"; a shallow checkout deepened by {MERGES_DEEPEN}" if shallow else "") + ")")
+    return 1 if said else 0
+
+
+def self_test_1516_lone():
+    """A lone closing line, brace or blank one side added, which the other side's block holds too, dropped by a driver
+    with no conflict: named (Watch's hole: "a block that holds the other whole" took a block of one line)."""
+    for lone in ("endforeach()", "}", ""):
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                       GIT_COMMITTER_EMAIL="t@t", T_OUT=os.path.join(d, "out"))
+            def g(*a):
+                return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True).stdout.strip()
+            def put(name, text):
+                open(os.path.join(d, name), "w").write(text)
+            g("init", "-q", "-b", "main")
+            g("config", "merge.t.driver", 'cat "$T_OUT" > %A')
+            put(".gitattributes", "f merge=t\n")
+            put("f", "a\nb\nc\nd\n")
+            open(os.path.join(d, ".git", "info", "exclude"), "a").write("out\n")
+            g("add", "."), g("commit", "-qm", "base")
+            g("checkout", "-q", "-b", "one", "main")
+            put("f", f"a\nfor(x)\n{lone}\nb\nc\nd\n")
+            g("commit", "-qam", "one")
+            g("checkout", "-q", "-b", "two", "main")
+            put("f", f"a\nb\nc\n{lone}\nd\n")
+            g("commit", "-qam", "two")
+            put("out", f"a\nfor(x)\n{lone}\nb\nc\nd\n")  # the old driver: two's lone line dropped, being in one's block
+            g("checkout", "-q", "one")
+            g("merge", "-q", "--no-edit", "--no-ff", "two")
+            m = g("rev-parse", "HEAD")
+            saved = {k: os.environ.get(k) for k in env if k.startswith(("GIT_", "T_OUT"))}
+            os.environ.update({k: env[k] for k in saved})
+            try:
+                assert len(g("rev-list", "--parents", "-n1", m).split()) == 3
+                assert ("f", "main", lone) in merge_losses(m, d), (lone, merge_losses(m, d))
+            finally:
+                for k, v in saved.items():
+                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
+def self_test_1516():
+    """A merge whose driver kept one of two blocks' shared last line is named; one that kept both, one of two equal
+    blocks, or a file its author wrote by hand, is not: in a scratch repository whose driver writes what the test says."""
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        def g(*a):
+            return subprocess.run(["git", *a], cwd=d, env=dict(env, T_OUT=os.environ.get("T_OUT", "")),
+                                  capture_output=True, text=True).stdout.strip()
+        def put(text, name="f"):
+            open(os.path.join(d, name), "w").write(text)
+        texts = {"lossy": "a\nfor(x)\n  x\nb\nc\nd\ne\nfor(y)\n  y\nend\nf\n",
+                 "whole": "a\nfor(x)\n  x\nend\nb\nc\nd\ne\nfor(y)\n  y\nend\nf\n"}
+        for k, t in texts.items():
+            put(t, k + ".out")
+        def merged(one, two, out):
+            os.environ["T_OUT"] = os.path.join(d, out + ".out")
+            g("checkout", "-q", "-B", "m" + out, one)
+            g("merge", "-q", "--no-edit", "--no-ff", two)
+            return g("rev-parse", "HEAD")
+        g("init", "-q", "-b", "main")
+        g("config", "merge.t.driver", 'cat "$T_OUT" > %A')
+        put("f merge=t\n", ".gitattributes")
+        put("a\nb\nc\nd\ne\nf\n")
+        for k in texts:
+            put(open(os.path.join(d, k + ".out")).read(), k + ".out")
+        open(os.path.join(d, ".git", "info", "exclude"), "a").write("*.out\n")
+        g("add", "f", ".gitattributes"), g("commit", "-qm", "base")
+        def side(name, text):
+            g("checkout", "-q", "-b", name, "main")
+            put(text)
+            g("add", "f"), g("commit", "-qm", name)
+            return g("rev-parse", "HEAD")
+        one = side("one", "a\nfor(x)\n  x\nend\nb\nc\nd\ne\nf\n")
+        two = side("two", "a\nb\nc\nd\ne\nfor(y)\n  y\nend\nf\n")
+        saved = {k: os.environ.get(k) for k in [*env, "T_OUT"] if k.startswith(("GIT_", "T_OUT"))}
+        os.environ.update({k: env[k] for k in saved if k in env})
+        try:
+            lossy = merged(one, two, "lossy")
+            assert len(g("rev-list", "--parents", "-n1", lossy).split()) == 3, "the test's merge is a merge"
+            lost = merge_losses(lossy, d)
+            assert ("f", "the branch", "end") in lost or ("f", "main", "end") in lost, lost
+            assert any("'end'" in l for l in losses_said(lost, "x"))
+            whole = merged(one, two, "whole")
+            assert merge_losses(whole, d) == [], merge_losses(whole, d)
+            # the same lossy file, written by its author after a merge the driver made whole: the author's choice
+            os.environ["T_OUT"] = os.path.join(d, "whole.out")
+            g("checkout", "-q", "-B", "hand", one)
+            g("merge", "-q", "--no-commit", "--no-ff", two)
+            put(texts["lossy"])
+            g("add", "f"), g("commit", "-qm", "by hand")
+            assert merge_losses(g("rev-parse", "HEAD"), d) == []
+            # the branch at the lossy merge fails; once the line is put back, it passes
+            os.environ["T_OUT"] = os.path.join(d, "lossy.out")
+            g("checkout", "-q", "-B", "tip", lossy)
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert merges_lost(d) == 1
+                # (Stage 1576) said on purpose by a commit after it, by its hash and with a reason; any other hash is no word
+                top = g("rev-parse", "HEAD")
+                lossy = g("rev-list", "--merges", "-n", "1", "HEAD")
+                for text, want in ((f"Merge-Meant: {'0' * 40} another merge altogether", 1), (f"Merge-Meant: {lossy}", 1),
+                                   (f"Merge-Meant: {lossy[:9]} the old rule written anew", 0)):
+                    g("commit", "-q", "--allow-empty", "-m", "said", "-m", text)
+                    assert merges_lost(d) == want, text
+                    g("reset", "-q", "--hard", top)
+                assert merges_lost(d) == 1
+                # (Stage 1516, the train's shards) a clone of one commit deepens itself and reads the same; one deepened
+                # too little to reach the merge's base fails, plainly, never a pass
+                global MERGES_DEEPEN
+                kept_deepen = MERGES_DEEPEN
+                try:
+                    for deepen, want in ((50, 1), (1, 1)):
+                        c = os.path.join(d, f"shallow{deepen}")
+                        subprocess.run(["git", "clone", "-q", "--depth=1", "--single-branch", "--branch", "tip",
+                                        "file://" + d, c], env=env, capture_output=True, check=True)
+                        subprocess.run(["git", "config", "merge.t.driver", 'cat "$T_OUT" > %A'], cwd=c, check=True)
+                        assert git("rev-parse", "--is-shallow-repository", cwd=c).stdout.strip() == "true"
+                        MERGES_DEEPEN = deepen
+                        out = io.StringIO()
+                        with contextlib.redirect_stdout(out):
+                            assert merges_lost(c) == want, (deepen, out.getvalue())
+                        assert ("lost 1 line(s)" if deepen == 50 else "cannot be read") in out.getvalue(), out.getvalue()
+                finally:
+                    MERGES_DEEPEN = kept_deepen
+                put(texts["whole"])
+                g("commit", "-qam", "mend")
+                assert merges_lost(d) == 0
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
 def self_test_1479():
@@ -790,6 +1084,14 @@ def records_env():
                 SLOTS_TRAIN="1")  # (Stage 981) its slots asked ahead of other waiting runs
 
 
+def under_a_slot(argv, name):
+    """(Stage 1586) ARGV, a run of the simulator for a land's records, under one of this Mac's slots (tools/slots.py): these ran
+    beside them, a dozen at once and unseen (2026-12-26, while the user played). LAND_UNDER_SLOTS=0: as before (the tests)."""
+    if os.environ.get("LAND_UNDER_SLOTS") == "0" or sys.platform != "darwin":
+        return argv
+    return [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", "1", "--kind", "test", "--name", name, "--", *argv]
+
+
 def build_failed(moved):
     """(Stage 337) What a records step gave back is its merged build's failure, not a reading's move."""
     return bool(moved) and moved[0].startswith(BUILD_FAILED)
@@ -893,8 +1195,8 @@ def parts_in_doubt(scratch, sides, merged="HEAD", lab_differs=None):
 def parts_hold(scratch, i, n, tool):
     """(Stage 310) Whether experiment I's points hold on SCRATCH's build: its N parts checked side by side (`chem_tool
     verify I --check bench/verify --part K`, each reaching the next point, the last the record): ([] or what failed)."""
-    runs = [(k, subprocess.Popen([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], cwd=scratch,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
+    runs = [(k, subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
     failed = []
     for k, p in runs:
         said, _ = p.communicate()
@@ -933,6 +1235,8 @@ def records_run(argv, cwd):
     if ends and stopped(cwd):
         return 1, STOPPED
     # (Stage 981) a wait for slots said in the train's log as it comes, so that a quiet conductor is a dead one
+    if os.path.basename(str(argv[0])) != "make":  # (Stage 1586: make's own take theirs)
+        argv = under_a_slot(argv, "records " + " ".join(os.path.basename(str(a)) for a in argv if not str(a).startswith("-"))[:60])
     p = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=records_env(),
                          start_new_session=ends)
     if ends:
@@ -952,6 +1256,21 @@ def records_run(argv, cwd):
     if ends and stopped(cwd) and p.returncode != 0:
         return 1, STOPPED
     return p.returncode, (out + "".join(err)).strip()
+
+
+def self_test_1586():
+    """A land's run of the simulator takes a slot of its own; the tests' and CI's run as they are."""
+    was = os.environ.pop("LAND_UNDER_SLOTS", None)
+    try:
+        got = under_a_slot(["/x/chem_tool", "verify", "alum"], "points alum")
+        if sys.platform == "darwin":
+            assert got[-4:] == ["--", "/x/chem_tool", "verify", "alum"] and "slots.py" in got[2] and got[got.index("--slots") + 1] == "1", got
+        os.environ["LAND_UNDER_SLOTS"] = "0"
+        assert under_a_slot(["x"], "n") == ["x"]
+    finally:
+        os.environ.pop("LAND_UNDER_SLOTS", None)
+        if was is not None:
+            os.environ["LAND_UNDER_SLOTS"] = was
 
 
 def self_test_1214():
@@ -1239,8 +1558,8 @@ def records_held(scratch, ids, main_rev, branches, check=None):
     counts = parted("HEAD", scratch)
 
     def codes(scratch, i, n, tool):
-        runs = [subprocess.Popen([tool, "verify", i, "--check", "bench/verify", *part], cwd=scratch,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        runs = [subprocess.Popen(under_a_slot([tool, "verify", i, "--check", "bench/verify", *part], f"points {i}"), cwd=scratch,
+                                 env=records_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 for part in ([["--part", str(k)] for k in range(n)] if n > 1 else [[]])]
         return [p.wait() for p in runs]
     with ThreadPoolExecutor(3) as pool:
@@ -1638,7 +1957,10 @@ def signed_off(n, b, subjects):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import inbox
     whys = [inbox.not_signed(int(r), n, b) for r in ids]
-    return None if None in whys else f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
+    if None in whys:  # (Stage 1591) the train looks again
+        import review_gate
+        return review_gate.lock(inbox.load(int(ids[whys.index(None)])), "HEAD") or None
+    return f"the sign-off is not in the inbox's records: {'; '.join(whys)}"
 
 
 PACE_MOVERS = ("native/core/", "native/game/", "native/tables/", "native/datagen/", "native/hosts/headless/",
@@ -2133,6 +2455,9 @@ def queue_signed(b, tip, request):
     import train
     n = stage_of(b)
     why = inbox.not_signed(int(request), n, b)
+    if not why:
+        import review_gate
+        why = review_gate.lock(inbox.load(int(request)), tip)  # (Stage 1591)
     if why:
         print(f"land: queue-signed: {why}")
         return 1
@@ -2274,6 +2599,20 @@ def self_test_1203():
             del os.environ["LAND_WRITES"]
 
 
+# (Stage 1567, docs/TDD_1567_WHAT_A_LAND_NAMES.md) What a land names is read in one place, for the entry it makes and for the
+# one its sign-off made before it (Stage 1018), which took none of it: 1345 was held from 11:53 on 2026-12-26 for a stage its
+# land named
+def land_names(b, lanes, env=None):
+    """What this land of B names, those given alone: {"priority": n} (Stage 371, the user's say), {"lane": one of LANES}
+    (Stage 375), {"with": "stage-M"} (Stage 1038: boards only beside it), {"carries": ["N", ...]} (Stage 1142: signed stages
+    below, carried by name whatever they left by; CARRIES=stage-N,stage-M or N,M)."""
+    env = os.environ if env is None else env
+    pr, lane, top = (env.get(k, "").strip() for k in ("LAND_PRIORITY", "LAND_LANE_OF", "LAND_WITH"))
+    carries = sorted(set(re.findall(r"\b(?:stage-)?(\d+)\b", env.get("LAND_CARRIES", ""))) - {str(stage_of(b))})
+    return {**({"priority": int(pr)} if re.fullmatch(r"-?\d+", pr) else {}), **({"lane": lane} if lane in lanes else {}),
+            **({"with": top} if re.fullmatch(r"stage-\d+", top) and top != b else {}), **({"carries": carries} if carries else {})}
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -2297,6 +2636,9 @@ def land(args):
         if rode:  # (Stage 1059) queued by its sign-off already: that entry waited for, never a second train
             print(f"land: {b} queued at {rode[:9]} by its sign-off (Stage 1018); {tip[:9]} adds its sign-off commit "
                   "alone: that entry waited for, not queued again")
+            names = land_names(b, train.LANES)
+            if names and train.take_names(b, rode, names):  # (Stage 1567)
+                print(f"land: {b}'s entry takes what this land names: {', '.join(f'{k} {v}' for k, v in sorted(names.items()))}")
             if os.environ.get("LAND_WAIT", "1") == "0":
                 return 0
             return train.wait_for(b, int(time.time()), rode)
@@ -2355,15 +2697,10 @@ def land(args):
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         since = int(time.time())
-        pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
-        lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
-        top = os.environ.get("LAND_WITH", "").strip()  # (Stage 1038) make land WITH=stage-M: boards only beside it
-        # (Stage 1142) make land CARRIES=stage-N[,stage-M]: signed stages below, carried by name whatever they left by
-        carries = sorted({m.group(1) for m in re.finditer(r"stage-(\d+)", os.environ.get("LAND_CARRIES", ""))} - {str(stage_of(b))})
-        place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None, red=red, behind=behind,
-                              with_top=top if re.fullmatch(r"stage-\d+", top) and top != b else "",  # (Stage 1239: "": tied to none)
-                              carries=carries)
+        names = land_names(b, train.LANES)
+        place = train.enqueue(b, tip, trees.get(b, ROOT), names.get("priority"), names.get("lane"), red=red, behind=behind,
+                              with_top=names.get("with", ""),  # (Stage 1239: "": tied to none)
+                              carries=names.get("carries", []))
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -2843,6 +3180,11 @@ def self_test_1059():
     assert queued_by_signoff("stage-7", "S", items, lambda a, z: "Stage 7: a fix\n") is None, "a change: queued again"
     assert queued_by_signoff("stage-7", "S", items, lambda a, z: None) is None, "not an ancestor"
     assert queued_by_signoff("stage-9", "S", items, signed) is None
+    # (Stage 1567) what a land names, those given alone
+    lanes, env = ("tools", "game"), {"LAND_PRIORITY": "1", "LAND_LANE_OF": "game", "LAND_WITH": "stage-9", "LAND_CARRIES": "stage-8,6 stage-7"}
+    assert land_names("stage-7", lanes, env) == {"priority": 1, "lane": "game", "with": "stage-9", "carries": ["6", "8"]}
+    assert land_names("stage-7", lanes, {k: "" for k in env}) == {} == land_names("stage-7", lanes, {})
+    assert land_names("stage-9", lanes, {**env, "LAND_PRIORITY": "x", "LAND_LANE_OF": "sky", "LAND_CARRIES": "9"}) == {}
 
 
 def self_test_1023():
@@ -3055,6 +3397,11 @@ def self_test_708():
 
 
 def self_test(args):
+    os.environ["LAND_UNDER_SLOTS"] = "0"  # (Stage 1586: the machine's slots are not the tests')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import review_gate
+    review_gate.off_for_tests()  # (Stage 1591)
+    self_test_1586()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci
     ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
@@ -3068,6 +3415,8 @@ def self_test(args):
     self_test_1059()
     self_test_1447()
     self_test_1479()
+    self_test_1516()
+    self_test_1516_lone()
     self_test_1082()
     self_test_1203()
     self_test_1214()
@@ -3422,6 +3771,8 @@ def status(args):
 def main(argv):
     if argv[:1] == ["queue-signed"] and len(argv) == 4:  # (Stage 1018) BRANCH TIP REQUEST: by the inbox's sign-off
         return queue_signed(*argv[1:])
+    if argv[:1] == ["merges-lost"]:  # (Stage 1516) ctest merges_keep_lines [ROOT: the repository's, else this one's]
+        return merges_lost(argv[1] if len(argv) > 1 else ROOT)
     if argv[:1] == ["conflicts"]:  # (Stage 1479) BRANCH ['OTHER ...']
         return conflicts(*argv[1:3])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

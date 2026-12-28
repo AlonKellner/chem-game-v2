@@ -58,14 +58,45 @@ def fmt(v):
 	return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-def held(run):
-	"""The marks O50 does not hold in, as lines (the turned ones are let be)."""
-	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)))
-			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) > 0 and mark not in TURNED and mark != "all"]
+# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a straight move's frames O50
+# may fail in, by the user's word alone, each scoped to its frames, the clause it breaks and a share it stays within.
+# Nothing wider: any other frame, a frame that breaks another clause too, a share past its most, is failed as before;
+# a run that does not record its frames (o50_frames) is let off nothing; and every figure of a row is held as before.
+KNOWN_WRONG = {
+	# the user, 2026-12-26 (q1699): "mark frame 308 known-wrong": frame 308 alone, its holes alone (9 of 92 on the CPU, 10 of
+	# 92 on the GPU); the O50 line only: a row's figures (the GPU's hole_most, jump_share) are held as before
+	"across": {"id": "carry_across_o50_308", "plays": ("carried", "carried_gpu"), "frames": (308, 308), "clause": "hole", "most": 12.0},
+}
+
+
+def let_be(mark, row, play):
+	"""How many of a mark's O50 frames its known-wrong row lets be (in the plays it names)."""
+	kw = KNOWN_WRONG.get(mark)
+	frames = row.get("o50_frames")
+	if kw is None or play not in kw["plays"] or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
+		return 0
+	return sum(1 for f in frames if kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"])
+
+
+def held(run, play=""):
+	"""The marks O50 does not hold in, as lines (the turned ones are let be, and a known-wrong row's frames)."""
+	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
+			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark not in TURNED and mark != "all"]
+
+
+# (Stage 1579) what a move leaves on a screen, some of it at least: 'across' was recorded as zero in all of them from
+# 2026-12-22 to 12-26, and a mark that measures nothing passes whatever the drawing does
+MOVED = ("share", "share_worst", "ghost_most", "hole_most", "off_most", "lagging_most", "jump_share")
+
+
+def still(marks, what):
+	"""(Stage 1579) The marks of MARKS (a run's or the record's: WHAT) in which nothing moved, as lines."""
+	return ["carry %s: nothing moved in it, %s: every figure is zero, so it holds nothing" % (mark, what)
+			for mark, row in sorted(marks.items()) if not any(float(row.get(k, 0)) for k in MOVED)]
 
 
 def verdict(run, record):
-	lines = held(run["marks"]) + (worse(run["marks"], record["marks"]) if record else ["carry: no record (make carry-record)"])
+	lines = held(run["marks"], run.get("play", "")) + still(run["marks"], "measured") + (still(record["marks"], "recorded") if record else []) + (worse(run["marks"], record["marks"]) if record else ["carry: no record (make carry-record)"])
 	if record and int(record.get("step", 0)) != int(run.get("step", 0)):
 		lines.append("carry: measured on every %s-th pixel, recorded on every %s-th" % (run.get("step"), record.get("step")))
 	ok = not lines
@@ -97,6 +128,29 @@ def self_test():
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, hole_most=12))), record)[0] # more holes
 	assert verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=0.5, share_worst=1.0))), record)[0] # better is no failure
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), record)[0] # O50 in a straight move
+	# (Stage 1597) the known-wrong row: across's holes at frame 308 alone, up to 12 %, in the plays it names; any other
+	# frame, clause, share, play or mark not; and the O50 line alone: the kept records' rows, as measured on main
+	known = lambda mark, frames, play="carried": dict(run, play=play, marks=dict(run["marks"], **{mark: dict(row, o50=len(frames), o50_frames=frames)}))
+	assert verdict(known("across", [[308, "hole", 9.78]]), record)[0]
+	assert not verdict(known("across", [[307, "hole", 9.78]]), record)[0] # another frame
+	assert not verdict(known("across", [[308, "hole", 12.5]]), record)[0] # past its share
+	assert not verdict(known("across", [[308, "ghost", 9.0]]), record)[0] # another clause
+	assert not verdict(known("across", [[308, "hole+share", 9.0]]), record)[0] # another clause as well
+	assert not verdict(known("across", [[308, "hole", 9.0], [200, "share", 30.0]]), record)[0] # one frame outside
+	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=2, o50_frames=[[308, "hole", 9.0]]))), record)[0] # frames not all told
+	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
+	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
+	# the across rows as they stood when the user decided (q1699, q1706): copies, so a record made again moves no test
+	cpu_row = {"judged": 105, "share": 2.69, "share_worst": 15.03, "ghost_most": 5, "hole_most": 8, "lagging_most": 17, "off_most": 39, "clean_most": 3, "o50": 0, "jump_share": 4.51}
+	gpu_row = {"judged": 105, "share": 2.86, "share_worst": 16.67, "ghost_most": 5, "hole_most": 6, "lagging_most": 7, "off_most": 8, "clean_most": 2, "o50": 0, "jump_share": 2.96}
+	as_kept = lambda play, r: {"format": "chem-carry/1", "play": play, "step": 6, "marks": {"across": dict(r)}}
+	measured = lambda rec, holes, jumps, frames: dict(rec, marks={"across": dict(rec["marks"]["across"], o50=1, o50_frames=frames, hole_most=holes, jump_share=jumps)})
+	cpu, gpu = as_kept("carried", cpu_row), as_kept("carried_gpu", gpu_row)
+	cpu_run = measured(cpu, 9, 4.2, [[308, "hole", 9.78]]) # (main's CPU study: 9 holes, jump_share 4.2)
+	assert held(cpu_run["marks"], "carried") == [] and verdict(cpu_run, cpu)[0]
+	gpu_run = measured(gpu, 10, 3.99, [[308, "hole", 10.87]]) # (main's GPU hold, q1706: 10 holes, jump_share 3.99)
+	assert held(gpu_run["marks"], "carried_gpu") == [] # its O50 line let be ...
+	assert [l for l in verdict(gpu_run, gpu)[1] if "WORSE" in l] == ["carry across: hole_most 10, 6 recorded: WORSE", "carry across: jump_share 3.99, 2.96 recorded: WORSE"] # ... its figures not (a record the user approves is another matter)
 	assert not verdict(dict(run, marks={"all": dict(row)}), record)[0] # a recorded mark not measured
 	assert not verdict(dict(run, step=8), record)[0] # another sample
 	assert not verdict(run, None)[0] # no record is no pass
@@ -118,6 +172,11 @@ def self_test():
 		assert main(["write", out, "--record", path]) == 0
 		json.dump(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), open(out, "w"))
 		assert main(["write", out, "--record", path]) == 1 # O50 in a straight move: not written, approved or not
+		# (Stage 1579) a mark in which nothing moved: neither written, approved or not, nor passed, measured or recorded
+		none = dict(run, marks=dict(run["marks"], across=dict.fromkeys(row, 0)))
+		json.dump(none, open(out, "w"))
+		assert main(["write", out, "--record", path]) == 1
+		assert not verdict(none, none)[0] and not verdict(run, none)[0] and not verdict(none, record)[0]
 		del os.environ["APPROVED"]
 		assert load(path)["marks"]["across"]["share"] == 5.0
 	for name in os.listdir(os.path.join(ROOT, "bench", "carry")): # the kept records read
@@ -136,10 +195,15 @@ def main(argv):
 	path = argv[argv.index("--record") + 1] if "--record" in argv else record_path(run["play"])
 	record = load(path)
 	if argv[0] == "write":
-		invariant = held(run["marks"])
+		invariant = held(run["marks"], run.get("play", ""))
 		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
 			print("\n".join(invariant))
 			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
+			return 1
+		empty = still(run["marks"], "measured")
+		if empty: # (Stage 1579) no approval writes a record that measures nothing
+			print("\n".join(empty))
+			print("carry record: not written: a mark in which nothing moved (its play no longer reaches the body?)")
 			return 1
 		lines = worse(run["marks"], record["marks"]) if record else []
 		if lines and os.environ.get("APPROVED") != "1":

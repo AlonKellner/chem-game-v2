@@ -343,7 +343,7 @@ doc::Runs procedure_worded(std::string_view command_json) {
 bool procedure_reads(std::string_view command_json) {
 	const json c = parsed(command_json);
 	const std::string verb = str(c, "do");
-	static const char *const READS[] = { "pour", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
+	static const char *const READS[] = { "pour", "drop", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
 	if (verb == "pour" && c.contains("rate")) {
 		return false; // (a hand's pour: read at its hold and its end)
 	}
@@ -541,6 +541,18 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			}
 			continue;
 		}
+		if (verb == "drop") { // (Stage 1631) presses of a dropper's bulb: how many, and what they moved
+			const std::string from = str(c, "from");
+			doc::Runs r{ text("pressed "), name(from), text(e.count == 1 ? " over " : " " + std::to_string(e.count) + " times over "), name(str(c, "to")) }; // (presses, not drops: an empty press is one too)
+			const doc::Runs amount = moved(held_of(e, from), held_of(e, from));
+			if (!amount.empty()) {
+				r.push_back(text(": "));
+				r.insert(r.end(), amount.begin(), amount.end());
+			}
+			lines.push_back({ e.ticks, e.until, std::move(r) });
+			dropped.push_back(false);
+			continue;
+		}
 		if (verb == "pour" || verb == "tip") {
 			const std::string from = str(c, "from");
 			doc::Runs r{ text(verb == "pour" ? "poured " : "tipped ") };
@@ -648,7 +660,11 @@ std::vector<std::string> procedure_steps(const std::vector<ProcedureEntry> &proc
 		if (!e.ok || !c.is_object()) {
 			continue;
 		}
-		std::string word = c.value("do", std::string("?"));
+		std::string word = str(c, "do");
+		if (word == "lift" || word == "set_down") { // (Stage 1559) the hand is no step: a journal's own lines read without it
+			continue;
+		}
+		word = word.empty() ? std::string("?") : word;
 		for (const auto &[key, value] : c.items()) {
 			if (key != "do" && value.is_string()) {
 				word += " " + value.get<std::string>();

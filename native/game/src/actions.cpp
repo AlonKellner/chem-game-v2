@@ -13,7 +13,9 @@ const glass::Vessel *glass_of(const ItemView &v) { return v.kind == "vessel" && 
 bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->outlet; }
 bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 // (a drained paper holds a drop or two)
-bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); }
+// (Stage 773) a drained paper holds its pores' water and its residue's: the screen's rule (Ui::Impl::residue_only)
+// and play's (pours_into), so a wet residue is scraped, not stood on the vessel
+bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); }
 // (Stage 185) what stands on it: a balance's pan (anything), a spectrophotometer's well (a vessel alone)
 // (its entries': a kind a vessel stands on, `under`; what is not a vessel stands on it too, its stand's `any`)
 bool is_stand(const ItemView &t) { return stand_kind(t.kind) != nullptr; }
@@ -46,16 +48,19 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 		out.push_back(PairAction{ "gentle", "pour gently", warn, true, true }); // (Stage 47) laid on what is there
 	}
 	if (pours) {
-		int tips = 0;
+		// (Stage 1511) a hand cannot pick one solid out of a mixed heap: from more than one solid (walls aside), one chip,
+		// "the solid", all of them in proportion; from one, its name (by instruments: "the solid" still)
+		std::string one;
+		bool mixed = false;
 		for (const SubstanceView &s : v.contents) {
-			if (s.phase == 's' && !s.wall && tips < 3) {
-				const std::string species = instruments ? "solid" : s.species;
-				out.push_back(PairAction{ "tip:" + species, "Tip " + (instruments ? std::string("the solid") : s.species), "", true, true });
-				++tips;
-				if (instruments) {
-					break;
-				}
+			if (s.phase == 's' && !s.wall) {
+				mixed = mixed || (!one.empty() && s.species != one);
+				one = one.empty() ? s.species : one;
 			}
+		}
+		if (!one.empty()) {
+			const bool whole = instruments || mixed;
+			out.push_back(PairAction{ "tip:" + (whole ? std::string("solid") : one), "Tip " + (whole ? std::string("the solid") : one), "", true, true });
 		}
 	}
 	if (has_mark(t) && !has_mark(v) && v.liquid_ml > 0.0) {
@@ -126,9 +131,13 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 	}
 	if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 		// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on the
-		// vessel, its tip in the mouth, and drains into it (Stage 85: empty is no more than its tolerance)
-		const glass::Vessel *made = v.glassware == "pipette" ? glass_of(v) : nullptr;
-		out.push_back(made != nullptr && !(v.condensed_ml > made->tolerance_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
+		// vessel, its tip in the mouth, and drains into it (Stage 85, 1631: empty is no more than its `empty_ml`)
+		const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
+		out.push_back(made != nullptr && !(v.condensed_ml > made->empty_ml) ? drop_of("fill", "Draw it up") : drop_of("deliver", "Its tip in the mouth"));
+		if (made != nullptr && v.condensed_ml > made->empty_ml) {
+			// (Stage 1664) one press of its bulb: one drop of the tip's law (`drop`, Stage 1631), as often as it is pressed; its chip, not a plain drop
+			out.push_back(PairAction{ "drop", "let a drop go", "", false, true });
+		}
 		return out;
 	}
 	if (is_stand(t) && takes_on(t)) {

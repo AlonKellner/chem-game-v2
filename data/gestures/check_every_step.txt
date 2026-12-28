@@ -1,0 +1,4 @@
+move <booknote:clock>
+move <check>
+click
+says on

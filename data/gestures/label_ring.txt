@@ -1,0 +1,3 @@
+move <label:cup_c:goal>
+click
+says what counts

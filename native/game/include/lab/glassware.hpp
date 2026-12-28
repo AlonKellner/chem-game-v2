@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,6 +56,16 @@ std::vector<Corner> inward(const std::vector<Corner> &corners);
 Chain below(const Chain &chain, double y);
 
 struct Vessel {
+	// (Stage 1623) which vessel it is: a number of its own for each one made or copied, so that what is worked out of a
+	// vessel's shape and kept by its place in memory is held to the one it was worked out of (one made while the screen
+	// runs, a balloon's rubber, is let go, and another may be made where it lay)
+	struct Serial {
+		uint64_t id;
+		Serial();
+		Serial(const Serial &);
+		Serial &operator=(const Serial &);
+	};
+	Serial serial;
 	std::string kind;
 	double nominal_ml = 0.0;
 	double diameter = 0.0, height = 0.0, wall = 0.0, floor = 0.0; // the outside's greatest; overall; least; at the base
@@ -91,6 +102,8 @@ struct Vessel {
 	// its foot (a burette's, a pipette's) and its tip's bore, cm, made to give the standard's delivery time `delivery_s`
 	// (Torricelli's, the orifice's Cd, from its zero line or its mark to empty); a burette's zero line, cm over its tip
 	double tolerance_ml = 0.0, graduation_ml = 0.0, delivery_s = 0.0, tip_bore = 0.0, zero = 0.0;
+	double empty_ml = 0.0; // (Stage 1631) what a drained tip keeps: no more is an empty one, which draws up (a pipette's: its tolerance; a dropper's: under a drop of any liquid)
+	bool classed = true; // a class's tolerance (ISO 648, 385...); false: a design row's spread, no class named
 	double tap = 0.0; // (Stage 569) where its liquid's head is over, cm over its base: its stopcock's, its stem dry under it (a separating funnel's); 0: its tip
 	bool outlet = false;
 	bool mark = false; // one mark it is filled to (a pipette's, a volumetric flask's)
@@ -105,6 +118,12 @@ struct Vessel {
 	// through a cm2 under a bar; the suction under it, bar (a water pump's). A filter's: what its paper or frit holds
 	// wet when it has drained, mL, and its cake's porosity (the share of a residue's bulk its water fills when drained)
 	double frit_area = 0.0, frit_ml_min_cm2_bar = 0.0, suction_bar = 0.0, holds_ml = 0.0, cake_porosity = 0.0;
+	// (Stage 773) the dry air its frit passes, L a minute through a cm2 under a bar (a maker's chart, its porosity's), and the
+	// air its suction flask's pump draws at most, L a minute of the room's (a water jet pump's against the atmosphere)
+	double frit_air_l_min_cm2_bar = 0.0, pump_l_min = 0.0;
+	// (Stage 773) what a filter keeps wet when drained, mL: its paper's or frit's own and a residue's pores (`solid_ml` its
+	// solids' own volume)
+	double drained_ml(double solid_ml) const { return holds_ml + (cake_porosity > 0.0 ? solid_ml * cake_porosity / (1.0 - cake_porosity) : 0.0); }
 	// (Stage 79) a gas syringe's: its plunger's face from fully in (`plunger_least`, cm over its base) to its last mark
 	// (`plunger_most`); the plunger's friction, N, and drag, N s/m; its length and its handle's width, cm; what its lock
 	// holds it with, N
@@ -206,14 +225,43 @@ double burst_default();
 std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string &why);
 // The same, made once and kept: null if there is no such row.
 const Vessel *find(std::string_view kind, double nominal_ml);
+// (Stage 1631) the glassware that is drawn up to its one mark through its tip (a pipette, a dropper: an outlet with a mark; a burette has no mark,
+// a volumetric flask no outlet), or null: the one reading of the data that the screen and the offers share
+const Vessel *drawing(std::string_view kind, double nominal_ml);
 // (Stage 591) whether `v` is one `find` made and keeps: its shape never changes and its address is never another's (what
 // is worked out of its shape may be kept by its address)
 bool kept(const Vessel *v);
+// (Stage 1623) a vessel as what is worked out of its shape is kept by: its place in memory and its serial (Vessel::Serial)
+struct Known {
+	const Vessel *at = nullptr;
+	uint64_t serial = 0;
+	Known() = default;
+	Known(const Vessel *v) : at(v), serial(v != nullptr ? v->serial.id : 0) {}
+	bool operator==(const Vessel *v) const { return at == v && v != nullptr && serial == v->serial.id; }
+	const Vessel &operator*() const { return *at; }
+};
 // What the table offers: each kind and its capacities.
 struct Offer {
 	std::string kind, standard;
 	std::vector<double> ml;
 };
 std::vector<Offer> offered();
+
+// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) Wakeman's capillary pressure curve of a filter cake
+// (glassware.json cake_dewatering; docs/DATA_SOURCES.md, A cake sucked on a frit): the breakthrough pressure's constant
+// alpha (sand's), the pore size distribution index lambda, the irreducible saturation's correlation by the capillary
+// number, S_inf = irreducible (1 + coefficient N_cap^power), and the capillary numbers it was fitted over
+struct CakeDewatering {
+	double breakthrough = 0.0, pore_index = 0.0, irreducible = 0.0, irreducible_coefficient = 0.0, irreducible_power = 0.0, capillary_least = 0.0, capillary_most = 0.0;
+};
+const CakeDewatering &cake_dewatering();
+// the pressure under which no air enters a cake's pores, Pa: P_b = alpha (1 - e) sigma cos(theta) / (e d), d its grains'
+// diameter (Kozeny's mean), sigma its liquid's surface tension, N/m
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m);
+// the capillary number of a cake L deep under a drop `pa` (the pump's and its liquid's own weight, rho g L + dP):
+// N_cap = e^3 d^2 pa / ((1 - e)^2 L sigma cos(theta))
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta);
+// the share of its pores a cake keeps full under `pa`: 1 under P_b; over it S_inf + (1 - S_inf) (P_b / pa)^lambda
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta);
 
 } // namespace lab::glass

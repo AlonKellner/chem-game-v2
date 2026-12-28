@@ -1,6 +1,7 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/grades.hpp"
+#include "chem/conduit.hpp"
 #include "chem/math.hpp"
 
 #include <cstdio>
@@ -164,6 +165,13 @@ auto Lab::Impl::sediment_m3(const Item &x, double solid_m3) const -> double {
 	return m3;
 }
 
+auto Lab::Impl::drop_across(const Item &x, double depth_m) const -> double {
+	// (Stage 773) the bed's own liquid's weight over its depth, and a suction flask's pump under a frit it stands on
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const double sucked = g != nullptr && g->frit_area > 0.0 && x.drains_to >= 0 && x.place == Place::On ? g->suction_bar * 1e5 : 0.0;
+	return sucked + chem::liquid_density(table(), world().snapshot_cell(x.cell)) * chem::STANDARD_GRAVITY * depth_m;
+}
+
 auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
 	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	if (g == nullptr || !(x.swirl > 0.0)) {
@@ -175,6 +183,11 @@ auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
 }
 
 auto Lab::Impl::vortex(const Item &x) const -> double {
+	const double share = free_vortex(x);
+	return share > 0.0 ? std::min(share, brim_cap(x, share)) : 0.0;
+}
+
+auto Lab::Impl::free_vortex(const Item &x) const -> double {
 	if (!(x.swirl > 0.0)) {
 		return 0.0;
 	}
@@ -185,6 +198,173 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 		x.share_held_up = x.suspended;
 	}
 	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
+}
+
+// (Stage 1464, GAME_SPEC §6 A stir near the brim) the user's: "the stir should happen, but be constrained to some margin
+// from the brim, so a cup almost full could not get the full power of a stir ... a gentle stir, which doesn't change the
+// liquid surface geometry". A bar turned slower makes its vortex's dip and its rim's rise shallower together, both as its
+// speed squared (a free surface's omega^2 r^2 / 2 g), and gives as its speed cubed. So near the brim its vortex hangs no
+// deeper than its free one does in the share of the room left (over a margin of its liquid's capillary length, sqrt(sigma
+// / rho g), 2.7 mm of water) to the rise its free one makes, and the bar gives the free power times that depth's share
+// to the one and a half. Never less than a vortex one capillary length deep would take: the floor, a bar that still mixes
+// though its surface's tension holds it flat (the game's choice, §20). A cup with room is stirred as before.
+// (The drawn vortex widens as it deepens, so it lifts its rim as its share cubed, under the law's: §20)
+namespace {
+// (Stage 1464) the share a cup near its brim allows: the depth law's, and no more than keeps its rim the margin under the
+// lip (asked only where the depth law's rim does not already keep it: the rim rises with the share)
+double brim_fits(const glass::Vessel &g, double turn, double mixture, double sediment, double headroom, double deep_ratio, double margin) {
+	if (!(headroom > 0.0)) {
+		return 0.0;
+	}
+	const double deep = contents::depth_share(g, turn, mixture, sediment, headroom * deep_ratio);
+	const contents::Lying l = contents::lying(g, turn, mixture, sediment, deep, 1);
+	if (!l.liquid || l.liquid_level - l.lip_level <= -margin) {
+		return deep;
+	}
+	return std::min(deep, contents::rim_share(g, turn, mixture, sediment, margin));
+}
+} // namespace
+
+auto Lab::Impl::brim_of(Item &x) const -> void {
+	x.brim_near = false;
+	x.brim_margin_cm = x.brim_deep = 0.0;
+	x.brim_power = 1.0;
+	x.cap_cm3 = -1.0;
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || x.cell.index < 0) {
+		return;
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double mass = liquid_g(x), turn = turn_of(x);
+	if (!(mixture > 0.0) || !(mass > 0.0)) {
+		return;
+	}
+	const surface::Liquid of = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
+	const double margin = std::isfinite(of.length) && of.length > 0.0 ? of.length : 0.0;
+	// what the bar would turn it to with room enough, and whether a vortex's rise could come near the margin: the whole
+	// one's, within what the liquid's level rises by before this is asked again (a part in a hundred of its volume over its
+	// surface). (The whole one: what is drawn is its turning's as last worked out, which a vessel filling or a bar spinning
+	// up may hold over the free one's of the moment)
+	const contents::Swirl most = contents::swirl(*g, turn, mixture, sediment, mass, 0.0);
+	const double free = contents::swirl(*g, turn, mixture, sediment, mass, std::min(STIR_WATTS * SWIRL_SECONDS, most.most)).share;
+	const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
+	const contents::Lying turning = contents::lying(*g, turn, mixture, sediment, free, 1);
+	const double rises = still.surface_area > 0.0 ? 1e-2 * mixture / still.surface_area : 0.0;
+	const double headroom = still.lip_level - margin - still.liquid_level, rise = turning.liquid_level - still.liquid_level;
+	const double deep = turning.vortex.height;
+	const double whole = contents::lying(*g, turn, mixture, sediment, 1.0, 1).liquid_level - still.liquid_level;
+	if (!still.liquid || !(free > 0.0) || !(deep > 0.0)) {
+		return;
+	}
+	if (!(headroom > 0.0) && turn != 0.0) {
+		// (a cup tipped to pour, its liquid at the lip: no vortex drawn over its margin, but its swirl spends itself as it
+		// did, at the full power)
+		x.brim_near = true;
+		x.brim_margin_cm = margin;
+		x.brim_deep = 1.0;
+		return;
+	}
+	if (!(headroom > 0.0)) {
+		// (at or over its margin already, upright, a cup filled to its brim or past it as a pour spills: no vortex, and the
+		// floor's power; its rise is nought there, for what lies is cut at the lip. A cup tipped to pour: above)
+		x.brim_near = true;
+		x.brim_margin_cm = margin;
+		x.brim_deep = 1.0;
+		x.brim_power = chem::portable::pow(std::min(1.0, margin / deep), 1.5);
+		return;
+	}
+	if (!(rise > 0.0) || !(whole > headroom - rises)) {
+		return;
+	}
+	// how deep it hangs a centimetre it lifts its rim: its free vortex's, or where that would stand over the lip (what lies
+	// holds no more than its glass: its rise is cut there) the largest that does not (the drawn vortex widens as it
+	// deepens, so a smaller one hangs deeper for its rise: the law's line through it lies over the drawn rises under it,
+	// and its rim keeps the margin)
+	double ref_deep = deep, ref_rise = rise;
+	if (!(turning.liquid_level < turning.lip_level)) {
+		double lo = 0.0, hi = free;
+		for (int pass = 0; pass < 11; ++pass) {
+			const double mid = 0.5 * (lo + hi);
+			const contents::Lying l = contents::lying(*g, turn, mixture, sediment, mid, 1);
+			(l.liquid_level < l.lip_level ? lo : hi) = mid;
+		}
+		const contents::Lying under = contents::lying(*g, turn, mixture, sediment, lo, 1);
+		ref_deep = under.vortex.height;
+		ref_rise = under.liquid_level - still.liquid_level;
+	}
+	if (!(ref_deep > 0.0) || !(ref_rise > 0.0)) {
+		return;
+	}
+	x.brim_near = true;
+	x.brim_margin_cm = margin;
+	x.brim_deep = ref_deep / ref_rise;
+	// (and its rim no nearer the lip than the margin, where the drawn vortex's own rise outruns the law's: near its whole
+	// share, the level a vortex lifts runs up faster than its depth grows)
+	// (where the free vortex, at the halvings' next step over it, keeps the law and the margin, the halvings would find
+	// the fit there or over it, and the power is the full one, to the bit: one look in place of their twenty-two)
+	const double over = std::ceil(free * contents::BRIM_HALVINGS) / contents::BRIM_HALVINGS;
+	const contents::Lying l = contents::lying(*g, turn, mixture, sediment, std::min(over, 1.0), 1);
+	if (!(l.vortex.height > headroom * x.brim_deep) && !(l.liquid && l.liquid_level - l.lip_level > -margin)) {
+		return;
+	}
+	const double fits = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, margin);
+	const double hangs = fits > 0.0 ? contents::lying(*g, turn, mixture, sediment, fits, 1).vortex.height : 0.0;
+	x.brim_power = chem::portable::pow(std::min(1.0, std::max(hangs, margin) / deep), 1.5);
+}
+
+auto Lab::Impl::brim_cap(const Item &x, double asked) const -> double {
+	if (!x.brim_near) {
+		return 1.0;
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	const double turn = turn_of(x);
+	// (as it fills, every picture: its vortex shallows smoothly. Worked out at the nearest step of a ten-thousandth of its
+	// capacity to the brim, a level some ten microns, so the share is what it holds' alone, whenever it is asked; the
+	// capacity worked out once, the glass looked up only when the share is)
+	if (x.brim_cm3 < 0.0) {
+		const glass::Vessel *v = glass::find(x.glassware, x.nominal_ml);
+		x.brim_cm3 = v != nullptr ? v->capacity() : 0.0;
+	}
+	const double step = 1e-4 * x.brim_cm3;
+	const double held = mixture + sediment, at = step > 0.0 ? std::round(held / step) : 0.0;
+	// (kept: the halvings' cap, or a share known to fit, which answers any share asked under it)
+	if (at == x.cap_cm3 && turn == x.cap_turn && (x.cap_exact || asked <= x.cap_share)) {
+		return x.cap_exact ? x.cap_share : 1.0;
+	}
+	{
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		double share = 1.0;
+		if (g != nullptr && held > 0.0) {
+			const double by = at * step / held; // (what it holds, at the step)
+			mixture *= by;
+			sediment *= by;
+			const contents::Lying still = contents::lying(*g, turn, mixture, sediment, 0.0, 1);
+			const double headroom = still.lip_level - x.brim_margin_cm - still.liquid_level;
+			// (what is drawn is the less of the share asked and the cap: where the share asked, at the halvings' next
+			// step over it, keeps both the depth law and the margin, the halvings would find the cap there or over it,
+			// and what is drawn is the share asked, to the bit: one look in place of their twenty-two. A bar in a cup
+			// near its brim with room yet, its stir at full power, is all asked so)
+			if (headroom > 0.0 && asked < 1.0) {
+				const double over = std::ceil(std::max(asked, 0.0) * contents::BRIM_HALVINGS) / contents::BRIM_HALVINGS;
+				const contents::Lying l = contents::lying(*g, turn, mixture, sediment, over, 1);
+				if (!(l.vortex.height > headroom * x.brim_deep) && !(l.liquid && l.liquid_level - l.lip_level > -x.brim_margin_cm)) {
+					x.cap_share = over;
+					x.cap_exact = false;
+					x.cap_cm3 = at;
+					x.cap_turn = turn;
+					return 1.0;
+				}
+			}
+			share = brim_fits(*g, turn, mixture, sediment, headroom, x.brim_deep, x.brim_margin_cm);
+		}
+		x.cap_share = share;
+		x.cap_exact = true;
+		x.cap_cm3 = at;
+		x.cap_turn = turn;
+	}
+	return x.cap_share;
 }
 
 auto Lab::Impl::vortex(const Item &x, double extra_cm3) const -> double {
@@ -1863,10 +2043,7 @@ auto Lab::Impl::set_stirring() -> void {
 		if (x.stirred || working || x.swirl > 0.0 || x.shaken > 0.0) {
 			const bool turning = x.stirred && liquid_m3(x) > 0.0;
 			shakes = x.shaken > 0.0 && liquid_m3(x) > 0.0 ? x.shaken * liquid_g(x) * 1e-3 : 0.0;
-			const double works = (turning ? STIR_WATTS : 0.0) + shakes;
-			if (x.stirs.index >= 0 && works != world().edges()[static_cast<size_t>(x.stirs.index)].power) {
-				world().set_power(x.stirs, works);
-			}
+			double works = (turning ? STIR_WATTS : 0.0) + shakes; // (Stage 1464: as the room to its brim allows, below)
 			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 			const Fill held = fill(x);
 			const double condensed = held.defined ? held.condensed * 1e6 : 0.0;
@@ -1888,7 +2065,9 @@ auto Lab::Impl::set_stirring() -> void {
 						const double depth = chem::portable::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
 						x.swirl_most = mass * 1e-3 * GRAVITY * depth * 1e-2 / 3.0;
 					}
+					brim_of(x); // (Stage 1464)
 				}
+				works = (turning ? STIR_WATTS * x.brim_power : 0.0) + shakes;
 				// (Stage 213) the swirl goes toward what the turning holds it at exponentially over the step: what the step
 				// dissipates is its mean over the step, not its end's (a cup's ice melted by a stirrer spinning up took the
 				// end's pace for the whole of a long step, and led short steps' by a quarter)
@@ -1900,13 +2079,16 @@ auto Lab::Impl::set_stirring() -> void {
 				}
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
-				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				world().set_stirring(x.cell, (x.swirl > 0.0 ? x.brim_power * mean / SWIRL_SECONDS : 0.0) + shakes);
 				// (Stage 697, GAME_SPEC §6 Blending) what turns it: its stir bar, no longer than its share of the floor's width
 				// (data/glassware.json, stir_bar); shaken alone, the vessel whole (0: the column's own width)
 				const double floor_cm = g != nullptr ? 2.0 * g->radius_inside(g->floor + 0.1) : 0.0;
 				const double bar_cm = floor_cm > 0.0 ? std::min(glass::stir_bar_cm(), glass::stir_bar_most_of_width() * floor_cm) : glass::stir_bar_cm();
 				world().set_stirrer(x.cell, x.swirl > 0.0 ? bar_cm / 100.0 : 0.0);
-				gives = x.swirl / SWIRL_SECONDS + shakes;
+				gives = x.brim_power * x.swirl / SWIRL_SECONDS + shakes;
+			}
+			if (x.stirs.index >= 0 && works != world().edges()[static_cast<size_t>(x.stirs.index)].power) {
+				world().set_power(x.stirs, works);
 			}
 		}
 		// (Stage 316) and what a stream that landed in it left turning, given up as the swirl is (its flocs' shear)
@@ -1934,6 +2116,14 @@ auto Lab::Impl::set_stirring() -> void {
 			x.rise = Item::Rise{}; // (Stage 485: nothing rises in it)
 		}
 		follow_strata(x, solid, liquid && !set_out, held_m3);
+		// (Stage 830, D2) turning no more and holding nothing up, what its swirl was last worked out for is forgotten: a save
+		// tells of neither (state_tables.cpp), and a lab loaded from it is to go on as this one. (Stage 890) Not while a hand
+		// shakes it: the save tells of it then, and forgotten every step it was worked out again every step, its brim with it
+		// (Stage 1464: separating_funnel's shake 1.43 times its instructions)
+		if (!(x.swirl > 0.0) && !(x.suspended > 0.0) && !(x.shaken > 0.0)) {
+			x.swirl_for = std::numeric_limits<double>::quiet_NaN();
+			x.swirl_most = x.swirl_lifts = x.settles = 0.0;
+		}
 	}
 }
 
@@ -3787,7 +3977,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	const double unit = g.capacity() / 256.0;
 	const double near_mixture = mixture < 16.0 * unit ? mixture : std::round(mixture / unit) * unit;
 	const double near_sediment = sediment < 4.0 * unit ? sediment : std::round(sediment / (unit / 4.0)) * (unit / 4.0);
-	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * vortex(x)) / 256.0 : 0.0;
+	// (Stage 1464: the vortex its turning makes, not the brim's cap, which is what is drawn of a cup stood near its brim:
+	// a cup tipped to pour lifts what it lifts over its lip, as before)
+	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * free_vortex(x)) / 256.0 : 0.0;
 	// (Stage 473) as a heap at its middle, whatever its strata (they are what is seen: GAME_SPEC §20)
 	const contents::Lying l = contents::lying(g, p.turn, near_mixture, near_sediment, near_vortex, 1);
 	const double more = l.liquid && l.surface_area > 0.0 ? (mixture - near_mixture) / l.surface_area : 0.0; // cm, up
@@ -3855,14 +4047,35 @@ auto Lab::Impl::lip_drop_m3(const Item &x) const -> double {
 	if (!(of.tension > 0.0) || !(of.density > 0.0)) {
 		return 0.0;
 	}
+	// (Stage 1625, GAME_SPEC §13 A pour's least) the rim a drop hangs from: a delivery outlet's (a pipette's or a burette's, whose
+	// liquid is let out at its tip, to a standard's delivery time) own tip rim, its bore and the glass about it as its drops are made
+	// in `set_outlets` (Stage 174); any other vessel's (a funnel's stem is no delivery outlet: a funnel tipped to pour leaves over its
+	// mouth) a lip, as wide as the liquid's own length lets a drop be
+	const glass::Vessel *tip = outlet_of(x);
+	if (tip != nullptr && tip->delivery_s > 0.0 && tip->tip_bore > 0.0 && !(tip->frit_area > 0.0)) {
+		return drops::drop_cm3(of, drops::rim_cm(of, 0.5 * tip->tip_bore + TIP_GLASS)) * 1.0e-6;
+	}
 	return drops::drop_cm3(of, drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)))) * 1.0e-6;
 }
 
+auto Lab::Impl::solids_keep_m3(const Item &x) const -> double {
+	// (Stage 773, GAME_SPEC §11 A wet solid) a filter's paper and frit hold their own and their cake's pores by their
+	// drain's rule (the pump's suction on a frit, Wakeman's curve); in any other vessel, its bed's by Stage 1167's
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const double liquid = x.cell.index >= 0 ? liquid_m3(x) : 0.0;
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	if (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0)) {
+		return std::clamp(cake_keeps_m3(x, *g) - g->holds_ml * 1e-6, 0.0, liquid); // (no more than it holds: off its pump, all its pores)
+	}
+	return bed_keeps_m3(x);
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
-	// (a filter's paper and frit hold their cake's liquid by their own rules: scraped off, it leaves them as it did)
-	const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
-	const double all = solid_m3(x), keeps = bed_keeps_m3(x), liquid = liquid_m3(x.cell);
-	if (!(solids_m3 > 0.0) || !(all > 0.0) || !(keeps > 0.0) || !(liquid > 0.0) || (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0))) {
+	// (Stage 773: a filter's paper or frit keeps its own; its cake scraped off takes its pores' share, as a bed's does)
+	const double all = solid_m3(x), keeps = solids_keep_m3(x), liquid = liquid_m3(x.cell);
+	if (!(solids_m3 > 0.0) || !(all > 0.0) || !(keeps > 0.0) || !(liquid > 0.0)) {
 		return;
 	}
 	const double part = keeps * std::min(solids_m3 / all, 1.0) / liquid;
@@ -3888,7 +4101,7 @@ auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> boo
 		return false; // (as by_hand: nothing runs)
 	}
 	struct Held {
-		const glass::Vessel *vessel = nullptr;
+		glass::Known vessel; // (Stage 1623: and its serial)
 		double turn = 0.0, holds = 0.0;
 	};
 	thread_local Held last;

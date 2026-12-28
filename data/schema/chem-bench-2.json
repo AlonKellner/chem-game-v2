@@ -45,6 +45,13 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "gear": {
+          "description": "(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "items": {
           "description": "its equipment; one with no square is a supply",
           "type": "array",
@@ -101,12 +108,23 @@
           "$ref": "#/$defs/model"
         },
         "tools": {
-          "description": "(Stage 1391, §13.32) the study aids it offers (none said: the calculator everywhere but in a puzzle)",
+          "description": "(Stage 1391, §13.32) the study aids it offers (none said: every aid but in a puzzle, where none); (Stage 1433, §13.35) a reference table by its name, or with the rows it shows",
           "type": "array",
           "items": {
-            "type": "string",
-            "enum": [
-              "calculator"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/reference_rows"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "calculator",
+                  "reference:densities",
+                  "reference:solubility",
+                  "reference:dyes",
+                  "reference:metals"
+                ]
+              }
             ]
           }
         },
@@ -260,6 +278,10 @@
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
             },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
+            },
             "volume_ml": {
               "description": "its nominal volume: with glassware, which of its sizes [mL]",
               "type": "number"
@@ -404,6 +426,10 @@
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
             },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
+            },
             "capacity_ml": {
               "description": "what it holds before it is taut [mL]",
               "type": "number"
@@ -514,6 +540,10 @@
             "coolant": {
               "description": "a reservoir it loses heat to (a condenser's jacket)",
               "$ref": "#/$defs/coolant"
+            },
+            "boiled_out": {
+              "description": "its water begins with none of the air's oxygen, as after boiling (it begins with what the air gives it otherwise)",
+              "type": "boolean"
             },
             "hold_n": {
               "description": "the force that holds it in a mouth [N]",
@@ -1581,6 +1611,55 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a mark: a square of yellow tape on the bench, its letter its label (Stage 1559, §13.24)",
+          "properties": {
+            "kind": {
+              "const": "mark"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "stock": {
+              "description": "(Stage 1206) a supply: how many copies the cabinet gives (none: no end)",
+              "type": "integer"
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "label": {
+              "description": "(Stage 1559) its letter, the author's: shown as it is, whatever stands there",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "label"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1789,6 +1868,10 @@
         "for_s": {
           "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
           "type": "number"
+        },
+        "shown": {
+          "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
+          "type": "string"
         }
       },
       "required": [
@@ -3152,7 +3235,7 @@
               "const": "shake"
             },
             "vessel": {
-              "description": "(Stage 560) a stoppered or capped vessel, moved up and down by hand",
+              "description": "(Stage 560) a vessel moved by hand: shut, it is shaken; open, it is carried",
               "type": "string"
             },
             "on": {
@@ -3160,13 +3243,25 @@
               "type": "boolean"
             },
             "m_s": {
-              "description": "how fast it moves at its fastest (1.6) [m/s]",
+              "description": "how fast it moves at its fastest (1.6); a shut vessel's stirring [m/s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 5.0
             },
             "per_s": {
               "description": "how many times a second it goes up and down (4) [1/s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
+            },
+            "m_s2": {
+              "description": "(Stage 1637) how hard the hand accelerates it; an open one's liquid tilts by atan(a/g) and what rides over its lip is lost (0) [m/s2]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 20.0
+            },
+            "for_s": {
+              "description": "(Stage 1637) and for how long: the lab spends it a step at a time, so a bench saved in the middle of a shake ends it too (0) [s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 10.0
@@ -3236,6 +3331,90 @@
             },
             "item": {
               "description": "(Stage 900) the vessel its membrane is taken off, standing in nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wear",
+          "properties": {
+            "do": {
+              "const": "wear"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece put on",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take_off",
+          "properties": {
+            "do": {
+              "const": "take_off"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece taken off",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lift",
+          "properties": {
+            "do": {
+              "const": "lift"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set_down",
+          "properties": {
+            "do": {
+              "const": "set_down"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing in the hand set down, where it now stands",
               "type": "string"
             }
           },
@@ -3403,6 +3582,28 @@
         },
         {
           "type": "object",
+          "description": "drop",
+          "properties": {
+            "do": {
+              "const": "drop"
+            },
+            "from": {
+              "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel the drop falls into (none: the one it is held over)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "tip",
           "properties": {
             "do": {
@@ -3448,7 +3649,7 @@
               "const": "fill"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere",
               "type": "string"
             },
             "from": {
@@ -4674,6 +4875,41 @@
         "id",
         "version"
       ],
+      "additionalProperties": false
+    },
+    "reference_rows": {
+      "type": "object",
+      "description": "(Stage 1433, §13.35) reference tables, each with the rows it shows (a puzzle's: only those, so a table gives no mystery away)",
+      "properties": {
+        "reference:densities": {
+          "description": "the densities' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:solubility": {
+          "description": "the solubility's rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:dyes": {
+          "description": "the dyes' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference:metals": {
+          "description": "the metals' rows it shows",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
       "additionalProperties": false
     }
   }

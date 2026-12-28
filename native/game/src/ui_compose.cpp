@@ -1412,20 +1412,46 @@ auto Ui::Impl::caps_follow() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto at = caps.find(v.id);
 		here.insert(v.id);
+		const bool on = cap_on(v);
 		if (at == caps.end()) { // (first seen: as it is, on or off, so a cap put on later is put on over CAP_S)
-			caps[v.id] = Cap{ v.screwed, -1.0e9, v.screwed ? 1.0 : 0.0 };
+			caps[v.id] = Cap{ on, -1.0e9, on ? 1.0 : 0.0 };
 			continue;
 		}
-		if (at->second.on != v.screwed) { // (turned round half way: back from there)
-			at->second = Cap{ v.screwed, clock, at->second.share(clock) };
+		if (at->second.on != on) { // (turned round half way: back from there)
+			at->second = Cap{ on, clock, at->second.share(clock) };
 		}
 	}
 	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
 }
 
+// (Stage 1623) the radius a balloon's neck is drawn at now, cm
+double Ui::Impl::Neck::at(double now) const {
+	const double u = std::clamp((now - since) / NECK_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from_cm + (to_cm - from_cm) * e;
+}
+
+auto Ui::Impl::necks_follow() -> void {
+	std::set<std::string> here;
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind != "balloon" || v.burst) {
+			continue;
+		}
+		here.insert(v.id);
+		const double held_cm = balloon_mouth_cm(v);
+		const auto at = necks.find(v.id);
+		if (at == necks.end()) { // (first seen: as it is, so one put on a mouth later is rolled onto it over NECK_S)
+			necks[v.id] = Neck{ held_cm, -1.0e9, held_cm };
+		} else if (at->second.to_cm != held_cm) { // (taken off half way: back from there)
+			at->second = Neck{ held_cm, clock, at->second.at(clock) };
+		}
+	}
+	std::erase_if(necks, [&](const auto &n) { return here.count(n.first) == 0; });
+}
+
 auto Ui::Impl::cap_share(const ItemView &v) const -> float {
 	const auto at = caps.find(v.id);
-	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : v.screwed ? 1.0f : 0.0f;
+	return at != caps.end() ? static_cast<float>(at->second.share(clock)) : cap_on(v) ? 1.0f : 0.0f;
 }
 
 // (Stage 644) a held tube's bucket: its place among the rotor's, across the housing, its top under the housing's
@@ -1691,8 +1717,8 @@ auto Ui::Impl::hand_follow() -> void {
 			}
 		} else if (at->second.up != up) {
 			at->second = Nearness{ clock, at->second.share(clock), up };
-		} else if (!up && clock - at->second.since >= HAND_S) {
-			nearness.erase(at);
+		} else if (!up && clock - at->second.since >= HAND_S && !landings.contains(id(i))) {
+			nearness.erase(at); // (Stage 1616: not while it lands on the hand's layer: there it stands as far back as the bench)
 		}
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
@@ -1779,6 +1805,7 @@ auto Ui::Impl::supports_follow() -> void {
 	}
 	lids_follow();
 	caps_follow();
+	necks_follow(); // (Stage 1623)
 	rotoring_follow();
 	bench_seen = true;
 	for (auto at = supports.begin(); at != supports.end();) {
@@ -1796,7 +1823,8 @@ bool Ui::Impl::unfolding() const {
 	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
 			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) ||
-			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) || !rotoring.empty() || arriving();
+			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) ||
+			std::any_of(necks.begin(), necks.end(), [this](const auto &n) { return clock - n.second.since < NECK_S; }) || !rotoring.empty() || arriving();
 }
 
 auto Ui::Impl::compose() -> void {
@@ -2128,6 +2156,10 @@ auto Ui::Impl::compose() -> void {
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 			body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
+			// (Stage 1429) a balloon on the bench is shaped; a supply's box keeps its ball until its picture is captured (Stage 61)
+			if (v.kind == "balloon" && i < supply_base && (body.shaped = balloon_shape(*body.item)) != nullptr) {
+				body.flipped = true; // (Stage 1429) its rubber a vessel upside down: its base its top, its brim its neck
+			}
 			if (int side = 1; turn_drawn(i, r, body.angle, body.pivot_x, body.pivot_y, side)) { // pouring by hand: about its lip (Stage 31)
 				body.side = side;
 			}
@@ -2521,14 +2553,19 @@ auto Ui::Impl::compose() -> void {
 				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3 * ks, r.y + r.h - 2 * ks - level, r.w - 6 * ks, level }, 5.0f * ks, "outlet_glass", nullptr, in_hand);
 			}
 			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8 * ks, r.y, 16 * ks, collar + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
-			if (v.capped) {
-				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f * ks, "burner_metal", nullptr, in_hand);
-			} else {
+			// (Stage 1473, SM1) its cap as a screw cap is put on or taken off (CAP_S): grown from nothing over its wick, coming
+			// down onto its collar; its wick seen until the cap is whole over it
+			const float capped = i < supply_base ? cap_share(v) : (v.capped ? 1.0f : 0.0f);
+			if (capped > 0.0f) {
+				const Rect c = spirit_cap_rect(r);
+				const float away = -8.0f * ks * (1.0f - capped);
+				thing(who, "cap", OpticsBody::Slab, Rect{ c.cx() - 0.5f * c.w * capped, c.y + 0.5f * c.h * (1.0f - capped) + away, c.w * capped, c.h * capped }, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			}
+			if (capped < 1.0f) {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
-			if (v.capped) {
-				flames_shown.erase(who); // (Stage 588: capped, it is smothered under the cap at once, as the cap comes)
-			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
+			// (Stage 588; Stage 1473: capped, it is smothered as the cap comes, going out over FLAME_S as any flame put out)
+			if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
 				drawn_as.flame_c = f.celsius;
@@ -2731,7 +2768,10 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
-			if (i >= supply_base && capture_only.empty() && pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end()) {
+			// (Stage 779, the mockup) a vessel's box is a tile the screen paints, a tube in its contents' colour: no body, and no
+			// picture to wait for
+			if (i >= supply_base && capture_only.empty() &&
+					(view.items[static_cast<size_t>(i)].kind == "vessel" || pictures.find(picture_key(view.items[static_cast<size_t>(i)])) != pictures.end())) {
 				continue;
 			}
 			const size_t first = bodies.size();
@@ -2779,13 +2819,13 @@ auto Ui::Impl::compose() -> void {
 	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
 	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
 		if (const std::optional<Rect> first = cabinet_box(0)) {
-			boxed.emplace_back(capturing_part, *first);
+			boxed.emplace_back(capturing_part, tile_picture(*first)); // (Stage 779: where its picture is painted)
 		}
 	} else if (capture_only.empty()) {
 		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 			const std::optional<Rect> box = part_box(static_cast<int>(j));
 			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
-				boxed.emplace_back(cabinet_parts[j], *box);
+				boxed.emplace_back(cabinet_parts[j], tile_picture(*box));
 			}
 		}
 	}
@@ -3078,8 +3118,9 @@ auto Ui::Impl::compose() -> void {
 	const double ahead = ahead_s();
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
-	// lowest place of the lab, which everything on the bench stands on
-	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), BENCH.y + static_cast<float>(view.rows) * square() - bench_foot }, 0.0f, "bench_plate", nullptr, false);
+	// lowest place of the lab, which everything on the bench stands on (Stage 779, the mockup: its front down to the room's
+	// foot, so no wall shows under the bench)
+	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), std::max(ROOM.y + ROOM.h, BENCH.y + static_cast<float>(view.rows) * square()) - bench_foot }, 0.0f, "bench_plate", nullptr, false);
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
@@ -4519,7 +4560,7 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
-			Rect box = drawer_shown(d) ? panel_open(d) : Rect{}; // (Stage 679: where it is open; none, shut)
+			Rect box = drawn_open(d); // (Stage 679: where it is open; none, shut. Stage 1326: as drawn, sliding)
 			if (d == Drawer::Storage && drawer_shown(Drawer::Circuit)) { // (and a circuit opened beside the cabinet: the two as one)
 				const Rect c = panel_open(Drawer::Circuit);
 				if (box.w <= 0.0f) {
@@ -4563,10 +4604,10 @@ auto Ui::Impl::compose() -> void {
 		};
 		const float sq = square();
 		for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Circuit }) {
-			if (!drawer_shown(d)) {
+			if (!drawn_shown(d)) {
 				continue; // (Stage 679: shut)
 			}
-			const Rect box = panel_open(d);
+			const Rect box = slides(d) ? drawn_open(d) : panel_open(d); // (Stage 1326: as drawn, sliding)
 			const float c0 = std::floor((box.x - BENCH.x) / sq), c1 = std::ceil((box.x + box.w - BENCH.x) / sq);
 			for (float c = c0; c <= c1; c += 1.0f) {
 				const float x = BENCH.x + c * sq;
@@ -4607,7 +4648,7 @@ auto Ui::Impl::compose() -> void {
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
-	const bool panel_open_now = drawer_shown(Drawer::Supplies) || drawer_shown(Drawer::Storage) || drawer_shown(Drawer::Details) || drawer_shown(Drawer::Circuit);
+	const bool panel_open_now = drawn_shown(Drawer::Supplies) || drawn_shown(Drawer::Storage) || drawn_shown(Drawer::Details) || drawer_shown(Drawer::Circuit); // (Stage 1326: as drawn)
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);

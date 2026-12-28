@@ -3,13 +3,15 @@
 // "›" or a met substance on an element's page; "‹ back" (or Esc) to the page before, then to the list where it was. A
 // substance's page: its names, formula, labels (chips that filter the list), the formula large where row e's structure
 // goes, its facts each with its source's marker (its box the cited works' short forms), the calculators (grams and moles,
-// making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (a hook: Stage 1165's
-// signs are not on this base) and its sources. An element's page: name, symbol, its facts, the substances met with it.
+// making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (Stage 1488: each row
+// of the reaction log that takes or makes it, as its bench lets it be shown, lab/reaction_log.hpp) and its sources. An element's page: name, symbol, its facts, the substances met with it.
 // Scrolled by the wheel and the arrows from where it is (SM1); a part faded at the view's edge, found only whole.
 #include "ui_impl.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/name_cards.hpp"
+
+#include "chem/error.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -29,10 +31,13 @@ bool starts(std::string_view s, std::string_view p) {
 	return s.substr(0, p.size()) == p;
 }
 
-constexpr uint32_t BOX_FILL = 0x30353cffu, BOX_EDGE = 0x4a5260ffu, CITE_FILL = 0x2b2f36ffu, CITE_EDGE = 0x5a6270ffu;
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
 
-// a value's text as runs: what follows a '^' raised (a power of ten)
+} // namespace
+
+inline namespace ui_impl { // (ui_impl.hpp's)
+
+// a value's text as runs: what follows a '^' raised (a power of ten); (Stage 1486) shared with the reference's tables
 std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
 	std::vector<typeset::Run> out;
 	const size_t hat = value.find('^');
@@ -52,6 +57,9 @@ std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color) {
 	return out;
 }
 
+} // namespace ui_impl
+
+namespace {
 
 std::string number_text(double x) {
 	return text_of("%.4g", x);
@@ -84,14 +92,14 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
 	const std::string key = page_open + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
-			std::to_string(w.short_form.size()) + pred_key();
+			std::to_string(w.short_form.size()) + pred_key() + seen_key() + (ptable_door() ? "#door" : "#nodoor"); // (Stage 1613: the page:slot chip and an element's label chips stand on the door)
 	PageKept &k = page_kept;
 	if (k.key == key) {
 		return k;
 	}
 	k = PageKept{};
 	k.key = key;
-	const float x0 = PAGE_VIEW.x, W = PAGE_VIEW.w;
+	const float x0 = page_view().x, W = page_view().w;
 	float y = 0.0f;
 	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
 		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
@@ -139,9 +147,21 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.el.element->name + "\t" + k.el.element->symbol, 0, cards::ACCENT, 26.0f);
 		y += 44.0f;
 		add(PagePart::Picture, "", Rect{ x0, y, 120.0f, 120.0f });
+		if (ptable_door()) { // (Stage 1581) its slot on the periodic table: the table's view, eased as the reference's "elements" entry eases it (review: where the bench gives it)
+			const std::string at = "on the periodic table";
+			add(PagePart::Chip, "page:slot:" + k.el.element->symbol, Rect{ x0 + 132.0f, y + 4.0f, static_cast<float>(typeset::width(at, 12.0f)) + 14.0f, 24.0f }, at, 2, INK, 12.0f);
+		}
 		y += 128.0f;
 		facts(k.facts);
-		heading("SUBSTANCES YOU HAVE MET WITH " + [&] {
+		if (!k.el.simple.empty()) { // (Stage 1581) its own simple substances: iron, or oxygen's O2 and O3 together
+			heading("AS A SUBSTANCE");
+			for (const std::string &s : k.el.simple) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, s);
+				add(PagePart::Goto, "page:goto:" + s, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, s);
+				y += 40.0f;
+			}
+		}
+		heading("COMPOUNDS AND IONS YOU HAVE MET WITH " + [&] { // (review: the section holds ions too)
 			std::string up = k.el.element->name;
 			std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 			return up;
@@ -152,7 +172,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			y += 40.0f;
 		}
 		if (k.el.met.empty()) {
-			words("none met yet", DIM, 13.0f, 60);
+			words(k.el.simple.empty() ? "none met yet" : "no compound met yet", DIM, 13.0f, 60);
 		}
 		sources_list();
 		k.height = y;
@@ -179,23 +199,61 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
 		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
 		x += pw + 6.0f;
+		// (mend) "only in solution" is said where the table keeps no dry species of the formula or a hydrate of it, and of no ion; else a dissolved substance tells no state chip
+		const compendium::Substance *whole = compendium::substance_of(table, k.sub.species);
+		const bool says_state = k.sub.state != 'n' && (k.sub.state != 'a' || (whole != nullptr && compendium::kept_only_dissolved(table, *whole)));
+		if (says_state) { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
+			const std::string who = k.sub.phase == 'a' ? (k.sub.scientific.empty() ? k.sub.first : k.sub.scientific) + " " : std::string();
+			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
+														: who + "at 25 \xC2\xB0" "C: " + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
+			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
+			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
+			x += sw + 6.0f;
+		}
+		const bool plain = !ptable_door() && compendium::kind_of(table, k.sub.species) == compendium::Kind::Element; // (review: an element's label opens the table, withheld in a puzzle)
 		for (const std::string &l : k.sub.labels) {
 			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
 			if (x + cw > x0 + W) {
 				x = x0;
 				y += 28.0f;
 			}
-			add(PagePart::Chip, "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, 1, INK, 12.0f);
+			add(PagePart::Chip, plain ? std::string() : "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, plain ? 0 : 1, plain ? DIM : INK, 12.0f);
 			x += cw + 6.0f;
 		}
 		y += 32.0f;
+	}
+	// (mend) the list folds a substance's states into one row, so each other state met has its page here: its facts, its reactions seen (each page keeps its own)
+	if (const compendium::Substance *whole = compendium::substance_of(table, k.sub.species)) {
+		std::vector<std::string> others;
+		for (const std::string &o : whole->species) {
+			if (o != k.sub.species && memory.met.count(o) != 0) {
+				others.push_back(o);
+			}
+		}
+		if (!others.empty()) {
+			heading("OTHER STATES YOU HAVE MET");
+			for (const std::string &o : others) {
+				add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, o, 1); // (index 1: it says its phase, "gas")
+				add(PagePart::Goto, "page:goto:" + o, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, o);
+				y += 40.0f;
+			}
+		}
 	}
 	if (!k.sub.elements.empty()) {
 		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });
 		y += 28.0f;
 	}
-	add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (row e's structure; the formula large until then)
-	y += 116.0f;
+	if (const structures::Picture *pic = structures::picture_of(page_open)) {
+		// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them:
+		// a big dye's here, whose card shows its formula alone
+		const float h = std::clamp(static_cast<float>(pic->h) * structures::MAX_BOND_PX + 2.0f * structures::BOX_MARGIN_PX, structures::CARD_BOX_H, 320.0f);
+		add(PagePart::Picture, "page:structure:" + page_open, Rect{ x0, y, W, h });
+		y += h + 6.0f;
+	} else {
+		add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (no structure: the formula large)
+		y += 116.0f;
+	}
 	facts(k.facts);
 	heading("CALCULATORS");
 	// grams and moles
@@ -220,14 +278,106 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	// (Stage 1404, §13.32) what it does with another substance: its box, its result; what follows moves as its height eases
 	pred_lay(k, x0, W, y);
 	const size_t below = k.parts.size();
-	// the reactions seen: a hook (Stage 1165's reaction signs are not on this base)
-	heading("REACTIONS YOU HAVE SEEN");
-	add(PagePart::Words, "page:reactions", Rect{ x0, y, W, 20.0f }, "not kept yet: the reactions you see will be listed here", 0, DIM, 13.0f);
-	y += 24.0f;
+	// (Stage 1488, §13.28) the reactions seen: each row of the log that takes or makes it, the newest first (PG2)
+	y += 18.0f;
+	add(PagePart::Heading, "page:reactions", Rect{ x0, y, W, 22.0f }, "REACTIONS YOU HAVE SEEN", 0, DIM, 13.0f);
+	y += 26.0f;
+	k.seen = seen_with(reaction_log, page_open, done, table);
+	{
+		const std::string pg2 = check_PG2(reaction_log, page_open, k.seen, done, table); // (§18 PG2)
+		CHEM_ASSERT(pg2.empty(), pg2.c_str());
+	}
+	typeset::Inks inks;
+	inks.text = INK;
+	inks.name = cards::ACCENT;
+	inks.formula = cards::FORMULA;
+	const auto first_of = [&](const std::string &id) {
+		const std::vector<compendium::Row> rows = compendium::rows(table, { id });
+		return rows.empty() ? id : rows[0].first;
+	};
+	std::map<size_t, float> now_y; // (SM1) each row's top as laid now, from the section's (what the prediction moves is its own)
+	const float section = y;
+	for (const size_t n : k.seen) {
+		const LoggedReaction &r = reaction_log.rows[n];
+		const bool hides = lab::shown_as(r, done) == Hidden::Products; // (R-LESSON-2: what it makes, "?" until its bench is solved)
+		std::vector<std::string> takes, makes;
+		species_in(r, table, takes, makes);
+		// what it takes and makes, each a name (§13.26) but this page's own substance
+		const auto names = [&](const std::vector<std::string> &ids, std::string &said) {
+			std::string marked;
+			for (const std::string &id : ids) {
+				marked += marked.empty() ? "" : ", ";
+				said += said.empty() ? "" : ", ";
+				said += first_of(id);
+				marked += id == page_open ? first_of(id) : "{name:" + id + "}";
+			}
+			return marked.empty() ? std::string("none") : marked;
+		};
+		std::string from_said, makes_said;
+		const std::string from_marked = names(takes, from_said), makes_marked = hides ? std::string() : names(makes, makes_said);
+		std::vector<typeset::Run> line = typeset::markup("from " + from_marked + "  \u00b7  makes " + (hides ? std::string("? to find out") : makes_marked), table, inks);
+		const std::vector<typeset::Run> equation = hides ? signs::equation_runs(r.equation, true, INK, table) : equation_runs(r.equation, INK, table);
+		const std::vector<std::vector<typeset::Run>> eq_lines = typeset::wrap(equation, 15.0f, W - 24.0f), name_lines = typeset::wrap(line, 13.0f, W - 24.0f);
+		const std::string note = "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench);
+		const float h = 10.0f + static_cast<float>(eq_lines.size()) * 22.0f + static_cast<float>(name_lines.size()) * 19.0f + 19.0f + 8.0f;
+		const std::string left = r.equation.substr(0, r.equation.find(" -> "));
+		const std::string said = (hides ? left + " -> ?" : r.equation) + "; from " + from_said + "; makes " + (hides ? std::string("? to find out") : makes_said) + "; " + note;
+		// (SM1) a row new since the page was last laid fades in; the others ease from where they stood
+		const bool newly = seen_page == page_open && seen_row_y.count(n) == 0;
+		const int8_t layer = newly ? int8_t{ 4 } : int8_t{ 3 };
+		now_y[n] = y - section;
+		add(PagePart::Seen, "page:reaction:" + std::to_string(n), Rect{ x0, y, W, h }, said, n);
+		k.parts.back().layer = layer;
+		float at = y + 6.0f;
+		for (const std::vector<typeset::Run> &l : eq_lines) {
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, layer };
+			k.parts.push_back(std::move(part));
+			at += 22.0f;
+		}
+		for (const std::vector<typeset::Run> &l : name_lines) {
+			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, {}, n, INK, 13.0f, l, layer };
+			k.parts.push_back(std::move(part));
+			at += 19.0f;
+		}
+		add(PagePart::Words, "", Rect{ x0 + 12.0f, at, W - 24.0f, 19.0f }, note, n, DIM, 12.0f);
+		k.parts.back().layer = layer;
+		y += h + 8.0f;
+	}
+	if (k.seen.empty()) {
+		words("none seen yet: each reaction you see it in is listed here", DIM, 13.0f, 60);
+	}
+	const float rows_end = y - section;
+	const size_t under = k.parts.size();
 	sources_list();
 	for (size_t i = below; i < k.parts.size(); ++i) {
-		k.parts[i].layer = 2;
+		k.parts[i].layer = k.parts[i].layer != 0 ? k.parts[i].layer : i >= under ? int8_t{ 5 } : int8_t{ 2 };
 	}
+	// (Stage 1488, SM1) laid again with the same page open (a reaction seen, a row's products told): each row that stood
+	// before, and what is under them, eases from where it was shown to where it is laid now
+	if (seen_page == page_open && (now_y != seen_row_y || rows_end != seen_end)) {
+		const float left = 1.0f - seen_t(); // (what an ease under way had still to go, kept)
+		std::map<size_t, float> dy;
+		float most = 0.0f;
+		for (const auto &[n, at] : now_y) {
+			if (const auto was = seen_row_y.find(n); was != seen_row_y.end()) {
+				const auto going = seen_from_dy.find(n);
+				dy[n] = was->second - at + (going != seen_from_dy.end() ? going->second * left : 0.0f);
+				most = std::max(most, std::fabs(dy[n]));
+			}
+		}
+		seen_below_dy = seen_end - rows_end + seen_below_dy * left;
+		most = std::max(most, std::fabs(seen_below_dy));
+		seen_from_dy = std::move(dy);
+		seen_dur = FOCUS_FADE_S * std::clamp(most / PAGE_STEP, 1.0f, 3.0f);
+		seen_since = a11y_clock;
+	} else if (seen_page != page_open) {
+		seen_from_dy.clear();
+		seen_below_dy = 0.0f;
+		seen_since = -1.0e9;
+	}
+	seen_page = page_open;
+	seen_row_y = std::move(now_y);
+	seen_end = rows_end;
 	k.height = y;
 	return k;
 }
@@ -241,6 +391,34 @@ auto Ui::Impl::pred_key() const -> std::string {
 		key += "#" + (it != page_fields.end() ? it->second : std::string());
 	}
 	return key;
+}
+
+auto Ui::Impl::seen_key() const -> std::string {
+	// (Stage 1488) the log's rows (added, never taken away), what each keeps hidden, and the experiments done
+	std::string key = "#r" + std::to_string(reaction_log.rows.size()) + ":";
+	for (const LoggedReaction &r : reaction_log.rows) {
+		key += static_cast<char>('0' + static_cast<int>(r.hidden));
+	}
+	return key + "#d" + std::to_string(done.size());
+}
+
+auto Ui::Impl::seen_t() const -> float {
+	return seen_dur > 0.0f ? static_cast<float>(std::clamp((a11y_clock - seen_since) / static_cast<double>(seen_dur), 0.0, 1.0)) : 1.0f;
+}
+
+auto Ui::Impl::seen_dy(const PagePart &p) const -> float {
+	if (p.layer != 3 && p.layer != 5) {
+		return 0.0f;
+	}
+	const float left = 1.0f - seen_t();
+	if (left <= 0.0f) {
+		return 0.0f;
+	}
+	if (p.layer == 5) {
+		return seen_below_dy * left;
+	}
+	const auto dy = seen_from_dy.find(p.index);
+	return dy != seen_from_dy.end() ? dy->second * left : 0.0f;
 }
 
 auto Ui::Impl::page_scroll() const -> float {
@@ -258,7 +436,13 @@ auto Ui::Impl::page_scroll_by(float by) -> void {
 }
 
 auto Ui::Impl::page_part_shown(const Rect &r) const -> float {
-	const float out = std::max({ 0.0f, PAGE_VIEW.y - r.y, r.y + r.h - (PAGE_VIEW.y + PAGE_VIEW.h) });
+	// (Stage 1649) a part taller than the view (a calculator's answer in a short tab) can never be wholly in it: it fades by how far it
+	// passes the view beyond what its own height must (a part the view holds, as it did: the same)
+	const float slack = std::max(0.0f, r.h - page_view().h);
+	const float out = std::max({ 0.0f, page_view().y - r.y - slack, r.y + r.h - (page_view().y + page_view().h) - slack });
+	if (slack > 0.0f && (r.y >= page_view().y + page_view().h || r.y + r.h <= page_view().y)) {
+		return 0.0f; // (none of it in view)
+	}
 	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
 }
 
@@ -271,12 +455,12 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		return true;
 	}
 	if (what == "page:" + page_open) {
-		r = PAGE_VIEW; // (the page itself)
+		r = page_view(); // (the page itself)
 		return true;
 	}
 	if (starts(what, "page:cite:")) {
 		r = page_cite_rect();
-		return page_cite_open && "page:cite:" + page_cite == what;
+		return page_cite_open && "page:cite:" + page_cite == what && page_cite_share() >= 1.0f;
 	}
 	if (pred_picking && starts(what, "page:predict:")) { // (Stage 1404) the search, over the page
 		if (what == "page:predict:search") {
@@ -295,14 +479,17 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		if (!p.name.empty() && p.name == what) {
 			r = page_rect(p);
 			if (p.name == "page:predict:result") { // (Stage 1404) the answer, a region: where it shows, faded in
-				const float top = std::max(r.y, PAGE_VIEW.y), foot = std::min({ r.y + r.h, PAGE_VIEW.y + PAGE_VIEW.h, pred_area_bottom() });
+				const float top = std::max(r.y, page_view().y), foot = std::min({ r.y + r.h, page_view().y + page_view().h, pred_area_bottom() });
 				r = Rect{ r.x, top, r.w, foot - top };
 				return pred_share() >= 1.0f && r.h >= 20.0f;
 			}
 			if (p.layer == 1 && !pred_whole(r)) {
 				return false; // (Stage 1404) a part of the answer, found only once it is shown whole
 			}
-			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
+			if (p.layer == 4 && seen_t() < 1.0f) {
+				return false; // (Stage 1488) a reaction newly seen, found once it is faded in
+			}
+			return r.y >= page_view().y - 0.5f && r.y + r.h <= page_view().y + page_view().h + 0.5f; // (all of it in the view)
 		}
 	}
 	return false;
@@ -315,7 +502,7 @@ auto Ui::Impl::pred_area_bottom() const -> float {
 			return b.y + b.h + pred_shift() - 10.0f;
 		}
 	}
-	return PAGE_VIEW.y + PAGE_VIEW.h;
+	return page_view().y + page_view().h;
 }
 
 auto Ui::Impl::pred_whole(const Rect &r) const -> bool {
@@ -340,7 +527,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 			}
 		}
 	}
-	if (page_cite_open) {
+	if (page_cite_open && page_cite_share() >= 1.0f) {
 		out.push_back("page:cite:" + page_cite);
 	}
 	return out;
@@ -359,17 +546,20 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
+	seen_page.clear(); // (Stage 1488) a page opened shows its reactions where they lie: only what comes while it is open eases
 	if (page_shown() && page_open != which) {
 		page_trail.push_back(page_open); // (from a page: back comes to it)
 	} else if (!page_shown()) {
 		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
-	notebook_open = true;
-	notices_open = false;
-	debug_open = false;
-	notebook_tab = 2;
-	reference_page = 1;
+	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
+		notebook_open = true;
+		notices_open = false;
+		debug_open = false;
+		notebook_tab = 2;
+		reference_page = 1;
+	}
 	comp_focus = false;
 	note_focus = 0;
 	calc_focus = -1;
@@ -430,15 +620,40 @@ auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
 	return {};
 }
 
-auto Ui::Impl::page_cite_rect() const -> Rect {
+auto Ui::Impl::page_cite_marker(Rect &m) const -> bool {
 	for (const PagePart &p : page_now().parts) {
 		if (p.kind == PagePart::Marker && p.text == page_cite) {
-			const Rect m = page_rect(p);
-			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
-			const float h = 20.0f + 18.0f * static_cast<float>(lines);
-			const float top = m.y + m.h + 4.0f + h > PAGE_VIEW.y + PAGE_VIEW.h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
-			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
+			m = page_rect(p);
+			return true;
 		}
+	}
+	return false;
+}
+
+// (Stage 1649, SM1) in the notebook the open source's box is where it was: it goes with its marker, off the view with it. In a tab it is held
+// within the view (RB1), so that it would stay at the view's edge after its marker had left: it shows as much as its marker is in the view
+// (the part's own fade by how far it passes), and is found and pressed no more than that
+auto Ui::Impl::page_cite_share() const -> float {
+	Rect m;
+	if (in_notebook_host()) {
+		return 1.0f;
+	}
+	if (!page_cite_marker(m)) {
+		return 0.0f; // (no marker on the page: its box has nothing to be beside, and is not drawn at the design's corner)
+	}
+	return page_part_shown(m);
+}
+
+auto Ui::Impl::page_cite_rect() const -> Rect {
+	Rect m;
+	if (page_cite_marker(m)) {
+		const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
+		const float h = 20.0f + 18.0f * static_cast<float>(lines);
+		float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+		if (!in_notebook_host()) {
+			top = std::max(page_view().y, std::min(top, page_view().y + page_view().h - h)); // (RB1: in a tab held within it, the top the one that stays)
+		}
+		return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
 	}
 	return Rect{};
 }
@@ -476,7 +691,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		page_back_to();
 		return true;
 	}
-	if (page_cite_open && page_cite_rect().has(x, y)) {
+	if (page_cite_open && page_cite_share() >= 1.0f && page_cite_rect().has(x, y)) { // (wholly shown, as it is found: a half-faded box takes no press)
 		return true; // (its box read: it stays)
 	}
 	const double now = a11y_clock;
@@ -513,12 +728,31 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			page_fresh = true;
 			return true;
 		}
+		if (p.kind == PagePart::Chip && starts(p.name, "page:slot:")) { // (Stage 1581) an element's page to its slot: the table; (Stage 1613) matched on its own: a shut door does nothing, never a label's press
+			if (!ptable_door()) {
+				return true;
+			}
+			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
+			page_trail.clear();
+			page_back_to();
+			comp_choose(true, gently);
+			return true;
+		}
 		if (p.kind == PagePart::Chip) { // (§13.28) a label's chip: the list, filtered by it
+			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
+			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
+			const bool gently = comp_views_shown();
+			page_trail.clear();
+			page_back_to();
+			if (kind == compendium::Kind::Element && ptable_door()) {
+				comp_choose(true, gently);
+				return true;
+			}
 			comp_label = p.text;
 			comp_filter = 0;
 			comp_query.clear();
-			page_trail.clear();
-			page_back_to();
+			comp_ions = comp_ions || kind == compendium::Kind::Ion;
+			comp_choose(false, gently);
 			comp_changed();
 			return true;
 		}
@@ -556,7 +790,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		return true;
 	}
 	shut_cite();
-	return PAGE_VIEW.has(x, y);
+	return page_view().has(x, y);
 }
 
 auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
@@ -606,8 +840,8 @@ auto Ui::Impl::paint_page() -> void {
 	const PageKept &k = page_now();
 	const double now = a11y_clock;
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
-	const std::string where = text_of("%.0f", static_cast<double>(memory.met.size()));
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": substances you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const chem::SpeciesTable &table = table_of(view.table);
 	const auto number = [&](const char *f) -> std::optional<double> {
 		const auto it = page_fields.find(f);
@@ -629,7 +863,7 @@ auto Ui::Impl::paint_page() -> void {
 			}
 		}
 	};
-	pred_unmet_boxes.clear();
+	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);
@@ -637,6 +871,9 @@ auto Ui::Impl::paint_page() -> void {
 			r.h += pred_shift(); // (Stage 1404) its answer's height as shown (SM1)
 		}
 		float a = page_part_shown(r);
+		if (p.layer == 4) { // (Stage 1488, SM1) a reaction newly seen, faded in as the rows under it make room
+			a *= seen_t();
+		}
 		if (p.layer == 1) { // (Stage 1404) the answer faded in, and shown above its area's foot as that eases down
 			a *= p.kind == PagePart::Working ? 1.0f : pred_share();
 			a *= std::clamp(1.0f - (r.y + r.h - foot) / COMP_FADE_PX, 0.0f, 1.0f);
@@ -693,7 +930,7 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Picture:
-			rect_fill(r, faded(BOX_FILL, a));
+			inset_box(r, a);
 			if (k.element) { // its tile, as the element's card has it
 				const ElementFacts &e = *k.el.element;
 				text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);
@@ -701,7 +938,9 @@ auto Ui::Impl::paint_page() -> void {
 				text_in(r.cx() - sw / 2.0f, r.cy() + 16.0f, e.symbol, faded(cards::ACCENT, a), 44.0f, typeset::Face::Bold);
 				const float mw = static_cast<float>(typeset::width(e.mass, 13.0f));
 				text_in(r.cx() - mw / 2.0f, r.y + r.h - 10.0f, e.mass, faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
-			} else { // (row e's structure later: the formula, large, in its place)
+			} else if (const structures::Picture *pic = structures::picture_of(page_open); pic != nullptr && !p.name.empty()) {
+				paint_structure(*pic, r, a); // (Stage 1423) its structure
+			} else { // (no structure: the formula, large, in its place)
 				const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, INK, 0);
 				const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
 				runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);
@@ -727,9 +966,12 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Box: {
-			rect_fill(r, faded(BOX_FILL, a));
-			outline(r, faded(BOX_EDGE, a), 1);
-			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, a), 14.0f, typeset::Face::Bold);
+			// (Stage 1649, RB1) the part of it in the view: a box taller than the view is painted as far as the view, its title where it stands
+			const float in_top = std::max(r.y, page_view().y), in_foot = std::min(r.y + r.h, page_view().y + page_view().h);
+			const Rect g = r.h > page_view().h && in_foot > in_top ? Rect{ r.x, in_top, r.w, in_foot - in_top } : r;
+			inset_box(g, a); // (Stage 1652: the one look of an inset box)
+			const float title = r.h > page_view().h ? a * page_part_shown(Rect{ r.x, r.y, r.w, 24.0f }) : a; // (a taller box's title leaves as a line does)
+			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, title), 14.0f, typeset::Face::Bold);
 			const double M = k.sub.g_per_mol;
 			if (p.text == "making a solution") {
 				const std::optional<double> c = number("molarity"), v = number("volume");
@@ -777,22 +1019,30 @@ auto Ui::Impl::paint_page() -> void {
 		case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
 			for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
 				const typeset::Run &run = p.runs[q.run];
-				if (!run.text.empty()) {
+				if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)
+					const typeset::ArrowShape m = typeset::arrow_of(q);
+					line(m.x0, m.y, m.hx, m.y, faded(run.color, a), m.stroke);
+					polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, faded(run.color, a));
+				} else if (!run.text.empty()) {
 					text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
 				}
 				if (!run.hover.empty() && a >= 1.0f) {
 					name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 				}
 				if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-					pred_unmet_boxes[p.name.substr(19)] = hover_box(run, q);
+					(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
 				}
 			}
 			break;
 		case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
 			const bool on = p.index == 1;
-			rect_fill(r, faded(on ? BOX_FILL : BUTTON, a));
 			if (on) {
-				outline(r, faded(cards::ACCENT, a), 2);
+				inset_box(r, a);
+			} else {
+				rect_fill(r, faded(BUTTON, a));
+			}
+			if (on) {
+				rounded_outline(r, faded(cards::ACCENT, a), INSET_RADIUS, 2);
 			}
 			const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
 			text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);
@@ -822,8 +1072,11 @@ auto Ui::Impl::paint_page() -> void {
 			text_in(r.x + 26.0f, r.y + 17.0f, p.text, faded(INK, s), 13.0f, typeset::Face::Regular);
 			break;
 		}
+		case PagePart::Seen: // (Stage 1488) a reaction seen with it: its box, its runs over it
+			inset_box(r, a);
+			break;
 		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
-			rect_fill(r, faded(BOX_FILL, a));
+			inset_box(r, a);
 			std::string first = p.text;
 			if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
 				first = rows[0].first;
@@ -839,6 +1092,11 @@ auto Ui::Impl::paint_page() -> void {
 				runs.push_back(f);
 			}
 			runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+			if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
+				const chem::Phase ph = table.species(table.find(p.text)).phase;
+				const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";
+				text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(word, 13.0f)), r.y + 23.0f, word, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			}
 			break;
 		}
 		case PagePart::Goto:
@@ -848,11 +1106,10 @@ auto Ui::Impl::paint_page() -> void {
 	}
 	pred_paint(k); // (Stage 1404) its search, over the page
 	// the open source's box, over the page, faded as a card is (SM1)
-	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
+	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now) * page_cite_share();
 	if (share > 0.0f && !page_cite.empty()) {
 		const Rect c = page_cite_rect();
-		rect_fill(c, faded(CITE_FILL, share));
-		outline(c, faded(CITE_EDGE, share), 1);
+		floating_card(c, share);
 		float y = c.y + 22.0f;
 		for (const std::string &l : wrapped(page_cite_text(page_cite), 54)) {
 			text_in(c.x + 10.0f, y, l, faded(INK, share), 12.0f, typeset::Face::Regular);
@@ -860,7 +1117,7 @@ auto Ui::Impl::paint_page() -> void {
 		}
 	}
 	if (k.parts.empty()) {
-		text(PAGE_VIEW.x, PAGE_VIEW.y + 24, "no page for this", DIM, 14);
+		text(page_view().x, page_view().y + 24, "no page for this", DIM, 14);
 	}
 }
 

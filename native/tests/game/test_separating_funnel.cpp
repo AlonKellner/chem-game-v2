@@ -109,3 +109,24 @@ TEST_CASE("separating funnel: stoppered, its tap runs a little and stops, the th
 	run(*l, 10.0);
 	CHECK(grams(*l, "flask", "water") > 30.0);
 }
+
+TEST_CASE("separating funnel: shaken, what its swirl could hold is kept and saved, and a lab saved mid-shake goes on as the one that was not (Stage 890)") {
+	// (Stage 830 forgot it in any vessel with no swirl and nothing held up, a shaken one with them: worked out again every
+	// step, its brim with it (Stage 1464), the tutorial's shake took 1.43 times its instructions. Kept while shaken, the
+	// save tells of it then, D2)
+	auto l = bench();
+	ok(*l, R"({"do": "attach", "item": "stopper", "to": "funnel"})");
+	ok(*l, R"({"do": "shake", "vessel": "funnel"})");
+	ok(*l, R"({"do": "wait", "seconds": 2})");
+	std::string why;
+	auto loaded = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	CHECK(loaded->save() == l->save());
+	for (lab::Lab *x : { l.get(), loaded.get() }) {
+		ok(*x, R"({"do": "wait", "seconds": 3})");
+		ok(*x, R"({"do": "shake", "vessel": "funnel", "on": false})");
+		ok(*x, R"({"do": "wait", "seconds": 2})");
+	}
+	CHECK(loaded->save() == l->save());
+	CHECK(loaded->digest() == l->digest());
+}

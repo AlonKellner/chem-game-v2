@@ -75,12 +75,17 @@ const Command COMMANDS[] = {
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
 	{ "tie", &Lab::Impl::cmd_tie, 0 }, // (Stage 900)
 	{ "untie", &Lab::Impl::cmd_tie, 0 },
+	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
+	{ "take_off", &Lab::Impl::cmd_wear, 0 },
+	{ "lift", &Lab::Impl::cmd_hand, LIFTS }, // (Stage 1559)
+	{ "set_down", &Lab::Impl::cmd_hand, TRASH_OK }, // (a thing carried to the trash is set down there)
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
 	{ "unpour", &Lab::Impl::cmd_unpour, 0 },
 	{ "cap", &Lab::Impl::cmd_cap, 0 },
 	{ "pump", &Lab::Impl::cmd_pump, 0 },
 	{ "pour", &Lab::Impl::cmd_pour, 0 },
+	{ "drop", &Lab::Impl::cmd_drop, 0 }, // (Stage 1631)
 	{ "tip", &Lab::Impl::cmd_tip, 0 },
 	{ "fill", &Lab::Impl::cmd_fill, 0 },
 	{ "under", &Lab::Impl::cmd_under, 0 },
@@ -480,7 +485,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 		int col = 0, row = 0, w = 0, h = 0;
 		footprint(thing, col, row, w, h);
 		for (int other = 0; other < n + static_cast<int>(parts.size()); ++other) {
-			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0))) {
+			if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0 || items[static_cast<size_t>(other)].kind == Kind::Mark))) { // (Stage 1559: a mark takes no room)
 				continue;
 			}
 			int oc = 0, orow = 0, ow = 0, oh = 0;
@@ -1862,16 +1867,23 @@ bool Lab::Impl::cmd_shake(const json &c, std::string &why) {
 		return false;
 	}
 	const bool on = c.value("on", true);
-	if (on && !shut(x)) {
-		why = refuse("shake_open", "\"{id}\" is open: shaken, it would spill; a stopper in its mouth first", { { "id", x.id } });
-		return false;
-	}
 	if (!on_bench(x, why) || !boundary(why)) {
 		return false;
 	}
 	const double m_s = number(c, "m_s", SHAKE_M_S), per_s = number(c, "per_s", SHAKE_PER_S);
-	x.shaken = on ? per_s * m_s * m_s : 0.0;
+	// (Stage 1637) ONE MEASUREMENT OF THE HAND'S MOTION, TWO CONSEQUENCES. Shut, the motion is lost in the liquid at
+	// each stroke's ends and stirs it (above). Open, it tilts the surface and what rides over the lip leaves: the hand's
+	// acceleration is what tilts it, and `carry_swell` turns that into the volume the vessel no longer holds. Until this
+	// stage an open vessel was REFUSED here, with "shaken, it would spill; a stopper in its mouth first" -- a promise the
+	// lab could not keep, because nothing modelled the spill. It keeps it now, so the refusal is gone.
+	const double m_s2 = number(c, "m_s2", 0.0), for_s = number(c, "for_s", 0.0);
+	x.shaken = on && shut(x) ? per_s * m_s * m_s : 0.0;
+	x.carried_m_s2 = on ? std::max(m_s2, 0.0) : 0.0;
+	x.carried_for_s = on ? std::max(for_s, 0.0) : 0.0; // (Stage 1637) for how long, the lab's own to count down
 	record(x.id, "shake", x.shaken, "player");
+	if (!shut(x)) {
+		record(x.id, "carry", x.carried_m_s2, "player");
+	}
 	return true;
 }
 
@@ -1912,6 +1924,57 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 }
 
 // `tie`, `untie` (GAME_SPEC §13; Stage 900, §6 "A membrane between two vessels")
+// (Stage 1550, GAME_SPEC §13.24) the safety gear put on or taken off. It is worn on the person rather than stood on a
+// square, so it is reached from anywhere on the bench: reaching for your goggles is not a thing a puzzle should make
+// anyone walk for. A bench offers what it offers; nothing may be worn that it does not.
+bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
+	const std::string what = c.at("do").get<std::string>();
+	const std::string piece = c.contains("gear") && c.at("gear").is_string() ? c.at("gear").get<std::string>() : std::string();
+	if (gear.count(piece) == 0) {
+		why = refuse("no_gear_here", "this bench has no \"{name}\" to wear", { { "name", piece } });
+		return false;
+	}
+	if (what == "take_off") {
+		if (worn.count(piece) == 0) {
+			why = refuse("not_worn", "\"{name}\" is not being worn", { { "name", piece } });
+			return false;
+		}
+		worn.erase(piece);
+		return true;
+	}
+	if (worn.count(piece) != 0) {
+		why = refuse("already_worn", "\"{name}\" is already being worn", { { "name", piece } });
+		return false;
+	}
+	worn.insert(piece);
+	return true;
+}
+
+// (Stage 1559, GAME_SPEC §13.24 "A marked place on the bench") the person's hand: a thing lifted from the bench, carried
+// where the screen's hand takes it (a move), and set down. The screen says so; the lab keeps it (saved, not digested): what stands is
+// read where it stands (Stage 1550's squares, a mark), what is in the hand is not; Mishap's burn reads what is held.
+bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
+	const bool lift = c.at("do").get<std::string>() == "lift";
+	const std::string id = c.contains("item") && c.at("item").is_string() ? c.at("item").get<std::string>() : std::string();
+	const int at = id.empty() ? -1 : find(id);
+	if (at < 0) {
+		why = refuse("no_such_item_hand", "there is no such item to {value}: {id}", { { "value", lift ? "lift" : "set down" }, { "id", id } });
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(at)];
+	if (x.kind == Kind::Mark || (lift && x.place != Place::Bench)) { // (set down wherever it went: stowed, trashed)
+		why = refuse("not_lifted_from_bench", "\"{id}\" is not a thing on the bench a hand lifts", { { "id", id } });
+		return false;
+	}
+	if (lift == x.in_hand) {
+		why = lift ? refuse("in_hand_already", "\"{id}\" is in the hand already", { { "id", id } }) : refuse("not_in_hand", "\"{id}\" is not in the hand", { { "id", id } });
+		return false;
+	}
+	x.in_hand = lift;
+	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
+	return true;
+}
+
 bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
 	// a membrane tied over a vessel's mouth (a thistle funnel's bell, stood stem up): stood in another's liquid, water
 	// crosses it by its chemical potential (set_mouths); or untied
@@ -2038,6 +2101,49 @@ bool Lab::Impl::cmd_pump(const json &c, std::string &why) {
 	return true;
 }
 
+// `drop` (Stage 1631, GAME_SPEC §13 A dropper): one press of a dropper's bulb over a vessel lets one drop go off its tip: the drop of
+// its tip's law (`lip_drop_m3`, Stage 1625), or all it holds if less, no warning; an empty one warns and does nothing (the user's
+// rule: warn, don't refuse). A press of a vessel with no delivery outlet is refused: no tip to hold a drop.
+bool Lab::Impl::cmd_drop(const json &c, std::string &why) {
+	int from = -1, to = -1;
+	if (!item(c, "from", Kind::Vessel, from, why)) {
+		return false;
+	}
+	if (c.contains("to") && !item(c, "to", Kind::Vessel, to, why)) { // (named, whether it holds anything or not: an empty press answers as a full one)
+		return false;
+	}
+	const Item &x = items[static_cast<size_t>(from)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || !(g->outlet && g->delivery_s > 0.0)) {
+		why = refuse("has_no_tip_to_drop_from", "\"{id}\" has no tip to let a drop go from", { { "id", x.id } });
+		return false;
+	}
+	if (to < 0 && x.pours_into < 0) {
+		why = refuse("not_over_vessel_name_one", "\"{id}\" is not over a vessel: name one, \"to\"", { { "id", x.id } });
+		return false;
+	}
+	const double there = liquid_m3(x) - bed_keeps_m3(x);
+	if (!(there > 0.0)) {
+		note(Notice::Warning, x.id, "\"" + x.id + "\" is empty: nothing to drop");
+		return true;
+	}
+	if (!(lip_drop_m3(x) > 0.0)) {
+		why = refuse("no_drop_known_for_this_liquid", "\"{id}\" holds a liquid whose drop is not known (no surface tension or density on record)", { { "id", x.id } });
+		return false;
+	}
+	const double drop = std::min(lip_drop_m3(x), there);
+	json pour = { { "do", "pour" }, { "from", c.at("from") } };
+	if (c.contains("to")) {
+		pour["to"] = c.at("to");
+	}
+	if (drop < there) {
+		pour["ml"] = drop * 1.0e6;
+	} else {
+		pour["all"] = true; // (the last drop: all it holds)
+	}
+	return cmd_pour(pour, why);
+}
+
 // `pour` (GAME_SPEC §13)
 bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
@@ -2095,6 +2201,15 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			}
 			why = c.value("all", false) ? refuse("holds_no_liquid", "\"{id}\" holds no liquid", { { "id", x.id } }) : refuse("pour_rate_ml_all", "a pour is of a \"rate\", or of \"ml\" or \"all\"");
 			return false;
+		}
+		// (Stage 1561, GAME_SPEC §13 A pour's least; no drop the law gives for a pouring lip is over 0.3 mL, water's under a wide face 0.22 mL) nothing smaller than one drop of that liquid off that lip (Tate's law,
+		// Stage 174): a request under it gives the drop, or all there is, told as a warning (not refused); over it, as asked
+		if (!c.value("all", false) && wanted < LEAST_DROP_BOUND_M3) { // (the law solves for a drop by halving: asked only of a small request)
+			const double drop = lip_drop_m3(x);
+			if (drop > 0.0 && wanted < drop * (1.0 - 1e-9)) {
+				note(Notice::Warning, x.id, text_of("the least a pour gives is one drop: %.3f mL of this", drop * 1.0e6));
+				wanted = std::min(drop, volume);
+			}
 		}
 		if (wanted > volume * (1.0 + 1e-9)) {
 			if (started) {

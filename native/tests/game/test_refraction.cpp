@@ -517,6 +517,7 @@ int prism_wrong(lab::PrismDemo &demo, lab::OpticsFrames &rendered, bool cuts, in
 //   rays a pixel a frame looked at again.
 // It may fail so that the suite passes; it is not to be loosened.
 TEST_CASE("optics: a bent view sweeping across a drawn edge is read exactly: the prism's spectrum settles, and stays right when turned (Stage 11, 20)" * doctest::may_fail()) {
+	// known wrong (prism_band_temporal_accumulation; native/tests/known_wrongs.json): until Screen sizes it
 	// A pixel sees the slit through a narrow window of wavelengths. Until Stage 20 each such window was found
 	// by bisection and the band cut there; now the wall is integrated over the band's sweep, and no window is
 	// missed, with the cuts on or off (they are for narrow absorption lines alone).

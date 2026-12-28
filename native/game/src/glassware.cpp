@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 
+#include "lab/contents.hpp"
 #include "lab/glassware_data.hpp"
 
 #include <bit>
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <cmath>
 #include <memory>
@@ -589,6 +591,46 @@ double rests_at(const Vessel &v, double mouth_cm) {
 	return -1.0;
 }
 
+const CakeDewatering &cake_dewatering() {
+	static const CakeDewatering read = [] {
+		const nlohmann::json &c = table().at("cake_dewatering");
+		CakeDewatering out;
+		out.breakthrough = c.at("breakthrough").get<double>();
+		out.pore_index = c.at("pore_index").get<double>();
+		out.irreducible = c.at("irreducible").get<double>();
+		out.irreducible_coefficient = c.at("irreducible_coefficient").get<double>();
+		out.irreducible_power = c.at("irreducible_power").get<double>();
+		out.capillary_least = c.at("capillary_least").get<double>();
+		out.capillary_most = c.at("capillary_most").get<double>();
+		return out;
+	}();
+	return read;
+}
+
+double breakthrough_pa(double alpha, double porosity, double sigma, double cos_theta, double grain_m) {
+	return alpha * (1.0 - porosity) * sigma * cos_theta / (porosity * grain_m);
+}
+
+double capillary_number(double porosity, double grain_m, double depth_m, double pa, double sigma, double cos_theta) {
+	return porosity * porosity * porosity * grain_m * grain_m * pa / ((1.0 - porosity) * (1.0 - porosity) * depth_m * sigma * cos_theta);
+}
+
+double cake_saturation(double grain_m, double depth_m, double porosity, double pa, double sigma, double alpha, double cos_theta) {
+	if (!(grain_m > 0.0 && depth_m > 0.0 && porosity > 0.0 && porosity < 1.0 && sigma > 0.0 && cos_theta > 0.0 && pa > 0.0)) {
+		return 1.0;
+	}
+	const double breakthrough = breakthrough_pa(alpha, porosity, sigma, cos_theta, grain_m);
+	if (!(pa > breakthrough)) {
+		return 1.0;
+	}
+	// (its fit's capillary numbers are 1e-5 to 0.14: past them, as the correlation goes, data/simplifications.json
+	// cake_capillary_range)
+	const CakeDewatering &w = cake_dewatering();
+	const double capillary = capillary_number(porosity, grain_m, depth_m, pa, sigma, cos_theta);
+	const double irreducible = std::min(w.irreducible * (1.0 + w.irreducible_coefficient * chem::portable::pow(capillary, w.irreducible_power)), 1.0);
+	return irreducible + (1.0 - irreducible) * chem::portable::pow(breakthrough / pa, w.pore_index);
+}
+
 double rest_gap() {
 	return table().at("rest_gap_mm").get<double>() / 10.0;
 }
@@ -753,6 +795,17 @@ std::vector<std::unique_ptr<Vessel>> &kept_made() {
 
 } // namespace
 
+// (Stage 1623) each vessel made or copied numbered anew
+namespace {
+std::atomic<uint64_t> serials{ 0 };
+}
+Vessel::Serial::Serial() : id(serials.fetch_add(1, std::memory_order_relaxed) + 1) {}
+Vessel::Serial::Serial(const Serial &) : Serial() {}
+Vessel::Serial &Vessel::Serial::operator=(const Serial &) {
+	id = serials.fetch_add(1, std::memory_order_relaxed) + 1;
+	return *this;
+}
+
 bool kept(const Vessel *v) {
 	// (Stage 680) once kept, kept as long as the program: each thread remembers those it has asked, no lock and no search
 	thread_local std::array<const Vessel *, 64> known{};
@@ -795,6 +848,11 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	}
 	made.push_back(std::make_unique<Vessel>(std::move(*v)));
 	return made.back().get();
+}
+
+const Vessel *drawing(std::string_view kind, double nominal_ml) {
+	const Vessel *v = find(kind, nominal_ml);
+	return v != nullptr && v->outlet && v->mark ? v : nullptr;
 }
 
 namespace {
@@ -883,6 +941,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	v.tolerance_ml = row->value("tolerance_ml", 0.0);
 	v.graduation_ml = row->value("graduation_ml", 0.0);
 	v.delivery_s = row->value("delivery_s", 0.0);
+	v.empty_ml = row->value("empty_ml", v.tolerance_ml);
+	v.classed = row->value("classed", true);
 	v.outlet = k->value("outlet", false);
 	v.mark = k->value("mark", false);
 	v.floor = v.wall * k->at("floor_per_wall").get<double>();
@@ -983,7 +1043,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rj, 0.0 }, 0.0, std::min(t, 0.8 * rj) }, { { rj, jet }, 0.2, std::min(t, 0.8 * rj) }, { { R, jet + 0.6 * cock }, 0.3, t },
 			{ { R, H }, 0.0, t } };
 		v.zero = H - mm("zero_mm");
-	} else if (kind == "pipette" && row->contains("mark_mm")) {
+	} else if ((kind == "pipette" || kind == "dropper") && row->contains("mark_mm")) {
 		// (Stage 508) ISO 7550: a micropipette, a straight glass capillary
 		v.floor = 0.02;
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { R, 0.0 }, 0.0, t }, { { R, H }, 0.0, t } };
@@ -1135,6 +1195,13 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		const nlohmann::json &paper = k->at("paper");
 		v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
 		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) drained, its paper's pores hold their water: its sheet's
+		// volume less its fibres' (its basis weight over cellulose's density), and a residue on it its own pores' at a
+		// heap's packing
+		const double radius = paper.at("diameter_mm").get<double>() / 20.0, thick = paper.at("thickness_um").get<double>() * 1e-4; // cm
+		const double fibres = paper.at("basis_g_m2").get<double>() * 1e-4 / paper.at("cellulose_g_cm3").get<double>(); // cm of fibre
+		v.holds_ml = pi * radius * radius * std::max(thick - fibres, 0.0);
+		v.cake_porosity = 1.0 - contents::PACKING;
 		v.tip_bore = 2.0 * (rs - std::min(t, 0.8 * rs));
 	} else if (kind == "filter_crucible") {
 		// (Stage 85) a sintered glass filter crucible: a flat floor of frit, a straight wall to a plain rim; on a suction
@@ -1146,6 +1213,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		v.suction_bar = frit.at("suction_bar").get<double>();
 		v.holds_ml = frit.at("holds_ml").get<double>();
 		v.cake_porosity = k->at("cake_porosity").get<double>();
+		v.frit_air_l_min_cm2_bar = k->at("frit_air").at("l_min_cm2_bar").get<double>(); // (Stage 773)
+		v.pump_l_min = k->at("pump").at("l_min").get<double>();
 		v.paper_herzberg_s = 1.0; // (a filter: what it keeps of its residue it keeps; its flow its frit's, below)
 		v.tip_bore = 0.4;
 	} else if (kind == "gas_syringe") {

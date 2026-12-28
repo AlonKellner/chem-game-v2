@@ -543,34 +543,34 @@
    "items": [
     {
      "error": false,
-     "ideal": 29.810959825313148,
+     "ideal": 29.795056925913627,
      "label": "the water's temperature",
-     "real": 29.124958172747824,
+     "real": 29.130626149097964,
      "relative": false,
      "shares": [
-      -0.4930154298408288,
-      -0.0578980427394858,
-      -0.08606518797702259,
-      -0.049022992007986474
+      -0.48470924002207494,
+      -0.06087966831846832,
+      -0.07795040703189215,
+      -0.040891461443228146
      ],
      "tolerance": 1.0,
-     "truth": 29.124958172747824,
+     "truth": 29.130626149097964,
      "unit": "C"
     },
     {
      "error": false,
-     "ideal": 4.192434068548482,
+     "ideal": 4.188608592652948,
      "label": "the jar's pressure",
-     "real": 4.190725343088226,
+     "real": 4.191972515242759,
      "relative": false,
      "shares": [
-      0.03615417930196056,
-      -0.016387181707771793,
-      -0.008610430056771163,
-      -0.012865292997673729
+      0.03820505306152071,
+      -0.015887641951016995,
+      -0.009852908883137019,
+      -0.009100579637555692
      ],
      "tolerance": 0.5,
-     "truth": 4.190725343088226,
+     "truth": 4.191972515242759,
      "unit": "kPa"
     }
    ],
@@ -640,7 +640,7 @@
     "mixing.soap",
     "mixing.blend"
    ],
-   "runs": 51,
+   "runs": 17,
    "subjects": [],
    "untouched": [
     "loss.room",
@@ -1730,6 +1730,60 @@
   },
   "copper_cycle": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": 0.0007000000000000339,
+     "label": "the copper recovered",
+     "real": 0.0001000000000000445,
+     "relative": false,
+     "shares": [
+      0.001183333333333351,
+      -0.000316666666666678,
+      -0.0014666666666666623
+     ],
+     "tolerance": 0.005,
+     "truth": 0.4991,
+     "unit": "g"
+    },
+    {
+     "error": true,
+     "ideal": 0.14000000000001478,
+     "label": "the percent recovery",
+     "real": 0.020000000000010232,
+     "relative": false,
+     "shares": [
+      0.23666666666666697,
+      -0.0633333333333373,
+      -0.29333333333333417
+     ],
+     "tolerance": 1.5,
+     "truth": 99.82,
+     "unit": "%"
+    }
+   ],
+   "players": [
+    {
+     "id": "kinetics.transport",
+     "knobs": [
+      "kinetics.transport"
+     ]
+    },
+    {
+     "id": "activity.electrolyte",
+     "knobs": [
+      "activity.electrolyte"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "kinetics.bubbling",
+      "wall.capacity",
+      "reading.hand"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -1760,25 +1814,32 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
+   "runs": 50,
    "subjects": [
     "loss.room",
+    "exchange.diffusion",
+    "kinetics.nucleation",
+    "burner.losses",
     "kinetics.instant"
    ],
    "untouched": [
     "stir.heat",
-    "exchange.diffusion",
     "exchange.buoyancy",
-    "kinetics.nucleation",
     "kinetics.secondary",
-    "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
-    "wall.capacity",
     "boil.floor",
     "probe.capacity",
-    "burner.losses",
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
@@ -1791,60 +1852,15 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "kinetics.transport",
-     "knobs": [
-      "kinetics.transport"
-     ]
-    },
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
-     "id": "reading.hand",
-     "knobs": [
-      "reading.hand"
-     ]
-    }
-   ],
-   "runs": 66,
-   "items": [
-    {
-     "label": "the copper recovered",
-     "unit": "g",
-     "error": true,
-     "relative": false,
-     "truth": 0.4991,
-     "tolerance": 0.005,
-     "real": 5.551115123125783e-17,
-     "ideal": 0.0007000000000000339,
-     "shares": [
-      -0.0003333333333333244,
-      -0.0002833333333333299,
-      -8.333333333332416e-05
-     ]
-    },
-    {
-     "label": "the percent recovery",
-     "unit": "%",
-     "error": true,
-     "relative": false,
-     "truth": 99.82,
-     "tolerance": 1.5,
-     "real": 1.4210854715202004e-14,
-     "ideal": 0.14000000000001478,
-     "shares": [
-      -0.06666666666666761,
-      -0.0566666666666696,
-      -0.01666666666666335
-     ]
-    }
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "crystal_violet": {
@@ -2562,16 +2578,16 @@
    "items": [
     {
      "error": true,
-     "ideal": -9.103348789304966e-05,
+     "ideal": -0.00012894934996116048,
      "label": "the chloride's concentration",
-     "real": 4.5167423859071576e-05,
+     "real": 1.7878856845357505e-05,
      "relative": true,
      "shares": [
-      0.00012940306392526107,
-      6.7978478268601594e-06
+      0.00011163751765884411,
+      3.519068914767387e-05
      ],
-     "tolerance": 0.0010883007678490464,
-     "truth": 0.10883007678490464,
+     "tolerance": 0.0010882945577893488,
+     "truth": 0.10882945577893488,
      "unit": "mol/L"
     }
    ],
@@ -2585,9 +2601,12 @@
     {
      "id": "the rest",
      "knobs": [
+      "wall.capacity",
       "volume.expansion",
-      "reading.resolution",
-      "volume.compressibility"
+      "kinetics.instant",
+      "reading.hand",
+      "volume.compressibility",
+      "volume.mixing"
      ]
     }
    ],
@@ -2622,13 +2641,19 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
-   "runs": 36,
+   "runs": 43,
    "subjects": [
     "loss.room",
-    "exchange.diffusion",
-    "wall.capacity"
+    "exchange.diffusion"
    ],
    "untouched": [
     "stir.heat",
@@ -2647,14 +2672,19 @@
     "activity.liquids",
     "activity.born",
     "surface.capillarity",
-    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
+    "reading.resolution",
     "reading.lag",
     "reading.wavelength",
-    "reading.hand",
-    "volume.mixing"
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   },
   "hardness": {
@@ -4591,62 +4621,23 @@
    "items": [
     {
      "error": true,
-     "ideal": 0.00013707017800512755,
+     "ideal": 0.0005868036243351638,
      "label": "the copper oxide in the mixture",
-     "real": 3.2985064985058266e-05,
+     "real": 0.0013167315295901094,
      "relative": true,
      "shares": [
-      -2.067519243492503e-05,
-      -1.6722110857418182e-05,
-      -1.6681943283926767e-05,
-      -1.666852271669702e-05,
-      -1.6676336687167683e-05,
-      -1.6661007039934596e-05
+      0.0007299279052549457
      ],
-     "tolerance": 0.00951467014935015,
-     "truth": 0.951467014935015,
+     "tolerance": 0.0095068326847041,
+     "truth": 0.95068326847041,
      "unit": "g"
     }
    ],
    "players": [
     {
-     "id": "kinetics.transport",
+     "id": "kinetics.instant",
      "knobs": [
-      "kinetics.transport"
-     ]
-    },
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
-    {
-     "id": "reading.hand",
-     "knobs": [
-      "reading.hand"
-     ]
-    },
-    {
-     "id": "stir.heat",
-     "knobs": [
-      "stir.heat"
-     ]
-    },
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "exchange.buoyancy",
-      "volume.expansion",
-      "surface.capillarity",
-      "volume.compressibility",
-      "volume.mixing"
+      "kinetics.instant"
      ]
     }
    ],
@@ -4690,24 +4681,30 @@
     "mixing.soap",
     "mixing.blend"
    ],
-   "runs": 99,
+   "runs": 77,
    "subjects": [
+    "loss.room",
+    "exchange.diffusion",
     "activity.electrolyte"
    ],
    "untouched": [
-    "exchange.diffusion",
+    "stir.heat",
+    "exchange.buoyancy",
+    "kinetics.transport",
     "kinetics.nucleation",
     "kinetics.secondary",
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
+    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "kinetics.instant",
+    "volume.expansion",
+    "surface.capillarity",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
@@ -4715,6 +4712,9 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
+    "reading.hand",
+    "volume.compressibility",
+    "volume.mixing",
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
@@ -6015,6 +6015,43 @@
   },
   "yield": {
    "against": "textbook",
+   "items": [
+    {
+     "error": false,
+     "ideal": 99.99618636144614,
+     "label": "the percent yield of copper oxide",
+     "real": 99.9706923903491,
+     "relative": false,
+     "shares": [
+      -0.03440315163226633,
+      0.005390455689012677,
+      0.0035187248462188827
+     ],
+     "tolerance": 1.0,
+     "truth": 99.9706923903491,
+     "unit": "%"
+    }
+   ],
+   "players": [
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
+     ]
+    },
+    {
+     "id": "burner.losses",
+     "knobs": [
+      "burner.losses"
+     ]
+    },
+    {
+     "id": "burner.exhaust",
+     "knobs": [
+      "burner.exhaust"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -6045,13 +6082,22 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ],
+   "runs": 45,
    "subjects": [
+    "loss.room",
     "activity.electrolyte"
    ],
    "untouched": [
-    "loss.room",
     "stir.heat",
     "exchange.diffusion",
     "exchange.buoyancy",
@@ -6064,8 +6110,6 @@
     "wall.capacity",
     "boil.floor",
     "probe.capacity",
-    "burner.losses",
-    "burner.exhaust",
     "activity.liquids",
     "activity.born",
     "volume.expansion",
@@ -6078,31 +6122,15 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "kinetics.instant",
-     "knobs": [
-      "kinetics.instant"
-     ]
-    }
-   ],
-   "runs": 33,
-   "items": [
-    {
-     "label": "the percent yield of copper hydroxide",
-     "unit": "%",
-     "error": false,
-     "relative": false,
-     "truth": 99.9918374724996,
-     "tolerance": 1.0,
-     "real": 99.9918374724996,
-     "ideal": 0.0,
-     "shares": [
-      99.9918374724996
-     ]
-    }
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap",
+    "mixing.blend"
    ]
   }
  }

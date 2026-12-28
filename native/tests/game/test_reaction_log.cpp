@@ -71,6 +71,19 @@ struct Hand {
 	float x = 960.0f, y = 540.0f;
 	void to(const std::string &what) {
 		float tx = 0.0f, ty = 0.0f;
+		float cx = 0.0f, cy = 0.0f; // (Stage 779) a control in the clock's menu: the hand rests on its pill first, as a person's does
+		if (!ui.locate(what, tx, ty) && ui.locate("booknote:clock", cx, cy)) {
+			for (int f = 1; f <= 24; ++f) {
+				const float s = static_cast<float>(f) / 24.0f;
+				ui.pointer(x + (cx - x) * s, y + (cy - y) * s, false);
+				ui.frame(1.0 / 60.0);
+			}
+			for (int f = 0; f < 24; ++f) {
+				ui.frame(1.0 / 60.0);
+			}
+			x = cx;
+			y = cy;
+		}
 		REQUIRE_MESSAGE(reach::locate(ui, what, tx, ty), "not on the screen: " << what);
 		for (int f = 1; f <= 30; ++f) {
 			const float s = static_cast<float>(f) / 30.0f;
@@ -163,12 +176,12 @@ TEST_CASE("the reaction log: kept with progress, written only when it holds a ro
 	CHECK(nlohmann::json::parse(ui->progress()) == nlohmann::json::parse(two)); // (a refused file changes nothing)
 	// a heat not known is null, and read back so
 	lab::ReactionLog log;
-	log.rows.push_back(lab::LoggedReaction{ "X(s) -> Y(g)", std::nullopt, "tube", "", 5 });
+	log.rows.push_back(lab::LoggedReaction{ "X(s) -> Y(g)", std::nullopt, "tube", "", 5, {}, {}, lab::Hidden::None });
 	lab::ReactionLog back;
 	REQUIRE(lab::log_from_json(lab::log_json(log), back, why));
 	CHECK(back == log);
 	CHECK(lab::heat_said(back.rows[0]) == "not known");
-	CHECK(lab::heat_said(lab::LoggedReaction{ "", -17800.0, "", "", 0 }) == "\u221217.8 kJ/mol");
+	CHECK(lab::heat_said(lab::LoggedReaction{ "", -17800.0, "", "", 0, {}, {}, lab::Hidden::None }) == "\u221217.8 kJ/mol");
 }
 
 TEST_CASE("the reaction log: at a person's pace: chalk tipped into acid is logged once, the reactions tab shows its equation and heat, it survives a progress round-trip, and the log scrolls with no jump (Stage 1173)") {
@@ -338,5 +351,27 @@ TEST_CASE("the reaction log: at a person's pace: the notebook's close, a 40 by 3
 	CHECK_FALSE(element(*ui, "notebook:tab:reactions"));
 	float x = 0.0f, y = 0.0f;
 	CHECK_FALSE(reach::locate(*ui, "notebook:tab:reactions", x, y));
-	CHECK(element(*ui, "notebook")); // (its button back on the bar, to open it again)
+	CHECK(reach::locate(*ui, "notebook", x, y)); // (its button back where it opens from, to open it again: Stage 779, in the clock's menu)
+}
+
+TEST_CASE("the reaction log: a row an older file spelt H-first is read as the table spells it, one row with the new spelling (Stage 1633)") {
+	// before the stage a sign wrote CaCO3(s) + 2 HCH3COO(aq) -> ...: a file with that row, and the row the same reaction is now
+	// seen as, holds one reaction; a row of any other text is as it was
+	const nlohmann::json rows = nlohmann::json::array({
+		{ { "equation", "CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)" }, { "heat_kj_mol", -20.0 }, { "vessel", "flask" }, { "bench", "" }, { "ticks", 5 }, { "hidden", "all" } },
+		{ { "equation", "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)" }, { "heat_kj_mol", -20.0 }, { "vessel", "cup" }, { "bench", "" }, { "ticks", 9 } },
+		{ { "equation", "NaCH3COO(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)" }, { "heat_kj_mol", nullptr }, { "vessel", "cup" }, { "bench", "" }, { "ticks", 11 } },
+		{ { "equation", "X(s) -> Y(g)" }, { "heat_kj_mol", nullptr }, { "vessel", "tube" }, { "bench", "" }, { "ticks", 12 } },
+	});
+	lab::ReactionLog log;
+	std::string why;
+	REQUIRE_MESSAGE(lab::log_from_json(rows, log, why), why);
+	REQUIRE(log.rows.size() == 3);
+	CHECK(log.rows[0].equation == "CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)");
+	CHECK(log.rows[0].vessel == "flask"); // (the first seen is kept, where and when it was)
+	CHECK(log.rows[0].hidden == lab::Hidden::None); // (the less kept of the two)
+	CHECK(log.rows[1].equation == "CH3COONa(aq) + HCl(aq) -> NaCl(aq) + CH3COOH(aq)");
+	CHECK(log.rows[2].equation == "X(s) -> Y(g)");
+	CHECK(log.has("CaCO3(s) + 2 CH3COOH(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)"));
+	CHECK_FALSE(log.has("CaCO3(s) + 2 HCH3COO(aq) -> CO2(g) + Ca(CH3COO)2(aq) + H2O(l)"));
 }

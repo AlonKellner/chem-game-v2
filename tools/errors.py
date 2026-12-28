@@ -26,10 +26,14 @@ nothing). Kinds:
   main_entry      (Stage 1271) a test that fails on main now (land/main_known.json), its shards one row, since the commit it
                   first failed on: a run's row (main_red) says one fails, and a new one hid behind a known one's note
   out_of_queue    a branch the train left out, not queued again
+  known_wrong     (Stage 1475) a known wrong on main: native/tests/known_wrongs.json's rows of one id (its tests, the user's
+                  word, its owner and what ends it), a wait while the user's word stands; gone when its rows are
+  no_ratio        (Stage 1598) a short experiment of main's data/pace.json with no ratio in tools/ci/pace_arm.json: the gate's
+                  ARM job holds it to nothing, so no behaviour stage's ask is complete without a count of it on the Mac
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
   queued_behind   (Stage 1197) a branch queued at a commit its owner has pushed past, by BEHIND_S: the train takes the older
   hold_cycle      (Stage 1044) queued branches that hold each other, at any depth and by any kinds of hold (behind one it
-                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Inbox too
+                  conflicts with, made on one, queued with one): none of them can ever board. An alarm to the Judge too
   signed_idle     a stage signed and neither queued nor landed nor left out, SIGNED_IDLE_S after
                   (SIGNED_REFUSED_S where its own land did not queue it, with why: Stage 1083)
   land_stalled    branches queued and none that changes the game landed for STALL_S
@@ -37,12 +41,16 @@ nothing). Kinds:
   conductor_down  branches queued, no conductor's process (conductor.lock free) and its log still for CONDUCTOR_S; with
                   its process, for CONDUCTOR_ALIVE_S (Stage 1117: it says nothing while it makes a tip's records)
   lane_idle       (Stage 1117) branches a kind of lane could board, and none of its lanes carrying a train for LANE_IDLE_S
-  alarm_open      an alarm the Inbox has not answered in ALARM_OPEN_S
-  asks_open       (Stage 1243) a request the Inbox has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
+  alarm_open      an alarm the Judge has not answered in ALARM_OPEN_S
+  asks_open       (Stage 1243) a request the Judge has not looked at in ASKS_OPEN_S, a row each (Stage 1343)
   disk_low        less than DISK_LOW_GB free on the disk the worktrees and caches are on
+  memory_high     (Stage 1586) a process of our programs over 8 GB, under the slots or not (12-23: one Python, 363 GB)
+  checkout_off_main (Stage 1650) the main checkout is not on main: the conductor pushes a train that passed and cannot settle it
   repo_upkeep     (Stage 1131) the shared git repository not tidied (tools/git_upkeep.py), or many maintenances of it at once
   local_overrun   a run that holds the Mac OVERRUN_S past its estimate and OVERRUN_X times it
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
+  gesture_owed    (Stage 1438) gestures of the screen on main no beginner has played for tools/gestures.py's OWED_DAYS, with
+                  why where Playtest has said it
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
   source_unread   a source of this ledger that could not be read for SOURCE_S
@@ -50,7 +58,7 @@ nothing). Kinds:
 
 Its count is two (Stage 1017): failures (something is wrong) and waits (is_wait: a branch held, signed or left out for
 another, known), and beside them what was opened and closed in RATE_S and the failures' median age. What holds the most
-landings comes first. A failure FAILURE_OLD_S old goes to the Inbox with a proposal (a new owner, a split, or why it can
+landings comes first. A failure FAILURE_OLD_S old goes to the Judge with a proposal (a new owner, a split, or why it can
 wait), whatever its owner last answered; its owner is not asked again.
 
   errors.py list [--all]          (make errors) read the sources, print the open errors
@@ -59,8 +67,8 @@ wait), whatever its owner last answered; its owner is not asked again.
   errors.py told KEY [WHO]        its owner has it, with the evidence
   errors.py ack KEY NOTE [--hours H]   the owner answered, or it progressed: the two hours start again (H: what it
                                   waits on is known and takes that long)
-  errors.py escalated KEY         the Inbox has it
-  errors.py proposed KEY NOTE [--hours H]   an old failure's proposal is with the Inbox: not due again for H (12) hours
+  errors.py escalated KEY         the Judge has it
+  errors.py proposed KEY NOTE [--hours H]   an old failure's proposal is with the Judge: not due again for H (12) hours
   errors.py holds KEY N           how many landings it holds, where the queue does not say
   errors.py owner KEY WHO         whose it is, where the ledger does not know
   errors.py report WHAT OWNER [--blocks]    one said by hand (the same WHAT while open: the same error, seen again);
@@ -85,6 +93,9 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import alarms  # noqa: E402  (Stage 1596)
+import ci  # noqa: E402  (Stage 1596)
+import memory_cap  # noqa: E402  (Stage 1586)
 
 MIN, HOUR = 60.0, 3600.0
 RUNS_READ = 200
@@ -108,7 +119,7 @@ CONDUCTOR_S = 15 * MIN
 CONDUCTOR_ALIVE_S = HOUR     # (Stage 1117) of 12-22 to 12-24 its longest silence with its process alive was 57 min
 LANE_IDLE_S = 15 * MIN       # (Stage 1117)
 ALARM_OPEN_S = 30 * MIN
-ASKS_OPEN_S = 20 * MIN       # (Stage 1243) signed in a few minutes where the Inbox is awake
+ASKS_OPEN_S = 20 * MIN       # (Stage 1243) signed in a few minutes where the Judge is awake
 REFUSED_MOST = 100
 BEHIND_S = 5 * MIN           # (Stage 1197) from the pushed commit's own time: a land under way queues it itself
 COMES_BACK = ("held_in_queue",)  # (Stage 954) kinds whose mark goes and comes with the conductor's own rounds
@@ -122,17 +133,19 @@ DISK_LOW_GB = 50             # (Stage 874; the inbox, 2026-12-23: 2.4 GB of 927 
 SOURCE_S = 30 * MIN
 RATE_S = 6 * HOUR            # (Stage 1017; the inbox) what was opened and closed in so long is said with the count
 FAILURE_OLD_S = 12 * HOUR
-WAITS = ("held_in_queue", "signed_idle", "land_held")   # and out_of_queue once acknowledged: it waits for a train
-ANSWER_S = 30 * MIN          # told and no answer: to the Inbox
-PROGRESS_S = 2 * HOUR        # answered and still open: to the Inbox
+WAITS = ("held_in_queue", "signed_idle", "land_held", "known_wrong")   # and out_of_queue once acknowledged: it waits for a train
+ANSWER_S = 30 * MIN          # told and no answer: to the Judge
+PROGRESS_S = 2 * HOUR        # answered and still open: to the Judge
 READ_EVERY_S = 150.0
 GONE_READS = 2
+JUDGE = ("Judge", "Inbox")      # (Stage 1661) the signing session's name, and the one before, which rows already kept may have
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
-BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "hold_cycle", "lane_idle")   # the Inbox is told at once
+BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle", "checkout_off_main")   # the Judge is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
-TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "gate_loop": "Watch",
-              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "local_overrun": "?", "alarm_open": "Inbox", "asks_open": "Inbox", "source_unread": "Watch"}
+TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
+              "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Judge", "asks_open": "Judge", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
+SHARDED = ("main", "verify-main", "samples")  # (Stage 1659) of them, gate.yml's: their shards' results say what never ran
 RENAMED = {"dev-cycle": "Watch", "dev": "Watch", "smooth": "Screen", "mod": "Pack", "haze": "Wall", "dense": "Sep", "plumes": "Torch"}
 
 
@@ -240,18 +253,23 @@ KNOWN_OLD_S = 6 * HOUR  # (Stage 1251) main's known failures as the conductor la
 
 
 def known_now(got, now):
-	"""(Stage 1251) {entry: its tree} of main's known failures (land/main_known.json, GOT), those the trains still excuse."""
+	"""(Stage 1251) {entry: its trees} of main's known failures (land/main_known.json, GOT), those the trains still excuse."""
 	if now - got.get("at", 0) > KNOWN_OLD_S or not isinstance(got.get("known"), dict):
 		return {}
-	return {n: i.get("tree") for n, i in got["known"].items() if not i.get("expired")}
+	return {n: ci.run_kinds(i) or None for n, i in got["known"].items() if not i.get("expired")}
 
 
 def known_then(got, now):
-	"""(Stage 1360) {entry: (its tree, until when)} of what main mended in the last day (GOT's "mended", tools/alarms.py): a
+	"""(Stage 1360) {entry: {its tree ("" any): until when}} of what main mended in the last day (GOT's "mended", tools/alarms.py): a
 	run begun before that may have failed by main's own fault, as the conductor judges it too."""
 	if now - got.get("at", 0) > KNOWN_OLD_S:
 		return {}
-	return {n: (i.get("tree"), i.get("until", 0)) for n, i in (got.get("mended") or {}).items()}
+	return {n: {t: e[1] for t, e in alarms.ends_of(i).items()} for n, i in (got.get("mended") or {}).items()}
+
+
+def in_trees(held, tree):
+	"""(Stage 1596) Whether an entry HELD to be main's (a tree, several, None: any) is so in TREE."""
+	return held is None or tree in ([held] if isinstance(held, str) else held)
 
 
 def owed_alone(found, ids, known=()):
@@ -259,7 +277,7 @@ def owed_alone(found, ids, known=()):
 	train makes again (IDS None: a branch's gate, or a train that owes none), or (Stage 1251) by main's KNOWN failures, each in
 	its own tree, or by the times and the sessions that a train owing records makes again too (tools/train.py, Stage 1244)."""
 	def ok(tree, n):
-		if n in known and known[n] in (None, tree):
+		if n in known and in_trees(known[n], tree):
 			return True
 		m = re.match(r"verify_golden\.([a-z0-9_]+?)(\.\d+)?$", n)
 		return ids is not None and bool(m[1] in ids if m else re.match(r"lab_tests\.times\.\d+$", n))
@@ -276,12 +294,21 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 	has records owed, or any branch or train while main has KNOWN failures (`known_now`). Main's own runs are never excused."""
 	def excused(r, red):
 		ids = (owed or {}).get(r["headSha"][:9]) or None
-		then = {n: t for n, (t, until) in (mended or {}).items() if iso_s(r["createdAt"]) < until}  # (Stage 1360)
-		return bool((ids or known or then) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, {**then, **(known or {})})
+		then = {n: {t for t, until in ends.items() if iso_s(r["createdAt"]) < until} for n, ends in (mended or {}).items()}  # (Stage 1360)
+		then = {n: None if "" in ts else ts for n, ts in then.items() if ts}
+		for n, held in (known or {}).items():  # (Stage 1596) in the kinds of run of both
+			then[n] = None if held is None or then.get(n, ()) is None else {*then.get(n, ()), *([held] if isinstance(held, str) else held)}
+		return bool((ids or known or then) and fails_of) and owed_alone(fails_of(r["databaseId"], red), ids, then)
 	def causes(r, red, else_):
 		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
 		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
 		return [KNOWN_ALONE] if known and fails_of and owed_alone(fails_of(r["databaseId"], red), None, known) else else_
+	def incomplete(r, red):
+		"""(Stage 1659) What a red run of main's never ran, by its shards' results: such a run says nothing of those entries, whatever
+		it failed on. (2026-12-27: 1,058 of the sanitizers' 4,750 never started, and the run was read as one known failure.)"""
+		found = fails_of(r["databaseId"], red) if fails_of and r["workflowName"] in SHARDED else {}
+		n, lost = found.get("unended", 0), [w for w in found.get("why") or [] if "shards left no results" in w]
+		return "".join([f"; INCOMPLETE: {n} entries never ended"] * bool(n) + [f"; INCOMPLETE: {w}" for w in lost])
 	runs = [r for r in runs if not (r["workflowName"] == "preland" and r["headSha"][:9] in early)]
 	out, by, asked = {}, {}, [0]
 
@@ -322,7 +349,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
+				    f"{fin[0]['headSha'][:9]}{incomplete(fin[0], None)}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -366,7 +393,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 					    f"({ref}) has failed jobs, its run still {r['status']} ({len(wait)} jobs waiting): {names}", url=r["url"])
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
-					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}", "?", r["url"],
+					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}{incomplete(r, len(red))}", "?", r["url"],
 					    causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
@@ -597,11 +624,58 @@ def of_known(got, now):
 		by.setdefault(re.sub(r"^([a-z_]+\.[a-z_0-9]+\.\d+)\.\d+$", r"\1", n), []).append((n, i))
 	for test, es in by.items():
 		since = min(iso_s(i["since_at"]) if i.get("since_at") else now for _, i in es)
-		trees = sorted({i.get("tree") or "?" for _, i in es})
+		trees = sorted({t for _, i in es for t in ci.run_kinds(i) or ["?"]})
 		out[f"main_entry:{test}"] = error("main_entry", since, f"{test} fails on main ({', '.join(trees)}; {len(es)} "
 		    f"entr{'y' if len(es) == 1 else 'ies'}, first seen at {str(es[0][1].get('since'))[:9]}; the last run {es[0][1].get('run')})"
 		    + (": the trains excuse it no longer" if any(i.get("expired") for _, i in es) else ""), causes=trees)
 	return out
+
+
+def of_known_wrongs(rows, now):
+	"""(Stage 1475) A row for each id of main's known wrongs (tools/known_wrongs.py's registry, ROWS), with its owner."""
+	by, out = {}, {}
+	for r in rows:
+		by.setdefault(r["id"], []).append(r)
+	for i, rs in by.items():
+		files = sorted({f"{os.path.basename(r['file'])}:{(r.get('lines') or ['?'])[0]}" for r in rs})
+		until = rs[0].get("until") or "kept"
+		out[f"known_wrong:{i}"] = error("known_wrong", now, f"{i}: {len(rs)} test case{'s' if len(rs) > 1 else ''} known wrong "
+		    f"({', '.join(files)}); until: {until}; {rs[0].get('decided', '?')}"
+		    + "".join(f"; follow-up: {f}" for f in sorted({r['follow_up'] for r in rs if r.get('follow_up')})), owner=rs[0].get("owner", ""), causes=files)
+	return out
+
+
+def of_ratios(pace, table, now):
+	"""(Stage 1598) A row for the short experiments of PACE (data/pace.json) that TABLE (tools/ci/pace_arm.json) has no ratio of,
+	or not of every count (the tap, 2026-12-26: each behaviour stage's ask fell back to the Mac)."""
+	import check_pace
+	none = sorted(i for i in check_pace.shorts(pace["experiments"])
+	              if any(k not in table["ratios"].get(i, {}) for k in ("work_all", "work_most", "x100_work_all", "x100_work_most")))
+	return {"no_ratio:pace_arm": error("no_ratio", now, f"{len(none)} short experiment{'s have' if len(none) > 1 else ' has'} no whole ratio in "
+	        f"tools/ci/pace_arm.json ({', '.join(none[:8])}): no behaviour stage's gate counts its whole pace; `tools/pace_arm.py ratios --write` "
+	        "once three of main's tips have counted it, as a stage", owner="Watch", causes=none)} if none else {}
+
+
+def ratios_now(now):
+	here, got = os.path.dirname(os.path.abspath(__file__)), []
+	for path in ("data/pace.json", "tools/ci/pace_arm.json"):
+		r = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=here, capture_output=True, text=True)
+		if r.returncode != 0:
+			raise OSError(r.stderr.strip()[:200])
+		got.append(json.loads(r.stdout))
+	return of_ratios(*got, now)
+
+
+def known_wrongs_now(now):
+	"""main's registry (none before Stage 1475 is on main: no rows)."""
+	here = os.path.dirname(os.path.abspath(__file__))
+	got = subprocess.run(["git", "show", "origin/main:native/tests/known_wrongs.json"], cwd=here, capture_output=True, text=True)
+	if got.returncode != 0:
+		if "does not exist" in got.stderr or "exists on disk, but not in" in got.stderr:
+			return {}
+		raise OSError(got.stderr.strip()[:200])
+	rows = json.loads(got.stdout)["rows"]
+	return of_known_wrongs(rows, now)
 
 
 def land_refused(text):
@@ -682,13 +756,43 @@ def of_upkeep(loose, at_once, now):
 	return {"repo_upkeep": error("repo_upkeep", now, f"the shared git repository: {'; '.join(why)}")} if why else {}
 
 
+def of_checkout(path, on, now):
+	"""(Stage 1650) The main checkout at PATH, ON the branch it is on ("" where on none). 2026-12-27: detached at 11:28, and the
+	train of 12:48 pushed to main and never settled, said in the conductor's log alone."""
+	return {} if on == "main" else {"checkout_off_main": error("checkout_off_main", now, f"{path} is on {on or 'no branch'}, not main: a train that "
+	    "passes is pushed to main and not settled (where git status is clean there: git switch main)")}
+
+
+def checkout_now(now):
+	git = lambda *a: subprocess.run(["git", *a], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
+	path = git("worktree", "list", "--porcelain").splitlines()[0][len("worktree "):]  # (git lists the main one first)
+	if os.environ.get("CI") or os.path.basename(path) != REPOSITORY:
+		return {}
+	return of_checkout(path, git("-C", path, "branch", "--show-current").strip(), now)
+
+
 def upkeep_now(now):
 	said = subprocess.run(["git", "count-objects"], cwd=os.path.dirname(os.path.abspath(__file__)), check=True, capture_output=True, text=True).stdout
 	ps = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout
-	return of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now)
+	return {**of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now), **checkout_now(now)}
 
 
-def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
+def of_gestures(late, now):
+	"""(Stage 1438) One row of the gestures LATE: [(tools/gestures.py's row, since when it is owed)], the oldest first."""
+	if not late:
+		return {}
+	why = sorted({r["owed_why"] for r, _ in late if r.get("owed_why")})
+	return {"gesture_owed": error("gesture_owed", late[0][1], f"{len(late)} gestures no beginner has played, the oldest for {(now - late[0][1]) / 24 / HOUR:.1f} days: "
+	    f"{', '.join(r['id'] for r, _ in late[:6])}{' ...' if len(late) > 6 else ''} (make gestures)" + (f". Playtest: {'; '.join(why)}" if why else ""))}
+
+
+def gestures_now(now):
+	import gestures
+	there, first = gestures.on_main()
+	return of_gestures(gestures.late(there, first, now) if there else [], now)
+
+
+def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=(), large=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
 	if holds.get("failed"):
@@ -707,7 +811,10 @@ def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=()):
 		    f"holds {h.get('slots') or 'a place beside the'} of the Mac's slots for {ago(s)}, its estimate {ago(h['estimate'])}: is it wanted?")
 	if free_gb is not None and free_gb < DISK_LOW_GB:
 		out["disk_low"] = error("disk_low", now, f"the Mac's disk has {free_gb:.0f} GB free (under {DISK_LOW_GB}): "
-		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Inbox's standing rule; tell it how much", "Watch")
+		    "tools/worktrees.py prune --yes (landed trees), then clear --yes (build output untouched for a day), by the Judge's standing rule; tell it how much", "Watch")
+	for pid, gb, cmd in large:  # (Stage 1586)
+		out[f"memory_high:{pid}"] = error("memory_high", now, f"pid {pid} takes {gb:.0f} GB of the Mac's memory (over {memory_cap.OURS_MOST_GB:g}): "
+		    f"{cmd} (whose: lsof -a -p PID -d cwd)")
 	for name, why in stuck:
 		out[f"session_stuck:{name}"] = error("session_stuck", now, f"{name}: {why}", name)
 	return out
@@ -742,7 +849,7 @@ def gh_fails(run, red, folder=None, ask=None):
 			import ci
 			ask = lambda r: ci.run_failures(r, cache=red is None)
 		got = ask(run)
-		kept = dict(list(kept.items())[-80:], **{key: {"entries": got.get("entries", {}), "why": got.get("why", [])}})
+		kept = dict(list(kept.items())[-80:], **{key: {"entries": got.get("entries", {}), "why": got.get("why", []), "unended": got.get("unended", 0)}})
 		with open(path + ".new", "w") as f:
 			json.dump(kept, f)
 		os.replace(path + ".new", path)
@@ -825,7 +932,8 @@ def gather(now):
 	with contextlib.suppress(OSError):
 		news = lines_of(os.path.join(c, "peers", "news.jsonl"))
 	landed = {f"stage-{n}" for e in news for n in e.get("stages", [])} | {b for b, s in states.items() if s.get("train") == "landed"}
-	landed |= alarms.tips_on_main({b: s for b, s in states.items() if b not in landed})  # (Stage 1457) within another stage's merge
+	signed_ = {b: {} for b, _, _ in alarms.signed_requests(now)}  # (Stage 1614) signed, and no train's record of it
+	landed |= alarms.tips_on_main({b: s for b, s in {**signed_, **states}.items() if b not in landed})  # (Stage 1457) within another stage's merge
 	log = os.path.join(d, "train.log")
 	early, held, owed = set(), {}, {}
 	with contextlib.suppress(OSError):
@@ -844,15 +952,18 @@ def gather(now):
 	       now, own, queued_logs(os.path.join(d, "queued"), [e["id"] for e in asked if e.get("status") == "signed"])))
 	source("machine", None, lambda: of_machine(load(os.path.join(c, "verify", "holds.json"), {}),
 	       [h["at"] for h in lines_of(os.path.join(c, "slots", "history.jsonl")) if h.get("rc") == 75 and h.get("at")], stuck.stuck(now), now, local_waits(c), shutil.disk_usage(c).free / 2**30,
-	       overruns(local_holders(), now)))
+	       overruns(local_holders(), now), memory_cap.large()))
 	source("repo", None, lambda: upkeep_now(now))
+	source("known_wrongs", None, lambda: known_wrongs_now(now))
+	source("gestures", None, lambda: gestures_now(now))
+	source("ratios", None, lambda: ratios_now(now))
 	return one_cause(out, queue), read
 
 
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "slots_refused": "machine", "disk_low": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -933,20 +1044,20 @@ def next_of(h, now):
 		return f"{who} is told by its own wait; look again in {ago(h['at'] + TOLD_S - now)}", False
 	if state == "new":
 		if who == "?":
-			return "name its owner (errors.py owner), then tell them" + (" and the Inbox at once" if blocks else ""), True
-		return f"tell {who}" + (" and the Inbox at once" if blocks and who != "Inbox" else ""), True
+			return "name its owner (errors.py owner), then tell them" + (" and the Judge at once" if blocks else ""), True
+		return f"tell {who}" + (" and the Judge at once" if blocks and who not in JUDGE else ""), True
 	if blocks and not h.get("escalated"):
-		return "tell the Inbox at once", True
-	if not is_wait(h) and now - h["at"] > FAILURE_OLD_S:  # (Stage 1017) no acknowledgement puts it off, the Inbox's own yes does
+		return "tell the Judge at once", True
+	if not is_wait(h) and now - h["at"] > FAILURE_OLD_S:  # (Stage 1017) no acknowledgement puts it off, the Judge's own yes does
 		if now < h.get("proposed_until", 0):
-			return f"the Inbox has its proposal; look again in {ago(h['proposed_until'] - now)}", False
-		return "to the Inbox with a proposal: a new owner, a split, or why it can wait (then errors.py proposed); not to its owner again", True
+			return f"the Judge has its proposal; look again in {ago(h['proposed_until'] - now)}", False
+		return "to the Judge with a proposal: a new owner, a split, or why it can wait (then errors.py proposed); not to its owner again", True
 	last = max(h.get("told", 0), h.get("acked", 0), h.get("escalated", 0))
 	if now < h.get("wait_until", 0):
 		return f"{who} has it; look again in {ago(h['wait_until'] - now)}", False
 	most = PROGRESS_S if h.get("acked") or h.get("escalated") else ANSWER_S
 	if now - last > most:
-		return ("tell the Inbox: " + ("no progress in " if most == PROGRESS_S else "no answer in ") + ago(now - last)), True
+		return ("tell the Judge: " + ("no progress in " if most == PROGRESS_S else "no answer in ") + ago(now - last)), True
 	return f"{who} has it; look again in {ago(last + most - now)}", False
 
 
@@ -1052,6 +1163,7 @@ def main(argv):
 		show(refresh(), now)
 		return 0
 	if args.cmd == "wait":
+		memory_cap.guard("errors.py wait")  # (Stage 1586)
 		end = now + args.most
 		while True:
 			led = refresh()
@@ -1182,6 +1294,14 @@ def self_test():
 	of = lambda *n, **k: [R(rs, js, known=known, fails_of=went(*n, **k))["main_red:main"]["causes"] for rs, js in (([mr], ()), ([mg], rj))]
 	assert of("lab_tests.kept.1") == [[KNOWN_ALONE]] * 2
 	assert all(KNOWN_ALONE not in c for c in of("lab_tests.kept.1", "lab_tests.new.1") + of("lab_tests.kept.1", why=["build: failure"]) + of())
+	# (Stage 1659) a run that left entries unstarted says so, and is not its known failures alone (run 52086438507)
+	cut = lambda *a: {"entries": {"core": ["lab_tests.kept.1"]}, "why": ["1058 entries never ended (4 shards out of time)"], "unended": 1058}
+	dead = lambda *a: {"entries": {}, "why": ["2 of 16 shards left no results"], "unended": 0}
+	for rs, js in (([mr], ()), ([mg], rj)):
+		row = R(rs, js, known=known, fails_of=cut)["main_red:main"]
+		assert "INCOMPLETE: 1058 entries never ended" in row["what"] and KNOWN_ALONE not in row["causes"], row
+		assert "INCOMPLETE: 2 of 16 shards left no results" in R(rs, js, known={}, fails_of=dead)["main_red:main"]["what"]
+		assert "INCOMPLETE" not in R(rs, js, known=known, fails_of=went("lab_tests.kept.1"))["main_red:main"]["what"]
 	for f_ in (went("lab_tests.kept.1", "lab_tests.inspector.3"), went("lab_tests.old.1"), went("chem_tests.x.1"), went(), went("lab_tests.kept.1", why=["build: failure"]),
 	           went("lab_tests.times.2"), went("verify_golden.alum.1")):
 		assert kinds(R([bad], known=known, fails_of=f_)) == ["gate_failed"], "its own, too old, another tree's, unread, a build's, or no train's to make"
@@ -1193,6 +1313,10 @@ def self_test():
 	for ago_s, want in ((-HOUR, []), (3 * HOUR, ["train_failed"])):
 		kf_ = {"at": now, "mended": {"lab_tests.kept.1": {"tree": None, "until": iso_s(tr["createdAt"]) - ago_s}}}
 		assert kinds(R([tr], known={}, mended=known_then(kf_, now), fails_of=went("lab_tests.kept.1"))) == want, (ago_s, want)
+	# (Stage 1596) mended in the ordinary run, main's still under the sanitizer: excused in both; in the ordinary one alone, not after
+	for ago_s, want in ((-60, []), (60, ["train_failed"])):
+		kf_ = {"at": now, "mended": {"lab_tests.kept.1": {"ends": {"core": [now, iso_s(tr["createdAt"]) - ago_s]}}}, "known": {"lab_tests.kept.1": {"trees": ["asan"]}}}
+		assert kinds(R([tr], known=known_now(kf_, now), mended=known_then(kf_, now), fails_of=lambda *a: {"entries": {"core": ["lab_tests.kept.1"]}, "why": [], "ran": {}})) == want, (ago_s, want)
 	assert known_then({"at": now - 7 * HOUR, "mended": {"x": {}}}, now) == {}
 	assert kinds(R([run("main", "main", "failure", 60, 20)], known=known, fails_of=went("lab_tests.kept.1"))) == ["main_red"], "main's own is never excused"
 	with tempfile.TemporaryDirectory() as d_:
@@ -1313,8 +1437,14 @@ def self_test():
 	assert not set(again) & set(said_) and "asked again" in next(iter(again.values()))["what"], again
 	fires("main_hold", of_machine({"failed": ["pace"], "sha": "abc", "at": now}, [], [], now), of_machine({"failed": []}, [], [], now))
 	fires("disk_low", of_machine({}, [], [], now, free_gb=2.4), of_machine({}, [], [], now, free_gb=60), of_machine({}, [], [], now))
+	fires("memory_high", of_machine({}, [], [], now, large=[(5, 250.2, "python3 -I x.py")]), of_machine({}, [], [], now))
 	fires("repo_upkeep", of_upkeep(9000, 110, now), of_upkeep(9000, 1, now), of_upkeep(0, 0, now))
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
+	fires("checkout_off_main", of_checkout("/x", "", now), of_checkout("/x", "main", now))
+	fires("checkout_off_main", of_checkout("/x", "stage-3", now), of_checkout("/x", "main", now))
+	due = {"id": "pour_to_a_line", "owed_why": "the plays went to the puzzles"}
+	fires("gesture_owed", of_gestures([(due, now - 100 * HOUR)], now), of_gestures([], now))
+	assert "the plays went to the puzzles" in of_gestures([(due, now - 100 * HOUR)], now)["gesture_owed"]["what"]
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
 	py = "/usr/bin/python3 -I tools/slots.py run --slots 6 --name core -- cmake"
@@ -1337,7 +1467,7 @@ def self_test():
 	assert who("stage-7", [{"n": 7, "who": "Dev"}]) == "Watch"  # (Stage 1434) retired: its claims are Watch's
 	# (Stage 1434) every fixed owner is a session the user keeps open: on 2026-12-25 71 rows were put to Dev, retired
 	import efficiency
-	open_ = set(efficiency.EXPECTED) | {"Inbox", "?"}
+	open_ = set(efficiency.EXPECTED) | {*JUDGE, "?"}
 	assert not (gone := (set(TOOL_OWNER.values()) | set(RENAMED.values())) - open_), f"owners no session has: {gone}"
 	assert who("stage-7", [{"n": 7, "who": "chem-2"}]) == "Chem"
 	assert who("stage-7", [{"n": 7, "who": "chem-game-v2"}]) == "?" and branch_of("land/train") == ""
@@ -1390,10 +1520,10 @@ def self_test():
 	led["open"]["main_hold"].pop("causes")
 	merge(led, hold(beer=1.4), ok2, now + 60)
 	assert led["open"]["main_hold"]["state"] == "acked", "acknowledged before this stage: its causes now are the known ones"
-	# what blocks every land goes to the Inbox at once, told or not
+	# what blocks every land goes to the Judge at once, told or not
 	b = dict(error("land_stalled", now, "w"), seen=now, state="told", told=now)
-	assert next_of(b, now) == ("tell the Inbox at once", True) and not next_of(dict(b, escalated=now), now)[1]
-	# (Stage 1017) failures and waits told apart, an old failure to the Inbox with a proposal, the rates, what holds most first
+	assert next_of(b, now) == ("tell the Judge at once", True) and not next_of(dict(b, escalated=now), now)[1]
+	# (Stage 1017) failures and waits told apart, an old failure to the Judge with a proposal, the rates, what holds most first
 	mk = lambda kind, what="w", age=0, state="acked", **more: dict(error(kind, now - age, what, "Pack"), seen=now - age, state=state, told=now, acked=now, **more)
 	assert [is_wait(mk(x)) for x in ("held_in_queue", "signed_idle", "land_held", "out_of_queue", "gate_failed", "reported")] == [True] * 4 + [False] * 2
 	assert not is_wait(mk("out_of_queue", state="new"))
@@ -1448,7 +1578,8 @@ def self_test():
 	assert got == [(["stage-780", "stage-880"], [("stage-780", "behind", "stage-880"), ("stage-880", "behind", "stage-780")])], got
 	hc = of_cycles(got, q, lambda b: "Pack")["hold_cycle:stage-780+stage-880"]
 	assert hc["owner"] == "Pack" and hc["at"] == now - 60 - 780 and "stage-880 is behind stage-780" in hc["what"] and "land-out" in hc["what"]
-	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Inbox at once", True)
+	assert next_of(dict(hc, seen=now, state="new"), now) == ("tell Pack and the Judge at once", True)
+	assert all(next_of(dict(hc, owner=o, seen=now, state="new"), now) == (f"tell {o}", True) for o in JUDGE)
 	assert [a[:2] for a in cycle_alarms(got, lambda b: "Pack")] == [("cycle:stage-780+stage-880", ["stage-780", "stage-880"])]
 	assert not hold_cycles([E(827, 880), E(880)], on(t880="827")), "the conductor's own to end (Stage 1043)"
 	assert [r for r, _ in hold_cycles([E(1, 2), E(2), E(3, 1), E(4, 3)], on(t2="3"))] == [["stage-1", "stage-2", "stage-3"]], "three deep; 4 only waits"
@@ -1483,6 +1614,18 @@ def self_test():
 	assert reported(led, "another", "Watch", False, now) != k and len(led["open"]) == 2
 	led["open"].pop(k)
 	assert reported(led, "main: alum's parts", "Watch", False, now + 9) and len(led["open"]) == 2
+	# (Stage 1475) main's known wrongs: one row an id, its owner the row's, a wait
+	# (Stage 1598) 2026-12-26: the tap landed with no ratio
+	whole = dict.fromkeys(("work_all", "work_most", "x100_work_all", "x100_work_most"), 0.9)
+	two = {"experiments": {"beer": {"work_all": 5}, "tap": {"work_all": 4}, "in_parts": {"work_all": 9, "parts": 2}}}
+	fires("no_ratio", nr := of_ratios(two, {"ratios": {"beer": whole}}, now), of_ratios(two, {"ratios": {"beer": whole, "tap": whole}}, now))
+	assert nr["no_ratio:pace_arm"]["causes"] == ["tap"], nr
+	assert of_ratios(two, {"ratios": {"beer": whole, "tap": {"work_all": 0.9}}}, now), "not of every count"
+	kw = of_known_wrongs([{"id": "a_b", "file": "native/tests/t.cpp", "lines": [7], "owner": "Torch", "until": "T-X-1", "decided": "the user"},
+	                      {"id": "a_b", "file": "native/tests/u.cpp", "lines": [9], "owner": "Torch", "decided": "the user"}], now)
+	fires("known_wrong", kw, of_known_wrongs([], now))
+	assert list(kw) == ["known_wrong:a_b"] and kw["known_wrong:a_b"]["owner"] == "Torch" and "2 test cases" in kw["known_wrong:a_b"]["what"]
+	assert is_wait(dict(kw["known_wrong:a_b"], state="new")), "a known wrong the user kept is a wait, not a failure"
 	listed = set(re.findall(r"^  ([a-z]+(?:_[a-z]+)+|reported) +\S", __doc__, re.M))
 	assert fired == listed and set(SOURCE_OF) == fired - {"source_unread", "reported"}, (fired ^ listed, set(SOURCE_OF) ^ fired)
 	print("errors: self-test ok")

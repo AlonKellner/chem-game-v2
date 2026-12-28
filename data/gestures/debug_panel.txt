@@ -1,0 +1,6 @@
+move <booknote:clock>
+move <debug>
+click
+move <debug:infrared>
+click
+says infrared

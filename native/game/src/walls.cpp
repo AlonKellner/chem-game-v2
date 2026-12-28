@@ -407,12 +407,12 @@ const std::vector<Ring> &knots_of(const glass::Vessel &v) {
 }
 
 const std::vector<Ring> &rings_kept(const glass::Vessel &v) {
-	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
+	static thread_local std::map<const glass::Vessel *, std::pair<uint64_t, std::vector<Ring>>> cut;
 	auto found = cut.find(&v);
-	if (found == cut.end()) {
-		found = cut.emplace(&v, rings_of(v)).first;
+	if (found == cut.end() || found->second.first != v.serial.id) { // (Stage 1623: another vessel made where one lay is not it)
+		found = cut.insert_or_assign(&v, std::make_pair(v.serial.id, rings_of(v))).first;
 	}
-	return found->second;
+	return found->second.second;
 }
 
 double inside_between(const glass::Vessel &v, double from, double to) {

@@ -156,6 +156,36 @@ TEST_CASE("smooth: a pair shown side by side gives each half's own picture (Stag
 	CHECK(screen.halved());
 }
 
+// (Stage 1684) the walk reads the items' ids for the indicator lamps (Stage 1466); a pair's half has no lab to read them
+// of: the walk of every pair's bench crashed at its first look, and nobody watched those benches
+TEST_CASE("smooth: a pair's halves are walked with their items' ids known (Stage 1684)") {
+	for (const char *const id : { "combustion_ideal", "freezing_ideal", "thermometer_ideal" }) {
+		CAPTURE(id);
+		std::unique_ptr<lab::Pupil> pupil = opened(id);
+		lab::SmoothScreen screen(*pupil->ui, [&] { return std::move(opened(id)->ui); });
+		for (const int half : { 0, 1 }) {
+			CAPTURE(half);
+			screen.set_half(half);
+			const std::vector<std::string> ids = screen.things();
+			const lab::LabView view = pupil->ui->lab().view();
+			REQUIRE(view.ideal);
+			CHECK(!ids.empty());
+			for (const lab::LabView *const lab : { &view, view.ideal.get() }) {
+				for (const lab::ItemView &item : lab->items) {
+					CHECK_MESSAGE(std::count(ids.begin(), ids.end(), item.id) == 1, item.id);
+				}
+			}
+			lab::SmoothWalk walk(screen, lab::SmoothMeasure{});
+			for (int k = 0; k < 4; ++k) {
+				walk.frame(1.0 / 60.0);
+			}
+			walk.finish();
+			CHECK(walk.report().shown == 4);
+			CHECK(screen.halved());
+		}
+	}
+}
+
 // (Stage 547, GAME_SPEC §12.8, §13.1 Supports) a tripod comes and goes as its gauze and legs grow and draw back over a
 // quarter of a second, and a press alone leaves it standing
 TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away once the burner is carried off (Stage 547)") {
@@ -1696,7 +1726,7 @@ TEST_CASE("smooth: a solid tipped in at once rises from the vessel's floor over 
 		const auto [most, all] = frames_move(*ui, "beaker", [&] { must(R"({"do": "tip", "species": "sodium_carbonate", "from": "soda", "to": "beaker", "g": 20})"); }, 40);
 		MESSAGE("a heap tipped in: " << all << " samples about the beaker moved in all, at most " << most << " in a frame");
 		CHECK(all >= 8); // (a thin bed on a 250 mL beaker's floor; at once, all of it was in one frame)
-		// (Stage 1449) held again: known wrong from inbox q547 (heap_first_grain: the first grain drew the floor's whole
+		// (Stage 1449) held again: printed and not held since inbox q547 (heap_first_grain: the first grain drew the floor's whole
 		// sheet in one frame, 22 of 23 samples) until the heap eased by its size; it holds on main at 2d4ae6d7e
 		CHECK(most <= 0.6 * all);
 	}

@@ -28,9 +28,6 @@ bool starts(std::string_view s, std::string_view prefix) {
 
 constexpr uint32_t TILE_FILL = 0x35596affu, TILE_EDGE = 0x5f8aa3ffu, TILE_NUMBER = 0xc8ced5ffu, TILE_NAME = 0xd5dae0ffu;
 constexpr uint32_t HIDDEN_EDGE = 0x4a525cffu, HIDDEN_MARK = 0x6a7480ffu;
-constexpr float SWITCH_H = 26.0f, SWITCH_Y = 135.0f;
-const char *const SWITCH_WORDS[] = { "substances", "periodic table" };
-const char *const SWITCH_NAMES[] = { "compendium:view:substances", "compendium:view:table" };
 
 // the size a word is drawn at to fit `room` px: `size`, or less where it is wider
 float fitted(const std::string &s, float size, float room, typeset::Face face = typeset::Face::Regular) {
@@ -40,27 +37,15 @@ float fitted(const std::string &s, float size, float room, typeset::Face face = 
 
 } // namespace
 
-// ---- the switch
-
-auto Ui::Impl::comp_switch() const -> std::vector<std::pair<std::string, Rect>> {
-	std::vector<std::pair<std::string, Rect>> out;
-	float right = NOTEBOOK.x + NOTEBOOK.w - 20.0f;
-	for (int k = 1; k >= 0; --k) {
-		const float w = static_cast<float>(typeset::width(SWITCH_WORDS[k], 13.0f)) + 14.0f;
-		right -= w;
-		out.emplace(out.begin(), SWITCH_NAMES[k], Rect{ right, NOTEBOOK.y + SWITCH_Y, w, SWITCH_H });
-		right -= 2.0f;
-	}
-	return out;
-}
+// ---- the views (Stage 1487: the reference's entries "compendium" and "elements" choose the list or the table; no switch)
 
 auto Ui::Impl::comp_search() -> Rect {
-	// (Stage 1277) the list's search field; (Stage 1411) as far as the views' switch at its right
-	float w = 0.0f;
-	for (const char *word : SWITCH_WORDS) {
-		w += static_cast<float>(typeset::width(word, 13.0f)) + 14.0f + 2.0f;
-	}
-	return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40 - w - 8.0f, 32 };
+	return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 };
+}
+
+auto Ui::Impl::pt_back_rect() -> Rect {
+	const float w = static_cast<float>(typeset::width("compounds", 13.0f)) + 14.0f;
+	return Rect{ NOTEBOOK.x + NOTEBOOK.w - 20.0f - w, NOTEBOOK.y + 109.0f, w, 20.0f };
 }
 
 auto Ui::Impl::comp_view_share() const -> float {
@@ -69,24 +54,19 @@ auto Ui::Impl::comp_view_share() const -> float {
 	return std::clamp(comp_view_from + (toward - comp_view_from) * t, 0.0f, 1.0f);
 }
 
-auto Ui::Impl::comp_switch_press(float x, float y) -> bool {
-	if (!comp_views_shown()) {
-		return false;
+auto Ui::Impl::comp_choose(bool table, bool gently) -> void {
+	if (table == comp_table) {
+		return;
 	}
-	for (const auto &[name, r] : comp_switch()) {
-		if (!r.has(x, y)) {
-			continue;
-		}
-		const bool table = name == SWITCH_NAMES[1];
-		if (table != comp_table) { // (turned while it eases: from where it is, SM1)
-			comp_view_from = comp_view_share();
-			comp_view_since = a11y_clock;
-			comp_table = table;
-			comp_focus = false;
-		}
-		return true;
+	if (gently) { // (turned while it eases: from where it is, SM1)
+		comp_view_from = comp_view_share();
+		comp_view_since = a11y_clock;
+	} else { // (Stage 1487: from another page or a page over the views, at once, as the reference's pages swap)
+		comp_view_from = table ? 1.0f : 0.0f;
+		comp_view_since = -1.0e9;
 	}
-	return false;
+	comp_table = table;
+	comp_focus = false;
 }
 
 auto Ui::Impl::fade_commands(size_t first, float share) -> void {
@@ -114,10 +94,6 @@ auto Ui::Impl::paint_comp_views() -> void {
 			name_spots.resize(s0);
 		}
 	}
-	for (const auto &[name, r] : comp_switch()) {
-		const bool table = name == SWITCH_NAMES[1];
-		button(r, SWITCH_WORDS[table ? 1 : 0], table == comp_table, 13.0f); // (the chosen as a filter chip is chosen, Stage 1277)
-	}
 }
 
 // ---- the slots
@@ -138,6 +114,19 @@ auto Ui::Impl::pt_at(float x, float y) const -> int {
 	for (int z = 1; z <= ptable::SLOTS; ++z) {
 		const ptable::Place p = ptable::place_of(z);
 		if (pt_cell(p.column, p.row).has(x, y)) {
+			return z;
+		}
+	}
+	return 0;
+}
+
+auto Ui::Impl::pt_at_screen(float x, float y) const -> int {
+	for (const RefMap &host : ref_hosts()) {
+		if (!host.host.has(x, y)) {
+			continue;
+		}
+		const RefScope scope(*this, &host);
+		if (const int z = pt_at(host.ux(x), host.uy(y)); z != 0) {
 			return z;
 		}
 	}
@@ -169,7 +158,11 @@ auto Ui::Impl::pt_dot(const ptable::Slot &s) const -> float {
 auto Ui::Impl::pt_frame() -> void {
 	int z = 0;
 	if (ptable_shown()) {
-		z = kb_shown && starts(kb_focus, "ptable:") ? std::atoi(kb_focus.c_str() + 7) : pt_at(name_px, name_py);
+		if (kb_shown && starts(kb_focus, "ptable:")) {
+			z = std::atoi(kb_focus.c_str() + 7);
+		} else {
+			z = pt_at_screen(name_px, name_py); // (Stage 1649) the slot under the pointer in the notebook's table or the tab's
+		}
 	}
 	if (z != pt_rest_z) {
 		pt_rest_z = z;
@@ -201,6 +194,10 @@ auto Ui::Impl::pt_open(int z) -> void {
 }
 
 auto Ui::Impl::pt_press(float x, float y) -> bool {
+	if (ptable_shown() && !ref_has_strip() && pt_back_rect().has(x, y)) { // (Stage 1649) a host without the strip: back to the list, eased as the strip's "compounds" eases it
+		comp_choose(false, true);
+		return true;
+	}
 	const int z = pt_at(x, y);
 	if (z > 0) {
 		pt_open(z); // (a hidden slot: nothing)
@@ -213,6 +210,10 @@ auto Ui::Impl::pt_locate(std::string_view what, Rect &r) const -> bool {
 		return false;
 	}
 	const std::string_view rest = what.substr(7);
+	if (rest == "compounds") { // (Stage 1649) a host without the strip: its way back to the list
+		r = pt_back_rect();
+		return !ref_has_strip();
+	}
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		if (rest == b.name) {
 			r = pt_cell(3, b.row);
@@ -256,6 +257,9 @@ auto Ui::Impl::paint_ptable() -> void {
 	text_in(x0, NOTEBOOK.y + 120, "Compendium: periodic table", INK, 17.0f, typeset::Face::Bold);
 	text_in(x0, NOTEBOOK.y + 154, text_of("%.0f", static_cast<double>(found)) + " of 118 found", INK, 14.0f, typeset::Face::Regular);
 	text_in(x0, NOTEBOOK.y + 182, "A slot opens when you meet its element and look at it.", DIM, 12.0f, typeset::Face::Regular);
+	if (!ref_has_strip()) {
+		button(pt_back_rect(), "compounds", false, 13.0f); // (Stage 1649) a host without the strip: its way back to the list
+	}
 	// the f-block's two rows: their names at the left; group 3's place above them, its numbers only
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		const Rect row = pt_cell(1, b.row + 2);
@@ -299,7 +303,7 @@ auto Ui::Impl::paint_ptable() -> void {
 	// the foot: what the marks mean
 	const std::string left = "? not found yet  \xC2\xB7  ", mid = "new, until you rest on it  \xC2\xB7  a press opens its page";
 	const float lw = static_cast<float>(typeset::width(left, 12.0f)), mw = static_cast<float>(typeset::width(mid, 12.0f));
-	const float fx = NOTEBOOK.x + (NOTEBOOK.w - (lw + 10.0f + mw)) / 2.0f, fy = NOTEBOOK.y + NOTEBOOK.h - 12.0f;
+	const float fx = NOTEBOOK.x + (NOTEBOOK.w - (lw + 10.0f + mw)) / 2.0f, fy = NOTEBOOK.y + ref_dh() - 12.0f;
 	text_in(fx, fy, left, DIM, 12.0f, typeset::Face::Regular);
 	circle(fx + lw + 3.0f, fy - 4.0f, 2.5f, cards::ACCENT);
 	text_in(fx + lw + 10.0f, fy, mid, DIM, 12.0f, typeset::Face::Regular);

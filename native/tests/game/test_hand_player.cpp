@@ -1,4 +1,6 @@
 // The game played by hand, by text (Stage 1039, GAME_SPEC §13.21; lab/hand_player.hpp)
+#include "chem/error.hpp"
+#include <algorithm>
 #include "lab/a11y.hpp"
 #include "lab/hand_player.hpp"
 #include "lab/screen_replay.hpp"
@@ -7,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <sstream>
@@ -68,6 +71,19 @@ struct Blind {
 		return {};
 	}
 	std::string to(const std::string &words) { return say("move " + place(words)); }
+	// (Stage 779) the clock's menu opened, as a hand does: the pointer on the clock's pill (where the bar's controls are)
+	std::string menu() {
+		for (const lab::a11y::Element &e : t->ui().elements()) {
+			if (e.name == "booknote:clock") {
+				char line[64];
+				std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
+				const std::string out = say(line);
+				say("wait 0.5"); // (a person rests on it: the menu opens once the pointer has stayed there)
+				return out;
+			}
+		}
+		return {}; // (none on this layer: the experiments' list)
+	}
 	std::string click(const std::string &words, bool right = false) {
 		const std::string there = to(words);
 		CHECK_MESSAGE(has(there, "over "), there);
@@ -86,6 +102,7 @@ TEST_CASE("hand player: D35: fizz played to its end from what the answers say al
 	const std::string poured = b.click("button \"tip"); // (the menu's button)
 	CHECK_MESSAGE(has(poured, "Step 2 of 3"), poured);
 	b.to("tab \"supplies\"");
+	b.say("wait 0.5"); // (Stage 1326: a person rests on it: its panel opens once the pointer has stayed there)
 	CHECK(has(b.click("\"balloon"), "in your hand"));
 	const std::string closed = b.click("\"flask, ");
 	CHECK_MESSAGE(has(closed, "Step 3 of 3"), closed);
@@ -134,12 +151,21 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 	const auto pointed = [&](int least) {
 		int told = 0;
 		std::string other;
+		b.menu(); // (Stage 779: the bar's controls in the clock's menu, which a hand opens first)
 		for (const lab::a11y::Element &e : b.t->ui().elements()) {
 			if ((e.role != lab::a11y::Role::Button && e.role != lab::a11y::Role::Item && e.role != lab::a11y::Role::Row) || e.actions.empty() || e.label == lab::a11y::words_of(e.name) || told >= 30) {
 				continue;
 			}
+			b.menu(); // (a hand comes by the pill each time, the screen as the tree was taken: the menu shuts when it leaves)
+			// (Stage 779) where it is on the screen now: the clock's menu, opened by the click that opened the experiments'
+			// list, shut once the hand left it, and there is no pill over the list to open it again
+			const std::vector<lab::a11y::Element> now = b.t->ui().elements();
+			const auto here = std::find_if(now.begin(), now.end(), [&](const lab::a11y::Element &n) { return n.name == e.name; });
+			if (here == now.end()) {
+				continue;
+			}
 			char line[64];
-			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(e.x + e.w / 2.0f), static_cast<double>(e.y + e.h / 2.0f));
+			std::snprintf(line, sizeof line, "move %.0f,%.0f", static_cast<double>(here->x + here->w / 2.0f), static_cast<double>(here->y + here->h / 2.0f));
 			const std::string out = b.say(line);
 			const size_t at = out.rfind("The pointer is at ");
 			REQUIRE(at != std::string::npos);
@@ -150,6 +176,7 @@ TEST_CASE("hand player: what it tells under the pointer is what the screen has t
 		CHECK_MESSAGE(other == "", other);
 	};
 	pointed(8);
+	CHECK(b.menu() != "");
 	const std::string list = b.click("\"experiments: ");
 	CHECK_MESSAGE(has(list, "+ "), list);
 	pointed(20);
@@ -186,15 +213,17 @@ TEST_CASE("hand player: a thing behind an open side panel is told to be under it
 
 TEST_CASE("hand player: over the open notebook the pointer is told to be over it, never over the bench's square behind it (Stage 1341)") {
 	Blind p("standard_addition");
-	const std::string book = p.place("button \"notebook");
 	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
+	p.menu(); // (Stage 779: the notebook's button in the clock's menu, which a hand opens first)
+	const std::string book = p.place("button \"notebook");
 	p.say("move " + book);
 	p.say("click");
 	const std::string over = p.say("move 1100,650");
 	CHECK_MESSAGE(has(over, "over the open notebook"), over);
 	CHECK(!has(over, "bench's square"));
 	CHECK(has(p.say("move 400,600"), "over the bench's square")); // (beside it the bench is pressed)
-	p.say("move " + book);
+	p.menu(); // (Stage 779: by the clock's pill again)
+	p.say("move " + p.place("button \"notebook"));
 	p.say("click"); // (shut)
 	CHECK(has(p.say("move 1100,650"), "over the bench's square"));
 }
@@ -204,6 +233,7 @@ TEST_CASE("hand player: a thing with nothing to call it is told as one, and the 
 	const std::vector<lab::a11y::Element> tree = b.t->ui().elements();
 	CHECK(leaked("button item:jar", tree) == "item:jar");
 	CHECK(leaked(b.t->look(), tree) == "");
+	CHECK(b.menu() != ""); // (Stage 779: pause in the clock's menu)
 	CHECK(has(b.t->look(), "button \"pause\"")); // (one word is a label, drawn as it is)
 }
 
@@ -259,4 +289,45 @@ TEST_CASE("hand player: at a person's pace: the press on a booknote that pins it
 	INFO("pressed again: " << unpinned);
 	CHECK_FALSE(has(unpinned, "Nothing that can be told changed"));
 	CHECK(has(unpinned, "not pinned"));
+}
+
+TEST_CASE("hand player: pointed at, a vessel's label is told, not the bench's square behind it, and pressed it opens what it has to say (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogued(*ui);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	REQUIRE_MESSAGE(ui->choose("pour_apart", why), why);
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const std::vector<lab::a11y::Element> tree = t.ui().elements();
+	const auto goal = std::find_if(tree.begin(), tree.end(), [](const lab::a11y::Element &e) { return e.name == "label:cup_c:goal"; });
+	REQUIRE(goal != tree.end());
+	const std::string there = t.act("move " + std::to_string(static_cast<int>(goal->x + goal->w / 2)) + "," + std::to_string(static_cast<int>(goal->y + goal->h / 2)));
+	CHECK_MESSAGE(has(there, "over label \"cup c label\", goal, not met"), there);
+	const std::string opened = t.act("click");
+	CHECK_MESSAGE(has(opened, "what counts"), opened);
+}
+
+TEST_CASE("hand player: the last thing pointed at gone with Supplies' tab, the details read no thing past the screen's own (Stage 1438)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<std::string> wrong;
+	const struct Sink {
+		~Sink() { chem::set_error_sink({}); }
+	} sink;
+	chem::set_error_sink([&](const char *message) { wrong.emplace_back(message); });
+	lab::HandPlayer t(std::move(ui), lab::TextLimits{}, "test");
+	const auto to = [&](const std::string &name) {
+		const std::vector<lab::a11y::Element> tree = t.ui().elements();
+		const auto e = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &x) { return x.name == name; });
+		REQUIRE_MESSAGE(e != tree.end(), name);
+		t.act("move " + std::to_string(static_cast<int>(e->x + e->w / 2)) + "," + std::to_string(static_cast<int>(e->y + e->h / 2)));
+	};
+	to("booknote:supplies");
+	t.act("wait 1"); // (Stage 1326: a rested booknote opens after its rest, and slides)
+	to("tab:parts");
+	const std::string parts = t.act("click");
+	CHECK_MESSAGE(has(parts, "monitor"), parts);
+	CHECK_MESSAGE(wrong.empty(), (wrong.empty() ? std::string() : wrong.front()));
 }

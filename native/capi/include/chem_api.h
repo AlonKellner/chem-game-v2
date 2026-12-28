@@ -305,15 +305,17 @@ CG_API const char *cg_ui_playing(cg_ui *ui);
 CG_API const char *cg_ui_play_shot(cg_ui *ui);
 
 enum {
-	CG_DRAW_RECT = 0, /* x, y, w, h: filled */
-	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width */
+	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach */
+	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width. (Stage 779) count from 1 up: its corners' radius */
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
 	CG_DRAW_CIRCLE = 4, /* centre x, y; radius w: filled */
 	CG_DRAW_TEXT = 5, /* text + first, count bytes (also NUL-ended); baseline starts at x, y; size h; (Stage 1240) w its
 	                     font (data/fonts/, Open Sans, kerning off): 0 the screen's own text, SemiBold as Godot draws its
 	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
-	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width) */
+	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
+	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
+	                     and turned */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -454,7 +456,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 69
+#define CG_OPTICS_KEPT_VECS 71
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -633,7 +635,17 @@ CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 /* (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab, Shift+Tab, the arrows, the menu key (Shift+Enter); a space is
  * CG_KEY_TEXT ' ' (it presses the focus where no field is typed into). */
 enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5, CG_KEY_TAB = 6, CG_KEY_BACKTAB = 7, CG_KEY_UP = 8,
-	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12 };
+	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12,
+	CG_KEY_FRAME_LOG = 13, CG_KEY_FRAME_LOG_SAVE = 14 };
+/* (Stage 1653, lab/frame_log.hpp; docs/TDD_1653_FRAME_LOG.md) The game's own frame times. cg_ui_frame_note: a frame as the
+ * host measured it (ms, the window's size in pixels, the display's scale, the machine's load average, this process's CPU seconds used since it began: negative unknown),
+ * once a frame. CG_KEY_FRAME_LOG (F3) shows or hides the corner (off as opened; its file written as it goes off),
+ * CG_KEY_FRAME_LOG_SAVE (F4) writes the file now. cg_ui_frame_log_dir: the folder and the stamp the file is named by
+ * (<dir>/<stamp>_<n>.json, a new file each write, never one written over). cg_ui_frame_log_write: the file now, once the
+ * overlay has been on and frames came since the last write (`always` nonzero: whether or not); CG_OK, or CG_ERR_REFUSED (cg_last_error says why) where it could not be written. */
+CG_API void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load, double cpu_s);
+CG_API void cg_ui_frame_log_dir(cg_ui *ui, const char *dir, const char *stamp);
+CG_API cg_status cg_ui_frame_log_write(cg_ui *ui, int32_t always);
 /* (Stage 262) Accessibility (lab/a11y.hpp). cg_ui_elements: the screen's element tree as JSON ([{name, role, label,
  * value, state, actions, rect: [x, y, w, h], group}], in reading order; borrowed until the next call that hands out
  * text). cg_ui_focus: the keyboard's focus to an element by its name (a screen reader's focus moved there).

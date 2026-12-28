@@ -1119,6 +1119,9 @@ high (a cup maker's listing), its wall about 2.5 mm (J. Chem. Educ. 2025, 102, 1
 | What | Value | Source | Held by |
 |---|---|---|---|
 | A filter paper's permeance | Whatman grade 1: a Herzberg time of 150 s, so 100 mL / (150 s × 10 cm² × 10 cm) = 6.7e-3 cm/s per cm of head at 20 °C, as water's viscosity goes at other temperatures (Darcy) | Whatman grade 1 qualitative filter paper (Cytiva; Sigma-Aldrich's, Avantor's and Fisher Scientific's listings, 2026-11-25): Herzberg 150 s; particle retention 11 µm at 98 %. The Herzberg test: 100 mL of prefiltered water at 20 °C through 10 cm² of paper under a constant 10 cm head (Cytiva, *Principles of laboratory filtration*) | `measured: a filter paper passes water at its Herzberg time, at the test's own conditions` |
+| A filter paper's pores (Stage 773) | Whatman grade 1: 180 µm thick, 87 g/m²; its fibres' cellulose taken at 1.5 g/cm³ (design), so its pores are 1 − 87 g/m² / (180 µm × 1.5 g/cm³) = 0.678 of it (derived) and a drained 110 mm circle holds π (55 mm)² × 180 µm × 0.678 = 1.16 mL of water; a residue on it its own pores' at a heap's packing (as much water as grain) | Whatman grade 1 qualitative filter paper (Cytiva's datasheet; Sigma-Aldrich's and Fisher Scientific's listings, 2026-12-22): nominal thickness 180 µm, basis weight 87 g/m² (Avantor's listing 88 g/m²) | `measured: a filter paper's pores hold its water` |
+| A cake sucked on a frit (Stage 773) | Wakeman's capillary pressure curve of a filter cake (`glassware.json` cake_dewatering): no air enters its pores under the breakthrough pressure P_b = α (1 − ε) σ cos θ / (ε d), d its grains' (Kozeny) diameter, α = 4.6 (sand's; a wetted crystal's cos θ taken as 1); over it the equilibrium saturation S = S∞ + (1 − S∞)(P_b/ΔP)^λ, λ = 5 (the pore size distribution index, sand's), down to the irreducible S∞ = 0.155 (1 + 0.031 N_cap^−0.49), N_cap = ε³ d² (ρ g L + ΔP) / ((1 − ε)² L σ), fitted over 1e-5 < N_cap < 0.14. ΔP: a suction flask's pump (the crucible's 0.85 bar) and the bed's own liquid's weight. A drained funnel's bed (its weight alone, some 100 Pa against a breakthrough of hundreds to tens of thousands) keeps its pores full. The curve is a filter's cake's alone (a paper's or a frit's, `cake_keeps_m3`): a bed in any other vessel keeps what Stage 1167's `bed_keeps_m3` gives it (Brownell and Katz, "A wet solid (Stage 1167)") | Read: a Virginia Tech dissertation's chapter 5, Surface Chemistry in Filtration (vtechworks.lib.vt.edu, handle 10919/26604), pp. 198-199, eqs. 21-24: α 4.6 for sand (0.83 for fine coal), λ 5 for sand (0.7 for coal), the curve, S∞ and N_cap with its range, and its table of five coal cakes (porosity 0.41, α 0.83) with their breakthrough pressures; Urwin et al. 2023, Digital process design to define and deliver pharmaceutical particle attributes, Chem. Eng. Res. Des. 196, 726-749 (open access), p. 738, eqs. 16, 18-20: P_b with 4.6, S∞ and N_cap, the reduced saturation; M. le Roux 2003, An investigation into an improved method of dewatering fine coal (MEng dissertation, Potchefstroom; repository.nwu.ac.za), pp. 18-19, eq. 2.12, and p. 23: "Wakeman gave values of 4.6 and 5". All three give them as Wakeman's (Int. J. Miner. Process. 3, 193-206, 1976; 5, 379-393 and 395-405, 1979; not read). No readable source tabulates a measured saturation at a stated cake: the curve is held at its stated limits. Its N_cap range is a declared simplification (`cake_capillary_range`): a crop of millimetre crystals under a pump is at N_cap of some 100 | `lab_tests`: `measured: a cake's breakthrough pressure is the chapter's five coal cakes'` (the five within what their printed figures allow), `measured: a cake keeps its pores full under its breakthrough pressure` (S = 1 under P_b, falling over it, S∞ no less than 0.155, the slope 5 of −ln S_R against ln(ΔP/P_b)) |
+| The air drawn through a frit (Stage 773) | A porosity-4 frit (P16, 10–16 µm) passes some 19 L of dry air a minute through a 30 mm disc (7.07 cm²) at 850 mbar across it, read off its maker's chart: 3.2 L/min per cm² per bar (`glassware.json` filter_crucible frit_air), so the crucible's 10.6 cm² frit some 29 L/min under the pump's 0.85 bar; its water pump draws some 400 L of air an hour against the atmosphere, 6.67 L/min (`pump`), and sets the flow | ROBU Glasfilter-Geräte, VitraPOR Sinterfilter, Flowrate / Pressure Calculation (Durchflussraten 12/2010 Rev. A), page 2, "Dry air - Filterdisc 30 mm (20 deg. C)", the porosity 4 curve ("Diagrams only of approximate value"); BRAND, water jet pumps PP (shop.brand.de, 2026-12-23): "Flow rate of approx. 400 litres/h of air" against atmospheric pressure at 3.5 bar water supply and 12 °C water, ultimate pressure 16 mbar | `measured: a porosity-4 frit passes its chart's dry air, and a suction flask's pump draws 400 L an hour (Stage 773)` |
 
 The funnel (design, after ISO 4798's form): a 60° cone 75 mm across on a stem 75 mm long and 8 mm across; a 110 mm
 circle of the paper folded in quarters, its cone's slant its radius, 47.6 mm high. Through it the liquid drains by
@@ -2156,6 +2159,9 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - First order in H⁺ (design: none measured). Each the blank of a corrosion-inhibitor study, one study each: medium-low.
   Hauser 1984 (LBL-17461, a zinc disc at 1600 rpm, de-aerated) found 12 mA/cm², 15–20 times more: flow and impurity.
   Kamel et al. 2025 (RSC Adv. 15, 8506; 99.2 % zinc) found 1.53 mg/cm²/h, near Abdallah's.
+- Bottle zinc (searched 2026-12-23, for a hydrogen generator; no rate of granules in 1 to 5 M acid was found, and none is taken): Ali et al. 2014
+  (J. Mater. Environ. Sci. 5, 923, Table 1; 99.3 % sheet, 0.5 M HCl, 30 °C, 24 h) 6.99 mg/cm²/h, 3.0e-4 mol/m²/s, 11 times the row's; Stanojević et al.
+  2005 (J. Min. Metall. 41B, 47; 99.995 %, 20 % H₂SO₄) 0.22 g/h alone, 1.34 g/h wired to copper. Simplification `zinc_in_acid_purity`.
 - So in 1 M HCl magnesium (transport-limited) is far the fastest, zinc about twice iron, copper none: the series.
 
 **Copper's hydroxo complexes and the base route to copper oxide**:
@@ -2766,6 +2772,12 @@ C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); i
 Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
 T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
 the gate reads.
+(Stage 1293, QA's Q-19) Derived since, not typed: `chem_datagen` works each fuel's molar mass out from its species'
+formula by `data/elements.json` (methane 16.043, ethanol 46.069, butane 58.124 g/mol), its diffusivity in air as its
+species' `air_diffusion` (ethanol 1.29e-5, methane 2.21e-5 m^2/s, at 298.15 K, taken at the solve's 300 K as before), a
+liquid fuel's boiling point where its liquid's and vapour's Gibbs energies meet (ethanol 351.16, methanol 337.38,
+propan-2-ol 355.07 K, against the WebBook's 351.4, 337.8, 355.5) and the air's viscosity at 300 K and its power of T
+from `data/walls.json`'s air (1.576e-5 m^2/s, T^1.702).
 
 **The flame's sheet (calibrated).** The mantle's light where its mixture is stoichiometric,
 exp(-(ln phi / 0.25)^2), times its scalar dissipation. Its soot is measured rates' since Stage 535 ("A flame's soot").
@@ -3527,6 +3539,15 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   al.'s solubilities ...`, `measured: copper sulfate's pentahydrate saturates water-ethanol at Urrejola et al.'s
   solubilities ...` and `measured: the mixture's dielectric constant, read back from a trace ion's Born term, is
   Mohsen-Nia and Amiri's at their rows`.
+- **Copper sulfate in strong ethanol** (Stage 773, the wash of a crop): R. A. Kiper's handbook (chemister.ru, copper(II)
+  sulfate pentahydrate, read), from A. M. Comey and D. A. Hahn, *A Dictionary of Chemical Solubilities: Inorganic*, 2nd
+  ed., Macmillan 1921, 962-967 (not read): 0.25 g of CuSO4.5H2O in 100 g of 40 % ethanol at 20 C, 1.1 g in 100 g of
+  absolute ethanol at 3 C; the anhydrous salt insoluble in absolute ethanol (the same handbook's copper(II) sulfate).
+  Secondary and old, and the absolute ethanol's point above the 40 %'s: doubtful. Past Urrejola et al.'s 20 % the model
+  is its own (no radius fitted to these): held within 0.25 in its saturation index at 40 % (0.13), and at absolute ethanol
+  one way only, no more soluble than the point (the model's saturation index there 1.85: some 70 times less soluble, as
+  the anhydrous salt's "insoluble" says). Held by `measured: copper sulfate's pentahydrate dissolves hardly at all in
+  strong ethanol ...`.
 
 ## Alum and the copper-ammonia salt (Stage 130)
 
@@ -3836,6 +3857,18 @@ Not modelled: the air's convection (a puddle centimetres wide in a room evaporat
 at its own edge (the puddle has one temperature), and a contact line that recedes or stays pinned (the puddle keeps its
 pool's shape as it dries). Confidence: good for a drop to a few millimetres in still air. For a puddle of centimetres
 it is a lower bound, by a factor of up to a few in a room's air.
+
+## The medicine dropper (Stage 1625)
+
+GAME_SPEC §13 "A pour's least". `native/tests/game/test_pour_tip.cpp`, the case "the law at the pharmacopoeia's medicine dropper".
+Read 2026-12-27 in a third party's reference copy of the chapter, not USP's own (no legitimately free statement of these figures was
+found; the copy is not linked, by the project's rule of no copy that goes around a publisher): **USP32-NF27 <1101> Medicine Droppers**, p. 604 (Pharmacopeial Forum 30(6) p. 2137): "constricted at the delivery
+end to a round opening having an external diameter of about 3 mm" and "The dropper, when held vertically, delivers water in drops
+each of which weighs between 45 mg and 55 mg". The page states no temperature and no drops per mL (about 20 per mL follows from
+the weight, 1 g/mL). It is the law's gate: Tate's law with Harkins and Brown's factor (Stage 174) at the outside radius of that tip
+(1.5 mm), for water at 20 C (72.8 mN/m, 998.2 kg/m3), must give a drop of 45 to 55 mg. The law is held to the standard's
+conditions where the standard gives them, and its absent temperature is taken as a room's. The same law gives the lab's pipettes
+their drops (0.55 to 0.68 mm tips, 0.042 to 0.043 mL of water, Stage 1625).
 
 ## Drops (Stage 174)
 
@@ -4422,6 +4455,7 @@ Kaolinite, Al2Si2O5(OH)4, a white clay whose grains stay up in clean water and c
 The sources disagree on the critical concentration: Goldberg, Forster and others (1991; USDA-ARS P1143, table 1) found a
 sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The acidity's part is not modelled
 (GAME_SPEC §20, `clay_by_salt`). No measured critical concentration in an aluminium or iron(III) salt was found.
+
 ## Pink rock salt (Stage 1177)
 `data/species.json` `hematite` and `pink_rock_salt`, `data/reactions.json` `pink_rock_salt_dissolution`. Read 2026-12-24.
 | Hematite's enthalpy of formation, entropy, heat capacity | −826.2 ± 1.3 kJ/mol, 87.40 and 104.05 J/(mol K) | Robie and Hemingway (1995), USGS Bulletin 2131 | measured |
@@ -4433,6 +4467,7 @@ sodium kaolinite clumped with no salt at pH 5.8 and at 69 mM only at pH 8.8. The
 red; common in potash salts, rare in the halite of Texas and New Mexico. No work was found that gives the size of the specks or ties a pink salt's iron to
 hematite by measurement: the specks' 1 µm is the game's. Hematite in cold dilute acid goes at some 4e-10 mol/(m² s) at pH 0 (Palandri and Kharaka 2004):
 nothing in a lab's hour, so no reaction with acid is given.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
@@ -4768,6 +4803,7 @@ calibrated) is now the long wave's and a source's of no grains alone.
 wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
 ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and
 Voss 2006, *Appl. Opt.* 45, 8753); Spectralon 0.97 dry, 0.99 submerged (Voss and Zhang 2006).
+
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
@@ -5842,6 +5878,38 @@ process C, K about 0.03: under one per cent of the sulfur(IV) at 0.1 mol/kg of h
 sulfate; the dissolved species' diffusion coefficients and Born radii (none read: they do not move by diffusion, and
 take the default radius); sulfur's change to its monoclinic form at 95.3 °C, its melting at 115 °C, and its burning.
 
+## Dissolved oxygen (Stage 830)
+
+`oxygen_aq`, O2(aq), at Henry's balance with O2(g) (`oxygen_dissolution`, a fast equilibrium with no constant of its own).
+
+- **Its row** (measured): OBIGT (CHNOSZ), O2 aq, after Shock, Helgeson and Sverjensky 1989: ΔfH° −2900 cal/mol, S° 26.04 and Cp° 56
+  cal/(mol K), V° 30.38 cm³/mol: −12.134 kJ/mol, 108.951 and 234.304 J/(mol K). The NBS tables' row, tried on paper, gives 6 % more
+  than the check below at 25 °C.
+- **Diffusion**: 2.35 × 10⁻⁹ m²/s at 25 °C (PHREEQC v3's `phreeqc.dat`, -dw).
+- **The check** (nothing set by it): Benson and Krause 1980, 1984, as USGS Office of Water Quality Technical Memorandum 2011.03 gives
+  their equations: fresh water under air at 1 atm holds 14.62, 11.29, 9.09, 8.26, 7.56 and 6.41 mg/L at 0, 10, 20, 25, 30 and 40 °C;
+  the rows give 14.69, 11.34, 9.12, 8.28, 7.57 and 6.43.
+- Salt's lowering of it is left out (a fifth at 35 g/kg and 25 °C).
+
+## Iron rusting (Stage 890)
+
+2 Fe + O2(aq) + 2 H2O -> 2 Fe²⁺ + 4 OH⁻ (`iron_rusts`), a surface law with dissolved oxygen its driver.
+
+- **Its rate** (calibrated): E. Escalante, S. Oka and U. Bertocci, NISTIR 90-4266 (1990, public domain), Fig. 15, p. 29: steel in still aerated
+  NaCl solution at 23 °C, 7.6 µA/cm² at 3.5 % and 8 to 10 at 0.0035 to 0.35 %. The middle, 8.8, is 2.28e-07 mol/(m² s) by 4 F; over the oxygen water
+  holds under air at 23 °C (Benson and Krause, 8.58 mg/L), 0.000848 mol/(m² s) for each mol/kg.
+- **The check** is at the conditions the constant came from: it says the number was carried over, and no more.
+- **Iron(II) by oxygen** (`iron_ii_oxidation`, `iron_ii_hydroxo_oxidation`, `iron_ii_alkaline_oxidation`; measured): −d[Fe(II)]/dt = (k0 [Fe²⁺] + k1 [FeOH⁺] +
+  k2 [Fe(OH)2]) [O2], King 1998's constants for micromolar iron, log k −6.40, 0.48, 5.58 in 1/(M s), 25 °C, I = 0.1. **Second hand**: his paper
+  (*Environ. Sci. Technol.* 32, 2997) is not openly readable; from A. N. Pham and T. D. Waite, *Geochim. Cosmochim. Acta* 72 (2008) 3616, Table 4,
+  p. 3621, read as a picture. As printed there, at I = 0.1. Dissolved Fe(OH)2 is no species here: k2 [Fe(OH)2] is
+  written in [Fe²⁺][OH⁻]² by their Table 2 (log K −20.6, water's 14.0).
+- Its activation energy: 29 ± 2 kJ/mol, Millero, Sotolongo and Izaguirre 1987 (the abstract alone), for all three.
+- **The independent checks**, a factor of 3 set before they were looked for: Santana-Casiano, González-Dávila and Millero 2005 (*Environ.
+  Sci. Technol.* 39, 2073), Table 1, 20 µM in 0.7 M NaCl and 2 mM NaHCO3, 25 °C, air; Mundra, Tits, Wieland and Angst 2023 (*Chemosphere* 335,
+  138955, CC BY), p. 5, 20 µM, 1 mM HEPES, air: a weaker check, their temperature for these runs not being stated (25 °C taken).
+- The metal: no temperature dependence and no effect of salt (theirs shows none that speeds it from 0.0035 to 3.5 %).
+
 ## Bromine and chlorine water (Stage 898)
 - **Every species' enthalpy and entropy**: the NBS tables (Wagman et al. 1982), read off the scan: Cl2(g), Cl2(ao), ClO⁻ p. 2-47, HClO p. 2-48, Br⁻, Br2(g), Br2(ao), Br3⁻, BrO⁻
   p. 2-50, HBrO p. 2-51. One set: each constant (Henry's, the hydrolyses, the acids', tribromide's, the displacements') follows from it.
@@ -5940,6 +6008,7 @@ Confidence: high for silver iodate, good for lead chloride to 100 °C and in dil
 - **The growth's one check**: ten crystals of 1.5 mm grew to 2 or 3 mm, by eye, in 24 h at S' 1.23, 21 °C (Gerbaud, p. 155, Table 4.12): within a factor of 3.
 - **Not read**: C. Ratsimba's thesis (INP Toulouse, 1990), the growth law itself, not online; Dunsford and Boulton 1981, paywalled. No rate in
   plain water was found.
+
 ## Potassium nitrate's heat and entropy of solution (Stage 673)
 
 What the experiment `entropy` is held beside (its report's ideals; no input of the model's).
@@ -6123,6 +6192,7 @@ helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–n
 1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
 mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
 18.54 µPa s at 300 K.
+
 ## Effusion through a pinhole (Stage 780)
 Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
 (1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
@@ -6234,6 +6304,20 @@ AD0814879 (1967, archive.org/details/DTIC_AD0814879), read on the page 2026-12-2
   oxygen, three quarters through this stage, where most of the gas is the perchlorate's, which does not come apart in the game yet.
 - **Potassium perchlorate**: the NBS tables (Wagman et al. 1982), p. 2-331. Its density from its cell, 361.4 Å³, four formulas (Gottfried and
   Schusterius 1932, COD 1010611), 2.546 g/cm³; the temperature is not stated, and handbooks give about 2.52.
+
+## A mark's tape (Stage 1559)
+`data/optics/media.json`, `surfaces.tape_yellow`, the yellow vinyl tape a bench's mark is laid in (GAME_SPEC §13.24 "A
+marked place on the bench"): a yellow pigment's reflectance, dark in the blue (0.05 to 460 nm), its edge near 515 nm,
+0.67 at 560 nm and 0.80 at 730. D. Pascale, BabelColor, "ColorChecker 24 spectral data", the average of 30
+ColorChecker Classic charts, patch 16 "yellow", 380 to 730 nm every 10 nm, as colour-science's
+`colour/characterisation/datasets/colour_checkers/sds.py` carries it (`DATA_BABELCOLOR_AVERAGE`; "BabelColor
+ColorChecker data: Copyright (C) 2004-2012 Danny Pascale (www.babelcolor.com); used by permission"). Only the fitted
+curve is kept: a base of 0.047, a logistic rise of 0.6 at 513 nm, 13.1 nm wide (a surface's `rise`, `edge_nm`,
+`edge_width_nm`, as a transmitting medium's), and a band centred at 740 nm, 175 nm to its 1/e, peaking at 0.151; it is
+within 0.011 of every measured value, held to them within 0.015 (the gate test, `test_marks.cpp`, which quotes the 36
+values). Past 730 nm the curve runs on (0.81 at 780). A floor-marking tape's own spectrum was not found; the chart's
+yellow is a measured yellow pigment's. Its long-wave emissivity is 0.95, an opaque plastic's (Fluke's table).
+
 ## A black card (Stage 945)
 `data/optics/media.json`, `surfaces.black_card`, a card painted matte black: **0.047, flat** across 380 to 780 nm.
 Marshall, J. L., Williams, P., Rheault, J.-P., Prochaska, T., Allen, R. D. and DePoy, D. L., "Characterization of the
@@ -6315,6 +6399,7 @@ that could be read gives a whole rate for one sample. Tests: `native/tests/test_
 - **To replace when read**: Nandi 1979 (Thermochim. Acta 32, 143), Tomaszewicz and Kotfica 2004 (J. Therm. Anal. Calorim. 77, 25).
 - **Not modelled**: the solids taking water up from moist air; the dihydrate Koga and Tanaka 1994 (J. Phys. Chem. 98, 10521) found between the tetrahydrate and the monohydrate; the crystal wetting its own
   surface as it dries; the oxide and sulfur trioxide it gives from some 700 °C.
+
 ## Names of lights (Stage 1152)
 GAME_SPEC §13.18. Read 2026-12-24. `data/light_names.json`; `lab::light_name`.
 K. L. Kelly, *Color designations for lights*, J. Res. NBS 31, 271 (1943), RP1565 (a US government work), from
@@ -6361,6 +6446,60 @@ them (Stage 1220)`): each gas's three values, and that a ceiling's gas has one v
 over it is as a share of the way to the IDLH, so air at the IDLH empties it in `empty_s` (30 s); under the long-term
 limit it fills again over `recover_s` (600 s); between them it stands. Gases add, as a mixture's exposures do (the
 additive rule). `warn_share` and `danger_share` are where the bench says so.
+
+## What a hot thing does to the hands (Stage 1551)
+
+GAME_SPEC §13.24. Read 2026-12-27. `data/burn.json`; `lab::burn`.
+
+**CENELEC Guide 29**, *Temperatures of hot surfaces likely to be touched*, Edition 1 / April 2007, **read** at
+`https://boss.cenelec.eu/media/Guides/CLC/29_cenelecguide29.pdf`. It says of itself that the data in its Annex A "is
+based on measurement methods described in EN ISO 13732-1:2006" -- the standard itself is paywalled, and this guide is
+the free document that carries its numbers. Most of its pages are scanned images; the tables below were read from the
+text layers that are not.
+
+Its **Table A.1**, "Burn threshold for longer contact times" -- the surface temperature of the thing touched at which
+a burn begins, copied as printed:
+
+| Material | 1 min | 10 min | 8 h and longer |
+|---|---|---|---|
+| Uncoated metal | 51 °C | 48 °C | 43 °C |
+| Coated metal | 51 °C | 48 °C | 43 °C |
+| Ceramics, glass and stone materials | 56 °C | 48 °C | 43 °C |
+| Plastics | 60 °C | 48 °C | 43 °C |
+| Wood | 60 °C | 48 °C | 43 °C |
+
+with its own note that "Interpolation shall be made for contact periods between the values given in the table", which
+`burn::threshold_celsius` does. Its **Annex C**, "Thermal properties of selected materials", gives conductivity,
+specific thermal capacity and density, of which this lab takes four rows: `Skin (avg.)` 0,55 W/(m·K), 4,6 kJ/(kg·K),
+0,9 Mg/m³; `glass Pyrex` 1,13, 0,838, 2,25 (lab glassware is borosilicate); `steel` 45,3, 0,461, 7,8; and
+`Plastics (avg.)` 0,25, 1,55, 1,2. Its **§3.3** defines thermal inertia as the product of those three, which is the
+square of the effusivity a contact temperature weighs by, and its **§4.5** places a material it does not name into one
+of its four groups by that inertia -- which is why this lab keeps steel's and plastic's numbers although only glass is
+wired to a hand. Its **§3.11** defines the skin temperature as the temperature 80 µm below the skin's surface.
+
+**The hand's own temperature**, 29,1 °C: a prospective study of about 6000 hand readings gives the middle fingers a
+mean of 29,1 ± 0,6 °C and the toes 27,8 ± 0,7 °C, with posture moving fingers over about 27 to 31 °C. The trunk's
+33,5-36,9 °C is the figure usually quoted for "skin", and is **not** the one taken here: the damage law is steep, and
+the trunk's temperature would burn a hand some four times faster than the hand's own does.
+
+**The damage law**: Henriques and Moritz, *Studies of thermal injury*, Am J Pathol 1947 -- the Arrhenius damage
+integral `omega = integral exp(ln_a - Ea/RT) dt` over the skin's temperature in kelvin, with `ln_a` 226,78 the natural
+log of the 3,1e98 s⁻¹ frequency factor and `Ea/R` 75000 K (so `Ea` ≈ 6,24e5 J/mol). Henriques set omega 1 at complete
+necrosis of the basal epidermal layer and 0,53 at reversible epidermal injury.
+
+**Held to the source's own numbers** (`burn: held to CENELEC Guide 29's own burn thresholds (Stage 1551)`): Table A.1's
+glass row at each of its three contact periods and the interpolation between them, and that at every group's own
+threshold the damage this law computes is real but well short of half a bar -- a burn's onset being far from necrosis.
+
+**What this law does not reproduce.** It gets the guide's material ORDERING right, and for the right reason: at one
+surface temperature of 60 °C it puts the skin at 56,7 °C against steel, 44,3 °C against glass and 38,7 °C against
+plastic, which is why metal's threshold is the lowest and wood's the highest. It does **not** get their calibration
+right: the damage at each group's own 1 min threshold spans a factor of about 1700 (0,115 for metal, 1,05e-3 for
+glass, 6,7e-5 for plastic), so if those thresholds all mark one severity, this law disagrees that they do. Two causes
+are known and neither is mended: the guide's skin temperature is measured 80 µm down, cooler than the contact
+temperature used here, and its thresholds under one minute are **drawings** (Figures A.2 to A.6) rather than numbers,
+so nothing holds this law at the ten-second contact a carry actually lasts -- the very range puzzle 2a turns on.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
@@ -6402,6 +6541,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flam
 - **Photographs** (not a gate): Wikimedia Commons' flame tests measured by the inbox
   (`~/Library/Caches/chem-game-v2/evidence/flame-colours-2026-12-24/photo_stats.json`, each with its licence): cameras'
   sRGB, uncalibrated and clipped; they scatter more than any limit here (barium from blue to yellow), so compared only.
+
 ## A salt flame's brightness (Stage 1222)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.json` "model"; `lab::flame`.
 - **No factor set by eye**: a line's light where the flame's mantle is thickest is Planck's law at the flame's temperature
@@ -6458,6 +6598,7 @@ the per-pixel source's `bezold_bruecke`, `shoulder` (`lab::optics_display_light`
   the person half a metre from the bench (`data/simplifications.json` `display_glare`). Gate: `glare: the eye's veil of a
   small light past the display's white is CIE 135's total glare equation at 0.1 to 2 degrees, within a tenth (Stage
   1275)`.
+
 ## Free atoms in a flame (Stage 1296)
 GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.json` "model" "free_atoms";
 `lab::flame::free_fraction`.
@@ -6477,6 +6618,7 @@ GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.
   K): a cooler flame frees fewer of the alkaline earths' atoms (Verma's Table 6, CEA: calcium's beta ten times less at
   2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
   air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
+
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).
@@ -6558,8 +6700,114 @@ Check: `compendium: the labels' gate: every substance's labels follow from the r
 ...` (the formula's rules read again from the file; every substance of a puzzle's or an experiment's bench labelled, but a
 listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives ...`.
 
-## Sal ammoniac's vapour (Stage 1364)
+## A balloon's rubber (Stage 1429)
 
+GAME_SPEC §13 "A balloon's shape". Read 2026-12-25. `data/balloon.json`; `lab::balloon::solve` (`lab/balloon_solve.hpp`),
+run at build time by `chem_balloongen`; `docs/TDD_1429_BALLOON_SHAPES.md`.
+
+- **The rubber's law**: Mangan and Destrade 2015, *Gent models for the inflation of spherical balloons*, Int. J.
+  Non-Linear Mech. 68, 52-58, doi 10.1016/j.ijnonlinmec.2014.05.016, read in its open copy (arXiv 2009.08752)
+  [@mangan2015gent]. Their eq. 3.2, the Gent-Gent strain energy `W = -c1 Jm ln(1 - (I1 - 3) / Jm) + c2 ln(I2 / 3)`,
+  and their Table 1's constants fitted to Merritt and Weinhaus 1978's balloon: c1 = 27.65 kPa, c2 = 3851 Pa,
+  Jm = 53.33. Their balloon: Merritt and Weinhaus, *The pressure curve for a rubber balloon*, Am. J. Phys. 46,
+  976-977 (1978), doi 10.1119/1.11486 [@merritt1978balloon], rest radius 1.9173 cm; its thickness, 0.5 mm, is Mangan
+  and Destrade's assumption, not a measurement.
+- **What the gate holds**: Merritt and Weinhaus's own pressures are behind a paywall and were not read. The test (`balloon:
+  the simulated rubber is Mangan and Destrade's balloon at its own conditions`) holds the solver, which knows no sphere,
+  to the published fit's curve, their eq. 2.14 `P = delta W'(l) / l^2` at the source's radius and thickness: within
+  0.1 % at every stretch from 1.02 to 4.6, its hump's top (1927 Pa at a stretch of 1.40) and its trough (1349 Pa at
+  3.09) within 0.03 of the stretch and 0.1 % of the pressure. It holds the solver to the fit, not to the balloon.
+- **The paper's modulus**: its text gives the Gent-Gent shear modulus as "5.8 kPa"; its own constants give
+  `mu = 2 (c1 + c2 / 3)` = 57.9 kPa, ten times that (a slip in the text, the table's constants being the fit). It does
+  not matter here: the shape depends on `Jm` and `c2 / c1` alone, and the pressure on the thickness times `c1`, which the
+  fit fixes together (a wall 0.5 mm thick and 58 kPa, or some 0.08 mm and latex's 350 kPa, inflate alike).
+- **Its rest size and mass**: no source gives one real party balloon's rest size and mass together. The rest radius is
+  Merritt and Weinhaus's (`estimated`, a stand-in); the mass the palette's 2 g; the thickness that mass of rubber
+  (data/instruments.json's 0.92 g/cm3) over the rest sphere's area, 0.47 mm. The two are not one balloon: declared in
+  `data/simplifications.json` (`balloon_rest_pair`). For context only: makers list a 9-inch balloon at 1.2 to 1.6 g, a
+  10-inch at 1.5 to 2.2 g and a 12-inch at 2.1 to 3.2 g (none gives its flat size); Bustos et al. 2016 measured a
+  balloon's walls 0.115 to 0.184 mm thick (Lat. Am. J. Solids Struct. 13, 2657, doi 10.1590/1679-78252622)
+  [@bustos2016latex].
+
+## Latex's index (Stage 1429)
+
+GAME_SPEC §12.3. Read 2026-12-25. `data/optics/media.json` "indices" "latex". Wood and Tilton 1949, *Refractive index of
+natural rubber for different wavelengths*, J. Res. Natl. Bur. Stand. 43, 57-64 (RP2004), doi 10.6028/jres.043.005
+[@wood1949rubber], Table 6: pale crepe rubber by the prism method at 25 C, n = 1.515345 (C, 656.27 nm), 1.519093 (D,
+589.29 nm), 1.522415 (e, 546.07 nm), 1.528536 (F, 486.13 nm), 1.536292 (g, 435.83 nm); its change with temperature,
+some -3.7e-4 per K, not used (the room's 20 C moves it by 0.002). The test `balloon: latex's index is Wood and Tilton's`
+holds the table to those rows. A balloon's latex is compounded and pigmented; its index is taken as the raw rubber's.
+
+## Structures from PubChem (Stage 1423)
+
+A substance's card and page draw its structure (GAME_SPEC §13.26, `docs/roadmap/COMPENDIUM.md` row e, point 4 as the
+user accepted it). A species of `data/species.json` with a `"smiles"` (21 of them) is drawn from it; every other
+substance of `data/names.json` made of more than one atom was asked of PubChem (NCBI; its data CC0, the user's yes of
+2026-12-24) by its scientific name, through PUG REST (`compound/name/<name>/property/Title,IUPACName,MolecularFormula,
+Charge,ConnectivitySMILES/JSON`, then the compound's synonyms), read 2026-12-25 by `tools/structures_fetch.py fetch`
+(a generic client name, no more than four requests a second; each answer kept in a new folder of
+`~/Library/Caches/chem-game-v2/sources/pubchem_smiles/`). What was read: each compound's cid and its ConnectivitySMILES
+(no stereo marks), into `data/structures.json` (176 rows). A row is kept only where PubChem's own formula and
+charge are the species' (every species of the substance), the name asked (or PubChem's spelling of it: aluminum,
+cesium, an ion's name without "ion") is among the record's synonyms, and the SMILES writes every organic-subset atom
+within its valence; the build then reads each SMILES (`native/core/include/chem/smiles.hpp`) and holds its atoms,
+hydrogens and charge to the species' formula (ST1). Nothing is rewritten: a record that fails is left out, and its
+substance's card shows the formula alone. Not kept in `data/species.json`: a smiles there makes a liquid's Joback
+estimates and tells isomers apart, which would move the simulation; here it only draws the picture
+(`data/structure_pictures.json`).
+
+Left out by rule, no molecule to draw: an atom alone (a metal, a noble gas, carbon, sulfur, a monatomic ion: its formula
+is its picture); silica glass (`glass`), a network solid (an amorphous one): no molecule; polyisoprene (`latex`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; polystyrene (`polystyrene_foam`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; mullite (`porcelain`), a mineral of no molecular unit (an aluminosilicate network); polypropylene (`polypropylene`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; polyethylene (`polyethylene`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; nylon 6,6 (`nylon_66`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; poly(methyl methacrylate) (`pmma`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; poly(ethylene terephthalate) (`pet`), a polymer: its formula is the repeating unit, PubChem's record a monomer or none; haemoglobin (`haemoglobin`), a protein: no SMILES; starch (`starch_aq`), a polysaccharide: its formula is a stand-in unit; starch and iodine complex (`starch_iodine_aq`), a polysaccharide's complex: its formula is a stand-in unit; silicon dioxide (`quartz`), a network solid (quartz): PubChem's O=Si=O is the gas's molecule, not the solid; kaolinite (`kaolinite`), a layered mineral of no molecular unit; sodium chloride with a trace of iron(III) oxide (`pink_rock_salt`), a mixture: its formula is a stand-in.
+
+Left out, PubChem has no compound of the name (56): copper(II) sulfate trihydrate (`copper_sulfate_trihydrate`), hydroxidocopper(II) ion (`copper_hydroxide_ion`), phenolphthalein ion (2-) (`phenolphthalein_dianion`), phenolphthalein ion (1-) (`phenolphthalein_ion`), bromothymol blue ion (2-) (`bromothymol_blue_dianion`), bromothymol blue ion (1-) (`bromothymol_blue_ion`), hydroxidoiron(III) ion (`iron_hydroxo_ion`), hydroxidoaluminium ion (`aluminium_hydroxo_ion`), iron(III) chloride (`iron_iii_chloride_aq`), silver oxide (`silver_oxide`), iron(III) hydroxide (`iron_iii_hydroxide`), amminecopper(II) ion (`copper_ammine_1`), diamminecopper(II) ion (`copper_ammine_2`), triamminecopper(II) ion (`copper_ammine_3`), amminesilver(I) ion (`silver_ammine`), trihydroxidozincate ion (`zinc_trihydroxo`), tetrahydroxidozincate ion (`zinc_tetrahydroxo`), tetrahydroxidoaluminate ion (`aluminium_tetrahydroxo`), thiocyanatoiron(III) ion (`iron_thiocyanate`), dithiocyanatoiron(III) ion (`iron_dithiocyanate`), hydrogen edetate ion (`edta_h1`), dihydrogen edetate ion (`edta_h2`), trihydrogen edetate ion (`edta_h3`), magnesium edetate ion (`magnesium_edta`), copper(II) edetate ion (`copper_edta`), iron(III) edetate ion (`iron_iii_edta`), eriochrome black T ion (3-) (`ebt_ion`), eriochrome black T ion (2-) (`ebt_h1`), eriochrome black T ion (1-) (`ebt_h2`), magnesium eriochrome black T ion (`magnesium_ebt`), calcium eriochrome black T ion (`calcium_ebt`), trihydroxidocuprate(II) ion (`copper_trihydroxo`), tetrahydroxidocuprate(II) ion (`copper_tetrahydroxo`), magnesium nitride (`magnesium_nitride`), copper(II) sulfate hydroxide (`brochantite`), aluminium potassium sulfate trihydrate (`alum_trihydrate`), iron(II) phosphate octahydrate (`iron_ii_phosphate`), iron(II) sulfate tetrahydrate (`iron_ii_sulfate_tetrahydrate`), cobalt(II) sulfate hexahydrate (`cobalt_sulfate_hexahydrate`), calcium chloride tetrahydrate (`calcium_chloride_tetrahydrate`), disodium hydrogen phosphate heptahydrate (`disodium_hydrogen_phosphate_heptahydrate`), hydroxidonickel(II) ion (`nickel_hydroxo_ion`), hydroxidozinc ion (`zinc_hydroxo_ion`), hydroxidocobalt(II) ion (`cobalt_hydroxo_ion`), hydroxidoiron(II) ion (`iron_ii_hydroxo_ion`), hydroxidomanganese(II) ion (`manganese_hydroxo_ion`), hydroxidomagnesium ion (`magnesium_hydroxo_ion`), pentabromide ion (`pentabromide_ion`), chloridolead(II) ion (`lead_chloro`), dichloridolead(II) (`lead_dichloro`), trichloridoplumbate(II) ion (`lead_trichloro`), tetrachloridoplumbate(II) ion (`lead_tetrachloro`), hydroxidolead(II) ion (`lead_hydroxo_ion`), iron(III) oxide (`hematite`), nickel(II) sulfate tetrahydrate (`nickel_sulfate_tetrahydrate`), nickel(II) sulfate monohydrate (`nickel_sulfate_monohydrate`).
+
+Left out, PubChem's record is another formula or charge: copper(II) carbonate hydroxide (`malachite`): PubChem CID 156614043 is CH2Cu2O5-4 (charge -4), not Cu2CO3(OH)2; methyl red ion (`methyl_red_ion`): PubChem CID 10303 is C15H15N3O2 (charge 0), not C15H14N3O2-1; methyl orange ion (`methyl_orange_ion`): PubChem CID 23673835 is C14H14N3NaO3S (charge 0), not C14H14N3O3S-1; methyl orange (`methyl_orange_aq`): PubChem CID 23673835 is C14H14N3NaO3S (charge 0), not C14H15N3O3S; edetate ion (`edta_ion`): PubChem CID 6144 is C10H12N2Na4O8 (charge 0), not C10H12N2O8-4; calcium edetate ion (`calcium_edta`): PubChem CID 56845697 is C10H12Ca2N2O8 (charge 0), not CaC10H12N2O8-2; disodium edetate (`disodium_edta_aq`): PubChem CID 636371 is C10H18N2Na2O10 (charge 0), not Na2C10H14N2O8; crystal violet ion (`crystal_violet_ion`): PubChem CID 11057 is C25H30ClN3 (charge 0), not C25H30N3+1; calcium hydrogen phosphate dihydrate (`calcium_hydrogen_phosphate`): PubChem CID 45051564 is CaH5O5P (charge 0), not CaHPO4.2H2O; disodium hydrogen phosphate dodecahydrate (`disodium_hydrogen_phosphate_dodecahydrate`): PubChem CID 6335832 is H5NaO5P (charge 0), not Na2HPO4.12H2O.
+
+Left out, PubChem draws a salt as a molecule (a metal bonded in a neutral part, "Cl[Fe]Cl", "O=[Mg]"), where the design
+draws ionic solids as their ions: iron(II) chloride (`iron_ii_chloride_aq`), zinc chloride (`zinc_chloride_aq`), aluminium chloride (`aluminium_chloride_aq`), cobalt(II) chloride (`cobalt_chloride_aq`), silver chloride (`silver_chloride`), magnesium oxide (`magnesium_oxide`), silver iodide (`silver_iodide`), manganese(II) chloride tetrahydrate (`manganese_chloride_tetrahydrate`), lead(II) chloride (`lead_ii_chloride`), manganese(IV) oxide (`manganese_dioxide`).
+
+Left out, PubChem writes a hypervalent atom outside brackets ("[O-]Cl(=O)(=O)=O"), which the game's SMILES reader
+refuses (OpenSMILES gives such an atom no hydrogens; `smiles.hpp` asks for brackets): potassium perchlorate (`potassium_perchlorate`), iodate ion (`iodate_ion`), silver iodate (`silver_iodate`), potassium chlorate (`potassium_chlorate`). Iodic acid (`iodic_acid_aq`, Stage 1594) is not drawn either, and PubChem was not asked for it.
+
+Check: `measured: PubChem's SMILES are its species' structures, each its formula's atoms and charge, a few as PubChem gives them (Stage 1423)`
+(every row parsed and held to each of its species' atoms and charge; eight rows written out as PubChem gives them, cid
+and SMILES); `python3 -I tools/structures_fetch.py check` holds the whole file to the cached answers where the cache is.
+## Calculators' constants (Stage 1432)
+GAME_SPEC §13.34. `data/calculators.json`'s `constants`; `lab::calcs::constants` (`lab/calculators.hpp`), the names a
+formula may use (R, F, N_A). CODATA 2018: E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, "CODATA recommended
+values of the fundamental physical constants: 2018", Rev. Mod. Phys. 93, 025010 (2021), doi 10.1103/RevModPhys.93.025010
+[@tiesinga2021codata]. Since the SI's revision of 2019 the Avogadro constant N_A = 6.022 140 76 × 10²³ mol⁻¹, the
+Boltzmann constant k = 1.380 649 × 10⁻²³ J K⁻¹ and the elementary charge e = 1.602 176 634 × 10⁻¹⁹ C are exact, so
+the molar gas constant R = N_A k = 8.314 462 618 15... J mol⁻¹ K⁻¹ and the Faraday constant F = N_A e = 96 485.332 123...
+C mol⁻¹ are exact too; the file holds them to 15 figures. The rest of the file is no data: the given calculators'
+names, units and formulas (Stage 58's sums, GAME_SPEC §13.1). The units' sizes (`lab/calculators.cpp`) are definitions:
+the litre 10⁻³ m³, the standard atmosphere 101 325 Pa, the torr 1/760 of it, the thermochemical calorie 4.184 J, 0 °C
+273.15 K.
+Check: `calculators: the constants are CODATA 2018's, R and F from the SI's defining constants, ...` holds R and F to
+N_A k and N_A e from the defining constants (within 1e-15).
+## Iodic acid (Stage 1594)
+Iodate, IO3⁻, takes up a hydrogen ion in acid: HIO3(aq) = IO3⁻ + H⁺, a fast balance (`iodic_acid_aq`, `iodic_acid_dissociation`).
+- **Its constant**: the NBS tables (Wagman et al. 1982), p. 2-53, HIO3(aq): ΔfG −132.6, ΔfH −211.3 kJ/mol; iodate's, p. 2-52, −128.0 and −221.3. So
+  ΔG 4.6 and ΔH −10.0 kJ/mol: Ka 0.156 at 25 °C. The entropy, 167.37 J/(mol K), is the one the free energies ask (as Stage 64 does); the
+  printed 166.9 would give 0.165. The tables' rounding, 0.1 kJ/mol, is 4 to 6 % of Ka.
+- **Its volume and heat capacity**: Swenson and Woolley 2008 (J. Chem. Thermodyn. 40, 54) [@swenson2008iodic], densities and apparent molar heat capacities
+  of eight solutions, 0.015 to 1.0 mol/kg at 25 °C, as NIST's ThermoML record gives them (the paper's text was not read). The ions' part is taken off
+  (iodate's own row and the game's own activities) and, of the heat capacity, the balance's shift with
+  temperature, at Ka 0.156; what is left, over the share still whole, weighted by the record's uncertainties, is the molecule's: 28.2 ± 1.1 cm³/mol and
+  87 ± 10 J/(mol K). The volume is one number at every strength; the heat capacity is not: the measured apparent one is -12, 20, 42 and 55 at 0.25, 0.5, 0.8 and 1.0 mol/kg,
+  the game's 13, 27, 36 and 40. **One number is a simplification** (`iodic_acid_dilute`): at most 15 J/K of a 1 mol/kg solution's 4200, a third of a percent.
+  (A first value, 74, came from the ions' part by a hand-written law beside the game's; its own check failed it, and the fit was made again with the game's.)
+- **Nothing here comes from silver iodate**, whose dissolving in nitric acid is an independent check and stays one.
+- **Known wrong, not held**: the freezing points of Groschuff 1905 (IUPAC Solubility Data Series 30, pp. 467-474): −0.30 °C at 1.78 % by
+  mass, −0.67 at 4.35, −1.01 at 7.17. The particles this law counts are 7, 12 and 20 % too many: the molecules also hold on to each other, more the
+  stronger the solution (at 6.7 mol/kg about three times too many). Neither one pair nor a neutral molecule's own term follows the curve,
+  so none is put in. For the same reason its solid (17.5 mol/kg saturated at 25 °C) is left out.
+- To be read, if found: Pethybridge and Prue 1967 (Trans. Faraday Soc. 63, 2019) and Palmer, Ramette and Mesmer 1985 (J. Nucl. Mater. 130, 280), Ka
+  measured in dilute solution and from 4 to 209 °C; Goldman, Bates and Robinson 1974 (J. Solution Chem. 3, 593), the strong solutions.
+
+Confidence: good in dilute solution, medium from 0.1 to 1 mol/kg, wrong above.
+
+## Sal ammoniac's vapour (Stage 1364)
 - **Hydrogen chloride, the gas**: NIST-JANAF table Cl-026 (Chase 1998), 298.15 K: ΔfH −92.312 kJ/mol, S 186.901 and Cp 29.136 J/(mol K).
 - **Its diffusion in air**: Tang, Cox and Kalberer 2014 (Atmos. Chem. Phys. 14, 9233), (118 ± 7) Torr cm²/s at 296 K. The power of the temperature, 2.135, is fitted to the five rows of
   Mian 1969 they give in nitrogen, 324 to 523 K (132, 198, 259, 318, 370), and lies within 9 % of each. The game carries it on past 523 K.
@@ -6572,3 +6820,41 @@ listed few) and LB1's self-test `compendium: LB1 fires on a label no rule gives 
   USGS's `pitzer.dat` (0.678 at 1). The game's pressure is 9 and 6 % under the law with them, held to 20 %.
 - **The salt's pressure**: Smith and Calvert 1914 (J. Am. Chem. Soc. 36, 1363), Table VI. The game is 15 to 26 % over it (docs/TDD_1364, 3; `sal_ammoniac_one_crystal`).
 - **What it does to the person**: NIOSH's Pocket Guide, npgd0332: a ceiling of 5 ppm, IDLH 50 ppm. (A NIOSH profile of 2025 gives an IDLH of 45 ppm; the Pocket Guide's is used, as for the other gases.)
+
+## The humidity over saturated salts (Stage 1593)
+
+L. Greenspan, "Humidity fixed points of binary saturated aqueous solutions", J. Res. Natl. Bur. Stand. 81A, 89 (1977), read from NIST's own copy:
+Table 1's equations at 25 °C, for ten salts. A check only: no number of `data/` comes from it. The new solver's dry salts are held to it
+(`test_equilibrium_solve.cpp`); magnesium, strontium and ammonium chloride miss it by 3.4, 2.6 and 4.0 points
+(`docs/TDD_1593_A_SALT_IN_DAMP_AIR.md`, 5).
+
+## Air, brine and limewater (Stage 1622)
+
+`data/mixtures.json` (chem-mixtures/1, `docs/TDD_1622_MIXTURES_DATA.md`): the named blends the compendium will list, each a row with its source.
+Nothing is fitted: a number is a source's or a choice named as one (`data/sources.json`).
+
+- **Dry air**: A. Picard, R. S. Davis, M. Gläser and K. Fujii 2008 (Metrologia 45, 149-155, doi 10.1088/0026-1394/45/2/004), Table 1 of the CIPM-2007
+  formula, read from NIST's own copy of the paper: "Composition of dry air taken as reference for the air density evaluation", mole fractions N₂
+  0.780 848, O₂ 0.209 390, Ar 0.009 332, CO₂ 0.000 40, Ne 18.2e-6, He 5.2e-6, CH₄ 1.5e-6, Kr 1.1e-6, H₂ 0.5e-6, N₂O 0.3e-6, CO 0.2e-6, Xe 0.1e-6; its text
+  gives their sum, 1 − 2.9e-6, "presumably due to minor rounding errors" in the source it takes them from. Argon's 9.332 mmol/mol is the paper's own new value (KRISS,
+  LNE). The CO₂ is the paper's assumed background for laboratory air ("if not measured, one normally assumes 400 µmol/mol"), not a measurement of the
+  atmosphere's, which is higher today. The row holds nitrogen, oxygen and carbon dioxide, the species of the table; argon, the noble gases and the trace
+  gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised: argon because the table lacks it, the rest (helium,
+  hydrogen and methane are species of the table) because each is a part in a million or less of air, which a vessel is not asked to hold.
+  The recognizer's relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share (1 % of a vessel's gas or dissolved mass) are choices, not a source's.
+- **Brine**: USGS, "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater" (archived 2025-02-02): "Brine is water that contains
+  very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)"; and the Water Science School's "Saline Water
+  and Salinity" (archived 2025-08-01): the concentration is "the amount (by weight) of salt in water, as expressed in parts per million", 10,000 ppm is one percent,
+  highly saline water 10,000 to 35,000 ppm, the ocean about 35,000 ppm. Read here as 0.035 by mass of sodium chloride, the salt it names as the common one. The
+  threshold is read in mg/L by the one page and in ppm by weight by the other: 35,000 mg/L of a sodium chloride solution is about 0.034 by mass (35 g in some 1.02 kg), 2 % under
+  the by-weight page's 0.035, which the row takes. The two are the sources' own statements and differ; no upper end is stated, and
+  the model's saturation (IUPAC-NIST SDS 47, 6.157 mol/kg at 25 °C, Stage 64) is the one found where it lies.
+- **Limewater** (the row: calcium hydroxide solution, near saturation at 25 C; not "saturated", for it counts from nine tenths of saturation up): NIST, Certificate of Analysis of SRM 2193b (23 December 2024), p. 2: "approximately 1 week is required to obtain a truly saturated solution
+  (0.0203 mol kg-1)" of Ca(OH)₂ at 25 °C. The row counts from nine tenths of it (a choice: the certificate says a day's mixing leaves a pH 0.02 low), with no upper end.
+  The model's own saturation is 0.01981 mol/kg of calcium, 2.4 % under the certificate's ((0.0203 - 0.01981) / 0.0203) (Stage 76's pH gate holds it to the certified pH within 0.05).
+- **Gates**: `test_mixtures.cpp`: dry air's fractions and the omitted sum to the paper's total within 1e-6; the model dissolves salt past the brine's lower end, saturates it at
+  SDS 47's 6.157 mol/kg (saturation index within 0.05) and saturates calcium hydroxide within 5 % of the certificate's 0.0203.
+- **Left off, with no source read**: seawater (the ions are in the table; Millero et al. 2008's reference composition was not to be had), alloys (steel, brass,
+  bronze: no material in the kernel), dilute acids and normal saline (the sources that were found give per volume, which the recognizer does not read).
+
+Confidence: good for air's fractions and brine's threshold, medium for the limewater range's lower end (a choice).
