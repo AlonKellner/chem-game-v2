@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
-
-- `docs/TDD_1699_HOVER_PREVIEW.md`. A compound name's card is its page's head (names, formula, picture: no chips, no properties) by the page's own code,
-  with its "made of" line and the element cards nested from it; a click on the name opens its page at once and pins nothing (the compendium's rows too);
-  the "open the page" line of a compound's card is gone. `Ui::show_preview` matches a place to one entry (a fix of Stage 1691's), and its header says a
-  caller gives the same place each frame. HV1 (§18). No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1711.2 (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
+
+- `docs/TDD_1699_HOVER_PREVIEW.md`. A compound name's card is its page's head (names, formula, picture: no chips, no properties) by the page's own code,
+  with its "made of" line and the element cards nested from it; a click on the name opens its page at once and pins nothing (the compendium's rows too);
+  the "open the page" line of a compound's card is gone. `Ui::show_preview` matches a place to one entry (a fix of Stage 1691's), and its header says a
+  caller gives the same place each frame. HV1 (§18). No record moves.
 
 ## 0.1711.1 (2026-12-28, Stage 1707; the rivulet's top steady)
 
