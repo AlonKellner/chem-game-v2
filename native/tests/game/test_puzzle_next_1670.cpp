@@ -807,7 +807,7 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 		for (const Box &o : now) {
 			if (o.x >= sx && o.x + o.w <= 970.0f && o.y >= 83.0f && o.y + o.h <= sy) {
 				expected.push_back(o.id);
-			} else if (o.x >= 970.0f && o.x + o.w <= fault_x) {
+			} else if (o.x >= 970.0f && o.x < fault_x) { // (the fault's marquee reaches into it: it takes it)
 				left_out.push_back(o.id);
 			}
 		}
