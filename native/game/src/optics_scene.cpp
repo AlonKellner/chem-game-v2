@@ -4233,8 +4233,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// own layer; one turned back toward the eye meets the layers in front, whose bodies its pixel then does not follow:
 	// it is traced at every read (the per-pixel source's ray_chained). A mirror's follow every body; (Stage 109) a clear
 	// surface's, every body of another layer (its first reflection's ray walks them, in front and behind).
-	// (Stage 1616) the layers where glassware stands off its plane: their flat things are met by depth (the pass's
-	// layer_apart, stands_apart), and the beams there follow them
+	// (Stage 1616) the layers where glassware stands off its plane, and the beams there follow them. (Stage 1690) Wider than the
+	// pass's own rule, which asks of the bodies a ray met (stands_apart, stands_off), not of the layer: a beam kept for a layer
+	// is kept for more than the pass's flats need, so no beam is missed; the two are not one test
 	std::array<char, 8> layer_apart{};
 	for (int b = 0; b < count; ++b) {
 		const size_t r = static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4;
