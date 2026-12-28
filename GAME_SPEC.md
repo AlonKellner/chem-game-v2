@@ -7021,6 +7021,12 @@ cabinet, unlimited). Items:
   depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
   room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
   runs into its sink, not onto the floor.
+  (Stage 1682) **Read by species**: the tap's view holds what its sink and its drain hold (`sink_contents`,
+  `drain_contents`, as a vessel's contents), and a condition (a goal's, a tutorial's check) on the tap reads them: `{"item":
+  "tap", "in": "sink" | "drain", "species": ..., "above_g" | "below_g": ...}`, the amount of that species there; the tap's
+  own main when `in` is left out. Dissolved salt is its ions (`sodium_ion`, `chloride_ion`): solid `sodium_chloride` is
+  only what lies undissolved. A beaker that runs over carries its brine over (stirred, thinned; unstirred, the fresh
+  water laid on it) and no solid.
   (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
   than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the

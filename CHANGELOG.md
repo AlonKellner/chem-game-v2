@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
+
+- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a goal's or a
+  tutorial's condition reads them: `"in": "sink"` or `"drain"` with `species` and `above_g` or `below_g` (dissolved salt as
+  its ions; the tap's own water when `in` is left out). For the puzzle of salt tipped down the sink (note 17). No kernel or
+  lab behaviour changes; no record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
