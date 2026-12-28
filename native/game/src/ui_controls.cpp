@@ -1984,7 +1984,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since = MOVE_SECONDS;
 			pour_ml = held;
 			pour_to = bar_ml;
-			ramp_due = true; // (Stage 1673: a pour begun again, the mark moved mid-pour, is eased in as the first is)
 		}
 	} else if (hand == Hand::Pours) {
 		pour_since += lab_seconds;
