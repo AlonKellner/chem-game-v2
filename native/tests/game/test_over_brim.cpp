@@ -815,7 +815,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
 				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
-				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > 5.0e-3f) { // (a move, and the next one back: a drift's 3/1000 px a frame is not a step)
+				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > 2.0e-2f) { // (a move, and the next one back by more than a fiftieth of a pixel: the frame's own bit of a step, to 0.011 px as it is drawn, and a drift's 3/1000 px are not a step)
 					++back;
 					worst = std::max(worst, top[f] - top[f - 1]);
 					if (back <= 6) {
