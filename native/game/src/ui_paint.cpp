@@ -1068,14 +1068,47 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
 	// (Stage 1678, the user's play note 7: "a visible mark around any value where the target line will snap") a boundary between two
 	// layers is where a pour's line locks: a small wedge each side of it on both columns, in the line's own edge and ink
-	const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
-	for (size_t k = 0; driven && k < std::max(bounds.size(), wedges_right); ++k) {
-		const float bx[2] = { left, rx };
-		for (int c = 0; c < 2; ++c) {
-			if (k >= (c == 0 ? bounds.size() : wedges_right)) {
-				continue;
+	// (Stage 1685, the review of 1678) a wedge only where the line can lock: a fill's bar (a tap's, a standing vessel's) never goes below what
+	// the vessel holds, so only the boundary at its top; a pour's bar anywhere in what it pours; the target bar's mL column at what a boundary
+	// of the vessel in hand would leave (the stops `bar_target` reads), its layers' column at its own slots' edges that fall within the pour
+	const bool fill_bar = tap_fill >= 0 || drag < 0, into_bar_role = !fill_bar && bar.item != drag;
+	const double has = fill_bar && bar.item >= 0 && bar.item < static_cast<int>(view.items.size()) ? std::min(view.items[static_cast<size_t>(bar.item)].held_ml(), capacity) : 0.0;
+	const double pour_most = !fill_bar && drag >= 0 && drag < static_cast<int>(view.items.size()) ? std::min(capacity, view.items[static_cast<size_t>(drag)].held_ml()) : 0.0;
+	const auto locks = [&](double ml_at) { // (a volume on this bar, a lock on its layers' column)
+		if (fill_bar) {
+			return ml_at >= has - 1e-9;
+		}
+		if (into_bar_role) {
+			const double left_ml = into0 + from0 - ml_at;
+			return left_ml >= -1e-9 && left_ml <= pour_most + 1e-9;
+		}
+		return true;
+	};
+	std::vector<float> wedge_left, wedge_right;
+	if (driven) {
+		if (into_bar_role) {
+			for (const double at : bar_layers()) {
+				if (at > 0.0 && at < pour_most) {
+					wedge_left.push_back(bar.y_of(into0 + from0 - at));
+				}
 			}
-			const float y0 = c == 0 ? bar.y_of(bounds[k]) : edge_y(k + 1), x0 = bx[c] + 1.0f, x1 = bx[c] + BAR_W - 1.0f;
+		} else {
+			for (const double b : bounds) {
+				if (locks(b)) {
+					wedge_left.push_back(bar.y_of(b));
+				}
+			}
+		}
+		const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
+		for (size_t k = 0; k < wedges_right && k + 1 < edges.size(); ++k) {
+			if (locks(edges[k + 1])) {
+				wedge_right.push_back(edge_y(k + 1));
+			}
+		}
+	}
+	for (int c = 0; driven && c < 2; ++c) {
+		const float x0 = (c == 0 ? left : rx) + 1.0f, x1 = (c == 0 ? left : rx) + BAR_W - 1.0f;
+		for (const float y0 : c == 0 ? wedge_left : wedge_right) {
 			polygon({ x0, y0 - 4.5f, x0 + 5.0f, y0, x0, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x1, y0 - 4.5f, x1 - 5.0f, y0, x1, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x0, y0 - 3.0f, x0 + 3.5f, y0, x0, y0 + 3.0f }, line);

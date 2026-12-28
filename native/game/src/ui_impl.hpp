@@ -2308,6 +2308,23 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
+	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
+	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
+	bool bars_easing() const {
+		for (const auto &[item, e] : slot_ease) {
+			(void)item;
+			if (a11y_clock - e.seen <= 0.5 && a11y_clock >= e.seen && a11y_clock - e.since < SLOT_EASE_S) {
+				return true;
+			}
+		}
+		for (const auto &[item, c] : bar_cross) {
+			(void)item;
+			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && a11y_clock - c.since < CROSS_EASE_S) {
+				return true;
+			}
+		}
+		return false;
+	}
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
