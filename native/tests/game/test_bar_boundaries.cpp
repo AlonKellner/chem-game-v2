@@ -3,6 +3,7 @@
 // vessel's bar, and the layer the pointer is on outlined, read off the draw list at a person's pace.
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "lab/bar_monotone.hpp"
 
 #include "pupil.hpp"
 
@@ -1375,15 +1376,13 @@ double held_all(lab::Ui &ui) {
 	}
 	return sum;
 }
-std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, float step, int *frames = nullptr, int cross_every = 0) {
-	std::vector<std::string> faults;
-	p.reach(x, y0, 0.6, 0.0);
-	int since_pour = 9;
-	double held_prev = held_all(*p.ui); // (the pointer comes to the start at a person's pace; frames in which the vessel's holding changed are a pour's, its own cases)
-	Lines prev = lines_of(*p.ui);
-	float prev_d = std::fabs(p.y - kCentre);
+// the frames of a sweep, by BM1's frame: the pointer from y0 to y1 by `step` a frame, its side crossed every `cross_every` frames (0: never)
+std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1, float step, int cross_every = 0) {
+	std::vector<lab::BarFrame> out;
+	p.reach(x, y0, 0.6, 0.0); // (the pointer comes to the start at a person's pace)
+	double held_prev = held_all(*p.ui);
+	int since_pour = 9, after_cross = 99, n = 0;
 	const float dir = y1 >= y0 ? 1.0f : -1.0f;
-	int n = 0, after_cross = 99;
 	for (float y = y0; (y1 - y) * dir > 0.0f;) {
 		y += dir * step;
 		p.y = y;
@@ -1395,47 +1394,20 @@ std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, f
 		const double held_now = held_all(*p.ui);
 		const bool poured = std::fabs(held_now - held_prev) > 1e-6;
 		held_prev = held_now;
-		const bool settling = poured || since_pour < 3; // (a frame's liquid reaches the lines a frame or two on: the bars read the vessels as drawn)
-		since_pour = poured ? 0 : since_pour + 1;
-		if (settling) {
-			prev = lines_of(*p.ui);
-			prev_d = std::fabs(y - kCentre);
-			continue;
-		}
-		if (frames != nullptr) {
-			++*frames;
-		}
+		lab::BarFrame f;
+		f.pointer_y = y;
+		f.centre = kCentre;
 		const Lines now = lines_of(*p.ui);
-		if (after_cross < 40) { // (the ease of a crossing: the active column's line goes to the pointer's height and never away from it, the other pair's lines with it)
-			const bool low = y > kCentre; // (the pair the pointer is in; the other pair's lines go by conservation)
-			const float was = p.x < 830.0f ? (low ? prev.into_ml : prev.pour_ml) : (low ? prev.into_ly : prev.pour_ly), is = p.x < 830.0f ? (low ? now.into_ml : now.pour_ml) : (low ? now.into_ly : now.pour_ly);
-			if (was >= 0.0f && is >= 0.0f && std::fabs(is - y) > std::fabs(was - (y - dir * step)) + step + 0.01f && std::fabs(is - y) > 15.5f) { // (a stop's window may take the line up to its width from the pointer)
-				faults.push_back("crossing: the active line " + std::to_string(was) + " -> " + std::to_string(is) + " against the pointer at " + std::to_string(y));
-			}
-			++after_cross;
-			prev = now;
-			prev_d = std::fabs(y - kCentre);
-			continue;
+		f.line[0] = now.pour_ml, f.line[1] = now.pour_ly, f.line[2] = now.into_ml, f.line[3] = now.into_ly;
+		f.liquid_moving = poured || since_pour < 3; // (a frame's liquid reaches the lines a frame or two on: the bars read the vessels as drawn)
+		since_pour = poured ? 0 : since_pour + 1;
+		if (after_cross < 40) { // (the ease of a crossing: the line of the pair and column the pointer is on)
+			f.active = (y > kCentre ? 2 : 0) + (p.x < 830.0f ? 0 : 1);
 		}
 		++after_cross;
-		const float d = std::fabs(y - kCentre);
-		const float dd = d - prev_d;
-		const auto bad = [&](const char *name, float a, float b, float sign) { // (sign: -1 the line goes up (smaller y) as the pointer goes away)
-			if (a < 0.0f || b < 0.0f) {
-				return;
-			}
-			if (dd * (b - a) * sign < -1e-4f) {
-				faults.push_back(std::string(name) + " " + std::to_string(a) + " -> " + std::to_string(b) + " as the pointer went " + (dd > 0.0f ? "away" : "toward") + " at y " + std::to_string(y) + " held " + std::to_string(held_now));
-			}
-		};
-		bad("pour mL", prev.pour_ml, now.pour_ml, -1.0f);
-		bad("pour layers", prev.pour_ly, now.pour_ly, -1.0f);
-		bad("into mL", prev.into_ml, now.into_ml, 1.0f);
-		bad("into layers", prev.into_ly, now.into_ly, 1.0f);
-		prev = now;
-		prev_d = d;
+		out.push_back(f);
 	}
-	return faults;
+	return out;
 }
 
 } // namespace
@@ -1445,18 +1417,11 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 		for (const float step : { 1.0f, 0.5f, 0.25f }) {
 			CAPTURE(x);
 			CAPTURE(step);
-			int frames = 0;
-			std::vector<std::string> faults;
 			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, kCentre), std::make_pair(1000.0f, kCentre), std::make_pair(60.0f, 1000.0f) }) {
 				Pouring p; // (each run its own pour: a pour once begun goes on)
-				const std::vector<std::string> f = sweep_faults(p, x, run.first, run.second, step, &frames);
-				faults.insert(faults.end(), f.begin(), f.end());
+				const std::vector<lab::BarFrame> frames = sweep_frames(p, x, run.first, run.second, step);
+				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ", ", frames.size(), " frames)");
 			}
-			MESSAGE("frames read ", frames);
-			for (size_t k = 0; k < faults.size() && k < 8; ++k) {
-				MESSAGE(faults[k]);
-			}
-			CHECK_MESSAGE(faults.empty(), faults.size(), " turns");
 		}
 	}
 }
@@ -1466,16 +1431,39 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 		for (const float step : { 1.0f, 0.5f }) {
 			CAPTURE(every);
 			CAPTURE(step);
-			std::vector<std::string> faults;
 			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, 1000.0f), std::make_pair(1000.0f, 60.0f) }) {
 				Pouring p;
-				const std::vector<std::string> f = sweep_faults(p, 810.0f, run.first, run.second, step, nullptr, every);
-				faults.insert(faults.end(), f.begin(), f.end());
+				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
+				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ")");
 			}
-			for (size_t k = 0; k < faults.size() && k < 8; ++k) {
-				MESSAGE(faults[k]);
-			}
-			CHECK_MESSAGE(faults.empty(), faults.size(), " turns");
 		}
 	}
+}
+
+// BM1's self-test: it fires on a line turned back, on a line passing the pointer in a crossing's ease, and holds a steady trace
+TEST_CASE("bar target monotone: BM1 fires on a line that turns back and on a crossing's line that goes away, and holds a steady sweep (Stage 1709)") {
+	std::vector<lab::BarFrame> steady;
+	for (int k = 0; k < 20; ++k) {
+		lab::BarFrame f;
+		f.centre = 764.0f;
+		f.pointer_y = 700.0f - static_cast<float>(k); // (away from the press)
+		f.line[0] = 600.0f - 0.5f * static_cast<float>(k); // (the pouring pair's lines go up)
+		f.line[2] = 900.0f + 0.5f * static_cast<float>(k); // (the target's down)
+		steady.push_back(f);
+	}
+	CHECK(lab::check_BM1(steady).empty());
+	std::vector<lab::BarFrame> turned = steady;
+	turned[10].line[0] = turned[9].line[0] + 3.0f; // (the pouring pair's line down, the pointer going away)
+	CHECK(lab::check_BM1(turned).rfind("BM1", 0) == 0);
+	std::vector<lab::BarFrame> other = steady;
+	other[7].line[2] = other[6].line[2] - 2.0f; // (the target's line up)
+	CHECK(lab::check_BM1(other).rfind("BM1", 0) == 0);
+	std::vector<lab::BarFrame> eased = steady;
+	for (lab::BarFrame &f : eased) {
+		f.active = 0;
+		f.line[0] = f.pointer_y; // (the line on the pointer)
+	}
+	CHECK(lab::check_BM1(eased).empty());
+	eased[5].line[0] = eased[5].pointer_y + 40.0f; // (the line goes 40 px from the pointer in an ease)
+	CHECK(lab::check_BM1(eased).rfind("BM1", 0) == 0);
 }
