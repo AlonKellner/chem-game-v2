@@ -38,15 +38,16 @@ Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, 
 `test_view.cpp`, the Stage 42 case: pressed, "fit" was the first view (`== first`); it is the fit now, as close or closer
 (`scale >= first.scale`, `<= FIT_MOST`).
 
-## Found, not mended: a carried vessel jumps when the pointer leaves the room
+## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
-Predates this stage; owner Screen. `Ui::pointer` (`ui.cpp`, "viewed = zoomed() && in_view(x, y)") gives `hand_px`/`hand_py`
-the layout's coordinates only while the pointer is on the room's part of the screen and the screen's own where it is not, so
-a vessel in hand drawn at the hand moves by the view's offset in one frame as the pointer crosses the top bar's edge (y = 64)
-at any zoom above 1x. Reproduction: open `data/benches/tap.json`, zoom to 3.6x by the wheel, take `beaker_250ml` in hand by a
-click, and move the pointer straight up across y = 64 a frame at a time: `held:beaker` (`Ui::locate`) moves by hundreds of
-pixels in one frame (measured on the runners in the tap held test with a closer first view: 288 px and 257 px, the hand at
-(286, 56) in the top bar). Not marked known-wrong.
+Seen in this stage's own earlier runs (a closer opening view, since dropped): `Ui::pointer` (`ui.cpp`, "viewed = zoomed() &&
+in_view(x, y)") gives `hand_px`/`hand_py` the layout's coordinates only while the pointer is on the room's part of the screen
+and the screen's own where it is not, and the tap held test measured a held vessel moving 288 px and 257 px in one frame as
+the hand crossed the top bar (y = 64). Owner Screen if it is real. Run on main (de553817b6, a throwaway test, `data/benches/tap.json`,
+the bench's `beaker_1000ml` taken in hand at 3.6x by the wheel, the hand moved 6 px a frame straight up across y = 64): the
+largest step of `held:beaker_1000ml` was 6.0 px, so main did NOT show the jump in that reproduction
+(https://github.com/AlonKellner/chem-game-v2/actions/runs/52199028451). So it is not shown to be pre-existing; it may need the
+hand's own ease at a closer view. Not marked known-wrong.
 
 ## Records
 
