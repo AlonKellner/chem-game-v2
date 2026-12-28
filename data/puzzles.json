@@ -130,9 +130,9 @@
 			"hints": [
 				"Pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
 				"One of the beakers is hot, and the rule of this bench is that nothing reaches you. Each part of you has its guard on the hook above the bench: goggles for the eyes, the lab coat for the body, gloves for the hands, the gas mask for the lungs. Put on the guard of each part a beaker could hurt before you pick that beaker up.",
-				"A goal judges your four bars at the lowest they fell while its beaker was carried, and read when it is set down: a bar that fell on the way loses that beaker's goal, and it does not come back when the bar heals. So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
+				"Every goal here reads each of your four bars at the lowest it has been since the bench opened: once a bar has fallen the goals that name it are lost, and a lost goal does not come back when the bar heals. So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
 			],
-			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, and no bar lowered while it was carried: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal judges its bar at its lowest, read when the beaker is set down, so a fallen bar loses the goal for good. The gear is what guards the bars: put it on before you carry what can hurt you."
+			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so a bar that fell loses the goals for good, even healed. The gear is what guards the bars: put it on before you carry what can hurt you."
 		},
 		{
 			"id": "pour_apart",

@@ -1,7 +1,7 @@
 // (Stage 1701, the user's play of 2026-12-27, note 3: "'Carry safely' doesn't ask or require me to put on my safety gear") The goals
 // require it (every bar at 0.99, Stage 1645, with Stage 1644's loss that does not heal); the puzzle's words now ask it: the summary says
-// the gear, the second hint names each piece against its bar, the third says a fallen bar loses its beaker's goal for good, and the
-// explanation says the goal reads the bar at its lowest.
+// the gear, the second hint names each piece against its bar, the third says each goal reads the bars at their lowest since the bench opened (Stage 1644: a loss does not heal), and the
+// explanation says so.
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -26,6 +26,7 @@ TEST_CASE("puzzle 2a: its words ask for the gear: each piece named against its b
 		CHECK(has(second, "before you pick that beaker up"));
 		const nlohmann::json &third = e.at("hints").at(2);
 		CHECK(has(third, "lowest"));
+		CHECK(has(third, "since the bench opened"));
 		CHECK(has(third, "does not come back"));
 		CHECK(has(e.at("explain"), "at its lowest"));
 	}
