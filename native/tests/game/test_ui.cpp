@@ -1822,14 +1822,12 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed an
 			frame(up, true);
 		}
 		const size_t then_dying = frames.size();
-		// the pour goes on to the new mark and dies away there: let go a few frames, then pressed again at a lower mark (more to pour)
+		// the pour goes on to the new mark and dies away there: let go for a frame, then pressed again at a lower mark (more to pour)
 		for (int j = 0; j < 1200 && b.flow() > 1.0; ++j) {
 			frame(up, true);
 		}
 		const size_t dying_at = frames.size();
-		for (int j = 0; j < 4; ++j) {
-			frame(up, false);
-		}
+		frame(up, false); // (let go for a frame)
 		const float lower = b.foot - 60.0f;
 		for (int j = 0; j < 240; ++j) {
 			frame(lower, true);
