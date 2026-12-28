@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1711.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1711.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5491,7 +5491,8 @@ of every ray through its area, and its colour is their average (a box filter).
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
     behind it) where a body the ray met stands off the layer's plane (what was let down
-    there; a vessel at rest beside it keeps its picture: Stage 1690), and a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
+    there; a vessel at rest beside it keeps its picture: Stage 1690; what lies on that body's glass, a mark, dew, a crack,
+    soot, is met where the line of sight meets the glass, at any depth: Stage 1710), and a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
     let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
     clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
     seen through glass is traced one way within a layer and another from the layer in front (Stage
@@ -5711,6 +5712,9 @@ of every ray through its area, and its colour is their average (a box filter).
       in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
       drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
       level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
+      (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`) So are, where liquid is poured off at once, what it held up of its
+      solids and its vortex: in the lab its grains lie on the floor and its surface is flat by the pour's end; they are
+      drawn going down with its level, by its clock, no more held up than the liquid still drawn held.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
