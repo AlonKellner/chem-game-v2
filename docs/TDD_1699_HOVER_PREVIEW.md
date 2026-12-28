@@ -102,12 +102,25 @@ Other files, each changed by the click or by the line that went (the user, 2026-
    after the names that is a phase chip, in the accent, or a word of three lowercase letters or more (a stray text); its self-test has a repeated piece
    drawn in the accent, a stray word after the names and a chip, each firing.
 
+### The made-of line's overflow (found in the pictures, mended in this stage)
+
+The pictures of the card (`~/Library/Caches/chem-game-v2/wip/s1699pics/`) showed methyl orange's "made of carbon, hydrogen, nitrogen, oxygen, sulfur" with
+"sulfur" outside the card, and "made" alone on a line. Cause: the line's runs were joined by an em's gap and by glued commas, never by a space, and the wrap
+(`typeset::wrap`) breaks only at spaces, so everything after "made" was one unbreakable unit, wider than the card's inner width. Mend (`name_cards.cpp`): a
+space run after each comma, where the line may break; "made", "of" and the first name stay one unit (no space between them). One rule: the card's inner width.
+New cases (names end `(Stage 1699)`), written first and failing on the code before (early remote run 52317680740: "sulfur" ends at 699 px, the card's edge
+at 670): `name cards: ... a compound of five elements has every text of its card inside the card ...` (methyl orange, nickel sulfate tetrahydrate, malachite,
+at a person's pace; `check_HV1_inside`) and its self-test `name cards: HV1's second clause fires ...`. Changed assertion:
+`structure cards: ... a card's "made of" line puts commas between the element names ...` (Stage 1423) joins the runs' texts to "made of aluminium, sulfur,
+oxygen" and skips the one-space runs after the commas (they are no word); its comma count (2) is as it was.
+
 ## Cases that pass on the base (Stage 1697)
 
 passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.
 passes on base: name cards: at a person's pace, the card is held while the pointer travels to it, pinned by a press, and once let go and left fades out with no frame's jump (Stage 1254): its changed part pins the card by a press on its body, which main does too (main also pinned by the word's press, the part dropped); every other assertion is as it was.
 passes on base: name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254): the claim (what a card leaves seen of a vessel is located, what it covers is not on the screen) holds on main's smaller card as well; only the place of the word was changed to find a place where the bigger card still covers part of a vessel (the flask's edge).
 passes on base: name cards: HV1 fires on another species' name, a phase chip, a property's label, the "open the page" line, a title missing and a click that opened another page (Stage 1699): the self-test of `check_HV1`, a function of the test file, on synthetic traces; the check on a real card is the case before it, which fails on main.
+passes on base: name cards: HV1's second clause fires on a text past the card's edge, a text below it and a "made" alone on its line (Stage 1699): the self-test of `check_HV1_inside`, a function of the test file, on synthetic traces; the check on real cards is the case before it, which fails on the code before the mend.
 
 ## Runs
 
@@ -130,6 +143,7 @@ passes on base: name cards: HV1 fires on another species' name, a phase chip, a 
   only while the pointer rests on a vessel, and no name spot exists inside it yet; a name card keeps the placement rule it had (beside the panel it is
   read in, or off the vessels on the bench), so it cannot open over an info card today. Once S3 puts name words in the info card, its rectangle
   (`hud_cards`) must be added to `open_card`'s obstacles. This stage does not hold the sentence; no test claims it.
-- Pictures of the card (a small molecule, a large dye, a name near the screen's edge) are not made: the headless host writes PNGs of optics only (`bent.cpp`),
-  no software path rasterises the screen's draw list, and a Godot screenshot was not allowed. No person has yet looked at the card; the head's height varies by
-  species (about 190 to 285 px).
+- Pictures of the card were made by `LAB_SHOTS=<dir> make pass-cost PLAY=<play>` (Godot under the GPU lock; its second phase opens a window for a few seconds):
+  carbon dioxide, methyl orange, nickel sulfate tetrahydrate at the screen's foot, in `~/Library/Caches/chem-game-v2/wip/s1699pics/` (scratch plays, not
+  committed). No dye's structure is drawn on a card (bonds under 16 px: the formula alone, Stage 1423's rule), so "the biggest structure the card draws"
+  is not pictured. No person has yet looked at the card in play; the head's height varies by species (about 190 to 285 px).

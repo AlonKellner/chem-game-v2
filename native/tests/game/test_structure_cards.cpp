@@ -376,6 +376,9 @@ TEST_CASE("structure cards: at a person's pace, a card's \"made of\" line puts c
 	REQUIRE_FALSE(content.under.empty());
 	std::string line;
 	for (const lab::typeset::Run &r : content.under.front().runs) {
+		if (r.text == " ") { // (Stage 1699: the space after a comma, where the line may break; no word)
+			continue;
+		}
 		line += (r.glued || line.empty() ? "" : " ") + r.text;
 		if (!r.hover.empty()) {
 			CHECK(r.text.find(',') == std::string::npos);
