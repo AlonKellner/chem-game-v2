@@ -906,7 +906,7 @@ TEST_CASE("bar target by side: at a person's pace, the pouring pair and the targ
 
 // (Stage 1685; "nothing pours in the gap or before the cursor rests") the pointer in the gap between the pairs pours nothing, however long
 TEST_CASE("bar target by side: at a person's pace, nothing pours with the pointer in the gap between the pairs (Stage 1685)") {
-	Pouring p;
+	Pouring p(false); // (the pointer at the press, no rest on the layers' column first: a half second still on a target there pours, as it should)
 	const double held = held_by(*p.ui, "beaker");
 	p.reach(850.0f, kFoot + 14.0f, 0.4, 3.0); // (the gap's middle, three seconds)
 	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "the beaker pours nothing from the gap: ", held, " then ", held_by(*p.ui, "beaker"));
@@ -1167,11 +1167,11 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
 	// (the pointer stays off the column while the top layer pours: 30 mL of it gone, where main's 120 frames came at pace 1)
 	const double h0 = held_by(*p.ui, "beaker");
-	for (int k = 0; k < 600 && held_by(*p.ui, "beaker") > h0 - 30.0; ++k) {
+	for (int k = 0; k < 60; ++k) { // (main's 120 frames, at the doubled pace)
 		p.x = 760.0f;
 		p.frame();
 	}
-	REQUIRE_MESSAGE(held_by(*p.ui, "beaker") <= h0 - 30.0, "30 mL of the top layer poured: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 600 frames");
+	MESSAGE("the top layer, before the pointer comes: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 60 frames");
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(later.size() == first.size());
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the

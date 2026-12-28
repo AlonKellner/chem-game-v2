@@ -2941,7 +2941,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(30 + 30 + 30, pour.fx, to50); // its half second, the approach's end, then a second of the lab's into the pour (the lab's clock twice as fast)
+	hold(30 + 15 + 30, pour.fx, to50); // its half second (a second of the lab's), the approach's end (a half second of the lab's), then a second of the lab's into the pour: each over the pace (the lab's clock twice as fast)
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
