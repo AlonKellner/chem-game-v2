@@ -758,7 +758,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	REQUIRE(before.size() >= 2);
 	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 	REQUIRE(bs.size() >= 2);
-	const float mid = bs.back() + 0.5f * (bs.back() - bs.front()); // (halfway up the bottom layer's slot: slots of one height)
+	const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours) // (halfway up the bottom layer's slot: slots of one height)
 	p.reach(725.0f, mid, 0.5, 0.3);
 	const double held0 = held_by(*p.ui, "beaker");
 	for (int k = 0; k < 230; ++k) {
@@ -843,7 +843,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 		REQUIRE(before.size() >= 2);
 		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 		REQUIRE(bs.size() >= 2);
-		const float mid = bs.back() + 0.5f * (bs.back() - bs.front());
+		const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours)
 		p.reach(725.0f, mid, 0.5, 0.3);
 		for (int k = 0; k < 60 * 12; ++k) {
 			p.y = mid + (k >= kn && k < kn + 2 ? 1.0f : 0.0f);
@@ -854,7 +854,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	}
 }
 
-TEST_CASE("bar target by side: at a person's pace, the layers' column is drawn where the pour began it, so a pointer coming to it late aims at what it saw (Stage 1693)") {
+TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too)") {
 	Pouring p;
 	const std::vector<float> first = bounds_at(*p.ui, 714.1f);
 	REQUIRE(first.size() >= 2);
@@ -869,7 +869,7 @@ TEST_CASE("bar target by side: at a person's pace, the layers' column is drawn w
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
 	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
 	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());
-	const float mid = later.back() + 0.5f * (first.back() - first.front());
+	const float mid = 0.5f * (later.back() + 885.6f);
 	p.reach(725.0f, mid, 0.5, 0.3);
 	for (int k = 0; k < 60 * 12; ++k) {
 		p.frame();
@@ -891,20 +891,65 @@ TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by
 			REQUIRE(before.size() >= 2);
 			const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 			REQUIRE(bs.size() >= 2);
-			const float mid = bs.back() + 0.5f * (bs.back() - bs.front());
+			const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours)
 			p.reach(725.0f, mid, 0.5, 0.3);
 			for (int k = 0; k < 60 * 12; ++k) {
 				p.y = mid + (k >= kn ? dir : 0.0f);
 				p.frame();
 			}
 			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
-			// (before the pour runs (frame 40: its second, the hand's turn) the whole four pixels is the aim; once it runs, what is past the band of two)
-			const double past = (kn >= 40 ? 2.0 : 4.0) * per_px;
+			// (the aim is what is past the band of two pixels: the same before the pour runs and while it does)
+			const double past = 2.0 * per_px;
 			if (dir > 0.0f) {
 				CHECK_MESSAGE(std::fabs(left - (want - past)) < 1.0, "a move down at frame ", kn, " leaves the aim, ", want - past, " mL: ", left);
 			} else {
 				CHECK_MESSAGE(left <= want + past + 1.0, "a move up at frame ", kn, " leaves no more than the aim: ", left, " of ", want + past); // (and the pour already past it cannot come back)
+				CHECK_MESSAGE(left > 0.5 * want, "a move up at frame ", kn, " leaves the pour short of empty: ", left, " of ", want);
 			}
 		}
 	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, a move of four pixels over eight frames moves the aim by no more than the pointer does a frame, and a nudge after it is a pixel's worth (Stage 1693)") {
+	for (const int kn : { 20, 100, 200 }) {
+		CAPTURE(kn);
+		Pouring p;
+		const std::vector<double> before = layers_of(*p.ui, "beaker");
+		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+		REQUIRE(bs.size() >= 2);
+		const float mid = 0.5f * (bs.back() + 885.6f);
+		p.reach(725.0f, mid, 0.5, 0.3);
+		float last = -1.0f, biggest = 0.0f;
+		for (int k = 0; k < 60 * 6; ++k) {
+			const float moved = k < kn ? 0.0f : std::min(4.0f, 4.0f * static_cast<float>(k - kn + 1) / 8.0f);
+			p.y = mid + moved + (k >= kn + 40 && k < kn + 42 ? 1.0f : 0.0f); // (a pixel's nudge a moment after the move)
+			p.frame();
+			const std::vector<float> lv = levels_at(*p.ui, 714.1f);
+			if (lv.size() == 1) {
+				biggest = last >= 0.0f ? std::max(biggest, std::fabs(lv[0] - last)) : 0.0f;
+				last = lv[0];
+			}
+		}
+		CHECK_MESSAGE(biggest <= 1.0f, "no frame moves the target line by more than the pointer's own 0.5 px (and a nudge's 1): ", biggest);
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, crossing from the layers' column to the mL column at one height mid-pour is a new aim, the band no hold on it (Stage 1693)") {
+	Pouring p;
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float mid = 0.5f * (bs.back() + 885.6f);
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 90; ++k) {
+		p.frame();
+	}
+	CHECK_MESSAGE(says(*p.ui, "of the layer"), "the words are the layer's on the layers' column");
+	p.x = 690.0f; // (the mL column, the same height)
+	for (int k = 0; k < 20; ++k) {
+		p.frame();
+	}
+	CHECK_MESSAGE(says(*p.ui, " mL left"), "the words are mL on the mL column");
+	const std::vector<float> lv = levels_at(*p.ui, 678.1f);
+	REQUIRE(lv.size() == 1);
+	CHECK_MESSAGE(std::fabs(lv[0] - p.y) < 1.5f, "the line is where the pointer is on the mL column: ", lv[0], " against ", p.y);
 }

@@ -1765,14 +1765,16 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 	return reach;
 }
 
-auto Ui::Impl::bar_follow(float y) -> void {
+auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
-	// (Stage 1693) while a hand's pour to a mark runs: the pointer within BAR_BAND_PX of where the aim stands is no new aim; past it, the aim
-	// follows by what goes past (so letting go of the band is no step); a held aim reads the pointer where it was taken, not where it is
-	if (hand == Hand::Pours && pouring && tap_fill < 0 && bar_aim_held) {
+	// (Stage 1693) while a hand's pour to a mark runs (Pours, and the Waits its own move of the aim sets, to its end): the pointer within
+	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim follows by what goes past (so letting go of the band is no
+	// step, nor is the next frame's move); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
+	// the other column, Stage 1678) is always a new aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_aim_held && !crossed) {
 		const float d = y - bar_aim_y;
 		if (std::fabs(d) <= BAR_BAND_PX) {
 			return;

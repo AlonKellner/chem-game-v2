@@ -884,7 +884,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 		}
 		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && (screen_y != was_y || crossed)) { // (Stage 1398: or a tap's fill)
-			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
+			m.bar_follow(screen_y, crossed); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;

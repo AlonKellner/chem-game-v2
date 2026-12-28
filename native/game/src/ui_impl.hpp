@@ -2209,7 +2209,7 @@ struct Ui::Impl {
 	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
 	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
-	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_follow(float y, bool crossed = false); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be
