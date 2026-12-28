@@ -551,7 +551,6 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	took(t, to(x, y));
 	took(t, "click");
 	place(bench, "\"cup c, beaker\"", x, y, w, h);
-	const double over_x = x;
 	took(t, to(x, y));
 	const std::string held = took(t, "press");
 	INFO(held);
@@ -578,7 +577,7 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	CHECK(foot == doctest::Approx(top * (1.0 - h / 300.0)).epsilon(0.03)); // (300 pixels from nothing to its brim)
 	place(held, "\"pour bar, layers\"", x, y, w, h);
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
-	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
+	const std::string aimed = took(t, to(x - 36.0, y + 0.5 * h - (boundary + 1.0) / brim * h)); // (the told bar is the layers' column; its mL column stands 36 px left of it, and the stack was kept clear of the screen's right edge, so the press is right of its centre line)
 	INFO(aimed);
 	// (Stage 1232) a hand pointed a millilitre off the liquids' boundary: the bar's target snaps to the boundary itself
 	const std::string left = std::to_string(std::lround(boundary)) + " mL";

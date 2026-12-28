@@ -40,7 +40,7 @@ pointer starting on the pouring pair): "a pour aimed at a boundary" no longer ne
 
 - The side has play: the press starts on the mL side, a side is kept until the pointer is 5 px past the centre line the other way
   (`side_follow`), and `crossed` compares that kept side before and after a move. The seven shake cases are back at the press's x
-  (`mx()` removed), the sideways shake is within the play (`k % 5`); two cases new: "a hand shaking by 3 px at the centre line going
+  (`mx()` removed), the sideways shake sweeps 30 px as on main (`fx - k % 30`, left of the line: the mL side); two cases new: "a hand shaking by 3 px at the centre line going
   straight up stays on one side" (passes on base: no, it fails there), and the layers' side kept while it shakes.
 - The words of each pair stand on the pointer's side whatever its height (own ease per pair; `words_side` removed, so a tap's fill bar never
   reads a stale one); a case on the lower pair: "the target pair's words stand right of the layers' column when the pointer is there".
@@ -84,3 +84,9 @@ These old cases are moved to the stacked geometry and state behaviour main also 
 - passes on base: ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381): the pour's result is unchanged, only the column moved.
 - passes on base: ui: the pour bar of a layered beaker says the volume at each boundary between its liquids and at its surface, and its target's volume (Stage 345): the words are unchanged, only the column moved.
 - passes on base: ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345): the pour's result is unchanged, only the column moved.
+- Judge's mends: "a pointer coming late" keeps main's two-line requirement, at 10 frames, while the top layer still pours (two lines stand to
+  about frame 15, the surface coming down onto the boundary by frame 20); main's 120 frames come after that in these stacked pairs, so the
+  later look there asks for one or more lines and the boundary still where it stood. A new case in test_ui_tap_held.cpp: a tap's fill bar words
+  its target in mL after the fill, never as a share of a layer.
+- passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
+- passes on base: tap held: the fill bar's words stand on the mL side: the base had no stale side to read at this bench; the case guards the removed `words_side`.

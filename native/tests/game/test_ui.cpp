@@ -1976,7 +1976,7 @@ TEST_CASE("ui: the pour bar's target locks onto a mark of either bar within a fe
 	b.frames(1, b.fx, y + 3.0f); // back onto the mark
 	// a hand that shakes a pixel or two about the mark, and moves sideways: the second runs on
 	for (int k = 0; k < 90; ++k) {
-		b.frames(1, b.fx + static_cast<float>(k % 5), y + static_cast<float>(k % 3) - 1.0f);
+		b.frames(1, b.fx - static_cast<float>(k % 30), y + static_cast<float>(k % 3) - 1.0f);
 	}
 	CHECK(b.flow() > 0.0); // (it pours: its second held)
 }

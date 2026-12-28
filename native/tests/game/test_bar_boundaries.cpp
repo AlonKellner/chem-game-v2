@@ -1069,6 +1069,16 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 		p.x = 760.0f; // (left of the pair: off both columns)
 		p.frame();
 	}
+	// (Stage 1685: both lines stand while the top layer is still pouring, to about frame 15 here; main's 120 frames come after the surface
+	// has come down onto the boundary, which it does in these stacked pairs by frame 20: so main's requirement of two lines is held at 10 frames)
+	{
+		Pouring early;
+		for (int k = 0; k < 10; ++k) {
+			early.x = 760.0f;
+			early.frame();
+		}
+		CHECK_MESSAGE(bounds_at(*early.ui, kLy).size() == first.size(), "both lines stand while the top layer still pours");
+	}
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(!later.empty()); // (the liquid's own surface line has come down onto the boundary, one line where there were two)
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
