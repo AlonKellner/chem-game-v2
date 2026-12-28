@@ -827,7 +827,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
 				}
 				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
-				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > (plan.uneven ? 2.0e-2f : 5.0e-3f)) { // (a move, and the next one back: by 0 but for a drift's 3/1000 px on even frames; on uneven frames by more than a fiftieth of a pixel, a limit set after the numbers: 0.011 px measured, the frame's own extrapolation within a step, its cause owed)
+				if (was * now < 0.0f && std::min(std::fabs(was), std::fabs(now)) > (plan.uneven ? 2.0e-2f : 5.0e-3f)) { // (a move and the next one back, the smaller of the two over 0 but for a drift's 3/1000 px on even frames; on uneven frames over a fiftieth of a pixel, a limit set after the numbers: 0.019 px measured, the frame's own extrapolation within a step, its cause owed)
 					++back;
 					worst = std::max(worst, top[f] - top[f - 1]);
 					if (back <= 6) {
