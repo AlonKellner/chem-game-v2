@@ -971,16 +971,3 @@ TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pix
 	const double want = 0.5 * before.back();
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
 }
-
-// TEMPSERIES
-TEST_CASE("TEMPSERIES: the held volume by frame") {
-	Pouring p;
-	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	std::printf("SER at ctor end held %.3f layers %zu\n", held_by(*p.ui, "beaker"), before.size());
-	for (int k = 0; k < 500; ++k) {
-		if (k % 10 == 0) {
-			std::printf("SER k %d held %.3f\n", k, held_by(*p.ui, "beaker"));
-		}
-		p.frame();
-	}
-}
