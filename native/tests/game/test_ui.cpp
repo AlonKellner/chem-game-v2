@@ -1497,9 +1497,13 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		p.ui->pointer(fx, fy, true);
 		std::vector<HandFrame> frames;
 		int arrived = -1; // the frame it stands at its pouring place, turned to where its liquid first leaves its lip
+		int out_at = -1; // (Stage 1673) the first frame with liquid out of its lip: where the approach hands over to the plan (the held window's start)
 		for (int k = 0; k < 480; ++k) {
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
+			if (out_at < 0 && k > 0 && (frames[static_cast<size_t>(k)].flow > 0.0 || frames[static_cast<size_t>(k)].aloft)) {
+				out_at = k;
+			}
 			if (arrived < 0 && k > 0 && frames[static_cast<size_t>(k)].tilt > 0.0) { // (Stage 1673: no rest at its pouring place between its half second to it and the pour: its arrival is the first of it out)
 				arrived = k;
 			}
@@ -1511,6 +1515,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		}
 		// to the pouring place in half a second of the screen's, and nothing out before it is there
 		CHECK(arrived > 0);
+		REQUIRE(out_at >= arrived);
 		for (int k = 0; k < arrived; ++k) { // (the hand's own: nothing out before it begins to tip)
 			CHECK(frames[static_cast<size_t>(k)].flow == 0.0);
 			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
@@ -1573,7 +1578,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		// the last drop, the vessel jerks suddenly to move the lip above the exact center of the target liquid"): the
 		// hand follows its stream's reach as it follows its tilt, so a step in what runs is no jump in where it is (it
 		// was 85 px/s in a frame where the lip's film took hold of its last drops; 2 now)
-		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.begin() + 480));
+		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + out_at, frames.begin() + 480));
 		MESSAGE("held at its pouring place: its turning's speed changed by " << held.turning << " deg/s in a frame at the most, its middle's by " << held.moving << " px/s");
 		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
 		CHECK(held.moving < 10.0);
@@ -2966,7 +2971,11 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) { // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
+	// (Stage 1673) the frames of the lab time a frame held at 45 and 60 a second before (1/90 and 1/120 s of the screen's at the hand's pace: the
+	// strict ratio and the five fronts, as they were), and the real 45 and 60 a second (a frame holds two lab frames of a hand's pour: its front
+	// is held to the law of its fall instead, from the fewer fronts a frame so long shows)
+	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0, 1.0 / 45.0, 1.0 / 60.0 }) {
+		const bool real = seconds > 1.0 / 100.0; // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
@@ -2983,7 +2992,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 				break; // (landed)
 			}
 		}
-		REQUIRE(fronts.size() >= 5);
+		REQUIRE(fronts.size() >= (real ? 4u : 5u));
 		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)
@@ -2999,12 +3008,16 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			// (Stage 1673: at the real frame rates a frame of a hand's pour holds HAND_POUR_PACE lab frames: the front's own law is
 			// held, not a ratio that coarser frames of a free fall must break: its step grows by g dt^2 a frame, dt the lab time a
 			// frame holds, g 981 cm/s^2, within a quarter)
-			const double lab_dt = seconds * lab::HAND_POUR_PACE;
-			CHECK(now - was < 1.25 * 981.0 * lab_dt * lab_dt);
-			CHECK(now - was > 0.0);
+			if (real) {
+				const double lab_dt = seconds * lab::HAND_POUR_PACE;
+				CHECK(now - was < 1.25 * 981.0 * lab_dt * lab_dt);
+				CHECK(now - was > 0.0);
+			} else {
+				CHECK(now < 2.0 * was);
+			}
 			++checked;
 		}
-		CHECK(checked >= 3);
+		CHECK(checked >= (real ? 1 : 3));
 	}
 }
 

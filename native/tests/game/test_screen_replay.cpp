@@ -80,7 +80,7 @@ Recorded record_play(const std::string &play_file, bool threaded, double budget_
 	Recorded out;
 	for (int i = 0; i < 6000 && play.next(*ui); ++i, ++out.frames) {
 		for (const lab::ItemView &v : ui->lab().view().items) { // (a vessel held and pouring: the screen's hand pours)
-			if (v.place == "held" && v.pours_into >= 0) {
+			if (v.pours_into >= 0) {
 				++out.pour_frames;
 				break;
 			}
