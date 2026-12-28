@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1696.0 (2026-12-28, Stage 1696; a place that judges less is ruled on once)
+
+- `docs/TDD_1696_RULED_ONCE.md`. Tooling: a test or limit made less strict no longer blocks every review of its stage again. The
+  inbox rules on it once, by the user's recorded words, which the tool looks up; until then the stage does not land.
+
 ## 0.1695.2 (2026-12-28, Stage 1688; a walk cut by its time says so, and the longest are walked in parts)
 
 - `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`. Tooling: a smoothness walk that ran out of time kept nothing and looked like a crash. It
