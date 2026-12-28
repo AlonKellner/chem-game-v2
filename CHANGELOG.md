@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
-
-- `docs/TDD_1711_THE_TREND.md`. The daily audit is given the landings per 1 % of usage by day and over a rolling 24 h, must say what
-  the curve shows, its likeliest causes and what would tell them apart, and says of every strategy begun whether its figure moved.
-  `make trend`, `make strategy`. The hourly line says "game with fixes" where it counts them, and the non-fix number beside it.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
+
+- `docs/TDD_1711_THE_TREND.md`. The daily audit is given the landings per 1 % of usage by day and over a rolling 24 h, must say what
+  the curve shows, its likeliest causes and what would tell them apart, and says of every strategy begun whether its figure moved.
+  `make trend`, `make strategy`. The hourly line says "game with fixes" where it counts them, and the non-fix number beside it.
 
 ## 0.1708.0 (2026-12-28, Stage 1708; carrying the acid asks the gear worn)
 
