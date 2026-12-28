@@ -12,6 +12,7 @@
 //     about 11 s, a 95 C one in a twentieth of a second.
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lab::burn {
 
@@ -43,7 +44,15 @@ double hands_rate(std::string_view material, double surface_celsius);
 // (CENELEC Guide 29 Table A.1) the surface temperature at which a burn begins for a material group, at a contact
 // period in seconds, interpolated between the table's own as the guide says it shall be; 0 where the group is unknown
 double threshold_celsius(std::string_view group, double seconds);
+// (Stage 1708) the Table A.1 group of a wall material (the burn table's own, else data/burn.json's wall_groups); "" where none
+std::string wall_group(std::string_view material);
+// the lowest threshold of any group at that time: what a wall of no known group is held to (a hot one asks the gloves, never nothing)
+double lowest_threshold_celsius(double seconds);
 // whether a worn glove takes the burn away (data/burn.json's declared simplification, simplifications.json 234)
 bool gloves_stop();
+// (Stage 1708, UN GHS Rev. 10 3.2.2.5) whether a liquid of this pH is skin-corrosive: pH <= 2 or >= 11.5, by the pH alone
+bool corrosive(double ph);
+// (Stage 1708, GHS Annex 3 P280) the worn pieces a hazard ("heat", "corrosive") asks of whoever holds the vessel
+std::vector<std::string> guards(std::string_view hazard);
 
 } // namespace lab::burn

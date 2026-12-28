@@ -90,13 +90,21 @@ TEST_CASE("puzzle 2a: the bench puts out four pieces of gear, none worn, three m
 	}
 }
 
+// (Stage 1708) the acid's goal asks the gloves, the coat and the goggles worn while it is carried: put on, each by its pill
+void wear_the_gear(lab::Ui &ui, float &px, float &py) {
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		float gx = 0.0f, gy = 0.0f;
+		REQUIRE(ui.locate(std::string("gear:") + piece, gx, gy));
+		walk(ui, px, py, gx, gy);
+		click(ui, gx, gy);
+		REQUIRE_MESSAGE(element(ui, std::string("gear:") + piece)->value == "worn", piece);
+	}
+}
+
 TEST_CASE("puzzle 2a: at a person's pace: gloves put on by the pill, each beaker carried to its mark in turn, the three goals met after their 2 s and the four bars whole (Stage 1615)") {
 	auto ui = opened();
-	float px = 960.0f, py = 540.0f, gx = 0.0f, gy = 0.0f;
-	REQUIRE(ui->locate("gear:gloves", gx, gy));
-	walk(*ui, px, py, gx, gy);
-	click(*ui, gx, gy);
-	CHECK(element(*ui, "gear:gloves")->value == "worn");
+	float px = 960.0f, py = 540.0f;
+	wear_the_gear(*ui, px, py);
 	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
 	for (const auto &t : trips) {
 		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
@@ -796,10 +804,7 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot beaker: the loss is said, and no start again (Stage 1644)") {
 	auto ui = opened();
 	float px = 960.0f, py = 540.0f, gx = 0.0f, gy = 0.0f;
-	REQUIRE(ui->locate("gear:gloves", gx, gy));
-	walk(*ui, px, py, gx, gy);
-	click(*ui, gx, gy);
-	REQUIRE(element(*ui, "gear:gloves")->value == "worn");
+	wear_the_gear(*ui, px, py);
 	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
 	for (const auto &t : trips) {
 		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
@@ -818,6 +823,7 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 		REQUIRE_MESSAGE(g.met, "the puzzle was not solved first: " << g.name);
 	}
 	// the gloves come off, and the hot beaker is lifted bare-handed
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
 	walk(*ui, px, py, gx, gy);
 	click(*ui, gx, gy);
 	REQUIRE(element(*ui, "gear:gloves")->value != "worn");

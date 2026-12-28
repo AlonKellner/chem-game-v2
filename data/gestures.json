@@ -19,7 +19,7 @@
 		"outbox": "read: Storage as a whole; a slot takes a thing (outbox's row)",
 		"depth": "a place: how deep a pipette's tip is held (dip_pipette, pipette_depth_key)",
 		"tubing-point": "a place: a point of a tubing being laid (lay_tubing)",
-		"card": "read: a name's open card (name_card opens it)",
+		"card": "read: a name's open card (name_card rests on a name, and moves off it)",
 		"inner": "a place: a square inside an open circuit (circuit_inside)"
 	},
 	"not_played": {
@@ -193,7 +193,8 @@
 		{"id": "hint", "since": 1171, "at": "pour_apart", "does": "ask for a puzzle's hint", "marks": ["click hint"]},
 		{"id": "walkthrough", "since": 1171, "at": "pour_apart", "does": "read a puzzle's walk-through", "marks": ["click walkthrough"]},
 		{"id": "next_solved", "since": 1670, "at": "pour_apart", "does": "press a solved puzzle's next button, at the top of the room, to open the next puzzle", "marks": ["click puzzle"]},
-		{"id": "name_card", "since": 1254, "at": "fizz", "does": "press a substance's name to keep its card open", "marks": ["click name"]},
+		{"id": "name_card", "since": 1699, "at": "fizz", "does": "rest on a compound's name to read its card, and let it go by moving off the name", "marks": ["key escape"]},
+		{"id": "compound_page", "since": 1699, "at": "fizz", "does": "press a compound's name to open its page in the compendium", "marks": ["click name"]},
 		{"id": "goal_off", "since": 53, "at": "quota", "does": "take a goal off a slot of the outbox", "marks": ["click edit", "do ungoal"]},
 		{"id": "beam_wavelength", "since": 546, "at": "sedimentation_equilibrium", "does": "change the wavelength a spinning cell is read at", "marks": ["click beam", "do scan"]},
 		{"id": "reaction_law", "since": 386, "at": "free_lab", "does": "change how fast a reaction goes, in the settings", "marks": ["click settings", "do law"]},
