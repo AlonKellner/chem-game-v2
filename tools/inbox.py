@@ -961,6 +961,8 @@ def main(argv):
             if hand := ask_gate.heads_changed("HEAD", os.getcwd()):  # (Stage 1640) its land would be refused, hours later
                 print(f"!! ask: {hand}\ninbox: not asked: mend it and ask again (a document alone: no gate again)", file=sys.stderr)
                 return 1
+            if budget := ask_gate.budget_alone("HEAD", os.getcwd()):  # (Stage 1695)
+                lacks = [*lacks, budget]
             gate = ask_gate.look("HEAD", os.getcwd())
             if not gate["ok"]:
                 false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())

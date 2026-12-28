@@ -118,10 +118,24 @@ def heads_changed(tip="HEAD", root=ROOT, main="origin/main"):
     return "; ".join(out)
 
 
+BUDGET = "tools/pass_budget.json"
+PASSES_OF = ("native/game/shader/", "native/hosts/godot/optics_compute.", "tools/pass_compile.py")
+
+
+def budget_alone(tip="HEAD", root=ROOT, main="origin/main"):
+    """(Stage 1695) Why TIP's tools/pass_budget.json is not its own to change: the passes it counts are made of nothing the
+    branch changed, so what moved is main's, and three stages were blocked in review for it. "" where all is well."""
+    base = git("merge-base", main, tip, root=root)
+    files = git("diff", "--name-only", base, tip, root=root).splitlines() if base else []
+    if BUDGET not in files or any(f.startswith(PASSES_OF) for f in files):
+        return ""
+    return f"{BUDGET} is changed and nothing its passes are made of is: put main's back (git checkout {base[:9]} -- {BUDGET})"
+
+
 def off_for_tests(ok=True):
     """The self-tests of the tools that ask this (their commits are made up)."""
     globals().update(look=lambda *a, **k: {"ok": ok, "state": "passed" if ok else "none", "sha": "", "run": "", "said": "" if ok else "no gate judges what is asked"},
-                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "")
+                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "", budget_alone=lambda *a, **k: "")
 
 
 def self_test():
@@ -189,6 +203,18 @@ def self_test():
         put("GAME_SPEC.md", "# Spec\n\nVersion 0.7.0 (history).\n")
         put("CHANGELOG.md", "## Unreleased\n\n# GAME_SPEC version history\n")
         assert heads_changed("HEAD", d).startswith("CHANGELOG.md begins with '## Unreleased'"), heads_changed("HEAD", d)
+        # (Stage 1695) the passes' budget changed alone, then with the shader, then main's taken in a merge
+        run("checkout", "-q", "-B", "stage-3", "origin/main")
+        put(BUDGET, "{1}\n")
+        assert "nothing its passes are made of is: put main's back (git checkout" in budget_alone("HEAD", d), budget_alone("HEAD", d)
+        put("native/game/shader/optics_pixel.glsl", "void f() {}\n")
+        assert budget_alone("HEAD", d) == "", budget_alone("HEAD", d)
+        run("update-ref", "refs/remotes/origin/main", "HEAD")
+        run("checkout", "-q", "-B", "stage-4", "HEAD~2")
+        put("docs/y.md", "words\n")
+        run("merge", "-q", "--no-edit", "origin/main")
+        assert budget_alone("HEAD", d) == "", budget_alone("HEAD", d)
+        run("checkout", "-q", "stage-1")
         # the words: a gate that passed is named by its run or its commit; else it is a false claim
         ran = lambda r: r == "123456789"
         lie = lambda text: false_claim(text, d, gate, ran)
