@@ -12,6 +12,11 @@ test_next_body.cpp), at most one pixel in fifty visibly off.
 Self-test (mutation, made once and undone): `stands_apart_of` returning true always puts 58 and 53 of 746 pixels visibly
 off; the rule as it is, 5 and 1.
 
+The pixels off with the rule as it is (5 on the plane, 1 at -gap) are at the beaker's right wall (x 902 to 998 on the bar's
+rows: its rim's grazing rays and, on the plane, the tube's glass crossing the wall); the limits are set from that: at most 6
+pixels, the worst under 22 (the plane's 20.3). Forced wrong, one at a time, the pass as it is: `stands_apart_of` true 58 and 53
+pixels (worst 32); the mirror's and branch's `apart` true 14 and 8 (worst 42); `apart` false 5 and 2 (worst 25.8).
+
 ## What is not reached, said
 
 - `check_O9` does not see the rule: it compares rays (bodies met, passing, chords), and a flat thing bends none. A case

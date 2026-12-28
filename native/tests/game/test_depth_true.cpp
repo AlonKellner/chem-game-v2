@@ -170,10 +170,15 @@ TEST_CASE("depth-true: the pass's picture of a clamp's bar behind a beaker is th
 				return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2], 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
 			};
 			const double e = lab::eye_difference(seen(shown_), seen(truth));
+			if (e > lab::EYE_VISIBLE) MESSAGE("off at " << x << "," << y << " by " << e);
 			++n; vis += e > lab::EYE_VISIBLE ? 1 : 0; worst = std::max(worst, e);
 		}
 		MESSAGE("tube at " << td << ": " << n << " pixels, " << vis << " visibly off, worst " << worst);
 		CHECK(n > 700);
-		CHECK(vis * 50 <= n); // (a rim's chaotic rays: one in fifty at most)
+		// the pixels off with the rule as it is lie at the beaker's right wall, x 902 to 998 on the bar's rows (the grazing rays of its rim
+		// and, on the plane, the tube's glass crossing it): at most 6, the worst 20.3; the rule or the mirror's flag forced wrong: 14 / 8
+		// pixels, the worst 42 (flag true), 25.8 (flag false), 58 / 53 pixels (the rule)
+		CHECK(vis <= 6);
+		CHECK(worst < 22.0);
 	}
 }
