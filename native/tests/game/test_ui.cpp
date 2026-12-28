@@ -1854,6 +1854,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 					frame(false);
 				}
 				const double flow1 = b.flow(), angle1 = frames.back().angle;
+				const double held1 = b.p.item("acid").liquid_ml;
 				for (int j = 0; j < 90; ++j) {
 					frame(true);
 				}
@@ -1863,7 +1864,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				const Smooth after = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go + static_cast<size_t>(gone) + 2 < frames.size() ? let_go + static_cast<size_t>(gone) : frames.size() - 2), frames.end()));
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: the 30 frames before the let-go: " << before.turning << " deg/s " << before.moving << " px/s; after the press: " << after.turning << " " << after.moving);
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
-					<< flow1 << " mL/s, " << angle1 << " deg): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
+					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
 			}
 		}
 	}
