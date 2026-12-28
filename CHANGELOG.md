@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1695.2 (2026-12-28, Stage 1688; a walk cut by its time says so, and the longest are walked in parts)
+
+- `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`. Tooling: a smoothness walk that ran out of time kept nothing and looked like a crash. It
+  now keeps what it found, names the step it reached and never passes. Each walk's limit follows its measured time; extraction
+  and job are walked in parts (`chem_tool smooth ID@A-B`).
+
 ## 0.1695.1 (2026-12-28, Stage 1691; a page's preview, and a page for every species)
 
 - `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
