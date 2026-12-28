@@ -716,6 +716,8 @@ def self_test():
     self_test_1646()
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
+    import fail_first
+    fail_first.off_for_tests()  # (Stage 1697)
     import kernel_run
     kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
     kernel_run.said = lambda *a, **k: kernel_words[-1]
@@ -966,6 +968,8 @@ def main(argv):
                 return 1
             if budget := ask_gate.budget_alone("HEAD", os.getcwd()):  # (Stage 1695)
                 lacks = [*lacks, budget]
+            import fail_first  # (Stage 1697)
+            lacks = [*lacks, *fail_first.lacks()]
             gate = ask_gate.look("HEAD", os.getcwd())
             if not gate["ok"]:
                 false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())

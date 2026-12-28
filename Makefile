@@ -846,6 +846,10 @@ shares-smoke: core
 .PHONY: review review-show review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+# (Stage 1697) the cases the branch adds or changes, run on the runners on main without it, before its review or its ask (some 15 min)
+.PHONY: fail-first
+fail-first:
+	@python3 -I tools/fail_first.py $(if $(filter 1,$(SHOW)),show)
 review-show:
 	@python3 -I tools/review_gate.py show $(SHA)
 review-check:

@@ -447,6 +447,12 @@ def not_yet(t, d, out):
         assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
     finally:
         ask_gate.look = was
+    import fail_first
+    lacks, fail_first.lacks = fail_first.lacks, lambda tip: ["1 of the 1 cases was not run on main"] if (tip, fail_first.ROOT) == (sha, R.REPO) else 1 / 0
+    try:  # (Stage 1697) nor before its new tests were run on main; the same word goes past both
+        assert R.not_ready(sha, None) == ["1 of the 1 cases was not run on main"] and not R.not_ready(sha, None, "the runners are down since the morning")
+    finally:
+        fail_first.lacks = lacks
     assert not R.not_ready(sha, None) and not R.not_ready(sha, {"sha": "d" * 40, "findings": [finding("minor", 1)]})
     why, = R.not_ready(sha, rec)
     assert path in why and "blocker a:1: not answered" in why and "major a:2: not answered" in why and "a:3" not in why, why
@@ -476,6 +482,8 @@ def self_test():
     kernel_run.said = lambda *a, **k: (True, "")  # (Stage 1599: its own test's)
     import ask_gate
     ask_gate.off_for_tests()  # (Stage 1627: the same)
+    import fail_first
+    fail_first.off_for_tests()  # (Stage 1697: the same)
     with tempfile.TemporaryDirectory() as d:
         t = Bench(d)
         R.REPO, R.PROJECTS = t.repo, t.projects

@@ -671,6 +671,9 @@ def not_ready(sha, before, without_gate=""):
         if not got["ok"]:
             out.append(f"{got['said']}. A red test is found by the gate for nothing. (WITHOUT_GATE='why', {OVERRIDE_LEAST} letters at least, "
                        "where the gate cannot pass before the review; the audit reads it)")
+        import fail_first  # (Stage 1697)
+        fail_first.ROOT = REPO
+        out += fail_first.lacks(sha)
     if before and (open_ := unanswered(before)):
         out.append(f"the review of {before['sha'][:9]} has findings not answered: write each one's \"answer\" ({', '.join(ANSWERS)}) and \"how\" in "
                    f"{answers_path(before['sha'])}:\n    " + "\n    ".join(open_))
@@ -720,6 +723,10 @@ def message(sha, branch, base, since, frm, before, routing, tree, on="", items=(
         if any(i.get("own") for i in items):
             out.append("Those marked \"own\" were added by this stage itself since main, were never on main, and are now taken out: there say also in `cover_lost` "
                        "whether real cover is lost. Those marked \"against\": \"main\" are the same files held to main: there `was` is main's.")
+    import fail_first  # (Stage 1697)
+    fail_first.ROOT = REPO
+    if facts := fail_first.told(sha):
+        out.append(facts)
     out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
     return "\n\n".join(out)
 
