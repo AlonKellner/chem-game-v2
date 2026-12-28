@@ -2139,6 +2139,9 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			const Rect over = rect(pour_over);
 			const float e = static_cast<float>(eased); // (Stage 174: its move's own share of the way, eased already)
 			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
+			if (hand == Hand::Approach || hand == Hand::Return) {
+				std::fprintf(stderr, "DBGD hand %d e %.4f hy %.2f ry %.2f overy %.2f ty %.3f tx %.3f reach %.3f pour_over %d\n", hand == Hand::Approach ? 1 : 0, e, hand_y(), r.y, over.y, ty, tx, stream_reach(index), pour_over);
+			}
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
 		}
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
