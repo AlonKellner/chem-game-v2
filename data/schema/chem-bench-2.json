@@ -1862,7 +1862,7 @@
           }
         },
         "item": {
-          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in",
+          "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in",
           "type": "string"
         },
         "for_s": {
@@ -1932,7 +1932,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
         }
       },

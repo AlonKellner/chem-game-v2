@@ -324,7 +324,7 @@ const Object &goal_quantity() {
 	static const Object o{ .name = "a goal's quantity",
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
-			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity)"),
+			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
 		} };
 	return o;
 }
@@ -361,7 +361,7 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
-			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug); its slot shows the goal and takes no hand-in"),
+			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 			K("shown", STRING).d("(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)"),
 		} };

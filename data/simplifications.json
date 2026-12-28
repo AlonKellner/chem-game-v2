@@ -1341,8 +1341,35 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "(Stage 1222) A loop's drop feeds the flame for a 1/e time of 3 s, an estimate: no measurement of how long a loop's solution lasts in a flame found",
-			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
+			"text": "(Stage 1222; Stage 1575) What a loop's salt has put into the flame fades with a 1/e time of 3 s, an estimate: no measurement found. Since Stage 1575 the loop's own feed is modelled (flame_loop_evaporation) and this 3 s stands for the flame's carrying the vapour and its light away, not for the feed; the feed is not counted twice in the loop but the vapour's real stay in an open flame (the gas passes in tens of milliseconds) is shorter than 3 s",
+			"error": "The 3 s is set to how long a flame test is seen (a few seconds), not measured; the vapour's real stay in an open flame is some two orders shorter (tens of milliseconds), so how long a colour lasts after the loop is spent could be wrong by a factor of 2 either way and, by the carrying, more"
+		},
+		{
+			"id": "flame_loop_film",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop's salt leaves its crust at Hertz and Knudsen's free evaporation in series with the diffusion across its wire's film into the flame (resistances add): the film's Sherwood number is the wire's Nusselt number (Churchill and Bernstein's, Churchill and Chu's) with the Schmidt number for the Prandtl, its diffusivity Fuller, Schettler and Giddings's for a vapour at chlorine's diffusion volume in air (the burnt gas taken as air), the gas's bulk free of the vapour. Every salt's vapour is its chloride's monomer; the dimers are left out, and a crust of many layers or a drop still wet shields nothing more.",
+			"error": "The diffusion volume of 20 to 70 moves the diffusivity some 15 % either way; the wire's film in the flame's turbulence is thinner or thicker by a tenth or two: the salt's light comes in a few tenths of a second sooner or later"
+		},
+		{
+			"id": "flame_loop_wire",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop is 0.5 mm platinum wire, an estimate (no measured loop wire's diameter found), its heat capacity platinum's at 20 C at every temperature, it takes heat from the burnt gas by convection and gives it to the room by radiation (platinum's total emissivity, Foote 1915), and the burnt gas's properties past 1000 K are air's at 1000 K (walls.json's table ends there). Wet, its drop is a film across the loop taking heat on its two faces beside the wire",
+			"error": "A loop of 0.3 to 1 mm wire heats some 2 to 0.5 times as fast once dry; platinum's heat capacity rises some 15 % to 1500 K (its 20 C value is kept): the salt's light comes in a few tenths of a second sooner or later, its colour unchanged"
+		},
+		{
+			"id": "flame_loop_evaporation",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "(Stage 1575) A dipped loop's salt leaves it as its chloride's monomer vapour, at its vapour pressure over the condensed salt (NIST-JANAF's, Clausius and Clapeyron's law between and past its rows) and Hertz and Knudsen's free evaporation (every molecule that strikes the surface from the vapour stays) at the crust's surface, which the diffusion across the wire's film into the flame holds to a lower rate (flame_loop_film: resistances add), from a crust over the loop's wire whose area holds until the salt is spent. Every metal leaves as its chloride does, whatever its anion (a sulfate's copper as copper(I) chloride); a metal with no table, as sodium chloride; a chloride's chlorine with its metals",
+			"error": "The dimers (some tenths of an alkali chloride's vapour) and copper(I) chloride's trimer are left out, and a sulfate or nitrate decomposes before it evaporates: each salt's leaving could be several times faster or slower (copper(I) chloride's real vapour is mostly its trimer, some two orders above the monomer's 63 Pa near 1200 K used here, so copper's light could come sooner by far), its light coming a few tenths of a second sooner or later for the rest; the film's diffusion, not the surface's evaporation, sets the rate (flame_loop_film)"
 		},
 		{
 			"id": "flame_free_atoms",

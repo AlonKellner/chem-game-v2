@@ -751,11 +751,40 @@ void step_tap(Lab::Impl &m, Item &x) {
 	m.aired(x, x.id, x.cell, out, x.cell, under >= 0 ? m.items[static_cast<size_t>(under)].cell : m.puddle_at(m.spout_x_cm(x)), under, -1.0);
 }
 
+// (Stage 1682) what a cell holds, by species, as a vessel's contents are read (mol, g, its phase; a solid apart from a solute)
+std::vector<SubstanceView> contents_of(const Lab::Impl &m, CellId cell) {
+	static const char PHASE[] = { 's', 'l', 'g', 'a' };
+	std::vector<SubstanceView> out;
+	if (cell.index < 0) {
+		return out;
+	}
+	const SpeciesTable &table = m.table();
+	const CellState &state = m.world().snapshot_cell(cell);
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+		if (state.amount[s] == 0) {
+			continue;
+		}
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table.species(id);
+		SubstanceView row;
+		row.species = std::string(def.id);
+		row.formula = chem::written(def.formula);
+		row.phase = PHASE[static_cast<int>(def.phase)];
+		row.wall = def.wall;
+		row.mol = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+		row.g = row.mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+		out.push_back(row);
+	}
+	return out;
+}
+
 void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
 	const int under = x.place == Place::Bench ? m.under_tap(x) : -1;
 	v.runs_into = under >= 0 ? m.items[static_cast<size_t>(under)].id : std::string();
 	v.sink_ml = x.sink.index >= 0 ? m.liquid_m3(x.sink) * 1e6 : 0.0;
 	v.drained_ml = x.drain.index >= 0 ? m.liquid_m3(x.drain) * 1e6 : 0.0;
+	v.sink_contents = contents_of(m, x.sink); // (Stage 1682)
+	v.drain_contents = contents_of(m, x.drain);
 }
 
 void report_tap(const Lab::Impl &m, const Item &x, json &j) {

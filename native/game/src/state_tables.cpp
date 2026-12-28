@@ -57,6 +57,34 @@ Field<Item> flame_load() {
 	return f;
 }
 
+// (Stage 1575) what a dipped loop held in a burner's flame holds of its drop: the same
+Field<Item> flame_bead() {
+	Field<Item> f = custom<Item>(
+		"flame_bead", { "flame_bead" }, schema::ARRAY, [](const Item &x) { return !x.flame_bead.metals.empty(); },
+		[](const Item &x, const Ctx &) {
+			json load = json::array();
+			for (const auto &[el, mol] : x.flame_bead.metals) {
+				load.push_back({ el, bits(mol) });
+			}
+			return load;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &e : j) {
+				double mol = 0.0;
+				if (!e.is_array() || e.size() != 2 || !e.at(0).is_string() || !from_bits(e.at(1), mol)) {
+					return false;
+				}
+				x.flame_bead.metals.emplace_back(e.at(0).get<std::string>(), mol);
+			}
+			return true;
+		});
+	f.refused_as("the save holds a loop's load that is not one").since(1575);
+	return f;
+}
+
 // (Stage 269, GAME_SPEC §13.19) knobs set (a bench's, an item's): each by its id, on or off; written where any is set
 template <typename T>
 Field<T> knobs_field() {
@@ -359,6 +387,10 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(flame_bead()); // (Stage 1575) a dipped loop in its flame: what it holds, its temperature, its drop's water
+	f.push_back(tuple<Item>("flame_loop", { num<Item>("kelvin", IN(flame_bead.kelvin)), num<Item>("water_mol", IN(flame_bead.water_mol)) })
+			.when([](const Item &x) { return !x.flame_bead.metals.empty(); })
+			.since(1575));
 	f.push_back(num<Item>("collar", ITEM(collar)).when([](const Item &x) { return x.collar >= 0.0; })); // (Stage 523) a Bunsen's air set apart from its gas
 
 	// out of the world (Stage 61); poured (Stage 47); standing in a vessel (Stage 71); its wall (Stage 53)

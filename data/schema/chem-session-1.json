@@ -3287,7 +3287,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
         }
       },

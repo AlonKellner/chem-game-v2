@@ -178,6 +178,7 @@ struct ItemView {
 	double tilt = 0.0, cap = 0.0;
 	std::string runs_into; // (Stage 1164) a water tap: what stands under its spout, its water's ("": the floor)
 	double sink_ml = 0.0, drained_ml = 0.0; // (Stage 1373) a water tap: what stands in its sink, and what has gone down its drain
+	std::vector<SubstanceView> sink_contents, drain_contents; // (Stage 1682) and what each holds, by species (a quantity's measures sink_g and drain_g)
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
@@ -411,6 +412,7 @@ struct ItemView {
 	bool safety = false, button_held = false, safety_holds = false, gas_shut = false;
 	double tip_c = 0.0;
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
+	std::vector<std::pair<std::string, double>> flame_bead; // (Stage 1575) and a dipped loop's in it, not yet in its flame (the same)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at 110 C
 	// (Stage 124) a spirit burner: its flame lit (its zone above its fuel's autoignition, its cap off), its cap on, a match
