@@ -6,6 +6,7 @@
 #include "state_tables.hpp"
 
 #include <bit>
+#include <cstdio>
 #include <map>
 #include <set>
 
@@ -557,12 +558,29 @@ auto Lab::Impl::held_in(int slot) const -> int {
 
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
-	if (i < 0 || g.terms.empty()) {
+	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
+	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
+	// the person all along -- and until now could never hold, since `i` was -1 and it returned false here. A bench
+	// could therefore declare "no heat reaches the hands" and be told nothing. With no item named, the terms are read
+	// with no item, which is what the person's own quantities want.
+	const bool of_person = g.item.empty() && g.slot <= 0;
+	if ((i < 0 && !of_person) || g.terms.empty()) {
 		return false;
 	}
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> v = reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure });
-		if (!v || !meets(t.comparison, *v, std::nullopt)) {
+		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		// (Stage 1644) A SAFETY TERM IS JUDGED BY THE WORST ITS BAR HAS READ, not by its reading now. The four bars
+		// fill again when nothing is harming the person (Stage 1550), so a goal read in the moment is met again a few
+		// minutes after a burn -- Watch played puzzle 2a bare-handed and found exactly that: the hands emptied, and
+		// 330 s of standing still took every goal back to met. What a safety goal asks is that nothing reached the
+		// person AT ALL, so it asks of the worst. Only the person's bars: a beaker lifted off its mark and put back
+		// is not a mistake remembered for ever.
+		if (!v) {
+			return false; // (read it before reading from it: `worst` may be kept where nothing reads now)
+		}
+		const double judged = safety_bar(t.quantity.what) && t.worst >= 0.0 ? std::min(*v, t.worst) : *v;
+		if (!meets(t.comparison, judged, std::nullopt)) {
 			return false;
 		}
 	}
@@ -633,9 +651,15 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
 			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
-		least = std::min(least, v ? term_progress(t, *v) : 0.0);
+		// (Stage 1644) a safety bar's progress is judged by its WORST, as goal_holds judges it: read as it stands, the
+		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
+		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
+		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
+		least = std::min(least, judged ? term_progress(t, *judged) : 0.0);
 	}
-	if (g.met) {
+	if (g.lost) {
+		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again
+	} else if (g.met) {
 		g.progress = 1.0;
 	} else if (g.for_s > 0.0) { // (Stage 1169's held goals) half its terms, half its time
 		const double held = g.since >= 0 ? std::clamp(static_cast<double>(world().ticks() - g.since) / (g.for_s * TICKS_PER_SECOND), 0.0, 1.0) : 0.0;
@@ -645,7 +669,115 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	}
 }
 
+// every game goal of the bench met, as this detection leaves them (Stage 1644): what the `solved_once` latch is set
+// from. A bench with no game goals is never "solved", so it keeps the sentence.
+auto Lab::Impl::all_goals_met() const -> bool {
+	bool any = false;
+	for (const Goal &g : goals) {
+		if (!g.game) {
+			continue;
+		}
+		any = true;
+		if (!g.met) {
+			return false;
+		}
+	}
+	return any;
+}
+
+// (Stage 1644) why a safety goal is lost, in one place: said as a notice when it first falls, and drawn under the goal
+// strip for as long as it stands, so the screen can never word it differently from the lab (inbox q1793).
+//
+// NO FIGURE. It was "down to 89 %", and read off the screen it said 97 %: the words are made at the first frame past
+// what is asked, while the bar goes on falling. A share said once at a crossing is wrong a frame later, and the bar
+// drawn beside these words is where a share belongs. Saying none also spares "Your body ARE down to".
+//
+// AND NOT "START AGAIN" OF A BENCH ALREADY SOLVED (Stage 1644, found in review twice): a player who solves 2a in
+// gloves and then picks the hot beaker up bare-handed kept the solve, and telling them to start the puzzle again is
+// untrue. The loss still stands and is still said; only the last sentence goes. `solved` is the `solved_once` LATCH
+// and not the goals as they stand: the lift that scalds the hand takes the beaker off its mark in the same command,
+// so the goals read "not met" at every fall and reading them here told a solved player to start again anyway.
+auto Lab::Impl::said_fell(const std::string &what, bool solved) -> std::string {
+	const std::string said = "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
+	return solved ? said : said + " Start the puzzle again.";
+}
+
+// (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
+auto Lab::Impl::safety_bar(const std::string &what) -> bool {
+	return what == "hands" || what == "eyes" || what == "body" || what == "lungs";
+}
+
+// (Stage 1644) every safety term's worst reading kept, before the goals and spoils are judged by it
+auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell) -> void {
+	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	for (GoalTerm &t : g.terms) {
+		if (!safety_bar(t.quantity.what)) {
+			continue;
+		}
+		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		if (!v) {
+			continue;
+		}
+		const double was = t.worst;
+		t.worst = was < 0.0 ? *v : std::min(was, *v);
+		// (Stage 1644) whether this bar has fallen past what is asked of it, and whether it had already: ONE bar can
+		// carry a term in every goal on the bench (2a's three all ask of all four), so the telling below is per bar
+		// and not per term, or a player would be told the same thing three times in the same frame.
+		std::pair<bool, bool> &seen = fell[t.quantity.what];
+		// FALLEN PAST, not merely unmet. A worst is the LOWEST the bar has read, so it tells of a fall only where the
+		// term asks the bar to be HIGH: at_least, above, or between (its lower bound). Read for any comparison -- which
+		// is where dropping the first round's operator guard left it -- a goal asking hands `below` or `at_most` 0.5,
+		// or `between` 0.5 and 0.8, is marked lost at the quiet check on opening with the bar whole at 1, the screen
+		// says "Something reached your hands" of a bench where nothing has, and `seen.first` swallows the real telling
+		// for that bar. No bench in data/ writes such a goal; the stage's own review found it by reading, twice over.
+		const auto fallen = [&](double worst) {
+			switch (t.comparison.op) {
+				case Comparison::AtLeast:
+				case Comparison::Above:
+					return !meets(t.comparison, worst, std::nullopt);
+				case Comparison::Between:
+					return worst < t.comparison.a; // under the range's floor; over its top is no fall
+				default:
+					return false; // a term asking the bar to be low is met by its worst, and cannot be fallen past
+			}
+		};
+		seen.first = seen.first || (was >= 0.0 && fallen(was));
+		const bool past = fallen(t.worst);
+		seen.second = seen.second || past;
+		// (Stage 1644) and the goal itself is lost for good, with the lab's own words for why (drawn under the strip)
+		if (past) {
+			g.lost = true;
+			g.lost_says = said_fell(t.quantity.what, solved_once);
+		}
+	}
+}
+
 auto Lab::Impl::detect_goals(bool quiet) -> void {
+	// (Stage 1644) the worsts kept, and the player told ONCE for each of their bars that has just fallen past what
+	// the bench asks of it. Without the telling a player who has failed sees every bar back at 100 %, every vessel on
+	// its mark, every goal "not met" and nothing said at all, which in one of the first puzzles reads as a broken
+	// game (Watch played exactly that). The bars fill again; the goals do not forget; so the lab says so.
+	std::map<std::string, std::pair<bool, bool>> fell;
+	for (Goal &g : goals) {
+		g.lost = false; // (Stage 1644) judged afresh from the worsts, which are what is kept
+		g.lost_says.clear();
+	}
+	// (Stage 1644) THE WORSTS ARE GOALS' OWN. A spoil keeps none: its terms state the MISTAKE -- "hands below 0.99" --
+	// so `meets` is true for a spoil exactly when the bench has gone wrong, and reading one the same way would mark it
+	// lost at the quiet check on opening, with four whole bars read as already fallen, and swallow the once-only telling
+	// for the bench's real goals on those bars. The first mend read only `at_least` and `above` terms, which took the
+	// symptom for the cause: it also cost a GOAL asking a bar to be `between` 0.99 and 1 its worst, and the spec says
+	// every goal term on one of the four bars is judged by its worst. Both rounds of the stage's own review found this.
+	for (Goal &g : goals) {
+		keep_worst(g, fell);
+	}
+	for (const auto &[what, seen] : fell) {
+		const auto &[before, now] = seen;
+		if (now && !before && !quiet) {
+			note(Notice::Warning, std::string(), said_fell(what, solved_once));
+		}
+	}
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake: met once, the bench spoilt for good (until it is
 	// opened afresh), said once
 	for (Goal &g : spoils) {
@@ -674,6 +806,12 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			}
 		}
 		goal_progress(g); // (Stage 1227)
+	}
+	// (Stage 1644, found in review) the latch: once every game goal has been met at one detection, the bench stays
+	// SOLVED for the rest of the run, whatever a later loss unmeets. It is read where the loss is worded, and nothing
+	// clears it: a solve is not undone by scalding a hand.
+	if (all_goals_met()) {
+		solved_once = true;
 	}
 }
 

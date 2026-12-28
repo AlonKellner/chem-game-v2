@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1679.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1686.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8435,6 +8435,16 @@ in its mouth, or its cap screwed on) it is shaken, and the motion stirs its liqu
 rides over its lip is lost. Until Stage 1637 an open vessel was refused here -- "it is open: shaken, it would spill; a stopper in
 its mouth first" -- a promise the lab could not keep, because nothing modelled the spill; it keeps it now. In main that
 refusal could be reached only by the shake key, and the key is where it is kept (the hand's own carry: below).
+  **A tilt never asks a vessel to hold less than its solids do** (Stage 1663): what spills is liquid, so a tilt deep enough to
+  leave no room for the SOLIDS would put a vessel past its brim with no way back, and V2 reports exactly that. The room the
+  solids need is kept back, the liquid above them still runs over, and the player is told once a shake that the solids stay
+  packed where they are. The room kept is a cost as well as a guard -- it is room the liquid does not spill from -- so it is
+  the solids' own volume and a thousandth of it over, which is the room they need to move in within a step (matter arrives on
+  them: water or vapour freezing on, a salt leaving its solution -- not warming, since a solid's molar volume here is the
+  table's at every temperature) and no more. The room is the COLUMN'S OWN VOLUME, which its top cell carries for the whole of
+  it, and the solids are every cell's: not the top cell's volume, which in a layered vessel is a sliver, and not the sum of
+  the cells' volumes either, since an unpressed layer's volume is nought. A vessel holding no solid has its swell capped at
+  that same volume, which is this rule with none in it.
 - *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
   more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
   its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.
@@ -9102,6 +9112,19 @@ does not judge the player: it says what is wanted, and whether what is there mee
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
   liquid. A goal's term asks it with `at_least 1` (is) or `below 1` (is not); its slot says "is purplish blue" or "is not
   yellowish pink", and with a vessel in it, the colour it is now. Another name is refused, naming the 29.
+- **A safety goal** (Stage 1644; `docs/TDD_1644_THE_WORST_BAR.md`). A goal's term whose quantity is one of the person's four
+  bars (§13.24) is judged by the WORST that bar has read while the bench has been open, not by its reading of the moment: the
+  bars fill again once nothing is harming the person, so a goal read in the moment is met again minutes after a burn, and a
+  puzzle could be passed by standing still. What a safety goal asks is that nothing reached the person at all, so it asks of
+  the worst (`GoalTerm::worst`, saved). Only the person's bars: a beaker lifted off its mark and set back is no mistake
+  remembered for ever. A goal or a spoil that names neither an item nor a slot is about the PERSON, and its terms are read
+  with no item -- before Stage 1644 such a goal could never hold at all, a bench being able to declare "no heat reaches the
+  hands" and be told nothing. Where a bar first falls past what is asked of it the lab says so ONCE for the bench, naming
+  the bar but NO share, since otherwise a player who has failed sees every bar whole, every vessel on its mark, every goal
+  unmet and nothing said. It offers only what exists: not an undo, while undoing an action is unbuilt.
+  A goal that can never be met again is drawn as lost where that goal is drawn -- on its vessel's label, or on its chip --
+  with its reason always in sight at the goal strip's corner and no card over the bench, and neither appears while the hand
+  still carries something (inbox q1793, with Screen). The words hold no figure: the bar beside them is where a share belongs.
 - **A spoilt bench** (Stage 1209, `docs/TDD_1209_SPOILT_BENCH.md`; puzzle system 7, the user's iteration-2 notes: "a
   ruined bench offers a hint that fits the mistake"; the inbox's answer to q1084: declared failures only). A bench may
   list `"spoils"`: mistakes it declares, each with a goal's terms, `item` and `for_s`, no slot, and a `"hint"`. Once
@@ -11365,6 +11388,8 @@ page (row d), and a list of all would tell what the player has not met.
   fraction or molality is in range; `recognizes_gas`: each component's mole fraction, the ignored steam left out, within its own relative tolerance (data) of its
   share, the rest at most the row's `foreign`; a solution's dissolved matter other than its solutes at most the same `foreign` of the dissolved mass), a trace under 0.05 mg held for none; no branch for a mixture. The screen and `Memory` do not read it yet (stage D).
 
+- **In a rectangle** (Stage 1649): the list is the body §13.33 shows in any rectangle of the screen, the reference tab's among them; one state.
+
 ### 13.28 A substance's page and an element's page
 
 Each substance met and each element has a page in the compendium, opened in the list's place in the notebook's reference
@@ -11426,6 +11451,8 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:reactions`, `page:reaction:<k>` (Stage 1488). In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
+- **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
+
 ### 13.33 The periodic table
 
 The compendium's other view: the periodic table, every slot hidden until its element is looked at (Stage 1411,
@@ -11465,6 +11492,20 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   element. Group 3's two places are regions, `ptable:lanthanides` and `ptable:actinides`, "lanthanides, 57 to 71: the
   rows below". The tab bar's "elements" is On while the table shows. `Ui::locate` finds each while the table is shown;
   `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
+
+- **In a rectangle of the screen** (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`; S5 of the screen-information redesign, q1792):
+  the body of the compendium (§13.27's list, §13.28's page, this table, whichever the door and the page choose, the
+  views fading as above) is laid out once, in the notebook's own coordinates, and shown in any rectangle the screen gives
+  it by a uniform scale: the notebook's reference page is its identity case, Screen's reference tab at the right edge
+  another (`Ui::set_reference_tab`). The state is one: the page open and its back trail, the list's search, chips and
+  scroll, the door, the table's marks: a page opened in the tab is the page the notebook shows. A rectangle scales
+  the body by its width (530 px its own: wider keeps the size and centres; narrower scales, not below 60%), lengthens
+  its list's window and its page's view by its height, and is too small below that or under the height its tallest
+  body needs, which is computed from the layout's own constants (the table's last row and its foot line: 516 design px;
+  `Ui::reference_least`): it says "too small" and finds and answers nothing. A part of a page taller than its view (a
+  calculator's answer) is painted as far as the view; in the tab (the host the screen gave, not the notebook's own, by a flag) a source's box and the "with" search's list are held within the view (shifted by what they would take outside it), and a source's box shows only as much as its marker is in the view and is found no sooner; in the notebook both are where they were. The notebook changes nothing. A press in the tab opens a page there and leaves the notebook as it
+  is; a host without the reference strip has its own way from the table back to the list, `ptable:compounds`. Nothing
+  the body draws, and no name it is found at, is outside its rectangle (RB1).
 
 ### 13.32 The calculator: what two substances do
 Given two substances it tells their reaction (Stage 1391, `docs/TDD_1391_CALCULATOR.md`; the user's item 51: "a chemistry
@@ -11986,7 +12027,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge (Stage 110: a `conduct` entry's half-reactions, all together, balanced in every element and in charge: the electrons one electrode gives the other takes) | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature; Stage 692: a cell's end read with the heat its walls' vapour carried, and the vapours' dew points among the network's extremes); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4), by the room each had as the gas moved (Stage 1680: a spill later in the step that takes whole layers leaves the air over them more room, and the ledger tells of it); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum. Each S is at the energy the cell holds: what the rounding of its temperature left out of it (a cell's energy less its formation enthalpy: 2.4e-7 J of 90 L of water's 1.4e9) is counted in, over T (Stage 1384) | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
@@ -12143,6 +12184,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
+| RB1 | The compendium's body in a rectangle stays in it (Stage 1649; §13.33; `refbody::check_RB1`, `refbody::check_RB1_names`, `test_reference_body.cpp`): no command it draws (a rectangle, an outline, a line, a disc, a polygon's points, a text at its size and width) and no name it is found at (`compendium:`, `ptable:`, `page:`: the tree's rectangles) is outside the rectangle it was given, in a tall narrow one, a small one and the least that shows; held on the list, a page, the table and an element's page. **Self-test:** fires on a command moved out of the rectangle, a text enlarged past its right edge and a name found elsewhere (`reference body: RB1 fires ...`) | exact | 1649 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |

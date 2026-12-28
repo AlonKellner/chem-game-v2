@@ -726,6 +726,17 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 1649, GAME_SPEC §13.27, §13.28, §13.33) the compendium's body (its list, a substance's or an element's page, the
+	// periodic table) shown in a rectangle of the screen, over everything the notebook shows of it: the reference tab. The screen
+	// gives its rectangle (x, y, w, h: pixels) each frame it puts it, and whether it is open; the body is drawn into it, its
+	// presses answered there, its names found by `locate` there (the notebook's first where both show it). One state: a page
+	// opened in the tab is the page the notebook shows. The body scales to the width (530 px is its own; 60% the least), and
+	// needs the height its tallest body needs at that scale (the periodic table with its foot line, computed from the layout's own
+	// constants: `reference_least`): a smaller rectangle says "too small" and answers nothing
+	void set_reference_tab(float x, float y, float w, float h, bool open);
+	// the least rectangle that shows the body for a given width: the width itself, not under 60% of 530 (least_w); the height
+	// the body needs at that width's scale (least_h)
+	static void reference_least(float width, float &least_w, float &least_h);
 	// (Stage 813, T-SMELL-6; GAME_SPEC §12.5 A mouth's gas at a point) the gases at a point of the screen (its pixels, as
 	// `locate`'s), their mean over a disc of `radius` pixels: each gas's mole fraction, by species name, the room's air's
 	// and every open mouth's share of its excess there (its plume, the room's dispersal, its pool) as the last frame

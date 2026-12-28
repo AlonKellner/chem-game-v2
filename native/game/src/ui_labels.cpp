@@ -121,6 +121,15 @@ auto Ui::Impl::follow_labels() -> void {
 					if (g.item == v.id) {
 						wear(g.name, g.met);
 						w.labels.back().goal = g.id;
+						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does.
+						// NOT WHILE THE HAND CARRIES: the mark and its reason appear together, at the first frame the hand
+						// is empty, or the player reads a verdict with no reason beside it on the vessel still in their hand
+						const bool lost = g.lost && lost_shown();
+						w.labels.back().lost = lost;
+						w.labels.back().lost_says = g.lost_says;
+						if (lost) {
+							w.labels.back().h += SECOND;
+						}
 					}
 				}
 			}
@@ -263,7 +272,7 @@ auto Ui::Impl::follow_labels() -> void {
 			const bool low = bar && (w.item == drag || w.item == pour_over);
 			const auto was = std::find_if(before.begin(), before.end(), [&](const HudLabel &b) { return b.name == l.name; });
 			const bool marked = l.answered || (l.met && labels::TYPES[static_cast<size_t>(l.type)].ticked);
-			float alpha = first ? 1.0f : 0.0f, tick = marked ? 1.0f : 0.0f;
+			float alpha = first ? 1.0f : 0.0f, tick = marked ? 1.0f : 0.0f, lost_share = l.lost ? 1.0f : 0.0f;
 			if (was != before.end()) {
 				const float ex = l.dx - was->dx, ey = l.dy - was->dy;
 				const float far = std::sqrt(ex * ex + ey * ey);
@@ -272,11 +281,13 @@ auto Ui::Impl::follow_labels() -> void {
 				l.dy = far > 0.5f ? was->dy + ey * step / far : l.dy;
 				alpha = was->alpha;
 				tick = first ? tick : toward(was->tick, tick, fade);
+				lost_share = first ? lost_share : toward(was->lost_share, lost_share, fade); // (Stage 1644, SM1)
 				l.w = toward(was->w, l.w, SPEED * dt); // (SM1: a label widens to its answer, not at once)
 				l.h = toward(was->h, l.h, SPEED / 10.0f * dt);
 				before.erase(was);
 			}
 			l.tick = tick;
+			l.lost_share = lost_share;
 			const Rect r = l.rect();
 			const auto meets = [&](const Rect &o) { return o.w > 0.0f && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
 			l.ringed = ring && (meets(ring->head) || std::any_of(ring->chips.begin(), ring->chips.end(), [&](const auto &c) { return meets(c.second); }));
@@ -332,7 +343,14 @@ auto Ui::Impl::paint_labels() -> void {
 		const labels::Type &t = labels::TYPES[static_cast<size_t>(l.type)];
 		const uint32_t fill = faded(t.fill, l.alpha), edge = faded(t.edge, l.alpha), ink = faded(t.ink, l.alpha), white = faded(0xffffffffu, l.alpha);
 		const Rect r = l.rect();
-		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + (l.held.empty() ? h : std::min(h, H)) / 2;
+		// (Stage 1644) THE FIRST ROW IS A ROW, whatever else the label carries: min(h, H) and not h. A lost label has a
+		// second line as a held one does, and read as the whole card the name and the box dropped out of the top row and
+		// the word "lost" sat on the bottom outline. Reading `lost` here was worse still: the gate on the empty hand turns
+		// it off at a pick-up while the height is still easing, so the name and its box leapt 9 px at every pick-up on a
+		// failed bench (SM1: nothing on the bench changes at once). For a plain label h IS H, so nothing else moves; a
+		// MARKER (Shape::Disc) is H + 2 high, and min(h, H) puts its first row's middle where a plain label's sits,
+		// which is what the row is for -- it is the whole card that is taller, not the row
+		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + std::min(h, H) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
 		// its outline and what fills it
 		switch (t.shape) {
@@ -350,19 +368,25 @@ auto Ui::Impl::paint_labels() -> void {
 			circle(x + w - h / 2, cy, h / 2, fill);
 			rect_fill(Rect{ x + h / 2, y, w - h, h }, fill);
 			break;
-		case labels::Shape::Disc:
+		case labels::Shape::Disc: {
+			// (Stage 1644, found in review, and my earlier answer mended only the comment) THE DISC IS CENTRED ON
+			// ITSELF, not on the first row. A marker is H + 2 high and its circles have radius h / 2, so drawn about
+			// `cy` -- the first row's middle, y + 15 -- they spanned y - 1 to y + 31 of a rect running y to y + 32:
+			// a pixel proud at the top, and on a drawn-out disc the round ends out of line with the straight part.
+			const float dy = y + h / 2; // (its own middle, so the ends and the bar agree at every height of the ease)
 			if (w <= h + 0.5f) {
-				circle(r.cx(), cy, h / 2, edge);
-				circle(r.cx(), cy, h / 2 - 2, fill);
+				circle(r.cx(), dy, h / 2, edge);
+				circle(r.cx(), dy, h / 2 - 2, fill);
 			} else { // (a longer mark: the disc drawn out)
-				circle(x + h / 2, cy, h / 2, edge);
-				circle(x + w - h / 2, cy, h / 2, edge);
+				circle(x + h / 2, dy, h / 2, edge);
+				circle(x + w - h / 2, dy, h / 2, edge);
 				rect_fill(Rect{ x + h / 2, y, w - h, h }, edge);
-				circle(x + h / 2, cy, h / 2 - 2, fill);
-				circle(x + w - h / 2, cy, h / 2 - 2, fill);
+				circle(x + h / 2, dy, h / 2 - 2, fill);
+				circle(x + w - h / 2, dy, h / 2 - 2, fill);
 				rect_fill(Rect{ x + h / 2, y + 2, w - h, h - 4 }, fill);
 			}
 			break;
+		}
 		case labels::Shape::Folded: {
 			constexpr float FOLD = 9.0f;
 			polygon({ x, y, x + w - FOLD, y, x + w, y + FOLD, x + w, y + h, x, y + h }, fill);
@@ -466,10 +490,21 @@ auto Ui::Impl::paint_labels() -> void {
 			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
 			rect_fill(box, white);
 			outline(box, edge, 2);
-			if (l.tick > 0.0f) {
+			if (l.tick > 0.0f && l.lost_share < 1.0f) { // (the tick gives way to the cross as the cross comes in)
 				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
 				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
 				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
+			}
+			// (Stage 1644, Screen's answer to q1793) LOST FOR GOOD: the cross a wrong guess draws, in the box a met goal
+			// ticks, so met and lost sit in one slot as they do on a chip -- and the word below, since colour is never
+			// alone. The Target sign is left as it is: the box says the state, the sign says what kind of label it is.
+			// EASED BY ITS OWN SHARE, as the tick is: the gate on the empty hand turns `lost` off at a pick-up and on at
+			// a set-down, and nothing on the bench changes at once (SM1)
+			if (l.lost_share > 0.0f) {
+				const uint32_t red = faded(0xc0262cffu, l.alpha * l.lost_share);
+				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
+				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
+				text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], "lost"), faded(t.ink, l.alpha * l.lost_share), TEXT);
 			}
 		}
 	}
@@ -522,6 +557,12 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			continue;
 		}
 		if (action == "progress") {
+			// (Stage 1644, found in the second review) a lost goal reads "lost" here too, on the screen and in the
+			// tree: "0 %" is what a goal not yet begun reads, and the changelog says a lost goal is drawn as lost in
+			// every place a goal is drawn. Behind `lost_shown()`, as every other telling of the loss is.
+			if (g.lost && lost_shown()) {
+				return "lost";
+			}
 			return g.met ? std::string("met") : text_of("%.0f %%", std::floor(100.0 * g.progress));
 		}
 		if (action == "counts") {

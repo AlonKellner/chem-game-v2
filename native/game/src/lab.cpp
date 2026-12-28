@@ -1635,6 +1635,21 @@ LabView Lab::view() const {
 	}
 	const Totals now = totals(table, m.world().snapshot());
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
+	// (Stage 1663) and what it is holding back of a command it took: the first vessel whose tilt its own solids cap,
+	// in the player's words. It stands while the cap stands, so the screen can show it as a refusal's reason is shown.
+	out.held_back.clear();
+	for (const Item &x : m.items) {
+		if (x.swell_capped) {
+			// its GLASSWARE, not its id: the id is a bench's own word for it ("ice", "bath"), and "the solids stay
+			// packed in ice" reads as solids packed inside ice. Where a bench gives no glassware the id is all there
+			// is. With two beakers on a bench "the beaker" does not say which, and that is a real limit of this line:
+			// it is named in the TDD rather than papered over, and wants whatever the labels stage settles on.
+			std::string called = x.glassware.empty() ? x.id : x.glassware;
+			std::replace(called.begin(), called.end(), '_', ' '); // (a glassware id is "measuring_cylinder": spaced, as lab_save.cpp:436 and lab_step.cpp:234 do)
+			out.held_back = "the solids stay packed in the " + called;
+			break;
+		}
+	}
 	out.room_celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // GAME_SPEC §12.4 (Stage 46)
 	out.instruments = m.instruments; // (Stage 50)
 	out.products_hidden = m.products_hidden; // (Stage 1367)
