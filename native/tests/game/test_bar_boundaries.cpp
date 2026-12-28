@@ -1055,6 +1055,42 @@ TEST_CASE("bar target by side: at a person's pace, a hand shaking by 3 px at the
 	CHECK_MESSAGE(says(*p.ui, "of the layer"), "kept on the layers' side while the hand shakes at the line");
 }
 
+// (Stage 1685, Judge q1886) a press near the screen's side stands its pair shifted in, so the press is off the centre line: the side is the one the
+// pointer stands on from the start, and a hand going straight up with a shake changes it never, at either edge
+TEST_CASE("bar target by side: at a person's pace, a press at the screen's edge reads the side the pointer stands on from the first frame to the last, a shaking hand going straight up (Stage 1685)") {
+	for (const float edge : { 1915.0f, 10.0f }) {
+		CAPTURE(edge);
+		Pouring p;
+		for (int k = 0; k < 3; ++k) {
+			p.ui->pointer(p.x, p.y, false); // (let go, and press again at the screen's edge)
+			p.ui->frame(1.0 / 60.0);
+			p.ui->draw();
+		}
+		p.x = edge;
+		p.y = 500.0f;
+		p.ui->pointer(p.x, p.y, true); // (the press)
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+		int layers = 0, ml = 0, frames = 0;
+		for (int k = 0; k < 90; ++k) {
+			p.x = edge + static_cast<float>(k % 7) - 3.0f; // (a hand's shake of up to 3 px, 
+			p.y = 500.0f - 0.8f * static_cast<float>(k);
+			p.frame();
+			if (k < 25) {
+				continue; // (the pointer climbs from the press to the pair's foot, 14 px over it, and into it: the words read the bar's height too)
+			}
+			if (says(*p.ui, "of the layer") || says(*p.ui, "% of")) {
+				++layers;
+			} else if (says(*p.ui, " mL")) {
+				++ml;
+			}
+			++frames;
+		}
+		const bool want_layers = edge > 800.0f; // (the pair, held in the screen, shifted left of the press at the right edge: the pointer is right of the line; at the left edge, the pair shifted right: left of it)
+		CHECK_MESSAGE((want_layers ? ml == 0 && layers > 0 : layers == 0 && ml > 0), "one side from the press to the last frame: ", layers, " frames read the layers, ", ml, " the mL, of ", frames);
+	}
+}
+
 // (the review) the lower pair's words stand on the pointer's side, whatever the pouring pair's reading: a pointer on the target pair's layers' column
 TEST_CASE("bar target by side: at a person's pace, the target pair's words stand right of the layers' column when the pointer is there (Stage 1685)") {
 	Pouring p;

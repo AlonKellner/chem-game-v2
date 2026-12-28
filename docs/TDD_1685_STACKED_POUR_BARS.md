@@ -38,7 +38,7 @@ pointer starting on the pouring pair): "a pour aimed at a boundary" no longer ne
 
 ## The review of e83ce49b6, mended (Judge's ruling, q1875)
 
-- The side has play: the press starts on the mL side, a side is kept until the pointer is 5 px past the centre line the other way
+- The side has play: the press starts on the side the pointer stands on to its pair's centre line (a pair shifted in from the screen's side leaves the press off the line: right of it by more than 5 px is the layers' side from the start; in the open the press is on the line, the mL side), a side is kept until the pointer is 5 px past the centre line the other way
   (`side_follow`), and `crossed` compares that kept side before and after a move. The seven shake cases are back at the press's x
   (`mx()` removed), the sideways shake sweeps 30 px as on main (`fx - k % 30`, left of the line: the mL side); two cases new: "a hand shaking by 3 px at the centre line going
   straight up stays on one side" (passes on base: no, it fails there), and the layers' side kept while it shakes.
@@ -92,13 +92,15 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   where it stood, the surface's line come down, half the bottom layer left. The 1678 wedge case asks for both edges on the layers' column again,
   looking at the fixture's own reach (nothing poured, the surface is a stop); the other half is in "once the top layer has poured away": part
   poured, the edge above the surface has no wedge. The Stage 1232 oil-off-the-water case (test_puzzles.cpp) points at the mL column by the bar's
-  centre (the press, near the screen's right side, stands right of its pair's centre line, which now starts the layers' side). A new case in test_ui_tap_held.cpp: a tap's fill bar words
+  centre (a hand's wobble of the noisy reach in the case carried the pointer more than 5 px right of the line, a true change of side, so the case aims at the mL column by the bar's centre). A new case in test_ui_tap_held.cpp: a tap's fill bar words
   its target in mL after the fill, never as a share of a layer.
 - passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
 - passes on base: tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own): the base had no stale side to read at this bench; the case guards the removed `words_side`.
 - q1877 (Judge): the pouring pair's layers' column locks only at slot edges still within what the vessel holds (`pour_most`), so once the top
-  layer has poured away no wedge stands above the surface; a new case holds it, and 1678's wedge case asks for the bottom layer's edge alone.
+  layer has poured away no wedge stands above the surface; a new case holds it, and 1678's wedge case asks for both edges on the layers' column again, as main's does (looking before anything has poured).
   The old requirement that the two layers differ (>0.5 mL) is back in the "100% of the layer" case (they differ by 0.73 mL there).
 - The 345 level-line case asks for the line at its exact height again (the review's refusal, the inbox): on the mL column at the told target's
   height (`pourbar:target`) for every point, and on the layers' column at the pointer's height (within 1.5 px) where the pointer is on that side and on
   the pair. It looks 20 frames after each move, painting each frame: the line reaches its target in 16 frames (traced frame by frame at the point that failed: 690.0, 689.9, ... 684.67, 684.60 at frame 16, one ease, no second one). The earlier failure at 20 was the test painting once after the 20 frames, the ease stepping by the clock between paints at most 0.1 s; a screen paints every frame.
+
+- A new case: a press at the screen's right edge (the pair shifted in, the pointer right of its line) and at the left edge, then straight up by a shaking hand: one side from the first frame to the last, the words agreeing with it.

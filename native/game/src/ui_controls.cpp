@@ -1913,6 +1913,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
 		aim_tilt = -1.0;
+		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
+			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
+		}
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
