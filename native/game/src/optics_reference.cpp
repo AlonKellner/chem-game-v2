@@ -617,6 +617,20 @@ bool stands_apart_of(const ExactGroup &g) {
 	return false;
 }
 
+// (Stage 1710) the pass's lies_on: what lies on the glass of a body the ray met, at that body's depth
+bool lies_on_of(int k, const ExactGroup &g) {
+	const shader::vec4 form = shader::scene_vec(optics_layout::HEADER_VECS + k * optics_layout::BODY_VECS + 1);
+	if (!(form.x > 3.5 && form.x < 4.5 && form.w < -0.5)) {
+		return false;
+	}
+	for (size_t j = 0; j < g.bodies.size() && j < 4; ++j) {
+		if (std::abs(depth_of(k) - depth_of(g.bodies[j])) <= 1.0e-3) {
+			return true;
+		}
+	}
+	return false;
+}
+
 ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0, const Branch *start = nullptr) {
 	ExactGroup out;
 	const double gap = shader::scene_vec(3).x;
@@ -1065,7 +1079,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				continue;
 			}
 			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
-			if (hit >= 0 && k != hit && !bends(k) && stands_apart_of(hit_group)) { // (the pass's own)
+			if (hit >= 0 && k != hit && !bends(k) && stands_apart_of(hit_group) && !lies_on_of(k, hit_group)) { // (the pass's own)
 				if (zk > in_z && zk < hit_line.z) {
 					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
 					cross_k = in_x + (hit_line.x - in_x) * along_it;

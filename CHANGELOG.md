@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1710; a beaker's contents no longer flip between dark and clear)
+
+- `docs/TDD_1710_BEAKER_FLIP.md`. A beaker with dew on its glass keeps its look as it is lifted, let go and set down: the
+  dew, a mark, a crack or soot is drawn where the line of sight meets the glass, at whatever depth the vessel is held
+  (quota: its blue crystals flashed clear for a moment at each lift). And a stirred mixture that is poured off is drawn
+  with its powder going down as its level does, not clear at once with the beaker still full (separate).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

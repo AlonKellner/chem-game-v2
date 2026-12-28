@@ -416,6 +416,8 @@ header. The clauses stage by stage follow, a section a layer.
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
   depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
   Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
+  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met (`lies_on`, the reference's
+  `lies_on_of`) is met on the line as it arrives;
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
@@ -1267,6 +1269,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_SIDE_GAP`, `BAR_FULL`; `paint_bar` draws the layers' column (`rx`, `layer_y`) beside the mL column (`Bar::left` stays the mL column).
 - (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_volumes`, `bar_edges`, `pointer_on_layers`, `layers_ml_at`, `layers_share` read the layers' column by its own scale; `slot_ease`, `bar_cross` ease its slots and the target line (SM1); `paint_bar`'s `driven` says the pointer drives the bar. `bar_target`, `bar_line`, `press_stand_bar` and the `fill:` name read both columns.
 - (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_STACK_GAP`, `POUR_VEIL`, `VEIL_EASE_S`, `bar_veil`, `bars_easing`; `ui_controls.cpp` `bar_stack` (the pairs about the press), `pour_bar`/`into_bar` stacked, `bar_target`'s gap; `ui_paint.cpp` `paint_bar`'s veil and lockable wedges, `pointer_on_layers`'s centre line; `ui.cpp` `at_rest` counts `bars_easing`.
+- (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`, GAME_SPEC §12.8) `ui_impl.hpp`: `Flowing::Held`, `up_rate`, `vortex_rate`, `VORTEX_SEEN`; `ui_compose.cpp`: `held_shade`, `hold_up` (what is up, what lies and the vortex, a share of the way back to another view's), noted in `note_flows`, drawn in `drawn_item`.
 - (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_aim_y`, `bar_aim_held`, `bar_dwell_s`, `BAR_BAND_PX`, `BAR_LAG_PX`, `BAR_DWELL_S` (the height the aim was taken at, the shake's band and the dwell that makes a held pointer the aim while a hand's pour to a mark runs: `bar_follow`, `hand_frame`).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
