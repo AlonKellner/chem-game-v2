@@ -65,6 +65,7 @@
 
 #include "chem/optics.hpp"
 
+#include <cstdlib>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -2395,6 +2396,10 @@ struct Ui::Impl {
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
 	static constexpr double BACK_SECONDS = 0.6;
+	// (Stage 1673) while a hand pours the lab runs HAND_POUR_PACE times as fast, so the same dying-away would turn the bottle back faster on the
+	// screen (its acceleration four times as big, the let-go's speed change a frame twice as big and over 10 at 45 a second): it takes 1.5 times
+	// as long on the lab's clock then (measured: the shortest of 1.25, 1.5 and 2 that holds the limit of 10 at both rates)
+	double back_seconds() const { static const double f = std::getenv("BACKX") != nullptr ? std::atof(std::getenv("BACKX")) : 1.5; return BACK_SECONDS * (hand_working() && pouring && drag >= 0 ? f : 1.0); } // PROBE
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {

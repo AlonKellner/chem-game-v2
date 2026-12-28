@@ -1923,7 +1923,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			if (bar_on) {
 				back_ml_s = runs_ml_s;
 				back_tilt = tilt;
-				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
+				wait_since = hand == Hand::Back ? back_since : back_seconds();
 				hand = Hand::Waits;
 			} else {
 				hand = Hand::Pours;
@@ -1971,13 +1971,13 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		wait_since += lab_seconds;
 		if (lab_seconds > 0.0 && liquid && back_ml_s > 0.0) {
 			// what runs dies away as let go, the vessel staying at its pouring place; then held where nothing runs
-			const double at = std::min(wait_since / BACK_SECONDS, 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
+			const double at = std::min(wait_since / back_seconds(), 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
 			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			follow(std::min(back_tilt, aim_tilt));
 		} else if (lab_seconds > 0.0) {
 			follow(tilt); // (held as it is: it comes to rest there)
 		}
-		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
+		if (bar_still_s >= STILL_S && (wait_since >= back_seconds() || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
 			// held its second: a segment to it, from what is in it now, its five seconds as a press's were (Stage 174: from the
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
@@ -2017,9 +2017,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		}
 	} else if (hand == Hand::Back) {
 		back_since += lab_seconds;
-		if (lab_seconds > 0.0 && liquid && back_since < BACK_SECONDS) {
+		if (lab_seconds > 0.0 && liquid && back_since < back_seconds()) {
 			// to the tilt its law gives what is meant to run still, and no further on than it was let go at
-			const double at = back_since / BACK_SECONDS, means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
+			const double at = back_since / back_seconds(), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
 			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			follow(std::min(back_tilt, aim_tilt));
 		} else if (lab_seconds > 0.0 || !liquid) {
@@ -2047,7 +2047,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				// (Stage 345) a liquid's, with its bar: it waits there for the bar's second
 				hand = bar_on ? Hand::Waits : Hand::Pours;
 				ramp_due = true; // (Stage 1673: its pour begins eased in)
-				wait_since = BACK_SECONDS;
+				wait_since = back_seconds();
 				back_ml_s = 0.0;
 			}
 		}
