@@ -1945,11 +1945,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			const double e = ramp_due && std::getenv("NORAMP") == nullptr ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
 			if (e >= 1.0) {
 				ramp_due = false;
 			}
-			{ static int dbg = 0; if (dbg++ < 700) { std::fprintf(stderr, "DBG pours since %.3f ramp_s %.3f due %d e %.3f tilt %.4f aim_tilt %.4f ramp_tilt %.4f pour_to %.2f held %.2f\n", pour_since, ramp_s, ramp_due ? 1 : 0, e, tilt, aim_tilt, ramp_tilt, pour_to, held); } } // TEMP // (Stage 1673: the plan's tilt eased in, its share rising evenly: how fast it speeds up has no step where the pour begins)
+			{ static int dbg = 0; if (dbg++ < 2400) { std::fprintf(stderr, "DBG pours since %.3f ramp_s %.3f due %d e %.3f tilt %.4f aim_tilt %.4f ramp_tilt %.4f pour_to %.2f held %.2f\n", pour_since, ramp_s, ramp_due ? 1 : 0, e, tilt, aim_tilt, ramp_tilt, pour_to, held); } } // TEMP // (Stage 1673: the plan's tilt eased in, its share rising evenly: how fast it speeds up has no step where the pour begins)
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (pour_to > 0.0) {
 				follow(aim);
