@@ -461,3 +461,71 @@ TEST_CASE("at a person's pace: s on an open vessel that stands spills it where i
 		<< at_real << " mL at a real key shake's " << real_m_s2 << " m/s2 (76.3 deg)");
 	CHECK_MESSAGE(at_real < at_bound, "the bound is not a simplification toward less spilling, as the comment claims");
 }
+
+// (Stage 1680) A SPILL THAT TAKES WHOLE LAYERS: what the air over them had moved in the same step is judged by the room it
+// had then, not by the room the spill left. Found by a sweep of every bench: S on battery's pot stopped the lab (T1).
+namespace {
+const char *const LAYERED = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 25, "air_mol": 1000}, "items": [
+	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [12, 8],
+		"layers": [{"water": {"g": 180}}, {"cyclohexane": {"g": 12}}]}]})";
+
+// `waits`: the frames let go by before it is shaken (at the first its air has not yet settled: battery's pot stopped at the second)
+void spilled_quietly(const std::string &text, const std::string &vessel, double m_s2, bool must_lose, int waits) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const std::string called = vessel + " at " + std::to_string(m_s2) + " m/s^2 after " + std::to_string(waits) + " frames";
+	for (int f = 0; f < waits; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto held = [&] {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == vessel) {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	const double was = held();
+	REQUIRE(was > 0.0);
+	for (int time = 0; time < 2; ++time) { // (shaken again on what the first left)
+		must(*ui, R"({"do": "shake", "vessel": ")" + vessel + R"(", "m_s2": )" + std::to_string(m_s2) + R"(, "for_s": 1.0})");
+		for (int f = 0; f < 90; ++f) {
+			ui->frame(1.0 / 60.0);
+			REQUIRE_MESSAGE(!ui->lab().failed(), called << ", frame " << f << ": " << ui->lab().failure());
+		}
+	}
+	const double left = held();
+	MESSAGE(called << ": " << was << " mL, " << left << " left");
+	CHECK(left <= was + 0.01);
+	CHECK(left > 0.0);
+	if (must_lose) {
+		CHECK(left < was - 1.0);
+	}
+}
+std::string file(const char *bench) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + bench);
+	std::ostringstream text;
+	text << in.rdbuf();
+	return text.str();
+}
+} // namespace
+
+TEST_CASE("a vessel split by a divider is shaken and spills, and the lab goes on: battery's pots, the divider's beaker, two sides with nothing between (Stage 1680)") {
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(file("data/benches/battery.json"), "pot1", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/divider.json"), "beaker", a, true, waits);
+			spilled_quietly(file("data/benches/sides.json"), "split", a, a == 20.0, waits);
+		}
+	}
+}
+
+TEST_CASE("a spill that takes a vessel's upper layer whole, and water from under it, and the lab goes on (Stage 1680)") {
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(LAYERED, "cup", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/sides.json"), "layered", a, a == 20.0, waits);
+		}
+	}
+}
