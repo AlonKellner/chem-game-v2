@@ -3,6 +3,7 @@
 stronger models as a strictly enforced gate/requirement, either Opus or Fable").
 
   review_gate.py run [--again]     # make review: HEAD reviewed by a run of its own, its record kept (0 pass, 1 block, 2 none made)
+  review_gate.py again PLACE[,PLACE] FILE:LINE COMMIT WHY  # make review-again: a refused place asked of the inbox once more (Stage 1703)
   review_gate.py check [BRANCH]    # whether BRANCH's (this one's) sign-off would be refused for its review, and why
   review_gate.py show [SHA]        # a review's findings (HEAD's)
   review_gate.py --self-test
@@ -364,6 +365,43 @@ def places_at(branch, sha, routing=None):
     return review_rulings.standing(places, hunks(git("merge-base", MAIN, sha), sha, routing or rules("routing.json")), text_of, judges) if places else []
 
 
+def mend_at(sha, commit, at):
+    """(Stage 1703) The line AT ("file:line") of the commit SHA, where COMMIT, of this branch and not main's, is the one that wrote it."""
+    commit, (file, _, line) = full(commit), at.rpartition(":")
+    if not file or not line.isdigit():
+        raise Unknown(f"MEND is a file and a line of it, as native/tests/a.cpp:12, not {at!r}")
+    if under(commit, full(MAIN)) or not under(commit, sha):
+        raise Unknown(f"the commit {commit[:9]} is not one of this branch's own")
+    wrote, *rows = git("blame", "--porcelain", "-L", f"{line},{line}", sha, "--", file).split("\n")
+    if wrote.split()[0] != commit:
+        raise Unknown(f"{at} was written by {wrote.split()[0][:9]}, not by {commit[:9]}")
+    return {"commit": commit, "file": file, "line": int(line), "text": rows[-1].strip(), "at": int(git("show", "-s", "--format=%ct", commit))}
+
+
+def ask_again(numbers, at, commit, why):
+    """(Stage 1703; the Judge, 2026-12-28) The refused places NUMBERS of this branch asked of the inbox once more, for the mend at AT. They wait
+    for its ruling as any other: only it, by the user's words, allows them."""
+    import inbox
+    import review_rulings
+    sha, branch = full("HEAD"), git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
+    if len(why.strip()) < review_rulings.WHY_LEAST:
+        raise Unknown(f"WHY says how the mend answers the refusal ({review_rulings.WHY_LEAST} letters or more)")
+    stand = {p["n"] for p, holds in places_at(branch, sha) if holds}
+    if gone := [n for n in numbers if n not in stand]:
+        raise Unknown(f"place {', '.join(map(str, gone))} of {branch or 'no branch'} does not stand at {sha[:9]}: its text changed, and make review asks of it itself")
+    try:
+        n = review_rulings.again(branch, numbers, {**mend_at(sha, commit, at), "why": why.strip()}, lambda put: inbox.ask(
+            f"RULING asked again: {branch}, {len(put)} refused, the mend made elsewhere since.\n" + "\n".join(map(review_rulings.told, put)),
+            question=RULE_EACH, kind="judge", cwd=REPO))
+    except ValueError as e:
+        raise Unknown(str(e))
+    print(f"review: asked of the inbox once more: request {n}; no landing before its ruling")
+    return 0
+
+
+RULE_EACH = "For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...'"
+
+
 def ask_ruling(branch, new):
     """(Stage 1696) The places NEW put as pending, and asked of the inbox once: the request's id, or None where nothing is new."""
     import inbox
@@ -371,8 +409,7 @@ def ask_ruling(branch, new):
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch}, {len(put)} place{'' if len(put) == 1 else 's'} that judge{'s' if len(put) == 1 else ''} less strictly than before. "
         "Allowed by the user's own recorded word alone; the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
-        question="For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...'",
-        kind="judge", cwd=REPO))
+        question=RULE_EACH, kind="judge", cwd=REPO))
 
 
 def settle(branch, sha, before, routing):
@@ -869,6 +906,7 @@ def on_github():
 
 
 def run(again=False, without_gate=""):
+    import review_rulings
     if git("status", "--porcelain", "--untracked-files=no"):
         print("review: the tree has changes not committed: a review is of a commit")
         return 2
@@ -890,7 +928,7 @@ def run(again=False, without_gate=""):
         print(f"review: none made: {e}")
         return 2
     if refused := [p for p, holds in stands if holds and p["ruling"] == "refused"]:
-        print("review: not yet, nothing spent:\n- " + "\n- ".join(f"{p['file']}:{p['line']} judges less, refused by the inbox: {p['ruled_why']}: put back what judged" for p in refused))
+        print("review: not yet, nothing spent:\n- " + "\n- ".join(f"{p['file']}:{p['line']} judges less, refused by the inbox: {p['ruled_why']}: put back what judged, {review_rulings.ELSEWHERE.format(p['n'])}" for p in refused))
         return 2
     if before and not why and not again:
         print(f"review: {sha[:9]} is reviewed: {before['verdict']}" + "".join(
@@ -1015,6 +1053,10 @@ def main(argv):
         if argv[:1] == ["show"]:
             rec = load(full(argv[1] if len(argv) > 1 else "HEAD")) or reviewed(full(argv[1] if len(argv) > 1 else "HEAD"))[0]
             return shown(rec) if rec else print("review: none") or 2
+        if argv[:1] == ["again"]:
+            if len(argv) != 5 or not re.fullmatch(r"\d+(,\d+)*", argv[1]):
+                raise Unknown("make review-again PLACE=n[,n] MEND=file:line COMMIT=<the mend's> WHY='how it answers the refusal'")
+            return ask_again([int(n) for n in argv[1].split(",")], *argv[2:])
         if argv[:1] == ["check"]:
             e = newest(argv[1]) if len(argv) > 1 else None
             why = lock(e) if e else refuses_ask()

@@ -232,9 +232,63 @@ def ruled_once(t, tip, refused, taken):
             assert not ok
     refused(t.ask(), "refused by the inbox: the reading is good to 0.1", review_override="the inbox itself may not go round it")
     assert R.run() == 2, "a review spent on a place refused"
+    asked_again(t, branch, refused)
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
     assert R.places_at(branch, back) == []
+
+
+def asked_again(t, branch, refused):
+    """(Stage 1703; the Judge) Place 2, refused, its mend made in another file: asked once more for a line that a later commit of this branch wrote,
+    and waiting like any other; nothing else asks it again, and the author allows nothing."""
+    import inbox
+    import review_rulings as W
+    why, was = "the limit is held in b.cpp now", asks_of(t)[1]
+    older = t.git("rev-parse", "HEAD")
+    said = io.StringIO()
+
+    def no(text, places="2", at="native/tests/b2.cpp:2", commit="HEAD", why=why):
+        said.seek(0), said.truncate()
+        with contextlib.redirect_stdout(said):
+            assert R.main(["again", places, at, commit, why]) == 2, "asked again"
+        assert text in said.getvalue() and len(asks_of(t)) == 2 and W.load(branch)[1]["ruling"] == "refused", (text, said.getvalue())
+    clock, t.clock = t.clock, int(time.time()) + 60  # (the mend, a minute after the refusal)
+    mend = t.put("the mend", {"native/tests/b2.cpp": "// b2\nCHECK(x < 0.1);\n"})
+    t.put("beside it", {"native/tests/b3.cpp": "CHECK(w);\n"})
+    t.clock = clock
+    refused(t.ask(), "make review-again PLACE=2")
+    no("was written by", commit="HEAD")
+    no("not one of this branch's own", commit="origin/main")
+    no("is older than the refusal", at="native/tests/a.cpp:1", commit=older)
+    no("a file and a line", at="native/tests/b2.cpp")
+    no("git blame", at="native/tests/b2.cpp:99", commit=mend)
+    no("how the mend answers", commit=mend, why="done")
+    no("does not stand", places="2,7", commit=mend)
+    no("does not stand", places="1", commit=mend)  # (allowed, and its text has gone)
+    no("make review-again PLACE", places="all", commit=mend)
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 0, said.getvalue()
+    e, p = asks_of(t)[2], W.load(branch)[1]
+    assert p["ruling"] == "pending" and p["request"] == e["id"] != was["id"] and "ruled_why" not in p and p["earlier"][0]["request"] == was["id"], p
+    for part in ("REFUSED before", "the reading is good to 0.1", f"native/tests/b2.cpp:2, of {mend[:9]}: CHECK(x < 0.1);", why):
+        assert part in e["summary"], (part, e["summary"])
+    refused(t.ask(), "waits for the inbox's ruling (request", review_override="the mend is there, the author says")
+    said.seek(0), said.truncate()
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 2 and "only one refused" in said.getvalue()  # (it waits already)
+    try:
+        inbox.rule(e["id"], 2, "allowed", "the mend is good enough for me")
+        raise SystemExit("allowed without the user's words")
+    except ValueError as err:
+        assert "not allowed" in str(err), err
+    inbox.rule(e["id"], 2, "refused", why="b2.cpp checks another reading")
+    try:  # the same mend is not asked of twice: it is older than its refusal
+        W.again(branch, [2], {"commit": mend, "file": "f", "line": 1, "text": "", "why": why, "at": W.load(branch)[1]["ruled_at"] - 1}, lambda put: 1)
+        raise SystemExit("the same mend asked of twice")
+    except ValueError as err:
+        assert "older than the refusal" in str(err), err
+    assert R.main(["check"]) in (0, 1) and inbox.load(e["id"])["status"] == "answered"
+    refused(t.ask(), "refused by the inbox: b2.cpp checks another reading")
 
 
 def bare_words(e, words, W):
