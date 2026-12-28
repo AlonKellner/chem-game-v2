@@ -2341,7 +2341,8 @@ struct Ui::Impl {
 	struct BarCross {
 		bool side = false, wright = false; // (wright, wsince: the words' own side, a pour's pairs)
 		double wsince = -1.0e9;
-		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
+		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9, last_target = 0.0, gap = 0.0; // (Stage 1709: the pointer's last volume, the gap at the crossing)
+		bool easing = false;
 	};
 	std::map<int, BarCross> bar_cross;
 	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
@@ -2364,7 +2365,7 @@ struct Ui::Impl {
 		}
 		for (const auto &[item, c] : bar_cross) {
 			(void)item;
-			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && a11y_clock - c.since < CROSS_EASE_S) {
+			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && (c.easing || a11y_clock - c.since < CROSS_EASE_S)) {
 				return true;
 			}
 		}

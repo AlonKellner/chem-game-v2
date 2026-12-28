@@ -1375,7 +1375,7 @@ double held_all(lab::Ui &ui) {
 	}
 	return sum;
 }
-std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, float step, int *frames = nullptr) {
+std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, float step, int *frames = nullptr, int cross_every = 0) {
 	std::vector<std::string> faults;
 	p.reach(x, y0, 0.6, 0.0);
 	int since_pour = 9;
@@ -1383,9 +1383,14 @@ std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, f
 	Lines prev = lines_of(*p.ui);
 	float prev_d = std::fabs(p.y - kCentre);
 	const float dir = y1 >= y0 ? 1.0f : -1.0f;
+	int n = 0, after_cross = 99;
 	for (float y = y0; (y1 - y) * dir > 0.0f;) {
 		y += dir * step;
 		p.y = y;
+		if (cross_every > 0 && ++n % cross_every == 0) {
+			p.x = p.x < 830.0f ? 850.0f : 810.0f; // (a side crossing: the hand moves over the press's centre line)
+			after_cross = 0;
+		}
 		p.frame();
 		const double held_now = held_all(*p.ui);
 		const bool poured = std::fabs(held_now - held_prev) > 1e-6;
@@ -1401,6 +1406,18 @@ std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, f
 			++*frames;
 		}
 		const Lines now = lines_of(*p.ui);
+		if (after_cross < 40) { // (the ease of a crossing: the active column's line goes to the pointer's height and never away from it, the other pair's lines with it)
+			const bool low = y > kCentre; // (the pair the pointer is in; the other pair's lines go by conservation)
+			const float was = p.x < 830.0f ? (low ? prev.into_ml : prev.pour_ml) : (low ? prev.into_ly : prev.pour_ly), is = p.x < 830.0f ? (low ? now.into_ml : now.pour_ml) : (low ? now.into_ly : now.pour_ly);
+			if (was >= 0.0f && is >= 0.0f && std::fabs(is - y) > std::fabs(was - (y - dir * step)) + step + 0.01f && std::fabs(is - y) > 15.5f) { // (a stop's window may take the line up to its width from the pointer)
+				faults.push_back("crossing: the active line " + std::to_string(was) + " -> " + std::to_string(is) + " against the pointer at " + std::to_string(y));
+			}
+			++after_cross;
+			prev = now;
+			prev_d = std::fabs(y - kCentre);
+			continue;
+		}
+		++after_cross;
 		const float d = std::fabs(y - kCentre);
 		const float dd = d - prev_d;
 		const auto bad = [&](const char *name, float a, float b, float sign) { // (sign: -1 the line goes up (smaller y) as the pointer goes away)
@@ -1436,6 +1453,25 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				faults.insert(faults.end(), f.begin(), f.end());
 			}
 			MESSAGE("frames read ", frames);
+			for (size_t k = 0; k < faults.size() && k < 8; ++k) {
+				MESSAGE(faults[k]);
+			}
+			CHECK_MESSAGE(faults.empty(), faults.size(), " turns");
+		}
+	}
+}
+
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height and crossing the press's side every so often never turns a line back (Stage 1709)") {
+	for (const int every : { 40, 97, 150 }) {
+		for (const float step : { 1.0f, 0.5f }) {
+			CAPTURE(every);
+			CAPTURE(step);
+			std::vector<std::string> faults;
+			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, 1000.0f), std::make_pair(1000.0f, 60.0f) }) {
+				Pouring p;
+				const std::vector<std::string> f = sweep_faults(p, 810.0f, run.first, run.second, step, nullptr, every);
+				faults.insert(faults.end(), f.begin(), f.end());
+			}
 			for (size_t k = 0; k < faults.size() && k < 8; ++k) {
 				MESSAGE(faults[k]);
 			}
