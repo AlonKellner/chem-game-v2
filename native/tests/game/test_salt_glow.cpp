@@ -113,9 +113,11 @@ std::unique_ptr<lab::Ui> bench(const char *salt, bool zoomed = true) {
 	}
 	if (salt != nullptr) {
 		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-	}
-	for (int i = 0; i < 30; ++i) {
-		ui->frame(1.0 / 60.0);
+		MESSAGE(salt << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: half a second after it before)
+	} else {
+		for (int i = 0; i < 30; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
 	}
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
@@ -311,9 +313,7 @@ TEST_CASE("salt glow: as a salt's load fades from the flame and as the room's li
 	lights_to(*ui, 1);
 	std::string why;
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
-	for (int i = 0; i < 30; ++i) {
-		ui->frame(1.0 / 60.0);
-	}
+	(void)reach::to_dip_peak(*ui); // (Stage 1575: half a second after it before)
 	REQUIRE(ui->room_level() == doctest::Approx(1.0));
 	Watch dragged(*ui);
 	drag_lights(*ui, dragged);

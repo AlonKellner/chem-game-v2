@@ -6,6 +6,7 @@
 #include "lab/ui.hpp"
 #include <doctest/doctest.h>
 #include "pupil.hpp"
+#include "reach.hpp"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -166,6 +167,7 @@ TEST_CASE("screen truth: under a report, no record button is in the element tree
 TEST_CASE("screen truth: a burner's flame coloured by sodium is told in the element tree, yellow or orange (Stage 1047)") {
 	pupil::Pupil p("data/benches/flames.json", "data/tutorials/flames.json");
 	to_step(p, 4); // (sodium in the flame)
+	(void)reach::to_dip_peak(*p.ui); // (Stage 1575: its salt comes into the flame as its loop dries and heats; told when it is in)
 	std::string said;
 	for (const lab::a11y::Element &e : tree(p)) {
 		said = e.name == "item:burner" ? e.value : said;

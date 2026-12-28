@@ -282,6 +282,41 @@ its label, so the three liquids look different (the user's note 6). Goals and so
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
+
+## 0.1692.0 (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
+
+- `docs/TDD_1692_FLAMES_RECORD_LONGER_DIP.md`. Since Stage 1575 a dip dries on the loop before it colours the flame, so the
+  flames lesson's clearings are some 3 s longer each and its cups take up more air's carbon dioxide: 3651 readings of the
+  record moved, 90 beyond their resolution, all a cup's pH, the most by 1.232 of one (0.0123; `make approvals` lists them). Each cup's pH is the old record's at
+  the same elapsed time within 0.0003: the record is made again, listed for the user.
+
+## 0.1686.5 (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
+
+- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a quantity reads
+  them: the measures `sink_g` and `drain_g` (dissolved salt as its ions), in a bench goal on the tap (a tap may now be a goal's
+  `item`), a tutorial's check or a `wait_until`. For the puzzle of salt tipped down the sink (note 17). No kernel or lab
+  behaviour changes; no record moves.
+
+## 0.1686.4 (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
+
+- `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
+  once: main's smooth walk found the flames lesson's flame changed at once as copper entered it (25.4 on the eye over 11
+  tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
+  by its chloride's vapour pressure (NIST-JANAF's) across the wire's film (Fuller's diffusivity, a cylinder's Sherwood number; the hot wire radiating, Foote's total emissivity): its light comes in from nought
+  and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
+  in a flame; the flame tests read a dip at its light's most, every limit as it was but one: test_display_paced's wall knee is read from the shader (0.85857, was 0.86), by the user, q1838, 2026-12-27.
+
+## 0.1686.3 (2026-12-27, Stage 1678; the bar's target by side)
+
+- **The bar's target by side** (GAME_SPEC §13.26, "The target by side"; `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right"): on every bar a pointer drives, the pointer over the layers' column reads the target as "N% of the layer" (bed, air), the line locking onto a boundary between layers so a pour stops exactly at it, and never under one pourable drop; the line eases when the pointer crosses sides, the slots ease when a layer appears or is poured away, and a wedge each side of every boundary marks where the line locks (play note 7). A press on the layers' column of a standing vessel's bar fills by that scale. Tests: `test_bar_boundaries.cpp`, `test_ui_tap_stand.cpp`, at a person's pace.
+
 ## 0.1686.2 (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
 
 - The user's note 12: the salt dissolved in the acid too, so the water had no purpose. Puzzle 5's goals now ask the water cup to hold none of the chalk's calcium and the acid cup none of the salt's sodium (beyond a pinch tried); hints and explanation say so. `docs/TDD_1677_NOTHING_TAKES.md`.
