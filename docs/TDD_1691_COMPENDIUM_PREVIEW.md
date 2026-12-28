@@ -43,8 +43,13 @@ read the compendium).
 
 - The first round's tests alone, against a stub of the two functions (`b37f44fc5`): remote run 52225133493, five of eight failed, each at the check it names
   (no preview card; the secret test: `CHECK_FALSE(has_water)` failed, the contents of the held vessel on a secret bench listed in the compendium).
-- The review's round (`make review` of `ecb2f5275`: a blocker, three majors): the new tests alone on the code as the review read it (a stub of
-  `preview_share(species)` only): RUN_EARLY. The new PG3 with the head's unmet ink removed from the scientific name and formula: RUN_MUT.
+- The review's round (`make review` of `ecb2f5275`: a blocker, three majors). The new tests on the code as the review read it (only a shim of
+  `preview_share(species)` added): run 52239145795: the species change failed (`b.front() < 0.2`: the new card stood at once, NC1 failed on both
+  cards), the secret-bench preview was refused (`REQUIRE(g.shown)`), and the new PG3 failed on 152 species (a structure's atoms, drawn in the atoms'
+  own colours, were counted as names: the check now reads the head, the texts before the phase chip). Run 52240591510, the same code, the test of a
+  frame kept while a card fades (the demo bench heating on a thread, unwaited, frames of 1/120 s): the card never came to its whole in 120 frames, and
+  never went (`in > 0`, `out > 0`), and the species change failed again. The new PG3 on the fixed code with the head's unmet ink removed from the scientific
+  name and the formula: run 52239043609, 370 species failed it, the only other failures the tests of the same ink.
 
 ## Not done
 
