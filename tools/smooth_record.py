@@ -110,17 +110,40 @@ def cut_of(halves):
     return min(w["cut"]["step"] for w in cut), "; ".join(said_)
 
 
+def id_of(item):
+    return item.split("@")[0]
+
+
+def item_at(path):
+    """The item a walk's file is of: out/ITEM.json (smooth.yml), or ITEM/walk.json (tools/remote.py's)."""
+    base = os.path.splitext(os.path.basename(path))[0]
+    return os.path.basename(os.path.dirname(path)) if base == "walk" else base
+
+
 def run(paths, write, approved, kept_dir, out=print, walked_on=None):
     bad = 0
     unseen = []  # (Stage 1688) the experiments not walked to their end: named together, last
+    together, lost = {}, {}  # (Stage 1688) a walk in parts read as one: {experiment: its parts' halves}, {it: the parts with no walk}
     for path in paths:
+        item = item_at(path)
         try:
             each = walks(path)
         except (OSError, ValueError) as e:
             out(f"{path}: no walk to read ({e})")
-            unseen.append(os.path.splitext(os.path.basename(path))[0])
+            unseen.append(item)
             bad += 1
+            if "@" in item:
+                lost.setdefault(id_of(item), []).append(item)
             continue
+        together.setdefault(id_of(item) if "@" in item else path, []).extend(each)
+    for name, each in together.items():
+        wants = {i for i in items_of([name]) if "@" in i} if name in PARTS else set()
+        has = {f"{name}@{w['part'][0]}-{w['part'][1]}" for w in each if w.get("part")} | set(lost.get(name, []))
+        if has and wants - has:  # (a part that no file came of at all)
+            lost.setdefault(name, []).extend(sorted(wants - has))
+            unseen += sorted(wants - has)
+            bad += 1
+    for path, each in together.items():
         for name in dict.fromkeys(w["id"] for w in each):
             halves = [w for w in each if w["id"] == name]
             wrong = [f"not played to its end: {w['why']}" for w in halves if not w["played"]]
@@ -139,6 +162,9 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
                 with open(file) as f:
                     kept = json.load(f)
             step, cut = cut_of(halves)
+            if lost.get(name):
+                step = min([int(i.split("@")[1].split("-")[0]) for i in lost[name]] + ([step] if step else []))
+                cut = "; ".join(([cut] if cut else []) + [f"{i}: no walk" for i in lost[name]])
             if cut and kept:  # (Stage 1688: a row of a step it did not finish is not gone; what it did see is judged)
                 kept = dict(kept, rows=[r for r in kept["rows"] if r["step"] < step or (r["step"], r["thing"]) in {(n["step"], n["thing"]) for n in now["rows"]}])
             more, less = compare(now, kept) if kept else ([] if write else ["no record"], [])
@@ -162,7 +188,7 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
                     f.write(json.dumps(now, indent="\t", ensure_ascii=False) + "\n")
             out(f"{name}: ok, {len(now['rows'])} rows stand{', ' + str(len(less)) + ' gone' if less else ''}")
     if unseen:
-        out(f"NOT SEEN TO THE END ({len(unseen)}), so not clean: {', '.join(sorted(unseen))}")
+        out(f"NOT SEEN TO THE END ({len(set(unseen))}), so not clean: {', '.join(sorted(set(unseen)))}")
     return 1 if bad else 0
 
 
@@ -250,8 +276,22 @@ WALK_LIMIT_S = 4500
 LONG_WALKS = {"ksp": 5400, "triiodide": 10500}
 
 
-def limit_of(name):
-    return LONG_WALKS.get(name, WALK_LIMIT_S)
+# (Stage 1688) a walk past three hours is cut in parts by the tutorial's steps, each walked by itself (`chem_tool smooth
+# ID@A-B`) and read as one: the first step of each part
+PARTS = {}
+
+
+def items_of(ids):
+    """IDS with a walk in parts as its parts: ID@A-B."""
+    out = []
+    for i in ids:
+        firsts = PARTS.get(i)
+        out += [f"{i}@{a}-{b - 1}" for a, b in zip(firsts, (*firsts[1:], 1000))] if firsts else [i]
+    return out
+
+
+def limit_of(item):
+    return LONG_WALKS.get(item, WALK_LIMIT_S)
 
 
 def shard_of(k, n, ids=None, costs=None):

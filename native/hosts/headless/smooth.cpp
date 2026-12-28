@@ -140,6 +140,8 @@ std::string role_of(const lab::OpticsScene &scene, int body, const lab::Lab &lab
 
 } // namespace
 
+// (Stage 1688) ID@A-B: its steps A to B alone (those before played and not looked at, and TAIL frames after B, so that what
+// changes as the next step begins is the earlier part's), a walk too long for one runner cut in parts that are one together.
 // chem_tool smooth ID... [--data DIR] [--shots DIR [--shots-from K] [--pictures N]] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
 // [--scaling R] [--follow N] [--stride N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
@@ -239,14 +241,26 @@ int smooth(int argc, char **argv) {
 	struct Asked {
 		std::string id;
 		int half = 0;
+		int from = 0, to = 0; // (Stage 1688) the steps walked (0: every one)
 	};
 	std::vector<Asked> asked; // (Stage 545) each experiment once, and once more for a pair's other half
 	for (const std::string &id : ids) {
-		asked.push_back({ id });
+		Asked a{ id };
+		if (const size_t at = id.find('@'); at != std::string::npos) {
+			int used = 0;
+			if (std::sscanf(id.c_str() + at, "@%d-%d%n", &a.from, &a.to, &used) != 2 || at + static_cast<size_t>(used) != id.size() || a.from < 1 || a.to < a.from) {
+				std::fprintf(stderr, "chem_tool smooth: %s: steps are asked as ID@A-B\n", id.c_str());
+				return 2;
+			}
+			a.id = id.substr(0, at);
+		}
+		asked.push_back(a);
 	}
 	for (size_t turn = 0; turn < asked.size(); ++turn) {
 		const std::string id = asked[turn].id;
-		const int half = asked[turn].half;
+		const int half = asked[turn].half, from = asked[turn].from, to = asked[turn].to;
+		constexpr int TAIL = 60;
+		int tail = 0;
 		const nlohmann::json *experiment = nullptr;
 		for (const nlohmann::json &e : doc["experiments"]) {
 			if (e.value("id", "") == id) {
@@ -302,6 +316,7 @@ int smooth(int argc, char **argv) {
 			double screen_s = 0.0; // the walk's
 			int step = 0;
 			std::string title;
+			double at_s = 0.0; // (Stage 1688) by the wall's clock: what each step's walk costs
 		};
 		std::vector<Stepped> stepped; // the tutorial's step as each frame began, where it changed (a frame is looked at later)
 		double walked_s = 0.0;
@@ -343,6 +358,17 @@ int smooth(int argc, char **argv) {
 				pupil->ui->frame(seconds);
 				return;
 			}
+			const int step_now = pupil->tutorial().step + 1;
+			if (from > 0 && step_now < from) {
+				screen.drop(screen.keep()); // (a place to be put at, as the walk's own frames make: nothing before it is played again)
+				screen.frame(seconds);
+				return;
+			}
+			if (to > 0 && step_now > to && ++tail > TAIL) {
+				stop.store(true);
+				pupil->ui->frame(seconds);
+				return;
+			}
 			++frames;
 			const size_t found_before = walk.report().found.size();
 			if (dry) {
@@ -356,7 +382,7 @@ int smooth(int argc, char **argv) {
 				next_said_s = at_s + 600.0;
 			}
 			if (stepped.empty() || stepped.back().step != now.step + 1) {
-				stepped.push_back({ walked_s, now.step + 1, now.title });
+				stepped.push_back({ walked_s, now.step + 1, now.title, at_s });
 			}
 			const int64_t samples_before = walk.report().samples, walked_before = walk.report().frames;
 			walk.frame(seconds);
@@ -379,13 +405,20 @@ int smooth(int argc, char **argv) {
 		const std::string verdict = lab::check_SM1(r);
 		clean = clean && verdict.empty() && screen.failure().empty();
 		if (screen.halved() && half == 0) {
-			asked.insert(asked.begin() + static_cast<std::ptrdiff_t>(turn) + 1, Asked{ id, 1 });
+			asked.insert(asked.begin() + static_cast<std::ptrdiff_t>(turn) + 1, Asked{ id, 1, from, to });
 		}
 		const char *const which = !screen.halved() ? "" : half == 0 ? "the real lab" : "the ideal lab";
 		nlohmann::json one{ { "id", id }, { "half", which }, { "shown", r.shown }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
 			{ "large", r.large }, { "replayed", screen.replayed() }, { "again", r.again }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "on_lamps", r.on_lamps }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
 			{ "violations", r.violations() }, { "seconds", took }, { "found", nlohmann::json::array() } };
-		if (stop.load()) { // (Stage 1688) what came after this was not looked at: no clean walk
+		if (to > 0) {
+			one["part"] = { from, to };
+		}
+		one["steps_at"] = nlohmann::json::array();
+		for (const Stepped &st : stepped) {
+			one["steps_at"].push_back({ st.step, std::round(st.at_s) });
+		}
+		if (stop.load() && tail <= TAIL) { // (Stage 1688) what came after this was not looked at: no clean walk
 			one["cut"] = { { "step", stepped.empty() ? 0 : stepped.back().step }, { "steps", steps }, { "walked_s", walked_s } };
 		}
 		for (size_t k = 0; k < r.found.size(); ++k) {
