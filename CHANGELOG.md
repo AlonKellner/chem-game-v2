@@ -284,6 +284,116 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1684.1 (2026-12-27, Stage 1644; a safety goal judged by its bar's worst, and puzzle 2a mended)
+
+- A lost goal is drawn as lost in EVERY place a goal is drawn, which until now was the label and the chip alone: the
+  goals' pill at the top left wore the ring meaning "still open" directly above the card saying the goal cannot be met,
+  and Storage's slot said "open" or "not met" of it, with a term's "now" reading green off a bar that had healed. The
+  pill draws a red cross, the slot says "lost", the "now" line is red; all three behind the same `lost_shown()` as the
+  rest, so nothing of a loss shows while the hand still carries the thing.
+- A player who has already solved the bench is no longer told to "Start the puzzle again" when a bar falls afterwards:
+  the loss stands and is still said, the last sentence goes. It is read from a SAVED latch, `solved_once`, set at any
+  detection where every game goal is met: the first round read the goals as they stood at the fall, which the review
+  showed can never be true, since the lift that scalds the hand takes the beaker off its mark in the same command. A
+  case plays the path: 2a solved in gloves, the gloves off, the beaker lifted bare-handed, and no "start again".
+- The goals' pill eases its lost mark over the same 0.25 s as the strip's chips, instead of crossing in one frame at
+  every set-down and uncrossing at every pick-up (SM1, found in review). There is now ONE eased share per goal id,
+  `goal_lost_eased`, which the chip, the Storage slot and the pill all read; it lived in the chip's own struct, which
+  only the strip's own goals have, and 2a's safety goal carries a vessel and so has no chip at all. Three more cases
+  read the pill frame by frame, open Storage over the corner card, and hold a lost goal's bar empty while its bars
+  heal -- the last of which I twice said could not be written, with a reason (the spoilt card's fade) the review
+  showed was false: 2a declares no spoils, so no card ever stood over its strip.
+- The corner card's reason fades with the strip's own alpha whether or not there are chips, so opening Storage on a
+  bench with none (puzzle 2a) no longer cuts it away in a single frame, and SM1 is told of that ease.
+- The chip's crossfade: the words a lost goal would wear if it were not lost, faded by `(1 - met) * (1 - lost)`. Asked
+  for with the loss in, they read "lost" too, so at a set-down a second "lost" stood in ink at full strength beside the
+  red one for 14 frames (Watch's frame-by-frame play; no bench in `data/` writes such a goal, so no player saw it).
+- And the instrument as a test: nothing of a lost goal appears or vanishes in one frame, read from the DRAWN opacity at
+  every frame. Taking each mend out on a runner: without the card's fade it fails ("the reason went 1 to 0 in one
+  frame"), and with both in it passes. I had claimed here, in the TDD and in the test that taking the chip's
+  `1 - lost` factor out failed too; the review showed it could not, since that factor fades the chip's state word
+  ("open" on this bench) while the reading watched "lost" alone, and of the counterfactual runs I kept none holds the
+  line I quoted. The case now reads the "open" as well, and tells the chip's words from the bench labels' by place.
+  **The corner card's fade is held at last**, at the sixth attempt -- the test had to look at EVERY frame, the ones a
+  walk and a click run among them, and had to pick the beaker up where it now STANDS, since looking up its place once
+  and clicking the bare bench later left the hand empty and the card with nothing to fade. The old sentence's tail
+  read as nonsense, a merge of two drafts; this is what it meant to say.
+- A lost goal's bar stops healing, and the rest of the review's findings: `goal_way` returns none for a lost goal (a
+  goal counted by terms read its way from the present readings alone, so its segments filled again as the bar healed,
+  against the card's own "Waiting does not take it back"); `short_of` is reckoned from the words actually drawn, since
+  a lost goal with an empty slot turned its fading "open" from DIM to INK in one frame at a set-down -- this stage's
+  own instrument catching this stage; a label's disc is centred on itself, not on its first row, so it no longer sits
+  a pixel proud of its own rect; and `goal_lost_line` calls `goal_lost_words` instead of repeating its loop.
+- The fourth review's five, all taken. **The Storage slot is eased like everything else**: `paint_slots` read the raw
+  flag where the changelog, the architecture and its own comment all said it read the one eased share, so with Storage
+  open on a failed bench its word, its dot and its "now" line turned over in a single frame at every set-down and
+  pick-up (SM1) -- it reads `lost_eased` now, drawing the old word and "lost" over each other at their own shares,
+  since a word cannot crossfade as a colour can. **A goal label's "progress" chip says "lost"** instead of "0 %", on
+  the screen and in the tree. `data/sources.json` says the bench asks 0.99 of each bar, where it still said 0.5
+  (half), with its ground: a rule of the bench, not a threshold of injury. Three lines a merge had left behind in this
+  entry are gone. And **the lost goal's bar case, which passed with the mend taken out**, now hides the bench's card
+  values, hands a vessel into the slot and waits for the hands to heal past 0.99 by the reading itself -- without all
+  three, the by-terms path the mend guards was never taken at all.
+- A bench opened again carries nothing of the last one's loss. Remembering the card's words so they could outlive
+  their line (above) made them outlive their BENCH as well: the frame a bench opens takes its own branch and returns
+  before the card's easing, so a player obeying the card's own "Start the puzzle again" met the old loss on the fresh
+  bench, fading over half a second. Found in review, with a case that plays the reset.
+- **Stage 1551's claim that bare hands can no longer carry 2a's beaker was false.** Watch played the
+  puzzle and read the goals: a bare carry of 0.83 to 4 s leaves the hands at 88 to 51 %, never under
+  the old goal's half, and all three goals were met every time; and after a 12 s carry that does empty
+  the bar, 330 s of standing still heals it and the goals pass again. Stage 1551's own test held the
+  beaker for a chosen 12 s and read the BAR it was built around, so it could only confirm the number
+  already believed.
+- **The burn law does not move**: a one-second grip of 82 °C glass truly does little, and punishing it
+  would be tuning. What was wrong is the judging. A term whose quantity is one of the person's four
+  bars is now judged by the WORST that bar has read while the bench has been open (`GoalTerm::worst`,
+  saved), so a bar that fills again cannot pass a puzzle by standing still. Only the person's bars.
+- **A latent defect mended**: `goal_holds` resolved a vessel first and returned false when there was
+  none, so a goal or spoil naming no item and no slot could never hold -- a bench could declare "no
+  heat reaches the hands" and be told nothing at all. Its terms are now read with no item.
+- 2a's goals are at 0.99, worded "no heat reaches the hands": a rule of the bench, never a claim of
+  injury (`data/burn.json` puts reversible injury at a bar of 47 %). Puzzle's half, merged.
+- The inbox's data-only route was tried first and does not fit: four spoils at 0.99 fire on the FIRST
+  touch, and the spoilt card then covers the screen mid-carry, hiding the goal strip and the bars.
+- **The stage's own review found ten true things, and the worst of them was that the verdict appeared
+  mid-carry after all.** The rule was built in one place and told in three -- the label, the strip's chip
+  and the accessibility tree -- and only the strip's corner line asked whether the hand was empty. So a
+  bare-handed carry in 2a put "lost" on all three labels with the beaker still in hand and no reason
+  beside it, and a screen-reader player was read the whole verdict mid-carry; both are what the spec says
+  never happens. `Ui::Impl::lost_shown()` is now the one reckoning all three ask, and the mid-carry test,
+  which had passed by searching only for the reason's words, checks the drawn word and every element's
+  value too. Also mended: a spoil's terms state the mistake, so only a term asking for at least a value
+  can be "fallen past" (a spoil reading "hands below 0.99" would have marked its goal lost at the opening
+  and swallowed the real telling); `goal_progress` judged by the bar as it stands, so a lost goal's chip
+  climbed back as the bar healed; a load that keeps its notices skipped `detect`, so a failed bench loaded
+  with its clock stopped showed no cross and no reason until the first step (measured against its absence:
+  0 goals lost where it now reads 3); and a lost label's second line sat on its bottom outline.
+- **The player is told where they are looking**, which took three goes to get right. Watch read the drawn
+  text and found the first version said nothing at all on the screen: the lab held the notice, the game
+  draws notices only in the clock's menu, and that menu is shut in this puzzle -- while my test read
+  `view().notices` and passed. Settled with Screen and the inbox (q1793), and then a fact broke half of
+  it: **2a has no goal chips**, its goals each naming a vessel, since a vessel's own goal is drawn on its
+  label. So the LABEL says the state (the cross a wrong guess draws, in the box a met goal ticks, with
+  "lost" on the second line) and the STRIP'S CORNER says why (one wrapped block, easing in over 0.5 s, no
+  longer standing on a chip). It waits for an empty hand, so nothing is read to a player who is still
+  carrying the beaker, and in the tree the reason rides on the label's own value. No card: a card over
+  the bench hides the strip and the marks a hot beaker is being carried to.
+- **The words carry no figure**: "Something reached your hands, and this puzzle
+  asks that nothing does. Waiting does not take it back. Start the puzzle again." It read "down to 89 %"
+  until the screen showed it saying 97 % -- made at the first frame past the line, while the bar goes on
+  falling -- and the bar beside it is where a share belongs. Said once for the bench, not once for each of
+  2a's three goals, which all carry terms for all four bars. It does NOT offer an undo: played, eight presses of undo leave the beaker on its mark and the
+  worst unmoved, because undoing an action is Stage 1436 and is not built. A test holds the lab silent
+  about undo until that offer can be kept.
+- Bare-handed the hands read 89 % and the goals are unmet; after 400 s standing still the bar is whole
+  and the goals are still unmet; gloved, they are met. The other puzzle suites pass unchanged (38
+  cases, 7316 assertions).
+
+## 0.1684.0 (2026-12-28, Stage 1684; the benches of a real lab beside its ideal one are walked again)
+
+- `docs/TDD_1684_A_PAIRS_HALVES_WALKED.md`. The walk for what changes at once (SM1) crashed on combustion_ideal, freezing_ideal and
+  thermometer_ideal since Stage 1466: it asked a pair's half for a lab it does not have. Nothing in the game changes.
+
 ## 0.1680.1 (2026-12-27, Stage 1649; the compendium's body drawn into any rectangle of the screen)
 
 - **The compendium's body, in a rectangle** (GAME_SPEC §13.27, §13.28, §13.33, §18 RB1; `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`; S5 of the

@@ -761,9 +761,18 @@ struct GoalTerm {
 	// measured from (history: saved)
 	bool started = false;
 	double from = 0.0;
+	// (Stage 1644, GAME_SPEC §13.5 "A safety goal") THE WORST ITS QUANTITY HAS READ while the bench has been open,
+	// for the person's four bars alone (§13.24): a safety goal is judged by that and not by the reading of the
+	// moment, so that a bar which fills again cannot pass a puzzle by standing still. -1: nothing read yet (history)
+	double worst = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
+	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
+	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
+	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
+	bool lost = false;
+	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	int slot = 1; // 1 to 6
