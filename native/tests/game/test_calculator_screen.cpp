@@ -369,6 +369,32 @@ TEST_CASE("calculator screen: at a person's pace, a prediction running when anot
 	CHECK(hand.ui->compendium_page().empty());
 }
 
+TEST_CASE("calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes, and does not wait for a job that cannot end (Stage 1712, the teardown mend left by Stage 1699's review)") {
+	Hand hand;
+	hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
+	hand.ui->show_text(lab::typeset::markup("Some {name:sodium_hydroxide_aq|lye} dissolves.", lab::builtin_table()), 100.0f, 300.0f, 18.0f, 400.0f);
+	hand.open_page("copper_sulfate_pentahydrate");
+	hand.down_to_calculator();
+	hand.choose("sodium_hydroxide_aq");
+	hand.ui->hold_predictions(true); // (the job is asked and does not begin: a latch)
+	hand.press("page:predict:run");
+	hand.pause(0.5);
+	hand.press("name:sodium_hydroxide_aq"); // (the job goes with the page left, on the trail)
+	hand.pause(0.4);
+	REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
+	// the screen destroyed with the job still held: the destructor releases the hold (the job can end by itself), ends the trail's job
+	// while the sources and tables it reads are alive, and returns
+	std::promise<void> closed;
+	std::future<void> done = closed.get_future();
+	std::thread closer([&] {
+		hand.ui.reset();
+		closed.set_value();
+	});
+	const bool in_time = done.wait_for(std::chrono::seconds(60)) == std::future_status::ready;
+	closer.join();
+	CHECK_MESSAGE(in_time, "closing the screen did not return");
+}
+
 TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"working\" past 0.3 s, the bench goes on, and the answer comes in with no frame's jump (SM1) (Stage 1404)") {
 	Hand hand;
 	hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
