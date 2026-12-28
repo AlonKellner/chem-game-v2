@@ -807,6 +807,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			first.push_back(static_cast<float>(section));
 		}
 		int rising = 0, back = 0, lab_back = 0;
+		float lab_worst = 0.0f;
 		float worst = 0.0f;
 		for (size_t f = 17; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
@@ -822,6 +823,9 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
 				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				if (first[f] > 0.0f && first[f - 1] > 0.0f) {
+					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
+				}
 				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
 				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > (plan.uneven ? 2.0e-2f : 5.0e-3f)) { // (a move, and the next one back: by 0 but for a drift's 3/1000 px on even frames; on uneven frames by more than a fiftieth of a pixel, a limit set after the numbers: 0.011 px measured, the frame's own extrapolation within a step, its cause owed)
 					++back;
@@ -834,7 +838,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
 		CHECK(rising > 25);
-		CHECK_MESSAGE(lab_back == 0, plan.name, ": the lab's own first length thinned in ", lab_back, " frames of a rising flow");
+		CHECK_MESSAGE(lab_back == 0, plan.name, ": the lab's own first length thinned in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
 		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
 		float at_stop = 1.0e9f, later = -1.0e9f;
