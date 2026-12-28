@@ -62,6 +62,15 @@ No record moves.
 ## Review round four (fbe7285e1, BLOCK)
 
 - A held bar's fills are placed by each live layer's volumes on the held scale (`layer_y`), not by slot index: a vessel being filled shows its liquid rising through the air's slot, the line standing on its top. The dividers use the live layers' colours (no padding by black).
-- `test_ui_tap_held.cpp` has the held tap's test: a part-filled beaker in hand, the pointer on the layers' column and the mL column at the bar's height and above it; the above-the-bar case fails without the `layers_y_of` fallback (192 mL against 232 mL), and the drawn liquid's top rises past the first slot.
-- The wedge test allows 1.5 px (was 0.6) between a wedge and the drawn boundary: the pour has begun, and a liquid's top is under its lock point by what has poured; the lock points themselves are exact.
+- `test_ui_tap_held.cpp` has the held tap's test: a part-filled beaker in hand, the pointer on the layers' column and the mL column at the bar's height and above it; (round five: that test drew no frame during the first fill, a state the game never has; it draws each frame now.)
+- (Replaced in round five: the wedge limit is 0.6 px again.)
 - The old tap-stand test is kept as the press's (not the held tap's) test.
+
+## Review round five (b705d7368, BLOCK)
+
+- The wedge limit is 0.6 px again, on both columns: the mL column's wedges against the live lines, the layers' column's against the held slots' edges (evenly spaced from the foot, which is where the lock points are; a liquid's top stands under them only by what has poured).
+- The held tap's test draws every frame (the held scale is taken at the first painted frame), and a part-filled beaker's second fill starts after the first shut itself. It fails without the `layers_y_of` fallback (192 mL against 232 mL), and the layers' column's liquid rises past its first slot mid-fill.
+- A tap's held scale is cleared when its line is reached (the tap shuts) and where a new segment starts, so the next line aimed reads the layers as that fill left them.
+- GAME_SPEC says what each bar does: a pour's and a tap's bars keep the held scale until the pour or fill ends (a pour's bar goes with it); a standing vessel's fill is not held, its column eased by the live slots.
+- New test, `test_ui_tap_stand.cpp`: a standing vessel's bar eases from one slot to two as the liquid appears (no frame 12 px or more: 150 px over 0.4 s peaks at 9.4 px a frame; it moves over 15 frames at least). The 12 is this test's own; no earlier limit moved.
+- Left, named in the ask: a pour into a part-filled vessel, and a denser liquid running in under a lighter one, have no test of their own (the held tap's test covers a part-filled vessel being filled).

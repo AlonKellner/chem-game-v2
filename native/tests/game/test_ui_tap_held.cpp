@@ -40,6 +40,7 @@ struct Bench {
 	void frames(int n) {
 		for (int k = 0; k < n; ++k) {
 			ui->frame(lab::hand::FRAME_S);
+			ui->draw(); // (as the game: a painted frame follows each, the scale is taken at the first)
 			said += ui->take_spoken();
 			float x = 0.0f, y = 0.0f;
 			if (ui->locate("held:beaker", x, y)) {
@@ -231,15 +232,17 @@ TEST_CASE("tap held: at a person's pace, a part-filled beaker's line set on the 
 			float bx = 0.0f, by = 0.0f;
 			REQUIRE(b.ui->locate("bar:tap", bx, by));
 			b.go(bx + (c == 1 ? 36.0f : 0.0f), h == 0 ? 304.0f : 200.0f, true);
-			b.frames(600);
-			got[c][h] = b.item("beaker").liquid_ml;
-			if (c == 1 && h == 0) { // (the layers' column is drawn as the liquid has risen into the air's slot: its fill's top is above the slot's)
-				float top = 1.0e9f;
+			float top = 1.0e9f; // (the layers' column, drawn as the liquid rises into the air's slot: its fill's top above the first slot's, mid-fill)
+			for (int k = 0; k < 600; ++k) {
+				b.frames(1);
 				for (const lab::DrawCommand &r : b.ui->draw().commands) {
-					if (r.type == lab::DrawCommand::Rect && std::fabs(r.x - (bx + 23.0f)) < 0.6f && std::fabs(r.w - 26.0f) < 0.01f && r.h > 1.5f) {
+					if (c == 1 && h == 0 && r.type == lab::DrawCommand::Rect && std::fabs(r.x - (bx + 23.0f)) < 0.6f && std::fabs(r.w - 26.0f) < 0.01f && r.h > 1.5f) {
 						top = std::min(top, r.y);
 					}
 				}
+			}
+			got[c][h] = b.item("beaker").liquid_ml;
+			if (c == 1 && h == 0) {
 				CHECK_MESSAGE(top < 379.0f - 5.0f, "the filled liquid's top on the layers' column rose past its first slot: ", top);
 			}
 		}

@@ -373,3 +373,46 @@ TEST_CASE("tap stand: at a person's pace, an empty vessel pressed on the layers'
 		CHECK_MESSAGE(std::fabs(on_layers - on_ml) < 6.0, "the layers' column's press fills as it does, within a whole percent of the vessel and the mL column's mark snaps: ", on_layers, " against ", on_ml, " mL, drawn up ", up);
 	}
 }
+
+TEST_CASE("tap stand: at a person's pace, a standing vessel's bar eases its layers' slots as the liquid appears in it, no frame changing the coloured height by 12 px (SM1, Stages 1665, 1678)") {
+	Bench b(JARCOL);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(b.ui->locate("item:beaker", bx, by));
+	b.go(bx, by, false);
+	b.frames(60);
+	REQUIRE(b.shown());
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(b.ui->locate("bar:tap", tx, ty));
+	const auto coloured = [&]() { // (the layers' column's coloured height)
+		float h = 0.0f;
+		for (const lab::DrawCommand &c : b.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (tx + 23.0f)) < 1.5f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
+				h += c.h;
+			}
+		}
+		return h;
+	};
+	b.go(tx, ty - 40.0f, false);
+	b.frames(10);
+	b.ui->pointer(tx, ty - 40.0f, true);
+	float last = coloured(), biggest = 0.0f, most = last;
+	int moving = 0;
+	for (int k = 0; k < 900; ++k) {
+		if (k == 2) {
+			b.ui->pointer(tx, ty - 40.0f, false);
+		}
+		b.frames(1);
+		const float now = coloured();
+		if (k > 2) { // (the bar's own appearance at the press is not the slot's)
+			biggest = std::max(biggest, std::fabs(now - last));
+			moving += std::fabs(now - last) > 1.0f ? 1 : 0;
+		}
+		most = std::max(most, now);
+		last = now;
+	}
+	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the press filled it");
+	CHECK_MESSAGE(most > 20.0f, "the liquid's slot appeared: ", most);
+	// (the one slot of the empty vessel's bar eases into the two: 150 px over SLOT_EASE_S, a smoothstep's peak 9.4 px a frame; at once it is 150)
+	CHECK_MESSAGE(biggest < 12.0f, "no frame changes the coloured height by 12 px or more as the slot appears: ", biggest);
+	CHECK_MESSAGE(moving >= 15, "it eases over frames: ", moving);
+}

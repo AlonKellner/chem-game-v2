@@ -643,11 +643,17 @@ TEST_CASE("bar target by side: at a person's pace, the line is eased when the po
 
 TEST_CASE("bar target by side: at a person's pace, every boundary between layers has a wedge each side of its line on both columns (Stage 1678, the user's play note 7)") {
 	Pouring p;
-	p.reach(725.0f, 735.0f, 0.5, 0.3); // (before the pour starts, a second still: the layers are where the wedges are)
+	p.reach(725.0f, 735.0f, 0.5, 0.3);
 	const lab::DrawList &d = p.ui->draw();
 	for (const float col : { 678.1f, 714.1f }) {
-		const std::vector<float> bs = bounds_at(*p.ui, col);
+		std::vector<float> bs = bounds_at(*p.ui, col);
 		REQUIRE_MESSAGE(!bs.empty(), "boundaries on column ", col);
+		if (col > 700.0f) { // (the layers' column's wedges are on the held slots' edges, evenly spaced from the bar's foot at 885.6 and 300 px high: the
+			const size_t lines = bs.size(); // lock points; the liquid's drawn tops stand under them only by what has poured)
+			for (size_t i = 0; i < lines; ++i) {
+				bs[i] = 885.6f - 300.0f / static_cast<float>(lines + 1) * static_cast<float>(lines - i);
+			}
+		}
 		for (const float y : bs) {
 			int wedges = 0;
 			for (const lab::DrawCommand &c : d.commands) {
@@ -655,7 +661,7 @@ TEST_CASE("bar target by side: at a person's pace, every boundary between layers
 					const size_t at = 2 * static_cast<size_t>(c.first); // (`first` counts points: a pair of floats each)
 					const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f;
 					const float cy = d.points[at + 3];
-					wedges += cx > col - 1.0f && cx < col + 28.0f && std::fabs(cy - y) < 1.5f ? 1 : 0; // (the pour has begun: a liquid's top is under its lock point by what has poured)
+					wedges += cx > col - 1.0f && cx < col + 28.0f && std::fabs(cy - y) < 0.6f ? 1 : 0;
 				}
 			}
 			CHECK_MESSAGE(wedges >= 4, "a wedge pair (edge and ink) each side of the boundary at ", y, " on column ", col, ": ", wedges);
