@@ -614,7 +614,7 @@ TEST_CASE("pages: at a person's pace, back returns to the list where it was scro
 	CHECK(ay == doctest::Approx(before_y));
 }
 
-TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on a card's \"open the page\" opens it, its parts one stop of Tab whose arrows go part to part (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on a compound's name opens it, its parts one stop of Tab whose arrows go part to part (Stage 1295)") {
 	Hand hand;
 	const chem::SpeciesTable &table = lab::builtin_table();
 	hand.ui->show_text(lab::typeset::markup("Some {name:sodium_chloride|table salt} dissolves.", table), 600.0f, 300.0f, 18.0f, 400.0f);
@@ -622,17 +622,16 @@ TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on 
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:sodium_chloride", nx, ny));
 	hand.glide(nx, ny, 0.4);
-	hand.click(); // (pinned: it stays while the keys go)
-	hand.pause(0.4);
+	hand.pause(0.6); // (Stage 1699: rested on, not pressed: a press on a compound's name opens its page)
 	REQUIRE(hand.card("name:sodium_chloride") != nullptr);
 	bool listed = false;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		listed = listed || (e.name == "page:open:sodium_chloride" && e.group == "names");
+		listed = listed || e.name == "page:open:sodium_chloride";
 	}
-	REQUIRE(listed);
-	hand.ui->focus("page:open:sodium_chloride");
+	CHECK_FALSE(listed); // (its card has no "open the page" line: the name in the tree, in its group, is the door)
+	hand.ui->focus("name:sodium_chloride");
 	hand.pause(0.1);
-	CHECK(hand.ui->focused() == "page:open:sodium_chloride");
+	CHECK(hand.ui->focused() == "name:sodium_chloride");
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.4);
 	REQUIRE(hand.ui->compendium_page() == "sodium_chloride");

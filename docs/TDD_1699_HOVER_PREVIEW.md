@@ -48,7 +48,7 @@ pixel ... exactly one stays shown, NC1 held` (A1: failing on main).
 
 ### Existing assertions changed, each with the words above
 
-`test_name_cards.cpp` (the 44 other files touched by name cards, hover or focus kept every assertion as it is, see Runs):
+`test_name_cards.cpp`:
 
 1. `name cards: at a person's pace, the card is held while ... pinned by a press ...`: the last part pinned the card by a press on its WORD ("and Esc lets a
    pinned one go"). The word's press opens its page now ("a click on a compound name always opens its page"); the card is pinned by a press on its body
@@ -61,6 +61,25 @@ pixel ... exactly one stays shown, NC1 held` (A1: failing on main).
    a word at its left edge, whose four places are all taken, so the card opens on its side over the flask's left edge; the assertions (the located part
    outside the card, the card's part named `card:name:malachite`, a square well inside the card not on the screen, a press on the seen part not pinning
    the card) are as they were, except "the card is over the item's middle", which is "over its left edge".
+
+Other files, each changed by the click or by the line that went (the user, 2026-12-27: "a click on a compound name should open the compendium page, always"; the Judge:
+"the 'open the page' line goes, since the name itself does it"):
+
+- `test_structure_cards.cpp`: the helper `open_page` pressed the card's "open the page" line; it presses the name (still under the pointer). Two assertions of
+  `structure cards: ... resting on a substance's name opens its card with its structure picture ...`: the picture's width `CARD_BOX_W` (272 px) is the head's
+  inner width (`c.w - 24`, the page's own picture); the formula "on its own line under the box" is above the box (the page's head order). Every other
+  assertion (the box in the card, its bonds' count and length, its labels, the fades, the card whole in view, a big dye's formula alone) holds as it was.
+- `test_compendium_pages.cpp`: the helper `open_by_card` presses a compound's name (an element's card keeps its line and its press); the sweep over the name
+  cards asserts a compound's card has no "page:open:" and an element's has it, as before; `pages: ... Enter on a card's "open the page" opens it` (now `Enter on a
+  compound's name opens it`) rested on the name instead of pinning it by a press, and focuses the name in the tree instead of the line; its assertions about the
+  page's tree are as they were.
+- `test_reactions_seen.cpp`: the helper `open_by_card`, as above.
+- `test_reference_body.cpp`: `reference body: a name in the tab opens its card beside the tab ...`: the page opens by a press on the name, "page:open:water" is
+  absent.
+- `test_compendium.cpp`: `a press on a row pins its substance's card` (now `opens its substance's page at once and pins no card`) and `... Enter pins a row's
+  card` (now `Enter opens a row's page`): a row's press is a press on a compound name.
+- `test_compendium_preview.cpp`, Stage 1691's sweep `pages: at a person's pace, a name's card opens the page of any species ...`: the page opens by the press on
+  the name, not on the card's line; and (items 4 and 5 below).
 
 `test_compendium_preview.cpp` (Stage 1691's own tests, the preview's head no longer has chips or properties):
 
