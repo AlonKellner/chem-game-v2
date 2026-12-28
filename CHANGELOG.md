@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1686.5 (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
+
+- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a quantity reads
+  them: the measures `sink_g` and `drain_g` (dissolved salt as its ions), in a bench goal on the tap (a tap may now be a goal's
+  `item`), a tutorial's check or a `wait_until`. For the puzzle of salt tipped down the sink (note 17). No kernel or lab
+  behaviour changes; no record moves.
+
 ## 0.1686.4 (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
 
 - `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
