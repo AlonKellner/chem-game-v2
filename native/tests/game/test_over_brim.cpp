@@ -717,7 +717,6 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 		const lab::OpticsScene &scene = ui->optics();
 		Seen s;
 		s.pours = item(ui->lab(), "warm").pours_ml_s > 1.0;
-		if (f >= 136 && f <= 160) { std::printf("OVT f %d flow %.4f held %.3f lens ", f, item(ui->lab(), "warm").pours_ml_s, item(ui->lab(), "warm").held_ml()); for (int k = 0; k < 4; ++k) { const Box b = box(ui->optics(), "dish~coat" + std::to_string(k)); if (b.body >= 0) { std::printf("[y %.3f x %.3f w %.3f] ", b.y, b.x, b.w); } } std::printf("\n"); } // TEMPOVT
 		for (int k = 0; k < 4; ++k) {
 			const Box b = box(scene, "dish~coat" + std::to_string(k));
 			if (b.body >= 0) {
