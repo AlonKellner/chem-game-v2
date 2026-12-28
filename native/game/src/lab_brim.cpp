@@ -164,7 +164,7 @@ auto Lab::Impl::set_brims() -> void {
 				continue; // (Stage 1319) its puddle is made at the next step's boundary: its run waits on its wall
 			}
 		}
-		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt, x.coat_rate);
+		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt, std::max(x.coat_rate, x.coat_way.coming / rivulet::HOLD_S)); // (Stage 1707: its inflow as it came: the quarter-second mean lags a rising flow, and what stands over the brim is a hold's (the flow's HOLD_S) )
 		for (size_t i = 0; i < x.coat_runs.size();) {
 			Air::Aloft &a = x.coat_runs[i];
 			const double was = arrived(a, now), will = arrived(a, now + step);
