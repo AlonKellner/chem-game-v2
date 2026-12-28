@@ -317,6 +317,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return all;
 	}
+	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
+		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
+	}
 	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
 	if (k != nullptr && k->measure != nullptr) {
 		return k->measure(*v, q.what); // (Stage 184) its own: a balance's display (Stage 50), a spectrophotometer's (Stage 55)
@@ -482,9 +485,6 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			all += s.wall ? 0.0 : s.g;
 		}
 		return all;
-	}
-	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
-		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
 	}
 	double g = 0.0, mol = 0.0, count = 0.0, size = 0.0, ml = 0.0;
 	if (q.measure == "rests_ml") { // (Stage 485) where a solid rests: the mark, mL from its vessel's floor

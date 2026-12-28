@@ -19,6 +19,13 @@ goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms
   water laid on its top) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
   needs a vessel as its target; note 18 changes that).
 
+- The sodium balances: the 1.967 g of sodium put in is, after the run-over, 1.9586 g in the beaker, 0.0001 g in the sink and
+  0.0083 g in the drain, 1.9670 g in all. (The first cut of this document reported 0.25 g of the salt lost: that was a count of
+  the solid `sodium_chloride` alone, leaving out the ions it became; nothing was lost.)
+- Little of the brine's salt goes down: 0.4 % of the sodium, as 352 mL left the beaker, about half of what ran in. What is
+  laid on its top is mostly what runs over, even with its stirrer on; how far a stirrer mixes an overflow is the kernel's
+  (Stage 1378's note), not read here.
+
 ## Tests
 
 | test | what it holds |

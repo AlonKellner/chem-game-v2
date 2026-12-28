@@ -150,7 +150,9 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	// dissolved salt is its ions (sodium chloride, the solid, is only what lies undissolved): a goal names sodium_ion
 	const double down = lab::grams_in(tap, "drain", "sodium_ion"), sink = lab::grams_in(tap, "sink", "sodium_ion");
 	const double beaker = lab::grams(dish, "sodium_ion") + mol_in(dish.contents, "sodium_chloride") * 22.98977;
-	MESSAGE("DIAG sodium g: put in " << na_g << ", beaker " << beaker << ", sink " << sink << ", drain " << down << "; water g: beaker " << lab::grams(dish, "water") << ", sink " << lab::grams(item(*l, "tap"), "water") << " main " << tap.liquid_ml << " mL, sink_ml " << tap.sink_ml << " drained_ml " << tap.drained_ml);
+	// the sodium put in is in the beaker, the sink and the drain, all of it (the brine ran over thin: stirred, a few mg of the 2 g)
+	CHECK(beaker + sink + down == doctest::Approx(na_g).epsilon(1e-4));
+	CHECK(down < 0.05 * na_g);
 	CHECK(down > 0.003);
 	CHECK(l->view().goals[0].met); // the goal on the tap reads the drain
 	CHECK(lab::grams_in(tap, "", "sodium_ion") == 0.0); // the tap's own main holds none
@@ -171,9 +173,9 @@ TEST_CASE("tap sink: a solid left in a beaker that runs over stays in it, none c
 
 TEST_CASE("tap sink: a goal reads a sink or drain only of a water tap (Stage 1682)") {
 	std::string why;
-	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "items": [{"id": "tap", "kind": "water_tap", "at": [5, 18]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "tap", "terms": [
+	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "tap", "kind": "water_tap", "at": [5, 18]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "tap", "terms": [
 		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr);
 	why.clear();
-	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "dish", "terms": [
+	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "dish", "terms": [
 		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr); // (a vessel has none: it reads nothing, never met)
 }
