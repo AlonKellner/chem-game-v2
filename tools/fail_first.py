@@ -11,7 +11,8 @@ The tree run is main's, with the test files the stage changes as they stand in i
   failed        as a test of something new should
   passed        it needs its line in the stage's TDD: passes on base: <the case's name>: <the reason>
   not compiled  it does not compile there (it alone is taken out, the other cases of its file run): it uses what the stage adds. Told to the reviewer apart from `failed`: nothing was seen to fail
-  not run       no case of that name ran, or it gave no answer in its time
+  too long      no answer in 600 s: told to the reviewer, and not asked again
+  not run       no case of that name ran: it is asked again
 Kept by the case's own text (inbox/fail_first/): a case not touched since is not run again."""
 import hashlib
 import json
@@ -32,7 +33,7 @@ CASE_MOST_S = 600
 CASES_MOST_S = 45 * 60
 ROUNDS_MOST = 6
 REASON_LEAST = 20
-OUTCOMES = ("failed", "passed", "not compiled", "not run")
+OUTCOMES = ("failed", "passed", "not compiled", "too long", "not run")
 CASE = re.compile(r'^TEST_CASE\s*\(\s*((?:"(?:[^"\\\n]|\\.)*"\s*)+)', re.M)
 
 
@@ -159,7 +160,7 @@ def told(tip="HEAD"):
         return f"What the stage's tests do on main without it is not known ({e})."
     if not got:
         return ""
-    word = {"failed": "fails there", "passed": "PASSES there", "not compiled": "does not compile there (it uses what the stage adds), so it was not seen to fail", "not run": "not run", None: "not run"}
+    word = {"failed": "fails there", "passed": "PASSES there", "not compiled": "does not compile there (it uses what the stage adds), so it was not seen to fail", "too long": "gave no answer in its 600 s, so it was not seen to fail", "not run": "not run", None: "not run"}
     return ("The test cases the stage adds or changes, run by a tool on main without the stage's code:\n" + "\n".join(
         f"- {c['file']}: \"{c['name']}\": {word[c['outcome']]}" + (f"; the author: {c['reason']}" if c["reason"] else "") for c in got))
 
@@ -327,7 +328,7 @@ def outcome_of(rc, text):
     """(outcome, a line of what was said) of one case's run: RC None, no answer in its time."""
     ran = re.search(r"\[doctest\] test cases: +(\d+) \|", text)
     if rc is None:
-        return "not run", f"no answer in {CASE_MOST_S} s"
+        return "too long", f"no answer in {CASE_MOST_S} s"
     if ran and int(ran[1]) != 1:
         return "not run", f"{ran[1]} cases of its name ran"
     if rc == 0:
@@ -341,7 +342,7 @@ def runner_cases():
 
     import remote
     cases, built = json.load(open(os.path.join(ROOT, LIST), encoding="utf-8"))["cases"], json.load(open(os.path.join(ROOT, BUILT), encoding="utf-8"))
-    env, end = dict(remote.run_env(remote.load_request(), "linux"), LAB_SPARSE="1"), time.time() + CASES_MOST_S
+    env, end = dict(remote.run_env(remote.load_request(), "linux"), LAB_SPARSE="3"), time.time() + CASES_MOST_S  # (sampled as the gates do)
     env.pop("LAB_THREADS", None)
 
     def one(c):
@@ -357,7 +358,7 @@ def runner_cases():
                                cwd=ROOT, env=env, capture_output=True, text=True, errors="replace", timeout=most)
             got = outcome_of(r.returncode, r.stdout + r.stderr)
         except subprocess.TimeoutExpired:
-            got = outcome_of(None, "")
+            got = outcome_of(None, "") if most >= CASE_MOST_S else ("not run", "the run's time was up")
         return {**c, "outcome": got[0], "said": got[1]}
     with concurrent.futures.ThreadPoolExecutor(max_workers=remote.CORES["linux"]) as pool:
         got = list(pool.map(one, cases))
@@ -371,7 +372,7 @@ def runner_cases():
 def self_test():
     assert outcome_of(0, "[doctest] test cases:  1 | 1 passed") == ("passed", "") and outcome_of(0, "[doctest] test cases: 0 | 0 passed")[0] == "not run"
     assert outcome_of(1, "a.cpp:3: ERROR: CHECK( x ) is NOT correct!\n[doctest] test cases: 1 | 0 passed") == ("failed", "a.cpp:3: ERROR: CHECK( x ) is NOT correct!")
-    assert outcome_of(-6, "lab: Assertion `x' failed.")[0] == "failed" and outcome_of(None, "")[0] == "not run" and outcome_of(0, "")[0] == "not run"
+    assert outcome_of(-6, "lab: Assertion `x' failed.")[0] == "failed" and outcome_of(None, "")[0] == "too long" and outcome_of(0, "")[0] == "not run"
     # one file that does not compile, one that needs the others to link, one that is well
     says = {"bad.cpp": (1, "bad.cpp:2:3: error: 'x' was not declared"), "link.cpp": (1, "undefined reference to `f()'\ncollect2: error: ld returned 1 exit status"), "ok.cpp": (0, "")}
     build = lambda files: max((says[f] for f in files), key=lambda s: s[0], default=(0, ""))
@@ -419,7 +420,7 @@ def self_test():
             assert g("show", f"{sha}:native/core/k.cpp") == "old" and "a == 2" in g("show", f"{sha}:native/tests/t.cpp") and "u (Stage 2)" in g("show", f"{sha}:native/tests/game/u.cpp")
             assert len(json.loads(g("show", f"{sha}:{LIST}"))["cases"]) == 3 and g("show", f"{sha}:tools/fail_first.py") == "x"
             by = {c["name"][0]: c for c in cases}
-            keep(by["a"], "failed"); keep(by["n"], "passed"); keep(by["u"], "not compiled")
+            keep(by["a"], "failed"); keep(by["n"], "passed"); keep(by["u"], "too long")
             assert len(lacks()) == 1 and "n two (Stage 2)" in lacks()[0] and "not seen to fail" in told() and "PASSES there" in told(), (lacks(), told())
             for line, ok in (("passes on base: n two (Stage 2): it is so", False), ("passes on base: n two: it holds what stood, for the refactoring", False),
                              ("- passes on base: `n two (Stage 2)`: it holds what stood, for the refactoring", True)):
