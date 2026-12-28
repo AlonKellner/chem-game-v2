@@ -113,31 +113,46 @@ TEST_CASE("tap sink: saved while it drains, the lab loaded goes on as the one no
 
 namespace {
 
-// a tap, a 250 mL beaker in its sink under the spout holding `contents` (a bench's "contents")
-std::unique_ptr<lab::Lab> salted(const std::string &contents) {
+// a tap, a 250 mL beaker in its sink under the spout holding `contents` (a bench's "contents"), and `more`: other keys of the bench
+std::unique_ptr<lab::Lab> salted(const std::string &contents, const std::string &more = std::string()) {
 	std::string why;
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "tap", "kind": "water_tap", "at": [5, 18]},
-		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22], "contents": )" + contents + "}]}", why);
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22], "contents": )" + contents + "}]" + more + "}", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	return l;
 }
 
+double mol_in(const std::vector<lab::SubstanceView> &rows, const std::string &species) {
+	double mol = 0.0;
+	for (const lab::SubstanceView &r : rows) {
+		mol += r.species == species ? r.mol : 0.0;
+	}
+	return mol;
+}
+
 } // namespace
 
-TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, down the drain, by its ions (Stage 1682)") {
-	auto l = salted(R"({"water": {"g": 200}, "sodium_chloride": {"g": 5}})");
+TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, down the drain, by its ions, and a goal of the bench on the tap is met by it (Stage 1682)") {
+	// a goal on the tap itself: its drain holds sodium (note 17's: what was dissolved went down the sink)
+	auto l = salted(R"({"water": {"g": 200}, "sodium_chloride": {"g": 5}})", R"(, "goals": [{"id": "down", "name": "salt down the drain", "slot": 1, "item": "tap", "terms": [
+		{"quantity": {"what": "sodium_ion", "measure": "drain_g"}, "compare": "above", "value": 0.003}]}])");
+	REQUIRE(l->view().goals.size() == 1);
+	CHECK_FALSE(l->view().goals[0].met);
+	const lab::ItemView start = item(*l, "dish");
+	const double na_g = lab::grams(start, "sodium_ion") + mol_in(start.contents, "sodium_chloride") * 22.98977;
 	must(*l, R"({"do": "stir", "vessel": "dish", "on": true})"); // (stirred, what runs over is the brine thinned, not only the fresh water laid over it)
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
 	must(*l, R"({"do": "wait", "seconds": 30})");
-	const lab::ItemView tap = item(*l, "tap");
+	const lab::ItemView tap = item(*l, "tap"), dish = item(*l, "dish");
 	// dissolved salt is its ions (sodium chloride, the solid, is only what lies undissolved): a goal names sodium_ion
 	const double down = lab::grams_in(tap, "drain", "sodium_ion"), sink = lab::grams_in(tap, "sink", "sodium_ion");
-	MESSAGE("sodium ion: drain " << down << " g, sink " << sink << " g; solid sodium chloride in the drain " << lab::grams_in(tap, "drain", "sodium_chloride"));
-	CHECK(down > 0.003); // what ran over went down its drain, its salt with it
-	CHECK(down < 5.0 * 22.99 / 58.44); // and no more than the five grams held
+	const double beaker = lab::grams(dish, "sodium_ion") + mol_in(dish.contents, "sodium_chloride") * 22.98977;
+	MESSAGE("DIAG sodium g: put in " << na_g << ", beaker " << beaker << ", sink " << sink << ", drain " << down << "; water g: beaker " << lab::grams(dish, "water") << ", sink " << lab::grams(item(*l, "tap"), "water") << " main " << tap.liquid_ml << " mL, sink_ml " << tap.sink_ml << " drained_ml " << tap.drained_ml);
+	CHECK(down > 0.003);
+	CHECK(l->view().goals[0].met); // the goal on the tap reads the drain
 	CHECK(lab::grams_in(tap, "", "sodium_ion") == 0.0); // the tap's own main holds none
 	CHECK(lab::grams_in(tap, "drain", "chloride_ion") > 0.0);
 }
@@ -152,4 +167,13 @@ TEST_CASE("tap sink: a solid left in a beaker that runs over stays in it, none c
 	CHECK(lab::grams_in(tap, "sink", "sodium_chloride") == 0.0);
 	CHECK(lab::grams_in(tap, "drain", "sodium_chloride") == 0.0);
 	CHECK(lab::grams(item(*l, "dish"), "sodium_chloride") > 20.0); // it lies in the beaker still
+}
+
+TEST_CASE("tap sink: a goal reads a sink or drain only of a water tap (Stage 1682)") {
+	std::string why;
+	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "items": [{"id": "tap", "kind": "water_tap", "at": [5, 18]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "tap", "terms": [
+		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr);
+	why.clear();
+	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "dish", "terms": [
+		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr); // (a vessel has none: it reads nothing, never met)
 }

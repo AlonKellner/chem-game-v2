@@ -718,8 +718,12 @@ TEST_CASE("tutorial: a condition on a water tap reads what its sink holds, or wh
 	tap.kind = "water_tap";
 	tap.place = "bench";
 	tap.sink_contents = { { "water", "H2O", 'l', false, 0.5, 9.0, 0, 0.0 }, { "sodium_chloride", "NaCl", 's', false, 0.01, 0.58, 10, 100.0 } };
-	tap.drain_contents = { { "water", "H2O", 'l', false, 5.0, 90.0, 0, 0.0 }, { "sodium_chloride", "NaCl", 'a', false, 0.05, 2.92, 0, 0.0 } };
-	const LabView bench = view_of({ tap });
+	tap.drain_contents = { { "water", "H2O", 'l', false, 5.0, 90.0, 0, 0.0 }, { "sodium_ion", "Na+", 'a', false, 0.05, 1.15, 0, 0.0 }, { "chloride_ion", "Cl-", 'a', false, 0.05, 1.77, 0, 0.0 } };
+	ItemView dish;
+	dish.id = "dish";
+	dish.kind = "vessel";
+	dish.place = "bench";
+	const LabView bench = view_of({ tap, dish });
 	const auto passes = [&](const std::string &when) {
 		std::string why;
 		auto t = tutorial_of("\"steps\": [{\"title\": \"t\", \"text\": \"x\", \"checks\": [{\"text\": \"c\", \"when\": " + when + "}]}]", bench, why);
@@ -727,12 +731,13 @@ TEST_CASE("tutorial: a condition on a water tap reads what its sink holds, or wh
 		t->follow(bench, 60.0, false);
 		return t->view().state == TutorialView::Complete;
 	};
-	CHECK(passes(R"({"item": "tap", "in": "drain", "species": "sodium_chloride", "above_g": 2.9, "below_g": 3.0})"));
-	CHECK(passes(R"({"item": "tap", "in": "sink", "species": "sodium_chloride", "above_g": 0.5, "below_g": 0.6})"));
-	CHECK_FALSE(passes(R"({"item": "tap", "in": "sink", "species": "sodium_chloride", "above_g": 2.0})"));
-	CHECK(passes(R"({"item": "tap", "species": "sodium_chloride", "below_g": 0.001})")); // the tap's own main holds none
-	for (const char *bad : { R"({"item": "tap", "in": "floor", "species": "sodium_chloride", "above_g": 1})", R"({"item": "tap", "in": "drain", "above_g": 1})", R"({"item": "tap", "in": "drain", "species": "sodium_chloride", "purity_above": 0.5})" }) {
-		std::string why;
-		CHECK_MESSAGE(tutorial_of(std::string("\"steps\": [{\"title\": \"t\", \"text\": \"x\", \"checks\": [{\"text\": \"c\", \"when\": ") + bad + "}]}]", bench, why) == nullptr, bad);
-	}
+	const auto read = [](const std::string &item, const std::string &what, const std::string &measure, const std::string &compare, double value) {
+		return R"({"item": ")" + item + R"(", "quantity": {"what": ")" + what + R"(", "measure": ")" + measure + R"("}, "compare": ")" + compare + R"(", "value": )" + std::to_string(value) + "}";
+	};
+	CHECK(passes(read("tap", "sodium_ion", "drain_g", "above", 1.1)));
+	CHECK_FALSE(passes(read("tap", "sodium_ion", "drain_g", "above", 1.2)));
+	CHECK(passes(read("tap", "sodium_chloride", "sink_g", "above", 0.5)));
+	CHECK_FALSE(passes(read("tap", "sodium_chloride", "drain_g", "above", 0.1))); // dissolved is its ions, not the solid
+	CHECK(passes(read("tap", "sodium_ion", "sink_g", "below", 0.001)));
+	CHECK_FALSE(passes(read("dish", "sodium_ion", "drain_g", "below", 1.0))); // a vessel has no drain: it reads nothing, never met
 }

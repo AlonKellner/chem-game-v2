@@ -2,10 +2,10 @@
 
 ## Unreleased (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
 
-- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a goal's or a
-  tutorial's condition reads them: `"in": "sink"` or `"drain"` with `species` and `above_g` or `below_g` (dissolved salt as
-  its ions; the tap's own water when `in` is left out). For the puzzle of salt tipped down the sink (note 17). No kernel or
-  lab behaviour changes; no record moves.
+- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a quantity reads
+  them: the measures `sink_g` and `drain_g` (dissolved salt as its ions), in a bench goal on the tap (a tap may now be a goal's
+  `item`), a tutorial's check or a `wait_until`. For the puzzle of salt tipped down the sink (note 17). No kernel or lab
+  behaviour changes; no record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

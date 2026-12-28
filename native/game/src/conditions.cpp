@@ -483,6 +483,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return all;
 	}
+	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
+		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
+	}
 	double g = 0.0, mol = 0.0, count = 0.0, size = 0.0, ml = 0.0;
 	if (q.measure == "rests_ml") { // (Stage 485) where a solid rests: the mark, mL from its vessel's floor
 		for (const SubstanceView &s : v->contents) {
@@ -1077,8 +1080,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\" or \"rests_ml\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
 		return false;
 	}
 	return true;
@@ -1364,7 +1367,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		}
 	}
 	if (!c.species.empty()) {
-		const double g = grams_in(v, c.in, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
+		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
 		if ((c.above_g && !(g > *c.above_g)) || (c.below_g && !(g < *c.below_g)) || (c.purity_above && !(purity(v, c.species) > *c.purity_above))) {
 			return false;
 		}
@@ -1425,7 +1428,7 @@ std::string now_of(const Cond &c, const CondContext &x) {
 				return fmt("%.3f%%", 100.0 * purity(*v, c.species));
 			}
 			if (!c.species.empty() && (c.above_g || c.below_g)) {
-				return fmt("%.3f g", grams_in(*v, c.in, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
+				return fmt("%.3f g", grams(*v, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
 			}
 			if (c.above_c || c.below_c) {
 				return fmt("%.1f C", v->celsius);

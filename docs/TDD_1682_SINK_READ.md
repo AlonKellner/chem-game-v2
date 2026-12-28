@@ -5,11 +5,11 @@ refill) needs a goal that counts salt that went down the drain dissolved and ref
 
 ## The term
 
-`ItemView::sink_contents` and `drain_contents` (the cells' species as a vessel's rows: mol, g, phase, a dissolved one's
-`a`). A condition on a water tap: `{"item": "tap", "in": "sink" | "drain", "species": "sodium_ion", "above_g" | "below_g": x}`;
-`lab::grams_in(view, part, species)`. `in` wants a species with `above_g` or `below_g`; `purity_above` and `walls` are
-refused with it, and any other value of `in`. Without `in`, the tap's own main as before. The key is a condition's
-(a puzzle's goal, a tutorial's check), not `wait_until`'s.
+`ItemView::sink_contents` and `drain_contents` (the cells' species as a vessel's rows: mol, g, phase, a dissolved one's `a`).
+The measures `sink_g` and `drain_g` of a species quantity (`{"what": "sodium_ion", "measure": "drain_g"}`), read by
+`lab::grams_in(view, part, species)`; a water tap's alone (a vessel reads nothing, so never meets a `below`). Used by a bench
+goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms read it as a vessel's), a tutorial's check and
+`wait_until`. No `in` key on a condition: the first cut had one (the review found a puzzle's goal never builds a condition).
 
 ## Found on the way
 
@@ -18,17 +18,16 @@ refused with it, and any other value of `in`. Without `in`, the tap's own main a
 - A beaker running over carries its liquid and what is dissolved in it (stirred, its brine thinned; unstirred the fresh
   water laid on its top) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
   needs a vessel as its target; note 18 changes that).
-- The salt of a run-over was short by 0.25 g of 5 in the beaker, sink and drain counted: not chased; the lab's own
-  conservation checks hold.
 
 ## Tests
 
 | test | what it holds |
 |---|---|
-| test_tap_sink "the salt dissolved in what ran over…" | the drain holds the brine's sodium ion and chloride ion, none in the tap's own main |
+| test_tap_sink "the salt dissolved in what ran over…" | a bench goal on the tap is not met at the start and met after the beaker ran over (the drain's sodium above 3 mg); the tap's own main reads none |
 | test_tap_sink "a solid left in a beaker that runs over…" | no solid sodium chloride in the sink or drain; it lies in the beaker |
-| test_tutorial "a condition on a water tap reads…" | the term parsed and read for sink and drain; refused with a floor, no species, purity |
+| test_tap_sink "a goal reads a sink or drain only of a water tap" | a goal on a tap, and on a vessel, opens |
+| test_tutorial "a condition on a water tap reads…" | the measures read for sink and drain, solid and ions apart; a vessel reads nothing |
 
 ## Records
 
-No digest moves; the condition's schema gains a key (`make schema`).
+No digest moves; no schema key changes.

@@ -149,9 +149,6 @@ struct Cond {
 	// (Stage 441) above_g and below_g count what its walls hold too (dew, crystals): a vessel dry to its glass; else its
 	// contents alone (what its walls hold cannot be poured out or boiled down)
 	std::optional<bool> walls;
-	// (Stage 1682) a water tap's "sink" or its "drain": above_g and below_g count what that holds of the species (a drain's: what
-	// has gone down it, dissolved or not), not the tap's own main
-	std::string in;
 	std::optional<std::vector<std::string>> holds_only; // (Stage 63: with water listed, its own ions, H+ and OH-, are water's)
 	// any quantity of the item, compared: {"quantity": {"what", "measure"}, "compare", "value" | "values"}
 	std::optional<Quantity> quantity;
