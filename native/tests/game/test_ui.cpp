@@ -1862,6 +1862,11 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 2 ? let_go - 2 : 0), frames.end()));
 				const Smooth before = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 32 ? let_go - 32 : 0), frames.begin() + static_cast<std::ptrdiff_t>(let_go)));
 				const Smooth after = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go + static_cast<size_t>(gone) + 2 < frames.size() ? let_go + static_cast<size_t>(gone) : frames.size() - 2), frames.end()));
+				if (base == 1 && left > 50.0) { // (PROBE: the frames at the let-go)
+					for (size_t k = let_go - 4; k < let_go + 10 && k < frames.size(); ++k) {
+						MESSAGE("PF " << k - let_go << " down " << frames[k].down << " angle " << frames[k].angle << " d2 " << (frames[k].angle - 2 * frames[k - 1].angle + frames[k - 2].angle) * 60.0 << " y " << frames[k].y << " flow " << frames[k].flow);
+					}
+				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: the 30 frames before the let-go: " << before.turning << " deg/s " << before.moving << " px/s; after the press: " << after.turning << " " << after.moving);
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
