@@ -1505,15 +1505,14 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 				out_at = k;
 			}
 		}
-		// (Stage 1673) its arrival is the hand's own: the first frame its lip is within 2 px of where it stands as the first liquid leaves (there
-		// is no rest there now, the bar's wait running with the approach: the arrival is read from where it is)
+		// its arrival is the hand's own, as on main: the first frame its angle is the frame before's (it stands at its pouring place)
 		REQUIRE(out_at > 0);
-		for (int k = 1; k <= out_at; ++k) {
-			const HandFrame &h = frames[static_cast<size_t>(k)];
-			if (arrived < 0 && std::hypot(h.x - frames[static_cast<size_t>(out_at)].x, h.y - frames[static_cast<size_t>(out_at)].y) < 2.0) {
+		for (int k = 1; k < 480; ++k) {
+			if (arrived < 0 && frames[static_cast<size_t>(k)].angle == frames[static_cast<size_t>(k - 1)].angle && frames[static_cast<size_t>(k)].angle > 0.0) {
 				arrived = k;
 			}
 		}
+		MESSAGE("arrived " << arrived << ", first out " << out_at);
 		p.ui->pointer(fx, fy, false);
 		for (int k = 0; k < 60; ++k) {
 			p.ui->frame(1.0 / 60.0);
