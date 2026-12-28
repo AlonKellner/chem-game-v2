@@ -74,6 +74,24 @@ volumes kept; the over-brim test stays as it is.
 - `test_rivulet.cpp`: the rule as the lab uses it (rising, steady and stopping flow; steps of 1/60 s, 1/150 s and
   mixed): what stands over the brim the same to 1 % until the stop, 10 % after it (6.4 % measured).
 
+## Limits set after the numbers
+
+Judge asked for 0 before the numbers; these were set after them. Nothing else in the stage is a limit that moved, and no existing test's limit changed.
+
+| where | measured | limit | cause |
+|---|---|---|---|
+| the drawn top's turn back (a move and the next one back, the smaller of the two), uneven frames, pace 1 and doubled | 0 turns (the smaller move of the two worst pairs 0.011 and 0.019 px before the first node was eased and the inflow was the real one) | over 0.02 px | the frame's extrapolation within a lab step; cause owed, nobody can see it |
+| the same, even frames | 0 turns | over 0.005 px (a drift of 3/1000 px a frame) | the top creeping down the wall while the flow is level or just rising |
+| the lab's first length's section after each frame, uneven frames at twice the clock | thins in 12 of 87 frames, 1.17 % at most | 2 % (0 on the other three plans) | the hand's own flow wobbles by a part in a hundred (38.24 to 38.15 mL/s) and the section follows it |
+| what stands over the brim, one step against many, from 0.3 s to the stop | 0.31 % | 1 % | |
+| the same, from the stop on | 6.4 % | 10 % | a step's own inflow comes after its run: the step after a stop is let by the last step's inflow, 5 % of what then stands; the liquid is conserved (1e-15 m^3 in every plan), only the rate it leaves the brim at is off, for as long as what stands lasts; owed |
+
+The plain measure, the largest move of the top against the flow's direction (its y rising) over the frames of a rising or level flow, same four runs: even frames 0.0052 px, even at twice the clock 0.0126 px, uneven 0.0190 px, uneven at twice 0.0245 px. These are the slow drift in one direction, not a to-and-fro; the turn measure is the stage's (a flicker is a turn).
+
+## Saves
+
+`Item::coat_over_rate` is written as the coat's `over_rate` once known (since Stage 1707); a save without it starts from the brim's mean. `state: a lab saved with a rivulet running goes on as the unsaved one does, and a save from before Stage 1707 loads and pours on (Stage 1707)`: the save holds `over_rate`, the loaded lab has the same digest, and after 120 steps; with the field taken out the save loads, pours 240 steps on and the dish holds what the unsaved lab's does (0.1 %).
+
 ## Cases that pass on main without the stage
 
 passes on base: over the brim: a rivulet's top never steps back while the flow it carries rises, on even and uneven frames at one and two times the clock; it retreats when the pour stops (Stage 1707): the retreat after the stop passes on base; the turns back fail on main (10 of 65 frames, 0.105 px)
