@@ -86,7 +86,16 @@ Judge asked for 0 before the numbers; these were set after them. Nothing else in
 | what stands over the brim, one step against many, from 0.3 s to the stop | 0.31 % | 1 % | |
 | the same, from the stop on | 6.4 % | 10 % | a step's own inflow comes after its run: the step after a stop is let by the last step's inflow, 5 % of what then stands; the liquid is conserved (1e-15 m^3 in every plan), only the rate it leaves the brim at is off, for as long as what stands lasts; owed |
 
-The plain measure, the largest move of the top against the flow's direction (its y rising) over the frames of a rising or level flow, same four runs: even frames 0.0052 px, even at twice the clock 0.0126 px, uneven 0.0190 px, uneven at twice 0.0245 px. These are the slow drift in one direction, not a to-and-fro; the turn measure is the stage's (a flicker is a turn).
+The plain measure, the largest move of the top against the flow's direction (its y rising) over the frames of a rising or level flow, same four runs, this stage's tip against main's (the same test on main's code, run on the runner):
+
+| run | this stage | main | turns (main) |
+|---|---|---|---|
+| even frames | 0.0052 px | 0.1156 px | 6 |
+| uneven frames | 0.0190 px | 0.1051 px | 1 |
+| even at twice the clock | 0.0126 px | 0.0899 px | 2 |
+| uneven at twice the clock | 0.0245 px | 0.1151 px | 6 |
+
+The test checks it as well as the turns, against one round limit of 0.05 px (about half of main's 0.105 px step, twice this stage's largest): a turn that does not come back is not seen by the turn measure, and the plain measure sees it. It fails on main in all four runs. The stage's measure of a flicker is the turn (a step and its return); the plain numbers above 0.005 px are the slow drift in one direction, a few thousandths of a pixel a frame, not a to-and-fro. The turn measure and its thresholds were chosen after the numbers (the first, any rise of y over 0.001 px, counted that drift), so are listed here with the others: "0 turns" means none whose smaller move is over 0.005 px on even frames and none over 0.02 px on uneven ones.
 
 ## Saves
 
