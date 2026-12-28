@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1686.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1686.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7716,7 +7716,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -11327,6 +11327,8 @@ that contrasts with the two (dark over light layers, light over dark), so layers
 the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same ink.
 
 **The bar's two sides** (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`; the user, 2026-12-27): every bar drawn by `paint_bar` is two columns of one height, `BAR_SIDE_GAP` (8 px) apart: the left linear in mL (its marks, as before), the right in layers: its bed, each layer and the air over them one slot of one height each, a line between every two, the layer the pointer is on outlined on both, the target line at its place on both. A bar left of its vessel has its pair's width (`BAR_FULL`) beside it. Every mL word, stub and mark's number stands left of the mL column, on every bar and card (`BAR_WRITE` of room: a bar right of its vessel stands that far out; a card's bar stands that far in), and nothing in mL touches the layers' column. The target's reading by the side the pointer is on (mL left, a share of the layer right) follows (S2c).
+
+**The target by side** (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right, on every bar"): on a bar the pointer drives (a pour's, its target's, a tap's fill, a standing vessel's) the pointer's x picks the side (the layers' column and half the gap each side of it is the right). On the left the target reads in mL as before; on the right it reads "N% of the layer" (or "of the bed", "of the air"), N the whole-percent share of the slot the pointer is in, and the line locks onto a boundary within the lesser of 24 px and a third of a slot, so the pour stops exactly at it. Both columns carry the one target volume, and the line is eased (0.25 s, SM1) from where it was drawn when the pointer crosses to the other side. A target or a pour of less than one pourable drop (0.05 mL) is none (§ "A pour's least"). The slots of the layers' column are eased (0.4 s, SM1) when a layer appears, is poured away or merges: its slot collapsing into the brim in its own colour; while a pour or a tap's fill runs, the bar keeps the layers' scale as it was when that began (the held scale: the slots, the line, the wedges and "N% of the layer" read by it, each live layer drawn between its own volumes on it, so a layer poured away drains its slot and one filled into the air rises through it), and keeps it until that pour or fill ends (a pour's bar goes with it; a tap's fill, held down, keeps the scale it began on until the button is let go: a beaker taken empty to the tap reads its layers' column by one slot throughout, and a part-filled one by its own layers). A standing vessel's fill is not held: its column is drawn by the live slots, eased. A small wedge each side of every boundary between layers, on both columns, in the line's own edge and ink, marks where the line will lock (the user's play note 7). A press on the layers' column of a standing vessel's bar fills it by this scale.
 
 ### 13.27 The compendium
 
