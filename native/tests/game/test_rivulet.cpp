@@ -285,7 +285,7 @@ TEST_CASE("TEMPRIVV: cell 0 by step under a rising rate, steps of 1/60 s and an 
 		rivulet::comes_over(w, q * dt);
 		t += dt;
 		if (s >= 20 && s < 80) {
-			double a0, d0, a1, d1;
+			double a0, d0;
 			rivulet::drawn_at(r.law, rivulet::area_at(w, r.law, 0), a0, d0);
 			std::printf("RIV s %d dt %.5f m0 %.5e half0 %.6f deep0 %.6f coming %.4e\n", s, dt, w.m3[0], a0, d0, w.coming);
 		}

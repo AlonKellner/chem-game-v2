@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdlib> // TEMPRIVV
+#include <cstdio> // TEMPRIVV
 #include <cmath>
 
 namespace lab::rivulet {
@@ -311,8 +312,6 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		double h = fastest > 0.0 ? std::min(left, ds / (3.0 * fastest)) : left;
 		static const int rivv = std::getenv("RIVV") != nullptr ? std::atoi(std::getenv("RIVV")) : 0; // TEMPRIVV
 		if (rivv >= 1 && fastest > 0.0) { h = left / std::ceil(left / (ds / (3.0 * fastest)) - 1e-9); } // TEMPRIVV
-		double half_in = 0.0; // TEMPRIVV
-		if (rivv >= 2 && k > 0) { half_in = 0.5 * std::min(coming_m3_s * h, letting); letting -= half_in; way.coming -= half_in; way.m3[0] += half_in; } // TEMPRIVV
 		if (part >= 4096) {
 			h = left; // (a step far longer than its moves: the rest at once, each length's move no more than it holds)
 		}
@@ -332,10 +331,11 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		}
 		// what comes over in the part, onto its first length, after its moves (so that what a step leaves on it is as it
 		// stands between parts: at a steady rate, one section all its way); the last part's, all it lets on in the run
-		const double in = h >= left ? letting : std::min(coming_m3_s * h - half_in, letting);
+		const double in = h >= left ? letting : std::min(coming_m3_s * h, letting);
 		letting -= in;
 		way.coming -= in;
 		way.m3[0] += in;
+		if (std::getenv("RIVT") != nullptr && way.front >= 1.0) { std::fprintf(stderr, "PT sec %.5f part %d h %.5f in %.4e fastest %.4f k %d m0 %.4e m1 %.4e\n", seconds, part, h, in, fastest, k, way.m3[0], way.m3[1]); } // TEMPRIVV
 		if (k < WAY_CELLS) {
 			// its front: what its cell holds runs on into the dry way at its section's speed, laid at one section over
 			// what of the way it then wets
