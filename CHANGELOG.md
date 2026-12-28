@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
-
-- `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
-  once: main's smooth walk found the flames lesson's flame changed at once as copper entered it (25.4 on the eye over 11
-  tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
-  by its chloride's vapour pressure (NIST-JANAF's) across the wire's film (Fuller's diffusivity, a cylinder's Sherwood number; the hot wire radiating, Foote's total emissivity): its light comes in from nought
-  and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
-  in a flame; the flame tests read a dip at its light's most, every limit as it was but one: test_display_paced's wall knee is read from the shader (0.85857, was 0.86), by the user, q1838, 2026-12-27.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -285,6 +276,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1686.4 (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
+
+- `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
+  once: main's smooth walk found the flames lesson's flame changed at once as copper entered it (25.4 on the eye over 11
+  tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
+  by its chloride's vapour pressure (NIST-JANAF's) across the wire's film (Fuller's diffusivity, a cylinder's Sherwood number; the hot wire radiating, Foote's total emissivity): its light comes in from nought
+  and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
+  in a flame; the flame tests read a dip at its light's most, every limit as it was but one: test_display_paced's wall knee is read from the shader (0.85857, was 0.86), by the user, q1838, 2026-12-27.
 
 ## 0.1686.3 (2026-12-27, Stage 1678; the bar's target by side)
 
