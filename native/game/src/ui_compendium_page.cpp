@@ -75,6 +75,8 @@ using PageKept = Ui::Impl::PageKept;
 
 // (Stage 1691) the page's parts as one function lays them: a page's, and its preview's (the page with its body left out) alike, so that
 // no second layout of the head exists. `y` runs down the page from its top; the parts' x are from X0, W wide
+constexpr float CARD_TITLE_PX = 20.0f, CARD_FORMULA_PX = 18.0f; // (a name card's own: Stage 1254's title, Stage 1423's formula line)
+
 struct Lay {
 	PageKept &k;
 	float x0, W;
@@ -107,13 +109,25 @@ struct Lay {
 	}
 	// a substance's head: its names, its formula, its phase, state and labels as chips (a press, on a page: the list filtered by it; `live` false: none
 	// is a button), `unmet` its names in the unmet look (the predictor's: grey and plain)
-	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door, bool chips = true) {
+	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door, bool chips = true, bool card = false) {
 		const page::SubstancePage &sub = k.sub;
 		const uint32_t ink = unmet ? cards::UNMET : INK;
 		const auto fit = [&](const std::string &text, float size, typeset::Face face, float room) { // (a name longer than the room is set smaller to it)
 			const float width = static_cast<float>(typeset::width(text, size, face));
 			return width > room ? size * room / width : size;
 		};
+		if (card) { // (Stage 1699, the user: "didn't I ask you to have less information in it?") a name card's sizes, its own: the title 20 px, the names and
+			// the formula each a line of the card's pitch (1.5 times its size, as the card's lines are laid), the formula once
+			add(PagePart::Title, "", Rect{ x0, y, W, 30.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, CARD_TITLE_PX, typeset::Face::Bold, W));
+			y += 1.5f * CARD_TITLE_PX;
+			if (!sub.scientific.empty()) {
+				add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
+				y += 1.5f * 15.0f;
+			}
+			add(PagePart::Formula, "", Rect{ x0, y, W, 27.0f }, sub.formula, 0, ink, CARD_FORMULA_PX);
+			y += 1.5f * CARD_FORMULA_PX;
+			return;
+		}
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, 26.0f, typeset::Face::Bold, W));
 		y += 36.0f;
 		if (!sub.scientific.empty()) {
@@ -161,10 +175,21 @@ struct Lay {
 		y += 32.0f;
 	}
 	// its picture: its structure at full size where it has one (at most MOST tall), else the formula large in its place
-	void picture(const std::string &species, bool unmet, float most, bool card = false) {
+	// (Stage 1699) `tight` (a name card's): a box only where there is a real structure, no taller than its drawing needs with its margin; none where there is none
+	void picture(const std::string &species, bool unmet, float most, bool card = false, bool tight = false) {
 		const structures::Picture *pic = structures::picture_of(species);
 		if (pic != nullptr && card && structures::bond_px(*pic, W, std::min(most, structures::CARD_BOX_H)) < structures::MIN_CARD_BOND_PX) {
 			pic = nullptr; // (as a name's card has it: a structure whose bonds would be under MIN_CARD_BOND_PX in the box is left to its page, the formula large in its place)
+		}
+		if (pic != nullptr && tight) {
+			const float bond = structures::bond_px(*pic, W, std::min(most, structures::CARD_BOX_H));
+			const float h = std::min(std::min(most, structures::CARD_BOX_H), static_cast<float>(pic->h) * bond + 2.0f * structures::BOX_MARGIN_PX + 1.0f);
+			add(PagePart::Picture, "page:structure:" + species, Rect{ x0, y, W, h }, {}, 0, unmet ? cards::UNMET : INK);
+			y += h + 6.0f;
+			return;
+		}
+		if (tight) {
+			return; // (no structure: its formula is written once, above)
 		}
 		if (pic != nullptr) {
 			// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them: a big dye's here, whose card shows its formula alone
@@ -1179,13 +1204,13 @@ auto Ui::Impl::paint_page() -> void {
 
 // (Stage 1699, the user 2026-12-24: "it should just say names and have the diagram. The table of properties belongs just in the compendium page itself")
 // the head a hover shows: the page's names and formula and its picture, by the page's own functions, none of its chips or its facts
-auto Ui::Impl::head_of(const std::string &species) const -> const PageKept & {
+auto Ui::Impl::head_of(const std::string &species, bool card) const -> const PageKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
 	const std::string key = species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
 			std::to_string(w.short_form.size());
-	HeadKept &h = head_cache[species];
+	HeadKept &h = head_cache[card ? species + "#card" : species];
 	PageKept &k = h.kept;
 	if (h.key == key) {
 		return k;
@@ -1197,9 +1222,9 @@ auto Ui::Impl::head_of(const std::string &species) const -> const PageKept & {
 		return k;
 	}
 	k.unmet = memory.met.count(species) == 0;
-	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
-	L.head(table, false, k.unmet, ptable_door(), false);
-	L.picture(species, k.unmet, PREVIEW_PICTURE_H, true);
+	Lay L{ k, 0.0f, card ? NAME_CARD_W - 2.0f * CARD_PAD : PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out; a name card's sizes where `card`)
+	L.head(table, false, k.unmet, ptable_door(), false, card);
+	L.picture(species, k.unmet, card ? structures::CARD_BOX_H : PREVIEW_PICTURE_H, true, card);
 	k.height = L.y;
 	return k;
 }

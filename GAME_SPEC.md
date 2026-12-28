@@ -11318,19 +11318,21 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   picture; "made of" and each element of its formula by name, commas between them. No property table (the compendium's rows c and d).
   (Stage 1699, HV1; the user, 2026-12-24: "it should just say names and have the diagram. The table of properties belongs just in the compendium page itself", and 2026-12-27:
   "a hover should bring the page preview") A compound's card IS its page's preview: its names, its formula and its picture, laid and drawn by the page's own code
-  (`Ui::Impl::head_of`, the one head `Ui::show_preview` draws too), 320 px wide, with no chip (phase, state, labels) and no property, then the "made of" line
-  below, its element names words whose own cards open over it (nested, an element's page their door). Its "open the page" line is gone: the name itself opens the page.
+  (`Ui::Impl::head_of`, the one head `Ui::show_preview` draws too, with the card's sizes as its profile), no wider and no taller than the card of Stage 1254 and 1423
+  was for the same substance (300 px wide, its title 20 px, its formula 18 px, written ONCE; held by a case over every compound,
+  `native/tests/data/name_card_sizes_main.json`), with no chip (phase, state, labels) and no property, then the "made of" line below (wrapped by the card's
+  inner width: "made of" and the first name together, a break only between names, nothing outside the card, HV1), its element names words whose own cards open over it
+  (nested, an element's page their door). Its "open the page" line is gone: the name itself opens the page.
   An element's card is as it was.
 - **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
   structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
-  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 296 x 120 box (Stage 1699: the head's inner width; it was 272) with bonds of
+  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 px wide box, at most 120 px tall and (Stage 1699) no taller than the drawing needs with its margin, with bonds of
   at most 28 px, its formula on a line of its own over the box (the page's head order; it was under it). Rings are regular polygons, chains zigzag at 120°, a
   linear atom goes straight on; carbon is a corner, every other atom written with its hydrogens on the side away from its
   bonds and its charge raised. An ionic solid is drawn as its ions, cations first, a part repeated drawn once with its
   count before it, and a counted polyatomic ion in brackets with its charge outside them, as a textbook writes it
   ("3 [SO₄]²⁻"). A substance with no picture (an atom alone, a polymer, a network solid, one PubChem does not give as
-  the substance), and a big dye whose bonds would be under 16 px in the box, shows its formula large in an 80 px box as
-  before; its page shows the dye's picture at full size. The picture fades with its card (SM1, NC1). 3D is later.
+  the substance), and a big dye whose bonds would be under 16 px in the box, shows its formula once, as a line (Stage 1699: no box where there is no diagram; it was repeated large in an 80 px box); its page shows the dye's picture at full size. The picture fades with its card (SM1, NC1). 3D is later.
 - **An element's name** in a substance's card is a name of its own: resting on it opens the element's card over the first,
   which stays while the pointer is in either. A lesson names an element as `{element:<symbol>}` (its name) or
   `{element:<symbol>|<words>}`, drawn bold in the accent with no formula, its card the element's. It gives the element's name, its symbol, its atomic number and its standard

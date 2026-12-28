@@ -1628,7 +1628,7 @@ struct Ui::Impl {
 	};
 	static constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
 	mutable std::map<std::string, HeadKept> head_cache;
-	const PageKept &head_of(const std::string &species) const;
+	const PageKept &head_of(const std::string &species, bool card = false) const; // (`card`: the name card's sizes, Stage 1699)
 	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
 	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
 	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)

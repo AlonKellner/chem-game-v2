@@ -188,8 +188,9 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	REQUIRE(e.has_value());
 	CHECK(e->role == lab::a11y::Role::Region);
 	CHECK(e->label == "structure of acetic acid");
-	CHECK(e->w == doctest::Approx(c.w - 24.0f)); // (Stage 1699: the page's picture, the card's whole inner width, where it was CARD_BOX_W)
-	CHECK(e->h == doctest::Approx(lab::structures::CARD_BOX_H));
+	CHECK(e->w == doctest::Approx(lab::structures::CARD_BOX_W));
+	CHECK(e->h <= lab::structures::CARD_BOX_H + 0.01f); // (Stage 1699, the user: the box no taller than its drawing needs with its margin, never above main's CARD_BOX_H)
+	CHECK(e->h >= 2.0f * lab::structures::BOX_MARGIN_PX + 28.0f);
 	// its bonds painted in its box, over the card: acetic acid's four (a double bond two lines), at the largest bond, 28 px
 	const Box pic = box_of(*e);
 	const Bonds b = bonds_in(hand.ui->draw(), pic, c.x, c.y);

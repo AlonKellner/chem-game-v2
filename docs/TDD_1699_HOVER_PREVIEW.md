@@ -56,12 +56,9 @@ pixel ... exactly one stays shown, NC1 held` (A1: failing on main).
 2. `name cards: at a person's pace, Tab reaches a name and Enter pins its card` (now `... Enter opens its page, pinning nothing`): Enter is a click on
    the focused name; it asserted `pinned`, `open` and the tree's `On` state of the name's card. It asserts the compendium's page is the name's species and
    that no card is pinned.
-3. `name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen ...`: the card is 320 px wide and 283 px
-   tall now (the page's head), so no word's card could leave a part of the jar seen (it is bottom-clamped over the jar's top). The test uses the flask
-   (340 px tall, in the jar's place) and a long run of the name near the jar's right, so the card opens on its side with the flask's middle under it and
-   a part left seen: the middle is not on the screen, the part left is located outside the card by `Ui::locate`'s `part_seen`, as before (Judge's ruling
-   1874, places 4 to 7: no weaker claim). To show the case can fail, `part_seen` was broken on purpose on a temporary branch (`stage-1699-break`, never
-   merged): see Runs.
+3. `name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen ...` is main's, word for word (the card is no larger than
+   main's again). It was changed twice while the card was larger (a flask and a left edge; a flask and a covered middle, with `part_seen` broken on purpose on a
+   temporary branch, run 52300899954); both are superseded.
 3b. The same case's last part (a press on the card's body pins it, Esc lets it go) also asserts the tree's `On` state of `name:malachite`: set while
    pinned, not after Esc (restored, the Judge's ruling 1874, place 3; the first build of this stage had dropped it).
 
@@ -102,6 +99,21 @@ Other files, each changed by the click or by the line that went (the user, 2026-
    after the names that is a phase chip, in the accent, or a word of three lowercase letters or more (a stray text); its self-test has a repeated piece
    drawn in the accent, a stray word after the names and a chip, each firing.
 
+### The card is no larger than main's (the user, 2026-12-28)
+
+The user saw the card grow: "How did the card get bigger? Didn't I ask you to have less information in it?" (user_words.md, 2026-12-28T15:12:08Z). The head now
+has a profile of the card's own sizes (`head_of(species, card=true)`, one path with the preview's): the title in the card's 20 px (main's), the names and the
+formula each a line of the card's pitch, the formula ONCE (a compound with no real diagram has no picture box), the box only for a real structure and no taller
+than its drawing needs with its margin (at most `CARD_BOX_H`), and the card is main's 300 px wide with main's 14 px pad (the box's width 272 = `CARD_BOX_W`).
+The page's head and the preview's are as they were. Main's size of every compound's card was MEASURED first (a temporary case `MEASURE name card sizes` in a
+worktree at origin/main d82d42554c, never committed; run 52323629560, 374 compounds): `native/tests/data/name_card_sizes_main.json`; the case `name cards:
+... every compound's card is no wider and no taller than the card main drew for it, and its formula is written once` holds all 374 (the largest height against
+main's 0.92, crystal_violet_carbinol; no compound exceeds; every width equal) and that no text of a card is drawn over 20 px.
+Restored: main's jar case (`an item under an open card ...`), word for word (the card no longer covers the jar's whole middle); `test_structure_cards.cpp`'s box
+width is `CARD_BOX_W` again; its height is "at most `CARD_BOX_H`" where main's was "equal to it" (the box is no taller than its drawing needs: the user's words
+above); the HV1 case's width is 300 (main's), and its comparison with the preview is over the head's texts (the preview, the page's head, repeats the formula
+large in its box). Dropped with it: the flask case, the covered-middle claims of places 8 to 10 and the part_seen break (the jar case runs as on main).
+
 ### The made-of line's overflow (found in the pictures, mended in this stage)
 
 The pictures of the card (`~/Library/Caches/chem-game-v2/wip/s1699pics/`) showed methyl orange's "made of carbon, hydrogen, nitrogen, oxygen, sulfur" with
@@ -118,7 +130,6 @@ oxygen" and skips the one-space runs after the commas (they are no word); its co
 
 passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.
 passes on base: name cards: at a person's pace, the card is held while the pointer travels to it, pinned by a press, and once let go and left fades out with no frame's jump (Stage 1254): its changed part pins the card by a press on its body, which main does too (main also pinned by the word's press, the part dropped); every other assertion is as it was.
-passes on base: name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254): the claim (what a card leaves seen of a vessel is located, what it covers is not on the screen) holds on main's smaller card as well; only the place of the word was changed to find a place where the bigger card still covers part of a vessel (the flask's edge).
 passes on base: name cards: HV1 fires on another species' name, a phase chip, a property's label, the "open the page" line, a title missing and a click that opened another page (Stage 1699): the self-test of `check_HV1`, a function of the test file, on synthetic traces; the check on a real card is the case before it, which fails on main.
 passes on base: name cards: HV1's second clause fires on a text past the card's edge, a text below it and a "made" alone on its line (Stage 1699): the self-test of `check_HV1_inside`, a function of the test file, on synthetic traces; the check on real cards is the case before it, which fails on the code before the mend.
 

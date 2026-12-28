@@ -93,7 +93,7 @@ auto Ui::Impl::paint_lesson(const std::string &marked, const std::string &plain,
 
 auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) const -> CardLaid {
 	CardLaid out;
-	const float pad = c.head ? PREVIEW_PAD : CARD_PAD;
+	const float pad = CARD_PAD;
 	float at = y + pad;
 	const float inner = w - 2.0f * pad;
 	const auto lines = [&](const std::vector<cards::Line> &all) {
@@ -108,7 +108,7 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	};
 	if (c.head) { // (Stage 1699, the user 2026-12-24 and 12-27) a compound's card: its page's head (names, formula, picture) by the page's own code, then its "made of"
-		out.head = &head_of(c.page);
+		out.head = &head_of(c.page, true);
 		out.head_at = Rect{ x + pad, y + pad, inner, out.head->height };
 		at += out.head->height;
 		out.picture = Rect{ x + pad, y + pad, inner, out.head->height };
@@ -236,7 +236,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 			}
 		}
 	}
-	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : content.head ? PREVIEW_W : NAME_CARD_W;
+	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
 	if (const SignBadge *b = word.level == 0 ? sign_badge(word.name) : nullptr; b != nullptr) {
 		card.at = sign_card_place(*b, w, h); // (Stage 1367) a sign's panel: on the screen, never over its vessel
@@ -531,7 +531,7 @@ auto Ui::Impl::card_structure(const cards::Content &c) -> const structures::Pict
 		return nullptr;
 	}
 	const structures::Picture *p = structures::picture_of(c.page);
-	return p != nullptr && structures::bond_px(*p, PREVIEW_W - 2.0f * PREVIEW_PAD, structures::CARD_BOX_H) >= structures::MIN_CARD_BOND_PX ? p : nullptr; // (Stage 1699: the head's own width, as Lay::picture gates it)
+	return p != nullptr && structures::bond_px(*p, structures::CARD_BOX_W, structures::CARD_BOX_H) >= structures::MIN_CARD_BOND_PX ? p : nullptr;
 }
 
 // (Stage 1423, §13.26; GAME_SPEC §13.28) a structure as a textbook draws it: its bonds lines (a double two, the second

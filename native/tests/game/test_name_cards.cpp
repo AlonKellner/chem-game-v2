@@ -592,8 +592,8 @@ TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and
 TEST_CASE("name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254)") {
 	Hand hand("fizz");
 	float jx = 0.0f, jy = 0.0f;
-	REQUIRE(hand.ui->locate("item:flask", jx, jy));
-	REQUIRE(hand.ui->name_at(jx, jy) == "item:flask");
+	REQUIRE(hand.ui->locate("item:jar", jx, jy));
+	REQUIRE(hand.ui->name_at(jx, jy) == "item:jar");
 	// the bench's squares on the screen, before any card
 	std::map<std::string, std::pair<float, float>> squares;
 	for (int i = 0; i < 56; ++i) {
@@ -605,20 +605,18 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 			}
 		}
 	}
-	// (Stage 1699: the flask) a name whose card, beside it, opens over the flask's middle: (Stage 1423) a card opened from a word on the screen meets
+	// a name whose card, beside it, opens over the jar's middle: (Stage 1423) a card opened from a word on the screen meets
 	// no vessel where it has a free place, so the name stands where none is (the other side past the screen's left edge,
-	// over and under it the flask), and the card opens on its side, over the flask but for the flask's top
-	std::optional<lab::a11y::Element> flask;
+	// over and under it the jar), and the card opens on its side, over the jar but for the jar's top
+	std::optional<lab::a11y::Element> jar;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		if (e.name == "item:flask") {
-			flask = e;
+		if (e.name == "item:jar") {
+			jar = e;
 		}
 	}
-	REQUIRE(flask.has_value());
-	// (Stage 1699: the card is 320 wide and 283 tall, so a jar can never be left a part; the flask, taller, is. The name is a long run, so the
-	// side past it is off the screen, and the card opens on its side with the flask's middle under it and its right edge seen)
-	const float x0 = flask->x + 153.0f, y0 = flask->y + 85.0f;
-	hand.ui->show_text(lab::typeset::markup("{name:malachite|malachite malachite malachite malachite malachite} is green.", chem::builtin_species()), x0, y0, 20.0f, 900.0f);
+	REQUIRE(jar.has_value());
+	const float x0 = jar->x - 253.0f, y0 = jar->y + 0.45f * jar->h;
+	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
 	hand.frame();
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:malachite", nx, ny));
@@ -628,14 +626,14 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE(c != nullptr);
 	REQUIRE(c->open);
 	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
-	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the flask's middle: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << flask->x << "," << flask->y);
+	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the jar's middle");
 	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
-	// the flask where the card leaves it seen: a press there is the flask's
+	// the jar where the card leaves it seen: a press there is the jar's
 	float lx = 0.0f, ly = 0.0f;
-	REQUIRE_MESSAGE(hand.ui->locate("item:flask", lx, ly), "the flask's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the flask at "
-															   << flask->x << ", " << flask->y << " (" << flask->w << " x " << flask->h << ")");
+	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
+															   << jar->x << ", " << jar->y << " (" << jar->w << " x " << jar->h << ")");
 	CHECK_FALSE(in_card(lx, ly));
-	CHECK(hand.ui->name_at(lx, ly) == "item:flask");
+	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
 	// a square wholly under the card: not on the screen
 	std::string hidden;
 	float best = 1e9f;
@@ -653,9 +651,9 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE_MESSAGE(!hidden.empty(), "a square well inside the card");
 	float hx = 0.0f, hy = 0.0f;
 	CHECK_FALSE_MESSAGE(hand.ui->locate(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
-	// to the flask's seen part at a person's pace and pressed: the card is not pinned by it
+	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
 	hand.glide(lx, ly, 0.5);
-	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:flask");
+	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:jar");
 	hand.click();
 	CHECK((hand.card("name:malachite") == nullptr || !hand.card("name:malachite")->pinned));
 }
@@ -726,7 +724,7 @@ TEST_CASE("name cards: at a person's pace, a compound's card is its page's head 
 	hand.pause(0.6);
 	const lab::Ui::NameCardView *c = hand.card("name:malachite");
 	REQUIRE(c != nullptr);
-	CHECK(c->w == doctest::Approx(320.0f)); // (the preview's width: one card)
+	CHECK(c->w == doctest::Approx(300.0f)); // (main's card width: the card is no larger than it was)
 	const lab::DrawList list = hand.ui->draw();
 	const std::vector<Said> texts = card_texts(list, c->x, c->y, c->w, c->h);
 	// its page's head: the title, then the scientific name and the formula, the same texts the preview of the species draws
@@ -743,8 +741,13 @@ TEST_CASE("name cards: at a person's pace, a compound's card is its page's head 
 	REQUIRE(hand.ui->preview_rect(px, py, pw, ph));
 	const std::vector<Said> preview = card_texts(hand.ui->draw(), px, py, pw, ph);
 	REQUIRE_FALSE(preview.empty());
-	REQUIRE(texts.size() >= preview.size());
-	for (size_t k = 0; k < preview.size(); ++k) {
+	size_t head_texts = 0; // (the card's head: the texts before its "made of" line; the preview's picture box repeats the formula large, the card writes it once)
+	while (head_texts < texts.size() && texts[head_texts].text != "made") {
+		++head_texts;
+	}
+	REQUIRE(head_texts > 0);
+	REQUIRE(preview.size() >= head_texts);
+	for (size_t k = 0; k < head_texts; ++k) {
 		CHECK_MESSAGE((texts[k].text == preview[k].text && texts[k].color == preview[k].color), "text " << k << ": \"" << texts[k].text << "\" and \"" << preview[k].text << "\"");
 	}
 	hand.ui->show_preview("", 0.0f, 0.0f);
@@ -793,7 +796,7 @@ namespace {
 
 struct Placed1 {
 	std::string text;
-	float x = 0.0f, y = 0.0f, right = 0.0f;
+	float x = 0.0f, y = 0.0f, right = 0.0f, size = 0.0f;
 };
 
 // every text the card draws (a text whose start lies in the card's rectangle), with its start and its right end (its advances at its size and face)
@@ -813,7 +816,7 @@ std::vector<Placed1> card_placed(const lab::DrawList &list, float cx, float cy, 
 			lab::typeset::Run r;
 			r.text = list.text.c_str() + d.first;
 			r.face = d.width == 2.0f || d.width == 4.0f ? lab::typeset::Face::Bold : lab::typeset::Face::Regular;
-			out.push_back(Placed1{ r.text, d.x, d.y, d.x + static_cast<float>(lab::typeset::width_of(r, d.h)) });
+			out.push_back(Placed1{ r.text, d.x, d.y, d.x + static_cast<float>(lab::typeset::width_of(r, d.h)), d.h });
 		}
 	}
 	return out;
@@ -877,4 +880,46 @@ TEST_CASE("name cards: HV1's second clause fires on a text past the card's edge,
 	alone[2].y = 70.0f;
 	CHECK_FALSE(check_HV1_inside(alone, 0.0f, 0.0f, 120.0f, 80.0f).empty());
 	CHECK_FALSE(check_HV1_inside({}, 0.0f, 0.0f, 120.0f, 80.0f).empty());
+}
+
+// ---- (Stage 1699, the user 2026-12-28: "How did the card get bigger? Didn't I ask you to have less information in it?") no card larger than main's
+
+TEST_CASE("name cards: at a person's pace, every compound's card is no wider and no taller than the card main drew for it, and its formula is written once (Stage 1699)") {
+	const nlohmann::json main = nlohmann::json::parse(pupil::read("native/tests/data/name_card_sizes_main.json"));
+	const chem::SpeciesTable &table = lab::builtin_table();
+	REQUIRE(main.at("sizes").size() >= 370); // (the measured: 374)
+	Hand hand("fizz");
+	int measured = 0;
+	float worst_w = 0.0f, worst_h = 0.0f;
+	std::string worst;
+	for (const auto &[id, size] : main.at("sizes").items()) {
+		REQUIRE(table.has(table.find(id)));
+		hand.ui->show_text(lab::typeset::markup("{name:" + id + "|it}", table), 600.0f, 300.0f, 18.0f, 400.0f);
+		hand.pause(0.05);
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE_MESSAGE(hand.seen("name:" + id, nx, ny), id);
+		hand.glide(nx, ny, 0.2);
+		hand.pause(0.7);
+		const lab::Ui::NameCardView *c = hand.card("name:" + id);
+		REQUIRE_MESSAGE(c != nullptr, "no card for " << id);
+		const float mw = size[0].get<float>(), mh = size[1].get<float>();
+		CHECK_MESSAGE(c->w <= mw + 0.01f, id << ": width " << c->w << " over main's " << mw);
+		CHECK_MESSAGE(c->h <= mh + 0.01f, id << ": height " << c->h << " over main's " << mh);
+		if (c->h / mh > worst_h) {
+			worst_h = c->h / mh;
+			worst = id;
+		}
+		worst_w = std::max(worst_w, c->w / mw);
+		// the formula once, and no text larger than the card's title (20 px): the formula was repeated large (30 px) in a box where there is no diagram
+		const std::vector<Placed1> texts = card_placed(hand.ui->draw(), c->x, c->y, c->w, c->h);
+		const std::string inside = check_HV1_inside(texts, c->x, c->y, c->w, c->h);
+		CHECK_MESSAGE(inside.empty(), id << ": " << inside);
+		for (const Placed1 &t : texts) {
+			CHECK_MESSAGE(t.size <= 20.01f, id << ": \"" << t.text << "\" is drawn at " << t.size << " px");
+		}
+		++measured;
+		hand.glide(1500.0f, 900.0f, 0.1);
+		hand.pause(0.8);
+	}
+	MESSAGE("compounds compared: " << measured << "; the largest height against main's " << worst_h << " (" << worst << "), the largest width " << worst_w);
 }
