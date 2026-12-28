@@ -95,8 +95,9 @@ void comes_over(Way &way, double m3);
 // `inflow` (m^3/s) is what is coming over, as it stood in the last steps (the lab's `coat_rate`): over the run, what stands
 // over the brim, `coming`, lets by the hold's own law, d(coming)/dt = inflow - coming / HOLD_S, its release the exact
 // integral of that (inflow * seconds + (coming - inflow * HOLD_S) * (1 - exp(-seconds / HOLD_S)): the same for one step as
-// for several of the same time, Stage 1707), at least 0 and at most what stands there; 0, the plain share of what stands
-double run(Way &way, const Law &law, double seconds, double inflow = 0.0, double gone = 1.0e-12);
+// for several of the same time, Stage 1707), at least 0 and at most what stands there; under 0 (not known), the plain share of
+// what stands, evenly through the run
+double run(Way &way, const Law &law, double seconds, double inflow = -1.0, double gone = 1.0e-12);
 // a length's section as it is drawn (m^2: its liquid over its length; the front's, over what of it is wet), and its
 // half-width (m) and middle's depth (m) by the law
 double area_at(const Way &way, const Law &law, int cell);

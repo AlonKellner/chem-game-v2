@@ -278,7 +278,7 @@ void drawn_at(const Law &law, double area, double &half, double &deep) {
 	deep = 0.75 * area / half;
 }
 
-double run(Way &way, const Law &law, double seconds, double inflow, double gone) {
+double run(Way &way, const Law &law, double seconds, double inflow, double gone) { // (inflow < 0: not known)
 	if (way.dry() || !(seconds > 0.0)) {
 		return 0.0;
 	}
@@ -293,9 +293,10 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 	// exact integral of that, so that a step half as long lets what its time lets; what is left stands there on. Stage 1707:
 	// and what a part lets on is that part's share of the same integral, by the time it falls in, so that what a step leaves
 	// on the first length reads as the rate at its end, the same whatever the steps' lengths and their parts)
-	const double q = std::max(inflow, 0.0), stood = way.coming;
+	// (a rate not known, `inflow` under 0: the plain share of what stands, evenly through the run)
+	const double q = std::max(inflow, 0.0), stood = way.coming, plain = -chem::portable::expm1(-seconds / HOLD_S) * stood / seconds;
 	const auto released = [&](double from, double to) {
-		return q * (to - from) + (stood - q * HOLD_S) * (chem::portable::exp(-from / HOLD_S) - chem::portable::exp(-to / HOLD_S));
+		return inflow < 0.0 ? plain * (to - from) : q * (to - from) + (stood - q * HOLD_S) * (chem::portable::exp(-from / HOLD_S) - chem::portable::exp(-to / HOLD_S));
 	};
 	const double all = released(0.0, seconds);
 	double letting = std::clamp(all, 0.0, way.coming);
