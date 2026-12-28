@@ -479,6 +479,11 @@ errors:
 .PHONY: gestures
 gestures:
 	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
+# (Stage 1706) what a player has still to play of what landed, and the weekly rounds (tools/plays.py); kept by: STAGE=n[,n] or
+# PUZZLE='a,b' [HAND=1] or RUN=1, with PLAYER='haiku 2' RESULT=passed|failed|unseen [NOTE='what was found'] [MAIN=sha: what was played]
+.PHONY: plays
+plays:
+	@python3 -I tools/plays.py $(if $(STAGE),stage $(call text,STAGE),$(if $(PUZZLE),puzzle $(call text,PUZZLE),$(if $(RUN),run))) $(if $(STAGE)$(PUZZLE)$(RUN),$(call text,PLAYER) $(call text,RESULT) $(if $(HAND),--hand) $(if $(MAIN),--main $(call text,MAIN)) $(if $(NOTE),--note $(call text,NOTE)))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study

@@ -1455,6 +1455,11 @@ what the lab must already be, `says WORDS` for what must be told. Try it: `chem_
 --at fizz --script FILE --say`; the marks its hand left are told. A few seconds of the lab's time at most: every gate plays it.
 `make gestures` tells what a beginner has still to play; Playtest plays it and records it (`make gestures PLAYED='a,b' RESULT=passed`).
 
+**A landed change is played** (Stage 1706, `docs/TDD_1706_PLAYED.md`; the user, 2026-12-28). `make plays` tells which stages on main a player can
+meet and nobody has played; past three days the error ledger names them. It holds no landing. Playtest keeps a play: `make plays STAGE=1685 PLAYER='haiku 2'
+RESULT=passed` (`failed` or `unseen` with `NOTE=`), `make plays PUZZLE='a,b' HAND=1 ...` for puzzles played by hand gestures, `make plays RUN=1 ...` for the
+run through all puzzles. Every puzzle by hand and one run to the end are due each week: over 8 days old is an alarm.
+
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
 could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
