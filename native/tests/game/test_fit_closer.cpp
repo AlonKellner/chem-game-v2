@@ -12,6 +12,7 @@
 #include "pupil.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -103,6 +104,7 @@ TEST_CASE("fit: the view's fit leaves a twentieth of what it fits, the opening v
 	const lab::View fit = lab::view_fit(room, box, lab::FIT_CLOSE);
 	const float gap = lab::screen_x(fit, room, box.x) - ROOM_X;
 	CHECK(gap <= 0.05f * (ROOM_W - 2.0f * gap) + 0.5f);
+	CHECK(gap >= 0.05f * (ROOM_W - 2.0f * gap) - 0.5f); // (and not less: a twentieth)
 	CHECK(fit.scale > lab::view_fit(room, box).scale); // (closer than the opening view's quarter)
 	// a box wider than the grid: never farther out than the limit
 	const lab::ViewRoom limit{ 400, 440, 1120, 640 };
@@ -276,46 +278,67 @@ TEST_CASE("fit: zoomed in a notch at a time, the point under the pointer stays u
 	}
 }
 
-TEST_CASE("fit: zoomed out toward the farthest, the view is eased onto the grid, a small step a notch, and lies on it at the farthest (Stage 1669)") {
+TEST_CASE("fit: zoomed out toward the farthest from a view panned off the grid, no event lurches: the same event from the grid and the share of the pull it gains (Stage 1669)") {
 	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
-	const lab::ViewRoom limit{ 400, 440, 1120, 644 };
+	const lab::ViewRoom limit{ 400, 440, 1120, 640 }; // (the demo's grid, its front cut by the room's foot)
 	const float least = lab::view_least(room, limit);
 	REQUIRE(least > 1.2f);
-	float worst = 0.0f, plain_worst = 0.0f;
-	for (const float at : { 300.0f, 960.0f, 1700.0f }) {
-		lab::View v = lab::view_centred_on(room, 700.0f, 700.0f, 3.0f * least);
-		lab::View plain = v; // the same notches about the pointer alone, down to the farthest scale
-		for (int notch = 0; notch < 80; ++notch) {
-			const lab::View next = lab::view_zoomed(v, room, at, 700.0f, 0.95f, limit);
-			lab::View p2 = plain;
-			p2.scale = std::max(plain.scale * 0.95f, least);
-			p2.x = lab::layout_x(plain, room, at) - (at - ROOM_X) / p2.scale;
-			p2.y = lab::layout_y(plain, room, 700.0f) - (700.0f - ROOM_Y) / p2.scale;
-			p2 = lab::view_within(p2, room);
-			// where the grid's corner stands on the screen, notch to notch
-			worst = std::max(worst, std::hypot(lab::screen_x(next, room, limit.x) - lab::screen_x(v, room, limit.x), lab::screen_y(next, room, limit.y) - lab::screen_y(v, room, limit.y)));
-			plain_worst = std::max(plain_worst, std::hypot(lab::screen_x(p2, room, limit.x) - lab::screen_x(plain, room, limit.x), lab::screen_y(p2, room, limit.y) - lab::screen_y(plain, room, limit.y)));
-			v = next;
-			plain = p2;
-		}
-		CHECK(v.scale == doctest::Approx(least));
-		// at the farthest it shows the grid and no more: its tighter side the screen's, centred on the grid's on the other
-		const float vw = ROOM_W / v.scale, vh = ROOM_H / v.scale;
-		if (vw <= limit.w + 0.5f) {
-			CHECK(v.x >= limit.x - 0.5f);
-			CHECK(v.x + vw <= limit.x + limit.w + 0.5f);
-		} else {
-			CHECK(v.x + vw / 2.0f == doctest::Approx(limit.x + limit.w / 2.0f).epsilon(1e-4)); // (centred where the room is larger)
-		}
-		if (vh <= limit.h + 0.5f) {
-			CHECK(v.y >= limit.y - 0.5f);
-			CHECK(v.y + vh <= limit.y + limit.h + 0.5f);
-		} else {
-			CHECK(v.y + vh / 2.0f == doctest::Approx(limit.y + limit.h / 2.0f).epsilon(1e-4));
+	const auto on_grid = [&](lab::View v) { // the same view lying on the grid at its scale
+		const float lo_x = limit.x, hi_x = limit.x + limit.w - room.w / v.scale, lo_y = limit.y, hi_y = limit.y + limit.h - room.h / v.scale;
+		v.x = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : std::clamp(v.x, lo_x, hi_x);
+		v.y = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : std::clamp(v.y, lo_y, hi_y);
+		return v;
+	};
+	const auto corner = [&](const lab::View &v) { return std::array<float, 2>{ lab::screen_x(v, room, limit.x), lab::screen_y(v, room, limit.y) }; };
+	const auto moved = [&](const lab::View &a, const lab::View &b) { return std::hypot(corner(b)[0] - corner(a)[0], corner(b)[1] - corner(a)[1]); };
+	const float start = std::max(1.9f, 1.2f * least);
+	float worst = 0.0f;
+	for (const float factor : { 0.99f, 0.8f }) {
+		for (int side = 0; side < 4; ++side) {
+			CAPTURE(factor);
+			CAPTURE(side);
+			lab::View v = lab::view_centred_on(room, 960.0f, 760.0f, start);
+			v = lab::view_panned(v, room, side == 0 ? 1e5f : side == 1 ? -1e5f : 0.0f, side == 2 ? 1e5f : side == 3 ? -1e5f : 0.0f); // the room's edge on that side
+			for (int event = 0; event < 80; ++event) {
+				const lab::View next = lab::view_zoomed(v, room, 960.0f, 700.0f, factor, limit);
+				const lab::View here = on_grid(v);
+				const lab::View from_grid = lab::view_zoomed(here, room, 960.0f, 700.0f, factor, limit);
+				const float w_old = lab::view_on_grid_weight(v.scale, least), w_new = lab::view_on_grid_weight(next.scale, least);
+				const float gained = w_old >= 1.0f ? 0.0f : std::clamp(1.0f - (1.0f - w_new) / (1.0f - w_old), 0.0f, 1.0f);
+				const float offset = moved(v, here); // what is left to pull, at this scale
+				const float step = moved(v, next), own = moved(here, from_grid);
+				worst = std::max(worst, step);
+				CHECK(step <= own + gained * (offset + 2.0f * own) + 2.0f); // (the offset as it stands at the new scale: the zoom's own step more)
+				if (v.scale <= least * 1.0001f) {
+					CHECK(step <= 0.001f); // (at the farthest a further notch out moves nothing)
+				}
+				v = next;
+			}
+			// and ends lying on the grid at the farthest scale
+			CHECK(v.scale == doctest::Approx(least));
+			const lab::View g = on_grid(v);
+			CHECK(std::fabs(v.x - g.x) <= 0.5f);
+			CHECK(std::fabs(v.y - g.y) <= 0.5f);
 		}
 	}
-	MESSAGE("the largest step of the grid's corner in one notch of 0.95: " << worst << " px, about the pointer alone " << plain_worst << " px");
-	CHECK(worst <= plain_worst + 1.0f); // (the easing adds no step beyond the zoom's own about the pointer)
+	MESSAGE("the largest step of the grid's corner in one event: " << worst << " px");
+}
+
+TEST_CASE("fit: the first notch in from the whole room keeps the point under the pointer within a pixel (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	for (const float at : { 300.0f, 1270.0f, 1700.0f }) {
+		Person p("data/benches/demo.json");
+		p.ui->whole_view();
+		p.pause(0.5);
+		const lab::View before = p.ui->view();
+		const float lx = lab::layout_x(before, room, at), ly = lab::layout_y(before, room, 700.0f);
+		p.ui->zoom(at, 700.0f, 1.25f);
+		p.pause(0.5);
+		const lab::View after = p.ui->view();
+		CHECK(after.scale > before.scale);
+		CHECK(std::fabs(lab::screen_x(after, room, lx) - at) <= 1.0f);
+		CHECK(std::fabs(lab::screen_y(after, room, ly) - 700.0f) <= 1.0f);
+	}
 }
 
 TEST_CASE("fit: from the whole room one notch in rests no wider than the grid, and the opening view of a wide bench is no wider (Stage 1669)") {

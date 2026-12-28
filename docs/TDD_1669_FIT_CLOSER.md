@@ -19,15 +19,21 @@ which is what moved `meniscus_stripe`'s picture) and broke "zoomed about the poi
 
 ## The rule (GAME_SPEC §13.1)
 
-- **A zoom in is exactly about the pointer, never clamped** (`view_zoomed`): the point under the pointer stays under it, and a
-  view zoomed in about one of its points lies within the one it was. Test: `test_fit_closer.cpp`, notches in at three
-  points from the farthest zoom: the point stays within half a pixel, the new view within the old.
-- **A zoom out is about the pointer too**, and as its scale comes in to the farthest (from twice it, `VIEW_EASE_BAND`) the
-  view is brought to lie on the grid by a weight that is a smoothstep of the scale (`view_on_grid_weight`): eased, the one
-  place the pointer's anchor gives way. At the farthest it shows the grid and no more, centred where the room is larger.
-  Test: the same notches of 0.95 from 3x the farthest at three points: the largest step of the grid's corner in one notch is
-  no more than the zoom's own about the pointer (the easing adds none), and the end lies on the grid. Read on the stage's
-  pure `view_zoomed` (built off the tree): 77.8, 98.3 and 127.6 px at pointers 300, 960 and 1700, the zoom's own.
+- **A zoom in is exactly about the pointer, always** (`view_zoomed`), also the first notch from the whole room and where it
+  lands at the farthest scale: the floor is a limit on the SCALE, not on the PLACE, so the view may stand somewhat off the
+  grid, as a pan may leave it ("fit" brings it home). Tests: `test_fit_closer.cpp`, notches in at three points from the
+  farthest zoom: the point stays within half a pixel, the new view within the old; the first notch in from the whole room:
+  the point under the pointer within a pixel.
+- **A zoom out is about the pointer too, and is pulled onto the grid by the weight its scale gains**: of what is left to
+  pull, `1 - (1 - w_new) / (1 - w_old)` (`view_on_grid_weight`, a smoothstep of the scale from twice the farthest to the
+  farthest), none where `w_old` is 1 (already at the farthest: a further notch out moves nothing). Eased, the one place the
+  pointer's anchor gives way; at the farthest the view shows the grid and no more, centred where the room is larger. The
+  first form of this applied the whole weight afresh at every event (review: a pinch of 0.99 at 1.9x panned to the room's
+  left edge lurched about 680 px). Test: pinches of 0.99 and wheel notches of 0.8, starting at 1.9x panned to each of the
+  four sides: no event moves the view more than the same event from the view on the grid, plus the share of the pull it
+  gains (and the offset). Read on the pure `view_zoomed` (off the tree), pinch 0.99 from 1.9x pulled to the left edge: the
+  grid's corner moves 79, 74, 69, 65, 60, 55, 51, 47, 43, 39, 34, 28, 22, 17, 12, 6 px an event (the plain zoom's own step
+  is about 7 of those); the worst of the four sides 79 / 100 / 77 / 16 px (left, right, top, bottom).
 - **The pan is as on main**: the room's own clamp; only at the farthest zoom (where there is nothing to pan to) the view
   stays on the grid (`view_within`).
 - **The whole room (1x) is the player's own choice** and the button is as it was; a zoom out from it takes no view in, a
@@ -89,4 +95,7 @@ https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632).
 ## Records
 
 The opening view is as it was except the fit button (drawn, now, at every opening view with something placed) and a wide
-bench's floor; what moves is listed above and, once the wide run has read it, below.
+bench's floor; what moves is listed above. The GPU plays that click "view:fit" (`view_moves.json` with its record
+`bench/carry/view_moves_gpu.json`, `pan.json`, `floor.json`) now open at, and fit to, other views: those are the Mac's
+timing and picture records and were NOT read again in this stage (no GPU run was made); they are listed for the user's
+`make approvals` and the owner of the GPU records, not made again here.

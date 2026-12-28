@@ -90,11 +90,11 @@ inline float view_on_grid_weight(float scale, float least) {
 	return 1.0f - t * t * (3.0f - 2.0f * t);
 }
 // zoomed by `factor` about the screen's point (sx, sy): what is under it stays under it, in as in out (where the room
-// allows). (Stage 1669) Never out past the level's bounds' own fit (the farthest zoom out: a view farther out than it, the
-// room whole, is not taken in by a zoom out, and a zoom in from it lands at the farthest); and a view that is out
-// beyond that, or is zoomed out, on its way to the farthest is brought to lie on the bounds by a weight eased in its scale
-// (view_on_grid_weight), the one place the pointer's anchor gives way. A zoom in from the farthest or nearer is exactly
-// about the pointer
+// allows). (Stage 1669) The farthest zoom out is a limit on the SCALE: a zoom out takes no view farther out than it (nor
+// one that is farther out already, the room whole, in), and a zoom in from the room whole lands at it at least. A zoom IN is
+// exactly about the pointer, always; the view may stand off the level's bounds after it, as after a pan ("fit" brings it
+// home). A zoom OUT is pulled onto the bounds, the one place the pointer's anchor gives way, by the weight its scale gains
+// (view_on_grid_weight: eased, many small events and one large agree); a view at the farthest already is not moved by one
 inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy, float factor, const ViewRoom &limit = ViewRoom{}) {
 	const float lx = layout_x(v, room, sx), ly = layout_y(v, room, sy);
 	const float least = view_least(room, limit);
@@ -104,18 +104,19 @@ inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy,
 	z.scale = std::clamp(z.scale, VIEW_LEAST, VIEW_MOST);
 	z.x = lx - (sx - room.x) / z.scale;
 	z.y = ly - (sy - room.y) / z.scale;
-	if (view_limited(limit) && z.scale >= least * 0.9999f && (factor < 1.0f || v.scale < least * 0.9999f)) {
-		const float w = view_on_grid_weight(z.scale, least);
-		if (w > 0.0f) {
+	if (view_limited(limit) && factor < 1.0f && v.scale >= least * 0.9999f && z.scale >= least * 0.9999f) {
+		const float w_old = view_on_grid_weight(v.scale, least), w_new = view_on_grid_weight(z.scale, least);
+		const float gained = w_old >= 1.0f ? 0.0f : std::clamp(1.0f - (1.0f - w_new) / (1.0f - w_old), 0.0f, 1.0f);
+		if (gained > 0.0f) {
 			const float lo_x = limit.x, hi_x = limit.x + limit.w - room.w / z.scale;
 			const float lo_y = limit.y, hi_y = limit.y + limit.h - room.h / z.scale;
 			const float gx = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : std::clamp(z.x, lo_x, hi_x);
 			const float gy = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : std::clamp(z.y, lo_y, hi_y);
-			z.x += (gx - z.x) * w;
-			z.y += (gy - z.y) * w;
+			z.x += (gx - z.x) * gained;
+			z.y += (gy - z.y) * gained;
 		}
 	}
-	return view_within(z, room, limit);
+	return view_within(z, room);
 }
 // moved by (dx, dy) of the screen's pixels, as a hand drags the room
 inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy, const ViewRoom &limit = ViewRoom{}) {
