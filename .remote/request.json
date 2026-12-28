@@ -1,0 +1,18 @@
+{
+ "branch": "stage-1693",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "native/build-core/lab_tests -tc=\"bar target by side*\" -s",
+ "items": [
+  "t1693g"
+ ],
+ "kind": "cmd",
+ "made": 1798443751,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/lab_tests -tc=\"bar target by side*\" -s",
+ "worktree": "flow-target"
+}
