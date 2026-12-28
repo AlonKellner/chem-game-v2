@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1706.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1708.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7723,7 +7723,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) (Since Stage 1685 the bars stand not beside the vessels, at the pivot, but stacked about the press: §13.26 "The stacked bars"; what follows of the foot's place is that stage's.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -7748,20 +7748,21 @@ input to them, and a session script is a list of them.
       vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
       the pouring bar target line, and be in the empty section"): what it pours into, drawn as the pour bar is (its
       liquids, its own marks and numbers, "max", its boundaries), `BAR_PX` tall to its brim, its top at that vessel's
-      top, beside it on its side away from the vessel in hand, its writing on its side away from its vessel (a bar
-      left of its vessel is written to its left, as in a mirror). Its line is what that vessel **will hold after the
+      top (Stage 1685: where a pour is, it stands in the pour bar's two columns, a pair under the press, `BAR_STACK_GAP`
+      under it, the pour bar's over it; the placing beside the vessel, mirrored, is the tap's and the older reading). Its line is what that vessel **will hold after the
       pour**, by simple addition: what it held at the press, and what held then in the vessel poured from less the
       target (`into0 + from0 − target`), in its empty part; it moves against the pour bar's line, by the bars'
       capacities, and holds still as the pour fills it, its note "N mL after" as its marks read it. Past its brim (a
       powder in it taking its room) the pour would spill: the line at the brim in red, the bar's outline red, a
       warning over it, its note "spills N mL"; past its last printed mark but under its brim, the line amber. A pour
       is never refused for it. A vessel of no known glass shows no target bar. The two bars' heights never overlap
-      (the pour bar over the lip, the target bar under the other's top).
+      (Stage 1685: the pour bar over the press, the target bar under it).
       The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
       holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
       (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
-      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
-      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them (Stage 1685:
+      the gap about the press, `BAR_STACK_GAP` either side of it) nothing is chosen and nothing is poured, what is held
+      is kept; the pour bar's foot, a margin over the press, is all of it. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
@@ -11266,8 +11267,16 @@ limits and by how much of it is in the air.
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
-  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
-    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+  - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
+    until then they are asked, not needed, by the hold below.
+  - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand
+    (`lift`, or a `move` of what is not in the hand, which is a lift, carry and set-down in one command) is a hazardous hold
+    where its gripped wall is past CENELEC Guide 29's one-minute burn threshold for its material (asks the gloves) or its
+    liquid's pH is <= 2 or >= 11.5 (UN GHS 3.2.2.5, by the pH alone: asks the gloves, lab coat and goggles, GHS P280's
+    pieces the lab has). It asks only the pieces the bench offers (`gear`). The goal quantity `worn_throughout` (measure: a
+    piece's id; the goal's item) reads 1 where that piece was worn at every step of the item's LAST hazardous hold; a later
+    harmless hold leaves it, gear taken off afterwards does not undo it, gear put on after a step does not count for it. The
+    lift says what is missing and the put-down what was worn and not (a warning; nothing is refused). Saved, not digested.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
@@ -11363,6 +11372,8 @@ the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same 
 **The target by side** (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right, on every bar"): on a bar the pointer drives (a pour's, its target's, a tap's fill, a standing vessel's) the pointer's x picks the side (the layers' column and half the gap each side of it is the right). On the left the target reads in mL as before; on the right it reads "N% of the layer" (or "of the bed", "of the air"), N the whole-percent share of the slot the pointer is in, and the line locks onto a boundary within the lesser of 24 px and a third of a slot, so the pour stops exactly at it. Both columns carry the one target volume, and the line is eased (0.25 s, SM1) from where it was drawn when the pointer crosses to the other side. A target or a pour of less than one pourable drop (0.05 mL) is none (§ "A pour's least"). The slots of the layers' column are eased (0.4 s, SM1) when a layer appears, is poured away or merges: its slot collapsing into the brim in its own colour; while a pour or a tap's fill runs, the bar keeps the layers' scale as it was when that began (the held scale: the slots, the line, the wedges and "N% of the layer" read by it, each live layer drawn between its own volumes on it, so a layer poured away drains its slot and one filled into the air rises through it), and keeps it until that pour or fill ends (a pour's bar goes with it; a tap's fill, held down, keeps the scale it began on until the button is let go: a beaker taken empty to the tap reads its layers' column by one slot throughout, and a part-filled one by its own layers). A standing vessel's fill is not held: its column is drawn by the live slots, eased. A small wedge each side of every boundary between layers, on both columns, in the line's own edge and ink, marks where the line will lock (the user's play note 7). A press on the layers' column of a standing vessel's bar fills it by this scale.
 
 **The aim held as aimed** (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`; Judge, on the user's behalf, 2026-12-28: "the aim is what the player sees under the pointer when it last moved, held as this layer and this share, or as mL on the mL column; the liquid pouring away never changes it, only the pointer does"): while a hand's pour to a mark runs (Pours, and every Waits), a pointer within `BAR_BAND_PX` (1.1 px: a hand's shake, a pixel's nudge) of the height the aim was taken at is no new aim, unless it stands there a quarter second (`BAR_DWELL_S`: then it is meant, and is the aim); past the band the aim comes up to half a pixel behind the pointer without a step; a crossing to the other column is always a new aim (Stage 1678). The liquid already poured cannot come back, so a move that asks for more to be left than still can be leaves what the pour has reached.
+
+**The stacked bars** (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`; the user, 2026-12-27 23:53Z and 2026-12-28 07:44Z): a pour's bars stand as two pairs of one height (`BAR_PX`) in the same two columns, one above the press (the pouring vessel's, its foot `BAR_STACK_GAP` (14 px) over the press height) and one under it (the target vessel's, its top the same margin under), shifted together where the press is near the view's edge. The pointer right of a pair's centre line reads the layers' column, left of it the mL column, so the target line stands on the pointer's side at its height; a side is kept until the pointer is 5 px past the line the other way (the press starts on the side the pointer stands on: right of the pair's centre line by more than the 5 px is the layers' side, anything else the mL side, a pair shifted in from the view's edge included), so a hand's shake at the line is no crossing; the gap between the pairs chooses nothing: a pointer that has moved and rests in it pours nothing, while a press held still pours all of it after the bar's wait (the user, 2026-12-08 23:21Z). While a pour runs the bars are drawn at a quarter of their opacity (eased over 0.25 s), the target's line and words solid, so the pour is seen through them. The bars' eases (slots, crossings, the veil) keep a slow bench's frame whole, and a wedge is drawn only where the line can lock.
 
 ### 13.27 The compendium
 
@@ -12636,4 +12647,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it | A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything |
 | (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
 | (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |
+| (Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS's own tier needs one for the pH values between. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask. | A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid within the two limits asks nothing even where a reserve would make it corrosive. |
 | (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |
