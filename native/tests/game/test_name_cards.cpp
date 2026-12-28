@@ -6,6 +6,7 @@
 #include "chem/species.hpp"
 #include "lab/a11y.hpp"
 #include "lab/name_cards.hpp"
+#include "lab/compendium_page.hpp"
 #include "lab/names.hpp"
 #include "lab/play.hpp"
 #include "lab/tables.hpp"
@@ -420,8 +421,14 @@ TEST_CASE("name cards: at a person's pace, the card is held while the pointer tr
 	}
 	hand.pause(0.4);
 	CHECK(hand.card("name:malachite") == nullptr);
-	// and Esc lets a pinned one go
+	// and Esc lets a pinned one go (Stage 1699: pinned by a press on the card, its word's press opens its page and pins nothing)
 	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	{
+		const lab::Ui::NameCardView *held = hand.card("name:malachite");
+		hand.glide(held->x + held->w / 2.0f, held->y + held->h / 2.0f, 0.4);
+	}
 	hand.click();
 	REQUIRE(hand.card("name:malachite") != nullptr);
 	CHECK(hand.card("name:malachite")->pinned);
@@ -477,7 +484,7 @@ TEST_CASE("name cards: at a person's pace, an element named in a substance's car
 	CHECK(hand.card("name:malachite") == nullptr);
 }
 
-TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter pins its card (Stage 1254)") {
+TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter opens its page, pinning nothing (Stage 1254, Stage 1699)") {
 	Hand hand("fizz");
 	hand.open_details();
 	std::string reached;
@@ -497,15 +504,12 @@ TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter pins its
 		hand.ui->frame(1.0 / 60.0);
 		hand.ui->draw();
 	}
+	// (Stage 1699) Enter on a compound's name is a click on it: its page opens at once, and its card pins nothing
+	CHECK(hand.ui->compendium_page() == reached.substr(5));
 	const std::vector<lab::Ui::NameCardView> cards = hand.ui->name_cards();
-	const auto it = std::find_if(cards.begin(), cards.end(), [&](const lab::Ui::NameCardView &c) { return c.name == reached; });
-	REQUIRE_MESSAGE(it != cards.end(), "no card for " << reached);
-	CHECK(it->pinned);
-	CHECK(it->open);
-	const std::vector<lab::a11y::Element> tree = hand.ui->elements();
-	const lab::a11y::Element *e = hand.element(tree, reached);
-	REQUIRE(e != nullptr);
-	CHECK((e->state & lab::a11y::On) != 0);
+	for (const lab::Ui::NameCardView &c : cards) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }
 
 namespace {
@@ -575,8 +579,8 @@ TEST_CASE("name cards: at a person's pace, a card follows its word or shuts, and
 TEST_CASE("name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254)") {
 	Hand hand("fizz");
 	float jx = 0.0f, jy = 0.0f;
-	REQUIRE(hand.ui->locate("item:jar", jx, jy));
-	REQUIRE(hand.ui->name_at(jx, jy) == "item:jar");
+	REQUIRE(hand.ui->locate("item:flask", jx, jy));
+	REQUIRE(hand.ui->name_at(jx, jy) == "item:flask");
 	// the bench's squares on the screen, before any card
 	std::map<std::string, std::pair<float, float>> squares;
 	for (int i = 0; i < 56; ++i) {
@@ -588,17 +592,17 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 			}
 		}
 	}
-	// a name whose card, beside it, opens over the jar's middle: (Stage 1423) a card opened from a word on the screen meets
+	// (Stage 1699: the flask, in the jar's place) a name whose card, beside it, opens over the flask's left edge: (Stage 1423) a card opened from a word on the screen meets
 	// no vessel where it has a free place, so the name stands where none is (the other side past the screen's left edge,
 	// over and under it the jar), and the card opens on its side, over the jar but for the jar's top
 	std::optional<lab::a11y::Element> jar;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		if (e.name == "item:jar") {
+		if (e.name == "item:flask") {
 			jar = e;
 		}
 	}
 	REQUIRE(jar.has_value());
-	const float x0 = jar->x - 253.0f, y0 = jar->y + 0.45f * jar->h;
+	const float x0 = jar->x + 73.0f, y0 = jar->y + 0.25f * jar->h; // (Stage 1699: the flask, and a word at its left edge; see the TDD)
 	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
 	hand.frame();
 	float nx = 0.0f, ny = 0.0f;
@@ -609,14 +613,15 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE(c != nullptr);
 	REQUIRE(c->open);
 	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
-	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the jar's middle");
-	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
+	const float under_x = jar->x + 20.0f; // (Stage 1699: the card is 320 wide and 283 tall now, it covers the flask's left edge, not its middle)
+	REQUIRE_MESSAGE(in_card(under_x, jy), "the card over the flask's left edge: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << jar->x << "," << jar->y);
+	CHECK(hand.ui->name_at(under_x, jy) == "card:name:malachite");
 	// the jar where the card leaves it seen: a press there is the jar's
 	float lx = 0.0f, ly = 0.0f;
-	REQUIRE_MESSAGE(hand.ui->locate("item:jar", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
+	REQUIRE_MESSAGE(hand.ui->locate("item:flask", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
 															   << jar->x << ", " << jar->y << " (" << jar->w << " x " << jar->h << ")");
 	CHECK_FALSE(in_card(lx, ly));
-	CHECK(hand.ui->name_at(lx, ly) == "item:jar");
+	CHECK(hand.ui->name_at(lx, ly) == "item:flask");
 	// a square wholly under the card: not on the screen
 	std::string hidden;
 	float best = 1e9f;
@@ -636,7 +641,134 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	CHECK_FALSE_MESSAGE(hand.ui->locate(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
 	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
 	hand.glide(lx, ly, 0.5);
-	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:jar");
+	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:flask");
 	hand.click();
 	CHECK((hand.card("name:malachite") == nullptr || !hand.card("name:malachite")->pinned));
+}
+
+// ---- (Stage 1699, GAME_SPEC §13.26, §18 HV1; the user 2026-12-24 "it should just say names and have the diagram", 2026-12-27 "a click on a compound name should open the
+// compendium page, always; a hover should bring the page preview") a compound's card is its page's head by the page's own code; its click opens its page
+
+namespace {
+
+struct Said {
+	std::string text;
+	uint32_t color = 0;
+};
+
+// the texts the card at `c` draws (its own rectangle's: a text whose start lies in it, after the card's own rectangle in the list)
+std::vector<Said> card_texts(const lab::DrawList &list, float cx, float cy, float cw, float ch) {
+	size_t from = list.commands.size();
+	for (size_t k = list.commands.size(); k-- > 0;) {
+		const lab::DrawCommand &d = list.commands[k];
+		if (d.type == lab::DrawCommand::Rect && std::fabs(d.x - cx) < 0.01f && std::fabs(d.y - cy) < 0.01f && std::fabs(d.w - cw) < 0.01f && d.count == 0 && d.width >= 2.0f) {
+			from = k;
+			break;
+		}
+	}
+	std::vector<Said> out;
+	for (size_t k = from; k < list.commands.size(); ++k) {
+		const lab::DrawCommand &d = list.commands[k];
+		if (d.type == lab::DrawCommand::Text && d.x >= cx && d.x <= cx + cw && d.y >= cy && d.y <= cy + ch) {
+			out.push_back(Said{ list.text.c_str() + d.first, d.color });
+		}
+	}
+	return out;
+}
+
+// HV1 (§18): a hovered compound name's card shows its own species' head and never another's: its first text is the species' title; each text in the accent
+// (a name) is the title or one of its elements' names (ELEMENTS); none is a chip (a phase or a state), a property's label or the "open the page" line (the name
+// itself opens it); and a click on the name opened the page of the same species (OPENED); "" where it holds
+std::string check_HV1(const std::vector<Said> &texts, const std::string &title, const std::set<std::string> &elements, const std::string &opened, const std::string &species) {
+	if (texts.empty() || texts.front().text != title) {
+		return "HV1: the card's first text is not the species' title \"" + title + "\"";
+	}
+	static const char *const NOT_IN_A_HOVER[] = { "solid", "liquid", "gas", "dissolved", "molar mass", "density", "open the page \xE2\x80\xBA", "PROPERTIES" };
+	for (const Said &t : texts) {
+		for (const char *no : NOT_IN_A_HOVER) {
+			if (t.text == no) {
+				return "HV1: the card draws \"" + t.text + "\", which is not in a hover";
+			}
+		}
+		if (t.color == lab::cards::ACCENT && t.text != title && elements.count(t.text) == 0) {
+			return "HV1: the card names \"" + t.text + "\", which is no name of the species";
+		}
+	}
+	if (opened != species) {
+		return "HV1: a click on the name opened \"" + opened + "\", not the page of " + species;
+	}
+	return {};
+}
+
+} // namespace
+
+TEST_CASE("name cards: at a person's pace, a compound's card is its page's head (names, formula, picture) drawn by the page's own code, then what it is made of; a click on the name opens its page at once and pins nothing (HV1) (Stage 1699)") {
+	Hand hand("fizz");
+	hand.ui->show_text(malachite_line(), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	const lab::Ui::NameCardView *c = hand.card("name:malachite");
+	REQUIRE(c != nullptr);
+	CHECK(c->w == doctest::Approx(320.0f)); // (the preview's width: one card)
+	const lab::DrawList list = hand.ui->draw();
+	const std::vector<Said> texts = card_texts(list, c->x, c->y, c->w, c->h);
+	// its page's head: the title, then the scientific name and the formula, the same texts the preview of the species draws
+	lab::page::SubstancePage sub;
+	REQUIRE(lab::page::substance_page(lab::builtin_table(), {}, nullptr, lab::page::Works{}, "malachite", sub));
+	std::set<std::string> elements;
+	for (const std::string &symbol : lab::elements_in("Cu2CO3(OH)2")) {
+		elements.insert(lab::element_of(symbol)->name);
+	}
+	CHECK(check_HV1(texts, sub.first, elements, "malachite", "malachite") == "");
+	// one drawing path: the preview of the species, shown elsewhere, draws the same texts (in the same faces) as the head of the card
+	hand.ui->show_preview("malachite", 1000.0f, 100.0f);
+	hand.pause(0.6);
+	float px = 0.0f, py = 0.0f, pw = 0.0f, ph = 0.0f;
+	REQUIRE(hand.ui->preview_rect(px, py, pw, ph));
+	const std::vector<Said> preview = card_texts(hand.ui->draw(), px, py, pw, ph);
+	REQUIRE_FALSE(preview.empty());
+	REQUIRE(texts.size() >= preview.size());
+	for (size_t k = 0; k < preview.size(); ++k) {
+		CHECK_MESSAGE((texts[k].text == preview[k].text && texts[k].color == preview[k].color), "text " << k << ": \"" << texts[k].text << "\" and \"" << preview[k].text << "\"");
+	}
+	hand.ui->show_preview("", 0.0f, 0.0f);
+	// the "made of" line is kept, its element names the nested cards' words; no "open the page" line
+	bool made_of = false, open_line = false;
+	for (size_t k = 0; k < texts.size(); ++k) { // ("made" and "of" are drawn as two words)
+		made_of = made_of || (texts[k].text == "made" && k + 1 < texts.size() && texts[k + 1].text == "of");
+		open_line = open_line || texts[k].text == "open" || texts[k].text.rfind("open the page", 0) == 0;
+	}
+	CHECK(made_of);
+	CHECK_FALSE(open_line);
+	float ex = 0.0f, ey = 0.0f;
+	CHECK(hand.seen("element:Cu", ex, ey));
+	// a click on the name: its page, at once (the second frame), the card pinned by nothing
+	hand.glide(nx, ny, 0.3);
+	hand.click();
+	CHECK(hand.ui->compendium_page() == "malachite");
+	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(card.pinned, card.name);
+	}
+}
+
+TEST_CASE("name cards: HV1 fires on another species' name, a phase chip, a property's label, the \"open the page\" line, a title missing and a click that opened another page (Stage 1699)") {
+	const std::set<std::string> elements{ "copper", "carbon", "oxygen", "hydrogen" };
+	const std::vector<Said> good{ { "malachite", lab::cards::ACCENT }, { "copper(II) carbonate hydroxide", lab::cards::INK }, { "made of", lab::cards::DIM }, { "copper", lab::cards::ACCENT } };
+	CHECK(check_HV1(good, "malachite", elements, "malachite", "malachite") == "");
+	for (const char *bad : { "solid", "molar mass", "density", "open the page \xE2\x80\xBA" }) {
+		std::vector<Said> t = good;
+		t.push_back(Said{ bad, lab::cards::DIM });
+		CHECK_FALSE_MESSAGE(check_HV1(t, "malachite", elements, "malachite", "malachite").empty(), bad);
+	}
+	std::vector<Said> other = good;
+	other.push_back(Said{ "azurite", lab::cards::ACCENT }); // (another species' name)
+	CHECK_FALSE(check_HV1(other, "malachite", elements, "malachite", "malachite").empty());
+	std::vector<Said> wrong = good;
+	wrong.front().text = "azurite";
+	CHECK_FALSE(check_HV1(wrong, "malachite", elements, "malachite", "malachite").empty());
+	CHECK_FALSE(check_HV1({}, "malachite", elements, "malachite", "malachite").empty());
+	CHECK_FALSE(check_HV1(good, "malachite", elements, "azurite", "malachite").empty());
 }

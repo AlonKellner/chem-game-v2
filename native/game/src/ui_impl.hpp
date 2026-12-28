@@ -1341,11 +1341,14 @@ struct Ui::Impl {
 	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
 	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
 	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct PageKept; // (laid below)
 	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
 		std::vector<typeset::Laid> runs;
 		Rect picture;
 		float h = 0.0f;
 		const structures::Picture *structure = nullptr; // (Stage 1423) its structure, drawn in `picture`; none: its formula there
+		const PageKept *head = nullptr; // (Stage 1699) a compound's card: the head laid at (head_at), drawn by paint_page_part; else null
+		Rect head_at;
 	};
 	// (Stage 1423, §13.26) a structure picture drawn in `box`, centred, its bonds structures::bond_px long, faded by `a`
 	void paint_structure(const structures::Picture &p, const Rect &box, float a);
@@ -1617,6 +1620,15 @@ struct Ui::Impl {
 		mutable std::string key;
 	};
 	mutable std::vector<Preview> previews; // oldest first
+	// (Stage 1699) the head a hover shows, for a species: its names, formula and picture, laid from (0, 0) at PREVIEW_W - 2 PREVIEW_PAD wide, kept by
+	// its species, the memory and the table. A page's preview (`previews`) and a compound name's card (`name_cards`) both draw it, by one function
+	struct HeadKept {
+		PageKept kept;
+		std::string key;
+	};
+	static constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
+	mutable std::map<std::string, HeadKept> head_cache;
+	const PageKept &head_of(const std::string &species) const;
 	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
 	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
 	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)

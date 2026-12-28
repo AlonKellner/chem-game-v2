@@ -163,6 +163,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		out.under.push_back(std::move(made));
 	}
 	out.page = id;
+	out.head = true;
 	out.said = (everyday.empty() ? std::string() : everyday + "; ") + scientific + "; " + chem::written(formula) + (names.empty() ? std::string() : "; made of " + listed(names));
 	return true;
 }

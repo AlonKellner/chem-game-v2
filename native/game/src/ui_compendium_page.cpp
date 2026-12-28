@@ -123,7 +123,7 @@ struct Lay {
 	}
 	// a substance's head: its names, its formula, its phase, state and labels as chips (a press, on a page: the list filtered by it; `live` false: none
 	// is a button), `unmet` its names in the unmet look (the predictor's: grey and plain)
-	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door) {
+	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door, bool chips = true) {
 		const page::SubstancePage &sub = k.sub;
 		const uint32_t ink = unmet ? cards::UNMET : INK;
 		const auto fit = [&](const std::string &text, float size, typeset::Face face, float room) { // (a name longer than the room is set smaller to it)
@@ -138,6 +138,9 @@ struct Lay {
 		}
 		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
 		y += 34.0f;
+		if (!chips) { // (Stage 1699: a hover's head is names and diagram; its phase, state and labels are the page's)
+			return;
+		}
 		// its phase, then its labels as chips
 		static const char *const PHASE[] = { "solid", "liquid", "gas", "dissolved" };
 		const std::string phase = PHASE[sub.phase == 's' ? 0 : sub.phase == 'l' ? 1 : sub.phase == 'g' ? 2 : 3];
@@ -1194,37 +1197,35 @@ auto Ui::Impl::paint_page() -> void {
 
 // ---- (Stage 1691, GAME_SPEC §13.28 A page's preview) the page's head, in a card
 
-namespace {
-
-constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
-constexpr size_t PREVIEW_FACTS = 3;
-
-} // namespace
-
-auto Ui::Impl::preview_now(const Preview &p) const -> const PageKept & {
+// (Stage 1699, the user 2026-12-24: "it should just say names and have the diagram. The table of properties belongs just in the compendium page itself")
+// the head a hover shows: the page's names and formula and its picture, by the page's own functions, none of its chips or its facts
+auto Ui::Impl::head_of(const std::string &species) const -> const PageKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
-	const std::string key = p.species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
+	const std::string key = species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
 			std::to_string(w.short_form.size());
-	PageKept &k = p.kept;
-	if (p.key == key) {
+	HeadKept &h = head_cache[species];
+	PageKept &k = h.kept;
+	if (h.key == key) {
 		return k;
 	}
-	p.key = key;
+	h.key = key;
 	k = PageKept{};
 	k.key = key;
-	if (!page::substance_page(table, lab_reactions(), known, w, p.species, k.sub)) {
+	if (!page::substance_page(table, lab_reactions(), known, w, species, k.sub)) {
 		return k;
 	}
-	k.facts = k.sub.facts;
-	k.unmet = memory.met.count(p.species) == 0;
+	k.unmet = memory.met.count(species) == 0;
 	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
-	L.head(table, false, k.unmet, ptable_door());
-	L.picture(p.species, k.unmet, PREVIEW_PICTURE_H, true);
-	L.facts(k.facts, false, PREVIEW_FACTS);
+	L.head(table, false, k.unmet, ptable_door(), false);
+	L.picture(species, k.unmet, PREVIEW_PICTURE_H, true);
 	k.height = L.y;
 	return k;
+}
+
+auto Ui::Impl::preview_now(const Preview &p) const -> const PageKept & {
+	return head_of(p.species);
 }
 
 auto Ui::Impl::preview_card(const Preview &p) const -> Rect {
