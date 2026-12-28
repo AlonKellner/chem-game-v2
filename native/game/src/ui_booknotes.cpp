@@ -917,7 +917,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 	}
 	// (Stage 779: entropy's step 7, its "+ T" under a burner's card) what is drawn over the cards takes its own presses:
 	// an open panel, a booknote, the notebook, the notices, the debug view
-	if (under_panel(x, y) || notebook_button().has(x, y) || (notebook_open && NOTEBOOK.has(x, y)) || (notices_open && NOTICES.has(x, y)) || (debug_open && DEBUG.has(x, y))) {
+	if (under_panel(x, y) || notebook_button().has(x, y) || (notebook_open && NOTEBOOK.has(x, y)) || tab_covers(x, y) || (notices_open && NOTICES.has(x, y)) || (debug_open && DEBUG.has(x, y))) {
 		return false;
 	}
 	BurnerCard c;

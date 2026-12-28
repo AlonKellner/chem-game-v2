@@ -1128,6 +1128,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1155, `docs/TDD_1155_REPLAYS_UNCHECKED.md`, GAME_SPEC §18 D1) `lab.hpp`: `Lab::set_unchecked` (`lab_impl.hpp`'s
   `unchecked`; a copy, a save, a load check again; a refused command's rollback and a shadow keep it);
   `smooth_screen.cpp`'s `place`: the screen played again is given its lab unchecked. Test: `test_checked.cpp`.
+- (Stage 1684, `docs/TDD_1684_A_PAIRS_HALVES_WALKED.md`) `SmoothScreen::things` of a pair's halves: the screen's lab's items and its ideal lab's.
 - (Stage 529, `docs/TDD_529_SMOOTH_COST.md`) `smooth.hpp`: `SmoothMeasure::follow` (tiles followed down at a time), `about_depth`, `exact`, `played_halvings`, `alike`; `SmoothAbout` (whether the pixels about a sample are read: of enough tiles, all, none); `SmoothMove::differ` (what differs, by body and kind), `Tile::sure`; `SmoothTimeline::hand_acts`; `SmoothWalk`'s `Halved` (a piece and the tiles followed in it) and `Played` (a piece in up to eight slices), `Seen`, `looked`, `finish` (the play's frames looked at up to `stride` together; a walk is finished before its report is read). `optics_frames.hpp`: `in_a_piece` (a piece within a piece runs on its thread), `OpticsFrames::move` (another pixel, the traced corners kept). `tutorial.cpp`: `may_be_worked_out` (a report's expression with no value yet, by its reason's id).
 - (Stage 545, `docs/TDD_545_SMOOTH_RECORD.md`) `SmoothScreen::set_half`, `halved` (a pair's two labs side by side, each half its own walk); `SmoothReport::shown` (a walk that saw nothing fails). `bench/smooth/ID.json` (chem-smooth-record/1), `tools/smooth_record.py` (check, write, shard, walk), `.github/workflows/smooth.yml`.
 - (Stage 579, `docs/TDD_579_SMOOTH_NAMES.md`) `smooth.cpp`'s `body_at`: a bar holds a point only within half its width of its line (`bar_holds`), as the pass's `thing_at`; `verify_keys.*`'s TIMEOUT an hour under `CHEM_SANITIZE`.
@@ -1447,6 +1448,16 @@ header. The clauses stage by stage follow, a section a layer.
   together), `kinds_of`, `check_CV1`, `check_CV5`. The compendium's list is untouched. No header or directory added. Test:
   `test_compendium_substances.cpp` (also the five facts of the design: a vessel's readout, the room's air, a sign's lack of
   a kind, Gibbs energy across species, the progress reader and a key it does not know).
+- (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`, GAME_SPEC §13.27, §13.28, §13.33, §18 RB1) The compendium's body (the list, a page, the
+  periodic table) in a rectangle of the screen. `src/ui_reference_body.cpp` (a file added; no header, no directory): `RefMap` and `ref_map_of`
+  (`ui_impl.hpp`: the uniform scale from the notebook's own coordinates, its design, to a host's rectangle, `usable` down to 60% of the
+  width and `reflayout::least_body()` design px of height (516: the table's last row and its foot line, computed from the layout's constants; `Ui::reference_least`); the notebook's is the identity, flagged `notebook` by its own path alone, `in_notebook_host()`), `Impl::RefScope` (the host a call works in), `ref_hosts`,
+  `paint_reference_body(host)`, `press_reference_body(host, x, y)`, `body_locate` (the names of the body, in the design) and `ref_tab_press` /
+  `paint_reference_tab` (the tab's place in the screen's presses and paints). `comp_list()` and `page_view()` replace the constants
+  `COMP_LIST` and `PAGE_VIEW` (they stand on `ref_dh()`, the host's design height; the notebook's 1010); `body_hosted()` (the notebook's reference page or
+  the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
+  rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
+  `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
 
 ## `native/capi/`
 
@@ -2075,6 +2086,8 @@ header. The clauses stage by stage follow, a section a layer.
   answers go in `reviews/answers/`.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
+- (Stage 1676, `docs/TDD_1676_A_SCREEN_A_THREAD.md`) `native/tests/support/part.hpp`'s `dealt`: a test's loop whose items share nothing,
+  dealt between the case's threads.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what
   they need; there is no libchem_lab.a. `native/cmake/fp.cmake`: `CHEM_DEBUG_INFO`, `lines` or `full`
 - (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them

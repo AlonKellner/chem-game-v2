@@ -788,7 +788,7 @@ Refusal World::set_grades(CellId cell, SpeciesId species, std::vector<Grade> cla
 	return Refusal::None;
 }
 
-Refusal World::resize_column_top(CellId top, double volume) {
+Refusal World::resize_column_top(CellId top, double volume, bool told) {
 	if (!known(top)) {
 		return Refusal::UnknownCell;
 	}
@@ -797,7 +797,7 @@ Refusal World::resize_column_top(CellId top, double volume) {
 		return Refusal::BadValue;
 	}
 	if (m.volume != volume) {
-		if (m.sealed) {
+		if (m.sealed || told) {
 			note_before(top); // (Stage 88: a sealed vessel's top: its state before is read in its volume then)
 			LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, top, CellId{}, {}, Energy{}, 0 };
 			entry.volume = volume;
