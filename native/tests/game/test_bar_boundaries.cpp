@@ -1001,3 +1001,25 @@ TEST_CASE("bar target by side: at a person's pace, the target's words stand on t
 	const float left_x = words_x(" mL");
 	CHECK_MESSAGE((left_x >= 0.0f && left_x < kMl), "aimed on the mL column, its words are left of it: ", left_x);
 }
+
+// (Stage 1685, Judge) the unshifted stack: a press in the middle of the screen (850, 500) stands the gap centred on it, both pairs whole
+TEST_CASE("bar target by side: at a person's pace, a press in the middle of the screen stands both pairs whole about it (Stage 1685)") {
+	Pouring p;
+	for (int k = 0; k < 3; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open)
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	p.x = 850.0f;
+	p.y = 500.0f;
+	p.reach(850.0f, 500.0f, 0.3, 0.2);
+	p.reach(850.0f, 500.0f, 0.4, 0.6);
+	const float col = 819.0f; // (the stack's mL column's line, from the press's x less half the pair's width)
+	const std::vector<float> up = levels_between(*p.ui, col, 0.0f, 500.0f), down = levels_between(*p.ui, col, 500.0f, 5000.0f);
+	REQUIRE_MESSAGE(!up.empty(), "a line in the pouring pair");
+	REQUIRE_MESSAGE(!down.empty(), "a line in the target pair");
+	CHECK_MESSAGE(up.front() >= 500.0f - 14.0f - 300.0f - 1.5f, "the pouring pair is under its top, whole: ", up.front());
+	CHECK_MESSAGE(up.back() <= 500.0f - 14.0f + 1.6f, "the pouring pair ends a margin over the press: ", up.back());
+	CHECK_MESSAGE(down.front() >= 500.0f + 14.0f - 1.6f, "the target pair starts a margin under the press: ", down.front());
+	CHECK_MESSAGE(down.back() <= 500.0f + 14.0f + 300.0f + 1.6f, "the target pair is whole, as tall as the pouring pair: ", down.back());
+}
