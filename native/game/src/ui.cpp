@@ -150,7 +150,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || held_back_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -1266,6 +1266,7 @@ void Ui::frame(double seconds) {
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
 	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
+	m.ease_held_back(seconds); // (Stage 1663) the line of what the lab held back of a command it took, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -1417,6 +1418,10 @@ void Ui::frame(double seconds) {
 		if (!ok) {
 			m.message = why;
 		}
+		// (Stage 1663) what the lab HELD BACK of a command it took is picked up in refresh_face(), where the view is
+		// already made and where the threaded and unthreaded ways both pass. It was here at first, after the
+		// `if (m.threaded) { ...; return; }` above -- so it never ran in the real game, the Godot host putting the
+		// lab on its own thread, while lab_tests, which run unthreaded, passed. Watch found that by reading.
 		cut = ok && !stopped && (done < owed || m.replay_cut == 0) ? done : -1;
 	} else if (m.paused) {
 		m.achieved = 0.0;
