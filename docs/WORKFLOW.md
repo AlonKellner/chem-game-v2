@@ -349,6 +349,8 @@ nor is replaced by it.
 - (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
   the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
   every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 1688, `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`) A walk out of time keeps what it found, says its step (`cut`) and is no pass; the
+  last line names each. `chem_tool smooth ID@A-B` walks steps A to B; `PARTS` (`tools/smooth_record.py`) names those always cut so.
 - (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
   `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
