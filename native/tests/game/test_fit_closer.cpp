@@ -4,6 +4,7 @@
 // the farthest zoom out shows the level's grid whole and no more, and a fit leaves a twentieth of what it fits, read at a
 // person's pace on the benches of several grids.
 #include "lab/glassware.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "lab/view.hpp"
 
@@ -439,5 +440,51 @@ TEST_CASE("fit: from the whole room one notch in rests no wider than the grid, a
 		p.ui->zoom(960.0f, 700.0f, 1.25f);
 		p.pause(0.5);
 		CHECK(p.ui->view().scale >= least - 0.001f);
+	}
+}
+
+// The play of the GPU read (data/plays/view_moves.json, made as the host plays it: Play::next, then Ui::frame at 120 Hz, the
+// screen's clock the frames'): the free lab opens at the grid's floor, the fit pressed by the play brings the view to the
+// fit of the two vessels placed, and at its rest it is there (Stage 1669: the picture of main and the tip's differed in
+// where the fit stood, 4.0x on main and 2.0x on the tip's, the glide never paid by the frames of a lab on its own thread).
+TEST_CASE("fit: a play's press on fit rests at the fit of what is placed, the lab on its own thread as the Godot host has it, and not (Stage 1669)") {
+	for (const bool threaded : { false, true }) {
+	CAPTURE(threaded);
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_threaded(threaded);
+	ui->set_unwaited(threaded); // (as the Godot host has them: Stage 586)
+	MESSAGE("paused at opening: " << ui->paused());
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/view_moves.json"), play, why), why);
+	double clock_ms = 0.0;
+	ui->set_clock([&clock_ms] { return clock_ms; });
+	constexpr double FRAME_S = 1.0 / 120.0;
+	ui->frame(FRAME_S); // (the opening view is made by the first frame shown)
+	const lab::View opening = ui->view();
+	MESSAGE("opening view " << opening.scale << "x");
+	float last = opening.scale;
+	int pressed = -1;
+	std::string trace;
+	for (int i = 0; i < 4000 && play.next(*ui, FRAME_S); ++i) {
+		clock_ms += 1000.0 * FRAME_S;
+		ui->frame(FRAME_S);
+		const float now = ui->view().scale;
+		if (pressed < 0 && now != last) {
+			pressed = i;
+		}
+		if (pressed >= 0 && i - pressed <= 260 && (i - pressed) % 10 == 0) {
+			trace += " " + std::to_string(i - pressed) + ":" + std::to_string(now);
+		}
+		if (pressed >= 0 && i - pressed == 260) {
+			MESSAGE("scale each 10 frames from the first change (at frame " << pressed << "):" << trace);
+			CHECK(now >= 3.9f); // (the two vessels' fit, FIT_MOST 4.0x: as main's)
+			CHECK(now <= lab::FIT_MOST + 0.001f);
+			break;
+		}
+		last = now;
+	}
+	CHECK(pressed >= 0);
 	}
 }

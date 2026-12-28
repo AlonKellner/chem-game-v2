@@ -1254,7 +1254,7 @@ void Ui::frame(double seconds) {
 	}
 	// (Stage 586) the last batch still with the thread, nothing on the screen moving by itself: this frame's time is that
 	// batch's, and nothing waits (isopycnic's step outlasts a frame: every other frame waited some 10 ms for it)
-	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && !m.paused && m.clock_speed() == m.owed_speed && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done()) {
+	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && !m.paused && m.clock_speed() == m.owed_speed && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done() && !m.view_owed.any()) { // (Stage 1669: a view that is owed is paid by a frame that runs, not kept)
 		m.keep_frame(seconds);
 		return;
 	}
@@ -1356,6 +1356,7 @@ void Ui::frame(double seconds) {
 			}
 			m.frame_threaded(owed, longest, asked, seconds);
 			m.clock += seconds;
+			m.view_owed_pay(); // (Stage 1669) what the view owes is paid here too: the Godot host's frames all come this way
 			if (!m.in_flight) {
 				m.refresh();
 				m.follow();
