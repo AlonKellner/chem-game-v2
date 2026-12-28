@@ -34,6 +34,7 @@ auto Ui::Impl::begin_tap_fill(int tap) -> bool {
 		return false; // (a vessel on the bench only: one taken from the cabinet is put down first)
 	}
 	const Rect at = drawn(drag); // where it is in hand now: its way to the nozzle begins there
+	frozen_scale.clear(); // (Stage 1678) a tap's fill reads the layers' scale as it is when it begins
 	tap_fill = tap;
 	const Rect place = under_nozzle(at);
 	hand_held = true; // (Stage 647's hook: held there, not at the pointer)
@@ -147,7 +148,10 @@ auto Ui::Impl::tap_bar_target(float y) const -> double {
 	// the pointer's height from the press moves the line from what it holds (the press is on the tap, over the bar)
 	const double has = std::min(view.items[static_cast<size_t>(bar->item)].held_ml(), bar->capacity);
 	// (the line moves by the pointer's height from the press, from where what it holds stands on the scale the pointer reads)
-	return bar_line(*bar, has, (pointer_on_layers(*bar) ? layers_y_of(*bar, has) : bar->y_of(has)) + (y - bar_y));
+	if (pointer_on_layers(*bar) && pointer_screen_y >= bar->top() - 1.0f && pointer_screen_y <= bar->foot + 1.0f) {
+		return bar_line(*bar, has, pointer_screen_y); // (the layers' column is pointed at where it is, as the pour bars' are)
+	}
+	return bar_line(*bar, has, bar->y_of(has) + (y - bar_y));
 }
 
 auto Ui::Impl::tap_fill_frame(double seconds) -> void {
@@ -195,6 +199,7 @@ auto Ui::Impl::end_tap_fill(bool tell) -> void {
 		tap_left_at = clock;
 	}
 	tap_fill = -1;
+	frozen_scale.clear();
 	tap_running = tap_seen_open = false;
 	tap_run_to = -1.0;
 	hand_held = false; // (Stage 647, as a put-down)

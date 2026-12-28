@@ -709,7 +709,8 @@ auto Ui::Impl::scale_edges(const Bar &bar, bool *bed, bool *air) const -> std::v
 	return at->second.first;
 }
 
-// the pointer over the layers' column (it and the half gap either side)
+// the pointer over the layers' column (it and the half gap either side); (the user's 23:53Z "right of the bars' centre line" waits for the
+// aligned pairs, Stage 1684: the pointer is beside the bars only there)
 auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 	const float rx = bar.left + BAR_W + BAR_SIDE_GAP;
 	return pointer_screen_x >= rx - 0.5f * BAR_SIDE_GAP && pointer_screen_x <= rx + BAR_W + 0.5f * BAR_SIDE_GAP;
@@ -915,15 +916,27 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			held[0] = lowest;
 		}
 	}
+	// (Stage 1678) while a pour or a tap's fill runs the pointer reads the scale as it was at its start; the line and the wedges on the
+	// layers' column stand by that scale, evenly spaced, so what the pointer chose is where they are, as the slots' fills change
+	const bool held_scale = driven && (pouring || tap_fill >= 0);
+	bool held_air = false;
+	const std::vector<double> held_edges = held_scale ? scale_edges(bar, nullptr, &held_air) : std::vector<double>();
+	const size_t held_slots = held_edges.empty() ? 0 : held_edges.size() - 1;
+	const auto edge_at = [&](size_t i) {
+		return held_scale && held_slots > 0 ? bar.foot - static_cast<float>(std::min(i, held_slots)) / static_cast<float>(held_slots) * bar.px : edge_y(i);
+	};
 	const auto layer_y = [&](double ml) {
+		const std::vector<double> &es = held_scale && held_slots > 0 ? held_edges : edges;
+		const size_t n = es.size() - 1;
 		ml = std::clamp(ml, 0.0, capacity);
 		size_t i = 0;
-		while (i + 1 < slots && ml > edges[i + 1]) {
+		while (i + 1 < n && ml > es[i + 1]) {
 			++i;
 		}
-		const double span = edges[i + 1] - edges[i];
-		const float f = span > 0.0 ? static_cast<float>(std::clamp((ml - edges[i]) / span, 0.0, 1.0)) : 0.0f;
-		return edge_y(i) + (edge_y(i + 1) - edge_y(i)) * f;
+		const double span = es[i + 1] - es[i];
+		const float f = span > 0.0 ? static_cast<float>(std::clamp((ml - es[i]) / span, 0.0, 1.0)) : 0.0f;
+		const auto y_at = [&](size_t k) { return held_scale && held_slots > 0 ? edge_at(k) : edge_y(k); };
+		return y_at(i) + (y_at(i + 1) - y_at(i)) * f;
 	};
 	for (size_t i = 0; i < bound_colours.size() && i < slots; ++i) {
 		rect_fill(Rect{ rx + 1, edge_y(i + 1), BAR_W - 2, edge_y(i) - edge_y(i + 1) }, bound_colours[i]);
@@ -993,11 +1006,14 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
 	// (Stage 1678, the user's play note 7: "a visible mark around any value where the target line will snap") a boundary between two
 	// layers is where a pour's line locks: a small wedge each side of it on both columns, in the line's own edge and ink
-	for (size_t k = 0; driven && k < bounds.size(); ++k) {
-		const float by[2] = { bar.y_of(bounds[k]), edge_y(k + 1) };
+	const size_t wedges_right = held_scale && held_slots > 0 ? held_slots - (held_air ? 1 : 0) : bounds.size();
+	for (size_t k = 0; driven && k < std::max(bounds.size(), wedges_right); ++k) {
 		const float bx[2] = { left, rx };
 		for (int c = 0; c < 2; ++c) {
-			const float y0 = by[c], x0 = bx[c] + 1.0f, x1 = bx[c] + BAR_W - 1.0f;
+			if (k >= (c == 0 ? bounds.size() : wedges_right)) {
+				continue;
+			}
+			const float y0 = c == 0 ? bar.y_of(bounds[k]) : edge_at(k + 1), x0 = bx[c] + 1.0f, x1 = bx[c] + BAR_W - 1.0f;
 			polygon({ x0, y0 - 4.5f, x0 + 5.0f, y0, x0, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x1, y0 - 4.5f, x1 - 5.0f, y0, x1, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x0, y0 - 3.0f, x0 + 3.5f, y0, x0, y0 + 3.0f }, line);

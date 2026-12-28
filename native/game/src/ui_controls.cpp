@@ -2136,6 +2136,7 @@ auto Ui::Impl::put_back() -> void {
 }
 
 auto Ui::Impl::begin_pour(int target) -> bool {
+	frozen_scale.clear(); // (Stage 1678) a pour reads the layers' scale as it is when it begins
 	const float mine = drawn(drag).cx(), its = rect(target).cx();
 	if (!act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
 		return false;
@@ -2149,6 +2150,7 @@ auto Ui::Impl::begin_pour(int target) -> bool {
 }
 
 auto Ui::Impl::stop_pouring(bool tell) -> void {
+	frozen_scale.clear(); // (Stage 1678)
 	end_tap_fill(tell); // (Stage 1398, Screen's review: every way a hand's pour ends, a tap's fill ends too: Esc, put back, another lab)
 	pour_next = -1;
 	if (!pouring) {

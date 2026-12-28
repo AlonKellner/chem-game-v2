@@ -43,3 +43,11 @@ No record moves.
 - A part-way target moves with the hand by about 1 % of a slot a pixel (a whole share): a pour only runs when the line stays still for a second, so a shaking hand part way up a layer is as at any other height of the mL column; a boundary's lock (24 px at most) holds against a shake.
 - A tap's fill measures from where what the vessel holds stands on the layers' column (`layers_y_of`); no separate test with a layered vessel held under a tap (the tap stand's bench has none).
 - A press's name locks as the press does; the wedges are on driven bars only; the words are a share only when the pointer is at the bar's height (a tap's fill excepted).
+
+## Review round two (7e4974c6e, BLOCK)
+
+- The held scale is cleared where a pour or a tap's fill begins and ends (`begin_pour`, `stop_pouring`, the tap's start and end), so a second pour of a vessel reads the layers it then has.
+- While it is held, the layers' column's target line and wedges are drawn by it (evenly spaced by its slots), so they stay where the pointer chose as the fills change; the slots' fills themselves follow the live layers (eased, SM1).
+- A tap's fill reads the pointer's own height when it is on the layers' column at the bar's height (otherwise the offset from the press, as the mL column's); no test with a layered vessel under a tap (the tap stand's bench has none): left, named in the ask.
+- Tests: the pour tests now use the bottom layer (the view's layers are from the top), check the two layers differ, nudge a pixel 3.8 s in (the top layer gone, the bottom pouring) and check the line stands under the pointer; both fail with the freeze off (159.5 mL left; 17.6 mL against 40.1 mL). A pour stops within 1.5 mL of its boundary (a pour's two frames, ~0.6 mL each).
+- The user's 23:53Z "right of the bars' centre line" rule is Stage 1684's (the aligned pairs): in today's layout the pointer is beside the target vessel, and the rule would put every pour on the layers' side (it moved 14 existing checks when tried).

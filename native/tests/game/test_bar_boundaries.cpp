@@ -729,8 +729,9 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 		p.y = at + static_cast<float>((k / 2) % 3) - 1.0f;
 		p.frame();
 	}
-	const double want = before[0]; // (the bottom layer: the list is from the foot)
-	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 0.5, "what is left is the bottom layer's ", want, " of ", held0, " mL, left ", held_by(*p.ui, "beaker"));
+	const double want = before.back(); // (the bottom layer: the view's layers are from the top)
+	REQUIRE_MESSAGE(std::fabs(before.front() - before.back()) > 0.5, "the two layers differ, so the wrong one would fail");
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.5, "(a pour runs ~0.6 mL a frame: two frames of it) what is left is the bottom layer's ", want, " of ", held0, " mL, left ", held_by(*p.ui, "beaker"));
 }
 
 TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678)") {
@@ -741,14 +742,22 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	REQUIRE(bs.size() >= 2);
 	const float mid = bs.back() + 0.5f * (bs.back() - bs.front()); // (halfway up the bottom layer's slot: slots of one height)
 	p.reach(725.0f, mid, 0.5, 0.3);
-	for (int k = 0; k < 60 * 12; ++k) {
-		p.frame(); // (held still: the pour runs, the layers pouring away under the line)
+	const double held0 = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 230; ++k) {
+		p.frame(); // (held still 3.8 s: the pour waits one, the top layer is gone and the bottom's pouring; it runs, the layers pouring away under the line)
 	}
+	const double mid_pour = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE((mid_pour < before.back() - 1.0 && mid_pour > 0.5 * before.back() + 1.0), "the pour is part way through the bottom layer at 3.8 s: ", held0, " to ", mid_pour);
 	for (int k = 0; k < 60 * 20; ++k) {
 		p.y = mid + (k < 2 ? 1.0f : 0.0f); // (a pixel's nudge mid-pour, then still again)
 		p.frame();
+		if (k == 1) { // (the line on the layers' column stands where the pointer is, as the layers pour away under it)
+			const std::vector<float> lv = levels_at(*p.ui, 714.1f);
+			REQUIRE(lv.size() == 1);
+			CHECK_MESSAGE(std::fabs(lv[0] - (mid + 1.0f)) < 1.5f, "the layers' line under the pointer mid-pour: ", lv[0], " against ", mid + 1.0f);
+		}
 	}
-	const double want = 0.5 * before[0];
+	const double want = 0.5 * before.back(); // (the bottom layer, as the view's layers are from the top)
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "what is left is half the bottom layer: ", want, " mL, left ", held_by(*p.ui, "beaker"));
 }
 
