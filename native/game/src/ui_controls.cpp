@@ -1748,7 +1748,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	}
 	// a window is its stop's own but for the gap to its neighbours: a stop of a higher rank (a layer's boundary, then an end of the bar, then a mark)
 	// keeps its window whole against a lower, and stops of one rank share the gap in the proportion of their own, so a hand a little off a boundary
-	// still has it and no window overlaps another
+	// still has it and no window overlaps another; a mark and a boundary share the gap too (Judge, 1709: a mark squeezed to nothing cannot be stopped on)
 	std::vector<float> own;
 	for (const Stop &k : column) {
 		own.push_back(k.reach);
@@ -1764,8 +1764,11 @@ auto Ui::Impl::bar_target(float y) const -> double {
 				}
 				const float gap = std::fabs(column[j].y - column[i].y);
 				if (column[j].rank > rank) {
+					if (column[j].rank == 2 && rank == 0) {
+						continue; // (a mark and a boundary share the gap: below)
+					}
 					column[i].reach = std::min(column[i].reach, std::max(0.0f, gap - column[j].reach));
-				} else if (column[j].rank == rank) {
+				} else if (column[j].rank == rank || (column[j].rank == 2 && rank == 0) || (column[j].rank == 0 && rank == 2)) {
 					column[i].reach = std::min(column[i].reach, gap * own[i] / (own[i] + own[j]));
 				}
 			}
