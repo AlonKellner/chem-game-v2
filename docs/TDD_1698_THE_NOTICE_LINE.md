@@ -1,4 +1,4 @@
-# TDD 1698: a refusal's reason is read on the screen (GAME_SPEC §13.26)
+# TDD 1698: a refusal's reason is read on the screen (GAME_SPEC §13)
 
 ## The fault
 
@@ -35,6 +35,8 @@ the "heal for 4 s" comment corrected; the CHANGELOG's quotation of the line corr
 stopped before any shake (none); the spill comment names the battery's two pots.
 
 ## Not done here
+
+- No case of its own (named by the review, left): a supply's rollback leaving a standing line alone, a refusal queued while a held-back line stands, a pair's face swapped away and back, and the line standing through an author's reopening of the same file. Each is by reading and by the review; they are the next cases of a notice-line follow-up.
 
 The text view's reading of the notice (it reads drawn text, so it is spoken as the line is drawn) is not asserted by its
 own case; a picture of the line is in the ask.
