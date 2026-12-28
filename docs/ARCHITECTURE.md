@@ -1486,6 +1486,7 @@ header. The clauses stage by stage follow, a section a layer.
   `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
   (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
   `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
+- (Stage 1699, `docs/TDD_1699_PREVIEW_ONE_PLACE.md`, GAME_SPEC §13.28) `Ui::show_preview` matches a place to one entry (the one shown, else the nearest, within 0.5 px) and shuts every other; its anchor is the same each frame (stated in `ui.hpp`).
 
 ## `native/capi/`
 

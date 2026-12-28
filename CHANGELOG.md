@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1699; a preview asked for between two entries of one species keeps one shown)
+
+- `docs/TDD_1699_PREVIEW_ONE_PLACE.md`. `Ui::show_preview` matches the place asked to one entry of the species within half a pixel (the one shown,
+  else the nearest) and shuts the others, so two entries a few tenths apart no longer both stay shown (NC1); the header says a caller gives the same
+  place each frame. No behaviour of the lab's own changes (nothing calls it yet) and no record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
