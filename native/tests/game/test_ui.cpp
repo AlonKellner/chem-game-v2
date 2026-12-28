@@ -1827,9 +1827,9 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 
 // (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
-// two lab frames a frame), the pointer pressed where it was let go; printed, no limit: pressed during a Return, the Approach carries the Return's speed,
-// which dies in about four frames, main's own law (the same case on main at pace 1 reads as the branch does at the same state and lab time)
-TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the readings of the turn's and the move's change a frame are printed (Stage 1673)") {
+// two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
+// deg/s, the strict side; main reads 9.0 and 8.2 mid-pour, 5.4 and 4.9 near the end at 45)
+TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed change by under ten a frame at 60 a second, printed at 45 (Stage 1673)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		for (const double left : { 100.0, 25.0 }) {
 			for (const int base : { 1, 3, 6, 12 }) {
@@ -1862,11 +1862,6 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 2 ? let_go - 2 : 0), frames.end()));
 				const Smooth before = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 32 ? let_go - 32 : 0), frames.begin() + static_cast<std::ptrdiff_t>(let_go)));
 				const Smooth after = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go + static_cast<size_t>(gone) + 2 < frames.size() ? let_go + static_cast<size_t>(gone) : frames.size() - 2), frames.end()));
-				if (base == 1 && left > 50.0) { // (PROBE: the frames at the let-go)
-					for (size_t k = let_go - 4; k < let_go + 10 && k < frames.size(); ++k) {
-						MESSAGE("PF " << k - let_go << " down " << frames[k].down << " angle " << frames[k].angle << " d2 " << (frames[k].angle - 2 * frames[k - 1].angle + frames[k - 2].angle) * 60.0 << " y " << frames[k].y << " flow " << frames[k].flow);
-					}
-				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: the 30 frames before the let-go: " << before.turning << " deg/s " << before.moving << " px/s; after the press: " << after.turning << " " << after.moving);
 				{ // (the frame of the worst reading, from the let-go and from the press; the flow's steepest change a frame from the press on)
 					size_t worst = 0;
@@ -1886,6 +1881,10 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
+				if (dt < 1.0 / 50.0) { // (60 a second: held to 10; at 45 the readings are printed beside main's, 9.0 and 8.2 mid-pour, 5.4 and 4.9 near its end, none held: Judge, 2026-12-28)
+					CHECK(anew.turning < 10.0);
+					CHECK(anew.moving < 10.0);
+				}
 			}
 		}
 	}
