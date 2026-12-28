@@ -47,7 +47,14 @@ void told_apart(const lab::Lab &l, const std::vector<std::string> &ids, const st
 	for (const std::string &id : ids) {
 		const lab::ItemView *v = item(l, id);
 		REQUIRE_MESSAGE(v != nullptr, id);
-		REQUIRE_MESSAGE(!v->spectrum.empty(), when << ": " << id << " shows no liquid colour");
+		std::string held;
+		for (const auto &c : v->contents) {
+			held += " " + c.species;
+		}
+		for (const auto &g : l.view().goals) {
+			held += " [" + g.id + (g.met ? " met" : " not") + "]";
+		}
+		REQUIRE_MESSAGE(!v->spectrum.empty(), when << ": " << id << " shows no liquid colour; it holds" << held << ", " << v->condensed_ml << " mL");
 		names.push_back(lab::colour_named(*v));
 		colours.push_back(colour_of(*v));
 	}
