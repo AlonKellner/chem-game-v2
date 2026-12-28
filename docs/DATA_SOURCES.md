@@ -6500,6 +6500,30 @@ are known and neither is mended: the guide's skin temperature is measured 80 µm
 temperature used here, and its thresholds under one minute are **drawings** (Figures A.2 to A.6) rather than numbers,
 so nothing holds this law at the ten-second contact a carry actually lasts -- the very range puzzle 2a turns on.
 
+## What a held vessel asks of the person (Stage 1708)
+
+GAME_SPEC §13.24. Read 2026-12-28. `data/burn.json` ("corrosive", "guards"); `lab::burn::corrosive`, `lab::burn::guards`.
+
+**UN GHS**, *Globally Harmonized System of Classification and Labelling of Chemicals*, Tenth revised edition
+(ST/SG/AC.10/30/Rev.10), **read** from the UN Digital Library's copy,
+`https://digitallibrary.un.org/record/4030607/files/1391662_EN.pdf` (UNECE's own page refuses automated fetches), its text layer.
+
+- **3.2.2.5** (and 3.2.3.1.3 for a mixture): "A substance with pH <= 2 or >= 11.5 is therefore considered to cause skin
+  corrosion (Category 1) in this tier if it has a significant acid/alkaline reserve or if no data for acid/alkaline
+  reserve are available. However, if consideration of acid/alkaline reserve suggests the substance may not be corrosive
+  despite the extreme pH value, the result is considered inconclusive within this tier". The lab takes the **pH alone**
+  (the lab models no acid/alkaline reserve), so a weakly buffered liquid of extreme pH, which the GHS may class lower, is
+  classed corrosive here: the lab reads as the GHS does where no reserve data are available.
+- **Annex 3, P280**: "Wear protective gloves/protective clothing/eye protection/face protection/hearing protection/...".
+  It names no respiratory protection: that is **P284**, "In case of inadequate ventilation wear respiratory protection".
+  The lab has gloves, a lab coat (protective clothing) and goggles (eye protection), and **no face shield and no ear
+  defenders**: a corrosive liquid asks the three it has, not the two it has not.
+
+What the lab does with it: a held vessel is hazardous where its wall burns a bare hand (the burn law above, whatever is
+worn) or its liquid is corrosive by that pH; heat asks the gloves, a corrosive asks the gloves, coat and goggles; no hold
+hazard asks the mask (the air's harm is the room's, not a held vessel's). Gate test: `worn_throughout: puzzle 2a's own
+acid is at pH 2 or below on the opened bench, read from the lab (Stage 1708)`.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics

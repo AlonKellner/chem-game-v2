@@ -52,7 +52,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "free_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
 			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
-			what == "on_mark" || what == "in_hand" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
+			what == "on_mark" || what == "in_hand" || what == "worn_throughout" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
@@ -251,6 +251,15 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		for (const ItemView &i : view.items) {
 			if (i.id == q.item) {
 				return i.in_hand ? 1.0 : 0.0;
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1708) the piece `measure` names worn through the item's last hazardous hold (lab_items.cpp's, from the view)
+	if (q.what == "worn_throughout") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				return i.hazard_hold && std::find(i.hold_unguarded.begin(), i.hold_unguarded.end(), q.measure) == i.hold_unguarded.end() ? 1.0 : 0.0;
 			}
 		}
 		return std::nullopt;
@@ -773,7 +782,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand" || q.what == "worn_throughout") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -880,6 +889,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "on mark " + q.measure;
 	} else if (q.what == "in_hand") {
 		what = "in the hand";
+	} else if (q.what == "worn_throughout") { // (Stage 1708)
+		what = q.measure + " worn while you carried it";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
@@ -973,6 +984,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "bubbles_cm") {
 		return fmt("%.2f cm", value);
+	}
+	if (q.what == "worn_throughout") { // (Stage 1708) worn through the hold, or not
+		return value >= 0.5 ? "worn" : "not worn";
 	}
 	if (q.what == "labelled") { // (Stage 1249) the label it asks for (the first of its words), or not it
 		const std::string first = q.measure.substr(0, q.measure.find('|'));

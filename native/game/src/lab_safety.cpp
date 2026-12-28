@@ -63,15 +63,8 @@ auto Lab::Impl::breathed_air(double &harm, double *lungs_share) const -> double 
 // (Stage 1551) What the hands are holding takes from their bar: the hottest thing in the hand, by its wall's own
 // material and temperature (GAME_SPEC §13.24). A vessel's contents sit within kelvins of its wall (Stage 589), so the
 // contents' temperature is what the hand touches. Gloves take it all away, a declared simplification as the mask's is.
-auto Lab::Impl::held_burn() const -> double {
-	if (worn.count("gloves") != 0 && burn::gloves_stop()) {
-		return 0.0;
-	}
-	double worst = 0.0;
-	for (const Item &i : items) {
-		if (!i.in_hand) {
-			continue;
-		}
+auto Lab::Impl::item_burn(const Item &i) const -> double {
+	{
 		// A HAND TOUCHES THE WALL, NOT WHAT IS IN IT (Watch, 2026-12-27). The reading `celsius` every vessel answers
 		// is its CONTENTS' ("its column's contents, at the temperature they come to", lab_views.cpp), and for a
 		// burner it is its flame's zone: neither is a surface a hand lies on. What the hand lies on is the glass,
@@ -80,7 +73,7 @@ auto Lab::Impl::held_burn() const -> double {
 		// ring, which is the worst place a grip can land.
 		const shock::Material *m = wall_material(i);
 		if (m == nullptr || i.rings.empty()) {
-			continue; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
+			return 0.0; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
 		}
 		// WHICH RINGS A GRIP CAN REACH (Watch, 2026-12-27): its rings run floor first, then up to the brim
 		// (Stage 53), and over a flame the FLOOR is the hottest by far -- yet nobody lifts a beaker by its floor.
@@ -95,13 +88,93 @@ auto Lab::Impl::held_burn() const -> double {
 			}
 		}
 		if (!(wall_c > -273.15)) {
-			continue;
+			return 0.0;
 		}
 		// the glass's own effusivity, from the very material the crack model uses (Stage 714), not a second table
 		const double glass_e = shock::effusivity(shock::props(*m, table()));
-		worst = std::max(worst, burn::damage_rate(burn::contact_celsius(wall_c, glass_e)));
+		return burn::damage_rate(burn::contact_celsius(wall_c, glass_e));
+	}
+}
+
+auto Lab::Impl::held_burn() const -> double {
+	if (worn.count("gloves") != 0 && burn::gloves_stop()) {
+		return 0.0;
+	}
+	double worst = 0.0;
+	for (const Item &i : items) {
+		if (i.in_hand) {
+			worst = std::max(worst, item_burn(i));
+		}
 	}
 	return worst;
+}
+
+// (Stage 1708, GAME_SPEC §13.24) the worn pieces holding this item asks, the hazards read from the lab and not listed:
+// a wall hot enough to burn a bare hand (the burn law, whatever is worn) asks what GHS P280 and the burn law name for
+// heat; a liquid of extreme pH (UN GHS 3.2.2.5, by the pH alone) asks what P280 names for a corrosive. Both are data
+// (data/burn.json), no puzzle's name is read.
+auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
+	std::set<std::string> asks;
+	if (item_burn(i) > 0.0) {
+		for (const std::string &g : burn::guards("heat")) {
+			asks.insert(g);
+		}
+	}
+	if (i.kind == Kind::Vessel) {
+		const auto ph = watch_reading(Quantity{ i.id, "ph", "g" });
+		if (ph && burn::corrosive(*ph)) {
+			for (const std::string &g : burn::guards("corrosive")) {
+				asks.insert(g);
+			}
+		}
+	}
+	return asks;
+}
+
+// (Stage 1708) a step of an item's hold. A hold that is hazardous (it asks something) is THE record of the item: it opens
+// one (replacing the last), and every step of it notes each asked piece as worn or missing; a hold that asks nothing
+// (an emptied beaker) leaves the last record as it is; the put-down closes it. What is worn after a step never undoes it.
+auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
+	if (!i.in_hand) {
+		if (i.hold_open) { // put down: said once, which pieces were worn through it and which were not (never refused)
+			i.hold_open = false;
+			if (!i.unguarded.empty()) {
+				std::string on, off;
+				for (const std::string &g : i.guarded) {
+					if (i.unguarded.count(g) == 0) {
+						on += (on.empty() ? "" : ", ") + g;
+					}
+				}
+				for (const std::string &g : i.unguarded) {
+					off += (off.empty() ? "" : ", ") + g;
+				}
+				note(Notice::Warning, i.id, "While you carried \"" + i.id + "\", worn: " + (on.empty() ? std::string("nothing") : on) + "; not worn: " + off + ".");
+			}
+		}
+		return;
+	}
+	const std::set<std::string> asks = hold_asks(i);
+	if (asks.empty()) {
+		return;
+	}
+	if (!i.hold_open) { // a new hazardous hold: the last one's record goes, and the person is told once
+		i.hold_open = true;
+		i.hazard_hold = true;
+		i.unguarded.clear();
+		i.guarded.clear();
+		std::string missing;
+		for (const std::string &g : asks) {
+			if (worn.count(g) == 0) {
+				missing += (missing.empty() ? "" : ", ") + g;
+			}
+		}
+		if (!missing.empty() && lifting) {
+			note(Notice::Warning, i.id, "You lifted \"" + i.id + "\" without: " + missing + ". Holding it asks these worn.");
+		}
+	}
+	for (const std::string &g : asks) {
+		(worn.count(g) != 0 ? i.guarded : i.unguarded).insert(g);
+	}
 }
 
 auto Lab::Impl::breathe(double seconds) -> void {

@@ -21,5 +21,9 @@
 		"wood": [60, 48, 43]
 	},
 	"gloves_note": "A worn glove takes ALL of the burn, as a worn gas mask takes all of a gas it stops (Stage 1550): declared in simplifications.json, not read from a glove's own rating. No breakthrough time, no material, no thickness, and a glove that never wears out.",
-	"gloves": { "stops": true }
+	"gloves": { "stops": true },
+	"corrosive_note": "(Stage 1708) What a held vessel's liquid does to skin besides heat: UN GHS Rev. 10 (ST/SG/AC.10/30/Rev.10) 3.2.2.5, 'A substance with pH <= 2 or >= 11.5 is therefore considered to cause skin corrosion (Category 1) ... if it has a significant acid/alkaline reserve or if no data for acid/alkaline reserve are available'. The lab takes the pH alone (the lab models no reserve), so a weakly buffered liquid of extreme pH is classed as the GHS would class one without data, never lower.",
+	"corrosive": { "ph_at_most": 2.0, "ph_at_least": 11.5 },
+	"guards_note": "(Stage 1708) Which worn pieces a hazard asks of the person who holds it: GHS Rev. 10 Annex 3 P280, 'Wear protective gloves/protective clothing/eye protection/face protection/hearing protection/...', which names no respiratory protection (that is P284, 'In case of inadequate ventilation wear respiratory protection'). A skin-corrosive liquid asks the lab's gloves, lab coat and goggles; a hot wall asks the gloves, the only piece the burn law (above) reads. The mask is asked by no hold hazard: the air's harm is the room's, not a held vessel's.",
+	"guards": { "heat": ["gloves"], "corrosive": ["gloves", "lab_coat", "goggles"] }
 }

@@ -393,6 +393,8 @@ struct ItemView {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
+	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
+	std::vector<std::string> hold_unguarded;
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)

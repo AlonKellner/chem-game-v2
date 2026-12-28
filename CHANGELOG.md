@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1708; carrying the acid asks the gear worn)
+
+- `docs/TDD_1708_THE_GEAR_REQUIRED.md`. The "require" half of the user's note 3. A goal quantity `worn_throughout` (measure: a piece's id)
+  reads 1 where that piece was on at every step of the item's last hazardous hold; a hold is hazardous where the wall burns a bare hand
+  (the burn law) or the liquid's pH is <= 2 or >= 11.5 (UN GHS Rev. 10 3.2.2.5), and what it asks of the person is GHS P280's: the gloves,
+  coat and goggles for a corrosive, the gloves for heat, the mask for none. Puzzle 2a's acid goal now asks all three; the lift says which are
+  missing, the put-down says which were worn and which not. A save from before loads with no record.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

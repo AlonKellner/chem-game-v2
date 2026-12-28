@@ -98,6 +98,44 @@ Field<T> knobs_field() {
 	return f;
 }
 
+// (Stage 1708) an item's last hazardous hold: whether it goes on, and the pieces it asked, worn at every step or missed at one.
+// Written only once it had one, so a save from before loads with none.
+Field<Item> hold_record() {
+	return custom<Item>(
+		"hold", { "hold" }, schema::OBJECT, [](const Item &x) { return x.hazard_hold; },
+		[](const Item &x, const Ctx &) {
+			json out = json::object();
+			out["open"] = x.hold_open;
+			out["unguarded"] = json::array();
+			out["guarded"] = json::array();
+			for (const std::string &g : x.unguarded) {
+				out["unguarded"].push_back(g);
+			}
+			for (const std::string &g : x.guarded) {
+				out["guarded"].push_back(g);
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			if (!j.is_object() || !j.contains("open") || !j.at("open").is_boolean() || !j.contains("unguarded") || !j.at("unguarded").is_array() || !j.contains("guarded") || !j.at("guarded").is_array()) {
+				return false;
+			}
+			x.hazard_hold = true;
+			x.hold_open = j.at("open").get<bool>();
+			for (const char *k : { "unguarded", "guarded" }) {
+				for (const json &g : j.at(k)) {
+					if (!g.is_string()) {
+						return false;
+					}
+					(std::string(k) == "unguarded" ? x.unguarded : x.guarded).insert(g.get<std::string>());
+				}
+			}
+			return true;
+		})
+		.since(1708)
+		.not_digested();
+}
+
 // a vessel's wall as rings (Stage 53): its cells, floor first
 Field<Item> rings() {
 	return custom<Item>(
@@ -387,6 +425,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(hold_record()); // (Stage 1708) its last hazardous hold, what was worn through it
 	f.push_back(flame_bead()); // (Stage 1575) a dipped loop in its flame: what it holds, its temperature, its drop's water
 	f.push_back(tuple<Item>("flame_loop", { num<Item>("kelvin", IN(flame_bead.kelvin)), num<Item>("water_mol", IN(flame_bead.water_mol)) })
 			.when([](const Item &x) { return !x.flame_bead.metals.empty(); })

@@ -118,4 +118,21 @@ double threshold_celsius(std::string_view group, double seconds) {
 
 bool gloves_stop() { return file().at("gloves").at("stops").get<bool>(); }
 
+bool corrosive(double ph) {
+	const nlohmann::json &c = file().at("corrosive");
+	return ph <= c.at("ph_at_most").get<double>() || ph >= c.at("ph_at_least").get<double>();
+}
+
+std::vector<std::string> guards(std::string_view hazard) {
+	std::vector<std::string> out;
+	const nlohmann::json &g = file().at("guards");
+	const std::string key(hazard);
+	if (g.contains(key)) {
+		for (const nlohmann::json &p : g.at(key)) {
+			out.push_back(p.get<std::string>());
+		}
+	}
+	return out;
+}
+
 } // namespace lab::burn

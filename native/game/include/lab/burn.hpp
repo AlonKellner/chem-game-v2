@@ -12,6 +12,7 @@
 //     about 11 s, a 95 C one in a twentieth of a second.
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lab::burn {
 
@@ -45,5 +46,9 @@ double hands_rate(std::string_view material, double surface_celsius);
 double threshold_celsius(std::string_view group, double seconds);
 // whether a worn glove takes the burn away (data/burn.json's declared simplification, simplifications.json 234)
 bool gloves_stop();
+// (Stage 1708, UN GHS Rev. 10 3.2.2.5) whether a liquid of this pH is skin-corrosive: pH <= 2 or >= 11.5, by the pH alone
+bool corrosive(double ph);
+// (Stage 1708, GHS Annex 3 P280) the worn pieces a hazard ("heat", "corrosive") asks of whoever holds the vessel
+std::vector<std::string> guards(std::string_view hazard);
 
 } // namespace lab::burn
