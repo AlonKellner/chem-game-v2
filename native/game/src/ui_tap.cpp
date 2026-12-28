@@ -34,6 +34,7 @@ auto Ui::Impl::begin_tap_fill(int tap) -> bool {
 		return false; // (a vessel on the bench only: one taken from the cabinet is put down first)
 	}
 	const Rect at = drawn(drag); // where it is in hand now: its way to the nozzle begins there
+	frozen_scale.clear(); // (Stage 1678) a tap's fill reads the layers' scale as it is when it begins
 	tap_fill = tap;
 	const Rect place = under_nozzle(at);
 	hand_held = true; // (Stage 647's hook: held there, not at the pointer)
@@ -118,6 +119,10 @@ auto Ui::Impl::tap_bar_stops() const -> std::vector<double> {
 }
 
 auto Ui::Impl::bar_line(const Bar &bar, double has, float on) const -> double {
+	if (pointer_on_layers(bar)) { // (Stage 1678, S2c) the layers' column by its own scale, at least what it holds, never a drop over it
+		const double ml = std::clamp(layers_ml_at(bar, on), has, bar.capacity);
+		return ml - has < BAR_NEAR_ML ? has : ml;
+	}
 	double ml = std::clamp(bar.ml_at(on), has, bar.capacity);
 	const std::vector<double> stops = tap_bar_stops();
 	std::vector<float> ys;
@@ -142,6 +147,13 @@ auto Ui::Impl::tap_bar_target(float y) const -> double {
 	}
 	// the pointer's height from the press moves the line from what it holds (the press is on the tap, over the bar)
 	const double has = std::min(view.items[static_cast<size_t>(bar->item)].held_ml(), bar->capacity);
+	// (the line moves by the pointer's height from the press, from where what it holds stands on the scale the pointer reads)
+	if (pointer_on_layers(*bar) && pointer_screen_y >= bar->top() - 1.0f && pointer_screen_y <= bar->foot + 1.0f) {
+		return bar_line(*bar, has, pointer_screen_y); // (the layers' column is pointed at where it is, as the pour bars' are)
+	}
+	if (pointer_on_layers(*bar)) { // (beside the bar but off its height: the target stays where it stands, on the scale the pointer reads)
+		return bar_line(*bar, has, layers_y_of(*bar, has) + (y - bar_y));
+	}
 	return bar_line(*bar, has, bar->y_of(has) + (y - bar_y));
 }
 
@@ -190,6 +202,7 @@ auto Ui::Impl::end_tap_fill(bool tell) -> void {
 		tap_left_at = clock;
 	}
 	tap_fill = -1;
+	frozen_scale.clear();
 	tap_running = tap_seen_open = false;
 	tap_run_to = -1.0;
 	hand_held = false; // (Stage 647, as a put-down)
@@ -265,8 +278,8 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 		bar_colours.clear();
 		bar_bed = BED_COLOUR;
 	}
-	const Rect line_zone = bar ? bar->box() : Rect{}; // (Stage 1665: the line is read on the mL column alone until S2c)
-	stand_preview_y = on_bar && Rect{ line_zone.x - BAR_GAP, line_zone.y - BAR_GAP, line_zone.w + BAR_GAP + 0.5f * BAR_SIDE_GAP, line_zone.h + 2.0f * BAR_GAP }.has(pointer_screen_x, pointer_screen_y) ? pointer_screen_y : -1.0f;
+	const Rect line_zone = bar ? bar->box() : Rect{}; // (Stage 1678: the line is read on both columns)
+	stand_preview_y = on_bar && Rect{ line_zone.x - BAR_GAP, line_zone.y - BAR_GAP, BAR_FULL + BAR_GAP, line_zone.h + 2.0f * BAR_GAP }.has(pointer_screen_x, pointer_screen_y) ? pointer_screen_y : -1.0f;
 }
 
 auto Ui::Impl::press_stand_bar() -> bool {
@@ -277,10 +290,10 @@ auto Ui::Impl::press_stand_bar() -> bool {
 	if (!bar) {
 		return false;
 	}
-	const Rect b = bar->box(); // (the mL column: the layers' column is read by S2c)
-	const Rect zone{ b.x - BAR_GAP, b.y, b.w + BAR_GAP + 0.5f * BAR_SIDE_GAP, b.h }; // (Stage 1665: to half the gap to the layers' column, no further)
+	const Rect b = bar->box();
+	const Rect zone{ b.x - BAR_GAP, b.y, BAR_FULL + BAR_GAP, b.h }; // (Stage 1678: both columns, the layers' read by its own scale)
 	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
-		return bar->pair().has(pointer_screen_x, pointer_screen_y); // (Stage 1665) a press on the layers' column is taken and does nothing until S2c
+		return false;
 	}
 	const double has = std::min(view.items[static_cast<size_t>(stand_vessel)].held_ml(), bar->capacity);
 	bar_ml = bar_line(*bar, has, pointer_screen_y);

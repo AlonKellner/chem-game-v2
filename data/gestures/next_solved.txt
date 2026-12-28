@@ -1,0 +1,9 @@
+given {"do": "pour", "from": "acid", "to": "cup_a", "all": true}
+given {"do": "wait", "seconds": 60}
+given {"do": "pour", "from": "layers", "to": "cup_c", "ml": 28}
+given {"do": "pour", "from": "layers", "to": "cup_b", "all": true}
+given {"do": "wait", "seconds": 60}
+wait 2
+move <puzzle:next_solved>
+click
+says One cup short

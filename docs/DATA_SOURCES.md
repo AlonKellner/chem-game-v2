@@ -6565,9 +6565,61 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
   [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
   `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
   bore, its damping van Trigt's (Stage 1222)`.
-- **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
+- **Estimated**: what the flame holds of a loop's metal fades with `fade_s`, a 1/e time of 3 s, set to how long a flame test is seen; since Stage 1575 it stands for the flame's carrying the vapour and its light away, not for the loop's feed, and the vapour's real stay is some two orders shorter. No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
+
+## A dipped loop's salt (Stage 1575)
+GAME_SPEC §13 (flame_test). Read 2026-12-27 (`docs/TDD_1575_SALT_DIP.md`). `data/flame.json` "model" "loop"; `lab::flame`
+(`loop_after`, `salt_vapour_pa`, `salt_leaves_mol_m2_s`).
+- **Each salt's vapour pressure**: NIST-JANAF (Chase 1998; janaf.nist.gov, each table read 2026-12-27), its chloride's
+  monomer gas over its condensed salt (cr,l): log10 p (bar) = log Kf(g) − log Kf(cr,l), at 1000, 1200 and 1400 K
+  (`log_kf`, the tables named in `janaf`). Between and past the rows, Clausius and Clapeyron's law (log p straight in
+  1/T). Through the first and last rows alone it misses the middle by 0.02 to 0.14 decades (barium chloride's two
+  transitions, 1198 and 1235 K, between them), so every row is kept.
+
+| salt | tables (gas, cr,l) | log10 p at 1000 K | 1200 K | 1400 K | heat of vaporisation, 1000–1400 K (kJ/mol) |
+|---|---|---|---|---|---|
+| NaCl | Cl-056, Cl-055 | −4.212 | −2.499 | −1.386 | 189 |
+| KCl | Cl-039, Cl-038 | −3.880 | −2.268 | −1.203 | 179 |
+| LiCl | Cl-044, Cl-043 | −3.683 | −2.152 | −1.089 | 174 |
+| CaCl2 | Ca-012, Ca-011 | −7.658 | −5.155 | −3.463 | 281 |
+| SrCl2 | Cl-122, Cl-121 | −8.690 | −5.911 | −4.069 | 310 |
+| BaCl2 | Ba-016, Ba-015 | −8.810 | −5.855 | −3.985 | 323 |
+| CuCl | Cl-012, Cl-011 | −4.927 | −3.199 | −2.001 | 196 |
+
+  Gate: `measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its
+  chloride's over its condensed salt, rising with temperature between them (Stage 1575)` (each row to 1e-9; Hertz and
+  Knudsen's flux by hand; a metal with no table, sodium chloride's).
+- **How fast it leaves**: Hertz and Knudsen's free evaporation at the surface, p / √(2π M R T) mol/m² s (M, the formula's, from CIAAW's
+  weights), in series with the film's diffusion below (the film is the slower), from a crust over the loop's wire (π² × wire × loop, 19.7 mm²) until it is spent. Declared:
+  `data/simplifications.json` `flame_loop_evaporation` (every metal as its chloride; the dimers left out).
+- **The film** (Stage 1575): into a flame's gas the salt does not leave in a vacuum's way: its vapour diffuses across the
+  wire's boundary layer. Resistances add: 1/J = 1/J_kinetic + 1/J_film, J_film = Sh D / d times the vapour's concentration
+  at the wire (p / R T). Sh: Churchill and Bernstein's cylinder across the stream and Churchill and Chu's free one (the
+  loop's heat as the safety burner's, Stage 608) with the Schmidt number nu / D for the Prandtl. D: Fuller, Schettler and
+  Giddings's law as estimators.json/fuller has it (Stage 519: its constants 0.00143, 1.75, air 19.7 and 28.96, read from
+  the same source, CC BY), at the film's temperature and one atmosphere, the burnt gas taken as air. Declared: every salt's
+  vapour at chlorine's diffusion volume, 38.4 (`design`: no volume for a metal halide's vapour; D moves some 15 % over
+  20 to 70), `flame_loop_film`. Gate: `measured: a dipped loop's salt crosses its film at Fuller's diffusivity and a
+  cylinder's Sherwood number, in series with Hertz and Knudsen's evaporation (Stage 1575)`.
+- **Its radiation** (Stage 1575): the hot wire gives heat to the room, emissivity(T) sigma A (T^4 - T_room^4), A the wire's
+  surface, T_room the room's reservoir temperature: platinum's total emissivity from Foote, Bull. Bur. Standards 11 (1915) 607-612, Table 1
+  [@foote1915emissivity] (0.030 at 0 C to 0.175 at 1700 C, in 100 C steps, +-0.01 by the paper's own account; read
+  2026-12-27 from NIST's scan), straight between its rows. It was the term `flame_loop_wire` declared left out. Gate:
+  `measured: a hot platinum wire radiates Foote's total emissivity, slowing its heating (Stage 1575)`.
+- **The loop**: Albers and Fletcher's calibrated 4 mm loop (the one model/drop_ml's 10 µL is from), of platinum wire 0.5 mm
+  thick: the diameter an estimate (`design`): neither Wikipedia's Flame test nor its Inoculation loop gives a wire's
+  gauge (the supplier pages that loaded, Wikipedia's and Flinn's, state none; Carolina's refused and Sigma-Aldrich's timed out). Platinum at 20 C: 21.452 g/cm³, 132.561 J/(kg K) (Wikipedia, Platinum, citing
+  Arblaster 2018): 7.0 mJ/K for the loop's length of wire. Gate: `measured: a dipped loop is a calibrated 4 mm loop of
+  platinum wire, its heat capacity platinum's 21.452 g/cm3 and 132.561 J/(kg K) at 20 C over the loop's length of its
+  0.5 mm wire (Stage 1575)`. Declared: `flame_loop_wire` (its radiation is Foote's, below; the gas's properties past 1000 K air's
+  at 1000 K).
+- **Its heat and its drop's drying**: no number of its own. The burnt gas's temperature and speed are the Bunsen's
+  (`flame::burnt`, Stage 514), its coefficient the safety thermocouple's (Churchill and Bernstein's cylinder in a
+  stream with Churchill and Chu's free convection, Stage 608): through the wire, and wet, the drop's film across the loop
+  too. The drop's water warms and boils at the species table's own boiling point (`bubbles::boiling_point`), its heat
+  of boiling the table's water and steam (ΔfH and Cp: 40.9 kJ/mol at 373 K).
 
 ## Bezold-Bruecke (Stage 1275)
 

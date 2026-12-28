@@ -150,7 +150,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || held_back_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -808,6 +808,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (down && !m.down && m.drag < 0 && m.next_press(x, y)) { // (Stage 1670) a solved puzzle's "next puzzle"
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
 			m.down = down;
 			m.px = x;
@@ -867,10 +873,17 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (!down) {
 			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
 		}
-		const float was_y = m.pointer_screen_y;
+		const float was_y = m.pointer_screen_y, was_x = m.pointer_screen_x;
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
-		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && screen_y != was_y) { // (Stage 1398: or a tap's fill)
+		bool crossed = false; // (Stage 1678: across to the other column at one height; a sideways pixel within a column moves nothing, as before)
+		if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
+			for (const std::optional<Impl::Bar> &b : { m.pour_bar(), m.into_bar(), m.tap_bar() }) {
+				const float rx = b ? b->left + Impl::BAR_W + Impl::BAR_SIDE_GAP : 0.0f, lo = rx - 0.5f * Impl::BAR_SIDE_GAP, hi = rx + Impl::BAR_W + 0.5f * Impl::BAR_SIDE_GAP;
+				crossed = crossed || (b && ((was_x >= lo && was_x <= hi) != (screen_x >= lo && screen_x <= hi)));
+			}
+		}
+		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && (screen_y != was_y || crossed)) { // (Stage 1398: or a tap's fill)
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {
@@ -1265,6 +1278,7 @@ void Ui::frame(double seconds) {
 	m.meet_frame(); // (Stage 1277) what a handled vessel holds, met
 	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
+	m.ease_next(seconds); // (Stage 1670) a solved puzzle's "next puzzle", faded in
 	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
 	m.ease_held_back(seconds); // (Stage 1663) the line of what the lab held back of a command it took, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
@@ -2905,6 +2919,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		covers(bar->box());
 		return centre(bar->box());
+	}
+	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
+		return m.next_told() && centre(m.next_rect());
 	}
 	if (what == "hint" || what == "walkthrough" || what.substr(0, 5) == "hint:" || what.substr(0, 12) == "walkthrough:" || what.substr(0, 8) == "summary:" || what.substr(0, 7) == "puzzle:" || what.substr(0, 6) == "given:") { // (Stage 1435: next, previous)
 		Rect r; // (Stage 1171) the puzzles' help

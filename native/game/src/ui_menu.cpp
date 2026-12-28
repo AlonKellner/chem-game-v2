@@ -89,12 +89,7 @@ auto Ui::Impl::open_in_order(int k, std::string &why) -> bool {
 		return false;
 	}
 	if (puzzles_in_order && catalogue[static_cast<size_t>(k)].puzzle) {
-		// (Stage 1435) said once, as it opens: its number and title, and its goals
-		std::string goals;
-		for (const Goal &g : view.goals) {
-			goals += g.game ? (goals.empty() ? "" : "; ") + g.name : std::string();
-		}
-		spoken += (spoken.empty() ? "" : ". ") + catalogue[static_cast<size_t>(k)].title + (goals.empty() ? std::string() : ". Goals: " + goals);
+		speak_puzzle(k); // (Stage 1435) said once, as it opens
 	}
 	return true;
 }

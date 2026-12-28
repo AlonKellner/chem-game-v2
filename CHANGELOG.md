@@ -284,6 +284,33 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1686.4 (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
+
+- `docs/TDD_1575_SALT_DIP.md` (GAME_SPEC §13 "The flame test", SM1; q1746, q1762). A loop's drop went into the flame at
+  once: main's smooth walk found the flames lesson's flame changed at once as copper entered it (25.4 on the eye over 11
+  tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
+  by its chloride's vapour pressure (NIST-JANAF's) across the wire's film (Fuller's diffusivity, a cylinder's Sherwood number; the hot wire radiating, Foote's total emissivity): its light comes in from nought
+  and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
+  in a flame; the flame tests read a dip at its light's most, every limit as it was but one: test_display_paced's wall knee is read from the shader (0.85857, was 0.86), by the user, q1838, 2026-12-27.
+
+## 0.1686.3 (2026-12-27, Stage 1678; the bar's target by side)
+
+- **The bar's target by side** (GAME_SPEC §13.26, "The target by side"; `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right"): on every bar a pointer drives, the pointer over the layers' column reads the target as "N% of the layer" (bed, air), the line locking onto a boundary between layers so a pour stops exactly at it, and never under one pourable drop; the line eases when the pointer crosses sides, the slots ease when a layer appears or is poured away, and a wedge each side of every boundary marks where the line locks (play note 7). A press on the layers' column of a standing vessel's bar fills by that scale. Tests: `test_bar_boundaries.cpp`, `test_ui_tap_stand.cpp`, at a person's pace.
+
+## 0.1686.2 (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
+
+- The user's note 12: the salt dissolved in the acid too, so the water had no purpose. Puzzle 5's goals now ask the water cup to hold none of the chalk's calcium and the acid cup none of the salt's sodium (beyond a pinch tried); hints and explanation say so. `docs/TDD_1677_NOTHING_TAKES.md`.
+
+## 0.1686.1 (2026-12-27, Stage 1670; a solved puzzle shows its next button)
+
+- **A solved puzzle shows a "next puzzle" button** (GAME_SPEC §13.7 "In sequence", §18 NX1; `docs/TDD_1670_NEXT_AFTER_SOLVED.md`; the user's
+  play note 13): the "next" that lived in the help card, folded to a tab and shown only with the order switch on, was never
+  seen. Now while the puzzle shown is solved a button stands in the room's top strip, fades in over 0.25 s, and opens the
+  next puzzle in the catalogue's order (the last puzzle's reads "back to the puzzles" and opens the list), with the order
+  switch on or off. With a thing in the hand the button covers neither the press nor the pointer's own point (a vessel let
+  go over its place on a zoomed view lands under the pointer); a HUD label that meets it is covered as under any card. Tests:
+  `test_puzzle_next_1670.cpp`, at a person's pace.
+
 ## 0.1686.0 (2026-12-28, Stage 1686; the audit's self-test passes at any hour)
 
 - Tooling alone. `review_audit_self_test` failed every night from 01:00 to 01:23 UTC, and every gate and train with it: two of its made-up
