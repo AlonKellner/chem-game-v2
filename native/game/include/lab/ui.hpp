@@ -505,7 +505,7 @@ public:
 	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
 	// as its search and chips have them now, in its order
 	std::vector<std::string> met_substances() const;
-	// (Stage 1704, COMPENDIUM_VIEWS.md stage D) the mixtures met (ids of data/mixtures.json's rows: a vessel the player handled held one, or a card named it), in the file's order
+	// (Stage 1704, COMPENDIUM_VIEWS.md stage D) the mixtures met (ids of data/mixtures.json's rows: a vessel the player handled held one; no other route is built yet), in the file's order
 	std::vector<std::string> met_mixtures() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;

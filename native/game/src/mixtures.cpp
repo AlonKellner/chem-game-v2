@@ -263,7 +263,7 @@ bool recognizes_solution(const Mixture &row, const std::vector<SubstanceView> &c
 			double mol = 0.0;
 			if (table.species(id).retired) { // a formula unit, read from its ions
 				mol = chem::formula_units(table, left, id);
-				for (const auto &[part, count] : table.as_species(id)) { // taken off what the next solute may read
+				for (const auto &[part, count] : table.as_species(id)) { // taken off what the next solute may read (the ion species the unit names only: formula_units counts by masters, so a unit whose ions are held as other species is taken off in part; no row has two such solutes, Stage 1704)
 					for (auto &[species, have] : left) {
 						if (species == part) {
 							have = std::max(0.0, have - mol * static_cast<double>(count));

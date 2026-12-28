@@ -11,9 +11,11 @@
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include <doctest/doctest.h>
+#include "pupil.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -194,4 +196,114 @@ TEST_CASE("mixtures screen: CV3 holds of what the memory lists and fires on a co
 	memory.met_mixtures.insert("steel"); // a save of another build's: kept, but no row, so never listed
 	CHECK(lab::compendium::mixtures_met(memory).size() == 1);
 	CHECK(listed({ "steel" }).rfind("CV3", 0) == 0);
+}
+
+namespace {
+
+// a hand on the screen: the pointer goes where a person's does, a frame at a time, and presses only what the screen shows
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 960.0f, y = 300.0f;
+	bool held = false;
+	explicit Hand(const std::string &bench) {
+		std::string why;
+		ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+	}
+	void frame() {
+		ui->pointer(x, y, held);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	void pause(double seconds) {
+		for (int k = 0; k < static_cast<int>(std::lround(seconds * 60.0)); ++k) {
+			frame();
+		}
+	}
+	void press(const std::string &what) {
+		float px = 0.0f, py = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(what, px, py), what << " not on the screen");
+		for (int k = 1; k <= 24; ++k) { // (a person's reach, 0.4 s)
+			const float t = static_cast<float>(k) / 24.0f;
+			x += (px - x) * t * 0.3f + (k == 24 ? px - x : 0.0f);
+			y += (py - y) * t * 0.3f + (k == 24 ? py - y : 0.0f);
+			frame();
+		}
+		pause(0.1);
+		REQUIRE_MESSAGE(ui->name_at(x, y) == what, "at " << what << ": " << ui->name_at(x, y));
+		held = true;
+		frame();
+		held = false;
+		frame();
+		pause(0.3);
+	}
+};
+
+// a dish of SALT_G grams of salt, dissolved, in 50 g of water and a jar of the same, the bench's secret limit as LIMITS says ("" none)
+std::string dish_bench(double salt_g, const std::string &limits) {
+	return std::string(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20, "air_mol": 1000, "humidity_pct": 0}, )") + (limits.empty() ? "" : R"("limits": {"secret": )" + limits + "}, ") +
+			R"("items": [{"id": "dish", "at": [10, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "contents": {"water": {"g": 50}, "sodium_chloride_aq": {"mol": )" +
+			std::to_string(salt_g / 58.44) + R"(}}}, {"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 40, "contents": {"calcium_carbonate": {"g": 5}}}]})";
+}
+
+} // namespace
+
+TEST_CASE("mixtures screen: at a person's pace, a dish of salt water the hand picks out meets brine and air, kept in progress; a weak solution meets air only; a secret bench's vessel meets none (Stage 1704)") {
+	struct Bench {
+		const char *what;
+		double salt_g;
+		std::string limits;
+		std::vector<std::string> met;
+	};
+	const Bench benches[] = {
+		{ "10 % salt water on an open bench", 6.0, "", { "air", "brine" } },
+		{ "1 % salt water: salty, no brine", 0.5, "", { "air" } },
+		{ "10 % salt water on a secret bench", 6.0, "true", {} },
+	};
+	for (const Bench &b : benches) {
+		CAPTURE(std::string(b.what));
+		Hand hand(dish_bench(b.salt_g, b.limits));
+		hand.pause(2.0);
+		CHECK(hand.ui->met_mixtures().empty()); // (nothing handled yet: nothing met, the list of the dish's contents is not read)
+		hand.press("item:dish");
+		hand.pause(0.5);
+		CHECK_MESSAGE(hand.ui->met_mixtures() == b.met, json(hand.ui->met_mixtures()).dump());
+		// CV3 on this real run: the memory is read back from the run's own progress, the list is what the screen reports met
+		const json progress = json::parse(hand.ui->progress());
+		lab::compendium::Memory memory;
+		for (const json &id : progress.value("met_mixtures", json::array())) {
+			memory.meet_mixture(id.get<std::string>());
+		}
+		const std::vector<std::string> listed = hand.ui->met_mixtures();
+		CHECK(lab::compendium::check_CV3(memory, listed).empty());
+		CHECK(progress.contains("met_mixtures") == !b.met.empty());
+		// and it fires where a mixture the run has not met is listed (a corrupted list)
+		for (const char *id : { "air", "brine", "limewater" }) {
+			if (std::find(listed.begin(), listed.end(), id) == listed.end()) {
+				std::vector<std::string> bad = listed;
+				bad.push_back(id);
+				CHECK_MESSAGE(lab::compendium::check_CV3(memory, bad).rfind("CV3", 0) == 0, id);
+			}
+		}
+	}
+}
+
+TEST_CASE("mixtures screen: limewater poured in an opened lab, is it met? (Stage 1704, a finding, nothing fitted)") {
+	// calcium hydroxide lying in water, left to settle: the lab's own dissolved oxygen and absorbed carbon dioxide are dissolved matter too, against the row's 1 % `foreign`
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000, "humidity_pct": 0},
+		"items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 7], "contents": {"water": {"g": 100}, "calcium_hydroxide": {"g": 0.5}}}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 3600})", why), why);
+	const lab::LabView view = l->view();
+	const lab::ItemView *dish = lab::item_of(view, "dish");
+	REQUIRE(dish != nullptr);
+	std::string told;
+	for (const lab::SubstanceView &v : dish->contents) {
+		told += v.species + " " + std::string(1, v.phase) + (v.wall ? " wall " : " ") + std::to_string(v.g) + " g; ";
+	}
+	// what the player meets is written as the finding: the assertion is the observed fact, not a wish
+	const std::set<std::string> got = names(dish->contents);
+	MESSAGE("limewater dish, met: " << json(std::vector<std::string>(got.begin(), got.end())).dump() << "; " << told);
+	CHECK(got.count("limewater") == 1);
 }

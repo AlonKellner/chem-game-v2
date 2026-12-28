@@ -40,7 +40,7 @@ std::string check_LB1(const chem::SpeciesTable &table, std::span<const std::pair
 // ---- what the player has met (kept with progress, chem-progress/1's "met", "looked", "looked_new")
 struct Memory {
 	std::set<std::string> met; // species ids: on the bench in a vessel the player handled, or named on a card they read
-	std::set<std::string> met_mixtures; // (Stage 1704, COMPENDIUM_VIEWS.md stage D) ids of data/mixtures.json's rows: a vessel the player handled held one, or a card they read named it
+	std::set<std::string> met_mixtures; // (Stage 1704, COMPENDIUM_VIEWS.md stage D) ids of data/mixtures.json's rows: a vessel the player handled held one (no card names a mixture yet: that route comes with the names)
 	std::map<std::string, bool> looked; // element symbols looked at (q1211), each with its "new" flag until its slot is seen
 	// a species kept, where it is one a row may show (the table has it, not a vessel's own wall); true where it is new
 	bool meet(const chem::SpeciesTable &table, std::string_view species);

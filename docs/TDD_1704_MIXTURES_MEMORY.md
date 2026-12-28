@@ -41,7 +41,7 @@ science read (below) does not gate a name.
 
 ## The owed science read
 
-The owed read of stage C's two sources (CIPM-2007 for dry air, NIST SRM 2193b for limewater, each held to its row in `data/mixtures.json`, with the 2.4 % limewater shortfall and the brine reading) is made by this stage's review; **the owed read was made here, at `<review SHA>`**. If it finds a fault, it is mended here before any name shows a mixture. Until the names are built none does.
+Stage C's two sources (CIPM-2007 for dry air, NIST SRM 2193b for limewater, each held to its row in `data/mixtures.json`, with the 2.4 % limewater shortfall and the brine reading) were owed a read by someone who opens them. This stage's review (Fable) could not open either; it checked only the repo's own record and arithmetic. **The read is made: read by the Judge from the page images, 2026-12-28**, with the files' sha256 (`docs/reads/MIXTURES_SOURCES_READ.md`, merged from `stage-1720-sources`): CIPM-2007 p.151 Table 1, all twelve mole fractions equal the file's digit for digit; p.150, the sum is 1 - 2.9e-6, the row's total 0.9999971; CO2 0.00040 is the default for laboratory air. SRM 2193b p.2: 0.0203 mol/kg for the truly saturated solution, the bottle kept at 25 C. Not checked: the certificate's pH(S) table (Stage 76's, not used by mixtures). The certificate does not say per kg of water or of solution; at this strength they differ by about 0.15 %, far inside the row's nine tenths (`docs/DATA_SOURCES.md`).
 
 ## Tests
 
@@ -58,6 +58,14 @@ passes on base: compendium substances, fact (e): the progress file's reader take
 and `"met_mixtures": 3` as an unknown key of any form that is accepted. This stage reads that key, so both lines failed (the commit gate on `6efb585ba`: `lab_tests.compendium_substances.11`). The two lines now use `"phenomena"`, the key
 stage F's design names (`COMPENDIUM_VIEWS.md`), still unknown; the case's purpose (an unknown key is read past and dropped when written again) and every other assertion are unchanged. No limit was widened. The user's words and the
 inbox rules for a changed assertion are not looked up here: the test's own comment, "a stage that adds a key reads it", is the only authority for it, and Year1 decides whether it is enough.
+
+## Mends after the review (Fable PASS, three majors)
+
+- **The Ui case** (`mixtures screen: at a person's pace, a dish of salt water ...`): a dish the hand picks out meets brine and air and progress keeps them; 1 % salt water meets air only; a secret bench's dish meets none and writes no `met_mixtures`. It reads the screen's own path (`meet_frame`'s trace-filtered contents), not the dish's raw contents.
+- **CV3 on a real run**: the case calls `check_CV3` on what that run's screen reports met (memory from the run's progress, listed from `Ui::met_mixtures()`), and on the secret bench's run with a mixture added to the list, where it fires. As PT1 is (called by tests on a real Ui run, no hook elsewhere), it holds of nothing at run time: no list exists yet.
+- **Shared ion, the limit**: `recognizes_solution` takes a unit's ions off by the ion species the unit names, clamped at 0. `chem::formula_units` counts by masters (carbonate is read as hydrogencarbonate's), so a solute whose ions are held as another species is taken off only in part. No row has two solutes today, so this is unreachable; no test row of the limit is added.
+- **Met by a card**: no route is built (comments say vessels only).
+- **Limewater poured** (`mixtures screen: limewater poured ...`): a finding, nothing fitted; see the case's message for what an opened lab's dish reads.
 
 ## Proof the tests can fail
 
