@@ -12,10 +12,12 @@ dioxide, their pH falling toward the air's.
 
 Counted on the runners' new record against the old (`make verify-record ID=flames`, the run on `5ab77bf248`):
 
-- 3651 readings moved beyond their resolution, the most by 1.225 of one (the pH of the potassium, sodium, unknown_y and
-  calcium cups at step 31, 5.4973 to 5.4850: 0.012); the strontium cup at step 29, 1.199 of one (5.5135 to 5.5015). Every
-  one is a cup's pH or a species of its carbonate equilibrium (carbon dioxide, bicarbonate, carbonate, hydrogen and
-  hydroxide ions) or a cup's temperature (the air's 20 C, within 0.004 of a degree).
+- 3651 readings moved (the comparison's count of readings that differ at all; the ones beyond their resolution are what
+  `make approvals` lists for the user, and the comparison's top ten are all pH), the most by 1.225 of one resolution
+  (0.01 of pH): the potassium, sodium, unknown_y and calcium cups at step 31 (for the potassium, 5.4973 to 5.4850; for the
+  calcium, 5.5761 to 5.5638), and the strontium cup at step 29, 1.199 of one (5.5135 to 5.5015). What else moved is the
+  carbon-dioxide species of the cups, their temperature (the air's 20 C, within 0.004 of a degree) and steam: by the
+  records' own resolutions (0.01 g for a species, 0.1 C) none of those is beyond; only pH is known to be.
 - The clock the record walks: each clearing is longer; the elapsed lab time at the "flame clears" steps is, old to new,
   32.5 s to 35.4 s (step 6), 64.9 to 70.7 s (9), 129.9 to 142.2 s (17), and 294.3 to 323.4 s at the end (step 31): 29.1 s
   more in nine clearings (3.2 s each, the loop's drying and feeding before the fade).
@@ -25,8 +27,9 @@ Counted on the runners' new record against the old (`make verify-record ID=flame
 Watch's suspicion, tested point by point on the record's own readings (old: `HEAD~1`, new: this stage's).
 
 **(a) The reading.** The 31st reading, 5.49881 to 5.48649, is the `strontium` cup (the vessel the tutorial's strontium step
-opens) at record index 30, "step 31: The flame clears" (the lesson's last clearing before Unknown Y). The same shift, 1.225
-of the pH's resolution (0.01), is in every cup, because every cup stands in the same air.
+opens) at record index 30, "step 31: The flame clears" (the lesson's last clearing before Unknown Y). The same shift, 1.2
+of the pH's resolution (0.01), is in every cup but the copper's, because they stand in the same air; the copper cup's pH is set
+by the copper salt's own acidity and falls only from 4.8762 to 4.8759.
 
 **(b) The extra air time.** The record's clock is 60 lab steps a second. A clearing waits until the flame holds under 2e-5
 umol. Before Stage 1575 the drop's salt was in the flame at once and faded from the click; now it dries on the loop first
@@ -35,8 +38,8 @@ and its light comes about 3 to 4.5 s later, then fades. The elapsed lab time at 
 3.2 s more each, and the strontium cup is the last: 29.1 s longer in the air.
 
 **(c) The expected change.** The cup's carbon dioxide in solution (the species the air feeds) went from 3.1328e-5 to
-3.3159e-5 mol/L, a ratio of 1.0584. The cup's acid is that carbon dioxide's first dissociation, so its hydrogen ion goes
-as the square root of it: pH falls by 0.5 log10(1.0584) = 0.01232. Read: 5.49881 to 5.48649, a fall of 0.01232. The
+3.3159e-5 g in the cup (the record's unit; the hydrogen ion and bicarbonate below are grams too), a ratio of 1.0584. The cup's acid is that carbon dioxide's first dissociation, so its hydrogen ion goes
+as the square root of it: pH falls by 0.5 log10(1.0584) = 0.01232. Read: 5.49881 to 5.48649, a fall of 0.01232 (1.23 of a resolution; the 1.225 above is the comparison's table, which reads the same pH of the potassium cup). The
 hydrogen ion is 1.4216e-7 to 1.4625e-7 (the ratio 1.0288, whose square is 1.0584), and the bicarbonate rises by the same
 1.0288 (8.598e-6 to 8.846e-6): the equilibrium holds at the two times. What the uptake law itself gives for 29.1 s more is
 not computed by hand here: it is the kernel's, and the check on it is that the new record is the old one's at the same
