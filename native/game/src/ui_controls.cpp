@@ -1685,7 +1685,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// (Stage 381; the user, 2026-12-09: "if the cursor is at the height of the pouring bar, it should move the pouring
 	// bar target line, if it's at the height of the target bar, it should move the target bar target line ... both
 	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
-	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, its foot
+	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, in the gap about the press, nothing (Stage 1685); the pour bar's foot is all of it
 	const std::optional<Bar> into = into_bar();
 	// (Stage 1685) the gap between the stacked pairs, the press's own place: nothing is chosen there, so nothing is poured
 	if (y >= pour->foot && y < pour->foot + 2.0f * BAR_STACK_GAP) {

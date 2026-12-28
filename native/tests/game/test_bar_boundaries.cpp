@@ -970,7 +970,7 @@ TEST_CASE("bar target by side: at a person's pace, a wedge is drawn only where t
 
 // (Stage 1685, q1877) the pouring pair's layers' column locks only within what the vessel still holds: once the top layer has gone, no wedge
 // stands at a slot's edge above the surface
-TEST_CASE("bar target by side: at a person's pace, once the top layer has poured away no wedge stands above the surface on the layers' column (Stage 1685)") {
+TEST_CASE("bar target by side: at a person's pace, once part of the top layer has poured no wedge stands above the surface on the layers' column (Stage 1685)") {
 	Pouring p;
 	const auto above = [&](float surface) {
 		int n = 0;
@@ -1008,7 +1008,7 @@ TEST_CASE("bar target by side: at a person's pace, once the top layer has poured
 	}
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(!later.empty());
-	CHECK_MESSAGE(above(later.front()) == 0, "no wedge above the surface, at ", later.front(), " (the top layer has poured away)");
+	CHECK_MESSAGE(above(later.front()) == 0, "no wedge above the surface, at ", later.front(), " (part of the top layer has poured)");
 }
 
 // (Stage 1685, Judge's ask on the user's rule that the cursor's side decides) the target's words stand on the pointer's side: left of the mL
@@ -1055,9 +1055,12 @@ TEST_CASE("bar target by side: at a person's pace, a hand shaking by 3 px at the
 	CHECK_MESSAGE(says(*p.ui, "of the layer"), "kept on the layers' side while the hand shakes at the line");
 }
 
-// (Stage 1685, Judge q1886) a press near the screen's side stands its pair shifted in, so the press is off the centre line: the side is the one the
-// pointer stands on from the start, and a hand going straight up with a shake changes it never, at either edge
-TEST_CASE("bar target by side: at a person's pace, a press at the screen's edge reads the side the pointer stands on from the first frame to the last, a shaking hand going straight up (Stage 1685)") {
+// (Stage 1685, Judge q1886) a press near the screen's side stands its pair shifted in, so the press is off the centre line, and the pointer stands
+// on the layers' side of it at the right edge, the mL side at the left. The press takes that side itself (`pour_layers` at the press, not the mL
+// side the old first pixel of movement turned over). Nothing is drawn of the side in the first frames: the pointer is below the pouring pair's foot,
+// both columns' lines stand at what is held (the frames before the pointer enters the pair are the same as the old code's, checked), so this case
+// holds what the player sees: from the pointer's entry into the pair, a shaking hand going straight up reads one side, the words never changing
+TEST_CASE("bar target by side: at a person's pace, a press at the screen's edge reads the side the pointer stands on from its entry into the pair to the last frame, a shaking hand going straight up (Stage 1685)") {
 	for (const float edge : { 1915.0f, 10.0f }) {
 		CAPTURE(edge);
 		Pouring p;
@@ -1073,7 +1076,7 @@ TEST_CASE("bar target by side: at a person's pace, a press at the screen's edge 
 		p.ui->draw();
 		int layers = 0, ml = 0, frames = 0;
 		for (int k = 0; k < 90; ++k) {
-			p.x = edge + static_cast<float>(k % 7) - 3.0f; // (a hand's shake of up to 3 px, 
+			p.x = edge + static_cast<float>(k % 7) - 3.0f; // (a hand's shake of up to 3 px)
 			p.y = 500.0f - 0.8f * static_cast<float>(k);
 			p.frame();
 			if (k < 25) {
@@ -1087,7 +1090,7 @@ TEST_CASE("bar target by side: at a person's pace, a press at the screen's edge 
 			++frames;
 		}
 		const bool want_layers = edge > 800.0f; // (the pair, held in the screen, shifted left of the press at the right edge: the pointer is right of the line; at the left edge, the pair shifted right: left of it)
-		CHECK_MESSAGE((want_layers ? ml == 0 && layers > 0 : layers == 0 && ml > 0), "one side from the press to the last frame: ", layers, " frames read the layers, ", ml, " the mL, of ", frames);
+		CHECK_MESSAGE((want_layers ? ml == 0 && layers > 0 : layers == 0 && ml > 0), "one side from the pointer's entry to the last frame: ", layers, " frames read the layers, ", ml, " the mL, of ", frames);
 	}
 }
 

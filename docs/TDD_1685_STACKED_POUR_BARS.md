@@ -90,7 +90,7 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   ease of the target onto the surface hides it; nothing had poured by frame 20: my earlier reason was wrong). Beside it, a new case of this
   stage: a part of the top layer has truly poured (8 mL, by what the vessel holds) and the pointer comes over late; both lines stand, the boundary
   where it stood, the surface's line come down, half the bottom layer left. The 1678 wedge case asks for both edges on the layers' column again,
-  looking at the fixture's own reach (nothing poured, the surface is a stop); the other half is in "once the top layer has poured away": part
+  looking at the fixture's own reach (nothing poured, the surface is a stop); the other half is in "once part of the top layer has poured": part
   poured, the edge above the surface has no wedge. The Stage 1232 oil-off-the-water case (test_puzzles.cpp) points at the mL column by the bar's
   centre (a hand's wobble of the noisy reach in the case carried the pointer more than 5 px right of the line, a true change of side, so the case aims at the mL column by the bar's centre). A new case in test_ui_tap_held.cpp: a tap's fill bar words
   its target in mL after the fill, never as a share of a layer.
@@ -103,4 +103,10 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   height (`pourbar:target`) for every point, and on the layers' column at the pointer's height (within 1.5 px) where the pointer is on that side and on
   the pair. It looks 20 frames after each move, painting each frame: the line reaches its target in 16 frames (traced frame by frame at the point that failed: 690.0, 689.9, ... 684.67, 684.60 at frame 16, one ease, no second one). The earlier failure at 20 was the test painting once after the 20 frames, the ease stepping by the clock between paints at most 0.1 s; a screen paints every frame.
 
-- A new case: a press at the screen's right edge (the pair shifted in, the pointer right of its line) and at the left edge, then straight up by a shaking hand: one side from the first frame to the last, the words agreeing with it.
+- A new case: a press at the screen's right edge (the pair shifted in, the pointer right of its line) and at the left edge, then straight up by a
+  shaking hand: the words read one side from the pointer's entry into the pair to the last frame. It cannot see the press frame itself: the
+  pointer stands under the pouring pair's foot there, both columns' target lines at what is held, and the frames drawn before its entry are the
+  same with the press taking its side and without (checked frame by frame, ten of them); the press takes the side itself so that the first pixel
+  of movement does not turn it over (`crossed`) with the pointer already where it should be. The case holds what the player sees.
+- passes on base: puzzles: the oil poured off the water by a hand pointed near the line between them on the pour bar, held there: the bar's target is the line, and the oil goes over with no water (Stage 1232): the pointer's column only changed to the mL column the base always read; the case's checks are as before.
+- The review of 95ff14c9d: the Stage 345 "numbers" case takes the pouring pair's outline by its height (the target pair is painted after it); the case "once part of the top layer has poured" is named for what it does; the veil lifts when the stream has stopped (the target reached, the button held): the bars are whole to read what is left; the spec's "To a mark" clause and the comment in `bar_target` say the gap about the press pours nothing.

@@ -7760,8 +7760,9 @@ input to them, and a session script is a list of them.
       The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
       holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
       (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
-      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
-      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them (Stage 1685:
+      the gap about the press, `BAR_STACK_GAP` either side of it) nothing is chosen and nothing is poured, what is held
+      is kept; the pour bar's foot, a margin over the press, is all of it. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them

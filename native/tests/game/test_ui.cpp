@@ -1872,7 +1872,7 @@ TEST_CASE("ui: the pour bar's own marks and numbers are drawn over its other not
 	size_t from = d.commands.size();
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f && std::fabs(c.y - (by - 150.0f)) < 0.5f ? k : from;
 	}
 	REQUIRE(from < d.commands.size());
 	int numbers = 0;
