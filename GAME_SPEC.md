@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1706.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1711.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3932,7 +3932,8 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
   its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
   goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
-  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  unevenly as a hand's pour lands; 0.05 s a design number), by the hold's own law `d(h)/dt = q − h/0.05 s`, the
+  exact integral of it over a step and over each part of it (so a step's end is the same whatever its length while the inflow is steady or changes slowly: the inflow is the last step's, and the end differs by up to a step's inflow when the flow changes, 0.3 % while it rises or holds, 6.4 % after it stops). A stop is a tail that thins from
   its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
   rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
@@ -11267,8 +11268,16 @@ limits and by how much of it is in the air.
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
-  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
-    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+  - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
+    until then they are asked, not needed, by the hold below.
+  - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand
+    (`lift`, or a `move` of what is not in the hand, which is a lift, carry and set-down in one command) is a hazardous hold
+    where its gripped wall is past CENELEC Guide 29's one-minute burn threshold for its material (asks the gloves) or its
+    liquid's pH is <= 2 or >= 11.5 (UN GHS 3.2.2.5, by the pH alone: asks the gloves, lab coat and goggles, GHS P280's
+    pieces the lab has). It asks only the pieces the bench offers (`gear`). The goal quantity `worn_throughout` (measure: a
+    piece's id; the goal's item) reads 1 where that piece was worn at every step of the item's LAST hazardous hold; a later
+    harmless hold leaves it, gear taken off afterwards does not undo it, gear put on after a step does not count for it. The
+    lift says what is missing and the put-down what was worn and not (a warning; nothing is refused). Saved, not digested.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
@@ -11308,7 +11317,7 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   that panel; a word on the screen outside the panels opens its card where it meets no vessel standing on the bench: the
   other side, else over the word, else under it (Stage 1423, Screen's review). It fades in and out over `FOCUS_FADE_S`, and a card turned while fading turns back from where it is (SM1,
   NC1). It is held while the pointer is on its word, on it, or between the two (the panel the word is in held open with
-  it), pinned by a press on either, and let go by a press anywhere else or Esc; left, it fades out. One card is open at
+  it), pinned by a press on it or its card (an element's name too; Stage 1699: **a press on a compound's name opens its page at once, in the notebook's compendium, and pins nothing: the user, 2026-12-27, "a click on a compound name should open the compendium page, always"**), and let go by a press anywhere else or Esc; left, it fades out. One card is open at
   a level: a new one shuts the last, and where it opens over the room on the side of the details the right button
   opened and holds (Stage 1028), those shut. A card follows its word or shuts: its word moved more than `FOLLOW_PX`
   (2 px) from where the card opened (a panel scrolled or slid), the card fades out, so the hold never spans a stale
@@ -11317,23 +11326,30 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   panel's do.
 - **What it says**: a substance's everyday name (where one is in use, `data/names.json`) and its scientific name; its
   picture; "made of" and each element of its formula by name, commas between them. No property table (the compendium's rows c and d).
+  (Stage 1699, HV1; the user, 2026-12-24: "it should just say names and have the diagram. The table of properties belongs just in the compendium page itself", and 2026-12-27:
+  "a hover should bring the page preview") A compound's card IS its page's preview: its names, its formula and its picture, laid and drawn by the page's own code
+  (`Ui::Impl::head_of`, the one head `Ui::show_preview` draws too, with the card's sizes as its profile), no wider and no taller than the card of Stage 1254 and 1423
+  was for the same substance (300 px wide, its title 20 px, its formula 18 px, written ONCE; held by a case over every compound,
+  `native/tests/data/name_card_sizes_main.json`), with no chip (phase, state, labels) and no property, then the "made of" line below (wrapped by the card's
+  inner width: "made of" and the first name together, a break only between names, nothing outside the card, HV1), its element names words whose own cards open over it
+  (nested, an element's page their door). Its "open the page" line is gone: the name itself opens the page.
+  An element's card is as it was.
 - **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
   structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
-  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 x 120 box with bonds of
-  at most 28 px, its formula on a line of its own under the box. Rings are regular polygons, chains zigzag at 120°, a
+  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 px wide box, at most 120 px tall and (Stage 1699) no taller than the drawing needs with its margin, with bonds of
+  at most 28 px, its formula on a line of its own over the box (the page's head order; it was under it). Rings are regular polygons, chains zigzag at 120°, a
   linear atom goes straight on; carbon is a corner, every other atom written with its hydrogens on the side away from its
   bonds and its charge raised. An ionic solid is drawn as its ions, cations first, a part repeated drawn once with its
   count before it, and a counted polyatomic ion in brackets with its charge outside them, as a textbook writes it
   ("3 [SO₄]²⁻"). A substance with no picture (an atom alone, a polymer, a network solid, one PubChem does not give as
-  the substance), and a big dye whose bonds would be under 16 px in the box, shows its formula large in an 80 px box as
-  before; its page shows the dye's picture at full size. The picture fades with its card (SM1, NC1). 3D is later.
+  the substance), and a big dye whose bonds would be under 16 px in the box, shows its formula once, as a line (Stage 1699: no box where there is no diagram; it was repeated large in an 80 px box); its page shows the dye's picture at full size. The picture fades with its card (SM1, NC1). 3D is later.
 - **An element's name** in a substance's card is a name of its own: resting on it opens the element's card over the first,
   which stays while the pointer is in either. A lesson names an element as `{element:<symbol>}` (its name) or
   `{element:<symbol>|<words>}`, drawn bold in the accent with no formula, its card the element's. It gives the element's name, its symbol, its atomic number and its standard
   atomic weight (`data/elements.json`: CIAAW's weights, IUPAC's numbers and names), in a tile as a periodic table has it.
 - **Accessible**: each name is an element of the tree, `name:<species>` or `element:<symbol>`, its label the name and its
-  value its card's facts in words, On while its card is pinned; the names are one stop of Tab (the group `names`, the
-  arrows between them), and Enter or a space pins its card. `Ui::locate` and `Ui::name_at` find each name, and an open
+  value its card's facts in words, On while its card is pinned (an element's: a compound's card is never pinned, Stage 1699); the names are one stop of Tab (the group `names`, the
+  arrows between them), and Enter or a space on an element's name pins its card, on a compound's opens its page. `Ui::locate` and `Ui::name_at` find each name, and an open
   card as `card:<name>`; `Ui::name_cards` lists the cards with their shares. `Ui::locate_screen` of a room's name under an
   open card gives the nearest part of it the card leaves seen and `Ui::name_at` names (Stage 1191's search, as for the
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
@@ -11385,7 +11401,7 @@ page (row d), and a list of all would tell what the player has not met.
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
-  A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
+  A press on a row opens its substance's page, as a press on any compound name does (Stage 1699; it pinned the card before), as does its "›" at the row's right end (§13.28, Stage 1295).
   (Stage 1613, SM1) A species met while the list is open (a vessel handled, a card read) lays the list anew as a search's change does:
   the new rows fade in, the rows below glide to their places, a line of an empty list fades out (each over `FOCUS_FADE_S`), and the
   list stays where it is scrolled (a search or a chip sends it to the top; a species met does not). A label only ions have turns "ions" on (whether or not it was) and lets go of the state filter and the search
@@ -11399,7 +11415,7 @@ page (row d), and a list of all would tell what the player has not met.
 - **Accessible**: the field (`compendium:search`, a text field), the chips (`compendium:filter:<f>`,
   `compendium:label:<l>`, buttons, On when held) and the rows (`compendium:<species>`, the group `compendium rows`, one
   stop of Tab, the arrows between them, scrolling the list at its edge) are elements of the tree; a row's label is its
-  name and its value the scientific name, formula, phase and labels in words; Enter on a row pins its card.
+  name and its value the scientific name, formula, phase and labels in words; Enter on a row opens its page (Stage 1699).
   `Ui::locate` finds each where it is wholly in the list.
 
 - **The substance and its kind** (Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`; the design `docs/roadmap/COMPENDIUM_VIEWS.md`,
@@ -11442,9 +11458,9 @@ tab (Stage 1295, `docs/TDD_1295_COMPENDIUM_PAGES.md`; `docs/roadmap/COMPENDIUM.m
 q1179: "It should have full details about it ... descriptions, properties, calculators, anything required to work with
 it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the list does (§13.27).
 
-- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a name's card, its quiet last line "open the page ›"
-  (`page:open:<species>`, `page:open:element:<symbol>`; a nested element card's too); from a list row's "›" at its right
-  end (`compendium:open:<species>`; a press elsewhere on the row still pins its card); from a substance met on an
+- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a compound's name, pressed (Stage 1699: its card has no "open the page" line); from an element's card, its quiet last line "open the page ›"
+  (`page:open:element:<symbol>`; a nested element card's too); from a list row, pressed anywhere on it or at its "›" at its right
+  end (`compendium:open:<species>`); from a substance met on an
   element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
   (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
   page button pressed again goes to the list at once.
@@ -11494,7 +11510,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
   box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
   `page:reactions`, `page:reaction:<k>` (Stage 1488). In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
-  scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
+  scrolling it at its edge; an element card's "open the page" is in the names' group, Enter on it opens the page; a compound's name (in its group) opens it by Enter.
 
 - **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
 
@@ -11506,10 +11522,10 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   nobody until it is solved.
 - **A page's preview** (Stage 1691; `Ui::show_preview(species, x, y)`, `Ui::preview_rect`): the page's head in a card (`floating_card`, Stage 1652:
   no shadow) at (x, y), moved to lie whole on the screen, each card (a species at a place: the same name hovered at two words is two cards) faded in and out as a name's card is (NC1) and kept as an entry of its own, until shut with "" (another species, or the same at another place, shuts the card before: it fades out from the share it has while the new card begins from nothing; the screen keeps its frames while a card fades, as for a name's card): the page's own code lays
-  and draws it with the body left out (one function lays the names, the formula, the phase, state and labels, the picture and the facts: a page
-  and its preview both), its picture at most 120 px (a structure whose bonds would be under `MIN_CARD_BOND_PX` in it is left to the page, the formula large in its place, as a name's card has it), its first three properties that fit its row (no heading, no source marker), a name, formula or chip wider than the card set smaller to it, nothing of the calculators, the
+  and draws it with the body left out (one function lays the names and the formula, the phase, state and labels of a page, the picture and the facts: a page
+  and its preview both, the preview without the chips and the facts), its picture at most 120 px and only where there is a real structure, no taller than its drawing needs (a structure whose bonds would be under `MIN_CARD_BOND_PX` in it, and a substance with none, has no box: its formula is written once, as a name's card has it; Stage 1699), (Stage 1699, the user 2026-12-24: "just names and the diagram"; the preview has no chip and no property: its head is the names, the formula and the picture, laid by `Lay::head` without its chips and no `Lay::facts`; a compound name's card is this same head, §13.26), a name or formula wider than the card set smaller to it, nothing of the calculators, the
   other states, the reactions or the sources (PV1). A species not yet met is drawn as the predictor's calculator draws a name not yet met (grey,
-  plain: `cards::UNMET`; PG3); a glance meets nothing. A preview holds only general facts of a named species, and is shown for any name, on a
+  plain: `cards::UNMET`; PG3); a glance meets nothing. A card is matched to its place by one rule (Stage 1699): of the species' entries within half a pixel of the place asked, the one shown (else the nearest) is the card asked for and every other entry is shut, so two entries a few tenths apart (one fading, one shown) never both stay shown (NC1); a caller gives the same place each frame, the word's own rectangle and never the pointer, for a place that moves half a pixel a frame starts a new card from nothing each frame (a name's card allows its word `FOLLOW_PX`, 2 px). A preview holds only general facts of a named species, and is shown for any name, on a
   secret bench too (§13.10): that it is refused for the species a secret vessel holds would tell what it holds. What a secret bench does keep is the
   compendium's list: the hand's holding a vessel whose bench hides its contents meets none of them. The card is the caller's: a name hovered anywhere names the species; the hover
   cards' use of it is the screen's.
@@ -11654,9 +11670,8 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   out and its works from the registry; a value it stands on with no entry is named, and the number still shown (it is the
   engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
   far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
-- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its card,
-  pinned, which meets it (§13.27: a card opened is read), and from the next frame it is a name of §13.26 where it stood, its
-  card following that word. The tree's value of a grey name: "not yet met: press to open its card".
+- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its page (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always"; it opened a pinned card before),
+  which meets it (§13.27: a page read is a card read). The prediction stays as it was left (the second substance, the conditions typed, the answer, a job running), kept with the page trail: back returns to the calculator as it was, the product now a name of §13.26 where it stood. The tree's value of a grey name: "not yet met: press to open its page".
 - **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
   ["calculator"]`); the free lab and the tutorials always.
 
@@ -11855,7 +11870,7 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   and the tutorials every page; a puzzle the compendium and the tables its `"tools"` give, with the rows they name, so
   `elements` and `reactions` are not in a puzzle's tab. Stage 58's copper sulfate page is the solubility table. One page
   draws every table: its title, its heading (what its numbers are), each column's label with its unit dim under it,
-  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press pins it),
+  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press opens its page, Stage 1699),
   its numbers to their column's edge, one source marker a row whose box names each cell's column, value and works
   (`reference:<table>:cite:<k>`, Esc or a press elsewhere shuts it), the list scrolled by the compendium's scroller
   (`eased_scroll`, one for both). The dyes show each form at a few drops and strong (`Row::deep`, a second strength's
@@ -11863,7 +11878,7 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   stand by the first and last rows and "why" (`reference:metals:why`, shut at first) opens the electrons and the
   potentials by easing in (`RefTable::why`, `ends`). A page change fades over `cards::FADE_S`, the strip never moving
   (SM1). The tree: rows `reference:<table>:<k>` (group `<table> rows`: one stop of Tab, the arrows between them, the
-  list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
+  list scrolling to keep the next row coming; Enter opens the row's page), markers (group `<table> sources`), the "why" a
   button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
   with a link that opens the first. Rows are found only whole in the list.
 - **Mended** (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`): the pages kept by the bench's own identity (`Ui::Impl::BenchText::rev`,
@@ -12246,6 +12261,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | RB1 | The compendium's body in a rectangle stays in it (Stage 1649; §13.33; `refbody::check_RB1`, `refbody::check_RB1_names`, `test_reference_body.cpp`): no command it draws (a rectangle, an outline, a line, a disc, a polygon's points, a text at its size and width) and no name it is found at (`compendium:`, `ptable:`, `page:`: the tree's rectangles) is outside the rectangle it was given, in a tall narrow one, a small one and the least that shows; held on the list, a page, the table and an element's page. **Self-test:** fires on a command moved out of the rectangle, a text enlarged past its right edge and a name found elsewhere (`reference body: RB1 fires ...`) | exact | 1649 |
 | PV1 | A page's preview shows exactly the page's head (Stage 1691; §13.28; `check_PV1`, `test_compendium_preview.cpp`): each text it draws is a text the page draws in the same face, none is of the page's body (its calculators, sources, reactions seen, source markers, headings), and each command is within its card. **Self-test:** fires on a body text, a text the page does not draw and a command outside the card (`preview: PV1 fires ...`) | exact | 1691 |
+| HV1 | A hovered compound name's card shows its own species' head and never another's (Stage 1699; §13.26; `check_HV1`, `test_name_cards.cpp`): its first text is the species' title; each text in the accent is the title or one of its elements' names; none is a chip, a property's label or the "open the page" line; and a click on the name opened the page of the same species; and nothing the card draws lies outside its rectangle (no text ends past its right edge or lies below it) and its "made of" line breaks only between names, "made of" and the first name on one line (`check_HV1_inside`). **Self-test:** fires on another species' name, a phase chip, a property's label, the open-the-page line, a missing title and a click that opened another page (`name cards: HV1 fires ...`), and on a text past the edge, a text below the card and a "made" alone on its line (`name cards: HV1's second clause fires ...`) | exact | 1699 |
 | PG3 | A preview of a species not yet met draws every text of its names in the unmet look (Stage 1691; §13.28; `check_PG3`, `test_compendium_preview.cpp`): its title, its scientific name and each piece of its formula are grey and plain (`cards::UNMET`), the title is among them and every piece is drawn, and no text is in a met name's accent; swept over every species the compendium can keep, each with a page whose facts are each sourced (PG1). **Self-test:** fires on a title in the accent, and on a title, a scientific name or a formula piece drawn bold or in a met name's ink, a piece missing and a card with no text (`preview: PG3 fires ...`) | exact | 1691 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
@@ -12632,4 +12648,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it | A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything |
 | (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
 | (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |
+| (Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS's own tier needs one for the pH values between. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask. | A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid within the two limits asks nothing even where a reserve would make it corrosive. |
 | (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |

@@ -601,17 +601,8 @@ auto Ui::Impl::ref_press(float x, float y) -> bool {
 			return true;
 		}
 		shut_cite();
-		// a row pressed pins its substance's card, beside its name
-		const std::string name = "name:" + t->rows[k].species;
-		for (const NameSpot &s : name_spots) {
-			if (s.name == name && ref_list().has(ref_ux(s.box.cx()), ref_uy(s.box.cy()))) {
-				open_card(s);
-				for (NameCard &c : name_cards) {
-					c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
-				}
-				break;
-			}
-		}
+		// (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") a row pressed opens its substance's page
+		open_page(t->rows[k].species);
 		return true;
 	}
 	shut_cite();

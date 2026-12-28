@@ -33,8 +33,8 @@ Shown as `ItemView::slurry` (and `loose_ml`).
 ## What the player sees
 
 With no tip chip offered the player seldom meets the refusal: the pair shows the pour chips and no tip. A typed or scripted `tip` (the
-text player, a bench's own script) is refused with the message, which is the lab's usual refusal: the screen paints a refusal's reason
-only in the shut Details panel today; the notice line is Screen's later stage.
+text player, a bench's own script) is refused with the message, which is the lab's usual refusal: the screen tells a refusal's reason in the
+notice line (Stage 1698; GAME_SPEC 13.3).
 
 ## Tests (`native/tests/game/test_tip_slurry_1689.cpp`, written first)
 

@@ -1342,11 +1342,14 @@ struct Ui::Impl {
 	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
 	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
 	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct PageKept; // (laid below)
 	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
 		std::vector<typeset::Laid> runs;
 		Rect picture;
 		float h = 0.0f;
 		const structures::Picture *structure = nullptr; // (Stage 1423) its structure, drawn in `picture`; none: its formula there
+		const PageKept *head = nullptr; // (Stage 1699) a compound's card: the head laid at (head_at), drawn by paint_page_part; else null
+		Rect head_at;
 	};
 	// (Stage 1423, §13.26) a structure picture drawn in `box`, centred, its bonds structures::bond_px long, faded by `a`
 	void paint_structure(const structures::Picture &p, const Rect &box, float a);
@@ -1578,7 +1581,26 @@ struct Ui::Impl {
 	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
 	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
-	std::vector<std::string> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	// (Stage 1699) a page stood on while another was opened from it keeps its calculator as it was (what is typed, the second substance, the answer, a job
+	// running): going back costs no work
+	struct PredKept {
+		std::map<std::string, std::string> fields;
+		std::string with, query, add, asked_for;
+		bool picking = false;
+		float pick_from = 0.0f, h_from = 0.0f, h_to = 0.0f;
+		double h_since = 0.0, started = -1.0e9, done = -1.0e9;
+		std::unique_ptr<predict::Job> job;
+		std::optional<predict::Result> result;
+		predict::Ask asked;
+	};
+	struct TrailStop {
+		std::string page;
+		PredKept pred;
+	};
+	std::vector<TrailStop> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	void trail_clear(); // the trail let go: a job kept on it goes where a dropped one goes, never waited for (a ~Job joins)
+	PredKept pred_keep(); // the calculator's state taken (the page's fields too), the calculator left as a new page's
+	void pred_restore(PredKept &&kept);
 	float page_from = 0.0f, page_to = 0.0f; // its scroll, px, shown from `from` toward `to` since `page_since` (SM1)
 	double page_since = 0.0;
 	std::string page_cite; // the fact whose source is open ("" none), its share as a card's (it fades)
@@ -1641,6 +1663,15 @@ struct Ui::Impl {
 		mutable std::string key;
 	};
 	mutable std::vector<Preview> previews; // oldest first
+	// (Stage 1699) the head a hover shows, for a species: its names, formula and picture, laid from (0, 0) at PREVIEW_W - 2 PREVIEW_PAD wide, kept by
+	// its species, the memory and the table. A page's preview (`previews`) and a compound name's card (`name_cards`) both draw it, by one function
+	struct HeadKept {
+		PageKept kept;
+		std::string key;
+	};
+	static constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
+	mutable std::map<std::string, HeadKept> head_cache;
+	const PageKept &head_of(const std::string &species, bool card = false) const; // (`card`: the name card's sizes, Stage 1699)
 	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
 	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
 	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)
@@ -1674,7 +1705,6 @@ struct Ui::Impl {
 	Rect page_cite_rect() const; // where the open source's box is drawn
 	bool page_cite_marker(Rect &m) const; // the open source's marker, where the page puts it
 	float page_cite_share() const; // how much of its box shows: in the notebook always (as it was); in a tab as much as its marker is in the view
-	std::map<std::string, Rect> pred_unmet_boxes_tab; // (Stage 1649) the tab's grey names' boxes: each host's own, painted at its own scroll
 	void paint_page();
 	// ---- (Stage 1404, §13.32; ui_predict.cpp) the calculator on a substance's page: what it does with another met,
 	// in conditions, run as a Job off the frame, its result eased in
@@ -1721,7 +1751,7 @@ struct Ui::Impl {
 	bool pred_type(Ui::Key key, uint32_t codepoint); // the search typed into
 	void pred_lay(PageKept &k, float x0, float W, float &y) const; // its box and result, on the page
 	void pred_paint(const PageKept &k);
-	void pred_unmet_press(const std::string &species, const Rect &at); // a grey name: its card, opened and pinned; met
+	void pred_unmet_press(const std::string &species); // a grey name: its page, opened; met
 	void pred_write(); // the result to the notebook
 	bool pred_moving() const; // a job running, or the height or the search easing
 	std::string pred_key() const; // what its layout stands on (page_now's key)
@@ -1787,7 +1817,6 @@ struct Ui::Impl {
 	void paint_ref_page(int page);
 	std::string ref_given_words() const; // "given: a table of densities and ..." where a puzzle's bench gives tables; else ""
 	void ref_open_given(); // the help card's link: the first table the puzzle gives
-	std::map<std::string, Rect> pred_unmet_boxes; // each grey name's box as painted: its card's word once met
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it

@@ -428,17 +428,8 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 			open_page(k.rows[e.row].species);
 			return true;
 		}
-		// a row pressed pins its substance's card, beside its name
-		const std::string name = "name:" + k.rows[e.row].species;
-		for (const NameSpot &s : name_spots) {
-			if (s.name == name && comp_list().has(ref_ux(s.box.cx()), ref_uy(s.box.cy()))) { // (a spot is on the screen, the list in the host's design)
-				open_card(s);
-				for (NameCard &c : name_cards) {
-					c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
-				}
-				break;
-			}
-		}
+		// (Stage 1699, the user 2026-12-27: a click on a compound name opens its page, always) a row pressed opens its substance's page
+		open_page(k.rows[e.row].species);
 		return true;
 	}
 	return false;

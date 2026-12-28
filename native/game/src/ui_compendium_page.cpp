@@ -34,12 +34,6 @@ bool starts(std::string_view s, std::string_view p) {
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
 constexpr float FACT_VALUE_X = 190.0f; // (a property's value starts this far from its row's left)
 
-// a fact's value without its power's '^' (its width, nearly: the power is set smaller)
-std::string plain_value(std::string value) {
-	std::erase(value, '^');
-	return value;
-}
-
 } // namespace
 
 inline namespace ui_impl { // (ui_impl.hpp's)
@@ -81,6 +75,8 @@ using PageKept = Ui::Impl::PageKept;
 
 // (Stage 1691) the page's parts as one function lays them: a page's, and its preview's (the page with its body left out) alike, so that
 // no second layout of the head exists. `y` runs down the page from its top; the parts' x are from X0, W wide
+constexpr float CARD_TITLE_PX = 20.0f, CARD_FORMULA_PX = 18.0f; // (a name card's own: Stage 1254's title, Stage 1423's formula line)
+
 struct Lay {
 	PageKept &k;
 	float x0, W;
@@ -99,37 +95,40 @@ struct Lay {
 			y += size + 6.0f;
 		}
 	}
-	// PROPERTIES: the facts as rows, each with its source's marker (a page's); a preview's: its first LIMIT rows, no heading and no marker
-	void facts(const std::vector<page::Fact> &all, bool whole = true, size_t limit = SIZE_MAX) {
-		if (whole) {
-			heading("PROPERTIES");
-		}
-		size_t shown = 0;
-		for (size_t i = 0; i < all.size() && shown < limit; ++i) {
-			// (a preview keeps the properties whose row fits its width: the label before the value's column, the value after it)
-			if (!whole && (typeset::width(all[i].label, 13.0f) > FACT_VALUE_X - 8.0f || FACT_VALUE_X + typeset::width(plain_value(all[i].value), 14.0f) > W)) {
-				continue;
-			}
-			++shown;
+	// PROPERTIES: the facts as rows, each with its source's marker (a page's; a hover shows none: Stage 1699)
+	void facts(const std::vector<page::Fact> &all) {
+		heading("PROPERTIES");
+		for (size_t i = 0; i < all.size(); ++i) {
 			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
-			if (whole) {
-				add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
-			}
+			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
 			y += ROW_H;
 		}
-		if (all.empty() && whole) {
+		if (all.empty()) {
 			words("no property here has its source given yet", DIM, 13.0f, 60);
 		}
 	}
 	// a substance's head: its names, its formula, its phase, state and labels as chips (a press, on a page: the list filtered by it; `live` false: none
 	// is a button), `unmet` its names in the unmet look (the predictor's: grey and plain)
-	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door) {
+	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door, bool chips = true, bool card = false) {
 		const page::SubstancePage &sub = k.sub;
 		const uint32_t ink = unmet ? cards::UNMET : INK;
 		const auto fit = [&](const std::string &text, float size, typeset::Face face, float room) { // (a name longer than the room is set smaller to it)
 			const float width = static_cast<float>(typeset::width(text, size, face));
 			return width > room ? size * room / width : size;
 		};
+		if (card) { // (Stage 1699, the user: "didn't I ask you to have less information in it?") a name card's sizes, its own: the title 20 px, the names and
+			// the formula each a line of the card's pitch (1.5 times its size, as the card's lines are laid), the formula once
+			y -= 7.0f; // (the title's room above it, 7 px less than the page's pitch gave; they go between the formula and the box, so no card grows)
+			add(PagePart::Title, "", Rect{ x0, y, W, 30.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, CARD_TITLE_PX, typeset::Face::Bold, W));
+			y += 1.5f * CARD_TITLE_PX;
+			if (!sub.scientific.empty()) {
+				add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
+				y += 1.5f * 15.0f;
+			}
+			add(PagePart::Formula, "", Rect{ x0, y, W, 27.0f }, sub.formula, 0, ink, CARD_FORMULA_PX);
+			y += 1.5f * CARD_FORMULA_PX + 7.0f;
+			return;
+		}
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, 26.0f, typeset::Face::Bold, W));
 		y += 36.0f;
 		if (!sub.scientific.empty()) {
@@ -138,6 +137,9 @@ struct Lay {
 		}
 		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
 		y += 34.0f;
+		if (!chips) { // (Stage 1699: a hover's head is names and diagram; its phase, state and labels are the page's)
+			return;
+		}
 		// its phase, then its labels as chips
 		static const char *const PHASE[] = { "solid", "liquid", "gas", "dissolved" };
 		const std::string phase = PHASE[sub.phase == 's' ? 0 : sub.phase == 'l' ? 1 : sub.phase == 'g' ? 2 : 3];
@@ -174,10 +176,21 @@ struct Lay {
 		y += 32.0f;
 	}
 	// its picture: its structure at full size where it has one (at most MOST tall), else the formula large in its place
-	void picture(const std::string &species, bool unmet, float most, bool card = false) {
+	// (Stage 1699) `tight` (a name card's): a box only where there is a real structure, no taller than its drawing needs with its margin; none where there is none
+	void picture(const std::string &species, bool unmet, float most, bool card = false, bool tight = false) {
 		const structures::Picture *pic = structures::picture_of(species);
 		if (pic != nullptr && card && structures::bond_px(*pic, W, std::min(most, structures::CARD_BOX_H)) < structures::MIN_CARD_BOND_PX) {
 			pic = nullptr; // (as a name's card has it: a structure whose bonds would be under MIN_CARD_BOND_PX in the box is left to its page, the formula large in its place)
+		}
+		if (pic != nullptr && tight) {
+			const float bond = structures::bond_px(*pic, W, std::min(most, structures::CARD_BOX_H));
+			const float h = std::min(std::min(most, structures::CARD_BOX_H), static_cast<float>(pic->h) * bond + 2.0f * structures::BOX_MARGIN_PX + 1.0f);
+			add(PagePart::Picture, "page:structure:" + species, Rect{ x0, y, W, h }, {}, 0, unmet ? cards::UNMET : INK);
+			y += h + 6.0f;
+			return;
+		}
+		if (tight) {
+			return; // (no structure: its formula is written once, above)
 		}
 		if (pic != nullptr) {
 			// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them: a big dye's here, whose card shows its formula alone
@@ -607,11 +620,14 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
+	if (page_shown() && page_open == which) {
+		return; // (Stage 1699: a press on the page's own substance, as its answer's equation names it, leaves the page and its calculator as they are)
+	}
 	seen_page.clear(); // (Stage 1488) a page opened shows its reactions where they lie: only what comes while it is open eases
 	if (page_shown() && page_open != which) {
-		page_trail.push_back(page_open); // (from a page: back comes to it)
+		page_trail.push_back(TrailStop{ page_open, pred_keep() }); // (from a page: back comes to it, its calculator as it was)
 	} else if (!page_shown()) {
-		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
+		trail_clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
 	if (!nb_body() && !(tab_live() && reference_page == 1)) { // (Stage 1649: where a host shows the body, the page shows there; Stage 1712: else the tables' tab opens at it)
@@ -636,7 +652,8 @@ auto Ui::Impl::page_back_to() -> void {
 	page_fields.clear();
 	pred_reset();
 	if (!page_trail.empty()) {
-		page_open = page_trail.back();
+		page_open = page_trail.back().page;
+		pred_restore(std::move(page_trail.back().pred));
 		page_trail.pop_back();
 		page_from = page_to = 0.0f;
 		page_since = a11y_clock;
@@ -790,7 +807,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 				return true;
 			}
 			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
-			page_trail.clear();
+			trail_clear();
 			page_back_to();
 			comp_choose(true, gently);
 			return true;
@@ -799,7 +816,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
 			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
 			const bool gently = comp_views_shown();
-			page_trail.clear();
+			trail_clear();
 			page_back_to();
 			if (kind == compendium::Kind::Element && ptable_door()) {
 				comp_choose(true, gently);
@@ -930,8 +947,8 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 	}
 	case PagePart::Formula: { // (a formula wider than its room is set smaller to it)
 		const std::vector<typeset::Run> f = typeset::formula_runs(p.text, p.color, 0);
-		const float fw = static_cast<float>(typeset::width_of(f, 20.0f));
-		runs_at(f, r.x, r.y + 22.0f, fw > r.w ? 20.0f * r.w / fw : 20.0f, a);
+		const float fw = static_cast<float>(typeset::width_of(f, p.size)); // (Stage 1699: at its part's size: the page's 20 px, a name card's 18)
+		runs_at(f, r.x, r.y + 1.1f * p.size, fw > r.w ? p.size * r.w / fw : p.size, a);
 		break;
 	}
 	case PagePart::Chip:
@@ -1069,9 +1086,6 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 			if (!run.hover.empty() && a >= 1.0f) {
 				name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 			}
-			if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-				(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
-			}
 		}
 		break;
 	case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
@@ -1151,7 +1165,6 @@ auto Ui::Impl::paint_page() -> void {
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
 	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
 	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
-	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);
@@ -1190,37 +1203,35 @@ auto Ui::Impl::paint_page() -> void {
 
 // ---- (Stage 1691, GAME_SPEC §13.28 A page's preview) the page's head, in a card
 
-namespace {
-
-constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
-constexpr size_t PREVIEW_FACTS = 3;
-
-} // namespace
-
-auto Ui::Impl::preview_now(const Preview &p) const -> const PageKept & {
+// (Stage 1699, the user 2026-12-24: "it should just say names and have the diagram. The table of properties belongs just in the compendium page itself")
+// the head a hover shows: the page's names and formula and its picture, by the page's own functions, none of its chips or its facts
+auto Ui::Impl::head_of(const std::string &species, bool card) const -> const PageKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
-	const std::string key = p.species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
+	const std::string key = species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
 			std::to_string(w.short_form.size());
-	PageKept &k = p.kept;
-	if (p.key == key) {
+	HeadKept &h = head_cache[card ? species + "#card" : species];
+	PageKept &k = h.kept;
+	if (h.key == key) {
 		return k;
 	}
-	p.key = key;
+	h.key = key;
 	k = PageKept{};
 	k.key = key;
-	if (!page::substance_page(table, lab_reactions(), known, w, p.species, k.sub)) {
+	if (!page::substance_page(table, lab_reactions(), known, w, species, k.sub)) {
 		return k;
 	}
-	k.facts = k.sub.facts;
-	k.unmet = memory.met.count(p.species) == 0;
-	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
-	L.head(table, false, k.unmet, ptable_door());
-	L.picture(p.species, k.unmet, PREVIEW_PICTURE_H, true);
-	L.facts(k.facts, false, PREVIEW_FACTS);
+	k.unmet = memory.met.count(species) == 0;
+	Lay L{ k, 0.0f, card ? NAME_CARD_W - 2.0f * CARD_PAD : PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out; a name card's sizes where `card`)
+	L.head(table, false, k.unmet, ptable_door(), false, card);
+	L.picture(species, k.unmet, card ? structures::CARD_BOX_H : PREVIEW_PICTURE_H, true, true); // (a box only for a real structure, the formula once: the card's and the preview's, Stage 1699)
 	k.height = L.y;
 	return k;
+}
+
+auto Ui::Impl::preview_now(const Preview &p) const -> const PageKept & {
+	return head_of(p.species);
 }
 
 auto Ui::Impl::preview_card(const Preview &p) const -> Rect {
@@ -1257,7 +1268,21 @@ void Ui::show_preview(std::string_view species, float x, float y) {
 	Impl &m = *impl_;
 	const double now = m.a11y_clock;
 	const bool asked = std::isfinite(x) && std::isfinite(y) && !species.empty();
-	const auto here = [&](const Impl::Preview &p) { return asked && p.species == species && std::fabs(p.at.x - x) < 0.5f && std::fabs(p.at.y - y) < 0.5f; };
+	// the place asked for is matched to ONE entry: of those of the species within half a pixel, the one shown (else the nearest), so two
+	// entries a few tenths apart (one fading, one shown) never both stay shown (Stage 1699)
+	const Impl::Preview *chosen = nullptr;
+	if (asked) {
+		for (const Impl::Preview &p : m.previews) {
+			if (p.species != species || std::fabs(p.at.x - x) >= 0.5f || std::fabs(p.at.y - y) >= 0.5f) {
+				continue;
+			}
+			const float off = std::fabs(p.at.x - x) + std::fabs(p.at.y - y), best = chosen == nullptr ? 0.0f : std::fabs(chosen->at.x - x) + std::fabs(chosen->at.y - y);
+			if (chosen == nullptr || (p.on && !chosen->on) || (p.on == chosen->on && off < best)) {
+				chosen = &p;
+			}
+		}
+	}
+	const auto here = [&](const Impl::Preview &p) { return &p == chosen; };
 	for (Impl::Preview &p : m.previews) {
 		if (p.on && !here(p)) { // (the card shown is shut: it fades out as its own entry, from the share it has, where it was)
 			p.from = m.preview_share(p);

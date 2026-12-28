@@ -93,19 +93,35 @@ auto Ui::Impl::paint_lesson(const std::string &marked, const std::string &plain,
 
 auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) const -> CardLaid {
 	CardLaid out;
-	float at = y + CARD_PAD;
-	const float inner = w - 2.0f * CARD_PAD;
+	const float pad = CARD_PAD;
+	float at = y + pad;
+	const float inner = w - 2.0f * pad;
 	const auto lines = [&](const std::vector<cards::Line> &all) {
 		for (const cards::Line &l : all) {
 			for (const std::vector<typeset::Run> &line : typeset::wrap(l.runs, l.size, inner)) {
 				at += 1.05f * l.size; // (to its baseline: the face's ascender)
-				for (const typeset::Placed &p : typeset::lay(line, x + CARD_PAD, at, l.size)) {
+				for (const typeset::Placed &p : typeset::lay(line, x + pad, at, l.size)) {
 					out.runs.push_back(typeset::Laid{ line[p.run], p });
 				}
 				at += 0.45f * l.size;
 			}
 		}
 	};
+	if (c.head) { // (Stage 1699, the user 2026-12-24 and 12-27) a compound's card: its page's head (names, formula, picture) by the page's own code, then its "made of"
+		out.head = &head_of(c.page, true);
+		out.head_at = Rect{ x + pad, y + pad, inner, out.head->height };
+		at += out.head->height;
+		out.picture = Rect{ x + pad, y + pad, inner, out.head->height };
+		for (const PagePart &part : out.head->parts) { // (its structure's box where the head draws one: the tree's "card:structure:" finds it there)
+			if (part.kind == PagePart::Picture && !part.name.empty() && (out.structure = card_structure(c)) != nullptr) {
+				out.picture = Rect{ out.head_at.x + part.r.x, out.head_at.y + part.r.y, part.r.w, part.r.h };
+			}
+		}
+		at += 4.0f;
+		lines(c.under);
+		out.h = at + pad - y;
+		return out;
+	}
 	lines(c.over);
 	if (c.element != nullptr || !c.formula.empty()) { // (Stage 1367: a sign's panel has none)
 		at += 6.0f;
@@ -347,6 +363,11 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 				names_unpin();
 				return true;
 			}
+			if (it->name.starts_with("name:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always") its page, at once: no pin
+				open_page(it->name.substr(5));
+				names_unpin();
+				return true;
+			}
 			open_card(*it); // (a press opens it at once, pinned; a press on its word again lets it go)
 			for (NameCard &c : name_cards) {
 				if (c.open && c.name == it->name && c.level == it->level) {
@@ -453,6 +474,11 @@ auto Ui::Impl::paint_name_cards() -> void {
 			}
 			const CardLaid laid = card_laid(content, c.at.x, c.at.y, c.at.w);
 			floating_card(c.at, a);
+			if (laid.head != nullptr) { // (Stage 1699) the page's head, drawn as the page and its preview draw it
+				for (const PagePart &part : laid.head->parts) {
+					paint_page_part(*laid.head, part, Rect{ laid.head_at.x + part.r.x, laid.head_at.y + part.r.y, part.r.w, part.r.h }, a);
+				}
+			}
 			if (c.pinned) {
 				circle(c.at.x + c.at.w - 10.0f, c.at.y + 10.0f, 3.0f, faded(INK, a)); // (pinned, as a booknote shows it)
 			}
@@ -462,6 +488,9 @@ auto Ui::Impl::paint_name_cards() -> void {
 				}
 			}
 			const Rect &p = laid.picture;
+			if (laid.head != nullptr) {
+				continue;
+			}
 			if (content.element != nullptr) { // an element's tile, as a periodic table has it
 				const Rect tile{ p.x, p.y, TILE, TILE };
 				outline(tile, faded(CARD_BORDER, a), 1);

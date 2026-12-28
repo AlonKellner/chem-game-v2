@@ -115,7 +115,7 @@ struct Hand {
 	}
 	// the press on a card's "open the page", the pointer gone into the card from its word
 	void open_page(const std::string &species) {
-		const std::string open = "page:open:" + species;
+		const std::string open = "name:" + species; // (Stage 1699: the card has no "open the page" line; its name, under the pointer, opens the page)
 		float ox = 0.0f, oy = 0.0f;
 		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");
 		glide(ox, oy, 0.4);
@@ -176,7 +176,7 @@ Box box_of(const lab::Ui::NameCardView &c) {
 
 } // namespace
 
-TEST_CASE("structure cards: at a person's pace, resting on a substance's name opens its card with its structure picture, named in the tree, its formula on a line under it (Stage 1423)") {
+TEST_CASE("structure cards: at a person's pace, resting on a substance's name opens its card with its structure picture, named in the tree, its formula above it, the box as tall as its drawing needs (Stage 1423)") {
 	Hand hand;
 	hand.show("acetic_acid_aq", "vinegar", 600.0f, 300.0f);
 	const lab::Ui::NameCardView c = hand.rest_on("name:acetic_acid_aq");
@@ -189,7 +189,14 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	CHECK(e->role == lab::a11y::Role::Region);
 	CHECK(e->label == "structure of acetic acid");
 	CHECK(e->w == doctest::Approx(lab::structures::CARD_BOX_W));
-	CHECK(e->h == doctest::Approx(lab::structures::CARD_BOX_H));
+	{ // (Stage 1699, the user: the box no taller than its drawing needs with its margin, never above main's CARD_BOX_H): exactly what the drawing needs, the one pixel being the outline
+		const lab::structures::Picture *pic = lab::structures::picture_of("acetic_acid_aq");
+		REQUIRE(pic != nullptr);
+		const float bond = lab::structures::bond_px(*pic, lab::structures::CARD_BOX_W, lab::structures::CARD_BOX_H);
+		const float need = std::min(lab::structures::CARD_BOX_H, static_cast<float>(pic->h) * bond + 2.0f * lab::structures::BOX_MARGIN_PX + 1.0f);
+		CHECK(e->h == doctest::Approx(need).epsilon(0.001));
+		CHECK(e->h < lab::structures::CARD_BOX_H); // (acetic acid's drawing needs less than the 120 px main drew it in)
+	}
 	// its bonds painted in its box, over the card: acetic acid's four (a double bond two lines), at the largest bond, 28 px
 	const Box pic = box_of(*e);
 	const Bonds b = bonds_in(hand.ui->draw(), pic, c.x, c.y);
@@ -201,10 +208,10 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	const std::optional<std::pair<float, float>> oh = text_at(hand.ui->draw(), "O", box_of(c));
 	REQUIRE(oh.has_value());
 	CHECK(pic.has(oh->first, oh->second));
-	// the formula on its own line under the box, never over it (Screen's review: over its corner it crowded a label)
+	// the formula on its own line, never over the box (Screen's review: over its corner it crowded a label); Stage 1699: above it, as the page's head has it
 	const std::optional<std::pair<float, float>> formula = text_at(hand.ui->draw(), "CH", box_of(c));
 	REQUIRE(formula.has_value());
-	CHECK(formula->second > pic.y + pic.h);
+	CHECK(formula->second < pic.y);
 	CHECK(box_of(c).has(formula->first, formula->second));
 }
 
@@ -376,6 +383,9 @@ TEST_CASE("structure cards: at a person's pace, a card's \"made of\" line puts c
 	REQUIRE_FALSE(content.under.empty());
 	std::string line;
 	for (const lab::typeset::Run &r : content.under.front().runs) {
+		if (r.text == " ") { // (Stage 1699: the space after a comma, where the line may break; no word)
+			continue;
+		}
 		line += (r.glued || line.empty() ? "" : " ") + r.text;
 		if (!r.hover.empty()) {
 			CHECK(r.text.find(',') == std::string::npos);

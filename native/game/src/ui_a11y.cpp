@@ -870,7 +870,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.state |= (what == "none" ? pred_add.empty() : pred_add == what) ? a11y::On : 0u;
 			} else if (starts(part, "unmet:")) {
 				e.label = pred_name(part.substr(6));
-				e.value = "not yet met: press to open its card";
+				e.value = "not yet met: press to open its page";
 			} else if (part == "note") {
 				e.label = "write it in the notebook";
 			} else if (part == "working") {
