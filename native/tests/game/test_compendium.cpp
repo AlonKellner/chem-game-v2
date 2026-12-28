@@ -518,32 +518,23 @@ TEST_CASE("compendium: at a person's pace, the wheel scrolls the rows from where
 	CHECK_FALSE(hand.drawn("more below"));
 }
 
-TEST_CASE("compendium: at a person's pace, a press on a row pins its substance's card, faded in (Stage 1277)") {
+TEST_CASE("compendium: at a person's pace, a press on a row opens its substance's page at once and pins no card (Stage 1277, Stage 1699)") {
+	// (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") it pinned the substance's card, faded in, before
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
 	const std::vector<std::string> seen = hand.rows_seen();
 	REQUIRE(seen.size() > 3);
 	const std::string pick = seen[2];
-	hand.watched = "name:" + pick; // (its share from before the hand comes to the row)
 	hand.press("compendium:" + pick);
 	hand.pause(0.25);
-	const std::vector<float> shares = hand.shares;
-	hand.watched.clear();
-	const lab::Ui::NameCardView *c = hand.card("name:" + pick);
-	REQUIRE_MESSAGE(c != nullptr, "no card for " << pick);
-	CHECK(c->pinned);
-	CHECK(c->share == doctest::Approx(1.0f));
-	const std::string nc1 = lab::cards::check_NC1(shares, 1.0 / 60.0);
-	CHECK_MESSAGE(nc1.empty(), nc1);
-	// the pointer away to the bench: pinned, it stays
-	hand.glide(500.0f, 900.0f, 0.5);
-	hand.pause(0.4);
-	REQUIRE(hand.card("name:" + pick) != nullptr);
-	CHECK(hand.card("name:" + pick)->open);
+	CHECK(hand.ui->compendium_page() == pick);
+	for (const lab::Ui::NameCardView &c : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }
 
-TEST_CASE("compendium: at a person's pace, the page is in the element tree: its search a field, its chips buttons, its rows one stop of Tab whose arrows go row to row and scroll, and Enter pins a row's card (Stage 1277)") {
+TEST_CASE("compendium: at a person's pace, the page is in the element tree: its search a field, its chips buttons, its rows one stop of Tab whose arrows go row to row and scroll, and Enter opens a row's page (Stage 1277, Stage 1699)") {
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
@@ -591,7 +582,8 @@ TEST_CASE("compendium: at a person's pace, the page is in the element tree: its 
 	REQUIRE(on.rfind("compendium:", 0) == 0);
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.4);
-	const std::string name = "name:" + on.substr(11);
-	REQUIRE_MESSAGE(hand.card(name) != nullptr, "no card for " << name);
-	CHECK(hand.card(name)->pinned);
+	CHECK(hand.ui->compendium_page() == on.substr(11)); // (Stage 1699: Enter on a row is a press on it: its page opens, no card pinned)
+	for (const lab::Ui::NameCardView &c : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }

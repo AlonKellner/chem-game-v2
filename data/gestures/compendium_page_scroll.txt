@@ -1,7 +1,7 @@
 move <booknote:details>
 wait 1
 move <name:malachite>
-click
+wait 1
 move <booknote:clock>
 move <notebook>
 click

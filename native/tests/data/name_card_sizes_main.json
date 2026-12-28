@@ -1,0 +1,1503 @@
+{
+"provenance": "Every compound's name card as main drew it (width, height in px): the test 'MEASURE name card sizes (Stage 1699)', a temporary case in a worktree at origin/main d82d42554c (never committed), run on GitHub's runners, run 52323629560. Each species with a name card (cards::content_of 'name:<id>' true) shown by show_text at (600,300), the pointer rested on its word 0.7 s, the card's w and h read.",
+"main": "d82d42554c",
+"run": 52323629560,
+"sizes": {
+"acetate_ion": [
+300.0,
+259.0
+],
+"acetic_acid_aq": [
+300.0,
+281.5
+],
+"acetone": [
+300.0,
+259.0
+],
+"acetone_vapour": [
+300.0,
+259.0
+],
+"alum_trihydrate": [
+300.0,
+244.5
+],
+"aluminium": [
+300.0,
+192.0
+],
+"aluminium_chloride_aq": [
+300.0,
+192.0
+],
+"aluminium_hydroxide": [
+300.0,
+304.0
+],
+"aluminium_hydroxo_ion": [
+300.0,
+214.5
+],
+"aluminium_ion": [
+300.0,
+192.0
+],
+"aluminium_sulfate": [
+300.0,
+259.0
+],
+"aluminium_sulfate_aq": [
+300.0,
+259.0
+],
+"aluminium_tetrahydroxo": [
+300.0,
+244.5
+],
+"ammonia": [
+300.0,
+259.0
+],
+"ammonia_aq": [
+300.0,
+259.0
+],
+"ammonium_chloride": [
+300.0,
+304.0
+],
+"ammonium_chloride_aq": [
+300.0,
+304.0
+],
+"ammonium_ion": [
+300.0,
+259.0
+],
+"ammonium_nitrate": [
+300.0,
+259.0
+],
+"ammonium_sulfate": [
+300.0,
+281.5
+],
+"barium_carbonate": [
+300.0,
+259.0
+],
+"barium_chloride_aq": [
+300.0,
+259.0
+],
+"barium_chloride_dihydrate": [
+300.0,
+281.5
+],
+"barium_chromate": [
+300.0,
+259.0
+],
+"barium_hydrogen_phosphate": [
+300.0,
+311.5
+],
+"barium_hydroxide_aq": [
+300.0,
+281.5
+],
+"barium_ion": [
+300.0,
+192.0
+],
+"barium_nitrate": [
+300.0,
+259.0
+],
+"barium_nitrate_aq": [
+300.0,
+259.0
+],
+"barium_sulfate": [
+300.0,
+281.5
+],
+"bicarbonate_ion": [
+300.0,
+259.0
+],
+"bisulfite_ion": [
+300.0,
+259.0
+],
+"brochantite": [
+300.0,
+237.0
+],
+"bromide_ion": [
+300.0,
+192.0
+],
+"bromine_aq": [
+300.0,
+259.0
+],
+"bromine_vapour": [
+300.0,
+259.0
+],
+"bromothymol_blue_dianion": [
+300.0,
+214.5
+],
+"bromothymol_blue_ion": [
+300.0,
+214.5
+],
+"burnt_alum": [
+300.0,
+304.0
+],
+"butane": [
+300.0,
+259.0
+],
+"butane_vapour": [
+300.0,
+259.0
+],
+"caesium_chloride": [
+300.0,
+259.0
+],
+"caesium_ion": [
+300.0,
+192.0
+],
+"calcium_carbonate": [
+300.0,
+281.5
+],
+"calcium_chloride_aq": [
+300.0,
+259.0
+],
+"calcium_chloride_dihydrate": [
+300.0,
+281.5
+],
+"calcium_chloride_hexahydrate": [
+300.0,
+311.5
+],
+"calcium_chloride_tetrahydrate": [
+300.0,
+244.5
+],
+"calcium_ebt": [
+300.0,
+244.5
+],
+"calcium_edta": [
+300.0,
+214.5
+],
+"calcium_hydrogen_phosphate": [
+300.0,
+244.5
+],
+"calcium_hydroxide": [
+300.0,
+259.0
+],
+"calcium_hydroxide_aq": [
+300.0,
+259.0
+],
+"calcium_ion": [
+300.0,
+192.0
+],
+"calcium_nitrate_aq": [
+300.0,
+259.0
+],
+"carbon_dioxide": [
+300.0,
+259.0
+],
+"carbon_dioxide_aq": [
+300.0,
+281.5
+],
+"carbonate_ion": [
+300.0,
+259.0
+],
+"chloride_ion": [
+300.0,
+192.0
+],
+"chlorine": [
+300.0,
+259.0
+],
+"chlorine_aq": [
+300.0,
+259.0
+],
+"chromate_ion": [
+300.0,
+259.0
+],
+"cobalt_carbonate": [
+300.0,
+259.0
+],
+"cobalt_chloride_aq": [
+300.0,
+192.0
+],
+"cobalt_chloride_hexahydrate": [
+300.0,
+311.5
+],
+"cobalt_hydroxide": [
+300.0,
+259.0
+],
+"cobalt_hydroxo_ion": [
+300.0,
+192.0
+],
+"cobalt_ion": [
+300.0,
+192.0
+],
+"cobalt_nitrate_aq": [
+300.0,
+259.0
+],
+"cobalt_phosphate": [
+300.0,
+259.0
+],
+"cobalt_sulfate_heptahydrate": [
+300.0,
+311.5
+],
+"cobalt_sulfate_hexahydrate": [
+300.0,
+244.5
+],
+"cobalt_tetrachloro": [
+300.0,
+289.0
+],
+"copper": [
+300.0,
+192.0
+],
+"copper_ammine_1": [
+300.0,
+192.0
+],
+"copper_ammine_2": [
+300.0,
+192.0
+],
+"copper_ammine_3": [
+300.0,
+192.0
+],
+"copper_ammine_4": [
+300.0,
+259.0
+],
+"copper_edta": [
+300.0,
+214.5
+],
+"copper_hydroxide": [
+300.0,
+281.5
+],
+"copper_hydroxide_ion": [
+300.0,
+192.0
+],
+"copper_ion": [
+300.0,
+192.0
+],
+"copper_nitrate_aq": [
+300.0,
+259.0
+],
+"copper_oxide": [
+300.0,
+281.5
+],
+"copper_sulfate": [
+300.0,
+259.0
+],
+"copper_sulfate_aq": [
+300.0,
+259.0
+],
+"copper_sulfate_monohydrate": [
+300.0,
+311.5
+],
+"copper_sulfate_pentahydrate": [
+300.0,
+304.0
+],
+"copper_sulfate_trihydrate": [
+300.0,
+244.5
+],
+"copper_tetrahydroxo": [
+300.0,
+222.0
+],
+"copper_trihydroxo": [
+300.0,
+192.0
+],
+"crystal_violet_carbinol": [
+300.0,
+281.5
+],
+"crystal_violet_chloride_aq": [
+300.0,
+214.5
+],
+"crystal_violet_ion": [
+300.0,
+192.0
+],
+"cyclohexane": [
+300.0,
+281.5
+],
+"cyclohexane_vapour": [
+300.0,
+259.0
+],
+"dichromate_ion": [
+300.0,
+259.0
+],
+"dihydrogen_phosphate_ion": [
+300.0,
+281.5
+],
+"dipotassium_hydrogen_phosphate_aq": [
+300.0,
+311.5
+],
+"disodium_edta_aq": [
+300.0,
+214.5
+],
+"disodium_hydrogen_phosphate_aq": [
+300.0,
+311.5
+],
+"disodium_hydrogen_phosphate_dihydrate": [
+300.0,
+311.5
+],
+"disodium_hydrogen_phosphate_dodecahydrate": [
+300.0,
+244.5
+],
+"disodium_hydrogen_phosphate_heptahydrate": [
+300.0,
+244.5
+],
+"dodecane": [
+300.0,
+259.0
+],
+"dodecane_vapour": [
+300.0,
+259.0
+],
+"dodecyl_sulfate_ion": [
+300.0,
+281.5
+],
+"ebt_h1": [
+300.0,
+214.5
+],
+"ebt_h2": [
+300.0,
+214.5
+],
+"ebt_ion": [
+300.0,
+214.5
+],
+"edta_h1": [
+300.0,
+214.5
+],
+"edta_h2": [
+300.0,
+214.5
+],
+"edta_h3": [
+300.0,
+214.5
+],
+"edta_h4": [
+300.0,
+311.5
+],
+"edta_ion": [
+300.0,
+214.5
+],
+"eriochrome_black_t_aq": [
+300.0,
+281.5
+],
+"ethanol": [
+300.0,
+281.5
+],
+"ethanol_vapour": [
+300.0,
+259.0
+],
+"glass": [
+300.0,
+214.5
+],
+"graphite": [
+300.0,
+214.5
+],
+"gypsum": [
+300.0,
+304.0
+],
+"haemoglobin": [
+300.0,
+214.5
+],
+"helium": [
+300.0,
+192.0
+],
+"hematite": [
+300.0,
+192.0
+],
+"hydrochloric_acid_aq": [
+300.0,
+281.5
+],
+"hydrogen": [
+300.0,
+259.0
+],
+"hydrogen_chloride": [
+300.0,
+192.0
+],
+"hydrogen_chromate_ion": [
+300.0,
+281.5
+],
+"hydrogen_ion": [
+300.0,
+192.0
+],
+"hydrogen_peroxide_aq": [
+300.0,
+259.0
+],
+"hydrogen_phosphate_ion": [
+300.0,
+281.5
+],
+"hydrogen_phthalate_ion": [
+300.0,
+259.0
+],
+"hydrogen_sulfate_ion": [
+300.0,
+259.0
+],
+"hydrogen_tartrate_ion": [
+300.0,
+259.0
+],
+"hydroxide_ion": [
+300.0,
+259.0
+],
+"hypobromite_ion": [
+300.0,
+259.0
+],
+"hypobromous_acid": [
+300.0,
+259.0
+],
+"hypochlorite_ion": [
+300.0,
+259.0
+],
+"hypochlorous_acid": [
+300.0,
+259.0
+],
+"ice": [
+300.0,
+281.5
+],
+"iodate_ion": [
+300.0,
+192.0
+],
+"iodic_acid_aq": [
+300.0,
+192.0
+],
+"iodide_ion": [
+300.0,
+192.0
+],
+"iodine": [
+300.0,
+259.0
+],
+"iodine_aq": [
+300.0,
+259.0
+],
+"iodine_l": [
+300.0,
+259.0
+],
+"iodine_vapour": [
+300.0,
+259.0
+],
+"iron": [
+300.0,
+192.0
+],
+"iron_dithiocyanate": [
+300.0,
+214.5
+],
+"iron_hydroxo_ion": [
+300.0,
+192.0
+],
+"iron_ii_carbonate": [
+300.0,
+259.0
+],
+"iron_ii_chloride_aq": [
+300.0,
+192.0
+],
+"iron_ii_hydroxide": [
+300.0,
+259.0
+],
+"iron_ii_hydroxo_ion": [
+300.0,
+192.0
+],
+"iron_ii_ion": [
+300.0,
+192.0
+],
+"iron_ii_phosphate": [
+300.0,
+244.5
+],
+"iron_ii_sulfate_aq": [
+300.0,
+259.0
+],
+"iron_ii_sulfate_heptahydrate": [
+300.0,
+311.5
+],
+"iron_ii_sulfate_monohydrate": [
+300.0,
+311.5
+],
+"iron_ii_sulfate_tetrahydrate": [
+300.0,
+244.5
+],
+"iron_iii_chloride_aq": [
+300.0,
+192.0
+],
+"iron_iii_edta": [
+300.0,
+214.5
+],
+"iron_iii_hydroxide": [
+300.0,
+214.5
+],
+"iron_iii_ion": [
+300.0,
+192.0
+],
+"iron_iii_nitrate_aq": [
+300.0,
+259.0
+],
+"iron_thiocyanate": [
+300.0,
+214.5
+],
+"isopropanol": [
+300.0,
+281.5
+],
+"isopropanol_vapour": [
+300.0,
+259.0
+],
+"kaolinite": [
+300.0,
+237.0
+],
+"latex": [
+300.0,
+214.5
+],
+"lead": [
+300.0,
+192.0
+],
+"lead_chloro": [
+300.0,
+192.0
+],
+"lead_dichloro": [
+300.0,
+192.0
+],
+"lead_hydroxo_ion": [
+300.0,
+192.0
+],
+"lead_ii_chloride": [
+300.0,
+192.0
+],
+"lead_ion": [
+300.0,
+192.0
+],
+"lead_tetrachloro": [
+300.0,
+222.0
+],
+"lead_trichloro": [
+300.0,
+192.0
+],
+"lithium_chloride_aq": [
+300.0,
+259.0
+],
+"lithium_ion": [
+300.0,
+192.0
+],
+"lithium_nitrate_aq": [
+300.0,
+259.0
+],
+"magnesium": [
+300.0,
+192.0
+],
+"magnesium_carbonate": [
+300.0,
+311.5
+],
+"magnesium_chloride_aq": [
+300.0,
+259.0
+],
+"magnesium_chloride_hexahydrate": [
+300.0,
+311.5
+],
+"magnesium_ebt": [
+300.0,
+244.5
+],
+"magnesium_edta": [
+300.0,
+214.5
+],
+"magnesium_hydrogen_phosphate": [
+300.0,
+311.5
+],
+"magnesium_hydroxide": [
+300.0,
+281.5
+],
+"magnesium_hydroxo_ion": [
+300.0,
+214.5
+],
+"magnesium_ion": [
+300.0,
+192.0
+],
+"magnesium_nitride": [
+300.0,
+192.0
+],
+"magnesium_oxide": [
+300.0,
+192.0
+],
+"magnesium_sulfate_aq": [
+300.0,
+259.0
+],
+"magnesium_sulfate_heptahydrate": [
+300.0,
+311.5
+],
+"magnesium_sulfate_hexahydrate": [
+300.0,
+311.5
+],
+"magnesium_sulfate_monohydrate": [
+300.0,
+311.5
+],
+"malachite": [
+300.0,
+237.0
+],
+"manganese_carbonate": [
+300.0,
+281.5
+],
+"manganese_chloride_tetrahydrate": [
+300.0,
+244.5
+],
+"manganese_dioxide": [
+300.0,
+192.0
+],
+"manganese_hydroxide": [
+300.0,
+281.5
+],
+"manganese_hydroxo_ion": [
+300.0,
+244.5
+],
+"manganese_ion": [
+300.0,
+192.0
+],
+"manganese_sulfate_aq": [
+300.0,
+259.0
+],
+"manganese_sulfate_monohydrate": [
+300.0,
+311.5
+],
+"manganese_sulfate_pentahydrate": [
+300.0,
+311.5
+],
+"mercury": [
+300.0,
+192.0
+],
+"mercury_vapour": [
+300.0,
+192.0
+],
+"methane": [
+300.0,
+259.0
+],
+"methanol": [
+300.0,
+259.0
+],
+"methanol_vapour": [
+300.0,
+259.0
+],
+"methyl_orange_aq": [
+300.0,
+214.5
+],
+"methyl_orange_ion": [
+300.0,
+214.5
+],
+"methyl_red_aq": [
+300.0,
+281.5
+],
+"methyl_red_ion": [
+300.0,
+214.5
+],
+"molten_aluminium": [
+300.0,
+192.0
+],
+"molten_lead": [
+300.0,
+192.0
+],
+"molten_zinc": [
+300.0,
+192.0
+],
+"nickel_carbonate": [
+300.0,
+259.0
+],
+"nickel_chloride_hexahydrate": [
+300.0,
+311.5
+],
+"nickel_hydroxide": [
+300.0,
+259.0
+],
+"nickel_hydroxo_ion": [
+300.0,
+192.0
+],
+"nickel_ion": [
+300.0,
+192.0
+],
+"nickel_phosphate": [
+300.0,
+259.0
+],
+"nickel_sulfate": [
+300.0,
+259.0
+],
+"nickel_sulfate_aq": [
+300.0,
+259.0
+],
+"nickel_sulfate_heptahydrate": [
+300.0,
+311.5
+],
+"nickel_sulfate_hexahydrate": [
+300.0,
+311.5
+],
+"nickel_sulfate_monohydrate": [
+300.0,
+244.5
+],
+"nickel_sulfate_tetrahydrate": [
+300.0,
+244.5
+],
+"nitrate_ion": [
+300.0,
+259.0
+],
+"nitric_acid_aq": [
+300.0,
+259.0
+],
+"nitrogen": [
+300.0,
+259.0
+],
+"nylon_66": [
+300.0,
+237.0
+],
+"oxygen": [
+300.0,
+259.0
+],
+"oxygen_aq": [
+300.0,
+192.0
+],
+"pentabromide_ion": [
+300.0,
+192.0
+],
+"permanganate_ion": [
+300.0,
+259.0
+],
+"persulfate_ion": [
+300.0,
+259.0
+],
+"pet": [
+300.0,
+222.0
+],
+"phenolphthalein_aq": [
+300.0,
+192.0
+],
+"phenolphthalein_dianion": [
+300.0,
+192.0
+],
+"phenolphthalein_ion": [
+300.0,
+192.0
+],
+"phosphate_ion": [
+300.0,
+259.0
+],
+"phosphoric_acid_aq": [
+300.0,
+281.5
+],
+"phthalate_ion": [
+300.0,
+259.0
+],
+"phthalic_acid_aq": [
+300.0,
+259.0
+],
+"pink_rock_salt": [
+300.0,
+259.5
+],
+"pmma": [
+300.0,
+192.0
+],
+"polyethylene": [
+300.0,
+192.0
+],
+"polypropylene": [
+300.0,
+192.0
+],
+"polystyrene": [
+300.0,
+192.0
+],
+"polystyrene_foam": [
+300.0,
+192.0
+],
+"porcelain": [
+300.0,
+214.5
+],
+"potassium_alum": [
+300.0,
+326.5
+],
+"potassium_bicarbonate": [
+300.0,
+311.5
+],
+"potassium_bisulfate": [
+300.0,
+311.5
+],
+"potassium_chlorate": [
+300.0,
+214.5
+],
+"potassium_chloride": [
+300.0,
+281.5
+],
+"potassium_chloride_aq": [
+300.0,
+281.5
+],
+"potassium_chromate": [
+300.0,
+281.5
+],
+"potassium_chromate_aq": [
+300.0,
+281.5
+],
+"potassium_dichromate": [
+300.0,
+281.5
+],
+"potassium_dichromate_aq": [
+300.0,
+281.5
+],
+"potassium_dihydrogen_phosphate": [
+300.0,
+311.5
+],
+"potassium_dihydrogen_phosphate_aq": [
+300.0,
+311.5
+],
+"potassium_hydrogen_phthalate": [
+300.0,
+311.5
+],
+"potassium_hydrogen_phthalate_aq": [
+300.0,
+311.5
+],
+"potassium_hydrogen_tartrate": [
+300.0,
+311.5
+],
+"potassium_hydroxide_aq": [
+300.0,
+304.0
+],
+"potassium_iodide": [
+300.0,
+259.0
+],
+"potassium_iodide_aq": [
+300.0,
+259.0
+],
+"potassium_ion": [
+300.0,
+192.0
+],
+"potassium_nitrate": [
+300.0,
+304.0
+],
+"potassium_nitrate_aq": [
+300.0,
+304.0
+],
+"potassium_perchlorate": [
+300.0,
+214.5
+],
+"potassium_permanganate": [
+300.0,
+281.5
+],
+"potassium_permanganate_aq": [
+300.0,
+281.5
+],
+"potassium_persulfate_aq": [
+300.0,
+259.0
+],
+"potassium_sulfate": [
+300.0,
+259.0
+],
+"potassium_thiocyanate_aq": [
+300.0,
+281.5
+],
+"propane": [
+300.0,
+259.0
+],
+"propane_vapour": [
+300.0,
+259.0
+],
+"quartz": [
+300.0,
+214.5
+],
+"silver": [
+300.0,
+192.0
+],
+"silver_ammine": [
+300.0,
+192.0
+],
+"silver_carbonate": [
+300.0,
+259.0
+],
+"silver_chloride": [
+300.0,
+192.0
+],
+"silver_chromate": [
+300.0,
+259.0
+],
+"silver_diammine": [
+300.0,
+259.0
+],
+"silver_iodate": [
+300.0,
+192.0
+],
+"silver_iodide": [
+300.0,
+192.0
+],
+"silver_ion": [
+300.0,
+192.0
+],
+"silver_nitrate": [
+300.0,
+259.0
+],
+"silver_nitrate_aq": [
+300.0,
+259.0
+],
+"silver_oxide": [
+300.0,
+192.0
+],
+"silver_phosphate": [
+300.0,
+259.0
+],
+"silver_sulfate": [
+300.0,
+259.0
+],
+"sodium_acetate": [
+300.0,
+304.0
+],
+"sodium_acetate_aq": [
+300.0,
+304.0
+],
+"sodium_bicarbonate": [
+300.0,
+304.0
+],
+"sodium_bicarbonate_aq": [
+300.0,
+304.0
+],
+"sodium_bromothymol_blue_aq": [
+300.0,
+281.5
+],
+"sodium_carbonate": [
+300.0,
+281.5
+],
+"sodium_carbonate_aq": [
+300.0,
+281.5
+],
+"sodium_carbonate_decahydrate": [
+300.0,
+311.5
+],
+"sodium_chloride": [
+300.0,
+281.5
+],
+"sodium_chloride_aq": [
+300.0,
+281.5
+],
+"sodium_dihydrogen_phosphate": [
+300.0,
+311.5
+],
+"sodium_dihydrogen_phosphate_aq": [
+300.0,
+311.5
+],
+"sodium_dihydrogen_phosphate_dihydrate": [
+300.0,
+311.5
+],
+"sodium_dihydrogen_phosphate_monohydrate": [
+300.0,
+311.5
+],
+"sodium_dodecyl_sulfate": [
+300.0,
+281.5
+],
+"sodium_hydroxide_aq": [
+300.0,
+281.5
+],
+"sodium_ion": [
+300.0,
+192.0
+],
+"sodium_nitrate": [
+300.0,
+281.5
+],
+"sodium_nitrate_aq": [
+300.0,
+281.5
+],
+"sodium_sulfate": [
+300.0,
+259.0
+],
+"sodium_sulfate_aq": [
+300.0,
+259.0
+],
+"sodium_sulfate_decahydrate": [
+300.0,
+311.5
+],
+"sodium_thiosulfate_aq": [
+300.0,
+259.0
+],
+"sodium_thiosulfate_pentahydrate": [
+300.0,
+311.5
+],
+"solid_acetone": [
+300.0,
+192.0
+],
+"solid_butane": [
+300.0,
+192.0
+],
+"solid_cyclohexane": [
+300.0,
+214.5
+],
+"solid_dodecane": [
+300.0,
+192.0
+],
+"solid_ethanol": [
+300.0,
+214.5
+],
+"solid_isopropanol": [
+300.0,
+214.5
+],
+"solid_mercury": [
+300.0,
+192.0
+],
+"solid_methanol": [
+300.0,
+192.0
+],
+"solid_propane": [
+300.0,
+192.0
+],
+"starch_aq": [
+300.0,
+192.0
+],
+"starch_iodine_aq": [
+300.0,
+214.5
+],
+"steam": [
+300.0,
+281.5
+],
+"strontium_carbonate": [
+300.0,
+259.0
+],
+"strontium_chloride_aq": [
+300.0,
+259.0
+],
+"strontium_chloride_dihydrate": [
+300.0,
+311.5
+],
+"strontium_chloride_hexahydrate": [
+300.0,
+311.5
+],
+"strontium_ion": [
+300.0,
+192.0
+],
+"strontium_nitrate_aq": [
+300.0,
+281.5
+],
+"strontium_sulfate": [
+300.0,
+259.0
+],
+"sucrose_aq": [
+300.0,
+259.0
+],
+"sulfate_ion": [
+300.0,
+259.0
+],
+"sulfite_ion": [
+300.0,
+259.0
+],
+"sulfur": [
+300.0,
+192.0
+],
+"sulfur_dioxide": [
+300.0,
+259.0
+],
+"sulfur_dioxide_aq": [
+300.0,
+259.0
+],
+"sulfuric_acid_aq": [
+300.0,
+259.0
+],
+"tartaric_acid_aq": [
+300.0,
+259.0
+],
+"tartrate_ion": [
+300.0,
+259.0
+],
+"tetraamminecopper_sulfate": [
+300.0,
+311.5
+],
+"tetrathionate_ion": [
+300.0,
+259.0
+],
+"thiocyanate_ion": [
+300.0,
+259.0
+],
+"thiosulfate_ion": [
+300.0,
+259.0
+],
+"tribromide_ion": [
+300.0,
+259.0
+],
+"triiodide_ion": [
+300.0,
+259.0
+],
+"trisodium_phosphate_aq": [
+300.0,
+281.5
+],
+"water": [
+300.0,
+259.0
+],
+"zinc": [
+300.0,
+192.0
+],
+"zinc_carbonate": [
+300.0,
+259.0
+],
+"zinc_chloride_aq": [
+300.0,
+192.0
+],
+"zinc_edta": [
+300.0,
+281.5
+],
+"zinc_hydroxide": [
+300.0,
+281.5
+],
+"zinc_hydroxo_ion": [
+300.0,
+192.0
+],
+"zinc_ion": [
+300.0,
+192.0
+],
+"zinc_nitrate_aq": [
+300.0,
+259.0
+],
+"zinc_phosphate": [
+300.0,
+311.5
+],
+"zinc_sulfate_aq": [
+300.0,
+259.0
+],
+"zinc_sulfate_heptahydrate": [
+300.0,
+281.5
+],
+"zinc_sulfate_hexahydrate": [
+300.0,
+281.5
+],
+"zinc_sulfate_monohydrate": [
+300.0,
+281.5
+],
+"zinc_tetrahydroxo": [
+300.0,
+192.0
+],
+"zinc_trihydroxo": [
+300.0,
+192.0
+]
+}
+}

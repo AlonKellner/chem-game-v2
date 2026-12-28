@@ -641,7 +641,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		if (notebook_rect("calc:compendium").has(x, y)) { // (Stage 1404) the compendium's list, where a page's calculator is
 			notebook_tab = 2;
 			reference_page = 1;
-			page_trail.clear();
+			trail_clear();
 			if (!page_open.empty()) {
 				page_back_to();
 			}
@@ -664,7 +664,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 				if (k <= 1) { // (Stage 1487) "elements" and "compendium": the compendium's table and its list, one state with its switch
 					const bool table = k == 0, gently = comp_views_shown();
 					if (!page_open.empty() && (reference_page == 1 || table)) { // (Stage 1295) the compendium again: its views
-						page_trail.clear();
+						trail_clear();
 						page_back_to();
 					}
 					comp_choose(table, gently);
