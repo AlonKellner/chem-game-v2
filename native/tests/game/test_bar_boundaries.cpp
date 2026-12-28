@@ -898,12 +898,12 @@ TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by
 				p.frame();
 			}
 			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
-			std::printf("MOVE kn %d dir %+.0f left %.2f want %.2f diff %.2f\n", kn, static_cast<double>(dir), left, want, left - want);
+			// (before the pour runs (frame 40: its second, the hand's turn) the whole four pixels is the aim; once it runs, what is past the band of two)
+			const double past = (kn >= 40 ? 2.0 : 4.0) * per_px;
 			if (dir > 0.0f) {
-				CHECK_MESSAGE(left <= want - 2.0 * per_px + 1.0, "a move down at frame ", kn, " leaves no more than the aim past the band: ", left, " of ", want);
-				CHECK_MESSAGE((left >= want - 2.0 * per_px - 1.0 || kn >= 260), "a move down at frame ", kn, " leaves not much less than the aim: ", left, " of ", want);
+				CHECK_MESSAGE(std::fabs(left - (want - past)) < 1.0, "a move down at frame ", kn, " leaves the aim, ", want - past, " mL: ", left);
 			} else {
-				CHECK_MESSAGE(left <= want + 2.0 * per_px + 1.0, "a move up at frame ", kn, " leaves no more than the aim past the band: ", left, " of ", want);
+				CHECK_MESSAGE(left <= want + past + 1.0, "a move up at frame ", kn, " leaves no more than the aim: ", left, " of ", want + past); // (and the pour already past it cannot come back)
 			}
 		}
 	}

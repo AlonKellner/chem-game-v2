@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+
+## Unreleased (2026-12-28, Stage 1693; a pour's aim is held as aimed)
+
+- `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: the layers' column is drawn by the scale a pointer aims by while a pour or a tap's fill runs, whichever bar it drives (a pointer coming late to the column aimed at slots it had not seen: at the doubled pace, "half of the bottom layer" meant 58.5 mL for 40.07), and a hand's pour to a mark takes no aim from a pointer within 2 px of it (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark). The bar's tests: the nudge sweep and the true move of 4 px at every twentieth frame, the late pointer. No digest moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

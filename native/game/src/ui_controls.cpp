@@ -1772,7 +1772,7 @@ auto Ui::Impl::bar_follow(float y) -> void {
 	bar_armed = true;
 	// (Stage 1693) while a hand's pour to a mark runs: the pointer within BAR_BAND_PX of where the aim stands is no new aim; past it, the aim
 	// follows by what goes past (so letting go of the band is no step); a held aim reads the pointer where it was taken, not where it is
-	if (hand == Hand::Pours && pouring && tap_fill < 0 && bar_aim_held && std::getenv("NOBAND") == nullptr) { // TEMPFIG
+	if (hand == Hand::Pours && pouring && tap_fill < 0 && bar_aim_held) {
 		const float d = y - bar_aim_y;
 		if (std::fabs(d) <= BAR_BAND_PX) {
 			return;
