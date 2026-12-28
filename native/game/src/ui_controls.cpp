@@ -1743,7 +1743,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 			drop = std::any_of(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f; });
 		}
 		if (!drop) {
-			column.push_back(Stop{ at, at_y, is_boundary(at) ? LAYER_SNAP_PX : SNAP_PX, !is_boundary(at) ? 0 : (at <= 1e-9 || at >= most - 1e-9) ? 1 : 2 });
+			column.push_back(Stop{ at, at_y, is_boundary(at) && !(at <= 1e-9 || at >= most - 1e-9) ? LAYER_SNAP_PX : SNAP_PX, !is_boundary(at) ? 0 : (at <= 1e-9 || at >= most - 1e-9) ? 1 : 2 }); // (an end of the bar has a mark's window: a target 11 px off the foot is a target)
 		}
 	}
 	// a window is its stop's own but for the gap to its neighbours: a stop of a higher rank (a layer's boundary, then an end of the bar, then a mark)

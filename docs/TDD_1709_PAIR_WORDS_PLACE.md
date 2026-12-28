@@ -30,9 +30,7 @@ line for every pointer-driven bar:
   height. The press's gap between the pairs is no longer a place of its own: it answers "all", as the foot does.
 - The windows never overlap. Judge's "a third of the way to a neighbour" gave 1232's boundary 13.4 px (the vessel's marks 20 px away, the bar's end
   27 px), so the share is by rank: a boundary keeps its window whole against a bar end, which yields; a mark and a boundary share their gap in
-  the proportion of their own windows (so a mark 7 px from a boundary keeps 2 px); stops of one rank share in proportion. A bar end within a
-  boundary's 15 px has no window (named: the end of a bar that has a layer boundary within 15 px of it); no mark has none that survives the
-  6 px drop.
+  the proportion of their own windows (so a mark 7 px from a boundary keeps 2 px); stops of one rank share in proportion. A bar end has a mark's 6 px window (not a boundary's 15: a target 11 px off the foot, Stage 475's, is a target), and a boundary within 6 px of it yields it whole; a bar end within a boundary's 15 px keeps only what the gap leaves, none when it is within 6 px (the one stop with none, named: such an end). No mark has none that survives the 6 px drop.
 - **A thin layer** (a slot under 45 px): its boundaries' windows are what the gaps leave, as Judge asked; 1232's oil aim 14 px off the line holds
   because that bed is 20 px or more from the marks; in a thinner one the aim would be inside a shared window, and the line still lands on the boundary
   when the cursor is within the window it has.
