@@ -607,7 +607,7 @@ TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it w
 		const double step_s = static_cast<double>(fast.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS));
 		MESSAGE(speed << "x: burst at " << fast.burst_s << " s, 1x's " << one.burst_s << "; its longest step " << step_s << " s (1x's " << static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)) << ")");
 		CHECK(fast.burst_s > 0.0);
-		WARN_MESSAGE(fast.longest_ticks >= 3 * one.longest_ticks, speed << "x took no step as long as three of 1x's: the in-step search is not exercised"); // (reported, not held: the guide chooses the steps)
+		MESSAGE(speed << "x: its longest step is " << static_cast<double>(fast.longest_ticks) / static_cast<double>(std::max<int64_t>(one.longest_ticks, 1)) << " of 1x's"); // (reported, not held: the guide chooses the steps)
 		// 1x's step and 2 % of the time, as before the steps were measured: a burst put at its step's end fails this
 		CHECK(std::abs(fast.burst_s - one.burst_s) <= 0.02 * one.burst_s + 1.0 / 60.0);
 	}
