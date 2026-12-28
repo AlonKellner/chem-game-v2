@@ -457,6 +457,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
 	}
+	if (starts(name, "tables:")) {
+		return "reference tab"; // (Stage 1712) the tables tab's buttons, with its handle
+	}
 	if (name == "booknote:help") {
 		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
 	}
@@ -1479,7 +1482,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
 		Drawer d = Drawer::None;
-		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu, Drawer::Tables }) {
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
 		}
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
