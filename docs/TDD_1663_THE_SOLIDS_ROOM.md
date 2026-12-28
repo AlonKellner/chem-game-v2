@@ -201,8 +201,8 @@ press, on heating_curve's ice and alum's bath, thread on and off, while the draw
 240 frames of each.
 
 **Every refusal's reason on main is invisible the same way**, so where a line is drawn with every panel shut
-is one decision for the whole screen. Screen is building a single notice line for all of them as their own
-stage, and asked me not to wait. So this stage draws its own: `paint_held_back()`, called beside
+is one decision for the whole screen. Screen built a single notice line for all of them as Stage 1698 (this line is
+the one it reads `message` through), and asked me not to wait. So this stage draws its own: `paint_held_back()`, called beside
 `paint_goal_strip()` in `ui_paint.cpp`, eased half a second each way (SM1), under the bench and over the
 room. It could not hang off the goal strip itself, which Screen suggested, because `goal_strip_on()` wants
 goal chips and a free-lab bench like heating_curve has none -- the line would have been invisible exactly

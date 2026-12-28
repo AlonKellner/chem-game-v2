@@ -208,6 +208,7 @@ def ruled_once(t, tip, refused, taken):
         except ValueError as err:
             assert "not allowed" in str(err), err
     refused(t.ask(), waits)
+    bare_words(e, words, W)
     kept = open(W.path(branch)).read()
     with open(W.path(branch), "w") as f:
         f.write(kept.replace('"pending"', '"allowed"'))
@@ -234,6 +235,47 @@ def ruled_once(t, tip, refused, taken):
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
     assert R.places_at(branch, back) == []
+
+
+def bare_words(e, words, W):
+    """(Stage 1700; the Judge, request 1868) Words that name nothing themselves count where they were said of this request or its stage alone."""
+    import inbox
+    ok, n, stage = "Recommendation approved", e["id"], e["stage"]
+    was = open(words).read()
+    at = lambda *entries: open(words, "w").write(was + "".join(f'- 2026-12-28T{h}Z [{topic}] "{said}"\n' for h, topic, said in entries))
+
+    def no(said):
+        try:
+            inbox.rule(n, 1, "allowed", said)
+            raise SystemExit(f"allowed by {said!r}, said of another matter")
+        except ValueError as err:
+            assert "name nothing themselves" in str(err), err
+    # of another request, of the stage whose number is this request's, of a longer number, in a date, in part of an entry that names its matter
+    at(("08:00", f"q{n + 1}", ok), ("08:01", f"Stage {n}", ok), ("08:02", f"q{n}1", ok), ("08:03", f"q{stage}", ok), ("08:04", f"notes of {stage}-12-28", ok),
+       ("08:05", "the bars", f"The bars: {ok}"))
+    no(ok)
+    no("yes, option 2 is fine")
+    assert W.words_in(f"The bars: {ok}", n, stage) == "user_words.md, 2026-12-28T08:05Z", "words that name their matter stand anywhere, as before"
+    inbox.record(e, "user", "note", ok)
+    no(ok)  # (a note is not the user's verdict)
+    inbox.record({"id": n + 1, "stage": stage + 1}, "user", "answered", ok)
+    no(ok)
+    inbox.record({"id": n + 1, "stage": stage}, "user", "answered", ok)
+    assert W.words_in(ok, n, stage) == f"verdicts.jsonl, the user on request {n + 1}"
+    at(("08:00", "q1", ok), ("08:01", f"stage-{stage}: the limit", ok), ("08:02", f"Torch {stage} the limit", ok), ("08:03", "q2", ok))
+    assert W.words_in(ok, n, stage) == "user_words.md, 2026-12-28T08:02Z", "its stage, the latest"
+    at(("08:00", "q1", ok), ("08:01", f"q{n}", ok), ("08:02", f"Stage {stage}", ok))
+    assert W.words_in(ok, n, stage) == "user_words.md, 2026-12-28T08:01Z", "its request before its stage"
+    at(("08:00", "q1", "a limit of 0.9 it is"), ("08:01", f"request {n}", "a limit of 0.9 it is"))
+    assert W.words_in("a limit of 0.9 it is", n, stage) == "user_words.md, 2026-12-28T08:01Z", "this request's before an older one's"
+    assert [W.bare(w) for w in ("Recommendation approved.", "Yes, go ahead with option b", "The limit may be 0.9", "Leak test: approved")] == [True, True, False, False]
+    # the Front keeps the user's answer on a request with places left: a note, the ruling still the Judge's
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        assert inbox.main(["user", str(n), "answered"]) == 1 and inbox.main(["user", str(n), "answered", "--note", ok]) == 0
+    assert "is the Judge's" in said.getvalue() and inbox.load(n)["status"] == "open" and inbox.unruled_of(inbox.load(n)) == [1], said.getvalue()
+    with open(words, "w") as f:
+        f.write(was)
 
 
 def places_of_an_older_review(t, refused, taken):

@@ -154,35 +154,63 @@ def said(entry):
     return "\n".join(line for line in rest.split("\n") if re.match(r"\s{2,}\S", line))
 
 
-def words_in(words):
-    """Where the user said WORDS, letter for letter (white space aside): a place by name; "" where nowhere."""
+# (Stage 1700) words that name nothing themselves: a quote made of these alone ("Recommendation approved") is about whatever was asked
+BARE = frozenset("""a accept accepted again agree agreed ahead all allow allowed also alright an and answer approval approve approved approves as be both can
+change changes confirmed decision do does done fine first for from go going good great have i in is it its let limit limits looks may me my no now of ok okay
+on one ones option options please place places proceed recommend recommendation recommendations recommended request second sign signed so sounds sure take
+test tests thank thanks that the them then these they third this those to two three us want was we will with yep yes you your""".split())
+
+
+def bare(words):
+    """Whether WORDS name nothing themselves, so that only what they answered says what they allow. A number with a point (a limit) names."""
+    return all(w in BARE or re.fullmatch(r"\d|[a-z]", w) for w in re.findall(r"\d+(?:[.,]\d+)+|[^\W_]+", words.lower()))
+
+
+def names(topic, request, stage):
+    """Which TOPIC names, of what a ruling is on: 2 its REQUEST (q1868), 1 its STAGE (a number of its own: "Stage 1430", "Torch 1430"), else 0."""
+    topic = re.sub(r"(?i)\b(?:inbox )?request (?=\d)", "q", topic)
+    if request and re.search(rf"(?i)\bq{request}\b", topic):
+        return 2
+    return 1 if stage and re.search(rf"(?i)(?:(?<=\bstage-)|(?<![\w.-])){stage}(?![\w-]|\.\d)", topic) else 0
+
+
+def words_in(words, request=None, stage=None):
+    """Where the user said WORDS, letter for letter (white space aside): a place by name; "" where nowhere. (Stage 1700) What was said of REQUEST
+    comes first, then of its STAGE, the latest of each; words that name nothing themselves (bare) count from those alone."""
     import inbox
     flat = lambda s: re.sub(r"\s+", " ", s).strip()
     want = flat(words)
     if len(re.sub(r"\W", "", want)) < WORDS_LEAST:
         return ""
+    found = []  # (how near it is to what is ruled on, where)
     try:
         text = open(os.path.join(root(), "user_words.md"), encoding="utf-8").read()
     except OSError:
         text = ""
     for e in re.split(r"(?m)^(?=- \d{4}-\d\d-\d\dT[\d:]+Z |#)", text):
         if want in flat(said(e)):
-            return f"user_words.md, {e.split()[1]}"
+            found.append((names(re.match(r"- \S+ \[([^\]\n]*)\]", e)[1], request, stage), f"user_words.md, {e.split()[1]}"))
     try:
         for row in open(os.path.join(root(), "verdicts.jsonl"), encoding="utf-8"):
             try:
                 v = json.loads(row)
             except ValueError:
                 continue
-            if v.get("by") == "user" and v.get("why") != inbox.UNSAID and want in flat(str(v.get("why") or "")):
-                return f"verdicts.jsonl, the user on request {v.get('id')}"
+            # (a note is no verdict: whoever answers the inbox can write one, so its words count once the Front has them in user_words.md)
+            if v.get("by") == "user" and v.get("verdict") != "note" and v.get("why") != inbox.UNSAID and want in flat(str(v.get("why") or "")):
+                near = 2 if request and v.get("id") == request else 1 if stage and v.get("stage") == stage else 0
+                found.append((near, f"verdicts.jsonl, the user on request {v.get('id')}"))
     except OSError:
         pass
-    return ""
+    best = max((near for near, _ in found), default=0)
+    if not best:
+        return found[0][1] if found and not bare(want) else ""
+    nearest = [at for near, at in found if near == best]
+    return ([at for at in nearest if at.startswith("user_words.md")] or nearest)[-1]
 
 
-def rule(branch, request, n, ruling, words="", why=""):
-    """The inbox's ruling on place N of REQUEST, once: the place. ValueError where it may not be given."""
+def rule(branch, request, n, ruling, words="", why="", stage=None):
+    """The inbox's ruling on place N of REQUEST (of STAGE), once: the place. ValueError where it may not be given."""
     places = load(branch)
     p = next((p for p in places if p["n"] == n and p.get("request") == request), None)
     if p is None:
@@ -190,7 +218,10 @@ def rule(branch, request, n, ruling, words="", why=""):
     if p["ruling"] != "pending":
         raise ValueError(f"place {n} is {p['ruling']} already")
     if ruling == "allowed":
-        if not (at := words_in(words)):
+        if not (at := words_in(words, request, stage)):
+            if bare(words) and len(re.sub(r"\W", "", words)) >= WORDS_LEAST:
+                raise ValueError(f"not allowed: these words name nothing themselves, and no entry of user_words.md with this request ([q{request}]) or its stage in its "
+                                 "topic has them, nor a verdict of the user's on either: they may be about another matter. The Front puts the user's answer there under that topic")
             raise ValueError(f"not allowed: these words of the user's ({WORDS_LEAST} letters at least) stand in no entry of user_words.md and no verdict "
                              "of theirs. Quote them as they stand there; an older word is first put there by the Front")
         p.update(words=re.sub(r"\s+", " ", words).strip(), words_in=at)

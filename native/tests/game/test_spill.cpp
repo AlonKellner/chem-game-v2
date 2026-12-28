@@ -751,6 +751,7 @@ TEST_CASE("the tilt's own reach: which glassware has a profile for it (Stage 166
 // puzzle in the directories, which is the one that sweeps a bench added later without anyone remembering to add it.
 namespace {
 // every vessel of a bench shaken at once, then 90 frames: the lab must not stop, and something must have been shaken
+int benches_stopped_before_shake = 0; // (Stage 1698) a bench that stopped before any shake was swept by nothing
 void shake_every_vessel(const std::string &path, int &opened, int &shaken, int &stopped, double m_s2 = 20.0) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + path);
 	std::ostringstream text;
@@ -765,6 +766,7 @@ void shake_every_vessel(const std::string &path, int &opened, int &shaken, int &
 	ui->frame(1.0 / 60.0);
 	if (ui->lab().failed()) { // (a bench already stopped before any shake is not this stage's to answer for)
 		MESSAGE("stopped before any shake: " << path << ": " << ui->lab().failure());
+		++benches_stopped_before_shake;
 		return;
 	}
 	std::string who;
@@ -837,12 +839,14 @@ TEST_CASE("every bench and puzzle, every vessel shaken at once, is quiet (Stage 
 	// REALLY swept -- not of the list it was given, which could not fail -- so a skip added inside the loop fails here
 	// too (Watch asked for exactly that, having seen the tautology the first version left).
 	int opened = 0, shaken = 0, stopped = 0, swept = 0;
+	benches_stopped_before_shake = 0;
 	for (const std::string &path : benches) {
 		shake_every_vessel(path, opened, shaken, stopped);
 		++swept;
 	}
 	MESSAGE("of all " << benches.size() << " (none left out): " << swept << " swept, " << opened << " opened, " << shaken
 			  << " vessels shaken, " << stopped << " labs stopped");
+	CHECK_MESSAGE(benches_stopped_before_shake == 0, benches_stopped_before_shake << " benches stopped before any shake: swept by nothing");
 	REQUIRE_MESSAGE(swept == static_cast<int>(benches.size()), "the loop swept " << swept << " of " << benches.size() << " benches");
 	CHECK(opened == static_cast<int>(benches.size()));
 	CHECK(shaken > 0);
@@ -981,7 +985,7 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 // bench: shake, wait, press reset, and the old words stood on the FRESH bench at half strength or more for 172 frames,
 // 2.9 s. `held_back_for_s`, `held_back_alpha` and `held_back_shown` were all kept across the new lab. It is the very
 // fault Stage 1644 had an hour earlier, in this very file, from remembering words so they could outlive their line --
-// and I did not think to look for it here. ease_held_back keeps a pointer of its own now (the goal strip's
+// and I did not think to look for it here. begin() clears it with the bench; (the goal strip's
 // `goal_chips_of` is no use: ease_goal_strip has already moved it on by the time this runs).
 TEST_CASE("at a person's pace: a bench opened again says nothing the last one held back (Stage 1663)") {
 	std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");
@@ -1249,8 +1253,8 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 		// was skipped and the case passed having asserted nothing of a spill at all
 		REQUIRE_MESSAGE(judged > 0, "no vessel on " << bench << " was judged: the shake was not counted");
 		// AND SOMETHING REALLY SPILLED. A fall of 3e-5 mL is the step's own arithmetic, not a spill: the water in a
-		// 330 mL beaker is nowhere near what the tilt leaves it, and only the oil (40.03 mL of a 74.55 mL beaker)
-		// rides over the lip. With `carry_swell` forced to 0 this is the line that fails, and nothing else does.
+		// 330 mL beaker is nowhere near what the tilt leaves it, and what rides over the lip is the oil (40.03 mL of a 74.55 mL beaker) and, on
+		// the battery, both pots (98.57 mL of 200.59). With `carry_swell` forced to 0 this is the line that fails, and nothing else does.
 		CHECK_MESSAGE(most_lost > 0.5, "the shake took nothing out of any vessel on " << bench << ": most lost " << most_lost << " mL");
 	}
 }
