@@ -6894,6 +6894,7 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised: argon because the table lacks it, the rest (helium,
   hydrogen and methane are species of the table) because each is a part in a million or less of air, which a vessel is not asked to hold.
   The recognizer's relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share (1 % of a vessel's gas or dissolved mass) are choices, not a source's.
+- (Stage 1704) `ignored_at_most` 0.5, air's: a vessel whose gas is more than half steam is steam's, not air (the source's air is dry and counts vapour as a separate mole fraction a vessel of air cannot raise past saturation); a stated choice, `data/sources.json`'s design entry.
 - **Brine**: USGS, "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater" (archived 2025-02-02): "Brine is water that contains
   very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)"; and the Water Science School's "Saline Water
   and Salinity" (archived 2025-08-01): the concentration is "the amount (by weight) of salt in water, as expressed in parts per million", 10,000 ppm is one percent,

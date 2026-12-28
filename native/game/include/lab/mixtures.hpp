@@ -44,6 +44,7 @@ struct Proportions {
 	std::vector<Fraction> fractions;
 	std::vector<Omitted> omitted;
 	std::vector<std::string> ignore; // gases not counted (the dry basis)
+	double ignored_at_most = 1.0; // (Stage 1704) the most of the gas's moles the ignored may be (0.5: more than half is the ignored gas's own, mostly steam is steam, not air); 1: no limit
 	double foreign = 0.0; // the most of a vessel's gas, or of its dissolved mass, that is none of the row's (a stated choice)
 	double total = 0.0; // the source's own sum of fractions and omitted
 };
@@ -56,8 +57,8 @@ struct Mixture {
 	std::string rule;
 };
 
-// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg). The bare literal 0.00005 also stands in ui_compendium.cpp, names.cpp, ui_readout.cpp and ui_booknotes.cpp, left
-// there on purpose: stage D unifies them in one place when Memory reads mixtures. Until then a change to one is not seen by the other.
+// A trace in a vessel, g: under it a substance is not held (§13.27's 0.05 mg, the readout's own test of what a vessel holds, a design choice of Stage 63 held by no
+// measurement). The ONE place of it (Stage 1704): the screen's meeting, the names, the readout and the booknotes all read this.
 inline constexpr double TRACE_G = 0.00005;
 
 // JSON read as the file's rows against TABLE: a row with no source, with fewer than two components, with a component TABLE lacks, with an id

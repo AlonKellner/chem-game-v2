@@ -1463,7 +1463,9 @@ header. The clauses stage by stage follow, a section a layer.
   chem-mixtures/1, embedded: `mixtures_data.hpp.in`; `schema_tables.cpp`'s `mixtures`): `Mixture` (id, names, kind, `Component`s, `Proportions`, source,
   rule), `read` (a row with no source, under two components, with a component the table lacks, with a species' or another's id, of no kind or with
   proportions its kind cannot read is refused with its reason), `all`, `find`, `recognizes` (by kind: `recognizes_solution`, `recognizes_gas`; a trace
-  under `TRACE_G`, 0.05 mg, is not held), `links` (the components' species ids), `check_CV2`. Nothing reads it yet: `Memory` and the screen are stage D.
+  under `TRACE_G`, 0.05 mg, is not held), `links` (the components' species ids), `check_CV2`. (Stage 1704, `docs/TDD_1704_MIXTURES_MEMORY.md`) `Proportions::ignored_at_most` (a gas mostly its ignored species is not the row's); `recognizes_solution` reads
+  each solute from what the ones before left; `TRACE_G` is the one trace (`ui_compendium.cpp`, `names.cpp`, `ui_readout.cpp`, `ui_booknotes.cpp` read it). `compendium.hpp`: `Memory::met_mixtures`, `meet_mixture`, `mixtures_in`,
+  `mixtures_met`, `check_CV3`; `Ui::met_mixtures`; `ui.cpp` keeps `"met_mixtures"` in progress; `ui_compendium.cpp`'s `meet_frame` meets them. The tab, list and page are not built.
   Test: `test_mixtures.cpp`.
 - (Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`, GAME_SPEC §13.27, §18 CV1, CV5) `compendium.hpp`, `src/compendium.cpp`: `Kind`
   (element, compound, ion; `kind_of`, `kind_word`, from the atoms and charge alone), `standard_gibbs` (hf - T s0 of the table),

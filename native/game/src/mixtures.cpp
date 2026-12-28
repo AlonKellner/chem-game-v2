@@ -118,6 +118,7 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 				q.omitted.push_back(Omitted{ o.at("constituent").get<std::string>(), o.at("x").get<double>() });
 			}
 			q.ignore = p.value("ignore", std::vector<std::string>());
+			q.ignored_at_most = p.value("ignored_at_most", 1.0);
 			q.foreign = p.value("foreign", 0.0);
 			q.total = p.value("total", 0.0);
 			m.source = r.value("source", std::vector<std::string>());
@@ -190,6 +191,10 @@ std::optional<std::vector<Mixture>> read(std::string_view json, const chem::Spec
 				why = m.id + ": a gas's proportions give `total`, the source's own sum of its fractions and what is omitted, which they add to within 1e-6 (they add to " + std::to_string(sum) + ", total is " + std::to_string(q.total) + ")";
 				return std::nullopt;
 			}
+			if (q.ignored_at_most <= 0.0 || q.ignored_at_most > 1.0) {
+				why = m.id + ": a gas's `ignored_at_most` lies above 0 and at most 1";
+				return std::nullopt;
+			}
 			for (const std::string &g : q.ignore) {
 				if (!is_species(table, g)) {
 					why = m.id + ": it ignores " + g + ", which the table lacks";
@@ -240,13 +245,39 @@ bool recognizes_solution(const Mixture &row, const std::vector<SubstanceView> &c
 	if (solvent_g <= 0.0) {
 		return false;
 	}
+	// (Stage 1704) each solute's formula units from the dissolved matter LEFT by the solutes before it, in the row's order: two salts that share an
+	// ion (sodium and potassium chloride) are not each read from the whole dissolved matter, which counts the shared ion twice
+	std::vector<std::pair<chem::SpeciesId, double>> left;
+	for (const SubstanceView &s : contents) {
+		if (!s.wall && s.phase == 'a') {
+			left.emplace_back(table.find(s.species), s.mol);
+		}
+	}
 	double solutes_g = 0.0, named_mol = 0.0, named_g = 0.0;
 	for (const Component &c : row.components) {
 		if (c.part != "solute") {
 			continue;
 		}
 		for (const std::string &form : dissolved_forms(table, c.species)) {
-			const double mol = mol_of(contents, form, &table);
+			const chem::SpeciesId id = table.find(form);
+			double mol = 0.0;
+			if (table.species(id).retired) { // a formula unit, read from its ions
+				mol = chem::formula_units(table, left, id);
+				for (const auto &[part, count] : table.as_species(id)) { // taken off what the next solute may read
+					for (auto &[species, have] : left) {
+						if (species == part) {
+							have = std::max(0.0, have - mol * static_cast<double>(count));
+						}
+					}
+				}
+			} else {
+				for (auto &[species, have] : left) {
+					if (species == id) {
+						mol += have;
+						have = 0.0;
+					}
+				}
+			}
 			solutes_g += mol * molar_g(table, form);
 			if (c.species == p.solute) {
 				named_mol += mol;
@@ -268,17 +299,21 @@ bool recognizes_solution(const Mixture &row, const std::vector<SubstanceView> &c
 bool recognizes_gas(const Mixture &row, const std::vector<SubstanceView> &contents, const chem::SpeciesTable &) {
 	const Proportions &p = row.proportions;
 	std::map<std::string, double> mol;
-	double total_mol = 0.0, total_g = 0.0;
+	double total_mol = 0.0, total_g = 0.0, ignored_mol = 0.0;
 	for (const SubstanceView &s : contents) {
-		if (s.wall || s.phase != 'g' || std::find(p.ignore.begin(), p.ignore.end(), s.species) != p.ignore.end()) {
+		if (s.wall || s.phase != 'g') {
+			continue;
+		}
+		if (std::find(p.ignore.begin(), p.ignore.end(), s.species) != p.ignore.end()) {
+			ignored_mol += s.mol;
 			continue;
 		}
 		mol[s.species] += s.mol;
 		total_mol += s.mol;
 		total_g += s.g;
 	}
-	if (total_g < TRACE_G || total_mol <= 0.0) {
-		return false;
+	if (total_g < TRACE_G || total_mol <= 0.0 || ignored_mol > p.ignored_at_most * (ignored_mol + total_mol)) {
+		return false; // (Stage 1704) a gas that is mostly the ignored one (steam) is that, whatever air is left in it
 	}
 	double shares = 0.0, held = 0.0;
 	for (const Fraction &f : p.fractions) {

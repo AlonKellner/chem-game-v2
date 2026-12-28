@@ -1499,6 +1499,7 @@ const Object &mixtures() {
 			K("fractions", ARRAY).el(OBJECT).of_(fraction).d("a gas's components' mole fractions"),
 			K("omitted", ARRAY).el(OBJECT).of_(omitted).d("the source's other constituents, left out of the components"),
 			K("ignore", ARRAY).el(STRING).d("a gas's species not counted (the dry basis)"),
+			K("ignored_at_most", NUMBER).d("the most of a gas's moles the ignored species may be: above it the gas is that species' (mostly steam is steam, not air), a stated choice"),
 			K("foreign", NUMBER).d("the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)"),
 			K("total", NUMBER).d("a gas's, required of a gas row: the source's own sum of its fractions and the omitted, which they add to within 1e-6 (a row that does not is refused when the game starts)"),
 		} };
