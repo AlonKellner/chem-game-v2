@@ -2344,14 +2344,14 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
-	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
 	float veil_goal() const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
 		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
 	}
+	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
+	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)

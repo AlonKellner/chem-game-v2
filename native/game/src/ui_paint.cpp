@@ -1093,7 +1093,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 	}
 	std::string says = says_in;
-	if (right && says.find("spills") == std::string::npos) {
+	// (Stage 1709) the words' unit agrees with their place: a percentage once they have eased to the layers' column's side (half way), mL before,
+	// whatever the pointer's height (a pour's pair keeps its words on the pointer's side beyond the pair's height)
+	const bool words_right = driven ? side_f >= 0.5f : right;
+	if (words_right && says.find("spills") == std::string::npos) {
 		size_t slot = 0;
 		int kind = 0;
 		const double share = layers_share(bar, target_ml, slot, kind);

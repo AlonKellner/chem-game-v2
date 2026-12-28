@@ -1040,6 +1040,33 @@ TEST_CASE("bar target by side: at a person's pace, the target's words stand on t
 	CHECK_MESSAGE((left_x >= 0.0f && left_x < kMl), "aimed on the mL column, its words are left of it: ", left_x);
 }
 
+// (Stage 1709, Judge's sign-off words on 1685, picture 5) the words' unit agrees with their place: the pointer on the layers' side but beyond the
+// pair's height (over its top, under its foot), the words stand right of the layers' column and read as a share, never "0 mL left" there
+TEST_CASE("bar target by side: at a person's pace, the target's words stand where their unit says, on the layers' side beyond the pair's height too (Stage 1709)") {
+	for (const float y : { 40.0f, 400.0f, 640.0f }) {
+		CAPTURE(y);
+		Pouring p;
+		p.reach(850.0f, y, 0.5, 0.8);
+		const lab::DrawList &d = p.ui->draw();
+		int right_mL = 0, left_share = 0, right_share = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text || c.first < 0 || static_cast<size_t>(c.first) >= d.text.size() || c.y >= kPourBelow) {
+				continue;
+			}
+			const std::string t = d.text.c_str() + c.first;
+			const bool on_layers = c.x >= kLy + 28.0f;
+			if (t.find("left") != std::string::npos || t.find("after") != std::string::npos) {
+				right_mL += on_layers ? 1 : 0;
+			}
+			if (t.find("% of") != std::string::npos) {
+				(on_layers ? right_share : left_share) += 1;
+			}
+		}
+		CHECK_MESSAGE(right_mL == 0, "no mL words right of the layers' column: ", right_mL);
+		CHECK_MESSAGE(left_share == 0, "no share words left of it: ", left_share);
+	}
+}
+
 // (Stage 1685, the review of e83ce49b6, Judge's ruling) a hand's pixel of shake at the centre line is no crossing: going straight up from the
 // press, the pointer within 3 px of the line each frame, the side stays the mL's and the words never change to the layers'
 TEST_CASE("bar target by side: at a person's pace, a hand shaking by 3 px at the centre line going straight up stays on one side (Stage 1685)") {
