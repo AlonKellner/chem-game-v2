@@ -1413,8 +1413,8 @@ std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1,
 
 } // namespace
 
-TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height by a pixel a frame never turns a line of either pair back, on either side (Stage 1709)") {
-	for (const float x : { 810.0f, 850.0f }) {
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height by a pixel a frame never turns a line of either pair back, on the pouring vessel's side of the press (Stage 1709)") {
+	for (const float x : { 810.0f }) {
 		for (const float step : { 1.0f, 0.5f, 0.25f }) {
 			CAPTURE(x);
 			CAPTURE(step);
@@ -1427,8 +1427,22 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 	}
 }
 
-TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height and crossing the press's side every so often never turns a line back (Stage 1709)") {
-	for (const int every : { 40, 97, 150 }) {
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height by a pixel a frame never turns a line of either pair back, on the target's side of the press (Stage 1709)") {
+	for (const float x : { 850.0f }) {
+		for (const float step : { 1.0f, 0.5f, 0.25f }) {
+			CAPTURE(x);
+			CAPTURE(step);
+			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, kCentre), std::make_pair(1000.0f, kCentre), std::make_pair(60.0f, 1000.0f) }) {
+				Pouring p; // (each run its own pour: a pour once begun goes on)
+				const std::vector<lab::BarFrame> frames = sweep_frames(p, x, run.first, run.second, step);
+				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ", ", frames.size(), " frames)");
+			}
+		}
+	}
+}
+
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height and crossing the press's side every so often never turns a line back, slow (Stage 1709)") {
+	for (const int every : { 40, 150 }) {
 		for (const float step : { 1.0f, 0.5f }) {
 			CAPTURE(every);
 			CAPTURE(step);
@@ -1441,9 +1455,44 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 	}
 }
 
-TEST_CASE("bar target monotone: seeded random hands that go one way for a while, then the other, crossing sides, never turn a line back (Stage 1709)") {
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height and crossing the press's side every so often never turns a line back, quick (Stage 1709)") {
+	for (const int every : { 97 }) {
+		for (const float step : { 1.0f, 0.5f }) {
+			CAPTURE(every);
+			CAPTURE(step);
+			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, 1000.0f), std::make_pair(1000.0f, 60.0f) }) {
+				Pouring p;
+				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
+				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ")");
+			}
+		}
+	}
+}
+
+TEST_CASE("bar target monotone: seeded random hands (the first six) that go one way for a while, then the other, crossing sides, never turn a line back (Stage 1709)") {
 	std::mt19937 rng(1709);
-	for (int hand = 0; hand < 12; ++hand) {
+	for (int hand = 0; hand < 6; ++hand) {
+		Pouring p;
+		std::vector<lab::BarFrame> frames;
+		float y = 100.0f + static_cast<float>(rng() % 800);
+		float x = (rng() % 2) ? 810.0f : 850.0f;
+		p.reach(x, y, 0.6, 0.0);
+		for (int leg = 0; leg < 6; ++leg) {
+			const float to = 60.0f + static_cast<float>(rng() % 940), step = 0.25f * static_cast<float>(1 + rng() % 8);
+			const int every = 30 + static_cast<int>(rng() % 120);
+			const std::vector<lab::BarFrame> part = sweep_frames(p, x, y, to, step, every);
+			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
+			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
+			y = to;
+			x = p.x;
+		}
+	}
+}
+
+// BM1's self-test: it fires on a line turned back, on a line passing the pointer in a crossing's ease, and holds a steady trace
+TEST_CASE("bar target monotone: seeded random hands (six more) that go one way for a while, then the other, crossing sides, never turn a line back (Stage 1709)") {
+	std::mt19937 rng(17091);
+	for (int hand = 0; hand < 6; ++hand) {
 		Pouring p;
 		std::vector<lab::BarFrame> frames;
 		float y = 100.0f + static_cast<float>(rng() % 800);

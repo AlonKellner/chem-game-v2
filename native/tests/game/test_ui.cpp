@@ -1581,13 +1581,14 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 // flask and pressed there; the bar's foot at the press, BAR_PX (300) tall for what the bottle holds to its brim.
 // (Stage 381) where a lock onto stops at heights ys puts a pointer at y: the nearest within 6 px and within a third of
 // the way to its nearest other stop (one within a pixel of it is one with it); none: y
+// (Stage 1709: two stops of one rank share the gap between them, so a window is half the way to a neighbour, not a third)
 float bar_lock(const std::vector<float> &ys, float y) {
 	float best = y, off = 1e9f;
 	for (size_t k = 0; k < ys.size(); ++k) {
 		float reach = 6.0f;
 		for (size_t j = 0; j < ys.size(); ++j) {
 			const float apart = std::fabs(ys[j] - ys[k]);
-			reach = j != k && apart >= 1.0f ? std::min(reach, apart / 3.0f) : reach;
+			reach = j != k && apart >= 1.0f ? std::min(reach, apart / 2.0f) : reach;
 		}
 		if (std::fabs(y - ys[k]) <= reach && std::fabs(y - ys[k]) < off) {
 			off = std::fabs(y - ys[k]);
