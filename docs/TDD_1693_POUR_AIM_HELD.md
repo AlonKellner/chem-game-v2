@@ -31,6 +31,16 @@ While a hand's pour to a mark runs (Pours, and the Waits its own move sets): a p
 
 A true move is the aim once it is held a quarter second: within 0.25 mL of what main leaves at every frame (main: 1.25, -1.70, -1.76 at 240, 260, 280 for up). The moves up in the pour's last second ask for more to be left than still can be: the liquid cannot come back, so what the pour has reached is left (1.6 to 1.8 mL under): the cost of that second, named, not widened. A pointer standing still after a layer's slot has drained keeps its aim (the slot is the aim's own).
 
+## Cases that pass on main without the stage
+
+One nudge-sweep case fails on main, and is the stage's reason; the others guard what the band must not cost:
+
+passes on base: bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678): its fixture now reads the bottom layer's slot, not the surface line, and the case still holds what Stage 1678 made it hold on main (a shake is no aim); it moved with the fixtures' mend, not with a behaviour
+passes on base: bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too): a guard: the late pointer aims at what it sees on main as well (the cause of the pace-2 fault was the fixture, not the drawing); it keeps the claim from coming back
+passes on base: bar target by side: at a person's pace, a true move of the pointer by four pixels either way, at any frame of the pour, leaves what it asked for by what has not yet poured, and the band of two pixels is no step (Stage 1693, Judge: the sweep of a true move): a guard against the band's cost: a true move that is held is the aim on main and here alike (within 0.25 mL), and the band's step is no more than a pixel; it fails when the band swallows a move or the dwell is dropped
+passes on base: bar target by side: at a person's pace, a move of four pixels over eight frames moves the aim by no more than the pointer does a frame and a pixel, and a nudge after it is a pixel's worth (Stage 1693): a guard against the band's cost: main follows the pointer one to one, so a move over frames steps by no more than its own pixels there; it fails if the band's release steps the line
+passes on base: bar target by side: at a person's pace, crossing from the layers' column to the mL column at one height mid-pour is a new aim, the band no hold on it (Stage 1693): a guard of the band's one wired exception: main aims at every crossing; it fails if the band holds a crossing (the review's blocker)
+
 ## Records
 
 No digest moves (the lab and kernel are untouched).
