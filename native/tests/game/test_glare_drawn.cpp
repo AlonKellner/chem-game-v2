@@ -60,9 +60,7 @@ std::unique_ptr<lab::Ui> flames(const char *salt) {
 	}
 	if (salt != nullptr) {
 		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "flame_test", "burner": "burner", "from": ")") + salt + "\"}", why), why);
-		for (int i = 0; i < 60; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
+		MESSAGE(salt << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: a second after it before)
 	}
 	return ui;
 }

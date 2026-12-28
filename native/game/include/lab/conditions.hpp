@@ -76,6 +76,8 @@ bool meets(const Comparison &c, double now, std::optional<double> before);
 double grams(const ItemView &v, const std::string &species);
 // (Stage 441) what its walls hold of a species, g (its dew, its crystals: none of it in grams')
 double grams_on_walls(const ItemView &v, const std::string &species);
+// (Stage 1682) what a water tap's sink or drain (`part`: "sink", "drain", or "" for the item itself) holds of a species, g
+double grams_in(const ItemView &v, const std::string &part, const std::string &species);
 // the moles of a species in what an item (or a layer of it) holds, a retired formula unit's as above
 // (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);

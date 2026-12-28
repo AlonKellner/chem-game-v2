@@ -10,11 +10,32 @@
 #include "lab/a11y.hpp"
 #include "lab/ui.hpp"
 
+#include <doctest/doctest.h>
+
 #include <array>
 #include <string>
 #include <vector>
 
 namespace reach {
+
+// (Stage 1575) after a dip, the frames until its light is at its most: the loop spent, its drop's salt all gone into the
+// flame (it leaves the loop from nought as the loop dries and heats), at 60 a second; ten minutes at most. Its seconds
+inline double to_dip_peak(lab::Ui &ui) {
+	const auto loaded = [&ui] {
+		for (const lab::ItemView &v : ui.lab().view().items) {
+			if (!v.flame_bead.empty()) {
+				return true;
+			}
+		}
+		return false;
+	};
+	int f = 0;
+	for (; f < 36000 && loaded(); ++f) {
+		ui.frame(1.0 / 60.0);
+	}
+	REQUIRE_MESSAGE(!loaded(), "its loop never came to be spent");
+	return f / 60.0;
+}
 
 // (Stage 1607, docs/TDD_1607_THE_SUBJECT_IN_VIEW.md) What of WHAT ("item:flask") a test that zoomed to it would not see: "" where
 // its top, its foot and its two sides are on the screen and nothing covers them. Since Stage 779 a zoom's subject may stand
@@ -109,6 +130,9 @@ inline bool rest_on_pill(lab::Ui &ui, const std::string &what, float &from_x, fl
 // The hand goes by the tab whenever it is not on the card already: the card open by the keys alone folds as the hand
 // moves off it, as it does for a person.
 inline bool on_help_card(const std::string &name) {
+	if (name == "puzzle:next_solved") {
+		return false; // (Stage 1670) the solved puzzle's own button, on the room's top: not the card's
+	}
 	for (const char *part : { "puzzle:", "hint:", "walkthrough:", "given:", "booknote:help" }) {
 		if (name.rfind(part, 0) == 0) {
 			return true;
