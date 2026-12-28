@@ -187,7 +187,7 @@ def tree_to_run(cases, files, tree, request):
         for mode, _, blob, name in rows:
             git("update-index", "--add", "--cacheinfo", f"{mode},{blob},{name}", env=env)
         made = git("write-tree", env=env).strip()
-    return git("commit-tree", made, "-p", git("rev-parse", MAIN).strip(), "-m", "remote: the stage's tests on main without it").strip()
+    return git("-c", "user.name=fail-first", "-c", "user.email=fail-first@ci.invalid", "commit-tree", made, "-p", git("rev-parse", MAIN).strip(), "-m", "remote: the stage's tests on main without it").strip()
 
 
 def run():
