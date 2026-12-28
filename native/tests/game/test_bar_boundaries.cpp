@@ -653,7 +653,7 @@ TEST_CASE("bar target by side: at a person's pace, every boundary between layers
 		std::vector<float> bs = bounds_at(*p.ui, col);
 		REQUIRE_MESSAGE(!bs.empty(), "boundaries on column ", col);
 		if (col > 800.0f) { // (the layers' column's wedges are on the held slots' edges, evenly spaced from the bar's foot at 750 and 300 px high:
-			bs.assign({ kFoot - 200.0f, kFoot - 100.0f }); // the lock points of the beaker's two layers; the liquid's drawn tops stand under them only by what has poured)
+			bs.assign({ kFoot - 100.0f }); // the lock point of the bottom layer's top; the top layer's edge, above the surface once any has poured, is no stop (Stage 1685, q1877))
 		}
 		for (const float y : bs) {
 			int wedges = 0;
@@ -745,8 +745,8 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 		}
 	}
 	const double want = before.back(); // (the bottom layer: the view's layers are from the top)
-	// (the pointer rests on the boundary and the pour waits its second: the two layers are as made, to a hundredth of a mL
-	// alike; the kept one is told by what is left, a wrong line leaving none or both)
+	MESSAGE("layers before: ", before.front(), " and ", before.back());
+	REQUIRE_MESSAGE(std::fabs(before.front() - before.back()) > 0.5, "the two layers differ, so the wrong one would fail");
 	// (the target was exactly the boundary, as the line and the words said; a pour's own run-on after it shuts (a stream in flight, about a
 	// mL at this rate) takes it a little under, never over it: the two layers differ by 0.7 mL, the run-on is larger, so the layer a pour
 	// kept is told by the line and the words, which are exact)
@@ -956,6 +956,33 @@ TEST_CASE("bar target by side: at a person's pace, a wedge is drawn only where t
 	}
 	CHECK_MESSAGE(up >= 4, "the pouring pair has its wedges: ", up, " at ", says_where);
 	CHECK_MESSAGE(down == 4, "the target pair has one boundary's wedges, the beaker's layers' (four triangles, an edge and an ink each side): ", down, " at ", says_where);
+}
+
+// (Stage 1685, q1877) the pouring pair's layers' column locks only within what the vessel still holds: once the top layer has gone, no wedge
+// stands at a slot's edge above the surface
+TEST_CASE("bar target by side: at a person's pace, once the top layer has poured away no wedge stands above the surface on the layers' column (Stage 1685)") {
+	Pouring p;
+	const auto above = [&](float surface) {
+		int n = 0;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Polygon && c.count == 3) {
+				const size_t at = 2 * static_cast<size_t>(c.first);
+				const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f, cy = d.points[at + 3];
+				n += cx > kLy - 1.0f && cx < kLy + 28.0f && cy < kPourBelow && cy < surface - 1.0f ? 1 : 0;
+			}
+		}
+		return n;
+	};
+	const std::vector<float> first = bounds_at(*p.ui, kLy);
+	REQUIRE(first.size() >= 2);
+	CHECK_MESSAGE(above(first.front() - 100.0f) == 0, "the bar's own top is far above any edge");
+	for (int k = 0; k < 120; ++k) {
+		p.frame();
+	}
+	const std::vector<float> later = bounds_at(*p.ui, kLy);
+	REQUIRE(!later.empty());
+	CHECK_MESSAGE(above(later.front()) == 0, "no wedge above the surface, at ", later.front(), " (the top layer has poured away)");
 }
 
 // (Stage 1685, Judge's ask on the user's rule that the cursor's side decides) the target's words stand on the pointer's side: left of the mL

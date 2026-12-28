@@ -1122,9 +1122,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			return left_ml >= -1e-9 && left_ml <= pour_most + 1e-9;
 		}
 		// (the review) the pouring pair's mL column: where `bar_target` locks it, the boundaries between the layers it holds and its
-		// surface; its layers' column locks at every slot's edge
+		// surface; its layers' column locks at every slot's edge that is still within what the vessel holds (`bar_target` clamps to
+		// `most`: once a layer has poured away, the edges above the surface are no stops)
 		if (!mL_column) {
-			return true;
+			return ml_at <= pour_most + near_ml;
 		}
 		if (std::fabs(ml_at - pour_most) < near_ml) {
 			return true;

@@ -90,3 +90,6 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   its target in mL after the fill, never as a share of a layer.
 - passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
 - passes on base: tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own): the base had no stale side to read at this bench; the case guards the removed `words_side`.
+- q1877 (Judge): the pouring pair's layers' column locks only at slot edges still within what the vessel holds (`pour_most`), so once the top
+  layer has poured away no wedge stands above the surface; a new case holds it, and 1678's wedge case asks for the bottom layer's edge alone.
+  The old requirement that the two layers differ (>0.5 mL) is back in the "100% of the layer" case (they differ by 0.73 mL there).
