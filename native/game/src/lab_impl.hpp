@@ -710,6 +710,11 @@ struct Item : Air {
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
+	// (Stage 1708, GAME_SPEC §13.24) the item's LAST HAZARDOUS HOLD: `hazard_hold` once it has had one (a hold of a vessel
+	// that was hot or corrosive), `hold_open` while that hold goes on, `unguarded` the pieces the hazard asked and the person
+	// did not wear at some step of it. A later hold of the item once harmless (an emptied beaker) never replaces it.
+	bool hazard_hold = false, hold_open = false;
+	std::set<std::string> unguarded, guarded; // asked and missing at some step; asked and worn at every step so far
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -1226,6 +1231,10 @@ struct Lab::Impl {
 	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
 	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
+	double grip_wall(const Item &i, const shock::Material *&m) const; // (Stage 1708) the hottest gripped ring, -273.15 with none
+	double item_burn(const Item &i) const; // (Stage 1708) one item's burn on a bare hand a second (held_burn's, gloves aside)
+	std::set<std::string> hold_asks(const Item &i) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
+	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;

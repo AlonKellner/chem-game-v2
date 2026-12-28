@@ -208,6 +208,30 @@
 					},
 					"compare": "at_least",
 					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "gloves"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "lab_coat"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "goggles"
+					},
+					"compare": "at_least",
+					"value": 1
 				}
 			]
 		},
