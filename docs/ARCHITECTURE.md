@@ -1490,6 +1490,7 @@ header. The clauses stage by stage follow, a section a layer.
   `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
   (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
   `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
+- (Stage 1699, `docs/TDD_1699_HOVER_PREVIEW.md`, GAME_SPEC §13.28) `Ui::show_preview` matches a place to one entry (the one shown, else the nearest, within 0.5 px) and shuts every other; its anchor is the same each frame (stated in `ui.hpp`). (Stage 1699, GAME_SPEC §13.26, §18 HV1) `Impl::head_of(species)` (kept by species in `head_cache`) is the one head a hover draws: a preview (`preview_now`) and a compound name's card (`card_laid`: `cards::Content::head`, `CardLaid::head`) both; `Lay::head(..., chips=false)`; a compound's card is `NAME_CARD_W` (300 px, main's) wide with `CARD_PAD` 14 px pads, its head a profile of the one head (`head_of(species, card=true)`: title 20 px, formula 18 px once, a structure box only for a real structure and no taller than its drawing) and its "made of" line under it, no page line; a page left for another keeps its calculator (`PredKept` in `page_trail`); `names_press` opens the page of a `name:` at once (no pin); a compendium row's press opens its page.
 
 ## `native/capi/`
 

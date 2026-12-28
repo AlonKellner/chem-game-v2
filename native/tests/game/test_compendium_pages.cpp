@@ -146,6 +146,11 @@ struct Hand {
 		glide(nx, ny, 0.4);
 		pause(0.6);
 		REQUIRE_MESSAGE(card(name) != nullptr, "no card for " << name);
+		if (name.rfind("name:", 0) == 0) { // (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") the word itself is the door: its card has no "open the page" line
+			click();
+			pause(0.3);
+			return;
+		}
 		const std::string open = "page:open:" + page;
 		float ox = 0.0f, oy = 0.0f;
 		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");
@@ -296,7 +301,7 @@ TEST_CASE("pages: the model's own solubility, a sparing salt's too, and its solu
 	CHECK(lab::calc::crystallization_of(table, tables.reactions, table.find("copper_ion")) == nullptr);
 }
 
-TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and a press on it opens the compendium on that substance's page (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295)") {
 	Hand hand;
 	const chem::SpeciesTable &table = lab::builtin_table();
 	hand.ui->show_text(lab::typeset::markup("Some {name:calcium_carbonate|chalk} fizzes.", table), 600.0f, 300.0f, 18.0f, 400.0f);
@@ -356,9 +361,13 @@ TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is move
 		CHECK(c->y < ny); // (moved up from its word, not cut at the foot)
 		const std::string page = which == "element:Cu" ? "element:Cu" : "calcium_carbonate";
 		float ox = 0.0f, oy = 0.0f;
-		REQUIRE(hand.seen("page:open:" + page, ox, oy));
-		CHECK(oy < c->y + c->h);
-		CHECK(oy > c->y);
+		if (which == "element:Cu") {
+			REQUIRE(hand.seen("page:open:" + page, ox, oy));
+			CHECK(oy < c->y + c->h);
+			CHECK(oy > c->y);
+		} else { // (Stage 1699: a compound's card has no "open the page" line: its name is the door)
+			CHECK_FALSE(hand.seen("page:open:" + page, ox, oy));
+		}
 		hand.open_by_card(which, page);
 		CHECK(hand.ui->compendium_page() == page);
 	}
@@ -605,7 +614,7 @@ TEST_CASE("pages: at a person's pace, back returns to the list where it was scro
 	CHECK(ay == doctest::Approx(before_y));
 }
 
-TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on a card's \"open the page\" opens it, its parts one stop of Tab whose arrows go part to part (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on a compound's name opens it, its parts one stop of Tab whose arrows go part to part (Stage 1295)") {
 	Hand hand;
 	const chem::SpeciesTable &table = lab::builtin_table();
 	hand.ui->show_text(lab::typeset::markup("Some {name:sodium_chloride|table salt} dissolves.", table), 600.0f, 300.0f, 18.0f, 400.0f);
@@ -613,17 +622,16 @@ TEST_CASE("pages: at a person's pace, the page is in the element tree: Enter on 
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:sodium_chloride", nx, ny));
 	hand.glide(nx, ny, 0.4);
-	hand.click(); // (pinned: it stays while the keys go)
-	hand.pause(0.4);
+	hand.pause(0.6); // (Stage 1699: rested on, not pressed: a press on a compound's name opens its page)
 	REQUIRE(hand.card("name:sodium_chloride") != nullptr);
 	bool listed = false;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		listed = listed || (e.name == "page:open:sodium_chloride" && e.group == "names");
+		listed = listed || e.name == "page:open:sodium_chloride";
 	}
-	REQUIRE(listed);
-	hand.ui->focus("page:open:sodium_chloride");
+	CHECK_FALSE(listed); // (its card has no "open the page" line: the name in the tree, in its group, is the door)
+	hand.ui->focus("name:sodium_chloride");
 	hand.pause(0.1);
-	CHECK(hand.ui->focused() == "page:open:sodium_chloride");
+	CHECK(hand.ui->focused() == "name:sodium_chloride");
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.4);
 	REQUIRE(hand.ui->compendium_page() == "sodium_chloride");

@@ -321,7 +321,6 @@ TEST_CASE("tip slurry: every shipped tutorial that tips is followed to its last 
 		if (!part().mine(t.at)) {
 			continue;
 		}
-		++followed;
 		pupil::Pupil p("data/" + t.bench, "data/" + t.tutorial, true);
 		std::string why;
 		int played = 0;
@@ -329,6 +328,8 @@ TEST_CASE("tip slurry: every shipped tutorial that tips is followed to its last 
 		if (!lab::follow_through(p, 3 * 3600, why, &played)) {
 			failed.insert(t.id);
 			MESSAGE(t.id << ": " << why);
+		} else {
+			++followed; // (counted only once follow_through returned true: a tutorial that stuck is not followed)
 		}
 	}
 	std::string named;
