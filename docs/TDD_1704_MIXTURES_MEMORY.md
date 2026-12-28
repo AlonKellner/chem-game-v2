@@ -48,7 +48,9 @@ The owed read of stage C's two sources (CIPM-2007 for dry air, NIST SRM 2193b fo
 `native/tests/game/test_mixtures_screen.cpp` (lab_tests; names start "mixtures screen:" and end "(Stage 1704)"): the poured vessel; the steam gas; the shared ion; the trace constant; progress's round trip and
 `Memory`; CV3 and its corrupted traces. Person-paced pointer tests of the list, the page and the cards are the second part's.
 
-No case passes on base: each reads an API stage D adds (`mixtures_in`, `met_mixtures`, `check_CV3`, `TRACE_G`'s readers), so base does not build them; the steam, shared-ion and trace cases would also fail by assertion on base's recognizer and sources.
+No NEW case passes on base: each reads an API stage D adds (`mixtures_in`, `met_mixtures`, `check_CV3`, `TRACE_G`'s readers), so base does not build them; the steam, shared-ion and trace cases would also fail by assertion on base's recognizer and sources.
+
+passes on base: compendium substances, fact (e): the progress file's reader takes a key it does not know, an old file with an extra key loads, and a newer one's keys are dropped when it is written again (Stage 1563): it is a changed existing case, not a new one: only its example key changed ("met_mixtures" -> "phenomena", stage F's, still unknown), so it passes on base by design; it holds that an unknown key is dropped.
 
 ## A changed existing test, for the user's decision
 
