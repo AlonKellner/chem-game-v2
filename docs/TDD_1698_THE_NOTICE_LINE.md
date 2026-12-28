@@ -37,3 +37,9 @@ stopped before any shake (none); the spill comment names the battery's two pots.
 
 The text view's reading of the notice (it reads drawn text, so it is spoken as the line is drawn) is not asserted by its
 own case; a picture of the line is in the ask.
+
+## Fail-first: cases that pass on main
+
+passes on base: at a person's pace: with Storage open a lost slot says lost, and the corner card fades away (Stage 1644): the case gains a frame-by-frame reading of the slot's "lost" word, and every goal of that bench is a game goal, so the dropped `g.game` filter changes nothing it can see; the reading guards the easing (a quarter second) that already stood, and Stage 1644's own case would fail if the easing were removed.
+
+passes on base: every bench and puzzle, every vessel shaken at once, is quiet (Stage 1663): it gains a count of benches that stopped before any shake, and on main there are none (every bench opens and stands); the count is a guard for a bench written after today, and a comment fix (the battery's two pots) that no run can fail.
