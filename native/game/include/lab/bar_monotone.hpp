@@ -35,7 +35,7 @@ inline std::string check_BM1(std::span<const BarFrame> frames, float window_px =
 		const float dd = std::fabs(b.pointer_y - b.centre) - std::fabs(a.pointer_y - a.centre);
 		for (int i = 0; i < 4; ++i) {
 			const float sign = i < 2 ? -1.0f : 1.0f; // (the pouring pair's lines go up as the pointer goes away, the target's down)
-			if (a.line[i] >= 0.0f && b.line[i] >= 0.0f && dd * (b.line[i] - a.line[i]) * sign < -eps) {
+			if (a.line[i] >= 0.0f && b.line[i] >= 0.0f && (dd > 0.0f ? 1.0f : dd < 0.0f ? -1.0f : 0.0f) * (b.line[i] - a.line[i]) * sign < -eps) {
 				return "BM1: frame " + std::to_string(k) + ": line " + std::to_string(i) + " " + std::to_string(a.line[i]) + " -> " + std::to_string(b.line[i]) + " as the pointer went " + (dd > 0.0f ? "away" : "toward") + " at " + std::to_string(b.pointer_y);
 			}
 		}

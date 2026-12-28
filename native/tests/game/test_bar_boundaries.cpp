@@ -14,6 +14,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -1392,7 +1393,7 @@ std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1,
 		}
 		p.frame();
 		const double held_now = held_all(*p.ui);
-		const bool poured = std::fabs(held_now - held_prev) > 1e-6;
+		const bool poured = std::fabs(held_now - held_prev) > 1e-10;
 		held_prev = held_now;
 		lab::BarFrame f;
 		f.pointer_y = y;
@@ -1436,6 +1437,26 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
 				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ")");
 			}
+		}
+	}
+}
+
+TEST_CASE("bar target monotone: seeded random hands that go one way for a while, then the other, crossing sides, never turn a line back (Stage 1709)") {
+	std::mt19937 rng(1709);
+	for (int hand = 0; hand < 12; ++hand) {
+		Pouring p;
+		std::vector<lab::BarFrame> frames;
+		float y = 100.0f + static_cast<float>(rng() % 800);
+		float x = (rng() % 2) ? 810.0f : 850.0f;
+		p.reach(x, y, 0.6, 0.0);
+		for (int leg = 0; leg < 6; ++leg) {
+			const float to = 60.0f + static_cast<float>(rng() % 940), step = 0.25f * static_cast<float>(1 + rng() % 8);
+			const int every = 30 + static_cast<int>(rng() % 120);
+			const std::vector<lab::BarFrame> part = sweep_frames(p, x, y, to, step, every);
+			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
+			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
+			y = to;
+			x = p.x;
 		}
 	}
 }
