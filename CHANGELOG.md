@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1704; the mixtures remembered, stage C's mends)
-
-- `docs/TDD_1704_MIXTURES_MEMORY.md`. First part of stage D of the compendium's four views (GAME_SPEC §13.27, §18 CV3): a mixture of `data/mixtures.json` is met when a vessel the player
-  handled holds one, kept with progress (`"met_mixtures"`, additive: an older file loads as none met); a gas that is mostly steam is no longer air, two salts that share an ion are not counted twice, and
-  the trace of a vessel is one named constant. The tab, the list, the page and the names are not built.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1711.4 (2026-12-28, Stage 1704; the mixtures remembered, stage C's mends)
+
+- `docs/TDD_1704_MIXTURES_MEMORY.md`. First part of stage D of the compendium's four views (GAME_SPEC §13.27, §18 CV3): a mixture of `data/mixtures.json` is met when a vessel the player
+  handled holds one, kept with progress (`"met_mixtures"`, additive: an older file loads as none met); a gas that is mostly steam is no longer air, two salts that share an ion are not counted twice, and
+  the trace of a vessel is one named constant. The tab, the list, the page and the names are not built.
 
 ## 0.1711.3 (2026-12-28, Stage 1710; a beaker's contents no longer flip between dark and clear)
 
