@@ -1,5 +1,6 @@
 // (Stage 1616, inbox q1736: one depth-true pass, a layer only a depth) a body on the hand's layer and the same body on
 // the bench's layer as far in front of it are the same picture, where it overlaps what stands behind it and where not
+#include "lab/colour.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/smooth.hpp"
@@ -131,4 +132,48 @@ TEST_CASE("depth-true: a clamp's bar behind a beaker draws alike with a tube let
 	// the bar's edge is seen through the glass (a cause of 1616's other than the switch, which these rows do not cure)
 	CHECK(n <= 3);
 	CHECK(most < 12.0);
+}
+
+// (Stage 1694) the reference's rule of 1690 (stands_apart_of) is held where it reaches the picture: the pass's picture of the bar
+// behind the beaker, with a tube let go beside it on the plane or at -gap, is the truth's own rays' (as O16 holds a tube in a
+// beaker); with the rule always true in the reference 58 and 53 of 746 pixels are visibly off, with it 5 and 1 (O9 does not
+// see it: it compares rays, and a flat thing bends none)
+TEST_CASE("depth-true: the pass's picture of a clamp's bar behind a beaker is the truth's, with a tube let go beside it on the plane or in front (Stage 1694)") {
+	const lab::ItemView beaker = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
+	const lab::ItemView tube = shown(R"({"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [20, 10], "contents": {"water": {"g": 5}}})");
+	const float gap = room().gap_px;
+	for (const float td : { 0.0f, -gap }) {
+		lab::OpticsBody bar;
+		bar.shape = lab::OpticsBody::Bar;
+		bar.size = 2.5f; bar.surface = "burner_metal";
+		bar.x0 = 600.0f; bar.y0 = 700.0f; bar.x1 = 1100.0f; bar.y1 = 700.0f;
+		lab::OpticsBody b{ &beaker, 700.0f, 500.0f, 300.0f, 380.0f };
+		lab::OpticsBody t{ &tube, 985.0f, 420.0f, 60.0f, 440.0f };
+		t.layer = 0;
+		t.depth = td;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room(), { bar, b, t });
+		const int x0 = 690, y0 = 680, step = 4, w = 80, h = 10;
+		lab::OpticsFrames exact(x0, y0, w, h, 16.0, step);
+		for (int f = 0; f < 600 && (f < 8 || exact.asked() > 0.0); ++f) {
+			exact.frame(scene);
+		}
+		int n = 0, vis = 0;
+		double worst = 0.0;
+		for (int row = 0; row < h; ++row) for (int col = 0; col < w; ++col) {
+			const int x = x0 + col * step, y = y0 + row * step;
+			if (lab::optics_cover(scene, x, y) <= 0.0) continue;
+			double shown_[3], truth[3];
+			exact.colour(scene, x, y, shown_);
+			lab::optics_area_truth(scene, x, y, 4, truth);
+			const auto seen = [](const double c[3]) {
+				return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2], 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+			};
+			const double e = lab::eye_difference(seen(shown_), seen(truth));
+			++n; vis += e > lab::EYE_VISIBLE ? 1 : 0; worst = std::max(worst, e);
+		}
+		MESSAGE("tube at " << td << ": " << n << " pixels, " << vis << " visibly off, worst " << worst);
+		CHECK(n > 700);
+		CHECK(vis * 50 <= n); // (a rim's chaotic rays: one in fifty at most)
+	}
 }
