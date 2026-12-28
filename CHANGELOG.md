@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1702; tooling: the daily audit looks at everything that makes landings)
+
+- `docs/TDD_1702_THE_WIDER_AUDIT.md`. Tooling. The daily audit by Fable looks at the whole setup and not at the reviews alone: every
+  area shortly each day, one group of them deeply, none waiting more than 7 days. It is given figures of what happens there, and says of
+  its earlier decisions whether their gain came. Its most is $25 at list price, where it was about $15.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
