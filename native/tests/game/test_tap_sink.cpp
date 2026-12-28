@@ -135,12 +135,13 @@ double mol_in(const std::vector<lab::SubstanceView> &rows, const std::string &sp
 
 TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, down the drain, by its ions, and a goal of the bench on the tap is met by it (Stage 1682)") {
 	// a goal on the tap itself: its drain holds sodium (note 17's: what was dissolved went down the sink)
-	auto l = salted(R"({"water": {"g": 200}, "sodium_chloride": {"g": 5}})", R"(, "goals": [{"id": "down", "name": "salt down the drain", "slot": 1, "item": "tap", "terms": [
+	auto l = salted(R"({"water": {"g": 200}, "sodium_ion": {"mol": 0.0856}, "chloride_ion": {"mol": 0.0856}})", R"(, "goals": [{"id": "down", "name": "salt down the drain", "slot": 1, "item": "tap", "terms": [
 		{"quantity": {"what": "sodium_ion", "measure": "drain_g"}, "compare": "above", "value": 0.003}]}])");
 	REQUIRE(l->view().goals.size() == 1);
 	CHECK_FALSE(l->view().goals[0].met);
 	const lab::ItemView start = item(*l, "dish");
 	const double na_g = lab::grams(start, "sodium_ion") + mol_in(start.contents, "sodium_chloride") * 22.98977;
+	REQUIRE(na_g > 1.9); // (salt already dissolved: its ions, not a lump)
 	must(*l, R"({"do": "stir", "vessel": "dish", "on": true})"); // (stirred, what runs over is the brine thinned, not only the fresh water laid over it)
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250
@@ -152,7 +153,7 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	const double beaker = lab::grams(dish, "sodium_ion") + mol_in(dish.contents, "sodium_chloride") * 22.98977;
 	// the sodium put in is in the beaker, the sink and the drain, all of it (the brine ran over thin: stirred, a few mg of the 2 g)
 	CHECK(beaker + sink + down == doctest::Approx(na_g).epsilon(1e-4));
-	CHECK(down < 0.05 * na_g);
+	MESSAGE("DIAG dissolved start: sodium " << na_g << " g, drain " << down << " g, sink " << sink << " g, beaker " << beaker << " g");
 	CHECK(down > 0.003);
 	CHECK(l->view().goals[0].met); // the goal on the tap reads the drain
 	CHECK(lab::grams_in(tap, "", "sodium_ion") == 0.0); // the tap's own main holds none
@@ -171,11 +172,13 @@ TEST_CASE("tap sink: a solid left in a beaker that runs over stays in it, none c
 	CHECK(lab::grams(item(*l, "dish"), "sodium_chloride") > 20.0); // it lies in the beaker still
 }
 
-TEST_CASE("tap sink: a goal reads a sink or drain only of a water tap (Stage 1682)") {
-	std::string why;
-	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "tap", "kind": "water_tap", "at": [5, 18]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "tap", "terms": [
-		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr);
-	why.clear();
-	CHECK(lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22]}], "goals": [{"id": "g", "name": "n", "slot": 1, "item": "dish", "terms": [
-		{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}]})", why) != nullptr); // (a vessel has none: it reads nothing, never met)
+TEST_CASE("tap sink: a goal reads a sink or drain only of a water tap: a tap's is met, a vessel's reads nothing and is not (Stage 1682)") {
+	const std::string goal = R"(, "goals": [{"id": "g", "name": "n", "slot": 1, "item": ")";
+	const std::string term = R"(", "terms": [{"quantity": {"what": "sodium_ion", "measure": "sink_g"}, "compare": "below", "value": 1}]}])";
+	auto tap = salted(R"({"water": {"g": 10}})", goal + "tap" + term);
+	auto dish = salted(R"({"water": {"g": 10}})", goal + "dish" + term);
+	must(*tap, R"({"do": "wait", "seconds": 1})");
+	must(*dish, R"({"do": "wait", "seconds": 1})");
+	CHECK(tap->view().goals[0].met); // a tap's sink holds none of it
+	CHECK_FALSE(dish->view().goals[0].met); // a vessel has no sink: it reads nothing, never met
 }

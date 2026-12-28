@@ -9058,8 +9058,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
 - **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
-  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
-  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench (or, Stage 1682, a water tap, by what its sink
+  and drain hold): it is judged on that vessel where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
