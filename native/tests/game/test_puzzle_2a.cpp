@@ -1333,7 +1333,7 @@ TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one 
 	};
 	CHECK(ringed("lab_coat"));
 	CHECK(ringed("goggles")); // (gear_on's)
-	for (const lab::Goal &g : v.goals) { // each judged alone: none met yet, the three told by name
+	for (const lab::Goal &g : v.goals) { // each judged alone: only gloves_off holds from the start
 		CHECK_MESSAGE((g.id == "coat_on" || g.id == "gear_on" || g.id == "gloves_off" ? g.met == (g.id == "gloves_off") : true), g.id << " met = " << g.met);
 	}
 	// one UNMET goal with two terms: the gloves at most 0 (holds with them off: no ring) and the goggles at least 1 (ring)

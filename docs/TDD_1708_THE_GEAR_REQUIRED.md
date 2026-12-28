@@ -19,8 +19,8 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
   hazardous step (the lift itself), replacing the last; a hold that asks nothing (the beaker emptied, then lifted) never replaces it. Gear put on or
   taken off after a step never changes the steps before it: put on after the lift does not count for that hold, a later hold with it on does, and
   taking it off after the carry does not undo it. The emptied beaker (poured out whole in 2a, the pour required to succeed, so no pH can be read of it) is played: it asks nothing and the bare hold's record stands. The gloves' bar rule (1644: a burn through bare hands stays lost) is unchanged.
-- Words, "warn, don't refuse": at the lift, once per hold, a notice names what is missing ("You lifted "acid" without: gloves, goggles,
-  lab coat. Holding it asks these worn."); at the put-down, once, which were worn and which not ("While you carried "acid", worn: gloves; not
+- Words, "warn, don't refuse": at the lift, once per hold, a notice names what is missing ("You lifted "hydrochloric acid, 1 M" without: gloves, goggles,
+  lab coat. Holding it asks these worn."); at the put-down, once, which were worn and which not ("While you carried "hydrochloric acid, 1 M", worn: gloves; not
   worn: goggles, lab coat."). The goal's terms read "goggles worn while you carried it: not worn" piece by piece.
 - Puzzle 2a: the acid goal asks `worn_throughout` for the gloves, the coat and the goggles; its solution (PZ1) is unchanged (it wears the three pieces, then moves: a `move` of what is not in the hand is a carry in one
   command, lifted, carried and set down in that step, with the gear as it stands); 1701's second hint and explanation say what is true (the lab's rule for a liquid of pH 2 or below, which pieces it asks, that gear put on
