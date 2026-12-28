@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
+
+- `docs/TDD_1692_FLAMES_RECORD_LONGER_DIP.md`. Since Stage 1575 a dip dries on the loop before it colours the flame, so the
+  flames lesson's clearings are some 3 s longer each and its cups take up more air's carbon dioxide: 3651 readings of the
+  record moved beyond their resolution, the most by 1.225 of one (a cup's pH, 0.012). Each cup's pH is the old record's at
+  the same elapsed time within 0.0003: the record is made again, listed for the user.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
