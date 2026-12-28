@@ -123,7 +123,7 @@ def shadowed(box, repo, write, g, request, now):
     assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
     assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
     # the audit is given it to judge, and its word is kept
-    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": []}
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": [], "no_less": []}
     words, texts = [], []
 
     def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
@@ -296,7 +296,7 @@ def self_test():
                               {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False, "figure": "another", "gain": 1.5}],
                 "look_at": [1], "budget_usd": 9.5, "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
-                "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": []}
+                "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": [], "no_less": [{"place": "stage-9, place 1", "holds": False, "why": "an easier vessel"}]}
             fails, given = set(), {}
             open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 

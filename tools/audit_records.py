@@ -15,6 +15,8 @@ import subprocess
 import sys
 import time
 
+import review_rulings
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DAY = 86400
@@ -172,6 +174,7 @@ TABLES = {
     "sessions.txt": "sessions_plan.py --detail: each session's dollars, context, compactions, fresh starts and landings over 24 and 72 h, and the plan it makes of them",
     "ci_gates.tsv": "7 days of the trains' full gates: runs, runner-minutes by kind of job, waits", "ci_failures.tsv": "the tests that failed in most of CI's runs, 3 days",
     "slots.tsv": "this machine, 3 days: runs, waits and refusals by kind (tools/slots.py)", "alarms.tsv": "the error ledger, 7 days, by kind (tools/errors.py)",
+    "no_less.txt": "7 days' rulings of the Judge that a test moved or reworded judges no less than before (tools/review_rulings.py): what stood, what stands, the reason",
     "playtest.tsv": "the sign-off requests that say they come of Playtest's findings, all that are kept", "prompts.tsv": "the sizes of what a session reads before its work: prompts, rules, handovers, memory"}
 
 
@@ -179,6 +182,7 @@ def make(name, root, tree, projects, lands, asks, broke, said_of, now):
     cache = os.path.dirname(root)
     return {"fixes.tsv": lambda: fixes(lands, said_of, broke), "sessions.txt": lambda: sessions(root), "ci_gates.tsv": lambda: gates(cache, now),
             "ci_failures.tsv": lambda: failures(cache, now), "slots.tsv": lambda: slots(cache, now), "alarms.tsv": lambda: alarms(cache, now),
+            "no_less.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now)),
             "playtest.tsv": lambda: playtest(asks, lands), "prompts.tsv": lambda: prompts(root, tree, projects)}[name]()
 
 

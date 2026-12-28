@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1705; a test only moved or reworded may be ruled to judge no less)
+
+- `docs/TDD_1705_NO_LESS.md`. Tooling. The inbox may rule that a test only moved or reworded judges no less than before, with its reason, by the
+  user's rule of 2026-12-28. Refused where a number, a comparison or a wait changed or a check went. The user gets each week's rulings on
+  Saturday; the daily audit reads a sample.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
