@@ -264,13 +264,28 @@ def no_less():
     put = [{"file": "native/tests/m.cpp", "line": k, "was": was, "now": now, "hunk": str(k), "basis": "main", "why": "flagged"} for k, (was, now) in enumerate((alike[1], looser[0]), 1)]
     W.pend("stage-77", put, lambda asked: 700)
     why = "The jar's part was looked for beside the card; the flask's is now, by the same search and the same check."
-    for n, said, text in ((1, "it is the same", "60 letters"), (2, why, "not no_less: a number")):
+    env, listed = os.environ.pop("CLAUDE_CODE_SESSION_ID", None), os.path.join(inbox.root(), "sessions.tsv")
+    was = open(listed).read()
+    with open(listed, "a") as f:
+        f.write("Judge\ts-judge\nPuzzle\ts-other\n")
+    judge, other = (W.caller({"CLAUDE_CODE_SESSION_ID": s}) for s in ("s-judge", "s-other"))
+    assert judge["name"] == "Judge" and other["name"] == "Puzzle" and W.caller({})["name"] == ""
+    W.save("stage-77", [{**p, "asked_by": "s-other"} for p in W.load("stage-77")])
+    for n, said, text, by in ((1, "it is the same", "60 letters", judge), (2, why, "not no_less: a number", judge), (1, why, "Judge's alone to give: this is Puzzle", other),
+                              (1, why, "a session not in the list", W.caller({"CLAUDE_CODE_SESSION_ID": "s-new"})), (1, why, "a session not in the list", None),
+                              (1, why, "its own place", {**judge, "session": "s-other"})):
         try:
-            W.rule("stage-77", 700, n, "no_less", why=said)
+            W.rule("stage-77", 700, n, "no_less", why=said, by=by)
             raise SystemExit("no_less, where it may not be")
         except ValueError as err:
             assert text in str(err), err
-    assert W.rule("stage-77", 700, 1, "no_less", why=why)["ruling"] == "no_less"
+    os.environ["CLAUDE_CODE_SESSION_ID"] = "s-judge"
+    assert W.rule("stage-77", 700, 1, "no_less", why=why)["ruled_by"] == judge  # (read from the environment, as the command does)
+    del os.environ["CLAUDE_CODE_SESSION_ID"]
+    if env is not None:
+        os.environ["CLAUDE_CODE_SESSION_ID"] = env
+    with open(listed, "w") as f:
+        f.write(was)
     places = W.load("stage-77")
     assert W.in_the_way([(places[0], True)]) == "" and "changed since" in W.in_the_way([(places[0], False)]) and "waits" in W.in_the_way([(places[1], True)])
     # the week's list: once, on Saturday or the first run after it, and none of last week's again
@@ -280,7 +295,7 @@ def no_less():
     W.save("stage-77", places)
     assert W.weekly(sat) == 1 and W.weekly(sat + 3600) is None and W.weekly(sat + 6 * 86400) is None
     text = open(user).read()
-    assert text.count("stage-77, place 1") == 1 and why in text and '"item:jar"' in text and '"item:flask"' in text and "place 2" not in text, text
+    assert text.count("stage-77, place 1") == 1 and why in text and f"by Judge in {os.path.basename(os.getcwd())}" in text and '"item:jar"' in text and '"item:flask"' in text and "place 2" not in text, text
     assert W.weekly(sat + 8 * 86400) == 0 and open(user).read() == text, "a week with none"
     os.remove(W.path("stage-77"))
 

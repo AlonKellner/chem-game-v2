@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -202,6 +203,10 @@ def wider(repo, write, g, land, now):
     # a record whose form changed is a table missing, said so, and no audit lost; a person's address does not get in
     put("slots/history.jsonl", {"at": "never"}); put("inbox/fresh_start.sh", "ask someone@example.org")
     with tempfile.TemporaryDirectory() as d:
+        # (Stage 1705) its own command, from another folder: what it imports is found with nothing else on the path
+        with tempfile.TemporaryDirectory() as there:
+            alone = subprocess.run([sys.executable, "-I", R.__file__, os.path.join(there, "out")], cwd=there, capture_output=True, text=True)
+            assert alone.returncode == 0 and "prompts.tsv" in os.listdir(os.path.join(there, "out")), alone.stderr[-600:]
         without = R.write(d, A.inbox_root(), repo, G.PROJECTS, four, asks, {}, lambda f: f["subject"], now)
         assert "TypeError" in without["slots.tsv"] and "sessions.txt" in without and sorted(os.listdir(d)) == sorted(["prompts", *(set(R.TABLES) - set(without))]), without
         assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'

@@ -15,9 +15,8 @@ import subprocess
 import sys
 import time
 
-import review_rulings
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import review_rulings  # noqa: E402
 
 DAY = 86400
 TEMPLATES = ("fresh_start.sh", "resume_all.sh", "wake.sh", "front_wake.sh")  # the prompts a session is started or woken with

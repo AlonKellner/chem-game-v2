@@ -13,7 +13,8 @@ inbox's own notes. An older word that stands there alone is first put in user_wo
 place's exact text: changed after it, the place is pending again. (Stage 1703) A place refused whose mend was made elsewhere has its text
 unchanged: its author asks once more, naming the commit and the line of the mend (make review-again); it is pending, the old refusal beside it.
 (Stage 1705) `no_less`: a test only moved or reworded, by the inbox's own word that it judges no less than before (the user, 2026-12-28: "The rule
-itself: Recommendation approved"), its reason kept and told to the user each week (weekly). Refused where a number was changed (loosens).
+itself: Recommendation approved"), its reason kept and told to the user each week (weekly). Refused where a number was changed (loosens),
+and from any session but the Judge's own, or from the one that asked.
 
 reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
 "digest"}. `basis` "main": the hunk is of the branch against main; "own": of the stage's own earlier lines, which main never had."""
@@ -25,6 +26,7 @@ import time
 
 WORDS_LEAST = 12  # letters of a quoted word of the user's: a bare "yes" says nothing of what
 WHY_LEAST = 20
+RULER = "Judge"  # (Stage 1705) the session, by the inbox's own list (sessions.tsv), that alone may rule no_less
 NO_LESS_LEAST = 60  # (Stage 1705) letters of the reason a place judges no less: what it checked, what it checks now, why nothing is lost
 ELSEWHERE = "or, where the mend stands elsewhere, make review-again PLACE={} MEND=file:line COMMIT= WHY="  # (Stage 1703)
 
@@ -121,6 +123,13 @@ def standing(places, against_main, text_of, judges):
 
 # ---- asked, and ruled on
 
+def caller(env=None):
+    """Who runs this: {"session": its id, "name": by the inbox's own list, "worktree"}, "" where it is not known."""
+    import review_gate
+    session = (os.environ if env is None else env).get("CLAUDE_CODE_SESSION_ID", "")
+    return {"session": session, "name": review_gate.session_name(session, root()) if session else "", "worktree": os.getcwd()}
+
+
 def pend(branch, new, ask):
     """The places NEW ([place with its why]) put as pending, each once, and the inbox asked of them by ASK(places) -> the request's
     id: that id, or None where all were there."""
@@ -130,7 +139,7 @@ def pend(branch, new, ask):
     for p in new:
         if p["hunk"] not in have:
             have.add(p["hunk"])
-            put.append({**p, "n": len(places) + len(put) + 1, "ruling": "pending", "at": time.time()})
+            put.append({**p, "n": len(places) + len(put) + 1, "ruling": "pending", "at": time.time(), "asked_by": caller()["session"]})
     if not put:
         return None
     save(branch, places + put)  # (kept before it is asked: a place not asked of is still pending)
@@ -152,7 +161,7 @@ def again(branch, numbers, mend, ask):
         if mend["at"] <= p["ruled_at"]:
             raise ValueError(f"the commit {mend['commit'][:9]} is older than the refusal of place {n}: the inbox knew it")
         old = {k: p[k] for k in ("ruling", "ruled_why", "ruled_at", "request") if k in p}
-        put.append({**{k: v for k, v in p.items() if k not in ("ruled_why", "ruled_at")}, "ruling": "pending", "at": time.time(),
+        put.append({**{k: v for k, v in p.items() if k not in ("ruled_why", "ruled_at", "ruled_by")}, "ruling": "pending", "at": time.time(), "asked_by": caller()["session"],
                     "earlier": [*p.get("earlier", []), {**old, **({"mend": p["mend"]} if "mend" in p else {})}], "mend": mend})
     n = ask(put)  # (asked first: where that fails the places stay refused)
     new = {p["n"]: {**p, "request": n} for p in put}
@@ -280,9 +289,9 @@ def loosens(was, now, stands=lambda line: False):
     return ""
 
 
-def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambda file: []):
+def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambda file: [], by=None):
     """The inbox's ruling on place N of REQUEST (of STAGE), once: the place. ValueError where it may not be given. TEXT_OF(file): its lines at
-    the commit ruled on, by which a check only moved is told from one taken out."""
+    the commit ruled on, by which a check only moved is told from one taken out. BY: caller()."""
     places = load(branch)
     p = next((p for p in places if p["n"] == n and p.get("request") == request), None)
     if p is None:
@@ -301,10 +310,16 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
         if len(why.strip()) < WHY_LEAST:
             raise ValueError(f"a refusal says why ({WHY_LEAST} letters or more): the author reads it")
     elif ruling == "no_less":
+        by = by or caller()
+        if by["name"] != RULER:
+            raise ValueError(f"no_less is the {RULER}'s alone to give: this is {by['name'] or 'a session not in the list'} (sessions.tsv), in {by['worktree']}")
+        if by["session"] == p.get("asked_by"):
+            raise ValueError("not no_less: the session that asked does not clear its own place")
         if len(why.strip()) < NO_LESS_LEAST:
             raise ValueError(f"no_less says what it checked before, what it checks now and why nothing is lost ({NO_LESS_LEAST} letters or more): the user reads it")
-        if by := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__):
-            raise ValueError(f"not no_less: {by}. It may be a loosening, which takes the user's own words; else a refusal")
+        if less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__):
+            raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
+        p["ruled_by"] = by
     else:
         raise ValueError("a ruling is allowed, no_less or refused")
     p.update(ruling=ruling, ruled_why=why.strip(), ruled_at=time.time())
@@ -351,7 +366,7 @@ def no_less(since, until):
                 got.append((until, name[:-5], str(e)))  # (said, not passed over)
     short = lambda lines: " / ".join(line[:160] for line in lines[:6]) + (f" / (and {len(lines) - 6} more lines)" if len(lines) > 6 else "") or "(nothing)"
     return [f"- **{branch}: {p}**\n" if isinstance(p, str) else
-            f"- **{branch}, place {p['n']}**, {p['file']}:{p['line']}, ruled {time.strftime('%m-%d', time.gmtime(at))}\n  before: `{short(p['was'])}`\n  now: `{short(p['now'])}`\n"
+            f"- **{branch}, place {p['n']}**, {p['file']}:{p['line']}, ruled {time.strftime('%m-%d', time.gmtime(at))} by {p['ruled_by']['name']} in {os.path.basename(p['ruled_by']['worktree'])}\n  before: `{short(p['was'])}`\n  now: `{short(p['now'])}`\n"
             f"  why nothing is lost: {' '.join(p['ruled_why'].split())}\n" for at, branch, p in sorted(got, key=lambda g: g[:2])]
 
 
