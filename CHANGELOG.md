@@ -1,10 +1,6 @@
 # GAME_SPEC version history
 
 
-## Unreleased (2026-12-28, Stage 1693; a pour's aim is held as aimed)
-
-- `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +277,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
+
+- `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.
 
 ## 0.1700.0 (2026-12-28, Stage 1700; tooling: a bare approval counts for what it answered)
 
