@@ -19,7 +19,7 @@ The tool refuses it (`review_rulings.loosens`), whatever the reason, where:
 It does not ask which way a number went: a stricter one is refused too, and then takes the user's words, as before. Comments and the words in strings
 are left out. What it cannot see is left to the reason and its readers: an easier case with the same checks, a helper that checks less.
 
-Tried on all 34 rulings on record: 1685's places 1 to 6, 14, 15 and 16 cannot be `no_less`, nor 1689's 1 and 3, nor 1699's 1, 3 and 4. 1699's place 9, the
+Tried on all 33 rulings on record: 1685's places 1 to 6, 14, 15 and 16 cannot be `no_less`, nor 1689's 1 and 3, nor 1699's 1, 3 and 4. 1699's place 9, the
 one the user was asked about, can.
 
 ## Who reads them
