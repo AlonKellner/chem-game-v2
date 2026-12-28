@@ -677,10 +677,12 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	if (std::string_view(why) != "author") { // (author_settle reopens the same file after each gesture: the line stands)
 	held_back_shown.clear(); // (Stage 1698: another bench: the last one's notice stands for nothing here. Not on a rollback, which is the same bench)
 	held_back_next.clear();
 	held_back_for_s = 0.0;
 	held_back_alpha = 0.0f;
+	}
 	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
 	flowing.clear();
 	other_face.flowing.clear();

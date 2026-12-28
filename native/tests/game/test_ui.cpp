@@ -5,6 +5,7 @@
 #include "lab/conditions.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "pupil.hpp"
 #include "lab/ui.hpp"
 #include "reach.hpp"
 
@@ -3274,7 +3275,7 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 	CHECK(element("relabel:cup").role == lab::a11y::Role::Button);
 }
 
-// ---- (Stage 1698, GAME_SPEC §13.26) THE NOTICE LINE: a refusal's reason where the player sees it, Details shut
+// ---- (Stage 1698, GAME_SPEC §13) THE NOTICE LINE: a refusal's reason where the player sees it, Details shut
 TEST_CASE("at a person's pace: a refusal's reason is read on the screen with the Details panel shut (Stage 1698)") {
 	Player p;
 	p.drag("item:flask", "square:25,27");
@@ -3319,6 +3320,36 @@ TEST_CASE("at a person's pace: a refusal's reason is read on the screen with the
 	CHECK_MESSAGE(at_two, "the line was gone two seconds on, before it could be read");
 	CHECK_MESSAGE(!at_five, "the line was still up five seconds on");
 	CHECK(last < 5.0);
+}
+
+TEST_CASE("at a person's pace: a refusal made under the experiments' list is read when the list is shut, eased in (Stage 1698)") {
+	Player p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	p.drag("item:beaker", "square:31,16"); // refused, with the line up
+	p.click("menu:experiments");
+	for (int f = 0; f < 60 * 6; ++f) {
+		p.ui->frame(1.0 / 60.0); // six seconds under the list: longer than the line's own time
+	}
+	p.click("menu:experiments"); // shut
+	double worst = 0.0, prev = 0.0, best = 0.0;
+	for (int f = 0; f < 60 * 2; ++f) {
+		p.ui->frame(1.0 / 60.0);
+		double a = 0.0;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > 400.0f && c.y < 440.0f && c.x > 380.0f && std::string(d.text.data() + c.first, static_cast<size_t>(c.count)).find("stands there") != std::string::npos) {
+				a = static_cast<double>(c.color & 0xffu);
+			}
+		}
+		worst = std::max(worst, std::abs(a - prev));
+		prev = a;
+		best = std::max(best, a);
+	}
+	CHECK_MESSAGE(best >= 128.0, "the refusal made under the list was never read after it");
+	CHECK_MESSAGE(worst <= 14.0, "the line jumped in: " << worst << " of 255 in one frame");
 }
 
 TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, and the same one is told again (Stage 1698)") {

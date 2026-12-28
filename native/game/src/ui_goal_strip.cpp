@@ -458,9 +458,9 @@ auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goa
 // (message() reads the line at the first frame after every press while the drawn text never holds "packed", 240
 // frames, thread on and off). It is not this stage's fault alone -- every refusal's reason on main is invisible the
 // same way -- and Screen is building one notice line for all of them as their own stage. They asked me not to wait,
-// so this draws its own, and becomes a call to theirs when it exists.
+// so this draws its own (Stage 1698: and it is theirs now, for every refusal).
 auto Ui::Impl::ease_held_back(double seconds) -> void {
-	// (Stage 1698, GAME_SPEC §13.26) THE NOTICE LINE: every refusal's reason, and whatever else `message` is given (the held-back
+	// (Stage 1698, GAME_SPEC §13) THE NOTICE LINE: every refusal's reason, and whatever else `message` is given (the held-back
 	// line of Stage 1663 among them: ui_notebook.cpp puts it there), is told here once as it is SET, by one line, eased
 	// half a second each way, and held by its length, so the player reads it with the Details panel shut, which is its
 	// state by default. A telling is a setting, not a change of words: the same refusal tried again after the line has
@@ -487,7 +487,7 @@ auto Ui::Impl::ease_held_back(double seconds) -> void {
 		held_back_for_s = std::max(0.0, held_back_for_s - seconds);
 	}
 	const bool handing_over = !held_back_next.empty();
-	const float want = held_back_for_s > 0.0 && !handing_over ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
+	const float want = held_back_for_s > 0.0 && !handing_over && !menu ? 1.0f : 0.0f; // (under a menu it stays down, so it eases in when the list is shut) // (not `to`: Impl has one, and -Wshadow is an error here)
 	// half a second each way: SM1, nothing appears at once. The step is clamped as the goal strip's is (Watch, by
 	// reading): after a hitch of half a second a raw `seconds` would put the line up in one frame, ease or no ease.
 	const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05)) / 0.5f;

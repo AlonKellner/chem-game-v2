@@ -985,7 +985,7 @@ TEST_CASE("at a person's pace: the screen says why a shake left the solids where
 // bench: shake, wait, press reset, and the old words stood on the FRESH bench at half strength or more for 172 frames,
 // 2.9 s. `held_back_for_s`, `held_back_alpha` and `held_back_shown` were all kept across the new lab. It is the very
 // fault Stage 1644 had an hour earlier, in this very file, from remembering words so they could outlive their line --
-// and I did not think to look for it here. ease_held_back keeps a pointer of its own now (the goal strip's
+// and I did not think to look for it here. ease_held_back clears it with the bench (begin()); (the goal strip's
 // `goal_chips_of` is no use: ease_goal_strip has already moved it on by the time this runs).
 TEST_CASE("at a person's pace: a bench opened again says nothing the last one held back (Stage 1663)") {
 	std::unique_ptr<lab::Ui> ui = open("data/benches/heating_curve.json");

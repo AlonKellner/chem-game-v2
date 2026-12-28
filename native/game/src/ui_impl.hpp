@@ -587,7 +587,7 @@ inline bool is_part_kind(const std::string &kind) {
 
 } // namespace
 
-// (Stage 1698, GAME_SPEC §13.26) THE WORDS OF A REFUSAL, each setting stamped: the notice line tells what is set AFTER the
+// (Stage 1698, GAME_SPEC §13) THE WORDS OF A REFUSAL, each setting stamped: the notice line tells what is set AFTER the
 // last it read, so the same words set again are told again, and a face swapped in does not make an old reason new
 // (a stamp only ever rises, and the line takes only a higher one). Every `message = ...` of the screen stamps; clearing does not.
 struct ReasonWords : std::string {
@@ -606,8 +606,8 @@ struct ReasonWords : std::string {
 		return *this;
 	}
 	ReasonWords &operator=(const char *words) { return *this = std::string(words); }
-	static uint64_t &latest() {
-		static uint64_t n = 0;
+	static std::atomic<uint64_t> &latest() { // (atomic: the author's test and the recorder run a screen of their own on another thread)
+		static std::atomic<uint64_t> n{0};
 		return n;
 	}
 };
@@ -4293,7 +4293,7 @@ struct Ui::Impl {
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
 	// line came up in jumps and stood past its three seconds.
-	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || message.stamp > message_stamp_seen; }
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();
