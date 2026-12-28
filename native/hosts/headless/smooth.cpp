@@ -313,6 +313,9 @@ int smooth(int argc, char **argv) {
 			int64_t walked = 0;
 		};
 		std::vector<Cost> costs; // (a study's: what each frame of the play cost)
+		std::atomic<bool> stop{ false };
+		int steps = 0; // (Stage 1688) the tutorial's: how far a walk cut by --seconds got, of how many
+		double next_said_s = 600.0;
 		const auto began = std::chrono::steady_clock::now();
 		long most_frames = most_frames_asked;
 		const auto name_found = [&](size_t from) {
@@ -331,10 +334,12 @@ int smooth(int argc, char **argv) {
 			}
 		};
 		pupil->on_frame = [&](double seconds) {
-			if (most_seconds >= 0.0 && most_frames < 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() > most_seconds) {
+			const double at_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+			if (most_seconds >= 0.0 && most_frames < 0 && at_s > most_seconds) {
 				most_frames = frames; // (the time is up: as many frames as were walked)
 			}
 			if (most_frames >= 0 && frames >= most_frames) {
+				stop.store(true); // (Stage 1688: a wait under way ends too)
 				pupil->ui->frame(seconds);
 				return;
 			}
@@ -345,6 +350,11 @@ int smooth(int argc, char **argv) {
 				return;
 			}
 			const lab::TutorialView &now = pupil->tutorial();
+			steps = now.steps;
+			if (as_json && at_s > next_said_s) { // (Stage 1688) a long walk says how far it is, every ten minutes
+				std::fprintf(stderr, "%s: %.0f s: step %d of %d, %.1f s of the screen's\n", id.c_str(), at_s, now.step + 1, steps, walked_s);
+				next_said_s = at_s + 600.0;
+			}
 			if (stepped.empty() || stepped.back().step != now.step + 1) {
 				stepped.push_back({ walked_s, now.step + 1, now.title });
 			}
@@ -354,7 +364,6 @@ int smooth(int argc, char **argv) {
 			costs.push_back({ walk.report().samples - samples_before, pupil->screen_s, walk.report().frames - walked_before });
 			name_found(found_before);
 		};
-		std::atomic<bool> stop{ false };
 		pupil->stop = &stop;
 		int gestures = 0;
 		const bool played = lab::play_as_person(*pupil, wait_s, why, &gestures, [&](int, const std::string &) {
@@ -376,6 +385,9 @@ int smooth(int argc, char **argv) {
 		nlohmann::json one{ { "id", id }, { "half", which }, { "shown", r.shown }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
 			{ "large", r.large }, { "replayed", screen.replayed() }, { "again", r.again }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "on_lamps", r.on_lamps }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
 			{ "violations", r.violations() }, { "seconds", took }, { "found", nlohmann::json::array() } };
+		if (stop.load()) { // (Stage 1688) what came after this was not looked at: no clean walk
+			one["cut"] = { { "step", stepped.empty() ? 0 : stepped.back().step }, { "steps", steps }, { "walked_s", walked_s } };
+		}
 		for (size_t k = 0; k < r.found.size(); ++k) {
 			const lab::SmoothFound &f = r.found[k];
 			one["found"].push_back({ { "screen_s", f.screen_s }, { "lab_s", f.lab_s }, { "frame_ns", f.frame_s * 1.0e9 }, { "samples", f.move.samples }, { "eye", f.move.eye }, { "tiles", f.move.tiles },
