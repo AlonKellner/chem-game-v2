@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
-
-- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
-  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
-  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
-  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
-  loop's salt is in the flame (Stage 1575).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +276,28 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
+
+## 0.1692.0 (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
+
+- `docs/TDD_1692_FLAMES_RECORD_LONGER_DIP.md`. Since Stage 1575 a dip dries on the loop before it colours the flame, so the
+  flames lesson's clearings are some 3 s longer each and its cups take up more air's carbon dioxide: 3651 readings of the
+  record moved, 90 beyond their resolution, all a cup's pH, the most by 1.232 of one (0.0123; `make approvals` lists them). Each cup's pH is the old record's at
+  the same elapsed time within 0.0003: the record is made again, listed for the user.
+
+## 0.1686.5 (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
+
+- `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a quantity reads
+  them: the measures `sink_g` and `drain_g` (dissolved salt as its ions), in a bench goal on the tap (a tap may now be a goal's
+  `item`), a tutorial's check or a `wait_until`. For the puzzle of salt tipped down the sink (note 17). No kernel or lab
+  behaviour changes; no record moves.
 
 ## 0.1686.4 (2026-12-27, Stage 1575; a dipped salt comes into the flame from nought)
 

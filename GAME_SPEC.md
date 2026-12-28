@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1686.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1692.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7031,6 +7031,14 @@ cabinet, unlimited). Items:
   depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
   room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
   runs into its sink, not onto the floor.
+  (Stage 1682) **Read by species**: the tap's view holds what its sink and its drain hold (`sink_contents`,
+  `drain_contents`, as a vessel's contents), read as a species' quantity by the measures `sink_g` and `drain_g` (g of the
+  species there; a water tap's alone, a vessel reads nothing): a bench goal on the tap (`"item": "tap"`, a term
+  `{"quantity": {"what": "sodium_ion", "measure": "drain_g"}, "compare": ..., "value": ...}`), a tutorial's check, a
+  `wait_until` quantity. Dissolved salt is its ions (`sodium_ion`, `chloride_ion`): solid `sodium_chloride` is only what
+  lies undissolved. A tap run into a beaker with no layers (its water lands in its one cell, mixed) sends its brine down
+  thinned, stirred or not (63 % of the sodium of a dissolved 2 g with its own volume run through it: 1 - 1/e), and no
+  solid; water poured gently on brine lies on it as a layer and runs over nearly fresh (GAME_SPEC §6: every pour lands as a layer).
   (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
   than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
@@ -9071,8 +9079,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
 - **The game's goals** come with the bench (`"goals"`, the same form, each with its `id`). They
   are locked: the player cannot change or remove them. A tutorial's goal can name them.
 - **A goal on a bench vessel, held for a time** (Stage 1169, `docs/TDD_1169_GOALS_HELD.md`; puzzle system 2, the
-  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench: it is judged on that vessel
-  where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
+  puzzles' jugs and held-for goals). A game goal may name `"item"`, a vessel of the bench (or, Stage 1682, a water tap, by what its sink
+  and drain hold): it is judged on that vessel where it stands, not on what a slot is handed. Its slot shows the goal and takes no hand-in (refused, saying so), and
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
