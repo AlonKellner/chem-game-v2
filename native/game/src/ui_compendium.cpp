@@ -67,6 +67,9 @@ auto Ui::Impl::meet_frame() -> void {
 		if ((v.place != "bench" && i != drag) || (view.instruments && v.kind == "vessel")) {
 			continue;
 		}
+		if (lab_view.secret && lab_view.limits.hides(v.id, "contents")) { // (Stage 1691, §13.10) a secret vessel's contents are told to nobody: not met, so not listed
+			continue;
+		}
 		for (const SubstanceView &s : v.contents) {
 			if (!s.wall && !(s.phase == 'a' && s.g < 0.00005)) {
 				meet(s.species);
