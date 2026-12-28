@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1686.2 (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
+
+- The user's note 12: the salt dissolved in the acid too, so the water had no purpose. Puzzle 5's goals now ask the water cup to hold none of the chalk's calcium and the acid cup none of the salt's sodium (beyond a pinch tried); hints and explanation say so. `docs/TDD_1677_NOTHING_TAKES.md`.
+
 ## 0.1686.1 (2026-12-27, Stage 1670; a solved puzzle shows its next button)
 
 - **A solved puzzle shows a "next puzzle" button** (GAME_SPEC §13.7 "In sequence", §18 NX1; `docs/TDD_1670_NEXT_AFTER_SOLVED.md`; the user's
