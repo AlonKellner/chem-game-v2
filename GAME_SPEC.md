@@ -8398,7 +8398,8 @@ puts it whatever a suspension does, and which a hand lifts out of the liquid abo
 grains*, which hangs in the liquid and lies in it as a sediment, so that a hand's tip brings the liquid with it and the way is the pour
 through a filter. Nothing else decides it: no bench, no species, no list. A vessel is a **slurry** when it holds a solid of grains
 (`CellState::particles` at or over the line, a layered vessel's layers together) and liquid stands free in it: its liquid less what its
-solids' pores keep (Stage 773, 1167) and a filter's paper holds (`Lab::Impl::free_liquid_m3`, shown as `ItemView::loose_ml`; the verdict `ItemView::slurry`) over
+solids' pores keep (Stage 773, 1167) and a filter's paper holds, or if more, the heap's own void at its packing (as much liquid as its
+solids' own volume: a paste, not a standing layer) (`Lab::Impl::free_liquid_m3`, shown as `ItemView::loose_ml`; the verdict `ItemView::slurry`) over
 `SLURRY_FREE_ML`, 0.1 mL (a drop or two). A lump lying in a slurry is a slurry (a hand cannot lift it out of the grains), and any
 `tip` from it is refused. From a slurry the pair offers no tip chip, and a typed or scripted `tip` is refused with "pour it through a
 filter", changing nothing; the pour chips stay. Lumps alone in liquid (a lump in a jar's water, a bath's), grains dry, only wetted, or

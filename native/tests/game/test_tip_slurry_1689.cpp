@@ -132,6 +132,18 @@ TEST_CASE("tip slurry: a tip of grains in liquid that stands free is refused wit
 	CHECK(ui->lab().command(R"({"do": "pour", "from": "mix", "to": "flask", "all": true})", why)); // the pour is the way
 }
 
+TEST_CASE("tip slurry: where the tip's target is itself a filter, the refusal says to pour into it (Stage 1689)") {
+	nlohmann::json b = nlohmann::json::parse(beaker_and_flask(SAND_UNDER_WATER));
+	b["items"].push_back({ { "id", "funnel" }, { "kind", "vessel" }, { "glassware", "filter_funnel" }, { "volume_ml", 100 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 40, 22 } } });
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	CHECK_FALSE(ui->lab().command(R"({"do": "tip", "from": "mix", "to": "funnel", "all": true})", why));
+	CHECK_MESSAGE(why.find("pour it through a filter: pour it into \"funnel\"") != std::string::npos, why);
+	CHECK_FALSE(ui->lab().command(R"({"do": "tip", "from": "mix", "to": "flask", "all": true})", why));
+	CHECK(why == "pour it through a filter");
+}
+
 TEST_CASE("tip slurry: a lump goes over the lip whole, even in water; a lump among grains is in the slurry; 999 grains are a lump, 1000 a bed (Stage 1689)") {
 	for (const nlohmann::json &contents : { LUMP_UNDER_WATER, GRAINS_999 }) {
 		std::unique_ptr<lab::Ui> ui = free_bench(contents);

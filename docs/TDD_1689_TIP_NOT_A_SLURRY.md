@@ -18,13 +18,16 @@ that many or more is a bed of grains, hung in the liquid and sedimented in it. F
 ## The rule
 
 `Lab::Impl::slurry_of(item)`: liquid stands free over the vessel's solids (`free_liquid_m3` over `ItemView::SLURRY_FREE_ML`, 0.1 mL: the
-liquid less what the solids' pores keep wet, Stages 773 and 1167, and a filter's paper or frit holds, `holds_ml`) and the vessel holds a
+liquid less what the solids' pores keep wet, Stages 773 and 1167, and a filter's paper or frit holds, `holds_ml`; or the heap's own void at its packing, as much liquid as its solids' volume, where the pores' figure is none: a paste is
+no standing layer; the shipped test of puzzle 76 leaves 0.177 mL over 0.179 mL of brown precipitate and tips it, as main accepts) and the vessel holds a
 solid that is not a lump (a layered vessel's layers together). A lump alone is a piece; a lump among grains is in the slurry (refused).
 Shown as `ItemView::slurry` (and `loose_ml`).
 
 - `cmd_tip` (`do: "tip"`) from a slurry is refused: "pour it through a filter" (`refuse("pour_through_filter", ...)`), the lab unchanged.
   A `pour` is not touched.
 - `actions.cpp` `vessel_over_vessel` offers no `tip:` chip over a slurry, so no player's route shows one; the pour chips stay.
+- The wording follows the target, one rule: where the `tip`'s target is itself a filter (paper or frit) the refusal reads "pour it through a
+  filter: pour it into "funnel", not tip it"; otherwise "pour it through a filter".
 - Grains dry or only wetted, a damp cake on a paper, a lump in water, a vessel with no liquid: tipped as before.
 
 ## What the player sees
@@ -50,6 +53,13 @@ Run before the rule existed (commit `7471fc49f`, run `e63849044`, https://github
 for the first form of the tests: the refusal and chip cases failed on every check; the sweeps pass on main, which is all a sweep can say
 before the rule. After the rule they are the proof that nothing the main accepted is refused: the same steps are accepted as on main, and the
 slurries the shipped plays meet are none.
+
+## Puzzle 76 (Stage 1321's test) stays as it is
+
+`test_puzzles_1321.cpp` tips the brown precipitate from "water" into the funnel after pouring the water off, leaving 0.177 mL over 0.179 mL of
+precipitate. That is a paste (the heap's own void at its packing), not a standing layer: tipped as on main; the test is unchanged and
+passes. A pour moves a vessel's liquid and its dissolved, never its grains (the lab's `pour`), so a step that "pours the slurry into the
+funnel" would leave the grains behind: this stage did not change the puzzle's road.
 
 ## Puzzle 4's two roads (Stage 1667's test)
 
