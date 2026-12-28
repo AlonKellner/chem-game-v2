@@ -1337,20 +1337,22 @@ auto Ui::Impl::gear_pointed(int k) const -> bool {
 		return false;
 	}
 	return std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &g) {
-		return !g.met && !g.lost && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) { return t.quantity.what == "worn" && t.quantity.measure == GEAR[k].piece; });
+		return !g.met && !g.lost && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) {
+			return t.quantity.what == "worn" && t.quantity.measure == GEAR[k].piece && !meets(t.comparison, 0.0, std::nullopt); // (asked worn: not holding with it off)
+		});
 	});
 }
 auto Ui::Impl::ease_gear_hint(double seconds) -> void {
 	for (int k = 0; k < 4; ++k) { // 0.4 s each way, a straight ease of the level (the ring's alpha is its square-smoothed form)
 		float &h = gear_hint[static_cast<size_t>(k)];
-		const float step = static_cast<float>(seconds / 0.4);
+		const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05) / 0.4); // (clamped as the goal strip's is: a hitch does not put the ring up in one frame)
 		h = gear_pointed(k) ? std::min(1.0f, h + step) : std::max(0.0f, h - step);
 	}
 }
 auto Ui::Impl::gear_hint_moving() const -> bool {
 	for (int k = 0; k < 4; ++k) {
 		const float h = gear_hint[static_cast<size_t>(k)];
-		if (h > 0.0f || gear_pointed(k)) {
+		if (gear_pointed(k) ? h < 1.0f : h > 0.0f) { // (moving: its level is not yet its target)
 			return true;
 		}
 	}

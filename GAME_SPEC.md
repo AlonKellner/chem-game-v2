@@ -11277,6 +11277,11 @@ limits and by how much of it is in the air.
     piece's id; the goal's item) reads 1 where that piece was worn at every step of the item's LAST hazardous hold; a later
     harmless hold leaves it, gear taken off afterwards does not undo it, gear put on after a step does not count for it. The
     lift says what is missing and the put-down what was worn and not (a warning; nothing is refused). Saved, not digested.
+  - **A goal of the person and the gear's ring** (Stage 1713, `docs/TDD_1713_THE_GEAR_GOAL.md`; the user, 2026-12-28): the goal quantity
+    `worn` (measure: a piece's id) reads 1 while the piece is on the person now. A bench goal with no `slot` and no `item` is the
+    person's own: it has no home in Storage, any number may stand, the top bar tells it first, with no chip. The screen rings each
+    gear icon that an unmet, unlost goal asks worn (a `worn` term not holding with it off) and that is not on, the ring eased 0.4 s
+    in and out (SM1); the lift's and the put-down's words are told, whole, by the notice line (Stage 1698) as well as the notices panel.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off

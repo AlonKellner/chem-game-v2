@@ -276,9 +276,12 @@ TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab
 	}
 	const lab::LabView after = ui->lab().view();
 	double worst = -2.0;
-	for (const lab::GoalTerm &t : after.goals.front().terms) {
-		worst = t.quantity.what == "hands" ? t.worst : worst;
+	for (const lab::Goal &g : after.goals) { // (Stage 1713: by id, the front goal is the gear's now)
+		for (const lab::GoalTerm &t : g.terms) {
+			worst = g.id == "hot_on_c" && t.quantity.what == "hands" ? t.worst : worst;
+		}
 	}
+	REQUIRE_MESSAGE(worst > -2.0, "the hot beaker's goal read no hands term");
 	MESSAGE("after eight undos the hands' worst reads " << worst);
 	CHECK(worst < 0.99); // (it is NOT taken back; the day undo arrives this check is the one to turn round)
 	// (the word itself, strictly: the notice is worded "does not take it back" precisely so that any mention of undo
@@ -1244,4 +1247,51 @@ TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the s
 		}
 	}
 	FAIL("the put-down's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
+}
+
+// (Stage 1713, review) THE RING ITSELF, drawn: the outline round the gloves' icon (3 px wide, 3 px outside it), its alpha read frame by frame.
+// It rises over 0.4 s without one jump above a third of the whole (SM1), stands whole while the gear is off, and falls away over 0.4 s once it is on.
+TEST_CASE("puzzle 2a: the ring round an asked piece is drawn, eased in and out frame by frame (Stage 1713)") {
+	std::unique_ptr<lab::Ui> ui;
+	{
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+	}
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
+	const auto ring = [&]() { // the alpha of the outline round the gloves' icon, or -1 where none is drawn
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f && std::fabs(c.y + c.h / 2.0f - gy) < 2.0f) {
+				return static_cast<int>(c.color & 0xffu);
+			}
+		}
+		return -1;
+	};
+	std::vector<int> rise;
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+		rise.push_back(ring());
+	}
+	CHECK_MESSAGE(rise.front() < 80, "the ring stood at once on the first frames: " << rise.front());
+	int biggest = 0;
+	for (size_t f = 1; f < rise.size(); ++f) {
+		CHECK_MESSAGE(rise[f] >= rise[f - 1], "the ring fell while it should rise, frame " << f);
+		biggest = std::max(biggest, rise[f] - std::max(rise[f - 1], 0));
+	}
+	CHECK_MESSAGE(biggest <= 85, "the ring rose by " << biggest << " of 255 in one frame");
+	CHECK_MESSAGE(rise.back() == 255, "the ring never stood whole: " << rise.back());
+	float px = 960.0f, py = 540.0f;
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy); // the gloves on
+	std::vector<int> fall;
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+		fall.push_back(ring());
+	}
+	CHECK_MESSAGE(fall.front() > 0, "the ring went at once when the gloves went on");
+	CHECK_MESSAGE(fall.back() == -1, "the ring still stands with the gloves on: " << fall.back());
+	for (size_t f = 1; f < fall.size(); ++f) {
+		CHECK_MESSAGE(fall[f] <= fall[f - 1] || fall[f - 1] < 0, "the ring rose while it should fall, frame " << f);
+	}
 }

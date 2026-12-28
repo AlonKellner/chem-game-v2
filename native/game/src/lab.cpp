@@ -1218,7 +1218,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.shown = j.at("shown").get<std::string>();
 			}
-			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
+			if (impl->find_goal(g.id) >= 0 || (g.slot > 0 && impl->goal_in(g.slot) >= 0) || // (Stage 1713: goals of the person have no slot, and may be many)
+			     impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
 			}
