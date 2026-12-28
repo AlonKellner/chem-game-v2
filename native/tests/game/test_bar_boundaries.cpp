@@ -908,8 +908,12 @@ TEST_CASE("bar target by side: at a person's pace, the pouring pair and the targ
 TEST_CASE("bar target by side: at a person's pace, nothing pours with the pointer in the gap between the pairs (Stage 1685)") {
 	Pouring p(false); // (the pointer at the press, no rest on the layers' column first: a half second still on a target there pours, as it should)
 	const double held = held_by(*p.ui, "beaker");
-	p.reach(850.0f, kFoot + 14.0f, 0.4, 3.0); // (the gap's middle, three seconds)
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "the beaker pours nothing from the gap: ", held, " then ", held_by(*p.ui, "beaker"));
+	p.reach(850.0f, kFoot + 14.0f, 0.4, 1.0); // (the gap's middle: what began on the way, at the half second's wait, runs out in this second)
+	const double settled = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 180; ++k) { // (three seconds more in the gap)
+		p.frame();
+	}
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(settled), "the beaker pours nothing from the gap: ", settled, " then ", held_by(*p.ui, "beaker"), " (", held - settled, " mL poured on the way, before the pointer was there)");
 	// the pointer on the pouring pair's foot (all of it): it pours, after the line has rested
 	p.reach(850.0f, kFoot - 4.0f, 0.4, 6.0);
 	CHECK_MESSAGE(held_by(*p.ui, "beaker") < held - 1.0, "and from the foot of the pouring pair it pours: ", held_by(*p.ui, "beaker"));
