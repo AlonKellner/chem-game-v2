@@ -1037,6 +1037,9 @@
         "flame_load": {
           "type": "array"
         },
+        "hold": {
+          "type": "object"
+        },
         "flame_bead": {
           "type": "array"
         },

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1706.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1708.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11267,8 +11267,16 @@ limits and by how much of it is in the air.
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
-  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
-    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+  - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
+    until then they are asked, not needed, by the hold below.
+  - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand
+    (`lift`, or a `move` of what is not in the hand, which is a lift, carry and set-down in one command) is a hazardous hold
+    where its gripped wall is past CENELEC Guide 29's one-minute burn threshold for its material (asks the gloves) or its
+    liquid's pH is <= 2 or >= 11.5 (UN GHS 3.2.2.5, by the pH alone: asks the gloves, lab coat and goggles, GHS P280's
+    pieces the lab has). It asks only the pieces the bench offers (`gear`). The goal quantity `worn_throughout` (measure: a
+    piece's id; the goal's item) reads 1 where that piece was worn at every step of the item's LAST hazardous hold; a later
+    harmless hold leaves it, gear taken off afterwards does not undo it, gear put on after a step does not count for it. The
+    lift says what is missing and the put-down what was worn and not (a warning; nothing is refused). Saved, not digested.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
@@ -12633,4 +12641,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 773) A wash poured on a cake mixes through its pores' liquid completely before it is drawn off to what the cake keeps: a portion r times what the cake keeps leaves 1 / (1 + r) of what was dissolved in it | A real cake is washed by displacement as much as by mixing: the wash pushes the liquor out of its pores ahead of it (Rhodes 1934; Wakeman's dispersion number), and a portion takes more of it than complete mixing does. The lab's washed cake is dirtier, if anything |
 | (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
 | (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |
+| (Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS's own tier needs one for the pH values between. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask. | A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid within the two limits asks nothing even where a reserve would make it corrosive. |
 | (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |

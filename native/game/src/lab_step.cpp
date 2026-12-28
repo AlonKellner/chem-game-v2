@@ -781,6 +781,11 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		}
 	}
 	breathe(chem::ticks_seconds(sim->step_ticks())); // (Stage 1220) what the room's air does to the person at the bench
+	for (Item &held : items) { // (Stage 1708) a step of each hazardous hold: what was worn through it
+		if (held.in_hand || held.hold_open) {
+			track_hold(held, false);
+		}
+	}
 	swell_liquids(); // (Stage 768: from the steam this step's floors boiled off)
 	bump_liquids(); // (Stage 802: a liquid with no nucleus held from boiling in its bulk, or let go)
 	if (!trials.empty()) {

@@ -1541,6 +1541,23 @@
 			"tests": [
 				"burn: a bare hand on 2a's hot beaker loses half its bar in seconds (Stage 1551)"
 			]
+		},
+		{
+			"data": [
+				"burn.json/corrosive/{ph_at_most,ph_at_least}"
+			],
+			"refs": [
+				"un2023ghs10"
+			],
+			"measured": "(Stage 1708) UN GHS Rev. 10 (ST/SG/AC.10/30/Rev.10): 3.2.2.5, 'A substance with pH <= 2 or >= 11.5 is therefore considered to cause skin corrosion (Category 1) in this tier if it has a significant acid/alkaline reserve or if no data for acid/alkaline reserve are available' (3.2.3.1.3 says the same of a mixture); and Annex 3's P280, 'Wear protective gloves/protective clothing/eye protection/face protection/hearing protection/...', where respiratory protection is the separate P284 ('In case of inadequate ventilation wear respiratory protection'). The lab takes the pH alone (it models no acid/alkaline reserve) and has no face shield or ear defenders: a corrosive liquid asks its gloves, lab coat (protective clothing) and goggles (eye protection); a wall hot enough to burn a bare hand asks the gloves, the only piece the burn law reads",
+			"licence": "facts",
+			"doc": [
+				"What a hot thing does to the hands (Stage 1551)",
+				"corrosive"
+			],
+			"tests": [
+				"worn_throughout: puzzle 2a's own acid is at pH 2 or below on the opened bench, read from the lab (Stage 1708)"
+			]
 		}
 	]
 }
