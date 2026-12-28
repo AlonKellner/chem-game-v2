@@ -118,3 +118,140 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 	}
 	CHECK(page);
 }
+
+// (SM1) the panel comes and goes over frames: its buttons' x moves by no more than a fifth of its travel in a frame
+TEST_CASE("tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as the hand leaves, no frame jumping it (SM1) (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.5);
+	std::vector<float> xs;
+	for (int k = 0; k < 90; ++k) {
+		hand.frame();
+		float bx = 0.0f, by = 0.0f;
+		xs.push_back(hand.seen("tables:elements", bx, by) ? bx : 1920.0f);
+	}
+	const float settled = xs.back();
+	REQUIRE(settled < 1700.0f);
+	REQUIRE(xs.front() > settled); // (shut at the start of the rest: not there at once)
+	const float travel = 1920.0f - settled;
+	int moving = 0;
+	for (size_t k = 1; k < xs.size(); ++k) {
+		INFO("frame ", k, ": ", xs[k - 1], " to ", xs[k]);
+		CHECK(xs[k] <= xs[k - 1] + 0.01f);
+		CHECK(xs[k - 1] - xs[k] <= 0.2f * travel);
+		moving += xs[k] < xs[k - 1] - 0.01f ? 1 : 0;
+	}
+	CHECK(moving >= 8);
+	std::vector<float> back{ xs.back() };
+	const auto note = [&] {
+		float bx = 0.0f, by = 0.0f;
+		back.push_back(hand.seen("tables:elements", bx, by) ? bx : 1920.0f);
+	};
+	for (int k = 1; k <= 30; ++k) { // (the hand goes to the bench)
+		hand.x = hx + (900.0f - hx) * static_cast<float>(k) / 30.0f;
+		hand.y = hy + (700.0f - hy) * static_cast<float>(k) / 30.0f;
+		hand.frame();
+		note();
+	}
+	for (int k = 0; k < 60; ++k) {
+		hand.frame();
+		note();
+	}
+	CHECK(back.back() >= 1900.0f);
+	for (size_t k = 1; k < back.size(); ++k) {
+		INFO("frame ", k, ": ", back[k - 1], " to ", back[k]);
+		CHECK(back[k] >= back[k - 1] - 0.01f);
+		CHECK(back[k] - back[k - 1] <= 0.2f * travel);
+	}
+}
+
+// what is carried to a square under the panel's place is not covered by it: the panel is shut by the time the hand is there
+TEST_CASE("tables tab: a vessel carried to a square under the panel's place finds the panel gone, opened or opening as the hand took it (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.5);
+	hand.pause(0.3); // (opening: not yet settled)
+	float ix = 0.0f, iy = 0.0f;
+	std::string vessel;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		vessel = vessel.empty() && e.name.rfind("item:", 0) == 0 ? e.name : vessel;
+	}
+	REQUIRE(!vessel.empty());
+	REQUIRE(hand.seen(vessel, ix, iy));
+	hand.glide(ix, iy, 0.6); // (the hand leaves the panel for the vessel: it shuts)
+	hand.held = true;
+	hand.frame();
+	float tx = 0.0f, ty = 0.0f;
+	tx = 1460.0f; // (the bench's last columns: the panel's place, open)
+	ty = 700.0f;
+	hand.glide(tx, ty, 0.8);
+	hand.pause(0.3);
+	CHECK_FALSE(hand.seen("tables:elements")); // (nothing of the panel under what is carried)
+	CHECK(hand.count_text("reference tables") == 0);
+	hand.held = false;
+	hand.frame();
+	hand.pause(0.3);
+	CHECK(hand.seen(vessel)); // (set down in view where it was let go)
+}
+
+TEST_CASE("tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	std::string reached;
+	for (int k = 0; k < 400 && reached != "booknote:tables"; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.05);
+		reached = hand.ui->focused();
+	}
+	REQUIRE_MESSAGE(reached == "booknote:tables", "Tab came to " << reached);
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.6);
+	CHECK(hand.seen("tables:elements"));
+	bool stops = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		stops = stops || (e.name == "tables:densities" && !e.actions.empty() && e.group == "reference tab");
+	}
+	CHECK(stops);
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("tables:elements"));
+}
+
+// (every press that opens a page lands in the tab: the player's notebook is not opened)
+TEST_CASE("tables tab: a press that opens a page lands in the tab, the notebook left shut; its buttons open densities and reactions (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.4);
+	const std::vector<std::string> rows = hand.ui->compendium_rows();
+	REQUIRE(!rows.empty());
+	hand.press("compendium:open:" + rows.front());
+	hand.pause(0.5);
+	bool notebook = false, page = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		notebook = notebook || e.name.rfind("notebook:tab:", 0) == 0;
+		page = page || (e.name.rfind("page:", 0) == 0 && e.name.rfind("page:open:", 0) != 0);
+	}
+	CHECK(page);
+	CHECK_FALSE(notebook);
+	hand.press("tables:densities");
+	hand.pause(0.6);
+	CHECK(hand.count_prefix("reference:densities") + hand.count_text("densities") >= 1);
+	hand.press("tables:reactions");
+	hand.pause(0.6);
+	bool rows_seen = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		rows_seen = rows_seen || e.name.rfind("reference:reactions", 0) == 0;
+	}
+	CHECK((rows_seen || hand.count_text("reactions") >= 1));
+}

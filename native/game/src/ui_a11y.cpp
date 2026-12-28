@@ -1645,6 +1645,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			return true;
 		}
 	}
+	if (key == Ui::KeyEscape && (kb_focus == "booknote:tables" || starts(kb_focus, "tables:")) && (right_notes.hover == Drawer::Tables || right_notes.pinned == Drawer::Tables)) {
+		right_notes.hover = right_notes.pinned = Drawer::None; // (Stage 1712) Escape shuts the tables' panel, the focus back on its handle
+		kb_focus = "booknote:tables";
+		return true;
+	}
 	if (key == Ui::KeyText && (codepoint == '.' || codepoint == ',') && kb_shown && starts(kb_focus, "square:") && kb_tip(ui, codepoint == '.' ? 1 : -1)) {
 		return true; // (Stage 508) an empty pipette held over a liquid: its tip a millimetre up, or down
 	}
