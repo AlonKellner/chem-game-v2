@@ -24,9 +24,10 @@ meet a flat thing as 1616 did.
 `test_depth_true.cpp`, "a clamp's bar behind a beaker draws alike with a tube let go beside the beaker, in front or on the
 plane": on main 45 samples (up to 59 L*) differ over the bar behind the beaker, on this stage 2 (up to 9, the beaker's
 left wall: a cause of 1616's other than the switch). It reads the pass's own source (`SmoothPicture::read` runs
-`OpticsFrames`), as the walk does. The reference's new code (`stands_apart_of`, `MirrorStart::apart`) is held by the
-O9 rays (`optics_exact_ray` against the pass's) and the existing 1616 cases; no named check reads this scene through it
-(left, said).
+`OpticsFrames`), as the walk does. The reference's new code (`stands_apart_of`, `MirrorStart::apart`, a face's depth) is held by no check
+that reads a scene with a flat thing and a lowered body through it: the O9 rays (test_next_body.cpp:329) hold two tubes and
+no flat thing, and the 1616 cases read the pass only. Left, said: a stage of its own should run check_O9 on this stage's
+bar, beaker and tube scene with the tube at -gap, and add a face case.
 
 `make smooth-check` on the tip, against main's walk at 79e6ae7ba5, on the benches seed, peroxide, capillary, charles,
 hardness, oil_and_water, precipitate, quota, standardise, sulfate, titration_curve: main 63 rows standing, the tip 25;
