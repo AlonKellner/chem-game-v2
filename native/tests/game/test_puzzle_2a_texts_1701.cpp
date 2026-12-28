@@ -24,10 +24,12 @@ TEST_CASE("puzzle 2a: its words ask for the gear: each piece named against its b
 			CHECK_MESSAGE(has(second, piece), "the second hint does not say: " << piece);
 		}
 		CHECK(has(second, "before you pick that beaker up"));
+		CHECK(has(second, "left of the clock")); // (where the game draws the gear: no hook)
 		const nlohmann::json &third = e.at("hints").at(2);
 		CHECK(has(third, "lowest"));
 		CHECK(has(third, "since the bench opened"));
 		CHECK(has(third, "does not come back"));
+		CHECK(has(third, "all three goals are lost"));
 		CHECK(has(e.at("explain"), "at its lowest"));
 	}
 	CHECK(seen == 1);
