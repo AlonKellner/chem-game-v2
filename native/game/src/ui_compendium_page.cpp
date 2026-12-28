@@ -174,8 +174,12 @@ struct Lay {
 		y += 32.0f;
 	}
 	// its picture: its structure at full size where it has one (at most MOST tall), else the formula large in its place
-	void picture(const std::string &species, bool unmet, float most) {
-		if (const structures::Picture *pic = structures::picture_of(species)) {
+	void picture(const std::string &species, bool unmet, float most, bool card = false) {
+		const structures::Picture *pic = structures::picture_of(species);
+		if (pic != nullptr && card && structures::bond_px(*pic, W, std::min(most, structures::CARD_BOX_H)) < structures::MIN_CARD_BOND_PX) {
+			pic = nullptr; // (as a name's card has it: a structure whose bonds would be under MIN_CARD_BOND_PX in the box is left to its page, the formula large in its place)
+		}
+		if (pic != nullptr) {
 			// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them: a big dye's here, whose card shows its formula alone
 			const float h = std::min(most, std::clamp(static_cast<float>(pic->h) * structures::MAX_BOND_PX + 2.0f * structures::BOX_MARGIN_PX, structures::CARD_BOX_H, 320.0f));
 			add(PagePart::Picture, "page:structure:" + species, Rect{ x0, y, W, h }, {}, 0, unmet ? cards::UNMET : INK);
@@ -928,9 +932,12 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		}
 		break;
 	}
-	case PagePart::Formula:
-		runs_at(typeset::formula_runs(p.text, p.color, 0), r.x, r.y + 22.0f, 20.0f, a);
+	case PagePart::Formula: { // (a formula wider than its room is set smaller to it)
+		const std::vector<typeset::Run> f = typeset::formula_runs(p.text, p.color, 0);
+		const float fw = static_cast<float>(typeset::width_of(f, 20.0f));
+		runs_at(f, r.x, r.y + 22.0f, fw > r.w ? 20.0f * r.w / fw : 20.0f, a);
 		break;
+	}
 	case PagePart::Chip:
 		if (p.name.empty()) {
 			outline(r, faded(GRID, a), 1);
@@ -979,7 +986,8 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		} else { // (no structure: the formula, large, in its place)
 			const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, p.color, 0);
 			const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
-			runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);
+			const float size = fw > r.w - 16.0f ? 34.0f * (r.w - 16.0f) / fw : 34.0f; // (a formula wider than its box is set smaller to it)
+			runs_at(f, r.cx() - fw * size / 34.0f / 2.0f, r.cy() + 12.0f, size, a);
 		}
 		break;
 	case PagePart::Heading:
@@ -1213,7 +1221,7 @@ auto Ui::Impl::preview_now() const -> const PageKept & {
 	k.unmet = memory.met.count(preview_of) == 0;
 	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
 	L.head(table, false, k.unmet, ptable_door());
-	L.picture(preview_of, k.unmet, PREVIEW_PICTURE_H);
+	L.picture(preview_of, k.unmet, PREVIEW_PICTURE_H, true);
 	L.facts(k.facts, false, PREVIEW_FACTS);
 	k.height = L.y;
 	return k;
