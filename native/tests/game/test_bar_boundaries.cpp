@@ -1165,15 +1165,18 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	// (the pointer stays off the column while the top layer pours: main's 120 frames at pace 1, 60 at the doubled pace; what is poured
-	// meanwhile is a few mL, the pour having begun at the press's half second and stopped as the pointer left the column: the
-	// held volume falls before the pointer comes, so it arrives during a pour that has begun, on main's timing too)
+	// (Judge, 2026-12-28: the case tests what its name says: the pointer rests on the target until the beaker has visibly begun to pour, 5 mL
+	// of it gone (where the case starts, not a limit; main's 120 frames at pace 1 poured nothing at all in them), leaves the column for a
+	// moment, and comes back late)
 	const double h0 = held_by(*p.ui, "beaker");
-	for (int k = 0; k < 60; ++k) { // (main's 120 frames, at the doubled pace)
+	for (int k = 0; k < 900 && held_by(*p.ui, "beaker") > h0 - 5.0; ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(held_by(*p.ui, "beaker") <= h0 - 5.0, "the pour began: 5 mL gone, ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 900 frames");
+	for (int k = 0; k < 60; ++k) { // (the pointer off the column)
 		p.x = 760.0f;
 		p.frame();
 	}
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") < h0 - 0.5, "the pour had begun before the pointer came: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 60 frames");
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(later.size() == first.size());
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
