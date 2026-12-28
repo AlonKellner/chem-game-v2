@@ -205,7 +205,8 @@ def wider(repo, write, g, land, now):
     with tempfile.TemporaryDirectory() as d:
         # (Stage 1705) its own command, from another folder: what it imports is found with nothing else on the path
         with tempfile.TemporaryDirectory() as there:
-            alone = subprocess.run([sys.executable, "-I", R.__file__, os.path.join(there, "out")], cwd=there, capture_output=True, text=True)
+            subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=repo, check=True)  # (this repository's own may have none, as a train's checkout)
+            alone = subprocess.run([sys.executable, "-I", R.__file__, os.path.join(there, "out")], cwd=there, capture_output=True, text=True, env=dict(os.environ, CHEM_REVIEW_REPO=repo))
             assert alone.returncode == 0 and "prompts.tsv" in os.listdir(os.path.join(there, "out")), alone.stderr[-600:]
         without = R.write(d, A.inbox_root(), repo, G.PROJECTS, four, asks, {}, lambda f: f["subject"], now)
         assert "TypeError" in without["slots.tsv"] and "sessions.txt" in without and sorted(os.listdir(d)) == sorted(["prompts", *(set(R.TABLES) - set(without))]), without
