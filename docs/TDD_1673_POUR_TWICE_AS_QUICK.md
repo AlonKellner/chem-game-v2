@@ -33,6 +33,40 @@ The held window (limit 10, from where the hand stands at its pouring place: its 
 
 Stage 1707's case on a rivulet's top (`over the brim: a rivulet's top never steps back…`) judged a flow "rising or level" by three means of 6 frames each, looking back 17 frames. At the doubled pace each mean spanned twice the lab's time, so a short dip of the hand's flow hid in it, and the lab's own first length read thinned in 3 frames by 0.894 % on "even frames at twice the clock", where the check is 0. The windows are now the lab time they were on main, 6 over `HAND_POUR_PACE` frames (3), the look-back with them (8), in all four plans, once; no limit moved (0 stays 0, 2 % stays 2 %). At pace 1 the change is empty (6 over 1 is 6; the case as it stands on main passed Stage 1707's gate and its land). Measured after it (runner, 4.5 s of the lab's clock as the hand pours it): rising frames against 25 over the pace (12.5): even 36, uneven 66, even at twice the clock 19, uneven at twice 42; the lab's first length thinned in 0, 0, 0 and 6 of them, by 0.403 % at most on uneven at twice (limit 2 %); the top turned back in none, its largest move against the flow plainly 0.0089, 0.0019, 0.0229 and 0.0170 px (limit 0.05). The hand's flow around the frames that thinned (uneven at twice, frames 92, 95, 104, 107, 110, 113): each stands after a frame where the flow fell by about 1 % (e.g. 53.23, 52.64, 53.62 mL/s at frames 93 to 95): the hand's own wobble, the cause the 2 % was set for.
 
+## Cases that pass on main without the stage
+
+Each is a case whose counts or waits follow the pace, or that waits for the pour's state: its claim is the same at pace 1.
+
+passes on base: bar boundaries: at a person's pace, a pour's target bar has its lines and no layer outlined (Stage 1658): a retimed guard: it reads a held volume, a geometry or the pour's state, which hold at pace 1 as at the doubled pace; this stage changes its fixture's waits (half a second, the pour's state waited for), not its claim
+
+passes on base: bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678): a retimed guard: it reads a held volume, a geometry or the pour's state, which hold at pace 1 as at the doubled pace; this stage changes its fixture's waits (half a second, the pour's state waited for), not its claim
+
+passes on base: bar target by side: at a person's pace, nothing pours with the pointer in the gap between the pairs (Stage 1685): a retimed guard: it reads a held volume, a geometry or the pour's state, which hold at pace 1 as at the doubled pace; this stage changes its fixture's waits (half a second, the pour's state waited for), not its claim
+
+passes on base: bar target by side: at a person's pace, a running pour's bars are a quarter opaque but for the target's line (Stage 1685): a retimed guard: it reads a held volume, a geometry or the pour's state, which hold at pace 1 as at the doubled pace; this stage changes its fixture's waits (half a second, the pour's state waited for), not its claim
+
+passes on base: bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too): a retimed guard: it reads a held volume, a geometry or the pour's state, which hold at pace 1 as at the doubled pace; this stage changes its fixture's waits (half a second, the pour's state waited for), not its claim
+
+passes on base: state: a lab saved with a rivulet running goes on as the unsaved one does, and a save from before Stage 1707 loads and pours on (Stage 1707): the rule it tests landed with Stage 1707 on main; this stage changes only its old-save half (both loads run from the same moment, the review's minor)
+
+passes on base: text player: hold keeps the button down: what is in hand pours by hand while it is held, the longer the more, and a click pours none so; a hold with no time is refused (Stage 1201): its holds are halved with the pace; its claim (the longer the held, the more poured; what went over is told) holds at pace 1 as well
+
+passes on base: pour told: by name, a held pour let go says how much went over and what is left; one that never ran says nothing (Stage 1231): its holds are halved with the pace; its claim (the longer the held, the more poured; what went over is told) holds at pace 1 as well
+
+passes on base: ui: a vessel carried over another is poured by hand: held, it goes to where its lip is over the other's mouth and turns about its lip, and pours once its liquid reaches the lip; let go, it turns back and is in the hand again; the right button's menu sets it upside down (Stage 27, Stage 31): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: ui: a hand's pour takes five seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, fast and then slowing as its liquid comes to the lip; then the stream grows smoothly for two and a half seconds, to what empties it in that time, and dies away for two and a half, until nothing comes out; the vessel turns and moves without a jump in its speed, and never back while held; held still, its pour bar's second first (Stage 172, 174, 345): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: ui: a pour by hand held still waits the bar's second at the lip, nothing running, then pours all of it; moved to a mark and held there it leaves what the mark reads, the stream stopped (Stage 345): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: ui: the pour bar is filled with what is in the bottle, to its volume on the bar, and falls as it pours; its arrows step its target a mark of either bar at a time and start its second again (Stage 381): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: ui: a dry powder poured by hand has its bar as a liquid has, its bed as it stands, gaps and all; held still, all of it pours in the plan's five seconds after the bar's second, its stream leaving the lip as a liquid's (Stage 475): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
+
+passes on base: tap held: a beaker carried to the tap and pressed over it goes under its nozzle over frames; its line raised and held still, it fills to it and the tap shuts itself, said once (Stage 1398): its frame counts follow the pace; its claim holds at pace 1 as well (a retimed guard)
+
 ## Records
 
 No digest moves (the lab and kernel are untouched; no golden holds a hand's pour at a clock). Sessions' and pace records are the Mac's and the user is playing: none made here.
