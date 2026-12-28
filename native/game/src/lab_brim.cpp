@@ -255,7 +255,6 @@ auto Lab::Impl::follow_coats() -> void {
 		// its rate: a mean over the last COAT_RATE_S, each step's weighed down as it goes by (drops landing in it bring it
 		// over one at a time, each within a step)
 		x.coat_rate = x.coat_rate * chem::portable::exp(-dt / COAT_RATE_S) + std::max(over, 0.0) / COAT_RATE_S;
-		std::fprintf(stderr, "CT %s now %lld dt %.5f over %.4e rate %.4e on_wall %.4e owed %.4e\n", x.id.c_str(), static_cast<long long>(now), dt, over, x.coat_rate, on_wall, x.coat_owed_m3); // TEMPCT
 		// (the user, 2026-12-08) a drop gathering on its brim has been on its way round so long: at RIM_DROP_S it leaves,
 		// whatever more comes
 		const int64_t rim_ticks = static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);
