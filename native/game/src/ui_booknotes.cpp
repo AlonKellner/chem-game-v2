@@ -311,6 +311,9 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	note_py = y;
 	help_follow(x, y); // (Stage 1382) the puzzle's help card, folded to its tab
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
+		if (kb_pressing && right_notes.hover == Drawer::Tables && !on_left(d)) {
+			return; // (Stage 1712) a press by the keys on a name in the details opened the tables' panel: its release, at the same point of the details' space, shuts nothing
+		}
 		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
 		}
@@ -367,6 +370,8 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 		}
 		if (!booknote_rect(side->resting).has(note_px, note_py)) {
 			side->resting = Drawer::None;
+		} else if (kb_shown && note_px == kb_still_px && note_py == kb_still_py) {
+			side->rest_since = notes_clock; // (Stage 1712) the keys have the focus and the pointer has not moved since: its rest opens nothing
 		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
 			side->hover = side->resting;
 			side->resting = Drawer::None;
