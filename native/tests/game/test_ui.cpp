@@ -1835,7 +1835,7 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed an
 			}
 			const float lower = b.foot - 60.0f;
 			for (int j = 0; j < 240; ++j) { // (pressed where it was let go, then the pointer slid to the lower mark at a hand's pace: 2 px a frame)
-				frame(std::max(lower, up - 2.0f * static_cast<float>(std::max(0, j - 6))), true);
+				frame(std::min(lower, up + 2.0f * static_cast<float>(std::max(0, j - 6))), true);
 			}
 			b.p.ui->pointer(x, lower, false);
 			const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.begin() + static_cast<std::ptrdiff_t>(then_dying)));
@@ -1844,11 +1844,6 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed an
 				<< " px/s a frame at the most; pressed anew from frame " << dying_at << ": " << anew.turning << " and " << anew.moving);
 			CHECK(moved.turning < 10.0);
 			CHECK(moved.moving < 10.0);
-			if (gone == 12 && dt < 1.0 / 50.0) { // (PROBE: the frames of the window)
-				for (size_t k = dying_at > 2 ? dying_at - 2 : 0; k < frames.size() && k < dying_at + 50; ++k) {
-					MESSAGE("PF " << k - dying_at << " down " << frames[k].down << " angle " << frames[k].angle << " x " << frames[k].x << " y " << frames[k].y << " flow " << frames[k].flow);
-				}
-			}
 			worst_turn = std::max(worst_turn, anew.turning);
 			worst_move = std::max(worst_move, anew.moving);
 		}
