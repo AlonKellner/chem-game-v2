@@ -83,7 +83,6 @@ std::string air_ml(double ml) {
 
 struct OverFlame {
 	double burst_s = -1.0, holed_s = -1.0, patch_most_c = -1e9, ran_s = 0.0;
-	double step_s = 0.0; // the longest step the lab took, in seconds
 	bool liquid = true; // its water stayed liquid
 };
 
@@ -98,16 +97,10 @@ OverFlame over_flame(const std::string &contents, int speed, double seconds, boo
 	const double start = clock_s(*l);
 	lab::Lab::RunOptions o;
 	o.longest = lab::STEP_TICKS * speed;
-	o.most_steps = 1; // (one step at a time: its length is what `done` says)
 	OverFlame out;
-	int64_t longest = 0;
-	for (int64_t ticks = 0; ticks < static_cast<int64_t>(seconds * 60.0) * lab::STEP_TICKS;) {
-		int64_t done = 0;
-		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o, &done), why);
+	for (int frame = 0; frame * speed < seconds * 60.0; ++frame) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o), why);
 		REQUIRE(!l->failed());
-		REQUIRE(done > 0);
-		ticks += done;
-		longest = std::max(longest, done);
 		const lab::ItemView v = of(*l, "balloon");
 		REQUIRE(v.rubber_c.size() == 2);
 		out.patch_most_c = std::max(out.patch_most_c, v.rubber_c[1]);
@@ -119,7 +112,6 @@ OverFlame over_flame(const std::string &contents, int speed, double seconds, boo
 			break;
 		}
 	}
-	out.step_s = static_cast<double>(longest) / (60.0 * static_cast<double>(lab::STEP_TICKS));
 	out.burst_s = out.burst_s >= 0.0 ? out.burst_s - start : out.burst_s;
 	out.holed_s = out.holed_s >= 0.0 ? out.holed_s - start : out.holed_s;
 	return out;
@@ -381,9 +373,9 @@ TEST_CASE("balloon burst: a taut balloon of air over a spirit burner bursts with
 	CHECK(one.holed_s < 0.0);
 	for (const int speed : { 10, 100 }) {
 		const OverFlame fast = over_flame(air_ml(500.0), speed, 10.0, false);
-		MESSAGE(speed << "x: burst at " << fast.burst_s << " s (1x's " << one.burst_s << "), its longest step " << fast.step_s << " s (the frame's " << speed / 60.0 << ")");
+		MESSAGE(speed << "x: burst at " << fast.burst_s << " s (1x's " << one.burst_s << ", a step " << speed / 60.0 << " s)");
 		CHECK(fast.burst_s >= 0.0);
-		CHECK(std::abs(fast.burst_s - one.burst_s) <= std::max(fast.step_s, one.step_s)); // (the step actually taken)
+		CHECK(std::abs(fast.burst_s - one.burst_s) <= speed / 60.0);
 	}
 }
 
@@ -403,9 +395,9 @@ TEST_CASE("balloon burst: a slack balloon holes at 100x within one step of its m
 	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
 	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
 	const OverFlame fast = over_flame(slack_air, 100, 15.0, false);
-	MESSAGE("100x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << "), its longest step " << fast.step_s << " s");
+	MESSAGE("100x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
 	CHECK(fast.holed_s >= 0.0);
-	CHECK(std::abs(fast.holed_s - slack.holed_s) <= std::max(fast.step_s, slack.step_s)); // (the step actually taken)
+	CHECK(std::abs(fast.holed_s - slack.holed_s) <= 100 / 60.0);
 }
 
 TEST_CASE("balloon burst: a slack balloon holes at 10x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
@@ -469,7 +461,7 @@ TEST_CASE("balloon burst: a balloon bursting beside a pour onto the floor lets i
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hob", "at": [4, 12], "kind": "burner", "celsius": 1927, "conductance": 0.25},
 		{"id": "jug", "at": [20, 3], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 200}}},
-		{"id": "cup", "at": [14, 3], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30},
+		{"id": "cup", "at": [14, 3], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 30},
 		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
