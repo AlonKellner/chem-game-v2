@@ -1260,9 +1260,10 @@ auto Ui::Impl::paint_preview() -> void {
 void Ui::show_preview(std::string_view species, float x, float y) {
 	Impl &m = *impl_;
 	const double now = m.a11y_clock;
-	const bool asked = !species.empty() && std::isfinite(x) && std::isfinite(y);
+	const bool asked = std::isfinite(x) && std::isfinite(y) && !species.empty();
+	const auto here = [&](const Impl::Preview &p) { return asked && p.species == species && std::fabs(p.at.x - x) < 0.5f && std::fabs(p.at.y - y) < 0.5f; };
 	for (Impl::Preview &p : m.previews) {
-		if (p.on && (!asked || p.species != species)) { // (the card shown is shut: it fades out as its own entry, from the share it has)
+		if (p.on && !here(p)) { // (the card shown is shut: it fades out as its own entry, from the share it has, where it was)
 			p.from = m.preview_share(p);
 			p.since = now;
 			p.on = false;
@@ -1271,16 +1272,17 @@ void Ui::show_preview(std::string_view species, float x, float y) {
 	if (!asked) {
 		return;
 	}
-	for (Impl::Preview &p : m.previews) {
-		if (p.species == species) { // (shown, or fading out and asked for again: from the share it has)
-			if (!p.on) {
-				p.from = m.preview_share(p);
-				p.since = now;
-				p.on = true;
-			}
-			p.at = Rect{ x, y, 0.0f, 0.0f };
-			return;
+	// a card is the species at a place (a name hovered at two words is two cards): asked for again within its fade it turns back from its share,
+	// and is the newest, painted over the cards shutting
+	const auto it = std::find_if(m.previews.begin(), m.previews.end(), here);
+	if (it != m.previews.end()) {
+		if (!it->on) {
+			it->from = m.preview_share(*it);
+			it->since = now;
+			it->on = true;
 		}
+		std::rotate(it, it + 1, m.previews.end());
+		return;
 	}
 	Impl::Preview p;
 	p.species = std::string(species);
@@ -1291,11 +1293,13 @@ void Ui::show_preview(std::string_view species, float x, float y) {
 
 bool Ui::preview_rect(float &x, float &y, float &w, float &h) const {
 	const Impl &m = *impl_;
-	for (auto it = m.previews.rbegin(); it != m.previews.rend(); ++it) {
-		if (m.preview_share(*it) > 0.0f && !m.preview_now(*it).parts.empty()) {
-			const Rect c = m.preview_card(*it);
-			x = c.x, y = c.y, w = c.w, h = c.h;
-			return true;
+	for (const bool shown : { true, false }) { // (the card shown, else the newest of those shutting)
+		for (auto it = m.previews.rbegin(); it != m.previews.rend(); ++it) {
+			if (it->on == shown && m.preview_share(*it) > 0.0f && !m.preview_now(*it).parts.empty()) {
+				const Rect c = m.preview_card(*it);
+				x = c.x, y = c.y, w = c.w, h = c.h;
+				return true;
+			}
 		}
 	}
 	return false;
@@ -1303,12 +1307,13 @@ bool Ui::preview_rect(float &x, float &y, float &w, float &h) const {
 
 float Ui::preview_share(std::string_view species) const {
 	const Impl &m = *impl_;
+	float best = 0.0f; // (the species' cards at several places: the strongest)
 	for (const Impl::Preview &p : m.previews) {
 		if (p.species == species) {
-			return m.preview_share(p);
+			best = std::max(best, m.preview_share(p));
 		}
 	}
-	return 0.0f;
+	return best;
 }
 
 std::string Ui::compendium_page() const {

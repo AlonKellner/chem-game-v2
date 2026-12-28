@@ -1479,15 +1479,15 @@ header. The clauses stage by stage follow, a section a layer.
   the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
   rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
   `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
-
-## `native/capi/`
-
 - (Stage 1691, `docs/TDD_1691_COMPENDIUM_PREVIEW.md`, GAME_SPEC §13.28, §18 PV1, PG3) A page's preview. `Ui::show_preview(species, x, y)` and `Ui::preview_rect`
   (`ui.hpp`); in `ui_compendium_page.cpp` (no file or header added) `Lay` lays a page's parts (`head`, `picture`, `facts`, `heading`, `words`) for the page
   (`page_now`) and its preview (`preview_now`) alike; `Impl::paint_page_part` draws one part (the page's loop and `paint_preview` both call it);
   `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
   (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
   `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
+
+## `native/capi/`
+
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
   Stage 1391: `cg_prediction` (`cg_predict_start`, `cg_predict_done`, `cg_predict_result`, `cg_predict_ms`, `cg_predict_free`): the calculator's prediction on its worker (`tests/capi/smoke.c` holds it).
   Stage 1225: `cg_engine_version` ("1.0", the engine's MAJOR.MINOR; `tests/capi/smoke.c` holds it). The Godot host includes this header alone (ctest `godot_adapter_includes`).

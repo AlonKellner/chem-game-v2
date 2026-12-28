@@ -1,7 +1,7 @@
 // Stage 1691 (GAME_SPEC §13.28 "A page's preview", §18 PV1, PG3; docs/TDD_1691_COMPENDIUM_PREVIEW.md; S4 of the screen-information
 // redesign, q1792): a page for every species a layer can hold, and a preview card of its head that a name hovered anywhere can show.
 // The preview is the page with its body left out (one code draws the head); an unmet species is drawn in the unmet look the
-// predictor's calculator has; a secret bench's contents are never named by it. Played at a person's pace: the pointer goes where a
+// predictor's calculator has; it is shown for any name, a secret bench's too (its absence would tell), while a secret bench's contents are never met by the hand's holding them. Played at a person's pace: the pointer goes where a
 // hand goes, a frame at a time, and finds a thing only where the screen shows it.
 #include "reference_tab.hpp"
 
@@ -404,33 +404,53 @@ TEST_CASE("pages: at a person's pace, a name's card opens the page of any specie
 
 namespace {
 
-std::string chalk_bench(bool secret) {
-	return std::string(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )") + (secret ? R"("limits": {"secret": true}, )" : "") + R"("items": [
+// a flask of water and acid, a jar of chalk, and the bench's limits as `limits` says ("" none); `goal`: a game goal the flask meets at once (the bench solves)
+std::string chalk_bench(const std::string &limits, bool goal = false) {
+	return std::string(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )") + (limits.empty() ? "" : R"("limits": {"secret": )" + limits + "}, ") + R"("items": [
 		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
-			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}}]})";
+			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
+		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "contents": {"calcium_carbonate": {"g": 5}}}])" +
+		(goal ? R"(, "goals": [{"id": "wet", "name": "water", "slot": 1, "item": "flask", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}])" : "") + "}";
 }
 
 } // namespace
 
-TEST_CASE("preview: a vessel the hand holds meets what it holds on an open bench, not on a secret one; and a preview of any species shows the same way on both, held there or not (Stage 1691)") {
-	for (const bool secret : { false, true }) {
-		CAPTURE(secret);
+TEST_CASE("preview: a vessel the hand holds meets what it holds, except where its bench keeps its contents (not solved); and a preview of any species shows the same way on all (Stage 1691)") {
+	struct Bench {
+		const char *what;
+		std::string limits;
+		bool goal;
+		bool kept; // the flask's contents kept from the compendium
+	};
+	const Bench benches[] = {
+		{ "an open bench", "", false, false },
+		{ "a secret one", "true", false, true },
+		{ "a secret rule hiding other things than contents", R"({"items": [], "hides": ["ph"]})", false, false },
+		{ "a secret rule covering the jar only", R"({"items": ["jar"], "hides": ["contents"]})", false, false },
+		{ "a secret rule covering the flask", R"({"items": ["flask"], "hides": ["contents"]})", false, true },
+		{ "a secret bench once solved", "true", true, false },
+	};
+	for (const Bench &bench : benches) {
+		CAPTURE(bench.what);
 		Hand hand;
 		std::string why;
-		hand.ui = lab::Ui::open(chalk_bench(secret), why);
+		hand.ui = lab::Ui::open(chalk_bench(bench.limits, bench.goal), why);
 		REQUIRE_MESSAGE(hand.ui != nullptr, why);
-		hand.pause(0.5);
+		hand.pause(1.0);
+		if (bench.goal) { // (the goal is the flask's water: met, so the latch is shut and the bench tells all)
+			const auto &goals = hand.ui->lab().view().goals;
+			REQUIRE_FALSE(goals.empty());
+			REQUIRE(goals.front().met);
+			REQUIRE_FALSE(hand.ui->lab().view().secret);
+		} else {
+			CHECK(hand.ui->lab().view().secret == !bench.limits.empty());
+		}
 		hand.press("item:flask");
 		hand.pause(0.5);
 		const std::vector<std::string> met = hand.ui->met_substances();
 		const bool has_water = std::find(met.begin(), met.end(), "water") != met.end();
-		if (!secret) { // (the control: the hand's vessel is read, and what it holds is met)
-			CHECK(has_water);
-			CHECK_FALSE(met.empty());
-		} else {
-			CHECK_FALSE(has_water);
-			CHECK(met.empty());
-		}
+		CHECK(has_water == !bench.kept);
+		CHECK(met.empty() == bench.kept);
 		// a preview names no vessel: shown for what the flask holds (water, the acid) and for what it does not, whole, in the unmet look
 		for (const std::string &species : { std::string("water"), std::string("hydrochloric_acid_aq"), std::string("copper_sulfate"), std::string("calcium_carbonate") }) {
 			CAPTURE(species);
@@ -507,4 +527,91 @@ TEST_CASE("preview: a frame is kept short only where nothing moves: a card fadin
 	}
 	CHECK_MESSAGE(out > 0, "the card never went");
 	CHECK(out <= 24);
+}
+
+namespace {
+
+// the alpha of the card drawn at X, 320 wide (its first command, the rounded rectangle), as an alpha over FULL; -1 where none is drawn there
+float card_share_at(lab::Ui &ui, float x, float full) {
+	const lab::DrawList &list = ui.draw();
+	for (size_t k = list.commands.size(); k-- > 0;) {
+		const lab::DrawCommand &c = list.commands[k];
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 0.01f && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f) {
+			return static_cast<float>(c.color & 0xffu) / full;
+		}
+	}
+	return -1.0f;
+}
+
+// the index of the last command of the list that is a card's rectangle at X
+long card_index_at(const lab::DrawList &list, float x) {
+	for (size_t k = list.commands.size(); k-- > 0;) {
+		const lab::DrawCommand &c = list.commands[k];
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 0.01f && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f) {
+			return static_cast<long>(k);
+		}
+	}
+	return -1;
+}
+
+} // namespace
+
+TEST_CASE("preview: A, then B, then A again within A's fade: A is the card shown, drawn over B, which fades out under it (Stage 1691)") {
+	Hand hand;
+	hand.ui->show_preview("water", 300.0f, 200.0f);
+	hand.pause(0.5);
+	hand.ui->show_preview("copper_sulfate", 900.0f, 300.0f);
+	hand.frame();
+	hand.frame();
+	hand.ui->show_preview("water", 300.0f, 200.0f); // (A asked for again, B still fading out)
+	hand.frame();
+	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+	REQUIRE(hand.ui->preview_rect(x, y, w, h));
+	CHECK(x == doctest::Approx(300.0f)); // (the card shown, not the one being shut)
+	CHECK(y == doctest::Approx(200.0f));
+	const lab::DrawList &list = hand.ui->draw();
+	const long a = card_index_at(list, 300.0f), b = card_index_at(list, 900.0f);
+	REQUIRE(a >= 0);
+	REQUIRE(b >= 0);
+	CHECK(a > b); // (A painted after B: over it)
+	for (int f = 0; f < 20; ++f) {
+		hand.frame();
+	}
+	CHECK(hand.ui->preview_share("copper_sulfate") == 0.0f);
+	CHECK(hand.ui->preview_share("water") == doctest::Approx(1.0f));
+	CHECK(hand.ui->preview_rect(x, y, w, h));
+	CHECK(x == doctest::Approx(300.0f));
+}
+
+TEST_CASE("preview: the same species asked for at another place: the card at the first fades out where it was and a new one begins from nothing at the second, none jumping (NC1) (Stage 1691)") {
+	Hand hand;
+	hand.ui->show_preview("water", 300.0f, 200.0f);
+	hand.pause(0.5);
+	const float full = card_share_at(*hand.ui, 300.0f, 1.0f); // (its alpha when whole)
+	REQUIRE(full > 0.0f);
+	std::vector<float> old_place, new_place;
+	hand.ui->show_preview("water", 1100.0f, 500.0f);
+	for (int f = 0; f < 20; ++f) {
+		hand.frame();
+		old_place.push_back(std::max(0.0f, card_share_at(*hand.ui, 300.0f, full)));
+		new_place.push_back(std::max(0.0f, card_share_at(*hand.ui, 1100.0f, full)));
+		// no card between the two: the card at the first place does not move across the screen
+		const lab::DrawList &list = hand.ui->draw();
+		int cards = 0;
+		for (const lab::DrawCommand &c : list.commands) {
+			cards += c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && (c.color & 0xffu) > 0 ? 1 : 0;
+		}
+		CHECK(cards <= 2);
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && (c.color & 0xffu) > 0) {
+				CHECK((std::fabs(c.x - 300.0f) < 0.01f || std::fabs(c.x - 1100.0f) < 0.01f));
+			}
+		}
+	}
+	CHECK(new_place.front() < 0.2f); // (begun from nothing)
+	CHECK(new_place.back() == doctest::Approx(1.0f));
+	CHECK(old_place.back() == 0.0f);
+	std::reverse(old_place.begin(), old_place.end());
+	CHECK(lab::cards::check_NC1(old_place, 1.0 / 60.0) == "");
+	CHECK(lab::cards::check_NC1(new_place, 1.0 / 60.0) == "");
 }

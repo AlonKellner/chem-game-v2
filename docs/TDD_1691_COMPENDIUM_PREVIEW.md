@@ -29,7 +29,10 @@ read the compendium).
    with the Inbox: the `meet_frame` fix stays, the preview's refusal is gone.
 5. **A card is an entry.** As a name's card is, each preview is an entry (`Impl::Preview`) with its own share: `show_preview(B)` with A shown shuts A
    (it fades out from the share it has) and starts B from nothing; A shut and B asked for within A's fade does the same; A asked for again within its
-   own fade turns back from its share. `Impl::preview_moving()` (a card not at the end of its fade) is in `at_rest()` with `names_moving()` and the
+   own fade turns back from its share and is moved to the end of the entries (painted over B, which goes on fading; `Ui::preview_rect` gives the
+   card shown before one shutting). A card is a species at a place: the same species asked for at another place (a name hovered at two words) shuts the
+   first where it stands and begins a second from nothing, so no card crosses the screen in a frame (the place is the name's anchor: a caller gives it
+   the same each frame). `Impl::preview_moving()` (a card not at the end of its fade) is in `at_rest()` with `names_moving()` and the
    others: the Godot host runs the lab on a thread and `Ui::frame` returns through `keep_frame` before the clock advances for a screen at rest, so a fade
    not counted crept over many batches (Stage 1663's comment in `ui_impl.hpp`). `Ui::preview_share(species)` gives a card's share, for the tests.
 6. **What fits a card.** A name, a scientific name, a formula or a chip wider than the room is set smaller to it (`Lay::head`'s `fit`, the page's
@@ -50,6 +53,11 @@ read the compendium).
   frame kept while a card fades (the demo bench heating on a thread, unwaited, frames of 1/120 s): the card never came to its whole in 120 frames, and
   never went (`in > 0`, `out > 0`), and the species change failed again. The new PG3 on the fixed code with the head's unmet ink removed from the scientific
   name and the formula: run 52239043609, 370 species failed it, the only other failures the tests of the same ink.
+
+- The second review's round (a major, four minors): the tests alone on the code as reviewed, run 52246524859: A, B, A again failed (the rectangle
+  given was B's, a card shut; A painted under B), and the same species at another place failed (the new card stood at once, NC1). The six benches of the
+  secret test (open; secret; a rule hiding only pH; a rule covering the jar only; a rule covering the flask; secret and solved) passed already: they
+  hold what the `meet_frame` guard depends on.
 
 ## Not done
 
@@ -73,5 +81,8 @@ Made first, against a stub of the two functions (run in the notes below). Each t
   within its card; none met by being glanced at.
 - the sweep at a person's pace: a name's card for each of them (a name in `show_text`, the pointer onto it, its "open the page" pressed) opens its page
   and meets it.
-- the hand and a secret bench: a vessel held on an open bench meets its water (the control); on a secret bench the compendium lists nothing of it; a
-  preview of what the flask holds and of what it does not shows the same way (whole, the unmet look) on both.
+- the hand and six benches (an open one; a secret one; a rule that hides only pH; one covering the jar only; one covering the flask; a secret one solved): the
+  flask's water is met by holding it on all but the secret one and the rule covering the flask (nothing met there); a preview of what the flask holds and of
+  what it does not shows the same way (whole, the unmet look where not met) on all.
+- A, B, A within A's fade: the rectangle is A's, A is painted over B, B fades out under it; and the same species at another place: the first fades out
+  where it stands, the second begins from nothing (NC1), and no card is drawn anywhere else.
