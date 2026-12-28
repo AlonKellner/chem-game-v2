@@ -1463,7 +1463,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				Pouring p; // (each run its own pour: a pour once begun goes on)
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, x, run.first, run.second, step);
 				CHECK_MESSAGE(lab::check_BM1(frames, 15.5f, kLevelDrift).empty(), lab::check_BM1(frames, 15.5f, kLevelDrift), " (run ", run.first, " to ", run.second, ", ", frames.size(), " frames)");
-				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames).size(), " turns");
+				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames, 15.5f, kLevelDrift).size(), " turns");
 				CHECK_MESSAGE(judged_frames * 10 >= frames.size() * (std::max(run.first, run.second) <= kCentre ? 9 : 1), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames (run ", run.first, " to ", run.second, ", step ", step, ")");
 			}
 		}
@@ -1479,7 +1479,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				Pouring p; // (each run its own pour: a pour once begun goes on)
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, x, run.first, run.second, step);
 				CHECK_MESSAGE(lab::check_BM1(frames, 15.5f, kLevelDrift).empty(), lab::check_BM1(frames, 15.5f, kLevelDrift), " (run ", run.first, " to ", run.second, ", ", frames.size(), " frames)");
-				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames).size(), " turns");
+				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames, 15.5f, kLevelDrift).size(), " turns");
 				CHECK_MESSAGE(judged_frames * 10 >= frames.size() * (std::max(run.first, run.second) <= kCentre ? 9 : 1), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames (run ", run.first, " to ", run.second, ", step ", step, ")");
 			}
 		}
@@ -1495,7 +1495,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				Pouring p;
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
 				CHECK_MESSAGE(lab::check_BM1(frames, 15.5f, kLevelDrift).empty(), lab::check_BM1(frames, 15.5f, kLevelDrift), " (run ", run.first, " to ", run.second, ")");
-				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames).size(), " turns");
+				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames, 15.5f, kLevelDrift).size(), " turns");
 				CHECK_MESSAGE(judged_frames * 10 >= frames.size() * (std::max(run.first, run.second) <= kCentre ? 9 : 1), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames (run ", run.first, " to ", run.second, ", step ", step, ")");
 			}
 		}
@@ -1511,7 +1511,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				Pouring p;
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
 				CHECK_MESSAGE(lab::check_BM1(frames, 15.5f, kLevelDrift).empty(), lab::check_BM1(frames, 15.5f, kLevelDrift), " (run ", run.first, " to ", run.second, ")");
-				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames).size(), " turns");
+				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames, 15.5f, kLevelDrift).size(), " turns");
 				CHECK_MESSAGE(judged_frames * 10 >= frames.size() * (std::max(run.first, run.second) <= kCentre ? 9 : 1), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames (run ", run.first, " to ", run.second, ", step ", step, ")");
 			}
 		}
