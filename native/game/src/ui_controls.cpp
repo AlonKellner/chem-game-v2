@@ -1921,8 +1921,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
 			// (pressed again as what it poured died away: it pours on from there; with a bar, once it has held)
 			if (bar_on) {
-				back_ml_s = runs_ml_s;
-				back_tilt = tilt;
+				if (hand != Hand::Back) {
+					back_ml_s = runs_ml_s;
+					back_tilt = tilt;
+				} // (Stage 1673: pressed while it dies away, the dying-away goes on on its own curve: what it means does not step down to what runs now over again)
 				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
 				hand = Hand::Waits;
 			} else {
