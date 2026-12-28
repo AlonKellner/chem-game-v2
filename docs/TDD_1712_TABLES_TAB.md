@@ -34,6 +34,10 @@ Year1 and the Judge settled it after the first look).
 6. **The keyboard**: Tab reaches `booknote:tables` in the details' ring; the buttons are Tab stops of the group `reference tab` (as the handle); Enter on the
    handle pins its panel; Escape shuts it (`ui_a11y.cpp`). Focus alone does not open the panel (a panel opened by focus took the notebook's stops from
    the ring in four existing tests: the Tab-order failures of the first run, which were this stage's bug and are mended in the stage, those tests untouched).
+   The first gate found two more (verify_keys.divider, .manometer): the focus moves the pointer onto the focused element, and the pointer's rest on the
+   handle opened the panel, which put the ring round the panel and the Storage's for ever. The pointer the keys leave on a handle now opens no panel (`kb_still_px/py`,
+   `booknotes_rest`: a rest at the point the keys put the pointer at, with the keys shown, restarts and opens nothing); a moved pointer opens by its rest as before.
+   Test: `tables tab: Tab round the ring comes to the bench's squares and the outbox ...`.
 7. **The teardown mend** (the first commit after 1699's merge, from its review): `Ui::~Impl` ended a running prediction after members declared later than
    `page_trail` (`pred_held`, `sources_read`) were destroyed; it now ends every job (`page_trail`'s, `pred_job`, `pred_dropped`) first.
 
@@ -51,6 +55,9 @@ Year1 and the Judge settled it after the first look).
 - `tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as the hand leaves, no frame jumping it (SM1) (Stage 1712)`
 - `tables tab: a vessel carried to a square under the panel's place finds the panel gone, opened or opening as the hand took it (Stage 1712)`
 - `tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)`
+- `tables tab: Tab round the ring comes to the bench's squares and the outbox, the pointer left on the handle by the keys opening nothing (Stage 1712)`
+- `tables doors: a name in a lesson opens its page in the tables' panel, over the lesson's card; Escape brings the lesson back at its step (Stage 1712)`
+- `tables doors: a row of a reference table, a slot of the periodic table, a name on the reactions' page, the list's row and a page's back all land in the panel (Stage 1712)`
 - `tables tab: a press that opens a page lands in the tab, the notebook left shut; its buttons open densities and reactions (Stage 1712)`
 - Gestures: the row `tables_tab` (`data/gestures/tables_tab.txt`).
 - `calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes ... (Stage 1712 ...)`:

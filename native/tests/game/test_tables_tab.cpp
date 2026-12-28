@@ -255,3 +255,21 @@ TEST_CASE("tables tab: a press that opens a page lands in the tab, the notebook 
 	}
 	CHECK((rows_seen || hand.count_text("reactions") >= 1));
 }
+
+// (the verify's keys mode found it: the focus moved the pointer onto the handle, its rest opened the panel, and the ring ran round the panel and
+// the Storage's for ever) the ring runs on past the handle, the pointer where the keys left it
+TEST_CASE("tables tab: Tab round the ring comes to the bench's squares and the outbox, the pointer left on the handle by the keys opening nothing (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	bool outbox = false, handle = false;
+	for (int k = 0; k < 80 && !outbox; ++k) {
+		hand.ui->key(lab::Ui::KeyTab);
+		hand.pause(0.5); // (a rest longer than the booknotes' own)
+		handle = handle || hand.ui->focused() == "booknote:tables";
+		outbox = outbox || (handle && hand.ui->focused() == "outbox");
+	}
+	CHECK(handle);
+	CHECK(outbox);
+	CHECK_FALSE(hand.seen("tables:elements"));
+}

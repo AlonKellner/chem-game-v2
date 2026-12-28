@@ -1231,6 +1231,7 @@ struct Ui::Impl {
 		double rest_since = 0.0; // (notes_clock when it came there)
 	};
 	float note_px = -1.0f, note_py = -1.0f; // (Stage 1326) the pointer where booknotes_hover last saw it
+	float kb_still_px = -2.0f, kb_still_py = -2.0f; // (Stage 1712) the pointer where the keys last moved the focus: resting there it opens no panel (a pointer parked on a handle took the ring)
 	double notes_clock = 0.0; // (Stage 1326) the screen's seconds, every frame's (a frame kept for the lab's batch too)
 	void booknotes_rest(double seconds); // (Stage 1326) with each frame: a booknote rested on BOOKNOTE_REST_S opens its panel
 	Side left_notes, right_notes;

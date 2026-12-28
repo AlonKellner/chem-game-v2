@@ -367,6 +367,8 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 		}
 		if (!booknote_rect(side->resting).has(note_px, note_py)) {
 			side->resting = Drawer::None;
+		} else if (kb_shown && note_px == kb_still_px && note_py == kb_still_py) {
+			side->rest_since = notes_clock; // (Stage 1712) the keys have the focus and the pointer has not moved since: its rest opens nothing
 		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
 			side->hover = side->resting;
 			side->resting = Drawer::None;

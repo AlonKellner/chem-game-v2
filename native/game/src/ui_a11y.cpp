@@ -1488,6 +1488,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
 			d = drawer_in(fx);
 		}
+		if (name == "booknote:tables") {
+			d = right_notes.hover == Drawer::Tables ? Drawer::Tables : Drawer::None; // (Stage 1712) the handle's own focus opens nothing: Enter pins the panel; the ring runs on
+		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
@@ -1529,6 +1532,8 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		kb_pressing = true;
 		ui.pointer(r.cx(), r.cy(), false, 0); // (the pointer there: what it carries follows, the readout shows what is under it)
 		kb_pressing = false;
+		kb_still_px = note_px; // (Stage 1712) the keys put it there: its rest on a handle opens no panel (the focus opens what it should)
+		kb_still_py = note_py;
 	}
 	// what is said: an element's label, role, value and state; a square's place, and what stands on it
 	if (square) {
