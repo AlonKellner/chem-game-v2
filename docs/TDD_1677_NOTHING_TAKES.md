@@ -12,6 +12,8 @@ chemistry: salt does dissolve in dilute acid).
 
 **A floor moved with it:** the salt's sodium at least 0.016 mol (it was 0.0168, 98 % of the gram): the pinch tried in the acid (0.02 g) left 0.01677 and failed the water's goal, found by the first run of the road; 0.016 is 93 %. The chalk's calcium floor moved the same way, 0.0098 to 0.0095 (a 0.02 g pinch tried in the water leaves 0.00979), and the water's goal also asks solid chalk at most 0.025 g, so its name ("no chalk in it") is true of solid chalk too.
 
+**The sand's floor** moved with the pinch too: 0.95 g (it was 0.99), since a 0.02 g pinch tried in each liquid leaves 0.96 g.
+
 **Tests:** `test_puzzle_nothing_takes_1677.cpp`: all the salt and chalk into the acid wins neither; a pinch of salt tried in the acid and
 the rest in the water wins both; the walk wins both. PZ1's solution is unchanged.
 

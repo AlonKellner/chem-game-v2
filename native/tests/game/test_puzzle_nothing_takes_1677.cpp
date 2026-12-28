@@ -37,6 +37,14 @@ void settle(lab::Lab &l) {
 	run(l, nlohmann::json{ { "do", "stir" }, { "vessel", "acid" }, { "on", true } });
 	run(l, nlohmann::json{ { "do", "wait" }, { "seconds", 300 } });
 }
+double grams_in(const lab::Lab &l, const char *id, const char *species) {
+	for (const auto &i : l.view().items) {
+		if (i.id == id) {
+			return lab::grams(i, species);
+		}
+	}
+	return -1;
+}
 bool met(const lab::Lab &l, const char *id) {
 	for (const auto &g : l.view().goals) {
 		if (g.id == id) {
@@ -87,7 +95,18 @@ TEST_CASE("puzzle 5: each liquid is kept for its own solid: the salt in the acid
 		run(*l, tip("chalk", "water", "calcium_carbonate"));
 		run(*l, nlohmann::json{ { "do", "pour" }, { "from", "acid" }, { "to", "water" }, { "all", true } });
 		settle(*l);
+		CHECK(grams_in(*l, "water", "calcium_carbonate") < 0.025); // (the chalk is gone from the water cup: only the calcium term refuses)
+		CHECK(grams_in(*l, "water", "sodium_chloride") <= 0.02);
 		CHECK_FALSE(met(*l, "salt_in"));
+	}
+	{ // the solid chalk term on the water: all the salt and all the chalk tipped into the water: the chalk lies there, the salt goes
+		auto l = bench();
+		run(*l, tip("salt", "water", "sodium_chloride"));
+		run(*l, tip("chalk", "water", "calcium_carbonate"));
+		settle(*l);
+		CHECK(grams_in(*l, "water", "calcium_carbonate") > 0.9);
+		CHECK_FALSE(met(*l, "salt_in"));
+		CHECK_FALSE(met(*l, "chalk_in"));
 	}
 	{ // a pinch of chalk (0.02 g) tried in the water, the rest in the acid, the salt in the water: both
 		auto l = bench();

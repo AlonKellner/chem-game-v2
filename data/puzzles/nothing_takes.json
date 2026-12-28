@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.029 g of salt: a pinch of 0.02 g to test passes, a gram does not). The salt's sodium floor is 0.016 mol (it was 0.0168, 98 % of the gram) and the chalk's calcium floor 0.0095 mol (it was 0.0098), so a pinch of 0.02 g tried in the other liquid leaves enough for the right one; the water also holds no solid chalk (at most 0.025 g).",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.029 g of salt: a pinch of 0.02 g to test passes, a gram does not). The salt's sodium floor is 0.016 mol (it was 0.0168, 98 % of the gram) and the chalk's calcium floor 0.0095 mol (it was 0.0098), so a pinch of 0.02 g tried in the other liquid leaves enough for the right one; the water also holds no solid chalk (at most 0.025 g). The sand's hand-in floor is 0.95 g (it was 0.99) so the 0.02 g pinch tried in each liquid still leaves enough to hand in.",
 	"room": {
 		"celsius": 20
 	},
@@ -217,7 +217,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.99
+					"value": 0.95
 				},
 				{
 					"quantity": {
