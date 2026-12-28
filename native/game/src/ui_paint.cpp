@@ -621,9 +621,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
 	{
-		const ItemView *poured = pour && drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
-		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05; // (the stream runs, as say_poured counts it)
-		const float want = pour && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f; // (while it runs: the stream stopped, the target reached with the button held, the bars are whole to read what is left)
+		const float want = veil_goal(); // (while the stream runs: stopped, the target reached with the button held, the bars are whole to read what is left)
 		const double dt = std::clamp(a11y_clock - bar_veil_at, 0.0, 0.1);
 		bar_veil_at = a11y_clock;
 		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);

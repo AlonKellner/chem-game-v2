@@ -940,6 +940,12 @@ TEST_CASE("bar target by side: at a person's pace, a running pour's bars are a q
 	p.reach(810.0f, kFoot - 4.0f, 0.1, 5.0); // (held still: the pour runs)
 	CHECK_MESSAGE((tick_alpha() < 0.4f * whole && tick_alpha() > 0.1f * whole), "a mark's alpha is a quarter of what it was: ", tick_alpha(), " of ", whole);
 	CHECK_MESSAGE(line_alpha() == doctest::Approx(solid), "the target's line stays solid: ", line_alpha(), " of ", solid);
+	const float running = tick_alpha();
+	for (int k = 0; k < 3000 && tick_alpha() < 0.9f * whole; ++k) {
+		p.frame(); // (the button still down, the pointer where it was: the target is reached and the stream stops)
+	}
+	CHECK_MESSAGE(tick_alpha() > 0.9f * whole, "the target reached with the button held, the bars are whole again: ", tick_alpha(), " of ", whole, ", ", running, " while it ran");
+	CHECK_MESSAGE(line_alpha() == doctest::Approx(solid), "and the target's line the same: ", line_alpha(), " of ", solid);
 }
 
 // (Stage 1685, 1678's review: "wedges only where the line can lock") a pair's wedges stand where a pour can end: the target pair's, the
@@ -1003,6 +1009,7 @@ TEST_CASE("bar target by side: at a person's pace, once part of the top layer ha
 	CHECK_MESSAGE(at_edge(kFoot - 200.0f) >= 4, "while the vessel is full its surface's edge has its wedges");
 	p.reach(850.0f, 600.0f, 0.5, 0.3); // (a part of the top layer pours: 1.4 mL)
 	CHECK_MESSAGE(at_edge(kFoot - 200.0f) == 0, "part poured, the edge above the surface has none");
+	CHECK_MESSAGE(at_edge(kFoot - 100.0f) >= 4, "and the boundary's own wedges stay on the layers' column while the pour runs");
 	for (int k = 0; k < 120; ++k) {
 		p.frame();
 	}
