@@ -59,6 +59,7 @@ void catalogue(lab::Ui &ui) {
 struct Recorded {
 	std::string journal, digest;
 	int frames = 0;
+	int pour_frames = 0; // (Stage 1673) the frames begun with a hand pouring: each recorded as HAND_POUR_PACE rounds
 };
 
 // a play through a screen that records, its frames at `seconds` (or, varied, as a host's are), its steps on a thread
@@ -78,6 +79,12 @@ Recorded record_play(const std::string &play_file, bool threaded, double budget_
 	REQUIRE_MESSAGE(lab::Play::read(read(play_file), play, why), why);
 	Recorded out;
 	for (int i = 0; i < 6000 && play.next(*ui); ++i, ++out.frames) {
+		for (const lab::ItemView &v : ui->lab().view().items) { // (a vessel held and pouring: the screen's hand pours)
+			if (v.place == "held" && v.pours_into >= 0) {
+				++out.pour_frames;
+				break;
+			}
+		}
 		ui->frame(varied ? (i % 7 == 0 ? 0.010417 : 0.008333) : 1.0 / 120.0);
 	}
 	CHECK(play.over());
@@ -117,7 +124,9 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	REQUIRE_MESSAGE(replay != nullptr, why);
 	// (Stage 1673: a hand's pour is recorded in its rounds, each a frame of the journal: the frames it holds are the "f" lines, as many as were played or more)
 	CHECK(static_cast<size_t>(replay->frames()) == journal_frames);
-	CHECK(journal_frames >= static_cast<size_t>(r.frames));
+	// (Stage 1673) exactly: a frame played, and for each begun with a hand pouring, its other round
+	CHECK(r.pour_frames > 0);
+	CHECK(journal_frames == static_cast<size_t>(r.frames + r.pour_frames * (static_cast<int>(lab::HAND_POUR_PACE) - 1)));
 	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
 	CHECK(replay->over());
 	CHECK(replay->ui().lab().digest() == r.digest);

@@ -3871,6 +3871,8 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
+	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
+	double hand_pace_now() const { return hand_working() && pouring && drag >= 0 ? POUR_PACE : 1.0; }
 	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);

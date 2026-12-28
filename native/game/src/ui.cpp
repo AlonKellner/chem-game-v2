@@ -1227,9 +1227,11 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
-	m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
-	if (m.sleep_frame(seconds)) {
-		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
+	if (!m.in_rounds) { // (Stage 1673: the rounds of a pour's frame count its seconds once, in the frame that holds them)
+		m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
+		if (m.sleep_frame(seconds)) {
+			return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
+		}
 	}
 	if (!m.in_rounds && !m.replaying && m.pouring && m.drag >= 0 && seconds > 0.0 && !m.paused) { // (a replayed frame is a recorded round: not split again)
 		// (Stage 1673; the user, 2026-12-27, play note 8, the Inbox's answer to question 1829) a hand's pour at twice the clock:

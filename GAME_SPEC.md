@@ -7758,7 +7758,7 @@ input to them, and a session script is a list of them.
       The target unchanged for `STILL_S` (0.5 s since Stage 1673; 1 s before) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
-      the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
+      the foot and the pour is all of it, as before, half a second of the screen's later (a second before Stage 1673). The target changed while it pours, what runs
       dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
       second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
       the lip. Up and Down step the target a mark of either vessel, up to what it holds (what is said: "N mL to be
@@ -7766,7 +7766,7 @@ input to them, and a session script is a list of them.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
-    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    begin slowly (a hand at work still runs at 1x at the most, a pour by hand at 2x of that). Since Stage 1421 the stops are 1, 2 and 5 a decade
     (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
@@ -8483,7 +8483,7 @@ also slowdown up to 1,000,000x ... as an exponential slider"), a place on its tr
 `10^(12u − 6)` to two figures, snapped within four pixels to a stop (each power of ten, 60× and 600×), 1× marked;
 `speed:<n>` its place of a speed; reset. **A hand at work keeps the clock at real time at most** (the user's choice):
 while a vessel is poured by hand or a plunger's handle is held, a faster speed is 1×, said beside the slider ("hand:
-1x"), and comes back when the hand lets go. A frame advances the lab by its real time times the speed, at most twenty
+1x"), and comes back when the hand lets go; a vessel poured by hand runs the lab at twice that (Stage 1673, `HAND_POUR_PACE`: "its pour: 2x" said beside the slider; the lab's sound is heard at the player's own speed). A frame advances the lab by its real time times the speed, at most twenty
 simulated seconds a frame (at 1× and faster; slower, twelve hundred steps): beyond that the clock runs slow, never the
 picture; slowed, a frame of a sixtieth of a second takes one step. The top bar's time is minutes, seconds and tenths
 for the first hour (a digit more for each tenfold slowing past a tenth), then hours, days and years. **A frame's cost is the same at any speed** (Stage 36): a host gives the lab's steps a budget of

@@ -1500,7 +1500,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		for (int k = 0; k < 480; ++k) {
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
-			if (arrived < 0 && k > 0 && (frames[static_cast<size_t>(k)].flow > 0.0 || frames[static_cast<size_t>(k)].aloft)) { // (Stage 1673: no rest at its pouring place between its half second to it and the pour: its arrival is the first of it out)
+			if (arrived < 0 && k > 0 && frames[static_cast<size_t>(k)].tilt > 0.0) { // (Stage 1673: no rest at its pouring place between its half second to it and the pour: its arrival is the first of it out)
 				arrived = k;
 			}
 		}
@@ -1511,6 +1511,10 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		}
 		// to the pouring place in half a second of the screen's, and nothing out before it is there
 		CHECK(arrived > 0);
+		for (int k = 0; k < arrived; ++k) { // (the hand's own: nothing out before it begins to tip)
+			CHECK(frames[static_cast<size_t>(k)].flow == 0.0);
+			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
+		}
 		CHECK(arrived <= 32); // (Stage 1673: the bar's wait is half a second now, the approach's own: no rest between, so its arrival is the first of it out)
 		double first = -1.0, most = 0.0, most_at = 0.0, early = 0.0, at_four_and_a_half = -1.0, out_by_five = -1.0, last_flow = 0.0, steepest = 0.0, flow_was = 0.0;
 		int rose_late = 0, fell_early = 0;
@@ -1967,7 +1971,7 @@ TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the 
 	CHECK(b.p.item("acid").pours_into >= 0);
 	const double stopped = b.printed();
 	CHECK(stopped < moved_at);
-	b.frames(2, b.fx, y);
+	b.frames(3, b.fx, y); // (Stage 1673: the last look, 29 of the wait's 30 frames: a pour a frame early is seen)
 	CHECK(b.flow() == 0.0);
 	CHECK(std::fabs(b.printed() - stopped) < 0.05); // (nothing runs while it waits: its second is not yet over)
 	b.frames(450, b.fx, y); // its second held, then on to the mark
@@ -2962,7 +2966,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	for (const double seconds : { 1.0 / (45.0 * lab::HAND_POUR_PACE), 1.0 / (60.0 * lab::HAND_POUR_PACE) }) { // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
+	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) { // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
@@ -2992,7 +2996,12 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			CAPTURE(k);
 			CAPTURE(fronts[k - 2]);
 			CHECK(now > 0.9 * was);
-			CHECK(now < 2.0 * was);
+			// (Stage 1673: at the real frame rates a frame of a hand's pour holds HAND_POUR_PACE lab frames: the front's own law is
+			// held, not a ratio that coarser frames of a free fall must break: its step grows by g dt^2 a frame, dt the lab time a
+			// frame holds, g 981 cm/s^2, within a quarter)
+			const double lab_dt = seconds * lab::HAND_POUR_PACE;
+			CHECK(now - was < 1.25 * 981.0 * lab_dt * lab_dt);
+			CHECK(now - was > 0.0);
 			++checked;
 		}
 		CHECK(checked >= 3);
