@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-28, Stage 1701; puzzle 2a's words ask for the gear)
 
 Puzzle 2a: the summary and hints ask for the gear, each piece named against its bar, and say a fallen bar loses the goals for good (the user's
-note 3). Words only; goals and solution unchanged. docs/TDD_1701_THE_GEAR_ASKED.md.
+note 3). Words only; goals and solution unchanged. It meets the "ask" half of note 3 and not the "require" half: only the gloves are required (the eyes' and the body's bars take no harm on this bench), and note 3 stays open until all the gear is required. docs/TDD_1701_THE_GEAR_ASKED.md.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

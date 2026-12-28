@@ -22,4 +22,6 @@ against its bar, the third says "since the bench opened" and "does not come back
 **Left out:** the asking is in the list's summary and the hints only; nothing on the open bench asks for the gear until the second hint is opened (the strip's goal names are as they were, "the acid on B"); the goals' drawn names are as they were ("the acid on B"); the strip does not say "no bar lowered" (a name change would
 move the tests that read them).
 
+**Meets the "ask" half of note 3 and not the "require" half** (Judge, 2026-12-28): note 3 stays open until all the gear is required, in the next stage (a goal quantity for the gear worn through a hazardous hold).
+
 **Records:** none.
