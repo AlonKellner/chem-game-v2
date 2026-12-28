@@ -94,6 +94,27 @@ Ui::Impl::Impl() = default;
 
 Ui::Impl::~Impl() {
 	alongside.later.clear(); // (Stage 527: a screen closed under a command: what waited for it goes with it)
+	// (Stage 1712, the teardown mend left by Stage 1699's review) the predictions end BEFORE any member goes: the page trail owns jobs and
+	// the members declared after it (the hold, the sources read) go first, so a job still reading them would read what is freed. The hold
+	// is released (a held job can end by itself: it is never waited for while it cannot), then each job, the trail's, the current one and
+	// the dropped, ends (a ~Job waits for its worker, which reads the sources and tables that are still here)
+	pred_held.store(false, std::memory_order_release);
+	{
+		std::vector<std::unique_ptr<predict::Job>> ending;
+		for (TrailStop &stop : page_trail) {
+			if (stop.pred.job) {
+				ending.push_back(std::move(stop.pred.job));
+			}
+		}
+		if (pred_job) {
+			ending.push_back(std::move(pred_job));
+		}
+		for (std::unique_ptr<predict::Job> &job : pred_dropped) {
+			ending.push_back(std::move(job));
+		}
+		pred_dropped.clear();
+		ending.clear();
+	}
 	collect();
 	if (stepper) {
 		{
