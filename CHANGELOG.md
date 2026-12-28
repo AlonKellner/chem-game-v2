@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1684; the benches of a real lab beside its ideal one are walked again)
+
+- `docs/TDD_1684_A_PAIRS_HALVES_WALKED.md`. The walk for what changes at once (SM1) crashed on combustion_ideal, freezing_ideal and
+  thermometer_ideal since Stage 1466: it asked a pair's half for a lab it does not have. Nothing in the game changes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
