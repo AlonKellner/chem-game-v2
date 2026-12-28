@@ -2,7 +2,7 @@
 
 GAME_SPEC §13 "The flame test", SM1 (q1746, q1762). The user's word (q1762 (a), 2026-12-27): a salt dipped on a loop comes
 into the flame by physics: the drop dries and heats in the flame's gas, the salt leaves by its vapour pressure, so the light
-rises from nought, flashes, then fades as the salt is spent. The seven flame tests read at the dip's peak, every limit
+rises from nought, flashes, then fades as the salt is spent. The seven flame tests read at the dip's peak, every limit but one (the display test's wall knee, q1838)
 unchanged. The flames lesson's clock runs while the loop dries and feeds (as the tap's fill does, Stage 1412).
 
 ## 1. The mechanism
