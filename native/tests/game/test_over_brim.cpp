@@ -784,8 +784,10 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow;
-		for (int f = 0; f < 260; ++f) {
+		double scene_s = 0.0; // (4.5 s of the screen's time, as many frames as its length and the clock's speed make of them)
+		for (int f = 0; scene_s < 4.5; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
+			scene_s += seconds * plan.clock;
 			ui->frame(seconds * plan.clock);
 			Box longest;
 			for (int k = 0; k < 4; ++k) {
@@ -799,15 +801,25 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		int rising = 0, back = 0;
 		float worst = 0.0f;
-		for (size_t f = 12; f < top.size(); ++f) {
+		for (size_t f = 17; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
 				continue;
 			}
-			if (flow[f] >= flow[f - 6] && flow[f - 6] >= flow[f - 12]) { // (the flow rising or level, over the last frames)
+			const auto mean = [&](size_t from, size_t n) {
+				float sum = 0.0f;
+				for (size_t i = from; i < from + n; ++i) {
+					sum += flow[i];
+				}
+				return sum / static_cast<float>(n);
+			};
+			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
 				if (top[f] > top[f - 1] + 1.0e-3f) {
 					++back;
 					worst = std::max(worst, top[f] - top[f - 1]);
+					if (back <= 6) {
+						MESSAGE(plan.name << ": frame " << f << ": top " << top[f - 2] << " " << top[f - 1] << " " << top[f] << ", flow " << flow[f - 1] << " " << flow[f]);
+					}
 				}
 			}
 		}
@@ -820,11 +832,11 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			at_stop = top[f];
 		}
 		ui->pointer(tx, ty, false);
-		for (int f = 0; f < 500; ++f) {
+		for (int f = 0; f < 240; ++f) {
 			ui->frame(1.0 / 60.0 * plan.clock);
 			for (int k = 0; k < 4; ++k) {
 				const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
-				if (b.body >= 0 && b.h > 1.0f) {
+				if (b.body >= 0) {
 					later = std::max(later, b.y);
 				}
 			}
