@@ -711,3 +711,37 @@ TEST_CASE("tutorial flames: the probe on the burner's body is not in its flame, 
 	CHECK(p.item("viewer").probe_v < 0.0);
 	CHECK(p.tutorial().step == 3);
 }
+
+TEST_CASE("tutorial: a condition on a water tap reads what its sink holds, or what has gone down its drain, of a species (Stage 1682)") {
+	ItemView tap;
+	tap.id = "tap";
+	tap.kind = "water_tap";
+	tap.place = "bench";
+	tap.sink_contents = { { "water", "H2O", 'l', false, 0.5, 9.0, 0, 0.0 }, { "sodium_chloride", "NaCl", 's', false, 0.01, 0.58, 10, 100.0 } };
+	tap.drain_contents = { { "water", "H2O", 'l', false, 5.0, 90.0, 0, 0.0 }, { "sodium_ion", "Na+", 'a', false, 0.05, 1.15, 0, 0.0 }, { "chloride_ion", "Cl-", 'a', false, 0.05, 1.77, 0, 0.0 } };
+	ItemView dish;
+	dish.id = "dish";
+	dish.kind = "vessel";
+	dish.place = "bench";
+	const LabView bench = view_of({ tap, dish });
+	const auto passes = [&](const std::string &when) {
+		std::string why;
+		auto t = tutorial_of("\"steps\": [{\"title\": \"t\", \"text\": \"x\", \"checks\": [{\"text\": \"c\", \"when\": " + when + "}]}]", bench, why);
+		REQUIRE_MESSAGE(t != nullptr, why << " in " << when);
+		t->follow(bench, 60.0, false);
+		return t->view().state == TutorialView::Complete;
+	};
+	const auto read = [](const std::string &item, const std::string &what, const std::string &measure, const std::string &compare, double value) {
+		return R"({"item": ")" + item + R"(", "quantity": {"what": ")" + what + R"(", "measure": ")" + measure + R"("}, "compare": ")" + compare + R"(", "value": )" + std::to_string(value) + "}";
+	};
+	CHECK(passes(read("tap", "sodium_ion", "drain_g", "above", 1.1)));
+	CHECK_FALSE(passes(read("tap", "sodium_ion", "drain_g", "above", 1.2)));
+	CHECK(passes(read("tap", "sodium_chloride", "sink_g", "above", 0.5)));
+	CHECK_FALSE(passes(read("tap", "sodium_chloride", "drain_g", "above", 0.1))); // dissolved is its ions, not the solid
+	CHECK(passes(read("tap", "sodium_ion", "sink_g", "below", 0.001)));
+	CHECK_FALSE(passes(read("dish", "sodium_ion", "drain_g", "below", 1.0))); // a vessel has no drain: it reads nothing, never met
+	// the words a goal strip shows: the two terms of a goal are told apart (a plain mass is not)
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "sink_g" }).find(" in its sink") != std::string::npos);
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "drain_g" }).find(" down its drain") != std::string::npos);
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "g" }).find("its") == std::string::npos);
+}
