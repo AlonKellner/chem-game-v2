@@ -1616,7 +1616,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		const double peak = all / 2.5; // what a smooth step up and down again must come to, to empty it in five seconds
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
-					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s");
+					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
 		CHECK(first > 0.0);
 		CHECK(first < 0.8);
 		CHECK(most == doctest::Approx(peak).epsilon(0.08));
