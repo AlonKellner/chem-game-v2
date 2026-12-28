@@ -943,7 +943,23 @@ TEST_CASE("bar target by side: at a person's pace, a running pour's bars are a q
 	const float whole = tick_alpha(), solid = line_alpha();
 	REQUIRE(whole > 0.0f);
 	REQUIRE(solid > 0.0f);
-	p.reach(810.0f, kFoot - 4.0f, 0.1, 5.0); // (held still: the pour runs)
+	p.reach(810.0f, kFoot - 4.0f, 0.1, 0.0); // (held still: the pour begins, and runs; read half a second into it, whatever pace the hand pours at)
+	const auto pouring_now = [&]() {
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "beaker") {
+				return v.pours_ml_s;
+			}
+		}
+		return 0.0;
+	};
+	for (int k = 0; k < 900 && !(pouring_now() > 0.0); ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(pouring_now() > 0.0, "the pour began within 900 frames");
+	for (int k = 0; k < 30; ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(pouring_now() > 0.0, "and still runs half a second on");
 	CHECK_MESSAGE((tick_alpha() < 0.4f * whole && tick_alpha() > 0.1f * whole), "a mark's alpha is a quarter of what it was: ", tick_alpha(), " of ", whole);
 	CHECK_MESSAGE(line_alpha() == doctest::Approx(solid), "the target's line stays solid: ", line_alpha(), " of ", solid);
 	const float running = tick_alpha();
