@@ -243,7 +243,7 @@ def full_walk_of(command, items, again=None, guard=None):
         return True, ""
     import smooth_record
     ids = expand(items)
-    if not ids or not set(smooth_record.experiments()) <= set(ids):
+    if not ids or not set(smooth_record.experiments()) <= {i.split("@")[0] for i in ids}:  # (Stage 1688: ID@A-B, a part of one)
         return True, ""
     return (guard or smooth_record.full_walk_here)(smooth_record.experiments(), again)
 
@@ -1394,7 +1394,9 @@ def runner_build(os_):
                 json.dump(plan, open(pp, "w"))
     else:
         targets = r.get("build") or ["chem_tool"]
-        if targets != ["none"]:
+        if r.get("prepare"):  # (Stage 1697, tools/fail_first.py) a build of the request's own, where the compiler's cache is
+            rc = sh(r["prepare"], env)
+        elif targets != ["none"]:
             rc = build_tree("core", [] if targets == ["all"] else targets, jobs, env)
         items = expand(r.get("items")) or [""]
         json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_], r.get("costs"))},

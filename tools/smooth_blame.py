@@ -59,8 +59,8 @@ def key_of(r):
 
 def flagged(halves, kept):
     """The rows of an experiment's walk (HALVES) more than the record KEPT: {key: kind}; None where the walk is no
-    judgement (not played to its end, no picture seen)."""
-    if not halves or any(not w.get("played") or not w.get("shown") for w in halves):
+    judgement (not played to its end, (Stage 1688) cut by its limit, no picture seen)."""
+    if not halves or any(not w.get("played") or w.get("cut") or not w.get("shown") for w in halves):
         return None
     return {key_of(r): kind for kind, r, _ in smooth_record.more_rows(smooth_record.record_of(halves), kept)}
 
@@ -412,6 +412,7 @@ def self_test():
     assert flagged([w("x", f(2, "jar", 10.0, 4), f(3, "lid"))], kept) == {"3|lid": "new"}
     assert flagged([w("x", f(2, "jar", 40.0, 4))], kept) == {"2|jar": "worse"}
     assert flagged([w("x", f(2, "jar"), played=False)], kept) is None
+    assert flagged([dict(w("x", f(2, "jar", 40.0, 4)), cut={"step": 3, "steps": 5, "walked_s": 9.0})], kept) is None  # (Stage 1688)
     # the plan: the newest walk without the row is its good commit; a walk with no judgement read past; none: None
     bad_walks = {"x": [w("x", f(3, "lid"), f(4, "cap"))], "y": [w("y")]}
     earlier = [("c3", {"x": [w("x", f(4, "cap"))]}), ("c2", {"x": [w("x", played=False)]}),

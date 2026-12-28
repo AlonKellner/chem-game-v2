@@ -256,7 +256,12 @@ repository.
 (The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
 review of its commit by Opus or Fable. `make review` (committed, its gate passed, the last findings
 answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), `make review-show [SHA=]`,
-`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. `make review-audit` (Stage 1632): the day's audit
+`make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. A place that judges less is no
+blocker: the inbox rules on it once (Stage 1696, `make inbox-rule ID= PLACE= RULING=allowed WORDS=` the user's, as recorded, or
+`RULING=refused WHY=`), and nothing lands before. `make fail-first` (Stage 1697,
+`docs/TDD_1697_FAIL_FIRST.md`), beside the gate: the test cases the stage adds or changes, run on the runners on main without the
+stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
+case's name>: <the reason>`. `make review-audit` (Stage 1632): the day's audit
 by Fable; `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
@@ -344,6 +349,8 @@ nor is replaced by it.
 - (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
   the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
   every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 1688, `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`) A walk out of time keeps what it found, says its step (`cut`) and is no pass; the
+  last line names each. `chem_tool smooth ID@A-B` walks steps A to B; `PARTS` (`tools/smooth_record.py`) names those always cut so.
 - (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
   `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
@@ -1314,6 +1321,7 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
+  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back.
 - `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
   `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
   --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
