@@ -59,6 +59,18 @@ the same picture stands 202 px further right (read on the runners, the lit liqui
 every row and width the same). The region is the same cut of the picture: `926,824,200,10` -> `1128,824,200,10` (x + 202).
 The guard (1000 lit pixels) and the limit (100) are as they were.
 
+Why, and what was read (a throwaway probe printing the play's last mark's scene, never pushed to the stage branch; the same
+play, main de553817b6-era `origin/main` vs this tip). The dichromate beaker, the play's last mark: layout left 964.18 on main
+(https://github.com/AlonKellner/chem-game-v2/actions/runs/52223652433), 1166.33 here
+(https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632): the vessel stands 202.15 layout px further right, the
+same 202 as the region's move; the view's scale is the same 2.4414 on both and its x 749.81 -> 667.01 (the pan stays in the
+grid), so the beaker's drawn left edge is 523.38 -> 1219.05 on the screen, its size 301.15 by 616.31 on both. Not reconciled:
+the lit liquid's left edge moved 202 px on the screen (990 -> 1192, the dump's own x) where the beaker's drawn left edge
+moved 696, so the region follows the lit liquid (what the check reads), not the beaker's rect; the play's pointer steps are
+squares on screen, so a view that stands elsewhere puts the carried vessel elsewhere. The check on a picture with the
+stripe put back (a corrupted trace of this tip's own close mark: 300 lit pixels' green raised by half their red, the rest as
+drawn): as drawn 34 yellower pixels of 1620 lit (at most 100); corrupted 334 (the check fires).
+
 ## Records
 
 The opening view is as it was: no screenshot or golden moves.
