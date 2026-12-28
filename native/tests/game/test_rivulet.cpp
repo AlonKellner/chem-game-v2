@@ -238,37 +238,3 @@ TEST_CASE("rivulet: while liquid comes over it is one stretch from its brim to i
 	CHECK(off_brim == 0);
 	CHECK(rose == 0);
 }
-
-// TEMPWAVE
-TEST_CASE("TEMPWAVE: held and the weighted half by step under a rising inflow") {
-	const Run r = beaker_run();
-	rivulet::Way w;
-	const double dt = 1.0 / 60.0;
-	double was_held = 0.0, was_wm = 0.0;
-	for (int s = 0; s < 60 * 8; ++s) {
-		const double t = s * dt;
-		const double q = 30e-6 * (1.0 + 0.25 * std::min(t / 4.0, 1.0)); // (rising for four seconds, then steady)
-		rivulet::run(w, r.law, dt);
-		rivulet::comes_over(w, q * dt);
-		if (w.dry()) {
-			continue;
-		}
-		double halves = 0.0, weights = 0.0, half0 = 0.0, deep0 = 0.0;
-		for (int i = 0; i < rivulet::WAY_CELLS; ++i) {
-			double half = 0.0, deep = 0.0;
-			rivulet::drawn_at(r.law, rivulet::area_at(w, r.law, i), half, deep);
-			halves += half * half * deep;
-			weights += half * deep;
-			if (i == 0) {
-				half0 = half;
-				deep0 = deep;
-			}
-		}
-		const double wm = weights > 0.0 ? halves / weights : 0.0;
-		if (s < 45) {
-			std::printf("WAVE s %d t %.3f held %.4e dheld %.4e wm %.6f dwm %.6f half0 %.6f deep0 %.6f front %.4f coming %.3e\n", s, t, w.held(), w.held() - was_held, wm, wm - was_wm, half0, deep0, w.front, w.coming);
-		}
-		was_held = w.held();
-		was_wm = wm;
-	}
-}

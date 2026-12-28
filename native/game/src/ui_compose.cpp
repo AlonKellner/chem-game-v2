@@ -4123,7 +4123,6 @@ auto Ui::Impl::compose() -> void {
 		const double front_share = std::min(v.coat_front + std::max(v.coat_front_s, 0.0) * std::max(ahead, 0.0), 1.0);
 		const double lab_top = first_cell < 0 ? 0.0 : v.coat_comes && first_cell == 0 ? 0.0 : on_wall + first_cell * ds;
 		const double lab_front = first_cell < 0 ? 0.0 : on_wall + std::min(front_share * way_cm, (last_cell + 1) * ds);
-		if (v.id == "dish") { std::fprintf(stderr, "LT first %d last %d cells %d over_cm %.5f half %.5f ds %.5f on_wall %.5f lab_top %.5f lab_front %.5f comes %d front %.4f ahead %.5f\n", first_cell, last_cell, cells, over_cm, half, ds, on_wall, lab_top, lab_front, v.coat_comes ? 1 : 0, v.coat_front, ahead); } // TEMPLT
 		const bool reached = raised && last_cell == cells - 1 && front_share >= 1.0 - 1.0e-9;
 		const auto share_of = [&](int c) {
 			const ItemView::WayPlace &p = v.coat_way[static_cast<size_t>(std::clamp(c, 0, cells - 1))];
@@ -4193,7 +4192,6 @@ auto Ui::Impl::compose() -> void {
 			for (int n = 0; n < trace::STREAM_NODES; ++n) {
 				form.profile[n] = std::clamp(share_at((lo + (hi - lo) * n / (trace::STREAM_NODES - 1)) / scale), 0.02, 50.0);
 			}
-			if (v.id == "dish") { std::fprintf(stderr, "RO lo %.5f hi %.5f p0 %.5f p1 %.5f p2 %.5f p31 %.5f a0 %.5f b0 %.5f head %.4f path_len %.5f half %.5f deep %.5f over %.5f ahead %.5f\n", lo, hi, form.profile[0], form.profile[1], form.profile[2], form.profile[trace::STREAM_NODES - 1], form.a0, form.b0, form.head, 100.0 * path.length(), half, deep, over_cm, ahead); } // TEMPRO
 			if (run_of(v, v.id + "~coat0", path, form, lo, hi, layer, false)) {
 				joined = joins;
 				break;

@@ -713,13 +713,10 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	};
 	std::vector<Seen> seen;
 	for (int f = 0; f < 900; ++f) {
-		if (f >= 292 && f <= 306) { std::fprintf(stderr, "OVF f %d\n", f); } // TEMPLT
-		if (f >= 280 && f <= 305) { std::fprintf(stderr, "OVF f %d\n", f); } // TEMPRN
 		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0); // (a fast screen, its frames uneven)
 		const lab::OpticsScene &scene = ui->optics();
 		Seen s;
 		s.pours = item(ui->lab(), "warm").pours_ml_s > 1.0;
-		if (f >= 292 && f <= 306) { std::fprintf(stderr, "OVT f %d flow %.4f", f, item(ui->lab(), "warm").pours_ml_s); for (int k = 0; k < 4; ++k) { const Box b = box(ui->optics(), "dish~coat" + std::to_string(k)); if (b.body >= 0) { std::fprintf(stderr, " [y %.3f x %.3f w %.3f]", b.y, b.x, b.w); } } std::fprintf(stderr, "\n"); } // TEMPLT
 		for (int k = 0; k < 4; ++k) {
 			const Box b = box(scene, "dish~coat" + std::to_string(k));
 			if (b.body >= 0) {

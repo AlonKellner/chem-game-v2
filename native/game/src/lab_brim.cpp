@@ -164,11 +164,7 @@ auto Lab::Impl::set_brims() -> void {
 				continue; // (Stage 1319) its puddle is made at the next step's boundary: its run waits on its wall
 			}
 		}
-		const double held_was = x.coat_way.held(), coming_was = x.coat_way.coming;
-		const CoatLaw lawk = coat_law(k, end);
-		const double ran = rivulet::run(x.coat_way, lawk.law, dt);
-		due += ran;
-		if (x.id == "dish") { std::fprintf(stderr, "RN now %lld dt %.5f len %.5f held %.4e -> %.4e coming %.4e -> %.4e out %.4e front %.4f\n", static_cast<long long>(now), dt, lawk.law.length, held_was, x.coat_way.held(), coming_was, x.coat_way.coming, ran, x.coat_way.front); } // TEMPRN
+		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt);
 		for (size_t i = 0; i < x.coat_runs.size();) {
 			Air::Aloft &a = x.coat_runs[i];
 			const double was = arrived(a, now), will = arrived(a, now + step);
