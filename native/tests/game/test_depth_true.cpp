@@ -98,3 +98,24 @@ TEST_CASE("depth-true: a test tube in front of a clamp's bar draws alike on the 
 	CHECK(over == 0);
 	CHECK(alone == 0);
 }
+
+// (Stage 1690, the players' jumps: a dark foot line appears in one frame when something is carried near; printed marks swell)
+// a beaker at rest is the same picture where a test tube held in the hand's layer is far from it and where it is brought
+// beside it (its footprint met), over the part of the beaker the tube does not cover
+TEST_CASE("depth-true: a beaker at rest draws alike where a held test tube is far and where it meets it (Stage 1690)") {
+	const lab::ItemView beaker = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
+	const lab::ItemView tube = shown(R"({"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [20, 10], "contents": {"water": {"g": 5}}})");
+	const auto picture = [&](float tube_x) {
+		lab::OpticsBody b{ &beaker, 700.0f, 500.0f, 300.0f, 380.0f };
+		lab::OpticsBody t{ &tube, tube_x, 420.0f, 60.0f, 440.0f };
+		t.layer = 1;
+		t.depth = 0.0f;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room(), { b, t });
+		return lab::SmoothPicture(scene);
+	};
+	lab::SmoothPicture far = picture(1400.0f), near_by = picture(960.0f);
+	const auto [n, most] = differ(far, near_by, 700, 500, 940, 900); // (the beaker's own side, left of the tube)
+	MESSAGE("beaker at rest, tube far and near: " << n << " samples differ, by up to " << most);
+	CHECK(n == 0);
+}
