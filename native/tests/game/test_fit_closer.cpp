@@ -200,3 +200,35 @@ TEST_CASE("fit: the fit command takes in the squares a lesson's step asks the ha
 	CHECK(made->ui->locate("square:52,26", sx, sy)); // (the step's far square, in view)
 	CHECK(made->ui->locate("item:beaker_1000ml", sx, sy)); // (and what is placed)
 }
+
+TEST_CASE("fit: zoomed, a vessel in hand moves by the hand's own step as the hand crosses the top bar's edge (Stage 1669)") {
+	// (main's run, de553817b6: the largest step 6.0 px for a hand moving 6 px a frame; this stage's view rules keep it)
+	Person p("data/benches/tap.json");
+	float ix = 0, iy = 0;
+	REQUIRE(p.ui->locate("item:beaker_1000ml", ix, iy));
+	p.ui->zoom(ix, iy, 3.6f);
+	p.pause(1.0);
+	REQUIRE(p.ui->locate("item:beaker_1000ml", ix, iy));
+	p.x = ix;
+	p.y = iy;
+	p.pause(0.2);
+	p.down = true;
+	p.frame();
+	p.down = false;
+	p.pause(0.2);
+	float worst = 0, at_y = 0;
+	while (p.y > 20) {
+		float ax = 0, ay = 0, bx = 0, by = 0;
+		REQUIRE(p.ui->locate("held:beaker_1000ml", ax, ay));
+		p.y -= 6;
+		p.frame();
+		REQUIRE(p.ui->locate("held:beaker_1000ml", bx, by));
+		const float step = std::hypot(bx - ax, by - ay);
+		if (step > worst) {
+			worst = step;
+			at_y = p.y;
+		}
+	}
+	MESSAGE("largest step of the held vessel in one frame: " << worst << " px, the hand at y = " << at_y);
+	CHECK_MESSAGE(worst <= 6.01f, "the held vessel moved " << worst << " px in one frame, the hand at y = " << at_y); // (one pointer step)
+}

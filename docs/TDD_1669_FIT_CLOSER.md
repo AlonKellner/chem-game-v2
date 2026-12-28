@@ -47,7 +47,9 @@ the hand crossed the top bar (y = 64). Owner Screen if it is real. Run on main (
 the bench's `beaker_1000ml` taken in hand at 3.6x by the wheel, the hand moved 6 px a frame straight up across y = 64): the
 largest step of `held:beaker_1000ml` was 6.0 px, so main did NOT show the jump in that reproduction
 (https://github.com/AlonKellner/chem-game-v2/actions/runs/52199028451). So it is not shown to be pre-existing; it may need the
-hand's own ease at a closer view. Not marked known-wrong.
+hand's own ease at a closer view. The reproduction is now a test of this stage (`fit: zoomed, a vessel in hand moves by the hand's own step ...`), its limit one
+pointer step (6.01 px), set from main's measured 6.0 px; its reading on this stage's tip: see the gate's log (MESSAGE line).
+Not marked known-wrong.
 
 ## Records
 
