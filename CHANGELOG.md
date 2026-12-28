@@ -283,6 +283,45 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1706.1 (2026-12-28, Stage 1705; a test only moved or reworded may be ruled to judge no less)
+
+- `docs/TDD_1705_NO_LESS.md`. Tooling. The inbox may rule that a test only moved or reworded judges no less than before, with its reason, by the
+  user's rule of 2026-12-28. Refused where a number, a comparison or a wait changed or a check went. The user gets each week's rulings on
+  Saturday; the daily audit reads a sample.
+
+## 0.1706.0 (2026-12-28, Stage 1706; what landed is played within three days)
+
+- `docs/TDD_1706_PLAYED.md`. Tooling. A landed change a player can meet is played by Playtest within three days, or the error ledger names
+  its stage; every puzzle by hand gestures and one run through all of them are due each week. Never a condition of a landing.
+
+## 0.1703.1 (2026-12-28, Stage 1701; puzzle 2a's words ask for the gear)
+
+Puzzle 2a: the summary and hints ask for the gear, each piece named against its bar, and say a fallen bar loses the goals for good (the user's
+note 3). Words only; goals and solution unchanged. It meets the "ask" half of note 3 and not the "require" half: only the gloves are required (the eyes' and the body's bars take no harm on this bench), and note 3 stays open until all the gear is required. docs/TDD_1701_THE_GEAR_ASKED.md.
+
+## 0.1703.0 (2026-12-28, Stage 1703; tooling: a refused place is asked again when its mend stands elsewhere)
+
+- `docs/TDD_1703_ASKED_AGAIN.md`. Tooling. A place that judges less and was refused can be asked of the inbox once more, by naming the later
+  commit and the line where the mend was made. It waits for the ruling as before; an allowance still needs the user's words.
+
+## 0.1702.0 (2026-12-28, Stage 1702; tooling: the daily audit looks at everything that makes landings)
+
+- `docs/TDD_1702_THE_WIDER_AUDIT.md`. Tooling. The daily audit by Fable looks at the whole setup and not at the reviews alone: every
+  area shortly each day, one group of them deeply, none waiting more than 7 days. It is given figures of what happens there, and says of
+  its earlier decisions whether their gain came. Its most is $25 at list price, where it was about $15.
+
+## 0.1700.3 (2026-12-28, Stage 1687; the first puzzles' liquids wear real dyes)
+
+Puzzles 1 and 2: the acid carries bromothymol blue, the water the dye made basic by dissolved bicarbonate, the oil iodine, each named on
+its label, so the three liquids look different (the user's note 6). Goals and solutions unchanged. docs/TDD_1687_DYES.md.
+
+## 0.1700.2 (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
+
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
+  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
+  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
+  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
+
 ## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
 
 - `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.

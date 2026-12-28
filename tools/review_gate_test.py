@@ -222,6 +222,7 @@ def ruled_once(t, tip, refused, taken):
     # its text changed: the ruling is of another; asked again at the next make review, before anything is spent
     t.reviewed(t.put("wider still", {"native/tests/a.cpp": "CHECK(x < 0.95);\nCHECK(y);\nCHECK(z);\n"}), since=tip)
     refused(t.ask(), "changed since it was ruled on")
+    no_less()
     R.settle(branch, t.git("rev-parse", "HEAD"), None, R.rules("routing.json"))
     assert len(asks_of(t)) == 2 and "0.95" in asks_of(t)[1]["summary"]
     for why, ok in (("no", False), ("the reading is good to 0.1, nobody asked for more", True)):
@@ -232,9 +233,124 @@ def ruled_once(t, tip, refused, taken):
             assert not ok
     refused(t.ask(), "refused by the inbox: the reading is good to 0.1", review_override="the inbox itself may not go round it")
     assert R.run() == 2, "a review spent on a place refused"
+    asked_again(t, branch, refused)
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
     assert R.places_at(branch, back) == []
+
+
+def no_less():
+    """(Stage 1705; the user's rule, by the Judge) A test only moved or reworded, ruled to judge no less by the inbox's reason: never where a number, a
+    comparison, a wait or a check went, whatever the reason; told to the user once a week."""
+    import inbox
+    import review_rulings as W
+    # (the first of each pair on main, the second the stage's: from the rulings of Stages 1685, 1689 and 1699)
+    looser = [(["CHECK(x < 0.1);"], ["CHECK(x < 0.9);"]), (["CHECK(h < 299.0);"], ["CHECK(h >= 299.0); // as one"]), (["b.frames(2, x, y);"], ["b.frames(20, x, y); // the crossing"]),
+              (["CHECK(a == doctest::Approx(b).epsilon(0.02));"], ["CHECK(a2 == doctest::Approx(b).epsilon(0.2));"]), (["for (int k = 0; k < 60; ++k) {"], ["for (int j = 0; j < 600; ++j) {"]),
+              (["constexpr double kTol = 0.5;"], ["constexpr double kTol = 5e1;"]), (["CHECK(x < 0.1);"], ["CHECK_MESSAGE(x < kWide * 0.1, x);"]), (["p.x = 760.0f;"], ["p.x = -760.0f;"]),
+              (["level = level || (std::fabs(y - t) < 0.01f && w <= left + 28.0f);"], ["level = level || (y >= foot - 300.0f && w <= left + 64.0f);"]),
+              (["CHECK(a);", "CHECK(b);"], ["CHECK(a && b_or_so);"]), (["REQUIRE_MESSAGE(one > two, \"they differ\");"], ["// they are alike"]), (["assert n == 3"], ["assert n == 4"]),
+              (["run(wait_s(60));"], ["run(wait_s(600), again);"]), (['"timeout": 90,'], ['"timeout": 900,'])]
+    for was, now in looser:
+        assert W.loosens(was, now), (was, now)
+    alike = [(["const float x0 = jar->x - 253.0f, y0 = jar->y + 0.45f * jar->h;", 'show("jar", x0, y0, 20.0f, 600.0f);'], ["const float x0 = jar->x + 153.0f, y0 = jar->y + 85.0f;", 'show("the flask", x0, y0, 20.0f, 900.0f, long_run);']),
+             (['CHECK(at(lx, ly) == "item:jar");'], ['CHECK(at(lx, ly) == "item:flask");']), (["CHECK(b.y < 5.0); // 3 px"], ["CHECK(b.y < 5.0); // 4 px, by the TDD"]),
+             (['REQUIRE_MESSAGE(in(x, y), "over 1 jar");'], ['REQUIRE_MESSAGE(in(x, y), "over 2 jars: " << c->x << "," << c->y);']), (["hold(600, p.fx, to);"], ["hold(600, p.mx(), to);"]),
+             (["CHECK(ml == doctest::Approx(0.5 * pores).epsilon(0.02));"], ["CHECK(ml - ml0 == doctest::Approx(0.5 * pores).epsilon(0.02));"])]
+    for was, now in alike:
+        assert W.loosens(was, now) == "", (was, now, W.loosens(was, now))
+    moved = "CHECK(jar.stands());"
+    assert W.loosens([moved], []) and W.loosens([moved], [], [moved].__contains__) == "", "a check moved within its file"
+    put = [{"file": "native/tests/m.cpp", "line": k, "was": was, "now": now, "hunk": str(k), "basis": "main", "why": "flagged"} for k, (was, now) in enumerate((alike[1], looser[0]), 1)]
+    W.pend("stage-77", put, lambda asked: 700)
+    why = "The jar's part was looked for beside the card; the flask's is now, by the same search and the same check."
+    env, listed = os.environ.pop("CLAUDE_CODE_SESSION_ID", None), os.path.join(inbox.root(), "sessions.tsv")
+    was = open(listed).read()
+    with open(listed, "a") as f:
+        f.write("Judge\ts-judge\nPuzzle\ts-other\n")
+    judge, other = (W.caller({"CLAUDE_CODE_SESSION_ID": s}) for s in ("s-judge", "s-other"))
+    assert judge["name"] == "Judge" and other["name"] == "Puzzle" and W.caller({})["name"] == ""
+    W.save("stage-77", [{**p, "asked_by": "s-other"} for p in W.load("stage-77")])
+    for n, said, text, by in ((1, "it is the same", "60 letters", judge), (2, why, "not no_less: a number", judge), (1, why, "Judge's alone to give: this is Puzzle", other),
+                              (1, why, "a session not in the list", W.caller({"CLAUDE_CODE_SESSION_ID": "s-new"})), (1, why, "a session not in the list", None),
+                              (1, why, "its own place", {**judge, "session": "s-other"})):
+        try:
+            W.rule("stage-77", 700, n, "no_less", why=said, by=by)
+            raise SystemExit("no_less, where it may not be")
+        except ValueError as err:
+            assert text in str(err), err
+    os.environ["CLAUDE_CODE_SESSION_ID"] = "s-judge"
+    assert W.rule("stage-77", 700, 1, "no_less", why=why)["ruled_by"] == judge  # (read from the environment, as the command does)
+    del os.environ["CLAUDE_CODE_SESSION_ID"]
+    if env is not None:
+        os.environ["CLAUDE_CODE_SESSION_ID"] = env
+    with open(listed, "w") as f:
+        f.write(was)
+    places = W.load("stage-77")
+    assert W.in_the_way([(places[0], True)]) == "" and "changed since" in W.in_the_way([(places[0], False)]) and "waits" in W.in_the_way([(places[1], True)])
+    # the week's list: once, on Saturday or the first run after it, and none of last week's again
+    user, sat = os.path.join(inbox.root(), "for_user.md"), 1798848000 + 7200  # (2027-01-02, a Saturday, 02:00 UTC)
+    assert time.gmtime(sat).tm_wday == 5
+    places[0]["ruled_at"] = sat - 86400
+    W.save("stage-77", places)
+    assert W.weekly(sat) == 1 and W.weekly(sat + 3600) is None and W.weekly(sat + 6 * 86400) is None
+    text = open(user).read()
+    assert text.count("stage-77, place 1") == 1 and why in text and f"by Judge in {os.path.basename(os.getcwd())}" in text and '"item:jar"' in text and '"item:flask"' in text and "place 2" not in text, text
+    assert W.weekly(sat + 8 * 86400) == 0 and open(user).read() == text, "a week with none"
+    os.remove(W.path("stage-77"))
+
+
+def asked_again(t, branch, refused):
+    """(Stage 1703; the Judge) Place 2, refused, its mend made in another file: asked once more for a line that a later commit of this branch wrote,
+    and waiting like any other; nothing else asks it again, and the author allows nothing."""
+    import inbox
+    import review_rulings as W
+    why, was = "the limit is held in b.cpp now", asks_of(t)[1]
+    older = t.git("rev-parse", "HEAD")
+    said = io.StringIO()
+
+    def no(text, places="2", at="native/tests/b2.cpp:2", commit="HEAD", why=why):
+        said.seek(0), said.truncate()
+        with contextlib.redirect_stdout(said):
+            assert R.main(["again", places, at, commit, why]) == 2, "asked again"
+        assert text in said.getvalue() and len(asks_of(t)) == 2 and W.load(branch)[1]["ruling"] == "refused", (text, said.getvalue())
+    clock, t.clock = t.clock, int(time.time()) + 60  # (the mend, a minute after the refusal)
+    mend = t.put("the mend", {"native/tests/b2.cpp": "// b2\nCHECK(x < 0.1);\n"})
+    t.put("beside it", {"native/tests/b3.cpp": "CHECK(w);\n"})
+    t.clock = clock
+    refused(t.ask(), "make review-again PLACE=2")
+    no("was written by", commit="HEAD")
+    no("not one of this branch's own", commit="origin/main")
+    no("is older than the refusal", at="native/tests/a.cpp:1", commit=older)
+    no("a file and a line", at="native/tests/b2.cpp")
+    no("git blame", at="native/tests/b2.cpp:99", commit=mend)
+    no("how the mend answers", commit=mend, why="done")
+    no("does not stand", places="2,7", commit=mend)
+    no("does not stand", places="1", commit=mend)  # (allowed, and its text has gone)
+    no("make review-again PLACE", places="all", commit=mend)
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 0, said.getvalue()
+    e, p = asks_of(t)[2], W.load(branch)[1]
+    assert p["ruling"] == "pending" and p["request"] == e["id"] != was["id"] and "ruled_why" not in p and p["earlier"][0]["request"] == was["id"], p
+    for part in ("REFUSED before", "the reading is good to 0.1", f"native/tests/b2.cpp:2, of {mend[:9]}: CHECK(x < 0.1);", why):
+        assert part in e["summary"], (part, e["summary"])
+    refused(t.ask(), "waits for the inbox's ruling (request", review_override="the mend is there, the author says")
+    said.seek(0), said.truncate()
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 2 and "only one refused" in said.getvalue()  # (it waits already)
+    try:
+        inbox.rule(e["id"], 2, "allowed", "the mend is good enough for me")
+        raise SystemExit("allowed without the user's words")
+    except ValueError as err:
+        assert "not allowed" in str(err), err
+    inbox.rule(e["id"], 2, "refused", why="b2.cpp checks another reading")
+    try:  # the same mend is not asked of twice: it is older than its refusal
+        W.again(branch, [2], {"commit": mend, "file": "f", "line": 1, "text": "", "why": why, "at": W.load(branch)[1]["ruled_at"] - 1}, lambda put: 1)
+        raise SystemExit("the same mend asked of twice")
+    except ValueError as err:
+        assert "older than the refusal" in str(err), err
+    assert R.main(["check"]) in (0, 1) and inbox.load(e["id"])["status"] == "answered"
+    refused(t.ask(), "refused by the inbox: b2.cpp checks another reading")
 
 
 def bare_words(e, words, W):

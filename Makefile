@@ -479,6 +479,11 @@ errors:
 .PHONY: gestures
 gestures:
 	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
+# (Stage 1706) what a player has still to play of what landed, and the weekly rounds (tools/plays.py); kept by: STAGE=n[,n] or
+# PUZZLE='a,b' [HAND=1] or RUN=1, with PLAYER='haiku 2' RESULT=passed|failed|unseen [NOTE='what was found'] [MAIN=sha: what was played]
+.PHONY: plays
+plays:
+	@python3 -I tools/plays.py $(if $(STAGE),stage $(call text,STAGE),$(if $(PUZZLE),puzzle $(call text,PUZZLE),$(if $(RUN),run))) $(if $(STAGE)$(PUZZLE)$(RUN),$(call text,PLAYER) $(call text,RESULT) $(if $(HAND),--hand) $(if $(MAIN),--main $(call text,MAIN)) $(if $(NOTE),--note $(call text,NOTE)))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -846,6 +851,11 @@ shares-smoke: core
 .PHONY: review review-show review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+# (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
+# PLACE=n[,n] MEND=file:line COMMIT=sha WHY='how it answers the refusal'
+.PHONY: review-again
+review-again:
+	@python3 -I tools/review_gate.py again $(call text,PLACE) $(call text,MEND) $(call text,COMMIT) $(call text,WHY)
 # (Stage 1697) the cases the branch adds or changes, run on the runners on main without it, before its review or its ask (some 15 min)
 .PHONY: fail-first
 fail-first:
@@ -901,7 +911,8 @@ inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
-# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...'
+# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
+# or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded
 .PHONY: inbox-rule
 inbox-rule:
 	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
