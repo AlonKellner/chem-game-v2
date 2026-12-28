@@ -2265,7 +2265,7 @@ struct Ui::Impl {
 	std::vector<double> bar_layers() const;
 	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
 	// the line between two layers stops there (Stage 1232)
-	static constexpr float LAYER_SNAP_PX = 24;
+	static constexpr float LAYER_SNAP_PX = 15; // (Stage 1709: was 24; Stage 1232 aims 14 px off the line, one to spare)
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
 	// (Stage 1398, GAME_SPEC §13 water tap, held under it; ui_tap.cpp) a vessel in hand held under a water tap's spout and

@@ -808,12 +808,13 @@ TEST_CASE("bar target by side: at a person's pace, a hovered vessel's card bar h
 	CHECK_MESSAGE(triangles() == away, "triangles with the card open ", triangles(), ", without ", away);
 }
 
-TEST_CASE("bar target by side: at a person's pace, the words are mL when the pointer is on the layers' column's x but off the bar's height (Stage 1678)") {
+TEST_CASE("bar target by side: at a person's pace, the words are a share when the pointer is on the layers' column's x but off the bar's height (Stage 1678; Stage 1709: the unit follows the place, the words standing on the pointer's side)") {
 	Pouring p;
 	p.reach(850.0f, 600.0f, 0.3, 0.6);
 	REQUIRE(says(*p.ui, "% of the layer"));
-	p.reach(850.0f, 300.0f, 0.5, 0.3); // (far above the bar: the target is the bar's top as the keys or the mL read it)
-	CHECK_MESSAGE(!says(*p.ui, "% of"), "no share of a layer for a pointer off the bar");
+	p.reach(850.0f, 300.0f, 0.5, 0.3); // (far above the bar: the target is the bar's top; its words stand on the layers' side and read there as a share)
+	CHECK_MESSAGE(says(*p.ui, "% of"), "a share where the words stand on the layers' side");
+	CHECK_MESSAGE(!says(*p.ui, " mL left"), "no mL words on the layers' side");
 }
 
 TEST_CASE("bar target by side: at a person's pace, a second pour of the same vessel reads the layers it then has, not those of the first (Stage 1678)") {
@@ -903,14 +904,20 @@ TEST_CASE("bar target by side: at a person's pace, the pouring pair and the targ
 }
 
 // (Stage 1685; "nothing pours in the gap or before the cursor rests") the pointer in the gap between the pairs pours nothing, however long
-TEST_CASE("bar target by side: at a person's pace, nothing pours with the pointer in the gap between the pairs (Stage 1685)") {
+TEST_CASE("bar target by side: at a person's pace, a press held in the gap between the pairs pours all after the bar's wait, as at the pair's foot (Stage 1709, was Stage 1685's nothing pours in the gap)") {
+	// (the user, 2026-12-08 23:21Z, quoted in 1685's TDD; the gap answers what its neighbours do, so the line never leaps at the press)
 	Pouring p;
 	const double held = held_by(*p.ui, "beaker");
-	p.reach(850.0f, kFoot + 14.0f, 0.4, 3.0); // (the gap's middle, three seconds)
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "the beaker pours nothing from the gap: ", held, " then ", held_by(*p.ui, "beaker"));
-	// the pointer on the pouring pair's foot (all of it): it pours, after the line has rested
-	p.reach(850.0f, kFoot - 4.0f, 0.4, 6.0);
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") < held - 1.0, "and from the foot of the pouring pair it pours: ", held_by(*p.ui, "beaker"));
+	p.reach(850.0f, kFoot + 14.0f, 0.4, 0.2); // (the gap's middle)
+	const std::vector<float> in_gap = levels_at(*p.ui, kLy);
+	p.reach(850.0f, kFoot + 14.0f, 0.1, 6.0); // (held still: the pour runs)
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") < held - 1.0, "the beaker pours from the gap: ", held, " then ", held_by(*p.ui, "beaker"));
+	Pouring q;
+	q.reach(850.0f, kFoot - 4.0f, 0.4, 0.2);
+	const std::vector<float> at_foot = levels_at(*q.ui, kLy);
+	REQUIRE(!in_gap.empty());
+	REQUIRE(!at_foot.empty());
+	CHECK_MESSAGE(std::fabs(in_gap.front() - at_foot.front()) < 2.0f, "the pouring pair's line in the gap stands where it does at its foot: ", in_gap.front(), " and ", at_foot.front());
 }
 
 // (Stage 1685; the user: "semi transparent, so the player can see the rendered pour animation. Maybe 25% opacity?") a running pour's
@@ -1334,4 +1341,105 @@ TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pix
 	}
 	const double want = 0.5 * before.back();
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+}
+
+// (Stage 1709; the user, 2026-12-28 18:02Z: "I want you to guarantee full monotonicity ... moving the cursor in one direction may make the target
+// line jump to the other direction") as the pointer goes away from the press, no line of the pair it drives goes back, and the other pair's goes the
+// opposite way, no leap, read off the drawn lines at every frame
+namespace {
+
+struct Lines {
+	float pour_ml = -1.0f, pour_ly = -1.0f, into_ml = -1.0f, into_ly = -1.0f;
+};
+
+Lines lines_of(lab::Ui &ui) {
+	const auto one = [&](float col, float lo, float hi) {
+		const std::vector<float> v = levels_between(ui, col, lo, hi);
+		return v.empty() ? -1.0f : v.front();
+	};
+	return Lines{ one(kMl, 0.0f, kPourBelow), one(kLy, 0.0f, kPourBelow), one(kMl, kPourBelow, 5000.0f), one(kLy, kPourBelow, 5000.0f) };
+}
+
+constexpr float kCentre = 764.0f; // (the gap's centre: the press's height on the stack)
+
+// a sweep of the pointer at `x`, from `y0` to `y1` by `step` px a frame; a turn is a fault where a line moves against the pointer's distance from the press.
+// Returns the faults, each described
+// the sweep ends where a pour begins (an aim that stood still its second pours, and the liquid falling pulls a line down to what is held: the pour's
+// own cases below); `frames` counts the frames read
+// every vessel's holding, summed by its own amounts: the liquid's own motion (a pour, the target's surface rising) is not the aim's
+double held_all(lab::Ui &ui) {
+	const lab::LabView view = ui.lab().view();
+	double sum = 0.0;
+	for (const lab::ItemView &v : view.items) {
+		sum += v.held_ml() * (1.0 + 0.001 * static_cast<double>(&v - view.items.data()));
+	}
+	return sum;
+}
+std::vector<std::string> sweep_faults(Pouring &p, float x, float y0, float y1, float step, int *frames = nullptr) {
+	std::vector<std::string> faults;
+	p.reach(x, y0, 0.6, 0.0);
+	int since_pour = 9;
+	double held_prev = held_all(*p.ui); // (the pointer comes to the start at a person's pace; frames in which the vessel's holding changed are a pour's, its own cases)
+	Lines prev = lines_of(*p.ui);
+	float prev_d = std::fabs(p.y - kCentre);
+	const float dir = y1 >= y0 ? 1.0f : -1.0f;
+	for (float y = y0; (y1 - y) * dir > 0.0f;) {
+		y += dir * step;
+		p.y = y;
+		p.frame();
+		const double held_now = held_all(*p.ui);
+		const bool poured = std::fabs(held_now - held_prev) > 1e-6;
+		held_prev = held_now;
+		const bool settling = poured || since_pour < 3; // (a frame's liquid reaches the lines a frame or two on: the bars read the vessels as drawn)
+		since_pour = poured ? 0 : since_pour + 1;
+		if (settling) {
+			prev = lines_of(*p.ui);
+			prev_d = std::fabs(y - kCentre);
+			continue;
+		}
+		if (frames != nullptr) {
+			++*frames;
+		}
+		const Lines now = lines_of(*p.ui);
+		const float d = std::fabs(y - kCentre);
+		const float dd = d - prev_d;
+		const auto bad = [&](const char *name, float a, float b, float sign) { // (sign: -1 the line goes up (smaller y) as the pointer goes away)
+			if (a < 0.0f || b < 0.0f) {
+				return;
+			}
+			if (dd * (b - a) * sign < -1e-4f) {
+				faults.push_back(std::string(name) + " " + std::to_string(a) + " -> " + std::to_string(b) + " as the pointer went " + (dd > 0.0f ? "away" : "toward") + " at y " + std::to_string(y) + " held " + std::to_string(held_now));
+			}
+		};
+		bad("pour mL", prev.pour_ml, now.pour_ml, -1.0f);
+		bad("pour layers", prev.pour_ly, now.pour_ly, -1.0f);
+		bad("into mL", prev.into_ml, now.into_ml, 1.0f);
+		bad("into layers", prev.into_ly, now.into_ly, 1.0f);
+		prev = now;
+		prev_d = d;
+	}
+	return faults;
+}
+
+} // namespace
+
+TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height by a pixel a frame never turns a line of either pair back, on either side (Stage 1709)") {
+	for (const float x : { 810.0f, 850.0f }) {
+		for (const float step : { 1.0f, 0.5f, 0.25f }) {
+			CAPTURE(x);
+			CAPTURE(step);
+			int frames = 0;
+			std::vector<std::string> faults;
+			for (const std::pair<float, float> &run : { std::make_pair(kCentre, 60.0f), std::make_pair(kCentre, 1000.0f), std::make_pair(60.0f, kCentre), std::make_pair(1000.0f, kCentre), std::make_pair(60.0f, 1000.0f) }) {
+				Pouring p; // (each run its own pour: a pour once begun goes on)
+				const std::vector<std::string> f = sweep_faults(p, x, run.first, run.second, step, &frames);
+				faults.insert(faults.end(), f.begin(), f.end());
+			}
+			MESSAGE("frames read ", frames);
+			for (size_t k = 0; k < faults.size() && k < 8; ++k) {
+				MESSAGE(faults[k]);
+			}
+			CHECK_MESSAGE(faults.empty(), faults.size(), " turns");
+		}
+	}
 }
