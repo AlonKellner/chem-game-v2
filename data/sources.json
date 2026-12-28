@@ -1543,8 +1543,7 @@
 		},
 		{
 			"data": [
-				"burn.json/corrosive/{ph_at_most,ph_at_least}",
-				"burn.json/guards/{heat,corrosive}/#"
+				"burn.json/corrosive/{ph_at_most,ph_at_least}"
 			],
 			"refs": [
 				"un2023ghs10"
