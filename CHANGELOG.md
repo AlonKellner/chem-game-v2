@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1684.3 (2026-12-27, Stage 1681; a part read apart reads its pixel's bubbles where its step did)
+
+- `docs/TDD_1681_PART_READS_ITS_BUBBLES.md`. A kept beam's part read apart (the GPU's parts pass, the CPU's `parts_finished`) began with
+  its pixel's bubble place forgotten, and read a vessel's bubbles where its ray met them, not at the pixel as the step does:
+  a small difference in a few pixels (O37 at (900, 980) in the cost play under a quicker pour). Each part now sets it from its
+  pixel's path. A new O37 test reads every frame and a doubled step of the cost play; it fails on main before the mend.
+
 ## 0.1684.2 (2026-12-27, Stage 1663; a tilt never asks a vessel to hold less than its solids do)
 
 - A vessel of solids shaken by the key no longer stops the lab. Stage 1637's tilt reads the glassware alone, and
