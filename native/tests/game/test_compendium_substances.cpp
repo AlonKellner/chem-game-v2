@@ -473,8 +473,8 @@ TEST_CASE("compendium substances, fact (e): the progress file's reader takes a k
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	// an old file (no memory) with an extra unknown key, and a mixtures' key of a later stage
-	REQUIRE_MESSAGE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["demo"], "met_mixtures": ["brine"], "something_later": {"a": [1, 2]}})", why), why);
+	// an old file (no memory) with an extra unknown key, and a phenomena's key of a later stage (Stage 1704: "met_mixtures", the mixtures' key this line named, is read now: test_mixtures_screen.cpp)
+	REQUIRE_MESSAGE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["demo"], "phenomena": ["rust"], "something_later": {"a": [1, 2]}})", why), why);
 	CHECK(ui->met_substances().empty());
 	// the unknown keys are not kept: written again it is the file it was without them (a stage that adds a key reads it)
 	CHECK(ui->progress() == R"({"done":["demo"],"format":"chem-progress/1"})");
@@ -483,5 +483,5 @@ TEST_CASE("compendium substances, fact (e): the progress file's reader takes a k
 	CHECK(ui->met_substances() == std::vector<std::string>{ "water" });
 	// a key it knows of the wrong form is still refused (as before), an unknown one of any form is not
 	CHECK_FALSE(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met": 3})", why));
-	CHECK(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met_mixtures": 3, "x": null})", why));
+	CHECK(ui->set_progress(R"({"format": "chem-progress/1", "done": [], "phenomena": 3, "x": null})", why));
 }
