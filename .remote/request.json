@@ -1,0 +1,18 @@
+{
+ "branch": "stage-1673",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "bash native/tests/sweep_tmp.sh",
+ "items": [
+  "p1673"
+ ],
+ "kind": "cmd",
+ "made": 1798486634,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "bash native/tests/sweep_tmp.sh",
+ "worktree": "flow-pour"
+}
