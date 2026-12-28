@@ -1780,12 +1780,27 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 	return reach;
 }
 
-auto Ui::Impl::bar_follow(float y) -> void {
+auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
+	// (Stage 1693) while a hand's pour to a mark runs (Pours, and every Waits, to its end): the pointer within
+	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim comes up to half a pixel behind the pointer, without a step (at the band's
+	// edge it is where it was), and the next frame's move follows it); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
+	// the other column, Stage 1678) is always a new aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_aim_held && !crossed) {
+		const float d = y - bar_aim_y;
+		if (std::fabs(d) <= BAR_BAND_PX) {
+			return;
+		}
+		// the aim leaves the band without a step: at its edge the aim is where it was, and as the pointer goes on it comes up to BAR_LAG_PX behind it
+		const float off = std::max(BAR_LAG_PX, 2.0f * BAR_BAND_PX - std::fabs(d));
+		y = y - (d > 0.0f ? off : -off);
+	}
 	const double ml = bar_target(y);
+	bar_aim_y = y;
+	bar_aim_held = true;
 	if (ml != bar_ml) {
 		bar_ml = ml;
 		bar_still_s = 0.0; // (moved: its second again)
@@ -1813,6 +1828,7 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
+	bar_aim_held = false; // (Stage 1693: the keys take the aim, not the pointer)
 	if (tap_fill >= 0 || stand_keyed()) { // (Stage 1398; 1400)
 		const std::optional<Bar> bar = tap_bar();
 		spoken = text_of("%.0f mL to be held", bar_ml * (bar ? bar->scale : 1.0));
@@ -1860,6 +1876,23 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const bool liquid = held > 0.0;
 	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
 	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	// (Stage 1693) a pointer that stays inside the band, off the aim, for BAR_DWELL_S is meant (a nudge lasts a frame or two): it is the aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_on && bar_aim_held && down) {
+		const float off = std::fabs(pointer_screen_y - bar_aim_y);
+		if (off > 0.01f && off <= BAR_BAND_PX) {
+			if (pointer_screen_y != bar_dwell_y) {
+				bar_dwell_s = 0.0; // (a pointer that moves is not standing: the count starts again)
+				bar_dwell_y = pointer_screen_y;
+			}
+			bar_dwell_s += seconds;
+			if (bar_dwell_s >= BAR_DWELL_S) {
+				bar_dwell_s = 0.0;
+				bar_follow(pointer_screen_y, true);
+			}
+		} else {
+			bar_dwell_s = 0.0;
+		}
+	}
 	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
@@ -1873,6 +1906,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;
+		bar_aim_held = false; // (Stage 1693)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;
