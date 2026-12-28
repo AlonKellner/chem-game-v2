@@ -758,7 +758,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	REQUIRE(before.size() >= 2);
 	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 	REQUIRE(bs.size() >= 2);
-	const float mid = bs.back() + 0.5f * (bs.back() - bs.front()); // (halfway up the bottom layer's slot: slots of one height)
+	const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours) // (halfway up the bottom layer's slot: slots of one height)
 	p.reach(725.0f, mid, 0.5, 0.3);
 	const double held0 = held_by(*p.ui, "beaker");
 	for (int k = 0; k < 230; ++k) {
@@ -831,4 +831,143 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 		p.frame();
 	}
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, whenever the hand's pixel nudges the pointer, from the pour's start to its end (Stage 1693, Judge: the sweep)") {
+	// the aim is what the player sees under the pointer when it last moved, (this layer, this share): the liquid pouring away does not change it,
+	// a pixel's nudge moves it by a pixel's worth; the nudge at every twentieth frame of the pour and past it, each leaving what it should, 1 mL
+	for (int kn = 0; kn <= 400; kn += 20) {
+		CAPTURE(kn);
+		Pouring p;
+		const std::vector<double> before = layers_of(*p.ui, "beaker");
+		REQUIRE(before.size() >= 2);
+		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+		REQUIRE(bs.size() >= 2);
+		const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours)
+		p.reach(725.0f, mid, 0.5, 0.3);
+		for (int k = 0; k < 60 * 12; ++k) {
+			p.y = mid + (k >= kn && k < kn + 2 ? 1.0f : 0.0f);
+			p.frame();
+		}
+		const double want = 0.5 * before.back();
+		CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "a nudge at frame ", kn, ": half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too)") {
+	Pouring p;
+	const std::vector<float> first = bounds_at(*p.ui, 714.1f);
+	REQUIRE(first.size() >= 2);
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	// (the pointer stays off the column while the top layer pours)
+	for (int k = 0; k < 120; ++k) {
+		p.x = 760.0f;
+		p.frame();
+	}
+	const std::vector<float> later = bounds_at(*p.ui, 714.1f);
+	REQUIRE(later.size() == first.size());
+	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
+	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
+	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());
+	const float mid = 0.5f * (later.back() + 885.6f);
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.frame();
+	}
+	const double want = 0.5 * before.back();
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by four pixels either way, at any frame of the pour, leaves what it asked for by what has not yet poured, and the band is no step (Stage 1693, Judge: the sweep of a true move)") {
+	// (down: four pixels lower, the aim half a pixel behind the pointer, 0.8 mL a pixel on this bar: less is left; up: more is left,
+	// but what has poured cannot come back, so no more than the aim and no less than what is left of the pour by then) the figures by frame are
+	// in the TDD (docs/TDD_1693_POUR_AIM_HELD.md)
+	for (int kn = 0; kn <= 400; kn += 20) {
+		for (const float dir : { 4.0f, -4.0f }) {
+			CAPTURE(kn);
+			CAPTURE(dir);
+			Pouring p;
+			const std::vector<double> before = layers_of(*p.ui, "beaker");
+			REQUIRE(before.size() >= 2);
+			const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+			REQUIRE(bs.size() >= 2);
+			const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours)
+			p.reach(725.0f, mid, 0.5, 0.3);
+			for (int k = 0; k < 60 * 12; ++k) {
+				p.y = mid + (k >= kn ? dir : 0.0f);
+				p.frame();
+			}
+			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
+			MESSAGE("MOVE kn ", kn, " dir ", dir, " left ", left, " diff ", left - want);
+			const double past = 3.5 * per_px; // (the aim half a pixel behind the pointer once it is out of the band)
+			if (dir > 0.0f) {
+				CHECK_MESSAGE(std::fabs(left - (want - past)) < 1.0, "a move down at frame ", kn, " leaves the aim, ", want - past, " mL: ", left);
+			} else {
+				CHECK_MESSAGE(left <= want + past + 1.0, "a move up at frame ", kn, " leaves no more than the aim: ", left, " of ", want + past); // (and the pour already past it cannot come back)
+				CHECK_MESSAGE(left > want - 2.5, "a move up at frame ", kn, " leaves the pour short of empty: ", left, " of ", want);
+			}
+		}
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, a move of four pixels over eight frames moves the aim by no more than the pointer does a frame and a pixel, and a nudge after it is a pixel's worth (Stage 1693)") {
+	for (const int kn : { 20, 100, 200 }) {
+		CAPTURE(kn);
+		Pouring p;
+		const std::vector<double> before = layers_of(*p.ui, "beaker");
+		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+		REQUIRE(bs.size() >= 2);
+		const float mid = 0.5f * (bs.back() + 885.6f);
+		p.reach(725.0f, mid, 0.5, 0.3);
+		float last = -1.0f, biggest = 0.0f, first_line = 0.0f;
+		for (int k = 0; k < 60 * 6; ++k) {
+			const float moved = k < kn ? 0.0f : std::min(4.0f, 4.0f * static_cast<float>(k - kn + 1) / 8.0f);
+			p.y = mid + moved + (k >= kn + 40 && k < kn + 42 ? 1.0f : 0.0f); // (a pixel's nudge a moment after the move)
+			p.frame();
+			const std::vector<float> lv = levels_at(*p.ui, 714.1f);
+			REQUIRE_MESSAGE(lv.size() == 1, "the target line is drawn at frame ", k);
+			biggest = last >= 0.0f ? std::max(biggest, std::fabs(lv[0] - last)) : 0.0f;
+			if (k == 0) {
+				first_line = lv[0];
+			}
+			last = lv[0];
+		}
+		CHECK_MESSAGE(std::fabs(first_line - last) > 2.5f, "the line came along with the pointer's four pixels: ", first_line, " to ", last);
+		CHECK_MESSAGE(biggest <= 1.0f, "no frame moves the target line by more than the pointer's own 0.5 px, a nudge's pixel at the most: ", biggest);
+	}
+}
+
+TEST_CASE("bar target by side: at a person's pace, crossing from the layers' column to the mL column at one height mid-pour is a new aim, the band no hold on it (Stage 1693)") {
+	Pouring p;
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float mid = 0.5f * (bs.back() + 885.6f);
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 90; ++k) {
+		p.frame();
+	}
+	CHECK_MESSAGE(says(*p.ui, "of the layer"), "the words are the layer's on the layers' column");
+	p.x = 690.0f; // (the mL column, the same height)
+	for (int k = 0; k < 20; ++k) {
+		p.frame();
+	}
+	CHECK_MESSAGE(says(*p.ui, " mL left"), "the words are mL on the mL column");
+	const std::vector<float> lv = levels_at(*p.ui, 678.1f);
+	REQUIRE(lv.size() == 1);
+	CHECK_MESSAGE(std::fabs(lv[0] - p.y) < 6.5f, "the line is at the pointer, within the marks' snap, on the mL column: ", lv[0], " against ", p.y);
+}
+
+TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pixel for a second in the pour's last second, never standing, leaves the aim where it was (Stage 1693)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	const float mid = 0.5f * (bs.back() + 885.6f);
+	p.reach(725.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.y = mid + (k >= 250 && k < 310 ? 0.3f + 0.6f * static_cast<float>(k % 2) : 0.0f); // (never still: a fraction of a pixel, then another)
+		p.frame();
+	}
+	const double want = 0.5 * before.back();
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
 }

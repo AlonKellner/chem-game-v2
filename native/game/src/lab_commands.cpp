@@ -2309,6 +2309,19 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
+		// (Stage 1689, GAME_SPEC §13 `tip`) a hand tips pieces, not grains in liquid: where grains (a solid over the kernel's line
+		// between a lump and a bed, `lump`) lie in liquid that stands free, the way is the pour through a filter; unchanged
+		if (what == "tip" && slurry_of(items[static_cast<size_t>(from)])) {
+			// (wording by the target, one rule: where it is itself a filter the way is to pour into it, not to tip)
+			const Item &target = items[static_cast<size_t>(to)];
+			const glass::Vessel *g = target.kind == Kind::Vessel && !target.glassware.empty() ? glass::find(target.glassware, target.nominal_ml) : nullptr;
+			if (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0)) {
+				why = refuse("pour_through_filter_into", "pour it through a filter: pour it into \"{id}\", not tip it", { { "id", target.id } });
+			} else {
+				why = refuse("pour_through_filter", "pour it through a filter");
+			}
+			return false;
+		}
 		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
 		std::vector<SpeciesAmount> amounts;
 		if (what == "pour") {

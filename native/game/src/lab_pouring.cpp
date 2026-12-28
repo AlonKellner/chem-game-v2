@@ -4074,6 +4074,37 @@ auto Lab::Impl::solids_keep_m3(const Item &x) const -> double {
 	return bed_keeps_m3(x);
 }
 
+auto Lab::Impl::free_liquid_m3(const Item &x) const -> double {
+	// (Stage 1689, GAME_SPEC §13 `tip`) the liquid that stands free: all it holds, less what its solids keep (Stage 773, 1167) and a
+	// filter's own paper or frit keeps wet (`holds_ml`, as `Glassware::drained_ml` adds it)
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const double paper = g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0) ? g->holds_ml * 1e-6 : 0.0;
+	// a heap's own void at its packing is no standing layer where the pores' figure is none (a solid grown in the liquid, `bed_keeps_m3`):
+	// the kernel's own packing, `flocs::constants().packing` (data/flocs.json network/packing 0.5, lab/contents.hpp PACKING, sourced in
+	// data/sources.json), is the share of a heap's bulk that is solid, so the liquid between its grains is the solids' volume times
+	// (1 - packing) / packing: a paste of crushed ice in its meltwater, a precipitate with a little water over it
+	const double packing = flocs::constants().packing;
+	const double void_m3 = packing > 0.0 ? solid_m3(x) * (1.0 - packing) / packing : 0.0;
+	return std::max(liquid_m3(x) - std::max(solids_keep_m3(x) + paper, void_m3), 0.0);
+}
+
+auto Lab::Impl::slurry_of(const Item &x) const -> bool {
+	// (Stage 1689, GAME_SPEC §13 `tip`) the kernel's line between a piece and grains in liquid (Stage 316: `lump`, fewer than
+	// SETTLING_GRAINS): a solid over it lies in the liquid as a bed, and with liquid standing free the vessel is a slurry; a lump
+	// alone is a piece, which goes over the lip whole; a lump among grains is in the slurry
+	if (!(free_liquid_m3(x) > ItemView::SLURRY_FREE_ML * 1e-6)) {
+		return false;
+	}
+	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && !lump(state, s)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
 	// (Stage 773: a filter's paper or frit keeps its own; its cake scraped off takes its pores' share, as a bed's does)
 	const double all = solid_m3(x), keeps = solids_keep_m3(x), liquid = liquid_m3(x.cell);

@@ -67,17 +67,28 @@ TEST_CASE("puzzle 4: the chalk is gone when it is dissolved in the cup, whether 
 		CHECK(met(*l, "chalk_gone"));
 		CHECK(met(*l, "water_kept"));
 	}
-	{ // half of the chalk tipped out undissolved, the rest dissolved by the acid on the full cup: not a win
+	// (Stage 1689, note 14 step 1) the chalk lies under A's water: a slurry, a tip from it is refused (the way is to pour the water
+	// off first: the two roads that carried chalk to B follow, with the pour first; the chalk is then only damp)
+	{
 		auto l = bench();
+		const double chalk = grams_in(*l, "cup_a", "calcium_carbonate");
+		std::string why;
+		CHECK_FALSE(l->command(nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.5 } }.dump(), why));
+		CHECK(why.find("pour it through a filter") != std::string::npos);
+		CHECK(grams_in(*l, "cup_a", "calcium_carbonate") == doctest::Approx(chalk));
+	}
+	{ // half of the chalk tipped out undissolved (the water off first), the rest dissolved by the acid: not a win
+		auto l = bench();
+		run(*l, pour("cup_a", "cup_b"));
 		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.5 } });
 		run(*l, pour("acid", "cup_a"));
 		run(*l, wait_s(600));
 		CHECK_FALSE(met(*l, "chalk_gone"));
 	}
-	{ // a little chalk (0.1 g) carried to B with the water, the rest dissolved: only B's chalk term refuses the win
+	{ // a little chalk (0.1 g) carried to B with the water (poured off first), the rest dissolved: only B's chalk term refuses the win
 		auto l = bench();
-		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.1 } });
 		run(*l, pour("cup_a", "cup_b"));
+		run(*l, nlohmann::json{ { "do", "tip" }, { "from", "cup_a" }, { "to", "cup_b" }, { "species", "calcium_carbonate" }, { "g", 0.1 } });
 		run(*l, pour("acid", "cup_a"));
 		run(*l, wait_s(600));
 		CHECK(met(*l, "chalk_gone"));
