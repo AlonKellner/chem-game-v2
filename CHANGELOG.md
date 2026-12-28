@@ -7,7 +7,7 @@
   tiles; barium's 27.9). The drop now goes onto the loop, which dries and heats in the burnt gas, and each metal leaves it
   by its chloride's vapour pressure (NIST-JANAF's) across the wire's film (Fuller's diffusivity, a cylinder's Sherwood number; the hot wire radiating, Foote's total emissivity): its light comes in from nought
   and is at its most, the loop spent, some 3 s after the dip, then fades as before. A tutorial's clock runs while a loop is
-  in a flame; the flame tests read a dip at its light's most, every limit as it was.
+  in a flame; the flame tests read a dip at its light's most, every limit as it was but one: test_display_paced's wall knee is read from the shader (0.85857, was 0.86), by the user, q1838, 2026-12-27.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

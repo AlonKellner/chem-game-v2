@@ -57,7 +57,7 @@ at which each salt's loop is spent, and the share of its drop then in the flame 
 | barium | 0.5 to 1 s | all, at once | 4.33 | 0.891 |
 | copper | 0.5 to 1 s | all, at once | 3.27 | 0.947 |
 
-Every limit in the seven tests is unchanged (their files: `test_salt_glow`, `test_flame_colours`, `test_flame_names`,
+Every limit in the seven tests is unchanged but one (test_display_paced's wall knee, 0.86 to the shader's 0.85857, the user, q1838, section 4) (their files: `test_salt_glow`, `test_flame_colours`, `test_flame_names`,
 `test_flame_brightness`, `test_display_paced`, `test_glare`, `test_flame`; also `test_glare_drawn`, `test_experiments_e`),
 and an eighth reader the gate found: `test_screen_truth` (a burner's element-tree text, "its flame coloured ..."), which reads
 after `reach::to_dip_peak` too (at step 4 the loop has just been dipped; its salt is in the flame only when it is spent).
