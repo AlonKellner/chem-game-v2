@@ -870,6 +870,14 @@ review-audit:
 	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
 review-card:
 	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
+# (Stage 1711, docs/TDD_1711_THE_TREND.md) the efficiency by day and the strategies begun, each with its figure before and since;
+# make strategy WHAT='...' [BEGAN='2026-12-26 18:44' (UTC)] [FIGURE='asks a landing'] [BY='the user']; ENDED=1 or a time: it is over
+.PHONY: trend strategy
+trend:
+	@python3 -I tools/review_audit.py trend
+strategy:
+	@python3 -I tools/review_audit.py strategy $(call text,WHAT) $(if $(BEGAN),--began $(call text,BEGAN)) $(if $(FIGURE),--figure $(call text,FIGURE)) \
+		$(if $(BY),--by $(call text,BY)) $(if $(ENDED),--ended $(if $(filter 1,$(ENDED)),,$(call text,ENDED)))
 # (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
 review-shadow:
 	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)

@@ -1,5 +1,6 @@
 // (Stage 177, GAME_SPEC §13 Save and load, §18 D6; docs/TDD_177_DECLARED_STATE.md) The lab's state declared once:
 // saves made before it still load, to the lab they held.
+#include "chem/world.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <string>
 
@@ -301,4 +303,67 @@ TEST_CASE("state: a cell's and an edge's parts held off are saved and loaded, an
 	// a part that is none is refused
 	save.at("cells").at(1)["off"] = 1 << 12;
 	CHECK(lab::Lab::load(save.dump(), why) == nullptr);
+}
+
+// (Stage 1707; Judge, 2026-12-28) the brim's hold is let by the last step's inflow over its length (`over_rate`), saved
+// once it is known: a lab saved with a rivulet running goes on exactly as the lab it was saved from, and a save from
+// before the field (no `over_rate`) loads, pours on from the brim's mean and keeps its liquid
+TEST_CASE("state: a lab saved with a rivulet running goes on as the unsaved one does, and a save from before Stage 1707 loads and pours on (Stage 1707)") {
+	std::string why;
+	auto lab = lab::Lab::open(read("data/benches/specific_heat.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "hold", "item": "cold", "over": "dish"})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "cold", "rate": 0.8})", why), why); // (a held pour: it goes on while the lab runs, the way a saved lab's does)
+	for (int f = 0; f < 90; ++f) {
+		REQUIRE(lab->run(chem::STEP_TICKS, why));
+	}
+	size_t lengths = 0;
+	for (const lab::ItemView &v : lab->view().items) {
+		if (v.id == "dish") {
+			lengths = v.coat_way.size();
+		}
+	}
+	REQUIRE_MESSAGE(lengths > 0, "a rivulet is running down the dish when it is saved");
+	const std::string saved = lab->save();
+	REQUIRE_MESSAGE(saved.find("\"over_rate\"") != std::string::npos, "a rivulet is running when it is saved, and its inflow with it");
+	auto other = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(other != nullptr, why);
+	CHECK(other->digest() == lab->digest());
+	for (int f = 0; f < 120; ++f) {
+		REQUIRE(lab->run(chem::STEP_TICKS, why));
+		REQUIRE(other->run(chem::STEP_TICKS, why));
+	}
+	CHECK(other->digest() == lab->digest());
+	// a save from before: none of the field; the hold is let by the brim's mean until a step has brought its own
+	json older = json::parse(saved);
+	const std::function<void(json &)> without = [&](json &j) {
+		if (j.is_object()) {
+			j.erase("over_rate");
+			for (auto &e : j.items()) {
+				without(e.value());
+			}
+		} else if (j.is_array()) {
+			for (json &e : j) {
+				without(e);
+			}
+		}
+	};
+	without(older);
+	REQUIRE(older.dump().find("over_rate") == std::string::npos);
+	auto before = lab::Lab::load(older.dump(), why);
+	REQUIRE_MESSAGE(before != nullptr, why);
+	const auto dish = [](const lab::Lab &l) {
+		for (const lab::ItemView &v : l.view().items) {
+			if (v.id == "dish") {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	for (int f = 0; f < 240; ++f) {
+		REQUIRE(before->run(chem::STEP_TICKS, why));
+		REQUIRE(lab->run(chem::STEP_TICKS, why));
+	}
+	CHECK(dish(*before) > 0.0);
+	CHECK(dish(*before) == doctest::Approx(dish(*lab)).epsilon(1.0e-3)); // (the pour went on, the same dish)
 }

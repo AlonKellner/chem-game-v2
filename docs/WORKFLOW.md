@@ -18,6 +18,8 @@ usage is off, so 100 % stops every session).
   another, a record remade for nothing, a re-ask, a rework round, a fix forward of something that should not have
   landed: each costs usage and lands nothing.
 - Judge a stage by how it raises that number, and report it the same way.
+- `make trend`: landings per 1 % of usage by day, and each strategy begun with its figure before and since (Stage 1711); `make strategy WHAT='...'
+  [BEGAN='2026-12-26 18:44'] [FIGURE='asks a landing'] [BY='the user'] [ENDED=1]` tells one begun or ended. The daily audit answers for both.
 - `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
   the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
   `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).

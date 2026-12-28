@@ -2254,6 +2254,15 @@
 			"error": "With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled"
 		},
 		{
+			"id": "hold_hazard_by_ph_alone",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS's own tier needs one for the pH values between. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask.",
+			"error": "A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid within the two limits asks nothing even where a reserve would make it corrosive."
+		},
+		{
 			"id": "gloves_stop_the_burn",
 			"about": "model",
 			"touches": [
