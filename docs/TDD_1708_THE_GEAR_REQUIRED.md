@@ -38,3 +38,11 @@ passes; taken off after the carry still passes; the emptied-beaker case; a never
 holds the record and a fresh save writes none.
 
 **Records:** none moved by the quantity itself; puzzle 2a's own record (if any) is named in the ask.
+
+**Fail-first: cases that stand on main** (each on a line of its own):
+
+passes on base: puzzle 2a: at a person's pace: gloves put on by the pill, each beaker carried to its mark in turn, the three goals met after their 2 s and the four bars whole (Stage 1615): only reworded in its set-up (it now puts on all three pieces, which the acid goal asks); what it judges, the three goals met after 2 s and the four bars whole, is unchanged, and on main it passes with either set-up; the new requirement is judged by `test_worn_throughout_1708.cpp`'s cases, which fail on main.
+
+passes on base: puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot beaker: the loss is said, and no start again (Stage 1644): only reworded in its set-up (the three pieces on before the solve, then only the gloves come off); its judgement, that a solved puzzle is not unsolved by a later burn, is unchanged and holds on main too.
+
+passes on base: worn_throughout: a hazardous vessel never held reads 0, and a harmless one's reading is 0 too (Stage 1708): a guard of the quantity's base case (never held reads 0); on main the quantity is unknown and the reading is absent, which the test's helper reads as 0, so the case cannot tell them apart; the cases that play the carry judge the behaviour.
