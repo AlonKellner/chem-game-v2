@@ -22,7 +22,7 @@
 					"g": 40
 				},
 				"sodium_bromothymol_blue_aq": {
-					"mol": 1.6e-06
+					"mol": 4e-07
 				},
 				"sodium_ion": {
 					"mol": 0.0003
@@ -59,7 +59,7 @@
 					"g": 31
 				},
 				"iodine_l": {
-					"mol": 0.0008
+					"mol": 3.3e-05
 				}
 			},
 			"labels": [
