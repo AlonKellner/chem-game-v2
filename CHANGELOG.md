@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1703.0 (2026-12-28, Stage 1703; tooling: a refused place is asked again when its mend stands elsewhere)
+
+- `docs/TDD_1703_ASKED_AGAIN.md`. Tooling. A place that judges less and was refused can be asked of the inbox once more, by naming the later
+  commit and the line where the mend was made. It waits for the ruling as before; an allowance still needs the user's words.
+
 ## 0.1702.0 (2026-12-28, Stage 1702; tooling: the daily audit looks at everything that makes landings)
 
 - `docs/TDD_1702_THE_WIDER_AUDIT.md`. Tooling. The daily audit by Fable looks at the whole setup and not at the reviews alone: every

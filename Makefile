@@ -846,6 +846,11 @@ shares-smoke: core
 .PHONY: review review-show review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+# (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
+# PLACE=n[,n] MEND=file:line COMMIT=sha WHY='how it answers the refusal'
+.PHONY: review-again
+review-again:
+	@python3 -I tools/review_gate.py again $(call text,PLACE) $(call text,MEND) $(call text,COMMIT) $(call text,WHY)
 # (Stage 1697) the cases the branch adds or changes, run on the runners on main without it, before its review or its ask (some 15 min)
 .PHONY: fail-first
 fail-first:
