@@ -1505,17 +1505,14 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 				out_at = k;
 			}
 		}
-		// its arrival is the hand's own, as on main: the first frame its angle is the frame before's (it stands at its pouring place)
+		// its arrival is the hand's own: the first frame it stands at its pouring place, turned to where its liquid leaves its lip: its angle
+		// changes by less than 0.05 degrees in a frame (as on main, where it rested; now the plan follows the approach with no rest between, and
+		// the hand comes to stand there in the half second, the frame the first liquid is out being the next)
 		REQUIRE(out_at > 0);
 		for (int k = 1; k < 480; ++k) {
-			if (arrived < 0 && frames[static_cast<size_t>(k)].angle == frames[static_cast<size_t>(k - 1)].angle && frames[static_cast<size_t>(k)].angle > 0.0) {
+			if (arrived < 0 && frames[static_cast<size_t>(k)].angle > 45.0 && std::abs(frames[static_cast<size_t>(k)].angle - frames[static_cast<size_t>(k - 1)].angle) < 0.05) {
 				arrived = k;
 			}
-		}
-		MESSAGE("arrived " << arrived << ", first out " << out_at);
-		for (int k = 0; k < 44; ++k) {
-			const HandFrame &h = frames[static_cast<size_t>(k)];
-			MESSAGE("DIAG k " << k << " x " << h.x << " y " << h.y << " ang " << h.angle << " tilt " << h.tilt << " flow " << h.flow);
 		}
 		p.ui->pointer(fx, fy, false);
 		for (int k = 0; k < 60; ++k) {
@@ -1523,7 +1520,8 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 			frames.push_back(hand_frame(p, "acid", false, pressed));
 		}
 		// to the pouring place in half a second of the screen's, and nothing out before it is there
-		CHECK(arrived > 0);
+		REQUIRE(arrived > 0);
+		CHECK(arrived <= out_at); // (it stands there before the first of it is out)
 		for (int k = 0; k < arrived; ++k) { // (the hand's own: nothing out before it begins to tip)
 			CHECK(frames[static_cast<size_t>(k)].flow == 0.0);
 			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
