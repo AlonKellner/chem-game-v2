@@ -866,10 +866,10 @@ TEST_CASE("bar target by side: at a person's pace, the layers' column is drawn w
 	}
 	const std::vector<float> later = bounds_at(*p.ui, 714.1f);
 	REQUIRE(later.size() == first.size());
-	for (size_t i = 0; i < first.size(); ++i) {
-		CHECK_MESSAGE(std::fabs(later[i] - first[i]) < 0.6f, "the column's line ", i, " stands where it stood: ", first[i], ", ", later[i]);
-	}
-	const float mid = later.back() + 0.5f * (later.back() - later.front());
+	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
+	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
+	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());
+	const float mid = later.back() + 0.5f * (first.back() - first.front());
 	p.reach(725.0f, mid, 0.5, 0.3);
 	for (int k = 0; k < 60 * 12; ++k) {
 		p.frame();
