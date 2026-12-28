@@ -2228,6 +2228,14 @@ struct Ui::Impl {
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
 	bool bar_armed = false;
+	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
+	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant
+	float bar_dwell_y = 0.0f;
+	double bar_dwell_s = 0.0; // (Stage 1693: how long the pointer has stood inside the band, off the aim)
+	static constexpr double BAR_DWELL_S = 0.25;
+	float bar_aim_y = 0.0f;
+	bool bar_aim_held = false;
+	static constexpr float BAR_BAND_PX = 1.1f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
 	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
@@ -2246,7 +2254,7 @@ struct Ui::Impl {
 	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
 	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
-	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_follow(float y, bool crossed = false); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be

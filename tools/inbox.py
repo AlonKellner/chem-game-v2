@@ -246,7 +246,7 @@ def rule(n, place, ruling, words="", why=""):
     e = load(n)
     if kind_of(e) != "judge":
         raise ValueError(f"request {n} is a {kind_of(e)}: a ruling is on places that judge less")
-    p = review_rulings.rule(e["branch"], n, place, ruling, words, why)
+    p = review_rulings.rule(e["branch"], n, place, ruling, words, why, stage=e.get("stage"))
     said = f"place {place} ({p['file']}:{p['line']}) {ruling}" + (f": \"{p['words']}\" ({p['words_in']})" if ruling == "allowed" else f": {p['ruled_why']}")
     e["history"].append({"at": time.time(), "by": "inbox", "verdict": "ruled", "why": said})
     save(e)
@@ -1093,6 +1093,14 @@ def main(argv):
             e = load(args.id)
             record(e, "user", "note", args.note)
             print(f"inbox: the user's note on request {args.id} kept")
+            return 0
+        if kind_of(e := load(args.id)) == "judge" and (left := unruled_of(e)):  # (Stage 1700) kept, not refused: the ruling is the inbox's
+            if not args.note.strip():
+                print(f"inbox: request {args.id}: the user's words in NOTE: a ruling on places {left} needs them", file=sys.stderr)
+                return 1
+            record(e, "user", "note", args.note)
+            print(f"inbox: the user's answer on request {args.id} kept as a note. The ruling on its places {left} is the Judge's (make inbox-rule), "
+                  f"with the words as they stand in user_words.md under [q{args.id}]: put them there too")
             return 0
         e = decide(args.id, args.verdict, args.note or UNSAID, by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")

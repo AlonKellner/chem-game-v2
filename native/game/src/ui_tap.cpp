@@ -50,6 +50,7 @@ auto Ui::Impl::begin_tap_fill(int tap) -> bool {
 	bar_ml = v.held_ml(); // (what it holds: nothing to fill until the line is raised)
 	bar_still_s = 0.0;
 	bar_armed = false;
+	bar_aim_held = false; // (Stage 1693)
 	bar_colours.clear();
 	bar_bed = BED_COLOUR;
 	return true;
