@@ -609,7 +609,6 @@ struct ExactGroup {
 
 // (Stage 1690) the pass's stands_apart: a body the ray met stands off its layer's plane
 bool stands_apart_of(const ExactGroup &g) {
-	return false;
 	for (size_t j = 0; j < g.bodies.size() && j < 4; ++j) {
 		if (std::abs(depth_of(g.bodies[j])) > 1.0e-3) {
 			return true;
