@@ -84,9 +84,13 @@ These old cases are moved to the stacked geometry and state behaviour main also 
 - passes on base: ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381): the pour's result is unchanged, only the column moved.
 - passes on base: ui: the pour bar of a layered beaker says the volume at each boundary between its liquids and at its surface, and its target's volume (Stage 345): the words are unchanged, only the column moved.
 - passes on base: ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345): the pour's result is unchanged, only the column moved.
-- Judge's mends: "a pointer coming late" keeps main's two-line requirement, at 10 frames, while the top layer still pours (two lines stand to
-  about frame 15, the surface coming down onto the boundary by frame 20); main's 120 frames come after that in these stacked pairs, so the
-  later look there asks for one or more lines and the boundary still where it stood. A new case in test_ui_tap_held.cpp: a tap's fill bar words
+- Judge's mends (q1882): "a pointer coming late" has a top layer that has truly poured: the aim is on the mL side inside it (100 mL on its bar), the
+  case waits until the vessel holds 8 mL less, then the pointer comes over to the layers' column in the bottom layer; both lines stand (the
+  surface's, come down, and the boundary), main's `size == first.size()`, the boundary where it stood, and half the bottom layer is left. (My
+  earlier reason, that the surface comes down onto the boundary, was wrong: the cause was the target's ease finishing onto the surface's line,
+  which `bounds_at` leaves out; nothing had poured by frame 20.) The 1678 wedge case asks for both edges on the layers' column again, looking at the
+  fixture's own reach (nothing poured, the vessel full: the surface is a stop); the other half is in the case "once the top layer has poured
+  away": part poured, the edge above the surface has no wedge. A new case in test_ui_tap_held.cpp: a tap's fill bar words
   its target in mL after the fill, never as a share of a layer.
 - passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
 - passes on base: tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own): the base had no stale side to read at this bench; the case guards the removed `words_side`.

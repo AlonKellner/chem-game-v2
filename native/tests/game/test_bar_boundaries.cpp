@@ -646,14 +646,13 @@ TEST_CASE("bar target by side: at a person's pace, the line is eased when the po
 }
 
 TEST_CASE("bar target by side: at a person's pace, every boundary between layers has a wedge each side of its line on both columns (Stage 1678, the user's play note 7)") {
-	Pouring p;
-	p.reach(850.0f, 600.0f, 0.5, 0.3);
+	Pouring p; // (the fixture's own reach to the press's height: nothing has poured yet, so the vessel is full and its surface is a stop on both columns)
 	const lab::DrawList &d = p.ui->draw();
 	for (const float col : { kMl, kLy }) {
 		std::vector<float> bs = bounds_at(*p.ui, col);
 		REQUIRE_MESSAGE(!bs.empty(), "boundaries on column ", col);
 		if (col > 800.0f) { // (the layers' column's wedges are on the held slots' edges, evenly spaced from the bar's foot at 750 and 300 px high:
-			bs.assign({ kFoot - 100.0f }); // the lock point of the bottom layer's top; the top layer's edge, above the surface once any has poured, is no stop (Stage 1685, q1877))
+			bs.assign({ kFoot - 200.0f, kFoot - 100.0f });
 		}
 		for (const float y : bs) {
 			int wedges = 0;
@@ -977,6 +976,22 @@ TEST_CASE("bar target by side: at a person's pace, once the top layer has poured
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
 	CHECK_MESSAGE(above(first.front() - 100.0f) == 0, "the bar's own top is far above any edge");
+	// (the vessel full, nothing poured: the surface is a stop, its edge has its wedges; the half of 1678's case that main asks)
+	const auto at_edge = [&](float y) {
+		int n = 0;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Polygon && c.count == 3) {
+				const size_t at = 2 * static_cast<size_t>(c.first);
+				const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f, cy = d.points[at + 3];
+				n += cx > kLy - 1.0f && cx < kLy + 28.0f && std::fabs(cy - y) < 0.6f ? 1 : 0;
+			}
+		}
+		return n;
+	};
+	CHECK_MESSAGE(at_edge(kFoot - 200.0f) >= 4, "while the vessel is full its surface's edge has its wedges");
+	p.reach(850.0f, 600.0f, 0.5, 0.3); // (a part of the top layer pours: 1.4 mL)
+	CHECK_MESSAGE(at_edge(kFoot - 200.0f) == 0, "part poured, the edge above the surface has none");
 	for (int k = 0; k < 120; ++k) {
 		p.frame();
 	}
@@ -1091,29 +1106,28 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	// (the pointer stays off the column while the top layer pours)
-	for (int k = 0; k < 120; ++k) {
-		p.x = 760.0f; // (left of the pair: off both columns)
+	// (the aim is on the mL side inside the top layer, 100 mL on its bar's scale; the pour begins after the bar's second and runs until a part of the
+	// top layer has truly poured, by what the vessel holds)
+	const double held0 = held_by(*p.ui, "beaker");
+	REQUIRE(held0 > 150.0);
+	p.reach(kMl - 20.0f, kFoot - 100.0f / 323.0f * 300.0f, 0.4, 0.2);
+	int k = 0;
+	for (; k < 60 * 20 && held_by(*p.ui, "beaker") > held0 - 8.0; ++k) {
 		p.frame();
 	}
-	// (Stage 1685: both lines stand while the top layer is still pouring, to about frame 15 here; main's 120 frames come after the surface
-	// has come down onto the boundary, which it does in these stacked pairs by frame 20: so main's requirement of two lines is held at 10 frames)
-	{
-		Pouring early;
-		for (int k = 0; k < 10; ++k) {
-			early.x = 760.0f;
-			early.frame();
-		}
-		CHECK_MESSAGE(bounds_at(*early.ui, kLy).size() == first.size(), "both lines stand while the top layer still pours");
-	}
-	const std::vector<float> later = bounds_at(*p.ui, kLy);
-	REQUIRE(!later.empty()); // (the liquid's own surface line has come down onto the boundary, one line where there were two)
+	REQUIRE_MESSAGE(held_by(*p.ui, "beaker") <= held0 - 8.0, "part of the top layer has poured: held ", held_by(*p.ui, "beaker"), " of ", held0);
+	// (then the pointer comes over to the layers' column, late)
+	p.reach(850.0f, kFoot - 50.0f, 0.4, 0.3);
+	const std::vector<float> later = bounds_at(*p.ui, kLy); // (the target stands in the bottom layer, off both lines: neither is hidden under it)
+	CHECK_MESSAGE(later.size() == first.size(), "both lines stand, the surface's and the boundary's: ", later.size(), " against ", first.size());
+	REQUIRE(!later.empty());
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
-	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
+	// line at the liquid's surface has gone down with what poured, a layer poured away leaving its slot as it was)
 	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());
+	CHECK_MESSAGE(later.front() > first.front() + 0.5f, "the surface's line has come down with what poured: ", first.front(), ", ", later.front());
 	const float mid = 0.5f * (later.back() + kFoot);
 	p.reach(850.0f, mid, 0.5, 0.3);
-	for (int k = 0; k < 60 * 12; ++k) {
+	for (int j = 0; j < 60 * 12; ++j) {
 		p.frame();
 	}
 	const double want = 0.5 * before.back();
