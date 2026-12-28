@@ -190,4 +190,3 @@ passes on base: name cards: HV1's second clause fires on a text past the card's 
   committed). No dye's structure is drawn on a card (bonds under 16 px: the formula alone, Stage 1423's rule), so "the biggest structure the card draws"
   is not pictured. No person has yet looked at the card in play; the head's height varies by species (about 190 to 285 px).
 passes on base: structure cards: at a person's pace, a card's "made of" line puts commas between the element names, none in a name's box (Stage 1423): its changed part only skips the one-space runs after the commas, which main's line does not have; the claim (commas between the names, none in a name's box, two commas drawn) holds on main.
-passes on base: name cards: at a person's pace, every compound's card is no wider and no taller than the card main drew for it, and its formula is written once (Stage 1699): main's cards are by definition no larger than main's: it guards the new card against growing.
