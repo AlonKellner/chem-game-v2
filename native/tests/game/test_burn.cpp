@@ -171,7 +171,12 @@ TEST_CASE("burn: gloves take the burn away, and only while they are worn (Stage 
 
 // (the inbox, 2026-12-27) puzzle 2a's review found that BARE HANDS ALSO SOLVE IT: with nothing on that bench able to
 // hurt anyone, the gear was decoration. This is the test that says they no longer do.
-TEST_CASE("burn: bare hands cannot meet carry_safely's goals, and gloved hands can (Stage 1551)") {
+// (Stage 1644) the title said this case proved bare hands cannot MEET 2a's goals. It does not: it reads the hands' bar
+// after a chosen 12 s hold and nothing else, and at the time the goals were taken to ask a half of every bar. They ask
+// 0.99, and the goal a burn breaks is broken by the worst reading and not by the bar at the end -- which is Stage 1644's
+// whole subject, since the bars heal and the first version of this very test would have passed on a healed bench. What
+// it does prove stands and is worth keeping: bare hands end the carry far down, gloved hands end it whole.
+TEST_CASE("burn: bare hands end carry_safely's hold far down the bar, and gloved hands whole (Stage 1551)") {
 	const auto carry = [](bool gloves) {
 		std::string why;
 		std::unique_ptr<lab::Lab> l = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
@@ -190,7 +195,7 @@ TEST_CASE("burn: bare hands cannot meet carry_safely's goals, and gloved hands c
 	const double bare = carry(false);
 	const double gloved = carry(true);
 	MESSAGE("carry_safely's hot beaker: bare hands end at " << bare << ", gloved at " << gloved);
-	// the goals every one of carry_safely's three asks for: every bar at least a half
+	// not what the goals ask (0.99, judged by the worst: Stage 1644), but what a bare-handed carry costs the bar
 	CHECK(bare < 0.5);
 	CHECK(gloved == 1.0);
 }
