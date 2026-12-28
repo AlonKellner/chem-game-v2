@@ -1868,7 +1868,7 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
 		CAPTURE(x);
 		CAPTURE(y);
-		for (int f = 0; f < 20; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s, so a look after 20 frames unpainted would see it part way)
+		for (int f = 0; f < 60; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s; Stage 1709: the line behind the pointer closes the rest of its gap by thirds over time, never in one frame, so 60 frames (a second))
 			b.frames(1, x, y);
 			b.p.ui->draw();
 		}
