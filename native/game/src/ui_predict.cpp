@@ -22,7 +22,7 @@ namespace {
 constexpr uint32_t LIST_FILL = 0x262a30ffu, ROW_ON = 0x2c4a55ffu;
 // (Screen's review) a substance not yet met: a plain grey, at least 4.5 to 1 against the box (5.5: tested), the
 // formula's smaller subscript in the same grey
-constexpr uint32_t UNMET = 0xa8aeb5ffu;
+constexpr uint32_t UNMET = cards::UNMET; // (Stage 1691: the one grey of a name not yet met, lab/name_cards.hpp)
 constexpr float FIELD_H = 28.0f, ROW_H = 26.0f;
 constexpr const char *TITLE = "what it does with another substance";
 

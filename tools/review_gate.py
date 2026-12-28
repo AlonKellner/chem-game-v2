@@ -11,6 +11,8 @@ Who needs a review: tools/review/required.json, the user's file. Who reviews wha
 is told: tools/review/prompt_vN.md, the highest N. A review goes on from the branch's last one where it may
 (Stage 1619, docs/TDD_1619_GOING_ON.md). All three are read from origin/main, never from the branch reviewed.
 
+A place that judges less than before is no blocker but a question to the inbox, asked once (Stage 1696, tools/review_rulings.py).
+
 Two locks ask lock(): tools/inbox.py refuses to sign (decide), tools/train.py refuses to land. What cannot be read, or is not
 known, is refused.
 """
@@ -309,20 +311,25 @@ def whole_for(since, sha, routing):
     return f"{n} lines changed since, over {DELTA_MOST}" if n > DELTA_MOST else ""
 
 
+def judges(file, line):
+    """Whether LINE of FILE judges: a check, a limit; in a test, any number too."""
+    return bool(JUDGING.search(line) or (any(fnmatch.fnmatchcase(file, p) for p in TESTS) and re.search(r"\d", line.split("//")[0])))
+
+
 def judging(frm, sha, routing, spans=None):
     """(Stage 1619) The places from FRM to SHA where a line that judges was changed or taken out, or a skip put in: what the
     reviewer must call stricter, the same or less strict, one by one. [{n, file, line, was, now}]; SPANS, a list: each one's lines in FRM, what they
     were, what stands there now, whole"""
+    import review_rulings
     out, file, hunk = [], "", None
 
     def close():
         if not hunk:
             return
-        test = any(fnmatch.fnmatchcase(file, p) for p in TESTS)
-        said = lambda line: bool(JUDGING.search(line) or (test and re.search(r"\d", line.split("//")[0])))
-        if any(map(said, hunk["was"])) or any(re.search(r"should_fail|may_fail|skip|SKIP", line) for line in hunk["now"]):
+        if any(judges(file, line) for line in hunk["was"]) or any(re.search(r"should_fail|may_fail|skip|SKIP", line) for line in hunk["now"]):
             short = lambda lines: [line[:400] for line in lines[:40]]
-            out.append({"n": len(out) + 1, "file": file, "line": hunk["line"], "was": short(hunk["was"]), "now": short(hunk["now"])})
+            out.append({"n": len(out) + 1, "file": file, "line": hunk["line"], "was": short(hunk["was"]), "now": short(hunk["now"]),
+                        "hunk": review_rulings.key(file, hunk["was"], hunk["now"])})
             if spans is not None:
                 spans.append((range(hunk["from"], hunk["from"] + len(hunk["was"])), hunk["was"], hunk["now"]))
     read = [f for f in read_of(frm, sha, routing) if not f.endswith(".md")]
@@ -337,6 +344,66 @@ def judging(frm, sha, routing, spans=None):
             hunk["was" if line[0] == "-" else "now"].append(line[1:].strip())
     close()
     return out
+
+
+def hunks(frm, sha, routing):
+    """(Stage 1696) The same places whole, each with its text's own key: [{file, line, was, now, hunk}]."""
+    spans = []
+    return [{"file": i["file"], "line": i["line"], "was": was, "now": now, "hunk": i["hunk"]}
+            for i, (_, was, now) in zip(judging(frm, sha, routing, spans), spans)]
+
+
+def places_at(branch, sha, routing=None):
+    """(Stage 1696) What of BRANCH's ruled places stands at SHA: review_rulings.standing."""
+    import review_rulings
+    try:
+        places = review_rulings.load(branch)
+    except ValueError as e:
+        raise Unknown(str(e))
+    text_of = lambda f: {line.strip() for line in git("show", f"{sha}:{f}", ok=(0, 128)).splitlines()}
+    return review_rulings.standing(places, hunks(git("merge-base", MAIN, sha), sha, routing or rules("routing.json")), text_of, judges) if places else []
+
+
+def ask_ruling(branch, new):
+    """(Stage 1696) The places NEW put as pending, and asked of the inbox once: the request's id, or None where nothing is new."""
+    import inbox
+    import review_rulings
+    return review_rulings.pend(branch, new, lambda put: inbox.ask(
+        f"RULING asked: {branch}, {len(put)} place{'' if len(put) == 1 else 's'} that judge{'s' if len(put) == 1 else ''} less strictly than before. "
+        "Allowed by the user's own recorded word alone; the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
+        question="For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...'",
+        kind="judge", cwd=REPO))
+
+
+def settle(branch, sha, before, routing):
+    """(Stage 1696) Before a review: a ruled place whose text changed is asked of again, and the places an older review blocked as
+    judging less become places to rule on. What stands (places_at), and BEFORE without the findings that are places now."""
+    import review_rulings
+    if not branch:
+        return [], before
+    new = [{**p, "why": "it was ruled on, and its text has changed since"} for p, holds in places_at(branch, sha, routing) if not holds]
+    if before and before["branch"] == branch and "pending" not in before:
+        old = [f for f in before["findings"] if by_the_gate(f)]
+        placed = []
+        for h in hunks(git("merge-base", MAIN, before["sha"]), before["sha"], routing) if old else []:
+            f = next((f for f in old if f["file"] == h["file"] and h["line"] <= f["line"] <= h["line"] + len(h["now"])), None)
+            if f:
+                placed.append(f)
+                new.append({**h, "basis": "main", "why": f["text"].split(LESS)[-1].strip()})
+        before = {**before, "findings": [f for f in before["findings"] if f not in placed]}
+    if new and (n := ask_ruling(branch, new)):
+        print(f"review: {len(new)} places wait for the inbox's ruling: request {n}", flush=True)
+        again = [{**p, "why": "it was blocked as judging less, and its text has changed since"} for p, holds in places_at(branch, sha, routing) if not holds]
+        ask_ruling(branch, again)
+    return places_at(branch, sha, routing), before
+
+
+LESS = "What stands here judges less strictly than before, which the user's own recorded word alone allows, cited in the ask."
+
+
+def by_the_gate(finding):
+    """Whether FINDING is one the gate itself wrote before Stage 1696 for a place that judges less."""
+    return finding["category"] == "judges less" and finding["text"].startswith(LESS)
 
 
 def added_in(base, frm, file):
@@ -483,6 +550,21 @@ def reviewed(tip):
     return rec, ""
 
 
+def unruled(branch, tip):
+    """(Stage 1696) The places that judge less and that the inbox has not allowed, of BRANCH at TIP and of the stages it was reviewed
+    on: why it may not land; "" where none."""
+    import review_rulings
+    names, kept = {branch} - {""}, {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(glob.escape(folder()), "*.json"))}
+    sha = next((c for c in [tip, *git("rev-list", "--first-parent", f"{MAIN}..{tip}").split()] if c in kept), "")
+    for _ in range(3 * CHAIN_MOST):
+        rec = load(sha) if sha else None
+        if rec is None:
+            break
+        names.add(rec["branch"])
+        sha = rec["since"] or rec.get("on") or ""
+    return "; ".join(filter(None, (review_rulings.in_the_way(places_at(b, tip)) for b in sorted(names - {""}))))
+
+
 def lock(entry, tip=None, signing=""):
     """Why the stage of sign-off request ENTRY may not be signed (SIGNING: by whom, "inbox" or "user") or landed at TIP (its
     asked head); "" where it may. The user's own signature stands over a review; an override of the inbox's says why."""
@@ -496,6 +578,8 @@ def lock(entry, tip=None, signing=""):
             return f"it changes {REQUIRED}, the user's file: the user alone signs it (make inbox-user)"
         if by_user or float(entry.get("at") or time.time()) < live_since():
             return ""
+        if why := unruled(entry.get("branch") or git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1)), tip):  # (before any override: Stage 1696)
+            return why
         needs = required(entry, tip)
         if not needs:
             return ""
@@ -587,6 +671,9 @@ def not_ready(sha, before, without_gate=""):
         if not got["ok"]:
             out.append(f"{got['said']}. A red test is found by the gate for nothing. (WITHOUT_GATE='why', {OVERRIDE_LEAST} letters at least, "
                        "where the gate cannot pass before the review; the audit reads it)")
+        import fail_first  # (Stage 1697)
+        fail_first.ROOT = REPO
+        out += fail_first.lacks(sha)
     if before and (open_ := unanswered(before)):
         out.append(f"the review of {before['sha'][:9]} has findings not answered: write each one's \"answer\" ({', '.join(ANSWERS)}) and \"how\" in "
                    f"{answers_path(before['sha'])}:\n    " + "\n    ".join(open_))
@@ -617,7 +704,7 @@ def message(sha, branch, base, since, frm, before, routing, tree, on="", items=(
                    "what this stage adds to it, main's own changes left out. Judge that, and whether it holds with what it stands on.")
     if since:
         out.append(f"This goes on from a review of {since}. The diff below is what changed since then, main's own changes left out. "
-                   "Its findings were:\n" + json.dumps(before["findings"], indent=1, ensure_ascii=False)
+                   "Its findings were:\n" + json.dumps([f for f in before["findings"]], indent=1, ensure_ascii=False)
                    + said_of(before)
                    + "\nSay for each blocker whether it is mended (one that is not is a blocker again), and review what is new.")
         if fought := merged(since, sha)[1]:
@@ -629,28 +716,40 @@ def message(sha, branch, base, since, frm, before, routing, tree, on="", items=(
         if theirs:
             out.append("What main changed since then in the files this stage touches. It is reviewed and landed: read it for what the "
                        "stage's own code now gets wrong.\n<main>\n" + given(theirs, "REVIEW_MAIN.patch") + "\n</main>")
+    items = [{k: v for k, v in i.items() if k != "hunk"} for i in items]
     if items:
         out.append(f"{len(items)} places changed a line that judges, or a limit. In `judged`, say of each by its n whether what stands now "
                    "judges stricter, the same or less than before, or that you cannot tell:\n" + json.dumps(items, indent=1, ensure_ascii=False))
         if any(i.get("own") for i in items):
             out.append("Those marked \"own\" were added by this stage itself since main, were never on main, and are now taken out: there say also in `cover_lost` "
                        "whether real cover is lost. Those marked \"against\": \"main\" are the same files held to main: there `was` is main's.")
+    import fail_first  # (Stage 1697)
+    fail_first.ROOT = REPO
+    if facts := fail_first.told(sha):
+        out.append(facts)
     out.append("The diff:\n<diff>\n" + diff + "\n</diff>")
     return "\n\n".join(out)
 
 
 def weighed(said, items):
-    """(Stages 1619 and 1620; the inbox, 2026-12-27) SAID with a blocker for every one of ITEMS that judges less than before,
-    whatever its reason: that is the user's word alone. (Stage 1668) Not for the stage's own taken out, where no cover is lost. The second: those nobody could tell, or not answered for."""
+    """(Stages 1619 and 1620; the inbox, 2026-12-27) Those of ITEMS that judge less than before, whatever the reason: that is the user's
+    word alone. (Stage 1696) They are no blockers of SAID's, which every later review would repeat, but places the inbox rules on
+    once: {n: why}. (Stage 1668) Not the stage's own taken out, where no cover is lost; not one ruled on. The second: those
+    nobody could tell, or not answered for."""
     by = {}
     for j in said.get("judged") or []:
         by[j["n"]] = j if by.get(j["n"], j)["judges"] == j["judges"] and by.get(j["n"], j).get("cover_lost") == j.get("cover_lost") else {**j, "judges": "cannot_tell"}  # (said twice, two ways)
-    less = [{"severity": "blocker", "category": "judges less", "file": i["file"], "line": i["line"],
-             "text": "What stands here judges less strictly than before, which the user's own recorded word alone allows, cited in the ask. "
-             + by[i["n"]]["why"]}
-            for i in items if i["n"] in by and by[i["n"]]["judges"] == "less" and not (i.get("own") and by[i["n"]].get("cover_lost") is False)]
-    unsure = [i for i in items if i["n"] not in by or by[i["n"]]["judges"] == "cannot_tell"]
-    return {**said, "findings": less + said["findings"], "verdict": "block" if less else said["verdict"]}, unsure
+    items = [i for i in items if not i.get("ruled")]
+    less = {i["n"]: by[i["n"]]["why"] for i in items if i["n"] in by and by[i["n"]]["judges"] == "less"
+            and not (i.get("own") and by[i["n"]].get("cover_lost") is False)}
+    return less, [i for i in items if i["n"] not in by or by[i["n"]]["judges"] == "cannot_tell"]
+
+
+def as_findings(said, items):
+    """SAID with a blocker for each place that judges less, for one who asks no ruling: the shadow's reading of a stage landed already."""
+    less, _ = weighed(said, items)
+    found = [{"severity": "blocker", "category": "judges less", "file": i["file"], "line": i["line"], "text": f"{LESS} {less[i['n']]}"} for i in items if i["n"] in less]
+    return {**said, "findings": found + said["findings"], "verdict": "block" if found else said["verdict"]}
 
 
 def command(route, system):
@@ -713,6 +812,13 @@ def once(sha, branch, since, before, routing, texts, version, whole, without_gat
     try:
         git("worktree", "add", "-q", "--detach", tree, sha)
         items = to_judge(since, base, frm, sha, branch, routing)
+        import review_rulings
+        against_main = hunks(base, sha, routing) if items else []
+        whole_of = {h["hunk"]: h for h in [*against_main, *(hunks(frm, sha, routing) if items else [])]}
+        at = {i["n"]: review_rulings.place(whole_of[i["hunk"]], against_main, judges) for i in items}
+        ruled = {p["hunk"]: p for p, holds in places_at(branch, sha, routing) if holds}
+        items = [{**i, **({"ruled": f"{ruled[at[i['n']]['hunk']]['ruling']}, the inbox's to say"} if at[i["n"]]["hunk"] in ruled else {})} for i in items]
+        less = {}
         text = message(sha, branch, base, since, frm, before, routing, tree, on, items)
         r = subprocess.run(command(route, texts[version][1]), cwd=tree, input=text, capture_output=True, text=True, env=clean_env(),
                            timeout=RUN_MOST_S)
@@ -720,16 +826,17 @@ def once(sha, branch, since, before, routing, texts, version, whole, without_gat
             got = json.loads(r.stdout)
             said, unsure = got.get("structured_output"), []
             if items and isinstance(said, dict):
-                got["structured_output"], unsure = weighed(said, items)
+                less, unsure = weighed(said, items)
                 if not since:  # (read whole already: said, for whoever signs)
                     got["structured_output"]["findings"] += [{"severity": "major", "category": "judges less?", "file": i["file"], "line": i["line"],
                                                               "text": "The reviewer could not tell whether this judges less than before."} for i in unsure]
             spent(sha, branch, since, name, route, version, got, time.time() - t0, files=len(files), lines=lines,
-                  whole="" if since else whole, judging=len(items), unsure=len(unsure),
+                  whole="" if since else whole, judging=len(items), unsure=len(unsure), pending=len(less), author=os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
                   **({"without_gate": without_gate} if without_gate else {}), **({"on": on} if on else {}))
         except ValueError:
             raise Unknown(f"the run ended {r.returncode} with no answer: {(r.stderr or r.stdout).strip()[-300:]}")
         rec = record_of(got, sha, branch, base, since, (version, texts[version][0]), name, route, time.time() - t0)
+        rec["pending"] = [{**at[n], "why": why} for n, why in less.items()]
         return {**rec, **({"on": on} if on else {})}, unsure
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=REPO, capture_output=True)
@@ -775,11 +882,20 @@ def run(again=False, without_gate=""):
     before, since, whole = None, "", "asked for" if again else "the first"
     try:
         before, why = reviewed(sha)
-        if before and not why and not again:
-            print(f"review: {sha[:9]} is reviewed: {before['verdict']}")
-            return shown(before)
     except Unknown as e:
-        whole = str(e)
+        why = whole = str(e)
+    try:
+        stands, before = settle(branch, sha, before, routing)
+    except Unknown as e:
+        print(f"review: none made: {e}")
+        return 2
+    if refused := [p for p, holds in stands if holds and p["ruling"] == "refused"]:
+        print("review: not yet, nothing spent:\n- " + "\n- ".join(f"{p['file']}:{p['line']} judges less, refused by the inbox: {p['ruled_why']}: put back what judged" for p in refused))
+        return 2
+    if before and not why and not again:
+        print(f"review: {sha[:9]} is reviewed: {before['verdict']}" + "".join(
+            f"\n- {p['file']}:{p['line']} waits for the inbox's ruling (request {p.get('request')})" for p, holds in stands if holds and p["ruling"] == "pending"))
+        return shown(before)
     if before and before["branch"] and branch and before["branch"] != branch:  # (Stage 1641) another stage's, which this one began on
         before, whole = None, "asked for" if again else "the first"
     if before and before["sha"] == sha and not again and before["verdict"] == "block":
@@ -818,6 +934,11 @@ def run(again=False, without_gate=""):
         return 2
     path = save(rec)
     print(f"review: kept in {path}")
+    if rec["pending"] and (n := ask_ruling(branch, rec["pending"])):
+        print(f"review: {len(rec['pending'])} places judge less: the inbox rules on them once (request {n}); no landing before, and no new review for it")
+    if rec["verdict"] == "block" and (k := blocked_rounds(branch)) >= ROUNDS_MOST:
+        print(f"!! review: the {k}th blocked round of {branch}: send the Judge the list of its blockers, round by round, before the next mend "
+              "(the Judge chooses: Opus on it, a cut, or parking)")
     try:
         if why := sound(rec, routing, texts):
             print(f"!! review: it does not count: {why}")
@@ -826,11 +947,28 @@ def run(again=False, without_gate=""):
     return shown(rec)
 
 
+ROUNDS_MOST = 3  # (Stage 1696; the inbox, request 1857 D: a trial over six branches) blocked rounds before the Judge is told
+
+
+def blocked_rounds(branch):
+    """BRANCH's reviews that blocked; those blocked by nothing but places that judge less (before Stage 1696) left out."""
+    n = 0
+    for p in glob.glob(os.path.join(glob.escape(folder()), "*.json")):
+        try:
+            rec = load(os.path.basename(p)[:-5]) if re.fullmatch(r"[0-9a-f]{40}\.json", os.path.basename(p)) else None
+        except Unknown:
+            continue
+        n += bool(rec and rec["branch"] == branch and rec["verdict"] == "block" and any(not by_the_gate(f) for f in blockers(rec)))
+    return n
+
+
 def shown(rec):
     print(f"{rec['verdict'].upper()} {rec['sha'][:9]} by {rec['model']} ({rec['route']}, {rec['effort']}, prompt {rec['prompt']}), "
           f"{rec['duration_s'] / 60:.1f} min, ${rec['cost_usd']:.2f}\n{rec.get('summary', '')}")
     for f in sorted(rec["findings"], key=lambda f: SEVERITIES.index(f["severity"])):
         print(f"- {f['severity']} [{f['category']}] {f['file']}:{f['line']}: {f['text']}")
+    for p in rec.get("pending") or []:
+        print(f"- the inbox rules on [judges less] {p['file']}:{p['line']}: {p['why']}")
     return 0 if rec["verdict"] == "pass" else 1
 
 

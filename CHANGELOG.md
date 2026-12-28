@@ -284,6 +284,29 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1697.0 (2026-12-28, Stage 1697; a new test is run on main without its stage)
+
+- `docs/TDD_1697_FAIL_FIRST.md`. Tooling: the test cases a stage adds or changes run on GitHub's runners on main's own code before
+  the stage's review or its ask. One that passes there needs its reason in the TDD, and the reviewer is told of each.
+
+## 0.1696.0 (2026-12-28, Stage 1696; a place that judges less is ruled on once)
+
+- `docs/TDD_1696_RULED_ONCE.md`. Tooling: a test or limit made less strict no longer blocks every review of its stage again. The
+  inbox rules on it once, by the user's recorded words, which the tool looks up; until then the stage does not land.
+
+## 0.1695.2 (2026-12-28, Stage 1688; a walk cut by its time says so, and the longest are walked in parts)
+
+- `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`. Tooling: a smoothness walk that ran out of time kept nothing and looked like a crash. It
+  now keeps what it found, names the step it reached and never passes. Each walk's limit follows its measured time; extraction
+  and job are walked in parts (`chem_tool smooth ID@A-B`).
+
+## 0.1695.1 (2026-12-28, Stage 1691; a page's preview, and a page for every species)
+
+- `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
+  formula, picture, three properties) by the page's own code, in Screen's one card look, in the unmet look (grey, plain) for a species not yet
+  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them (a preview is shown for any name: its absence would tell). Each card fades as its own entry.
+  No record moves.
+
 ## 0.1695.0 (2026-12-28, Stage 1695; five data files without physics go to the full review)
 
 - `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
