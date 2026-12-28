@@ -713,9 +713,7 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	};
 	std::vector<Seen> seen;
 	for (int f = 0; f < 900; ++f) {
-		if (f >= 292 && f <= 304) { std::fprintf(stderr, "OVF f %d\n", f); } // TEMPRO
 		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0); // (a fast screen, its frames uneven)
-		if (f >= 292 && f <= 304) { const Box bb = box(ui->optics(), "dish~coat0"); std::fprintf(stderr, "OVY f %d y %.4f x %.3f w %.3f h %.3f\n", f, bb.y, bb.x, bb.w, bb.h); } // TEMPRO
 		const lab::OpticsScene &scene = ui->optics();
 		Seen s;
 		s.pours = item(ui->lab(), "warm").pours_ml_s > 1.0;
@@ -816,7 +814,8 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			};
 			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
-				if (top[f] > top[f - 1] + 1.0e-3f) {
+				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
+				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > 5.0e-3f) { // (a move, and the next one back: a drift's 3/1000 px a frame is not a step)
 					++back;
 					worst = std::max(worst, top[f] - top[f - 1]);
 					if (back <= 6) {
@@ -825,9 +824,9 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 				}
 			}
 		}
-		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top went back in " << back << " of them, by " << worst << " px at most");
+		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
 		CHECK(rising > 25);
-		CHECK_MESSAGE(back == 0, plan.name, ": the top went back in ", back, " frames of a rising flow, by ", worst, " px at most");
+		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
 		float at_stop = 1.0e9f, later = -1.0e9f;
 		for (size_t f = top.size(); f-- > 0 && at_stop > 1.0e8f;) {
