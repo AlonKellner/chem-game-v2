@@ -67,6 +67,106 @@ std::string number_text(double x) {
 
 } // namespace
 
+namespace {
+
+using PagePart = Ui::Impl::PagePart;
+using PageKept = Ui::Impl::PageKept;
+
+// (Stage 1691) the page's parts as one function lays them: a page's, and its preview's (the page with its body left out) alike, so that
+// no second layout of the head exists. `y` runs down the page from its top; the parts' x are from X0, W wide
+struct Lay {
+	PageKept &k;
+	float x0, W;
+	float y = 0.0f;
+	void add(PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
+		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
+	}
+	void heading(const std::string &text) {
+		y += 18.0f;
+		add(PagePart::Heading, "", Rect{ x0, y, W, 22.0f }, text, 0, DIM, 13.0f);
+		y += 26.0f;
+	}
+	void words(const std::string &text, uint32_t color, float size, size_t chars) {
+		for (const std::string &l : wrapped(text, chars)) {
+			add(PagePart::Words, "", Rect{ x0, y, W, size + 6.0f }, l, 0, color, size);
+			y += size + 6.0f;
+		}
+	}
+	// PROPERTIES: the facts as rows, each with its source's marker (a page's); a preview's: its first LIMIT rows, no heading and no marker
+	void facts(const std::vector<page::Fact> &all, bool whole = true, size_t limit = SIZE_MAX) {
+		if (whole) {
+			heading("PROPERTIES");
+		}
+		for (size_t i = 0; i < all.size() && i < limit; ++i) {
+			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
+			if (whole) {
+				add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
+			}
+			y += ROW_H;
+		}
+		if (all.empty() && whole) {
+			words("no property here has its source given yet", DIM, 13.0f, 60);
+		}
+	}
+	// a substance's head: its names, its formula, its phase, state and labels as chips (a press, on a page: the list filtered by it; `live` false: none
+	// is a button), `unmet` its names in the unmet look (the predictor's: grey and plain)
+	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door) {
+		const page::SubstancePage &sub = k.sub;
+		const uint32_t ink = unmet ? cards::UNMET : INK;
+		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, 26.0f);
+		y += 36.0f;
+		if (!sub.scientific.empty()) {
+			add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, 15.0f);
+			y += 24.0f;
+		}
+		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
+		y += 34.0f;
+		// its phase, then its labels as chips
+		static const char *const PHASE[] = { "solid", "liquid", "gas", "dissolved" };
+		const std::string phase = PHASE[sub.phase == 's' ? 0 : sub.phase == 'l' ? 1 : sub.phase == 'g' ? 2 : 3];
+		float x = x0;
+		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
+		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
+		x += pw + 6.0f;
+		// (mend) "only in solution" is said where the table keeps no dry species of the formula or a hydrate of it, and of no ion; else a dissolved substance tells no state chip
+		const compendium::Substance *whole = compendium::substance_of(table, sub.species);
+		const bool says_state = sub.state != 'n' && (sub.state != 'a' || (whole != nullptr && compendium::kept_only_dissolved(table, *whole)));
+		if (says_state) { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
+			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
+			const std::string who = sub.phase == 'a' ? (sub.scientific.empty() ? sub.first : sub.scientific) + " " : std::string();
+			const std::string at = sub.state == 'a' ? std::string("this lab keeps it only in solution") : who + "at 25 \xC2\xB0" "C: " + PHASE[sub.state == 's' ? 0 : sub.state == 'l' ? 1 : 2];
+			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
+			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
+			x += sw + 6.0f;
+		}
+		const bool plain = !live || (!door && compendium::kind_of(table, sub.species) == compendium::Kind::Element); // (review: an element's label opens the table, withheld in a puzzle)
+		for (const std::string &l : sub.labels) {
+			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
+			if (x + cw > x0 + W) {
+				x = x0;
+				y += 28.0f;
+			}
+			add(PagePart::Chip, plain ? std::string() : "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, plain ? 0 : 1, plain ? DIM : INK, 12.0f);
+			x += cw + 6.0f;
+		}
+		y += 32.0f;
+	}
+	// its picture: its structure at full size where it has one (at most MOST tall), else the formula large in its place
+	void picture(const std::string &species, bool unmet, float most) {
+		if (const structures::Picture *pic = structures::picture_of(species)) {
+			// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them: a big dye's here, whose card shows its formula alone
+			const float h = std::min(most, std::clamp(static_cast<float>(pic->h) * structures::MAX_BOND_PX + 2.0f * structures::BOX_MARGIN_PX, structures::CARD_BOX_H, 320.0f));
+			add(PagePart::Picture, "page:structure:" + species, Rect{ x0, y, W, h }, {}, 0, unmet ? cards::UNMET : INK);
+			y += h + 6.0f;
+		} else {
+			add(PagePart::Picture, "", Rect{ x0, y, W, std::min(most, 110.0f) }, {}, 0, unmet ? cards::UNMET : INK); // (no structure: the formula large)
+			y += std::min(most, 110.0f) + 6.0f;
+		}
+	}
+};
+
+} // namespace
+
 auto Ui::Impl::sources_now() const -> const chemdata::Sources * {
 	if (!sources_read && !trust_data.sources.empty()) {
 		std::string why;
@@ -99,33 +199,15 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	}
 	k = PageKept{};
 	k.key = key;
-	const float x0 = page_view().x, W = page_view().w;
-	float y = 0.0f;
+	Lay L{ k, page_view().x, page_view().w };
+	const float x0 = L.x0, W = L.W;
+	float &y = L.y;
 	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
-		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
+		L.add(kind, std::move(name), r, std::move(text), index, color, size);
 	};
-	const auto heading = [&](const std::string &words) {
-		y += 18.0f;
-		add(PagePart::Heading, "", Rect{ x0, y, W, 22.0f }, words, 0, DIM, 13.0f);
-		y += 26.0f;
-	};
-	const auto words = [&](const std::string &text, uint32_t color, float size, size_t chars) {
-		for (const std::string &l : wrapped(text, chars)) {
-			add(PagePart::Words, "", Rect{ x0, y, W, size + 6.0f }, l, 0, color, size);
-			y += size + 6.0f;
-		}
-	};
-	const auto facts = [&](const std::vector<page::Fact> &all) {
-		heading("PROPERTIES");
-		for (size_t i = 0; i < all.size(); ++i) {
-			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
-			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
-			y += ROW_H;
-		}
-		if (all.empty()) {
-			words("no property here has its source given yet", DIM, 13.0f, 60);
-		}
-	};
+	const auto heading = [&](const std::string &words) { L.heading(words); };
+	const auto words = [&](const std::string &text, uint32_t color, float size, size_t chars) { L.words(text, color, size, chars); };
+	const auto facts = [&](const std::vector<page::Fact> &all) { L.facts(all); };
 	const auto sources_list = [&] {
 		heading("SOURCES");
 		k.sources = page::sources_of(k.facts, w);
@@ -183,46 +265,8 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		return k;
 	}
 	k.facts = k.sub.facts;
-	add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, k.sub.first, 0, cards::ACCENT, 26.0f);
-	y += 36.0f;
-	if (!k.sub.scientific.empty()) {
-		add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, k.sub.scientific, 0, INK, 15.0f);
-		y += 24.0f;
-	}
-	add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, k.sub.formula, 0, INK, 20.0f);
-	y += 34.0f;
-	// its phase, then its labels as chips (a press: the list, filtered by it)
-	{
-		static const char *const PHASE[] = { "solid", "liquid", "gas", "dissolved" };
-		const std::string phase = PHASE[k.sub.phase == 's' ? 0 : k.sub.phase == 'l' ? 1 : k.sub.phase == 'g' ? 2 : 3];
-		float x = x0;
-		const float pw = static_cast<float>(typeset::width(phase, 12.0f)) + 14.0f;
-		add(PagePart::Chip, "", Rect{ x, y, pw, 24.0f }, phase, 0, DIM, 12.0f);
-		x += pw + 6.0f;
-		// (mend) "only in solution" is said where the table keeps no dry species of the formula or a hydrate of it, and of no ion; else a dissolved substance tells no state chip
-		const compendium::Substance *whole = compendium::substance_of(table, k.sub.species);
-		const bool says_state = k.sub.state != 'n' && (k.sub.state != 'a' || (whole != nullptr && compendium::kept_only_dissolved(table, *whole)));
-		if (says_state) { // (Stage 1581) its state at 25 C, the compounds view's facet; (review) only where the table can tell it
-			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
-			const std::string who = k.sub.phase == 'a' ? (k.sub.scientific.empty() ? k.sub.first : k.sub.scientific) + " " : std::string();
-			const std::string at = k.sub.state == 'a' ? std::string("this lab keeps it only in solution")
-														: who + "at 25 \xC2\xB0" "C: " + PHASE[k.sub.state == 's' ? 0 : k.sub.state == 'l' ? 1 : 2];
-			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
-			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
-			x += sw + 6.0f;
-		}
-		const bool plain = !ptable_door() && compendium::kind_of(table, k.sub.species) == compendium::Kind::Element; // (review: an element's label opens the table, withheld in a puzzle)
-		for (const std::string &l : k.sub.labels) {
-			const float cw = static_cast<float>(typeset::width(l, 12.0f)) + 14.0f;
-			if (x + cw > x0 + W) {
-				x = x0;
-				y += 28.0f;
-			}
-			add(PagePart::Chip, plain ? std::string() : "page:label:" + l, Rect{ x, y, cw, 24.0f }, l, plain ? 0 : 1, plain ? DIM : INK, 12.0f);
-			x += cw + 6.0f;
-		}
-		y += 32.0f;
-	}
+	k.unmet = memory.met.count(page_open) == 0; // (a page read is met: only a page laid for a species no card or page has read is unmet)
+	L.head(table, true, k.unmet, ptable_door());
 	// (mend) the list folds a substance's states into one row, so each other state met has its page here: its facts, its reactions seen (each page keeps its own)
 	if (const compendium::Substance *whole = compendium::substance_of(table, k.sub.species)) {
 		std::vector<std::string> others;
@@ -244,16 +288,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		add(PagePart::MadeOf, "", Rect{ x0, y, W, 24.0f });
 		y += 28.0f;
 	}
-	if (const structures::Picture *pic = structures::picture_of(page_open)) {
-		// (Stage 1423, §13.28; Screen's review) its structure at full size, its bonds MAX_BOND_PX where its box lets them:
-		// a big dye's here, whose card shows its formula alone
-		const float h = std::clamp(static_cast<float>(pic->h) * structures::MAX_BOND_PX + 2.0f * structures::BOX_MARGIN_PX, structures::CARD_BOX_H, 320.0f);
-		add(PagePart::Picture, "page:structure:" + page_open, Rect{ x0, y, W, h });
-		y += h + 6.0f;
-	} else {
-		add(PagePart::Picture, "", Rect{ x0, y, W, 110.0f }); // (no structure: the formula large)
-		y += 116.0f;
-	}
+	L.picture(page_open, k.unmet, 320.0f);
 	facts(k.facts);
 	heading("CALCULATORS");
 	// grams and moles
@@ -836,12 +871,8 @@ auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
-auto Ui::Impl::paint_page() -> void {
-	const PageKept &k = page_now();
+auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a) -> void {
 	const double now = a11y_clock;
-	button(page_back(), "\xE2\x80\xB9 back", false, 14);
-	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const chem::SpeciesTable &table = table_of(view.table);
 	const auto number = [&](const char *f) -> std::optional<double> {
 		const auto it = page_fields.find(f);
@@ -852,17 +883,248 @@ auto Ui::Impl::paint_page() -> void {
 		const double v = std::strtod(it->second.c_str(), &end);
 		return !it->second.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
 	};
-	const auto runs_at = [&](const std::vector<typeset::Run> &runs, float x, float base, float size, float a) {
+	const auto runs_at = [&](const std::vector<typeset::Run> &runs, float x, float base, float size, float share) {
 		for (const typeset::Placed &q : typeset::lay(runs, x, base, size)) {
-			const typeset::Run &r = runs[q.run];
-			if (!r.text.empty()) {
-				text_in(q.x, q.y, r.text, faded(r.color, a), q.size, r.face);
+			const typeset::Run &run = runs[q.run];
+			if (!run.text.empty()) {
+				text_in(q.x, q.y, run.text, faded(run.color, share), q.size, run.face);
 			}
-			if (!r.hover.empty() && a >= 1.0f) {
-				name_spots.push_back(NameSpot{ r.hover, hover_box(r, q), 0 });
+			if (!run.hover.empty() && share >= 1.0f) {
+				name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 			}
 		}
 	};
+
+	switch (p.kind) {
+	case PagePart::Title: {
+		const size_t tab = p.text.find('\t');
+		const std::string name = p.text.substr(0, tab);
+		text_in(r.x, r.y + 28.0f, name, faded(p.color, a), 26.0f, p.index == 1 ? typeset::Face::Regular : typeset::Face::Bold); // (index 1: a name not yet met, plain)
+		if (tab != std::string::npos) {
+			const float w = static_cast<float>(typeset::width(name, 26.0f, typeset::Face::Bold));
+			text_in(r.x + w + 14.0f, r.y + 28.0f, p.text.substr(tab + 1), faded(INK, a), 26.0f, typeset::Face::Bold);
+		}
+		break;
+	}
+	case PagePart::Formula:
+		runs_at(typeset::formula_runs(p.text, p.color, 0), r.x, r.y + 22.0f, 20.0f, a);
+		break;
+	case PagePart::Chip:
+		if (p.name.empty()) {
+			outline(r, faded(GRID, a), 1);
+		} else {
+			rect_fill(r, faded(p.text == comp_label ? BUTTON_ON : BUTTON, a));
+		}
+		text_in(r.x + 7.0f, r.y + 17.0f, p.text, faded(p.color, a), 12.0f, typeset::Face::Regular);
+		break;
+	case PagePart::MadeOf: { // its elements, each a name (its card, nested in a card; its own page from there)
+		std::vector<typeset::Run> runs;
+		typeset::Run made;
+		made.text = "made of";
+		made.color = DIM;
+		runs.push_back(made);
+		for (const std::string &symbol : k.sub.elements) {
+			if (runs.size() > 1) { // (Stage 1480, as the card's, Stage 1423) a comma after the name before, glued to it
+				typeset::Run comma;
+				comma.text = ",";
+				comma.color = DIM;
+				comma.glued = true;
+				runs.push_back(comma);
+			}
+			const ElementFacts *e = element_of(symbol);
+			typeset::Run n;
+			n.text = e != nullptr ? e->name : symbol;
+			n.face = typeset::Face::Bold;
+			n.color = cards::ACCENT;
+			n.gap_em = 0.3f;
+			n.hover = e != nullptr ? "element:" + symbol : std::string();
+			runs.push_back(n);
+		}
+		runs_at(runs, r.x, r.y + 17.0f, 14.0f, a);
+		break;
+	}
+	case PagePart::Picture:
+		inset_box(r, a);
+		if (k.element) { // its tile, as the element's card has it
+			const ElementFacts &e = *k.el.element;
+			text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);
+			const float sw = static_cast<float>(typeset::width(e.symbol, 44.0f, typeset::Face::Bold));
+			text_in(r.cx() - sw / 2.0f, r.cy() + 16.0f, e.symbol, faded(cards::ACCENT, a), 44.0f, typeset::Face::Bold);
+			const float mw = static_cast<float>(typeset::width(e.mass, 13.0f));
+			text_in(r.cx() - mw / 2.0f, r.y + r.h - 10.0f, e.mass, faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
+		} else if (const structures::Picture *pic = structures::picture_of(k.sub.species); pic != nullptr && !p.name.empty()) {
+			paint_structure(*pic, r, a); // (Stage 1423) its structure
+		} else { // (no structure: the formula, large, in its place)
+			const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, p.color, 0);
+			const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
+			runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);
+		}
+		break;
+	case PagePart::Heading:
+		text_in(r.x, r.y + 16.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Bold);
+		line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
+		break;
+	case PagePart::FactRow: {
+		const page::Fact &f = k.facts[p.index];
+		text_in(r.x, r.y + 19.0f, f.label, faded(DIM, a), 13.0f, typeset::Face::Regular);
+		runs_at(value_runs(f.value, INK), r.x + 190.0f, r.y + 19.0f, 14.0f, a);
+		line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
+		break;
+	}
+	case PagePart::Marker: { // its source: a circled i and the word
+		const bool on = page_cite_open && page_cite == p.text;
+		const float cx = r.x + 8.0f, cy = r.y + r.h / 2.0f;
+		outline(Rect{ cx - 6.0f, cy - 6.0f, 12.0f, 12.0f }, faded(on ? cards::ACCENT : DIM, a), 1);
+		text_in(cx - 2.0f, cy + 4.0f, "i", faded(on ? cards::ACCENT : DIM, a), 11.0f, typeset::Face::Regular);
+		text_in(r.x + 20.0f, r.y + 15.0f, "source", faded(on ? cards::ACCENT : DIM, a), 12.0f, typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Box: {
+		// (Stage 1649, RB1) the part of it in the view: a box taller than the view is painted as far as the view, its title where it stands
+		const float in_top = std::max(r.y, page_view().y), in_foot = std::min(r.y + r.h, page_view().y + page_view().h);
+		const Rect g = r.h > page_view().h && in_foot > in_top ? Rect{ r.x, in_top, r.w, in_foot - in_top } : r;
+		inset_box(g, a); // (Stage 1652: the one look of an inset box)
+		const float title = r.h > page_view().h ? a * page_part_shown(Rect{ r.x, r.y, r.w, 24.0f }) : a; // (a taller box's title leaves as a line does)
+		text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, title), 14.0f, typeset::Face::Bold);
+		const double M = k.sub.g_per_mol;
+		if (p.text == "making a solution") {
+			const std::optional<double> c = number("molarity"), v = number("volume");
+			if (c && v) {
+				text_in(r.x + 300.0f, r.y + 50.0f, "\xE2\x86\x92 " + number_text(calc::solution_grams(*c, *v, M)) + " g", faded(INK, a), 14.0f, typeset::Face::Bold);
+				// past what the water holds, where the model knows it (its solubility at 25 C, per kg of water)
+				if (k.sub.solubility > 0.0 && *c > k.sub.solubility) {
+					text_in(r.x + 12.0f, r.y + 78.0f, "only about " + text_of("%.2g", k.sub.solubility) + " mol per kg of water dissolves: this will not all go in", faded(WARN, a), 12.0f,
+							typeset::Face::Regular);
+				}
+			} else {
+				text_in(r.x + 12.0f, r.y + 78.0f, "type the concentration and the volume", faded(DIM, a), 12.0f, typeset::Face::Regular);
+			}
+		} else if (p.text == "dilution") {
+			text_in(r.x + 12.0f, r.y + 50.0f, "stock", faded(DIM, a), 13.0f, typeset::Face::Regular);
+			text_in(r.x + 12.0f, r.y + 82.0f, "made up to", faded(DIM, a), 13.0f, typeset::Face::Regular);
+			const std::optional<double> c1 = number("stock"), c2 = number("wanted"), v2 = number("made");
+			if (c1 && c2 && v2 && *c1 > 0.0) {
+				text_in(r.x + 210.0f, r.y + 82.0f, "\xE2\x86\x92 " + number_text(calc::dilution_ml(*c1, *c2, *v2)) + " mL of the stock", faded(INK, a), 13.0f, typeset::Face::Bold);
+			}
+		}
+		break;
+	}
+	case PagePart::Field: {
+		rect_fill(r, faded(rgba(24, 24, 24), a));
+		const std::string f = p.name.substr(10);
+		const bool typing = page_focus == f;
+		outline(r, faded(typing ? GUIDE : GRID, a), typing ? 2.0f : 1.0f);
+		const auto it = page_fields.find(f);
+		text_in(r.x + 8.0f, r.y + 19.0f, (it != page_fields.end() ? it->second : std::string()) + (typing ? "_" : ""), faded(INK, a), 14.0f, typeset::Face::Regular);
+		text_in(r.x + r.w + 6.0f, r.y + 19.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Note: {
+		const bool any = p.text == "moles" ? number("moles").has_value() : p.text == "solution" ? number("molarity") && number("volume") : number("stock") && number("wanted") && number("made");
+		rect_fill(r, faded(BUTTON, a));
+		text_in(r.x + 8.0f, r.y + r.h / 2.0f + 4.0f, any ? "write it in the notebook" : "nothing to write yet", faded(any ? INK : DIM, a), 12.0f, typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Words:
+		if (!p.text.empty()) {
+			text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular);
+		}
+		break;
+	case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
+		for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
+			const typeset::Run &run = p.runs[q.run];
+			if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)
+				const typeset::ArrowShape m = typeset::arrow_of(q);
+				line(m.x0, m.y, m.hx, m.y, faded(run.color, a), m.stroke);
+				polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, faded(run.color, a));
+			} else if (!run.text.empty()) {
+				text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
+			}
+			if (!run.hover.empty() && a >= 1.0f) {
+				name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
+			}
+			if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
+				(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
+			}
+		}
+		break;
+	case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
+		const bool on = p.index == 1;
+		if (on) {
+			inset_box(r, a);
+		} else {
+			rect_fill(r, faded(BUTTON, a));
+		}
+		if (on) {
+			rounded_outline(r, faded(cards::ACCENT, a), INSET_RADIUS, 2);
+		}
+		const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
+		text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Button: { // (Stage 1404) "with ...": a field's look, its choice in the accent; "work it out": the action, filled
+		const bool with = p.name == "page:predict:with", run = p.name == "page:predict:run";
+		rect_fill(r, faded(with ? rgba(24, 24, 24) : run ? (pred_with.empty() ? BUTTON : BUTTON_ON) : BUTTON, a));
+		if (with) {
+			outline(r, faded(pred_picking ? GUIDE : pred_with.empty() ? GRID : cards::ACCENT, a), pred_picking ? 2.0f : 1.0f);
+		}
+		const uint32_t ink = with ? (pred_with.empty() ? DIM : cards::ACCENT) : run && pred_with.empty() ? DIM : INK;
+		text_in(r.x + 10.0f, r.y + r.h / 2.0f + 5.0f, p.text, faded(ink, a), with ? 14.0f : 13.0f, run || with ? typeset::Face::Bold : typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Working: { // (Stage 1404) faded in past PRED_WORKING_S; out over a fade as the answer comes
+		const float in = static_cast<float>(std::clamp((now - pred_started - PRED_WORKING_S) / FOCUS_FADE_S, 0.0, 1.0));
+		const float out = pred_phase() == 3 ? static_cast<float>(std::clamp(1.0 - (now - pred_done) / FOCUS_FADE_S, 0.0, 1.0)) : 1.0f;
+		const float s = a * std::min(in, out);
+		const float cx = r.x + 10.0f, cy = r.y + 12.0f, turn = static_cast<float>(std::fmod(now * 4.0, 6.283185307179586));
+		circle(cx, cy, 8.0f, faded(GRID, s));
+		for (int i = 0; i < 6; ++i) { // a quarter turning: the work goes on
+			const float t0 = turn + static_cast<float>(i) * 0.26f;
+			const auto at = [&](float t, bool y) { return (y ? cy : cx) + 8.0f * static_cast<float>(y ? chem::portable::sin(t) : chem::portable::cos(t)); };
+			line(at(t0, false), at(t0, true), at(t0 + 0.26f, false), at(t0 + 0.26f, true), faded(cards::ACCENT, s), 2);
+		}
+		text_in(r.x + 26.0f, r.y + 17.0f, p.text, faded(INK, s), 13.0f, typeset::Face::Regular);
+		break;
+	}
+	case PagePart::Seen: // (Stage 1488) a reaction seen with it: its box, its runs over it
+		inset_box(r, a);
+		break;
+	case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
+		inset_box(r, a);
+		std::string first = p.text;
+		if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
+			first = rows[0].first;
+		}
+		typeset::Run name;
+		name.text = first;
+		name.face = typeset::Face::Bold;
+		name.color = cards::ACCENT;
+		name.hover = "name:" + p.text;
+		std::vector<typeset::Run> runs{ name };
+		for (typeset::Run f : typeset::formula_runs(table.species(table.find(p.text)).formula, cards::FORMULA, 1)) {
+			f.glued = true;
+			runs.push_back(f);
+		}
+		runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+		if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
+			const chem::Phase ph = table.species(table.find(p.text)).phase;
+			const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";
+			text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(word, 13.0f)), r.y + 23.0f, word, faded(DIM, a), 13.0f, typeset::Face::Regular);
+		}
+		break;
+	}
+	case PagePart::Goto:
+		text_in(r.cx() - 4.0f, r.y + 22.0f, "\xE2\x80\xBA", faded(cards::ACCENT, a), 18.0f, typeset::Face::Bold);
+		break;
+	}
+}
+
+auto Ui::Impl::paint_page() -> void {
+	const PageKept &k = page_now();
+	const double now = a11y_clock;
+	button(page_back(), "\xE2\x80\xB9 back", false, 14);
+	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
@@ -881,228 +1143,7 @@ auto Ui::Impl::paint_page() -> void {
 		if (a <= 0.0f) {
 			continue;
 		}
-		switch (p.kind) {
-		case PagePart::Title: {
-			const size_t tab = p.text.find('\t');
-			const std::string name = p.text.substr(0, tab);
-			text_in(r.x, r.y + 28.0f, name, faded(cards::ACCENT, a), 26.0f, typeset::Face::Bold);
-			if (tab != std::string::npos) {
-				const float w = static_cast<float>(typeset::width(name, 26.0f, typeset::Face::Bold));
-				text_in(r.x + w + 14.0f, r.y + 28.0f, p.text.substr(tab + 1), faded(INK, a), 26.0f, typeset::Face::Bold);
-			}
-			break;
-		}
-		case PagePart::Formula:
-			runs_at(typeset::formula_runs(p.text, INK, 0), r.x, r.y + 22.0f, 20.0f, a);
-			break;
-		case PagePart::Chip:
-			if (p.name.empty()) {
-				outline(r, faded(GRID, a), 1);
-			} else {
-				rect_fill(r, faded(p.text == comp_label ? BUTTON_ON : BUTTON, a));
-			}
-			text_in(r.x + 7.0f, r.y + 17.0f, p.text, faded(p.color, a), 12.0f, typeset::Face::Regular);
-			break;
-		case PagePart::MadeOf: { // its elements, each a name (its card, nested in a card; its own page from there)
-			std::vector<typeset::Run> runs;
-			typeset::Run made;
-			made.text = "made of";
-			made.color = DIM;
-			runs.push_back(made);
-			for (const std::string &symbol : k.sub.elements) {
-				if (runs.size() > 1) { // (Stage 1480, as the card's, Stage 1423) a comma after the name before, glued to it
-					typeset::Run comma;
-					comma.text = ",";
-					comma.color = DIM;
-					comma.glued = true;
-					runs.push_back(comma);
-				}
-				const ElementFacts *e = element_of(symbol);
-				typeset::Run n;
-				n.text = e != nullptr ? e->name : symbol;
-				n.face = typeset::Face::Bold;
-				n.color = cards::ACCENT;
-				n.gap_em = 0.3f;
-				n.hover = e != nullptr ? "element:" + symbol : std::string();
-				runs.push_back(n);
-			}
-			runs_at(runs, r.x, r.y + 17.0f, 14.0f, a);
-			break;
-		}
-		case PagePart::Picture:
-			inset_box(r, a);
-			if (k.element) { // its tile, as the element's card has it
-				const ElementFacts &e = *k.el.element;
-				text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);
-				const float sw = static_cast<float>(typeset::width(e.symbol, 44.0f, typeset::Face::Bold));
-				text_in(r.cx() - sw / 2.0f, r.cy() + 16.0f, e.symbol, faded(cards::ACCENT, a), 44.0f, typeset::Face::Bold);
-				const float mw = static_cast<float>(typeset::width(e.mass, 13.0f));
-				text_in(r.cx() - mw / 2.0f, r.y + r.h - 10.0f, e.mass, faded(cards::DIM, a), 13.0f, typeset::Face::Regular);
-			} else if (const structures::Picture *pic = structures::picture_of(page_open); pic != nullptr && !p.name.empty()) {
-				paint_structure(*pic, r, a); // (Stage 1423) its structure
-			} else { // (no structure: the formula, large, in its place)
-				const std::vector<typeset::Run> f = typeset::formula_runs(k.sub.formula, INK, 0);
-				const float fw = static_cast<float>(typeset::width_of(f, 34.0f));
-				runs_at(f, r.cx() - fw / 2.0f, r.cy() + 12.0f, 34.0f, a);
-			}
-			break;
-		case PagePart::Heading:
-			text_in(r.x, r.y + 16.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Bold);
-			line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
-			break;
-		case PagePart::FactRow: {
-			const page::Fact &f = k.facts[p.index];
-			text_in(r.x, r.y + 19.0f, f.label, faded(DIM, a), 13.0f, typeset::Face::Regular);
-			runs_at(value_runs(f.value, INK), r.x + 190.0f, r.y + 19.0f, 14.0f, a);
-			line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
-			break;
-		}
-		case PagePart::Marker: { // its source: a circled i and the word
-			const bool on = page_cite_open && page_cite == p.text;
-			const float cx = r.x + 8.0f, cy = r.y + r.h / 2.0f;
-			outline(Rect{ cx - 6.0f, cy - 6.0f, 12.0f, 12.0f }, faded(on ? cards::ACCENT : DIM, a), 1);
-			text_in(cx - 2.0f, cy + 4.0f, "i", faded(on ? cards::ACCENT : DIM, a), 11.0f, typeset::Face::Regular);
-			text_in(r.x + 20.0f, r.y + 15.0f, "source", faded(on ? cards::ACCENT : DIM, a), 12.0f, typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Box: {
-			// (Stage 1649, RB1) the part of it in the view: a box taller than the view is painted as far as the view, its title where it stands
-			const float in_top = std::max(r.y, page_view().y), in_foot = std::min(r.y + r.h, page_view().y + page_view().h);
-			const Rect g = r.h > page_view().h && in_foot > in_top ? Rect{ r.x, in_top, r.w, in_foot - in_top } : r;
-			inset_box(g, a); // (Stage 1652: the one look of an inset box)
-			const float title = r.h > page_view().h ? a * page_part_shown(Rect{ r.x, r.y, r.w, 24.0f }) : a; // (a taller box's title leaves as a line does)
-			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, title), 14.0f, typeset::Face::Bold);
-			const double M = k.sub.g_per_mol;
-			if (p.text == "making a solution") {
-				const std::optional<double> c = number("molarity"), v = number("volume");
-				if (c && v) {
-					text_in(r.x + 300.0f, r.y + 50.0f, "\xE2\x86\x92 " + number_text(calc::solution_grams(*c, *v, M)) + " g", faded(INK, a), 14.0f, typeset::Face::Bold);
-					// past what the water holds, where the model knows it (its solubility at 25 C, per kg of water)
-					if (k.sub.solubility > 0.0 && *c > k.sub.solubility) {
-						text_in(r.x + 12.0f, r.y + 78.0f, "only about " + text_of("%.2g", k.sub.solubility) + " mol per kg of water dissolves: this will not all go in", faded(WARN, a), 12.0f,
-								typeset::Face::Regular);
-					}
-				} else {
-					text_in(r.x + 12.0f, r.y + 78.0f, "type the concentration and the volume", faded(DIM, a), 12.0f, typeset::Face::Regular);
-				}
-			} else if (p.text == "dilution") {
-				text_in(r.x + 12.0f, r.y + 50.0f, "stock", faded(DIM, a), 13.0f, typeset::Face::Regular);
-				text_in(r.x + 12.0f, r.y + 82.0f, "made up to", faded(DIM, a), 13.0f, typeset::Face::Regular);
-				const std::optional<double> c1 = number("stock"), c2 = number("wanted"), v2 = number("made");
-				if (c1 && c2 && v2 && *c1 > 0.0) {
-					text_in(r.x + 210.0f, r.y + 82.0f, "\xE2\x86\x92 " + number_text(calc::dilution_ml(*c1, *c2, *v2)) + " mL of the stock", faded(INK, a), 13.0f, typeset::Face::Bold);
-				}
-			}
-			break;
-		}
-		case PagePart::Field: {
-			rect_fill(r, faded(rgba(24, 24, 24), a));
-			const std::string f = p.name.substr(10);
-			const bool typing = page_focus == f;
-			outline(r, faded(typing ? GUIDE : GRID, a), typing ? 2.0f : 1.0f);
-			const auto it = page_fields.find(f);
-			text_in(r.x + 8.0f, r.y + 19.0f, (it != page_fields.end() ? it->second : std::string()) + (typing ? "_" : ""), faded(INK, a), 14.0f, typeset::Face::Regular);
-			text_in(r.x + r.w + 6.0f, r.y + 19.0f, p.text, faded(DIM, a), 13.0f, typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Note: {
-			const bool any = p.text == "moles" ? number("moles").has_value() : p.text == "solution" ? number("molarity") && number("volume") : number("stock") && number("wanted") && number("made");
-			rect_fill(r, faded(BUTTON, a));
-			text_in(r.x + 8.0f, r.y + r.h / 2.0f + 4.0f, any ? "write it in the notebook" : "nothing to write yet", faded(any ? INK : DIM, a), 12.0f, typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Words:
-			if (!p.text.empty()) {
-				text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular);
-			}
-			break;
-		case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
-			for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
-				const typeset::Run &run = p.runs[q.run];
-				if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)
-					const typeset::ArrowShape m = typeset::arrow_of(q);
-					line(m.x0, m.y, m.hx, m.y, faded(run.color, a), m.stroke);
-					polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, faded(run.color, a));
-				} else if (!run.text.empty()) {
-					text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
-				}
-				if (!run.hover.empty() && a >= 1.0f) {
-					name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
-				}
-				if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-					(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
-				}
-			}
-			break;
-		case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
-			const bool on = p.index == 1;
-			if (on) {
-				inset_box(r, a);
-			} else {
-				rect_fill(r, faded(BUTTON, a));
-			}
-			if (on) {
-				rounded_outline(r, faded(cards::ACCENT, a), INSET_RADIUS, 2);
-			}
-			const float tw = static_cast<float>(typeset::width(p.text, 12.0f));
-			text_in(r.cx() - tw / 2.0f, r.y + 17.0f, p.text, faded(on ? cards::ACCENT : INK, a), 12.0f, typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Button: { // (Stage 1404) "with ...": a field's look, its choice in the accent; "work it out": the action, filled
-			const bool with = p.name == "page:predict:with", run = p.name == "page:predict:run";
-			rect_fill(r, faded(with ? rgba(24, 24, 24) : run ? (pred_with.empty() ? BUTTON : BUTTON_ON) : BUTTON, a));
-			if (with) {
-				outline(r, faded(pred_picking ? GUIDE : pred_with.empty() ? GRID : cards::ACCENT, a), pred_picking ? 2.0f : 1.0f);
-			}
-			const uint32_t ink = with ? (pred_with.empty() ? DIM : cards::ACCENT) : run && pred_with.empty() ? DIM : INK;
-			text_in(r.x + 10.0f, r.y + r.h / 2.0f + 5.0f, p.text, faded(ink, a), with ? 14.0f : 13.0f, run || with ? typeset::Face::Bold : typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Working: { // (Stage 1404) faded in past PRED_WORKING_S; out over a fade as the answer comes
-			const float in = static_cast<float>(std::clamp((now - pred_started - PRED_WORKING_S) / FOCUS_FADE_S, 0.0, 1.0));
-			const float out = pred_phase() == 3 ? static_cast<float>(std::clamp(1.0 - (now - pred_done) / FOCUS_FADE_S, 0.0, 1.0)) : 1.0f;
-			const float s = a * std::min(in, out);
-			const float cx = r.x + 10.0f, cy = r.y + 12.0f, turn = static_cast<float>(std::fmod(now * 4.0, 6.283185307179586));
-			circle(cx, cy, 8.0f, faded(GRID, s));
-			for (int i = 0; i < 6; ++i) { // a quarter turning: the work goes on
-				const float t0 = turn + static_cast<float>(i) * 0.26f;
-				const auto at = [&](float t, bool y) { return (y ? cy : cx) + 8.0f * static_cast<float>(y ? chem::portable::sin(t) : chem::portable::cos(t)); };
-				line(at(t0, false), at(t0, true), at(t0 + 0.26f, false), at(t0 + 0.26f, true), faded(cards::ACCENT, s), 2);
-			}
-			text_in(r.x + 26.0f, r.y + 17.0f, p.text, faded(INK, s), 13.0f, typeset::Face::Regular);
-			break;
-		}
-		case PagePart::Seen: // (Stage 1488) a reaction seen with it: its box, its runs over it
-			inset_box(r, a);
-			break;
-		case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
-			inset_box(r, a);
-			std::string first = p.text;
-			if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
-				first = rows[0].first;
-			}
-			typeset::Run name;
-			name.text = first;
-			name.face = typeset::Face::Bold;
-			name.color = cards::ACCENT;
-			name.hover = "name:" + p.text;
-			std::vector<typeset::Run> runs{ name };
-			for (typeset::Run f : typeset::formula_runs(table.species(table.find(p.text)).formula, cards::FORMULA, 1)) {
-				f.glued = true;
-				runs.push_back(f);
-			}
-			runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
-			if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
-				const chem::Phase ph = table.species(table.find(p.text)).phase;
-				const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";
-				text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(word, 13.0f)), r.y + 23.0f, word, faded(DIM, a), 13.0f, typeset::Face::Regular);
-			}
-			break;
-		}
-		case PagePart::Goto:
-			text_in(r.cx() - 4.0f, r.y + 22.0f, "\xE2\x80\xBA", faded(cards::ACCENT, a), 18.0f, typeset::Face::Bold);
-			break;
-		}
+		paint_page_part(k, p, r, a);
 	}
 	pred_paint(k); // (Stage 1404) its search, over the page
 	// the open source's box, over the page, faded as a card is (SM1)
@@ -1121,12 +1162,113 @@ auto Ui::Impl::paint_page() -> void {
 	}
 }
 
-void Ui::show_preview(std::string_view, float, float) {
-	// (stub: the tests of Stage 1691 first)
+// ---- (Stage 1691, GAME_SPEC §13.28 A page's preview) the page's head, in a card
+
+namespace {
+
+constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
+constexpr size_t PREVIEW_FACTS = 3;
+
+} // namespace
+
+auto Ui::Impl::preview_now() const -> const PageKept & {
+	const chem::SpeciesTable &table = table_of(view.table);
+	const chemdata::Sources *known = sources_now();
+	const page::Works &w = works();
+	const std::string key = preview_of + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
+			std::to_string(w.short_form.size());
+	PageKept &k = preview_kept;
+	if (preview_key == key) {
+		return k;
+	}
+	preview_key = key;
+	k = PageKept{};
+	k.key = key;
+	if (preview_of.empty() || !page::substance_page(table, lab_reactions(), known, w, preview_of, k.sub)) {
+		return k;
+	}
+	k.facts = k.sub.facts;
+	k.unmet = memory.met.count(preview_of) == 0;
+	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
+	L.head(table, false, k.unmet, ptable_door());
+	L.picture(preview_of, k.unmet, PREVIEW_PICTURE_H);
+	L.facts(k.facts, false, PREVIEW_FACTS);
+	k.height = L.y;
+	return k;
 }
 
-bool Ui::preview_rect(float &, float &, float &, float &) const {
+auto Ui::Impl::preview_card() const -> Rect {
+	const PageKept &k = preview_now();
+	const float h = k.height + 2.0f * PREVIEW_PAD;
+	return Rect{ std::clamp(preview_at.x, 0.0f, 1920.0f - PREVIEW_W), std::clamp(preview_at.y, 0.0f, std::max(0.0f, 1080.0f - h)), PREVIEW_W, h };
+}
+
+auto Ui::Impl::preview_share() const -> float {
+	return preview_of.empty() ? 0.0f : cards::share(preview_from, preview_on, preview_since, a11y_clock);
+}
+
+// (§13.10, Stage 1170) what a secret bench keeps: the contents of a vessel whose bench hides them are named nowhere, by a preview least
+auto Ui::Impl::preview_withheld(std::string_view species) const -> bool {
+	if (!lab_view.secret) {
+		return false;
+	}
+	const chem::SpeciesTable &table = table_of(view.table);
+	const chem::SpeciesId id = table.find(species);
+	std::vector<std::string> names{ std::string(species) }; // (a retired formula unit is named by its ions: hydrochloric acid, by the H+ and Cl- it makes)
+	if (table.has(id)) {
+		for (const auto &[ion, count] : table.as_species(id)) {
+			names.emplace_back(table.species(ion).id);
+		}
+	}
+	for (const ItemView &v : view.items) {
+		if (lab_view.limits.hides(v.id, "contents") &&
+				std::any_of(v.contents.begin(), v.contents.end(), [&](const SubstanceView &s) { return !s.wall && std::find(names.begin(), names.end(), s.species) != names.end(); })) {
+			return true;
+		}
+	}
 	return false;
+}
+
+auto Ui::Impl::paint_preview() -> void {
+	const float a = preview_share();
+	const PageKept &k = preview_now();
+	if (a <= 0.0f || k.parts.empty()) {
+		return;
+	}
+	const Rect c = preview_card();
+	floating_card(c, a); // (Stage 1652: the one card look)
+	for (const PagePart &p : k.parts) {
+		paint_page_part(k, p, Rect{ c.x + PREVIEW_PAD + p.r.x, c.y + PREVIEW_PAD + p.r.y, p.r.w, p.r.h }, a);
+	}
+}
+
+void Ui::show_preview(std::string_view species, float x, float y) {
+	Impl &m = *impl_;
+	const double now = m.a11y_clock;
+	const bool open = !species.empty() && !m.preview_withheld(species) && std::isfinite(x) && std::isfinite(y);
+	if (open) {
+		if (!m.preview_on || m.preview_of != species) { // (a name changed: the card of the new one fades in from nothing)
+			m.preview_from = m.preview_on ? 0.0f : m.preview_share();
+			m.preview_of = std::string(species);
+			m.preview_since = now;
+			m.preview_on = true;
+		}
+		m.preview_at = Rect{ x, y, 0.0f, 0.0f };
+	} else if (m.preview_on) {
+		m.preview_from = m.preview_share();
+		m.preview_since = now;
+		m.preview_on = false;
+	}
+}
+
+bool Ui::preview_rect(float &x, float &y, float &w, float &h) const {
+	const Impl &m = *impl_;
+	if (m.preview_share() <= 0.0f || m.preview_now().parts.empty()) {
+		return false;
+	}
+	const Rect c = m.preview_card();
+	x = c.x, y = c.y, w = c.w, h = c.h;
+	return true;
 }
 
 std::string Ui::compendium_page() const {

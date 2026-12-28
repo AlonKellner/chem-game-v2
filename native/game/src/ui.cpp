@@ -1519,6 +1519,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
+	m.paint_preview(); // (Stage 1691) a page's preview, over them
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
 	m.paint_frame_log(); // (Stage 1653)

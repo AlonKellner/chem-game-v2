@@ -1572,6 +1572,7 @@ struct Ui::Impl {
 	struct PageKept {
 		std::string key;
 		bool element = false;
+		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
 		std::vector<page::Fact> facts; // the page's, either kind
@@ -1587,6 +1588,15 @@ struct Ui::Impl {
 		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card
+	mutable PageKept preview_kept;
+	mutable std::string preview_key;
+	const PageKept &preview_now() const; // the preview's parts (laid from x 0, y 0) for the species shown; kept by it, the memory and the table
+	Rect preview_card() const; // its card on the screen, whole within it
+	float preview_share() const; // the share it is shown at now (a name's card fades as it does)
+	bool preview_withheld(std::string_view species) const; // a secret vessel's contents (its bench keeps them): never shown by name
+	void paint_preview(); // over the name cards
+	void paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a); // one part, as the page draws it (a preview's alike)
 	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;

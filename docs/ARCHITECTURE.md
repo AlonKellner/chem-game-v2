@@ -1482,6 +1482,12 @@ header. The clauses stage by stage follow, a section a layer.
 
 ## `native/capi/`
 
+- (Stage 1691, `docs/TDD_1691_COMPENDIUM_PREVIEW.md`, GAME_SPEC §13.28, §18 PV1, PG3) A page's preview. `Ui::show_preview(species, x, y)` and `Ui::preview_rect`
+  (`ui.hpp`); in `ui_compendium_page.cpp` (no file or header added) `Lay` lays a page's parts (`head`, `picture`, `facts`, `heading`, `words`) for the page
+  (`page_now`) and its preview (`preview_now`) alike; `Impl::paint_page_part` draws one part (the page's loop and `paint_preview` both call it);
+  `Impl::preview_card`, `preview_share` (a name card's fade), `preview_withheld` (a secret bench's contents) and the state `preview_of`, `preview_at`,
+  `preview_on`; `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there). `ui.cpp` paints it after the names' cards.
+  `meet_frame` skips a vessel whose bench keeps its contents (§13.10).
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
   Stage 1391: `cg_prediction` (`cg_predict_start`, `cg_predict_done`, `cg_predict_result`, `cg_predict_ms`, `cg_predict_free`): the calculator's prediction on its worker (`tests/capi/smoke.c` holds it).
   Stage 1225: `cg_engine_version` ("1.0", the engine's MAJOR.MINOR; `tests/capi/smoke.c` holds it). The Godot host includes this header alone (ctest `godot_adapter_includes`).

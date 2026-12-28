@@ -1,0 +1,50 @@
+# TDD 1691: a page's preview, and a page for every species
+
+Session Year1, S4 of the Inbox-approved screen-information redesign (q1792), Screen's design as confirmed by the Judge. GAME_SPEC §13.28
+("A page for every species", "A page's preview"), §18 PV1 and PG3. No kernel or lab behaviour changes and no record moves (the lab's digest does not
+read the compendium).
+
+## What is built
+
+1. **The preview.** `Ui::show_preview(species, x, y)` (shut with ""), `Ui::preview_rect(x, y, w, h)`. A card of the species' page's head, drawn by the
+   page's own code: `Lay` (`ui_compendium_page.cpp`) holds the functions that lay a page's parts (`head`: names, formula, phase, state and labels;
+   `picture`; `facts`), `page_now` lays the page by them and `preview_now` lays the preview by the same three, with the body (the other states, "made
+   of", the calculators, the prediction, the reactions seen, the sources) left out; `Impl::paint_page_part` draws a part, called by the page's loop and
+   by `paint_preview`. There is no second drawing path. The card is `floating_card` (Stage 1652: no shadow), 320 px wide, 12 px inside; its picture
+   at most 120 px; its first three properties (no heading, no source marker); the phase, state and label chips are drawn as plain outlines (a card is no
+   button). It fades in and out as a name's card does (`cards::share`, NC1), is moved to lie whole on the screen, and is painted after the names' cards.
+2. **The unmet look.** A species not in the memory's `met` is laid with its names in `cards::UNMET` (grey, `0xa8aeb5`) and plain: the title (as the
+   predictor's calculator draws a name not yet met, whose constant moved to `lab/name_cards.hpp` for both), the scientific name and the formula; its
+   facts (physical data, not names) as any page's. A glance meets nothing.
+3. **A page for every species.** The rule was already general: `page::substance_page` and `Impl::open_page` need only that the table has the species;
+   what limited pages to the met was the list (rows of `memory.met`) and the door (a name's card only for a name shown). The rule written down
+   and swept: every species with `compendium::keepable` (the table has it and it is no vessel's own wall: 358 species, of the table's 362 less four
+   walls) has a page; a retired formula unit (`sodium_chloride_aq`, which a layer holds as its ions) is kept too, as the compendium's list has it.
+   Opening a page meets the species (one rule, as before: "a page read is a card read"); so the unmet look is a preview's, and a page's is the same
+   look only for a page laid before it was read.
+4. **A secret bench keeps its names.** Two doors named what a vessel holds: `Impl::meet_frame` (the hand's vessel's contents are met each frame,
+   and so listed in the compendium: on a secret bench this named the contents, while `ui_readout.cpp` and the rest of the screen withheld them) and
+   the new preview. `meet_frame` now skips a vessel whose bench keeps its contents (`lab_view.secret && limits.hides(id, "contents")`; after the bench
+   is solved the latch lifts it), and `show_preview` draws nothing for a species held in such a vessel.
+
+## Not done
+
+Wiring the hover cards: no card calls `show_preview` yet (Screen's). A press on the preview does nothing.
+
+## Tests (`native/tests/game/test_compendium_preview.cpp`, names end `(Stage 1691)`)
+
+Made first, against a stub of the two functions (run in the notes below). Each test names what it can fail on:
+
+- the card look and the head (PV1): for copper(II) sulfate, water and calcium carbonate, the page opened in the reference tab, the preview beside it:
+  each preview text a text of the page in the same face, no body text, each command within the card, a rounded rectangle with no shadow then a rounded
+  edge, one to three properties, the title the list's first name; shut, the card goes. PV1's self-test: a body text, a text the page lacks, a
+  command moved out of the card.
+- the unmet look (PG3): a species not met is grey and plain, a met one in the accent and bold, `met_substances()` unchanged by the glance; PG3's
+  self-test: an accent title, a bold title, a formula grey, an empty card.
+- the card at the screen's foot and right edge lies whole, and its share, frame by frame in and out, changes by no more than NC1 allows.
+- the sweep: every keepable species has a `substance_page` with its names, formula and facts each sourced (PG1), and a preview in the unmet look
+  within its card; none met by being glanced at.
+- the sweep at a person's pace: a name's card for each of them (a name in `show_text`, the pointer onto it, its "open the page" pressed) opens its page
+  and meets it.
+- the hand and a secret bench: a vessel held on an open bench meets its water and acid (the control); on a secret bench neither the compendium nor a
+  preview names them.

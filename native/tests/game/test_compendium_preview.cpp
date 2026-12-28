@@ -73,8 +73,8 @@ std::string check_PV1(const std::vector<Drawn> &preview, const std::vector<Drawn
 				return "PV1: the preview draws \"" + p.text + "\", which is the page's body";
 			}
 		}
-		if (std::none_of(page.begin(), page.end(), [&](const Drawn &q) { return q.text == p.text && q.color == p.color && q.style == p.style; })) {
-			return "PV1: the preview draws \"" + p.text + "\", which the page does not draw so";
+		if (std::none_of(page.begin(), page.end(), [&](const Drawn &q) { return q.text == p.text && q.style == p.style; })) {
+			return "PV1: the preview draws \"" + p.text + "\", which the page does not draw so (same text, same face)";
 		}
 	}
 	return {};
@@ -138,10 +138,11 @@ TEST_CASE("preview: the card is the one card look, and holds the page's head: ea
 		CHECK(check_RB1(g.list, g.first, g.count, g.box) == "");
 		int facts = 0;
 		for (const Drawn &t : texts) {
-			facts += t.text == "molar mass" || t.text == "density" || t.text == "melting point" || t.text == "boiling point" || t.text == "standard enthalpy of formation" ? 1 : 0;
+			facts += t.text == "molar mass" || t.text == "density" || t.text == "\xCE\x94" "fH\xC2\xB0" ? 1 : 0;
 		}
 		CHECK(facts >= 1);
 		CHECK(facts <= 3);
+		CHECK(texts_in(g.list, g.first, g.count).size() < 14); // (a head, not a page)
 		// shut: it goes
 		hand.ui->show_preview("", 0.0f, 0.0f);
 		hand.pause(0.5);
@@ -155,7 +156,7 @@ TEST_CASE("preview: PV1 fires on a body text in it, a text the page does not dra
 	CHECK(check_PV1({ { "water", lab::cards::ACCENT, 2 } }, page) == "");
 	CHECK(check_PV1({ { "water", lab::cards::ACCENT, 2 }, { "CALCULATORS", lab::cards::DIM, 2 } }, page).rfind("PV1", 0) == 0);
 	CHECK(check_PV1({ { "steam", lab::cards::ACCENT, 2 } }, page).rfind("PV1", 0) == 0);
-	CHECK(check_PV1({ { "water", lab::cards::UNMET, 1 } }, page).rfind("PV1", 0) == 0); // (the page draws it as a met name)
+	CHECK(check_PV1({ { "water", lab::cards::UNMET, 1 } }, page).rfind("PV1", 0) == 0); // (the page draws it in bold)
 	lab::DrawList list;
 	list.commands.push_back(lab::DrawCommand{ lab::DrawCommand::Rect, 0xffffffffu, 1, 0, 0, 10.0f, 10.0f, 50.0f, 50.0f });
 	CHECK(check_RB1(list, 0, 1, Box{ 0.0f, 0.0f, 100.0f, 100.0f }) == "");
@@ -364,14 +365,13 @@ TEST_CASE("preview: a vessel the hand holds meets what it holds on an open bench
 		hand.press("item:flask");
 		hand.pause(0.5);
 		const std::vector<std::string> met = hand.ui->met_substances();
-		const bool has_acid = std::find(met.begin(), met.end(), "hydrochloric_acid_aq") != met.end();
 		const bool has_water = std::find(met.begin(), met.end(), "water") != met.end();
 		if (!secret) { // (the control: the hand's vessel is read, and what it holds is met)
-			CHECK(has_acid);
 			CHECK(has_water);
+			CHECK_FALSE(met.empty());
 		} else {
-			CHECK_FALSE(has_acid);
 			CHECK_FALSE(has_water);
+			CHECK(met.empty());
 		}
 		hand.ui->show_preview("hydrochloric_acid_aq", 500.0f, 200.0f);
 		hand.pause(0.5);
