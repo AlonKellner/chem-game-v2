@@ -71,13 +71,10 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 }
 
 auto Ui::Impl::balloon_entry(const ItemView &v) const -> BalloonSnaps::BalloonDrawn & {
-	const std::string key = balloon_key(v);
-	const auto found = snaps.balloon_last.find(key);
-	if (found != snaps.balloon_last.end()) {
-		return found->second;
-	}
-	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[key];
-	if (v.burst && !balloon_hold_legacy) {
+	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[balloon_key(v)];
+	// a balloon first shown burst, or shown at nothing where it stood (a pop on a mouth takes it from "on" to "bench", where an
+	// entry of 0 mL may stand from before it was put on the mouth): it takes the whole entry its id had under another place
+	if (v.burst && !balloon_hold_legacy && d.ml <= 0.0 && !d.burst) {
 		const std::string own = v.id + '\x01';
 		for (const auto &[k, e] : snaps.balloon_last) {
 			if (&e != &d && e.ml > 0.0 && !e.burst && k.compare(0, own.size(), own) == 0) {

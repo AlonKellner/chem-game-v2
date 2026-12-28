@@ -423,8 +423,7 @@ its owner.
   nitrogen, read from a secondary summary of the paper, declared secondary and an upper bound), the break and the strength stay
   `measured` (the abstract's). GAME_SPEC §20 has the row (`balloon_fail_upper_bound`: a real balloon pops sooner than the lab's 3 s and
   9 s). The paper's own table and Thomas and Whittle's critical temperature are still not read.
-- **The in-step test** takes the lab one step at a time (`most_steps` 1) and holds the burst to the steps actually taken (the longest
-  of the two runs') and 2 % of the time; it reports the longest step at each speed. The spirit burner's rows stay as written (the user's
+- **The in-step test** takes the lab one step at a time (`most_steps` 1) and holds the burst to 2 % of the time and 1/60 s, and requires the fast runs' longest step to be at least twice 1x's (the search inside a step is reached). The spirit burner's rows stay as written (the user's
   word, q1788 (c)): a lit spirit burner holds its steps to 1/60 s.
 
 ### q1480's pictures not built
