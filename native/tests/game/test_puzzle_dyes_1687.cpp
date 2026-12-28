@@ -59,9 +59,16 @@ void told_apart(const lab::Lab &l, const std::vector<std::string> &ids, const st
 		}
 	}
 }
-std::unique_ptr<lab::Lab> open(const char *file) {
+// the bench with a goal that reads each listed item's colour (an item's liquid colour is worked out only where a goal reads it, Stage 288)
+std::unique_ptr<lab::Lab> open(const char *file, const std::vector<std::string> &read) {
+	nlohmann::json b = nlohmann::json::parse(pupil::read(file));
+	int slot = 4;
+	for (const std::string &id : read) {
+		b["goals"].push_back({ { "id", "look_" + id }, { "name", "looks" }, { "slot", slot++ }, { "item", id },
+			{ "terms", nlohmann::json::array({ { { "quantity", { { "what", "colour" }, { "measure", "white" } } }, { "compare", "at_least" }, { "value", 0 } } }) } });
+	}
 	std::string why;
-	auto l = lab::Lab::open(pupil::read(file), why);
+	auto l = lab::Lab::open(b.dump(), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	std::string w2;
 	REQUIRE(l->command(R"({"do":"wait","seconds":2})", w2));
@@ -79,17 +86,20 @@ void play(lab::Lab &l, const char *id) {
 
 TEST_CASE("the first puzzles' liquids are told apart by their dyes' colours (Stage 1687)") {
 	{ // puzzle 1: the acid and, the oil on the water, at the start; at the end the three cups
-		auto l = open("data/puzzles/pour_apart.json");
+		auto l = open("data/puzzles/pour_apart.json", { "acid", "layers", "cup_b" });
 		const lab::ItemView *acid = item(*l, "acid");
 		REQUIRE(acid != nullptr);
 		CHECK(lab::colour_named(*acid) != "white"); // (the acid was clear, like water)
+	}
+	{
+		auto l = open("data/puzzles/pour_apart.json", { "cup_a", "cup_b", "cup_c" });
 		play(*l, "pour_apart");
 		std::string w;
 		REQUIRE(l->command(R"({"do":"wait","seconds":5})", w));
 		told_apart(*l, { "cup_a", "cup_b", "cup_c" }, "puzzle 1 solved");
 	}
 	{ // puzzle 2: the three cups at the start and after the walk-through
-		auto l = open("data/puzzles/one_cup_short.json");
+		auto l = open("data/puzzles/one_cup_short.json", { "cup_a", "cup_b", "cup_c" });
 		told_apart(*l, { "cup_a", "cup_b", "cup_c" }, "puzzle 2 at the start");
 		play(*l, "one_cup_short");
 		std::string w;
