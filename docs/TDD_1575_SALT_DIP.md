@@ -72,7 +72,7 @@ The flames lesson's walk (SM1) at the dip: copper (step 25: 111.1 over 11 tiles 
 that nothing of the flame change at once. History of the sodium case: the kinetic rate alone, 3 violations at 6.9 on the
 eye (the load rose from 1e-4 to 98 % in 0.33 s); with the film's diffusion in series 1 at 4.40; with the wire's
 radiation (section 3) none. The new cases' own thresholds: the load rises monotone until the loop is spent, and the
-share of its drop in the flame at the end is over exp(-feed / fade), the fade's own bound (section 7).
+account holds, the drop = what is in the flame + what is on the wire + what the fade took, within a hundredth (section 7).
 
 ## 6. The loop's step, and the pace
 
@@ -90,11 +90,10 @@ multiplied before the temperature's power, an order of a product. `steps_per_s` 
 ## 7. Two checks of the stage's own new tests, changed after reading (disclosure)
 
 - The share of the drop in the flame when the loop is spent: first written `> 0.9 * drop` (a guess), changed to `> 0.8`
-  after the run read 0.88 (strontium, barium); now replaced by the bound the model itself gives: of what fed in over the
-  last `feed` seconds, the flame's fade (`fade_s`, 3 s, a 1/e time) has taken at most `1 - exp(-feed / fade_s)`, so the
-  share is over `exp(-feed / fade_s)`, `feed` the seconds from a ten-thousandth of the drop to the loop spent in the same
-  walk: strontium's feed of 1.9 s gives over 0.53 against the 0.88 it shows. The number 0.8 is gone; this is no limit of
-  the seven tests'.
+  after the run read 0.88 (strontium, barium), then to a fade bound; now replaced by the account itself (q1762 (a), q1838's
+  round): the drop is what is in the flame, what is on the wire (none) and what the flame's fade took (the load's own rate
+  over the frames, trapezoid), within a hundredth, for all seven salts. No share bound is left; this is no limit of the
+  seven tests'.
 - The emissivity gate's hand value at 1050 C: written 0.1276, a slip of arithmetic; half way from 0.124 to 0.132 is 0.128.
 
 ## 8. The review's findings (Fable, on `6ff03465d`), and what was done

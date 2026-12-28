@@ -6,7 +6,7 @@
 // - no pixel's shown colour moves by more than SM1's `moved` (lab/smooth.hpp SmoothMeasure: 4, half of what is visible
 //   side by side) in any one frame: no jump where the whitening starts (L* 100), nor where Bezold-Bruecke's 100 and
 //   1000 troland edges fall; and the drag carries some pixel across each of the three, so each is passed;
-// - the room's wall (every pixel of the row under the shoulder's knee, 0.86 linear) is never moved by the display's
+// - the room's wall (every pixel of the row under the shoulder's knee, read from the shader's own SHOULDER_KNEE line, 0.85857 linear: it was typed 0.86, and was changed after the wall check read 2 pixels the shoulder moves at barium's peak; the user, q1838, 2026-12-27 23:11Z: "Recommendation approved") is never moved by the display's
 //   rules: optics_display_light leaves it as it is, to the bit.
 
 #include "lab/colour.hpp"
