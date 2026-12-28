@@ -1,3 +1,5 @@
+#include <cstdio> // TEMPTRACE
+#include <cstdlib> // TEMPTRACE
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "lab/actions.hpp"
@@ -1783,6 +1785,7 @@ auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 		const float off = std::max(BAR_LAG_PX, 2.0f * BAR_BAND_PX - std::fabs(d));
 		y = y - (d > 0.0f ? off : -off);
 	}
+	if (std::getenv("TRACE_AIM") != nullptr) { std::fprintf(stderr, "AIM hand %d y %.3f was %.3f crossed %d held %d\n", static_cast<int>(hand), static_cast<double>(y), static_cast<double>(bar_aim_y), crossed ? 1 : 0, bar_aim_held ? 1 : 0); } // TEMPTRACE
 	const double ml = bar_target(y);
 	bar_aim_y = y;
 	bar_aim_held = true;
