@@ -413,8 +413,11 @@ its owner.
   step before `burst_balloons` (a puddle merging, a stream landing) makes every connect and disconnect refuse (`MidStep`); the torn
   edge and the flask's mouth were then not made, the balloon was marked burst still full, and BB1 stopped the lab. Mended: while the
   world is booked `burst_balloons` makes nothing of a pop or a hole (its stretch, or its melted patch's moment, stands) and the next
-  step's end tries again. Test: a jug poured over a small cup onto the floor (the puddle's merge books each step) beside a taut balloon
-  over a burner, the lab not stopped and the balloon's gas out 3 s after the burst (seen to fail first on the runners: it stopped).
+  step's end tries again. Test: a jug poured over a full cup onto the floor beside a taut balloon over a burner, the lab not
+  stopped and the balloon's gas out 3 s after the burst. **Not seen to fail first**: with the guard taken out (temp branch
+  `tmp-1430-noguard`, runs 52208990440 and 52211126031) the test passes too; the coincidence of a booking with a pop in one step
+  was not reproduced by a pour onto the floor. The guard is the review's own reading of the code, kept with its regression test; a
+  case that reaches the coincidence is still owed.
 - **The demo's fail text** no longer says "its 3 L" (the law's limit is about 4.1 to 4.4 L on a mouth and a flame can burst it too):
   "its rubber was stretched past what it holds, or heated through". It carries no figure, so it cannot be out of step with the law.
 - **`fail_c` 357.75 C** is filed `estimated` in `data/sources.json` (its own entry: the onset of mass loss of a latex film under
