@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-27, Stage 1678; the bar's target by side)
-
-- **The bar's target by side** (GAME_SPEC §13.26, "The target by side"; `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right"): on every bar a pointer drives, the pointer over the layers' column reads the target as "N% of the layer" (bed, air), the line locking onto a boundary between layers so a pour stops exactly at it, and never under one pourable drop; the line eases when the pointer crosses sides, the slots ease when a layer appears or is poured away, and a wedge each side of every boundary marks where the line locks (play note 7). A press on the layers' column of a standing vessel's bar fills by that scale. Tests: `test_bar_boundaries.cpp`, `test_ui_tap_stand.cpp`, at a person's pace.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1686.3 (2026-12-27, Stage 1678; the bar's target by side)
+
+- **The bar's target by side** (GAME_SPEC §13.26, "The target by side"; `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right"): on every bar a pointer drives, the pointer over the layers' column reads the target as "N% of the layer" (bed, air), the line locking onto a boundary between layers so a pour stops exactly at it, and never under one pourable drop; the line eases when the pointer crosses sides, the slots ease when a layer appears or is poured away, and a wedge each side of every boundary marks where the line locks (play note 7). A press on the layers' column of a standing vessel's bar fills by that scale. Tests: `test_bar_boundaries.cpp`, `test_ui_tap_stand.cpp`, at a person's pace.
 
 ## 0.1686.2 (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
 
