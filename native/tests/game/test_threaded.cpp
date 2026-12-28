@@ -509,3 +509,22 @@ TEST_CASE("threaded: a frame that finds its steps still running gives its time t
 	CHECK(unwaited->frames_kept() == kept);
 	unwaited->pointer(x, y, false);
 }
+
+TEST_CASE("threaded: a frame keeps none of its time while the notice line stands or eases (Stage 1698)") {
+	std::unique_ptr<lab::Ui> unwaited = busy(true);
+	unwaited->set_unwaited(true);
+	for (int frame = 0; frame < 120; ++frame) {
+		unwaited->frame(1.0 / 120.0);
+	}
+	CHECK(unwaited->frames_kept() > 0); // (it does keep, when nothing moves: or the case below proves nothing)
+	for (int k = 0; k < 12 && unwaited->message().find("empty") == std::string::npos; ++k) {
+		unwaited->key(lab::Ui::KeyUndo); // (nothing left to undo: the reason is told)
+	}
+	REQUIRE(unwaited->message().find("empty") != std::string::npos);
+	unwaited->frame(1.0 / 120.0);
+	const int64_t kept = unwaited->frames_kept();
+	for (int frame = 0; frame < 240; ++frame) { // (two seconds, the line standing)
+		unwaited->frame(1.0 / 120.0);
+	}
+	CHECK_MESSAGE(unwaited->frames_kept() == kept, "frames kept their time while the notice line was on the screen");
+}
