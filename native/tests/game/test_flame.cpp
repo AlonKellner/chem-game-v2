@@ -201,6 +201,7 @@ TEST_CASE("flame: a flame test fills a lit burner's flame with what the drop car
 	const double peak_s = to_peak(*l, "burner");
 	const double na = in_flame(item(*l, "burner"), "Na");
 	MESSAGE("the drop's " << drop * 1e6 << " umol of sodium; at its light's most, " << peak_s << " s after the dip, " << na * 1e6 << " umol in the flame");
+	CHECK(na > 0.5 * drop); // (something reached the flame: a fade of nothing would pass)
 	ok(*l, R"({"do": "wait", "seconds": 3})");
 	CHECK(in_flame(item(*l, "burner"), "Na") == doctest::Approx(na * std::exp(-1.0)).epsilon(0.02));
 	// two metals at once; water adds nothing; (Stage 1195) strontium's chloride comes with it, its SrCl's bands shown
