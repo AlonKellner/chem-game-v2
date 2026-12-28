@@ -1941,10 +1941,16 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			aim_tilt = seen().pour_tilt(v->id, pour_means(held), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			if (ramp_s <= 0.0) {
+				ramp_tilt = tilt;
+			}
+			ramp_s += lab_seconds;
+			const double r = std::min(ramp_s / RAMP_S, 1.0), e = r * r * (3.0 - 2.0 * r); // (Stage 1673: the plan's tilt eased in)
+			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (pour_to > 0.0) {
-				follow(aim_tilt);
+				follow(aim);
 			} else {
-				follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
+				follow(std::max(aim, tilt)); // (its full tilt, 1, eased into as any target)
 				if (tilt < was) {
 					tilt = was;
 					tilt_v = 0.0;
@@ -1990,6 +1996,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				back_ml_s = 0.0;
 			}
 		}
+	}
+	if (hand != Hand::Pours) {
+		ramp_s = 0.0;
 	}
 	say_poured(held, runs_ml_s);
 	tilt = std::min(1.0, std::max(0.0, tilt));

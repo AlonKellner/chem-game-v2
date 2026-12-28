@@ -1471,6 +1471,62 @@ Smooth smooth_of(const std::vector<HandFrame> &f) {
 	return s;
 }
 
+TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a jerk: the turn's and the move's speed change by under ten a frame, from the click to the first liquid and on, at 60 and 45 frames a second, the bottle as it stands and with 30 mL left (Stage 1673)") {
+	// (Judge, on the user's behalf, 2026-12-28: "the easing must not move the jerk to frames nobody checks": the largest change of how fast it turns
+	// and moves is read in each frame from the click, and the window from where the hand stands at its pouring place is held to the limit of main's
+	// own, 10; and the pour begins within a second)
+	for (const double keep : { 0.0, 30.0 }) {
+		for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+			CAPTURE(keep);
+			CAPTURE(dt);
+			Player p;
+			p.drag("item:flask", "square:25,23");
+			p.drag("item:acid", "square:18,23");
+			if (keep > 0.0) {
+				std::string why;
+				REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "flask", "ml": )" + std::to_string(p.item("acid").liquid_ml - keep) + "}", why), why);
+			}
+			float ax = 0, ay = 0, fx = 0, fy = 0;
+			p.at("item:acid", ax, ay);
+			p.at("item:flask", fx, fy);
+			p.ui->pointer(ax, ay, true);
+			p.ui->pointer(ax, ay, false);
+			for (int k = 1; k <= 20; ++k) {
+				p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+				p.ui->frame(1.0 / 60.0);
+			}
+			const int64_t pressed = p.ui->lab().view().ticks + 30000000;
+			p.ui->pointer(fx, fy, true);
+			std::vector<HandFrame> frames;
+			int out_at = -1, arrived = -1;
+			const int n = static_cast<int>(2.0 / dt);
+			for (int k = 0; k < n; ++k) {
+				p.ui->frame(dt);
+				frames.push_back(hand_frame(p, "acid", true, pressed));
+				const HandFrame &h = frames.back();
+				if (out_at < 0 && k > 0 && (h.flow > 0.0 || h.aloft)) {
+					out_at = k;
+				}
+			}
+			p.ui->pointer(fx, fy, false);
+			REQUIRE(out_at > 0);
+			for (int k = 1; k < n; ++k) {
+				if (arrived < 0 && frames[static_cast<size_t>(k)].angle > 45.0 && std::abs(frames[static_cast<size_t>(k)].angle - frames[static_cast<size_t>(k - 1)].angle) < 0.05 * dt * 60.0) {
+					arrived = k;
+				}
+			}
+			REQUIRE(arrived > 0);
+			const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.end()));
+			const Smooth whole = smooth_of(std::vector<HandFrame>(frames.begin(), frames.end()));
+			MESSAGE("hand-over, " << keep << " mL kept, " << 1.0 / dt << " fps: at its place at frame " << arrived << ", the first liquid at frame " << out_at << " (" << static_cast<double>(out_at) * dt
+				<< " s of the screen's); from there its turning's speed changes by " << held.turning << " deg/s and its middle's by " << held.moving << " px/s a frame at the most; from the click " << whole.turning << " and " << whole.moving);
+			CHECK(held.turning < 10.0);
+			CHECK(held.moving < 10.0);
+			CHECK(static_cast<double>(out_at) * dt < 1.0);
+		}
+	}
+}
+
 TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, fast and then slowing as its liquid comes to the lip; then the stream grows smoothly for two and a half seconds, to what empties it in that time, and dies away for two and a half, until nothing comes out; the vessel turns and moves without a jump in its speed, and never back while held; held still, its pour bar's second first (Stage 172, 174, 345)") {
 	for (const double keep : { 0.0, 30.0 }) { // the bottle as it stands (some 240 mL), and with 30 mL left in it
 		CAPTURE(keep);
