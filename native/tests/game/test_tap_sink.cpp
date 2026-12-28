@@ -142,7 +142,7 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	const lab::ItemView start = item(*l, "dish");
 	const double na_g = lab::grams(start, "sodium_ion") + mol_in(start.contents, "sodium_chloride") * 22.98977;
 	REQUIRE(na_g > 1.9); // (salt already dissolved: its ions, not a lump)
-	must(*l, R"({"do": "stir", "vessel": "dish", "on": true})"); // (stirred, what runs over is the brine thinned, not only the fresh water laid over it)
+	must(*l, R"({"do": "stir", "vessel": "dish", "on": true})");
 	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
 	must(*l, R"({"do": "wait", "seconds": 5})"); // 500 mL into a beaker of 250
 	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
@@ -162,7 +162,7 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	CHECK(lab::grams_in(tap, "drain", "chloride_ion") > 0.0);
 }
 
-TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down the same share: a vessel of the lab is one mixed cell (Stage 1682)") {
+TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down the same share: a tap at full flow mixes into a beaker with no layers (Stage 1682)") {
 	auto l = salted(R"({"water": {"g": 200}, "sodium_ion": {"mol": 0.0856}, "chloride_ion": {"mol": 0.0856}})");
 	const lab::ItemView start = item(*l, "dish");
 	const double na_g = lab::grams(start, "sodium_ion");

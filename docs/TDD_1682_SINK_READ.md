@@ -15,7 +15,7 @@ goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms
 
 - Dissolved salt is its ions: `sodium_chloride` reads only the solid. A goal counts `sodium_ion` or `chloride_ion` (the
   retired-unit mapping of Stage 63 does not cover it).
-- A beaker running over carries its liquid and what is dissolved in it (stirred or not: a vessel is one mixed cell in the lab, so the brine goes down thinned: 63 % of a dissolved 1.968 g of sodium, stirred or not, 1 - 1/e) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
+- A beaker running over carries its liquid and what is dissolved in it (a tap run into a beaker with no layers lands in its one cell and mixes there: the brine goes down thinned, 63 % of a dissolved 1.968 g of sodium, stirred or not, 1 - 1/e; water poured gently on layered brine would run over nearly fresh, GAME_SPEC §6) and never a solid: the solid stays in it. Nothing tips a dry solid into the sink today (a pour
   needs a vessel as its target; note 18 changes that).
 
 - The sodium balances. With a 5 g lump of solid sodium chloride (no `particles` in the bench: one lump, hardly dissolved in
