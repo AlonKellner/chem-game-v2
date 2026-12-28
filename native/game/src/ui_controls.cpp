@@ -1,5 +1,3 @@
-#include <cstdio> // TEMPTRACE
-#include <cstdlib> // TEMPTRACE
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "lab/actions.hpp"
@@ -1785,7 +1783,6 @@ auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 		const float off = std::max(BAR_LAG_PX, 2.0f * BAR_BAND_PX - std::fabs(d));
 		y = y - (d > 0.0f ? off : -off);
 	}
-	if (std::getenv("TRACE_AIM") != nullptr) { std::fprintf(stderr, "AIM hand %d y %.3f was %.3f crossed %d held %d\n", static_cast<int>(hand), static_cast<double>(y), static_cast<double>(bar_aim_y), crossed ? 1 : 0, bar_aim_held ? 1 : 0); } // TEMPTRACE
 	const double ml = bar_target(y);
 	bar_aim_y = y;
 	bar_aim_held = true;
@@ -1864,6 +1861,19 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const bool liquid = held > 0.0;
 	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
 	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	// (Stage 1693) a pointer that stays inside the band, off the aim, for BAR_DWELL_S is meant (a nudge lasts a frame or two): it is the aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_on && bar_aim_held && down) {
+		const float off = std::fabs(pointer_screen_y - bar_aim_y);
+		if (off > 0.01f && off <= BAR_BAND_PX) {
+			bar_dwell_s += seconds;
+			if (bar_dwell_s >= BAR_DWELL_S) {
+				bar_dwell_s = 0.0;
+				bar_follow(pointer_screen_y, true);
+			}
+		} else {
+			bar_dwell_s = 0.0;
+		}
+	}
 	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now

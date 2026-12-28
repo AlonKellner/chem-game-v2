@@ -2188,6 +2188,8 @@ struct Ui::Impl {
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
 	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim follows by what goes past the band
+	double bar_dwell_s = 0.0; // (Stage 1693: how long the pointer has stood inside the band, off the aim)
+	static constexpr double BAR_DWELL_S = 0.25;
 	float bar_aim_y = 0.0f;
 	bool bar_aim_held = false;
 	static constexpr float BAR_BAND_PX = 1.1f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
