@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1700.3 (2026-12-28, Stage 1687; the first puzzles' liquids wear real dyes)
+
+Puzzles 1 and 2: the acid carries bromothymol blue, the water the dye made basic by dissolved bicarbonate, the oil iodine, each named on
+its label, so the three liquids look different (the user's note 6). Goals and solutions unchanged. docs/TDD_1687_DYES.md.
+
 ## 0.1700.2 (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
 
 - `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,

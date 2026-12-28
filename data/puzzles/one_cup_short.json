@@ -20,6 +20,15 @@
 			"contents": {
 				"water": {
 					"g": 40
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 4e-07
+				},
+				"sodium_ion": {
+					"mol": 0.0003
+				},
+				"bicarbonate_ion": {
+					"mol": 0.0003
 				}
 			},
 			"labels": [
@@ -29,7 +38,7 @@
 				},
 				{
 					"type": "given",
-					"text": "water"
+					"text": "water (bromothymol blue, bicarbonate)"
 				}
 			]
 		},
@@ -48,6 +57,9 @@
 			"contents": {
 				"cyclohexane": {
 					"g": 31
+				},
+				"iodine_l": {
+					"mol": 3.3e-05
 				}
 			},
 			"labels": [
@@ -57,7 +69,7 @@
 				},
 				{
 					"type": "given",
-					"text": "oil"
+					"text": "oil (iodine)"
 				}
 			]
 		},
@@ -79,6 +91,9 @@
 				},
 				"hydrochloric_acid_aq": {
 					"mol": 0.04
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 8e-06
 				}
 			},
 			"labels": [
@@ -88,7 +103,7 @@
 				},
 				{
 					"type": "given",
-					"text": "hydrochloric acid"
+					"text": "hydrochloric acid (bromothymol blue)"
 				}
 			]
 		}
