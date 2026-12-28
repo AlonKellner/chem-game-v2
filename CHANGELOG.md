@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1691; a page's preview, and a page for every species)
-
-- `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
-  formula, picture, three properties) by the page's own code, in Screen's one card look, in the unmet look (grey, plain) for a species not yet
-  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them (a preview is shown for any name: its absence would tell). Each card fades as its own entry.
-  No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1695.1 (2026-12-28, Stage 1691; a page's preview, and a page for every species)
+
+- `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
+  formula, picture, three properties) by the page's own code, in Screen's one card look, in the unmet look (grey, plain) for a species not yet
+  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them (a preview is shown for any name: its absence would tell). Each card fades as its own entry.
+  No record moves.
 
 ## 0.1695.0 (2026-12-28, Stage 1695; five data files without physics go to the full review)
 
