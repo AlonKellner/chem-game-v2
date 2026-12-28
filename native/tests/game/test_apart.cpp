@@ -103,6 +103,31 @@ TEST_CASE("apart: frames whose kept beams' parts are read apart are the frames r
 	}
 }
 
+// (Stage 1681) the same play read at other frames: every frame of it to its rest mark, and at twice the step (a pour at twice
+// the pace reached a pixel whose parts read apart and in place parted: a part, an invocation of its own, had its pixel's bubble
+// place (`bubble_pixel`) reset to none with its fresh globals, and read a vessel's bubbles where its ray met them)
+TEST_CASE("apart: the cost play's every frame, and at twice the step, are the frames read with the parts in place (O37) (Stage 1681)") {
+	for (int stride = 1; stride <= 2; ++stride) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+		to_mark(*ui, play, "settled");
+		Pair pair;
+		for (int f = 0; f < 6; ++f) {
+			pair.frame(ui->optics());
+		}
+		for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
+			ui->frame(stride / 120.0);
+			const lab::OpticsScene now = ui->optics();
+			pair.frame(now);
+			INFO("step ", stride, "/120 s, frame ", i);
+			REQUIRE(pair.o37(now) == "");
+		}
+	}
+}
+
 TEST_CASE("apart: O37 fires on parts read apart without their corrections' rays (Stage 221)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);

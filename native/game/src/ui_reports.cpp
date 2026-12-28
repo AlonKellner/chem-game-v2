@@ -635,9 +635,9 @@ auto Ui::Impl::follow() -> void {
 		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
 			const Experiment &e = catalogue[static_cast<size_t>(shown_k)];
 			const bool first_time = done.insert(e.id).second;
-			if (first_time && puzzles_in_order) { // (Stage 1435) said once, as it happens: solved, and where next goes
+			if (first_time) { // (Stage 1435; Stage 1670: order on or off, the button is shown in both) said once, as it happens: solved, and where next goes
 				const int after = puzzle_beside(shown_k, 1);
-				spoken += (spoken.empty() ? "" : ". ") + (after < 0 ? std::string("Solved: the last puzzle") : "Solved. Next is open: " + catalogue[static_cast<size_t>(after)].title);
+				spoken += (spoken.empty() ? "" : ". ") + (after < 0 ? std::string("Solved: the last puzzle. Back to the puzzles opens the list") : "Solved. Next is open: " + catalogue[static_cast<size_t>(after)].title);
 			}
 			if (first_time && section_solved(e.section)) {
 				summary_of = e.section; // (Stage 1171) its section finished: its summary's card

@@ -643,6 +643,9 @@
         "solved": {
           "type": "boolean"
         },
+        "solved_once": {
+          "type": "boolean"
+        },
         "notebook": {
           "$ref": "#/$defs/bench_s_notebook"
         },
@@ -1034,6 +1037,17 @@
         "flame_load": {
           "type": "array"
         },
+        "flame_bead": {
+          "type": "array"
+        },
+        "flame_loop": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "collar": {
           "type": "string"
         },
@@ -1294,6 +1308,9 @@
         },
         "shaken": {
           "type": "string"
+        },
+        "swell_capped": {
+          "type": "boolean"
         },
         "carried": {
           "type": "string"

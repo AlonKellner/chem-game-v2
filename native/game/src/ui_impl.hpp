@@ -214,6 +214,13 @@ constexpr float INSET_RADIUS = 6;
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
+// puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
+// Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
+// goal strip stands further right (Supplies open: from x 584, two columns to 1248) it stands 16 px right of the strip's real
+// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
+// it is painted over the card, as a floating card is
+constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -1073,6 +1080,21 @@ struct Ui::Impl {
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
+	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
+	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
+	std::string held_back_said;
+	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
+	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
+	std::string held_back_shown;
+	float held_back_alpha = 0.0f;
+	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
+	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
+	// stood on the fresh bench for 2.9 s (Watch's play, 172 frames at half strength or more). The goal strip's own
+	// `goal_chips_of` cannot answer for this, since ease_goal_strip has already moved it on by the time this runs.
+	const Lab *held_back_of = nullptr;
+	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
+	void ease_held_back(double seconds);
+	void paint_held_back();
 	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab
 	// not shown last refused is its face's message (other_face), said when it is shown
 	bool ideal_shown = false;
@@ -2248,7 +2270,32 @@ struct Ui::Impl {
 	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
 	void say_poured(double held, double runs_ml_s);
 	int layer_at_slot(int item, const Bar &bar, float y) const; // (Stage 1665) the layers' column's
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	// (Stage 1678, S2c) the layers' column read by its own scale: its slots' edges, the pointer's side, the volume at a height on it
+	void bar_volumes(const Bar &bar, std::vector<double> &layers, double &bed_ml) const;
+	std::vector<double> bar_edges(const Bar &bar, bool *bed = nullptr, bool *air = nullptr) const;
+	// (Stage 1678) the scale a pointer reads by: bar_edges as they were when a pour or a tap's fill began, held while it runs, so the
+	// volume a pointer chose does not move as the contents change under it
+	mutable std::map<int, std::pair<std::vector<double>, std::pair<bool, bool>>> frozen_scale;
+	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
+	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
+	bool pointer_on_layers(const Bar &bar) const;
+	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
+	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
+	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = 0.25;
+	struct SlotEase {
+		std::vector<float> from, to;
+		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)
+		size_t n = 0; // (the slots it eases to; the vectors are longer while a slot collapses)
+		double since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, SlotEase> slot_ease;
+	struct BarCross {
+		bool side = false;
+		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, BarCross> bar_cross;
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -2852,6 +2899,14 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
+		// word on its second line, and the lab's own sentence heard with it in the tree
+		bool lost = false;
+		// (Stage 1644, SM1) how much of the lost mark is shown, 0 to 1, eased as `tick` is: the gate on the empty hand
+		// turns `lost` off at a pick-up and on again at a set-down, and neither the cross nor the word may appear or
+		// vanish in a single frame (the stage's own review, second round)
+		float lost_share = 0.0f;
+		std::string lost_says;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -3425,7 +3480,12 @@ struct Ui::Impl {
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
 	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
 	// nor while a tap fills to the height its bar was pressed at)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0; }
+	// (Stage 1575) as a tap's fill runs it (Stage 1412), a dipped loop held in a flame runs the clock: its drop dries and its
+	// salt goes into the flame
+	bool loop_in_flame() const {
+		return std::any_of(view.items.begin(), view.items.end(), [](const ItemView &v) { return !v.flame_bead.empty(); });
+	}
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0 && !loop_in_flame(); }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
@@ -4160,24 +4220,64 @@ struct Ui::Impl {
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
 	};
+	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
+	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
+	// lived in GoalChip, which only the strip's own goals have, so the pill's ring turned to a red cross in one frame
+	// (SM1). Keyed by goal id; a goal not in it reads 0.
+	std::map<std::string, float> goal_lost_eased;
+	float lost_eased(const Goal &g) const {
+		const auto it = goal_lost_eased.find(g.id);
+		return it == goal_lost_eased.end() ? 0.0f : it->second;
+	}
 	std::vector<GoalChip> goal_chips;
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
+	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
+	std::string goal_lost_line() const;
+	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
+	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
+	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
+	// is not read a verdict they are still acting on. The one reckoning for all three places that show it -- the label's
+	// cross and word, the strip chip's state, and both of their values in the accessibility tree. It was in only one of
+	// them at first, and the labels went on saying "lost" mid-carry with no reason anywhere (the stage's own review)
+	bool lost_shown() const { return !hand_carry_on; }
+	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
 	float goal_way(const Goal &g, int &met_terms) const;
-	std::string goal_state(const Goal &g) const;
+	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
+	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
+	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
+	// line came up in jumps and stood past its three seconds.
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);
+	// ---- (Stage 1670, GAME_SPEC §13.7 "In sequence") the button a solved puzzle shows (ui_help.cpp)
+	float next_alpha = 0.0f; // its share, eased: it fades in as the goals first hold, out as a panel really over its rect covers it (the open help card does not)
+	int next_of = -1; // the puzzle it stands for (another opened: it starts again from nothing)
+	Rect next_rect() const; // its place: home, or right of the goal strip's real extent
+	bool next_modal() const; // a menu, the notebook, a scene, a question: the screen is another's
+	bool next_under() const; // a panel really over its rect (rects intersect)
+	bool next_at(float x, float y) const; // (x, y) on the button, while it is told: what lies under it is covered
+	bool hand_busy() const { return hand_full() || drag >= 0 || making >= 0 || down; } // something in hand or being dragged, or the pointer already down (a press-and-hold drag of a plunger, a line, a probe, a frame, a marquee began elsewhere): the button's one guard, so the pointer's point stays the room's and a press goes where the thing goes (the help card keeps its own, older guard)
+	bool next_wanted() const; // the puzzle shown solved, and nothing over its place
+	bool next_told() const; // wanted and drawn: located, in the tree, pressed
+	bool next_is_last() const;
+	std::string next_label() const;
+	void ease_next(double seconds);
+	bool next_moving() const;
+	void paint_next();
+	bool next_press(float x, float y);
+	void speak_puzzle(int k); // its number and title, and its goals, said
 	const Goal *goal_chip_of(const std::string &name, Rect &r) const;
 	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
 	int free_slot() const;
@@ -4306,7 +4406,7 @@ struct Ui::Impl {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
 		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m;
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);

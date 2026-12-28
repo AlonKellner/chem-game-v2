@@ -122,17 +122,17 @@
 			"id": "carry_safely",
 			"title": "Carry it safely",
 			"number": "2a",
-			"summary": "Put each beaker on its marked place, and keep every bar above half.",
+			"summary": "Put each beaker on its marked place, and let no bar fall.",
 			"kind": "I",
 			"section": "safety",
 			"bench": "puzzles/carry_safely.json",
 			"tutorial": null,
 			"hints": [
 				"Pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
-				"Look at the gear above the bench: goggles for the eyes, the coat for the body, gloves for the hands, the mask for the lungs. Put on the gear for each part of you that a beaker could hurt.",
+				"One of the beakers is hot, and the rule of this bench is that no heat reaches your hands. Look at the gear above the bench: goggles for the eyes, the coat for the body, gloves for the hands, the mask for the lungs. Put on the gear for each part of you that a beaker could hurt.",
 				"Put on goggles, the coat and gloves, carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
 			],
-			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, the four bars still above half. The gear is what guards them, so put it on before you carry what can hurt you."
+			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. The gear is what guards them, so put it on before you carry what can hurt you."
 		},
 		{
 			"id": "pour_apart",
@@ -208,11 +208,11 @@
 			"bench": "puzzles/nothing_takes.json",
 			"tutorial": null,
 			"hints": [
-				"Try each solid in each liquid, a pinch at a time. What does each one do?",
-				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither."
+				"Try each solid in each liquid, a pinch of 0.02 g at a time, and keep what you try from spoiling a cup: a larger lot of salt dissolved in the wrong liquid cannot be taken back. What does each one do?",
+				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere. The salt dissolves in the acid as well as in the water, but each liquid is to hold only its own solid.",
+				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither. The acid is kept for the chalk and the water for the salt."
 			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), each liquid holding only its own solid (the salt would dissolve in the acid too, but then the acid is not the chalk's alone), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wait_pour",
