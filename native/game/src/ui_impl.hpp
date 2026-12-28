@@ -2853,6 +2853,14 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
+		// word on its second line, and the lab's own sentence heard with it in the tree
+		bool lost = false;
+		// (Stage 1644, SM1) how much of the lost mark is shown, 0 to 1, eased as `tick` is: the gate on the empty hand
+		// turns `lost` off at a pick-up and on again at a set-down, and neither the cross nor the word may appear or
+		// vanish in a single frame (the stage's own review, second round)
+		float lost_share = 0.0f;
+		std::string lost_says;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -4161,17 +4169,36 @@ struct Ui::Impl {
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
 	};
+	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
+	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
+	// lived in GoalChip, which only the strip's own goals have, so the pill's ring turned to a red cross in one frame
+	// (SM1). Keyed by goal id; a goal not in it reads 0.
+	std::map<std::string, float> goal_lost_eased;
+	float lost_eased(const Goal &g) const {
+		const auto it = goal_lost_eased.find(g.id);
+		return it == goal_lost_eased.end() ? 0.0f : it->second;
+	}
 	std::vector<GoalChip> goal_chips;
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
+	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
+	std::string goal_lost_line() const;
+	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
+	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
+	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
+	// is not read a verdict they are still acting on. The one reckoning for all three places that show it -- the label's
+	// cross and word, the strip chip's state, and both of their values in the accessibility tree. It was in only one of
+	// them at first, and the labels went on saying "lost" mid-carry with no reason anywhere (the stage's own review)
+	bool lost_shown() const { return !hand_carry_on; }
+	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
 	float goal_way(const Goal &g, int &met_terms) const;
-	std::string goal_state(const Goal &g) const;
+	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
 	bool goal_strip_on() const;

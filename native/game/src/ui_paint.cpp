@@ -8,6 +8,24 @@
 
 namespace lab {
 
+namespace {
+// (Stage 1644, found in the second review) the screen's two colour helpers, as ui_goal_strip.cpp and eight other files
+// of the screen keep them: a colour at a share of its own alpha, and a colour eased toward another.
+uint32_t faded(uint32_t colour, float share) {
+	const float a = static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f);
+	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(a));
+}
+uint32_t mix(uint32_t a, uint32_t b, float t) {
+	t = std::clamp(t, 0.0f, 1.0f);
+	uint32_t out = 0;
+	for (int s = 0; s < 32; s += 8) {
+		const float ca = static_cast<float>((a >> s) & 0xffu), cb = static_cast<float>((b >> s) & 0xffu);
+		out |= static_cast<uint32_t>(std::lround(ca + (cb - ca) * t)) << s;
+	}
+	return out;
+}
+} // namespace
+
 auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const Part &p = v.part;
@@ -281,8 +299,22 @@ auto Ui::Impl::paint_slots() -> void {
 		if (g == nullptr) {
 			continue;
 		}
-		circle(r.x + r.w - 10, r.y + 14, 5, g->met ? GOOD : BUTTON);
-		text(r.x + 6, r.y + 44, met ? "met" : short_of ? "not met" : "open", met ? GOOD : short_of ? WARN : DIM, 13); // (Stage 779: light, on the dark card)
+		// (Stage 1644, found in review) a slot whose goal is lost says so: it read "open" or "not met" of a goal that
+		// can never be met again, and a handed-in one could read its "now 100 %" in green from a bar that has healed.
+		// (found in the SECOND review) by the EASED share the chip and the pill read, not by the raw flag: with Storage
+		// open on a failed bench the raw flag turned the word, the dot and the "now" line over in ONE frame at every
+		// set-down and pick-up, while the pill beside them eased (SM1). The word cannot cross-fade as a colour can, so
+		// the two words are drawn over each other, each at its own share, as the goal chip's own words are.
+		const float lost_share = lost_eased(*g);
+		circle(r.x + r.w - 10, r.y + 14, 5, mix(g->met ? GOOD : BUTTON, BAD, lost_share));
+		// both words, each at its own share: "lost" fading in as the old one fades out, so no frame turns either over
+		const std::string was_word = met ? "met" : short_of ? "not met" : "open";
+		if (lost_share < 1.0f) {
+			text(r.x + 6, r.y + 44, was_word, faded(met ? GOOD : short_of ? WARN : DIM, 1.0f - lost_share), 13);
+		}
+		if (lost_share > 0.0f) { // (Stage 779: light, on the dark card)
+			text(r.x + 6, r.y + 44, "lost", faded(BAD, lost_share), 13);
+		}
 		float y = r.y + 60;
 		for (const std::string &line : wrapped(g->name, 15)) {
 			text(r.x + 6, y, line, DIM, 12);
@@ -311,7 +343,8 @@ auto Ui::Impl::paint_slots() -> void {
 								   : t.quantity.what == "colour"	? colour_named(*in)
 								   : in->second_label.empty()	   ? std::string("unlabelled")
 																   : "\"" + in->second_label + "\"";
-				text(r.x + 6, y, "now " + is, ok ? GOOD : WARN, 10);
+				// never green on a lost goal: the reading may be right again while the goal cannot be (Stage 1644)
+				text(r.x + 6, y, "now " + is, mix(ok ? GOOD : WARN, BAD, lost_share), 10);
 				y += 12;
 			}
 		}
