@@ -215,6 +215,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 			add("goals:" + c.id);
 		}
 	}
+	if (next_told()) {
+		add("puzzle:next_solved"); // (Stage 1670) a solved puzzle's "next puzzle"
+	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1245)
 		add(l.name);
 		if (const LabelRing *ring = open_ring(); ring != nullptr && ring->label == l.name) { // (Stage 1246)
@@ -334,6 +337,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	}
 	if (const std::vector<HelpPart> help = help_layout(); !help.empty()) {
 		out.emplace_back("puzzle help", help.front().at); // (Stage 1171)
+	}
+	if (next_told()) {
+		out.emplace_back("next puzzle button", next_rect()); // (Stage 1670) what lies under it is covered, as under the help card
 	}
 	if (panel) { // (Stage 738: its header and its chips, in a ring about the element, not the element)
 		const ChipRing ring = chip_ring();
@@ -709,6 +715,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
 				e.value += ". " + strip_goal->lost_says;
 			}
+		} else if (name == "puzzle:next_solved") {
+			e.label = next_label(); // (Stage 1670) what the press does, in words
+			const int after = puzzle_beside(shown_k, 1);
+			e.value = after < 0 ? "opens the puzzles' list: this is the last puzzle" : "opens " + catalogue[static_cast<size_t>(after)].title;
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
@@ -2028,6 +2038,9 @@ std::string Ui::covered(std::string_view name) const {
 		}
 		if (impl_->help_at(x, y)) {
 			return "puzzle help"; // (Stage 1171's card, as a11y_regions names it)
+		}
+		if (impl_->next_at(x, y)) {
+			return "next puzzle button"; // (Stage 1670)
 		}
 	}
 	return impl_->a11y_layer() == LabLayer && locate(name, x, y) ? impl_->covered_by(name, x, y) : std::string();

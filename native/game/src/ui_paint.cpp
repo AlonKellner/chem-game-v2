@@ -1413,6 +1413,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_editor();
 	}
 	paint_help(); // (Stage 1171) a puzzle's help, a section's summary
+	paint_next(); // (Stage 1670) a solved puzzle's way on, over the card's blank tab row where it is pinned open
 	paint_menu();
 	if (tutorial && !menu) {
 		paint_guide();

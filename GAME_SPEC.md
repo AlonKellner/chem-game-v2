@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1686.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1686.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9303,6 +9303,23 @@ stand on.
   (`"in_order"`, `"reached"`), so a restart keeps them. `chem_tool play --sequence [PUZZLE] --progress FILE` plays it
   headless: from PUZZLE (an id or its place in the sequence) or the first not solved, FILE read at the start and written at each
   change.
+
+  **A solved puzzle shows its way on** (Stage 1670, `docs/TDD_1670_NEXT_AFTER_SOLVED.md`; the user's play note 13: "After I
+  complete a puzzle successfully, I want the 'next' button to appear on screen somewhere"). While the puzzle shown is
+  solved (the same fact that marks it solved: its goals held once, kept as progress; so a solved puzzle opened again
+  shows it again, from nothing) a button, "next puzzle" (`puzzle:next_solved`), stands in the room's top strip, in a
+  floating card's look, outside the help card (which is a tab until a hand rests on it): the order switch only locks, so
+  it is shown with the switch off or on. It stands in the strip above the panels (y 66 to 100), at x 860, or 16 px right
+  of the goal strip's chips where these stand further right (Supplies open moves them to x 584: the button follows their
+  real extent, eased with them), so it is over no chip; over the help card's blank tab row (the card pinned open) it is
+  painted over the card. It fades in over 0.25 s (SM1); a panel that really lies over its rect (the debug view, the
+  editor, the notices, the details, a chip ring) fades it out over 0.15 s as the goal strip fades, by the rects' intersection, one rule;
+  Storage and a circuit lie elsewhere and do not. A menu, the notebook, a scene, a replay or a question is another screen
+  and covers it outright. Pressed (or by the keys), it opens the next puzzle in the catalogue's order and says its title and
+  goals; on the last puzzle it reads "back to the puzzles" and opens the puzzles' list, and the solving says so ("Solved:
+  the last puzzle. Back to the puzzles opens the list"); the solving is said, once, with the order on or off
+  ("Solved. Next is open: <title>"), the button standing in both. What lies under the button is told covered, and a press on it is the button's. In the tree it stands in reading order: before the chips, its row (y 66) above theirs (y 76). The in-card
+  "next" and "previous" are as they were.
   **Every one can be solved** (Stage 1439, §18 PZ1; the user's R-PUZ-SEQ, so a playtester's failure is about teaching, never
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
   its walk-through as the lab's commands, played on its own bench as the game opens it, to the puzzle solved; a new puzzle
@@ -12178,6 +12195,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | CA2 | No calculator input reads what the screen has not shown (Stage 1485; §13.34; `lab::calcs::check_CA2`, `lab/calculators.hpp`): a typed pick is its text's value and half-digit error; a reading is a notebook entry (or one a full notebook has let go) as recorded, never the truth behind it, its error not narrower than its instrument's stated, of no quantity the bench's `Limits::hides` keeps (unless solved), a `contents_g` entry no finer than its line (0.01 g); a label pick a number in a declared given label's words; a page pick a sourced fact of a met substance; a text pick a number in a text shown; every pick names an input, once. **Self-test:** fires on a reading's truth, a narrower error, an entry never recorded, a typed value not its text's, a secret vessel's contents or volume, a label or number not shown, a mystery label, a substance not met, a hint not shown, a stray input, and a `contents_g` finer than its line (`calculator sources: CA2 holds ...`, `... no pick offers what the bench's limits hide ...`) | 1e-12, relative | 1485 |
 | RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
 | ST1 | A structure picture is its species' structure (Stage 1423; §13.26; `lab::structures::check_ST1`, `lab/structures.hpp`): its atoms, each its part's count times, with their hydrogens are the species' formula's atoms and their charges its charge, every bond joins two of its atoms, a bracket holds its ion's atoms and says their charge, and no two atoms lie closer than half a bond; held over every picture of `data/structure_pictures.json`, which the ctest `structures_drift` holds to a fresh layout of the SMILES (`data/species.json`'s, `data/structures.json`'s PubChem ones). **Self-test:** fires on an atom dropped, a hydrogen added, a charge turned, a part's count changed, a bond to no atom, two atoms on one place, another species' formula, a bracket's charge turned and an atom out of its bracket (`structures: ST1 fires on ...`) | exact | 1423 |
+| NX1 | A solved puzzle's next button stands clear (Stage 1670; §13.7 "In sequence"; `nx1`, `test_puzzle_next_1670.cpp`): at the screen's first view of every shipped puzzle (swept, each opened solved), its rect, as the tree gives it, is over no goal chip (the strip as it stands, Supplies shut or open, on a bench with a slot goal), no booknote or help tab and no item of the bench; and it is drawn and located only once its puzzle is solved, rising and falling by no more than a frame's part of its ease. It holds the layout at its first view: a bench zoomed or panned may lie under the button, as any floating card lies over the room: then the item is told covered, and a press there is the button's. **Self-test:** fires on a button laid on a goal chip, a booknote and an item (`puzzle next: NX1 fires on ...`, which requires each family's branch entered) | exact | 1670 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 
