@@ -198,7 +198,7 @@ def self_test():
                                         "message": {"id": i, "model": model, "usage": use}}) + "\n")
             for _ in range(2):
                 answered("-x-chem-game-v2", f"{S1}.jsonl", "a", "claude-sonnet-5-5", now - 5000, output_tokens=1_000_000)
-            answered("-x-chem-game-v2", f"{S1}.jsonl", "b", "claude-sonnet-5-5", now - 90000, output_tokens=1_000_000)  # before any author was kept
+            answered("-x-chem-game-v2", f"{S1}.jsonl", "b", "claude-sonnet-5-5", now - 5000 - 2 * 86400, output_tokens=1_000_000)  # before any author was kept; (Stage 1686) never on "a"'s day: the spending is by day
             answered("-x-chem-game-v2", "s3.jsonl", "c", "claude-opus-5-6", now - 5000, output_tokens=1_000_000)   # landed tools alone
             answered("-x-chem-game-v2-inbox-reviews-tree-1", "r.jsonl", "d", "claude-opus-5-6", now - 5000, output_tokens=1_000_000)
             got = A.answers(now - 6000)

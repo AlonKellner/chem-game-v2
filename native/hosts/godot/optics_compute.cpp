@@ -671,6 +671,7 @@ void main() {
 	vec4 v3 = job_buffer.v[at + 3u];
 	vec4 v5 = job_buffer.v[at + 5u];
 	Path q = path_of(vec2(v3.x, v3.y), v3.z);
+	bubbles_for(q); // (Stage 1681: where its pixel reads its bubbles, as its step did: a part is an invocation of its own)
 	lattice_on = true; // (as in the full pass: its corners were traced before it)
 	ray_way = int(v1.w);
 	Beam b = kept_beam(beam_place(v2.w, v5.w));
