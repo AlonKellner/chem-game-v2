@@ -66,7 +66,7 @@ Year1 and the Judge settled it after the first look).
 
 ## Existing assertions changed
 
-None. The four keyboard tests (`test_compendium_compounds.cpp` Stage 1613, `test_elements_page.cpp` Stage 1487, `test_periodic_table.cpp`,
+One: `test_reactions_seen.cpp` ("a secret bench's process is on no page ...", Stage 1488) pressed `notebook:tab:reactions` after a page had opened, which then opened the notebook; a page now opens in the tables' panel (the user, 2026-12-28), so the test presses `notebook` first, as a person does. No assertion on a value changed. The four keyboard tests (`test_compendium_compounds.cpp` Stage 1613, `test_elements_page.cpp` Stage 1487, `test_periodic_table.cpp`,
 `test_reference_pages.cpp`) failed on the first build of the tab and pass unchanged.
 
 ## Not proven here

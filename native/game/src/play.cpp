@@ -63,7 +63,7 @@ static bool in_cabinet(std::string_view what) {
 // them first (an empty place of the top bar: they shut)
 static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
 	float x = 0.0f, y = 0.0f;
-	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock", "booknote:tables" }) {
+	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
 		float bx = 0.0f, by = 0.0f;
 		if (ui.locate(note, bx, by)) {
 			ui.pointer(bx, by, down);
