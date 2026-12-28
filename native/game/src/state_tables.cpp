@@ -1596,7 +1596,8 @@ Record<GoalTerm> make_term_record() {
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
 			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
-			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227) });
+			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227),
+			num<T>("worst", &T::worst, "worst").when([](const T &t) { return t.worst >= 0.0; }).since(1644) });
 }
 
 Record<Goal> make_goal_record() {
@@ -1609,7 +1610,10 @@ Record<Goal> make_goal_record() {
 		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
-		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load") });
+		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load"),
+		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the
+		// terms' own `worst`, which IS saved -- a loaded bench remembers what reached the person and says so again
+		derived<Goal>({ "lost", "lost_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)
@@ -2012,6 +2016,9 @@ Record<Lab::Impl> make_bench_record() {
 		}).since(214));
 	// (Stage 1170, R-LESSON-2) a secret bench solved: written once it is
 	f.push_back(truth<M>("solved", LAB(secret_solved)).when([](const M &m) { return m.secret_solved; }).since(1170).not_digested());
+	// (Stage 1644) the bench was once solved, whatever a later loss unmeets: read where a lost safety goal is worded,
+	// so a solved player is never told to start the puzzle again. Written once it is true, and never cleared.
+	f.push_back(truth<M>("solved_once", LAB(solved_once)).when([](const M &m) { return m.solved_once; }).since(1644).not_digested());
 	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
 			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
 			.since(54)

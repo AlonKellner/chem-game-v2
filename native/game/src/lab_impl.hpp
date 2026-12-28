@@ -1193,6 +1193,11 @@ struct Lab::Impl {
 	Limits limits;
 	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
 	bool secret_solved = false;
+	// (Stage 1644, found in review) the bench was ONCE solved: every game goal met at some detection. A latch, saved,
+	// because a loss unmeets the goals that were met -- lifting the hot beaker takes it off its mark in the same
+	// command that scalds the hand -- so reading the goals at the fall always says "not solved" and tells a player who
+	// has solved the puzzle to start it again.
+	bool solved_once = false;
 	void open_if_solved();
 	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers
@@ -1378,6 +1383,12 @@ struct Lab::Impl {
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
+	static bool safety_bar(const std::string &what); // (Stage 1644) one of the person's four bars
+	// (Stage 1644) its safety terms' worst readings kept; `fell` gathers, per bar, whether it had already fallen past
+	// what is asked of it and whether it has now, so the telling is once for the bench and not once for every goal
+	void keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell);
+	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
+	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
