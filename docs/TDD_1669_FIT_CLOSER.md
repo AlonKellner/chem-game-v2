@@ -89,6 +89,15 @@ grid on one side and centred on it, now held so) and the `zoom`/`view_key` gestu
 other entry moved: the fit button drawn at the opening view and a wide bench's floor at the grid moved no digest the lab's
 entries hold (no bench's opening view was wider than its grid among the entries run).
 
+## Cases that pass on the base (main without the stage), and why they stay
+
+Run on main's code by Watch: four of `test_fit_closer.cpp`'s cases pass there. They guard what must stay as it was.
+
+- passes on base: `fit: seen whole, a hand that goes from a small vessel under the tap to its bar by the straight way keeps the bar, and a press on it fills (Stage 1669)`: it guards the tap bar's hull. The hand lost the bar at 1x on an earlier tip of this stage (a closer opening view put the lesson's square out of view, the whole press followed, and at 1x the hand crossed a gap between vessel and bar); main's opening view does not meet it, so main passes and so does the hull mend (`tap_stand_frame`), which keeps it so wherever the view stands. It does not show the mend; it holds the way to a bar.
+- passes on base: `fit: zoomed, a vessel in hand moves by the hand's own step as the hand crosses the top bar's edge (Stage 1669)`: it guards the hand-step: main's largest step is 6.0 px for a 6 px hand (the tip's 6.00049, the same), so the carried vessel's jump found in this stage's earlier runs is not on main and not on this tip.
+- passes on base: `fit: zoomed in a notch at a time, the point under the pointer stays under it to half a pixel and the view stays within the grid it started in (Stage 1669)`: the "exactly about the pointer" guard: a zoom in is as on main (the stage's first form broke it, and the review caught it); it holds that the floor, the pull and the glide never touch a zoom in.
+- passes on base: `fit: the first notch in from the whole room keeps the point under the pointer within a pixel (Stage 1669)`: the same guard from the whole room, where the first form's one-floor rule pulled the view.
+
 ## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
 Seen in this stage's own earlier runs (a closer opening view, since dropped): `Ui::pointer` (`ui.cpp`, "viewed = zoomed() &&
