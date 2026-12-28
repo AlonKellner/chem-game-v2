@@ -128,6 +128,10 @@ auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 			}
 		}
 	}
+	// only what this bench offers to wear: a lesson that puts out no gear asks none, and says nothing (its records stand)
+	for (auto it = asks.begin(); it != asks.end();) {
+		it = gear.count(*it) != 0 ? std::next(it) : asks.erase(it);
+	}
 	return asks;
 }
 

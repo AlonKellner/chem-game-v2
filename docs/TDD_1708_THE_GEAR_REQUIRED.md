@@ -8,6 +8,7 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
 - `worn_throughout` (goal quantity; `item` the carried vessel, `measure` a piece's id: gloves, lab_coat, goggles, gas_mask): 1 where that piece
   was on at every step of the item's LAST HAZARDOUS HOLD, or the hold did not ask it; 0 where it was not on, and 0 where the item never had a
   hazardous hold (a goal that asks a carry is not met by a hazardous vessel never held; the goal's `on_mark` term already says it stands).
+- A hold asks only the pieces the BENCH OFFERS (`gear`): a lesson that puts out no gear (neutralisation, any bench before puzzle 2a) asks none, holds no record and says nothing, so no lesson's reading moves (the gate's `verify_golden.neutralisation` moved when the lift notice was said on every bench; found by Watch, 2026-12-28).
 - A hold is hazardous where it asks something of the person, read from the lab at each step it lasts, never listed by puzzle:
   **heat** where the wall's grip burns a bare hand (`item_burn() > 0`, the burn law of Stage 1551, whatever is worn); **corrosive** where the
   vessel's liquid reads pH <= 2 or >= 11.5 (UN GHS Rev. 10 3.2.2.5, `docs/DATA_SOURCES.md` "What a held vessel asks of the person").
