@@ -2151,7 +2151,7 @@ struct Ui::Impl {
 	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
 	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
-	// (the bar's second still, the chips' rest) are over it
+	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
 	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
 	bool in_rounds = false; // (a frame of a hand's pour is being run as its rounds)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
@@ -2167,7 +2167,7 @@ struct Ui::Impl {
 	double reach_cm = 0.0, reach_v = 0.0;
 	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
 	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
-	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (a smooth step), so the vessel's
+	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's
 	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
 	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
 	double ramp_s = 0.0, ramp_tilt = 0.0;
@@ -3996,7 +3996,6 @@ struct Ui::Impl {
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
 	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
-	double hand_pace_now() const { return hand_working() && pouring && drag >= 0 ? POUR_PACE : 1.0; }
 	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
 	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }

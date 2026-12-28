@@ -360,10 +360,12 @@ TEST_CASE("state: a lab saved with a rivulet running goes on as the unsaved one 
 		}
 		return -1.0;
 	};
-	for (int f = 0; f < 240; ++f) { // (the save's two loads, one with the field and one without, from the same moment)
+	auto again = lab::Lab::load(saved, why); // (a fresh load of the save, with the field: the two loads run from the same moment)
+	REQUIRE_MESSAGE(again != nullptr, why);
+	for (int f = 0; f < 240; ++f) {
 		REQUIRE(before->run(chem::STEP_TICKS, why));
-		REQUIRE(other->run(chem::STEP_TICKS, why));
+		REQUIRE(again->run(chem::STEP_TICKS, why));
 	}
 	CHECK(dish(*before) > 0.0);
-	CHECK(dish(*before) == doctest::Approx(dish(*other)).epsilon(1.0e-3)); // (the pour went on, the same dish; the first length's own difference is not checked: owed, a limit set after its number)
+	CHECK(dish(*before) == doctest::Approx(dish(*again)).epsilon(1.0e-3)); // (the pour went on, the same dish; the first length's own difference is not checked: owed, a limit set after its number)
 }

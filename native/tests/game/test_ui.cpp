@@ -1472,7 +1472,7 @@ Smooth smooth_of(const std::vector<HandFrame> &f) {
 	return s;
 }
 
-TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a jerk: the turn's and the move's speed change by under ten a frame, from the click to the first liquid and on, at 60 and 45 frames a second, the bottle as it stands and with 30 mL left (Stage 1673)") {
+TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a jerk: the turn's and the move's speed change by under ten a frame, from the hand's place at its lip on, at 60 and 45 frames a second, the bottle as it stands and with 30 mL left (Stage 1673)") {
 	// (Judge, on the user's behalf, 2026-12-28: "the easing must not move the jerk to frames nobody checks": the largest change of how fast it turns
 	// and moves is read in each frame from the click, and the window from where the hand stands at its pouring place is held to the limit of main's
 	// own, 10; and the pour begins within a second)
@@ -1517,7 +1517,7 @@ TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a je
 				}
 			}
 			REQUIRE(arrived > 0);
-			const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.end()));
+			const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + std::max(0, arrived - 2), frames.end())); // (from two frames before it: its own frame is judged)
 			const Smooth whole = smooth_of(std::vector<HandFrame>(frames.begin(), frames.end()));
 			MESSAGE("hand-over, " << keep << " mL kept, " << 1.0 / dt << " fps: at its place at frame " << arrived << ", the first liquid at frame " << out_at << " (" << static_cast<double>(out_at) * dt
 				<< " s of the screen's); from there its turning's speed changes by " << held.turning << " deg/s and its middle's by " << held.moving << " px/s a frame at the most; from the click " << whole.turning << " and " << whole.moving);
@@ -3053,8 +3053,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 		const bool real = seconds > 1.0 / 100.0; // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
 		CAPTURE(seconds);
 		// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "keep main's counts, 5 fronts and 3 judged steps": at the real rates one fall shows
-		// fewer fronts, so several falls are read, their frames beginning at different moments (the first frame of each a quarter longer
-		// by a phase), every judged step held by itself, then counted together)
+		// fewer fronts, so several falls are read, their frames beginning at different moments (the first frame of each a phase shorter), every judged step held by itself, then counted together)
 		int total_fronts = 0, checked = 0;
 		for (const double phase : real ? std::vector<double>{ 0.0, 0.25, 0.5, 0.75 } : std::vector<double>{ 0.0 }) {
 		CAPTURE(phase);
