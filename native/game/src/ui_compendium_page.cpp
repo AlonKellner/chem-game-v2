@@ -1121,6 +1121,14 @@ auto Ui::Impl::paint_page() -> void {
 	}
 }
 
+void Ui::show_preview(std::string_view, float, float) {
+	// (stub: the tests of Stage 1691 first)
+}
+
+bool Ui::preview_rect(float &, float &, float &, float &) const {
+	return false;
+}
+
 std::string Ui::compendium_page() const {
 	impl_->collect();
 	return impl_->page_shown() ? impl_->page_open : std::string();

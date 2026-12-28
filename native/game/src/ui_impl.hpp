@@ -1393,6 +1393,12 @@ struct Ui::Impl {
 	bool nb_body() const { return notebook_open && notebook_tab == 2 && reference_page == 1; } // (the notebook shows the compendium's body)
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
+	// (Stage 1691, §13.28) the page's preview card: whose, where it was asked, the share it is shown at (as a name's card fades)
+	std::string preview_of;
+	Rect preview_at;
+	float preview_from = 0.0f;
+	double preview_since = 0.0;
+	bool preview_on = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
