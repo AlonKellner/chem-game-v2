@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
-
-- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
-  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
-  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
-  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1700.2 (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
+
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
+  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
+  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
+  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
 
 ## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
 
