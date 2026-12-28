@@ -1786,6 +1786,66 @@ TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it 
 	CHECK(empty_frame < 165); // (was 5.2 s, 313 frames: half of it is 157; measured 158, 2.6 s: the half second's wait and the plan's five lab seconds at twice the speed; Judge, 2026-12-28)
 }
 
+// (Stage 1673; Judge, 2026-12-28: "a mark moved in mid-pour is what a player does all the time") the hand's pour begun again: a pour held
+// at the foot of the bar, its mark moved up mid-pour (the bottle stops at the lip, waits, and pours on to the new mark), and a new press
+// while that pour dies away: how fast the bottle turns and moves changes by under ten a frame, at 60 and 45 frames a second, as at the
+// hand-over; the same case on main (pace 1) is the comparison
+TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed anew while the last pour dies away, is no jerk: the turn's and the move's speed change by under ten a frame, at 60 and 45 frames a second, a full bottle (Stage 1673)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		BarPour b;
+		const float x = b.fx;
+		std::vector<HandFrame> frames;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](float y, bool down) {
+			b.p.ui->pointer(x, y, down);
+			b.p.ui->frame(dt);
+			frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		// the pour begun at the foot (all of it), until the stream has run a moment
+		int k = 0;
+		for (; k < 900 && !(b.flow() > 5.0); ++k) {
+			frame(b.fy, true);
+		}
+		REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
+		for (int j = 0; j < 20; ++j) {
+			frame(b.fy, true);
+		}
+		const size_t moved_at = frames.size();
+		// the mark moved up mid-pour: 120 px up the bar leaves a share of the bottle's brim; held there it waits, then pours on to it
+		const float up = b.foot - 120.0f;
+		const double before = b.p.item("acid").liquid_ml;
+		for (int j = 0; j < 900 && !(b.flow() > 5.0 && j > 5); ++j) {
+			frame(up, true);
+		}
+		for (int j = 0; j < 40; ++j) {
+			frame(up, true);
+		}
+		const size_t then_dying = frames.size();
+		// the pour goes on to the new mark and dies away there: let go a few frames, then pressed again at a lower mark (more to pour)
+		for (int j = 0; j < 1200 && b.flow() > 1.0; ++j) {
+			frame(up, true);
+		}
+		const size_t dying_at = frames.size();
+		for (int j = 0; j < 4; ++j) {
+			frame(up, false);
+		}
+		const float lower = b.foot - 60.0f;
+		for (int j = 0; j < 240; ++j) {
+			frame(lower, true);
+		}
+		b.p.ui->pointer(x, lower, false);
+		const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.begin() + static_cast<std::ptrdiff_t>(then_dying)));
+		const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(dying_at > 2 ? dying_at - 2 : 0), frames.end()));
+		MESSAGE((1.0 / dt) << " fps: the mark moved mid-pour at frame " << moved_at << " (" << before << " mL held then): its turning's speed changes by " << moved.turning << " deg/s and its middle's by " << moved.moving
+			<< " px/s a frame at the most; pressed anew from frame " << dying_at << ": " << anew.turning << " and " << anew.moving);
+		CHECK(moved.turning < 10.0);
+		CHECK(moved.moving < 10.0);
+		CHECK(anew.turning < 10.0);
+		CHECK(anew.moving < 10.0);
+	}
+}
+
 TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
@@ -3046,23 +3106,16 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	// (Stage 1673) the frames of the lab time a frame held at 45 and 60 a second before (1/90 and 1/120 s of the screen's at the hand's pace: the
-	// strict ratio and the five fronts, as they were), and the real 45 and 60 a second (a frame holds two lab frames of a hand's pour: its front
-	// is held to the law of its fall instead, from the fewer fronts a frame so long shows)
-	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0, 1.0 / 45.0, 1.0 / 60.0 }) {
-		const bool real = seconds > 1.0 / 100.0; // (Stage 1673: a frame as long as the lab runs of a hand's pour at its pace: the same lab time a frame as it was at 45 and 60 frames a second, whose steps' ratio this holds; at a real 60 a second the front falls twice as far a frame and a free fall's ratio of two frames' steps is then over two, by the stream's own physics)
+	// (Stage 1673: a frame of a hand's pour holds HAND_POUR_PACE frames of the lab, so the frames of the lab time a frame held at 45 and 60 a second are
+	// 1/90 and 1/120 s of the screen's: this case as it stands on main; the real 45 and 60 are the next case's)
+	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0 }) {
 		CAPTURE(seconds);
-		// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "keep main's counts, 5 fronts and 3 judged steps": at the real rates one fall shows
-		// fewer fronts, so several falls are read, their frames beginning at different moments (the first frame of each a phase shorter), every judged step held by itself, then counted together)
-		int total_fronts = 0, checked = 0;
-		for (const double phase : real ? std::vector<double>{ 0.0, 0.25, 0.5, 0.75 } : std::vector<double>{ 0.0 }) {
-		CAPTURE(phase);
 		LayeredPour pour;
 		Player &p = pour.p;
 		std::vector<double> fronts; // where the blue's first is along the stream, cm, frame by frame
 		for (int f = 0; f < static_cast<int>(6.0 / seconds) && fronts.size() < 40; ++f) { // (Stage 345: its bar's second first)
 			p.ui->pointer(pour.fx, pour.fy, true);
-			p.ui->frame(f == 0 && phase > 0.0 ? seconds * phase : seconds);
+			p.ui->frame(seconds);
 			const lab::OpticsScene &scene = p.ui->optics();
 			const int s = body_of(scene, "beaker~stream");
 			const float *b = s >= 0 ? LayeredPour::bands(scene, LayeredPour::set_of(scene, s)) : nullptr;
@@ -3072,13 +3125,11 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 				break; // (landed)
 			}
 		}
-		total_fronts += static_cast<int>(fronts.size());
-		if (!real) {
-			REQUIRE(fronts.size() >= 5u);
-		}
+		REQUIRE(fronts.size() >= 5);
 		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)
+		int checked = 0;
 		for (size_t k = 2; k < fronts.size(); ++k) {
 			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
 			if (fronts[k - 2] < 1.0) {
@@ -3087,20 +3138,72 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			CAPTURE(k);
 			CAPTURE(fronts[k - 2]);
 			CHECK(now > 0.9 * was);
-			// (Stage 1673: at the real frame rates a frame of a hand's pour holds HAND_POUR_PACE lab frames: the front's own law is
-			// held, not a ratio that coarser frames of a free fall must break: its step grows by g dt^2 a frame, dt the lab time a
-			// frame holds, g 981 cm/s^2, within a quarter)
-			if (real) {
-				const double lab_dt = seconds * lab::HAND_POUR_PACE;
-				CHECK(now - was < 1.25 * 981.0 * lab_dt * lab_dt);
-				CHECK(now - was > 0.0);
-			} else {
-				CHECK(now < 2.0 * was);
-			}
+			CHECK(now < 2.0 * was);
 			++checked;
 		}
+		CHECK(checked >= 3);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-28, places 3, 4, 5, 7, 12) the real 45 and 60 frames a second: a frame of a hand's pour holds two lab frames, so one fall
+// shows fewer fronts: four falls are read, their first frames a phase apart, their fronts and judged steps counted together against main's 5 and 3,
+// each step further than the one before; and the fronts at a real 1/45 (phase 0) are those of the 1/90 run at the same lab time, 1/60 those of 1/120,
+// within 0.2 cm (set before the numbers)
+TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour, 45 and 60 a second: each step further than the one before, its fronts those of the frames of the same lab time (Stage 1673)") {
+	const auto fall = [](double seconds, double phase) {
+		std::vector<std::pair<double, double>> at; // (the lab time, where the blue's first is along the stream, cm)
+		LayeredPour pour;
+		Player &p = pour.p;
+		double lab_s = 0.0;
+		for (int f = 0; f < static_cast<int>(6.0 / seconds) && at.size() < 40; ++f) {
+			const double dt = f == 0 && phase > 0.0 ? seconds * phase : seconds;
+			p.ui->pointer(pour.fx, pour.fy, true);
+			p.ui->frame(dt);
+			lab_s += dt * lab::HAND_POUR_PACE;
+			const lab::OpticsScene &scene = p.ui->optics();
+			const int s = body_of(scene, "beaker~stream");
+			const float *b = s >= 0 ? LayeredPour::bands(scene, LayeredPour::set_of(scene, s)) : nullptr;
+			if (b != nullptr && b[0] >= 2.0f) {
+				at.push_back({ lab_s, static_cast<double>(b[3]) });
+			} else if (!at.empty()) {
+				break; // (landed)
+			}
 		}
-		MESSAGE("seconds " << seconds << ": fronts " << total_fronts << ", judged steps " << checked);
+		return at;
+	};
+	for (const std::pair<double, double> rates : { std::pair<double, double>{ 1.0 / 45.0, 1.0 / 90.0 }, std::pair<double, double>{ 1.0 / 60.0, 1.0 / 120.0 } }) {
+		const double seconds = rates.first;
+		CAPTURE(seconds);
+		int total_fronts = 0, checked = 0;
+		for (const double phase : { 0.0, 0.25, 0.5, 0.75 }) {
+			CAPTURE(phase);
+			const std::vector<std::pair<double, double>> at = fall(seconds, phase);
+			total_fronts += static_cast<int>(at.size());
+			for (size_t k = 2; k < at.size(); ++k) {
+				const double was = at[k - 1].second - at[k - 2].second, now = at[k].second - at[k - 1].second;
+				if (at[k - 2].second < 1.0) {
+					continue;
+				}
+				MESSAGE((1.0 / seconds) << " fps, phase " << phase << ": the front at " << at[k].second << " cm, the step " << now << " after " << was << ", its growth " << now - was);
+				CHECK(now > was);
+				++checked;
+			}
+			if (phase == 0.0) { // (the same lab time, the finer frames: its fronts)
+				const std::vector<std::pair<double, double>> fine = fall(rates.second, 0.0);
+				int matched = 0;
+				for (const auto &[t, front] : at) {
+					for (const auto &[ft, ffront] : fine) {
+						if (std::fabs(ft - t) < 1.0e-9) {
+							MESSAGE((1.0 / seconds) << " fps against " << (1.0 / rates.second) << ": at lab time " << t << " s the front is " << front << " cm and " << ffront << " cm, " << std::fabs(front - ffront) << " apart");
+							CHECK(std::fabs(front - ffront) < 0.2);
+							++matched;
+						}
+					}
+				}
+				CHECK(matched >= 3);
+			}
+		}
+		MESSAGE("real " << (1.0 / seconds) << " fps: fronts " << total_fronts << ", judged steps " << checked);
 		CHECK(total_fronts >= 5);
 		CHECK(checked >= 3);
 	}
