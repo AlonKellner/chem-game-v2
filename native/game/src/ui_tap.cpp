@@ -151,6 +151,9 @@ auto Ui::Impl::tap_bar_target(float y) const -> double {
 	if (pointer_on_layers(*bar) && pointer_screen_y >= bar->top() - 1.0f && pointer_screen_y <= bar->foot + 1.0f) {
 		return bar_line(*bar, has, pointer_screen_y); // (the layers' column is pointed at where it is, as the pour bars' are)
 	}
+	if (pointer_on_layers(*bar)) { // (beside the bar but off its height: the target stays where it stands, on the scale the pointer reads)
+		return bar_line(*bar, has, layers_y_of(*bar, has) + (y - bar_y));
+	}
 	return bar_line(*bar, has, bar->y_of(has) + (y - bar_y));
 }
 

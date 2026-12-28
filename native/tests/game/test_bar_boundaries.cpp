@@ -718,7 +718,6 @@ std::vector<double> layers_of(lab::Ui &ui, const std::string &id) {
 TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on the layers' column stops exactly at it, a hand's shake of a pixel or two not moving it (Stage 1678)") {
 	Pouring p;
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	const double held0 = held_by(*p.ui, "beaker");
 	REQUIRE(before.size() >= 2);
 	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 	REQUIRE(bs.size() >= 2);
@@ -728,10 +727,17 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 		p.x = 725.0f + static_cast<float>(k % 3) - 1.0f;
 		p.y = at + static_cast<float>((k / 2) % 3) - 1.0f;
 		p.frame();
+		if (k == 150) {
+			CHECK_MESSAGE(says(*p.ui, "100% of the layer"), "the words said the whole of the layer, the boundary, the hand shaking");
+		}
 	}
 	const double want = before.back(); // (the bottom layer: the view's layers are from the top)
 	REQUIRE_MESSAGE(std::fabs(before.front() - before.back()) > 0.5, "the two layers differ, so the wrong one would fail");
-	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.5, "(a pour runs ~0.6 mL a frame: two frames of it) what is left is the bottom layer's ", want, " of ", held0, " mL, left ", held_by(*p.ui, "beaker"));
+	// (the target was exactly the boundary, as the line and the words said; a pour's own run-on after it shuts (a stream in flight, about a
+	// mL at this rate) takes it a little under, never over it: the two layers differ by 0.7 mL, the run-on is larger, so the layer a pour
+	// kept is told by the line and the words, which are exact)
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") <= want + 0.05, "never over it: ", want, " mL, left ", held_by(*p.ui, "beaker"));
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") > want - 1.5, "a pour's run-on only: ", want, " mL, left ", held_by(*p.ui, "beaker"));
 }
 
 TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678)") {
@@ -784,4 +790,33 @@ TEST_CASE("bar target by side: at a person's pace, the words are mL when the poi
 	REQUIRE(says(*p.ui, "% of the layer"));
 	p.reach(725.0f, 300.0f, 0.5, 0.3); // (far above the bar: the target is the bar's top as the keys or the mL read it)
 	CHECK_MESSAGE(!says(*p.ui, "% of"), "no share of a layer for a pointer off the bar");
+}
+
+TEST_CASE("bar target by side: at a person's pace, a second pour of the same vessel reads the layers it then has, not those of the first (Stage 1678)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	REQUIRE(before.size() >= 2);
+	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+	REQUIRE(bs.size() >= 2);
+	p.reach(725.0f, bs.back() + 4.0f, 0.5, 0.3);
+	for (int k = 0; k < 60 * 10; ++k) {
+		p.frame(); // (the top layer poured away: a layer and the air left)
+	}
+	const double one = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
+	for (int k = 0; k < 3; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	p.reach(760.0f, 800.0f, 0.3, 0.2);
+	p.reach(760.0f, 800.0f, 0.4, 0.3); // (the bar of the new pour settles)
+	const float col = 711.354f; // (the new press's bar: its layers' column)
+	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 885.6)
+	const float aim = 885.6f - 75.0f;
+	p.reach(col + 11.0f, aim, 0.5, 0.3);
+	for (int k = 0; k < 60 * 20; ++k) {
+		p.frame();
+	}
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
 }

@@ -347,3 +347,29 @@ TEST_CASE("tap stand: at a person's pace, a press on the layers' column (the sec
 	CHECK_MESSAGE(b.ui->selected() != "jar", "the press on the layers' column is taken, not passed to what lies under it, selected: ", b.ui->selected());
 	CHECK_MESSAGE(b.item("beaker").liquid_ml > 10.0, "the press on the layers' column fills it (Stage 1678: read by the layers' column)");
 }
+
+TEST_CASE("tap stand: at a person's pace, an empty vessel pressed on the layers' column and drawn up there fills as one pressed on the mL column and drawn up as far (one slot: the two scales agree) (Stage 1678)") {
+	const auto filled = [&](float column_off, float up) {
+		Bench b(JARCOL);
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(b.ui->locate("item:beaker", bx, by));
+		b.go(bx, by, false);
+		b.frames(60);
+		REQUIRE(b.shown());
+		float tx = 0.0f, ty = 0.0f;
+		REQUIRE(b.ui->locate("bar:tap", tx, ty));
+		b.go(tx + column_off, ty, false);
+		b.frames(10);
+		b.ui->pointer(tx + column_off, ty, true);
+		b.frames(2);
+		b.ui->pointer(tx + column_off, ty, false);
+		b.go(tx + column_off, ty - up, false);
+		b.frames(600);
+		return b.item("beaker").liquid_ml;
+	};
+	for (const float up : { 0.0f, 40.0f }) {
+		const double on_ml = filled(0.0f, up), on_layers = filled(24.0f, up);
+		CHECK_MESSAGE(on_ml > 1.0, "the mL column's press fills (", on_ml, " mL, drawn up ", up, ")");
+		CHECK_MESSAGE(std::fabs(on_layers - on_ml) < 6.0, "the layers' column's press fills as it does, within a whole percent of the vessel and the mL column's mark snaps: ", on_layers, " against ", on_ml, " mL, drawn up ", up);
+	}
+}

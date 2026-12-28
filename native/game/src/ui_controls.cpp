@@ -1057,6 +1057,7 @@ auto Ui::Impl::chip_hold_frame() -> void {
 	panel = false;
 	const float mine = drawn(drag).cx(), its = rect(target).cx();
 	if (act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+		frozen_scale.clear(); // (Stage 1678)
 		pouring = true;
 		pour_over = target;
 		pour_side = its < mine ? -1 : 1;
@@ -1848,6 +1849,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
+		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
