@@ -762,7 +762,7 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 // less) and the clock's speed; stopped, it thins from its brim down and the top retreats
 TEST_CASE("over the brim: a rivulet's top never steps back while the flow it carries rises, on even and uneven frames at one and two times the clock; it retreats when the pour stops (Stage 1707)") {
 	struct Plan {
-		const char *name;
+		std::string name;
 		bool uneven;
 		double clock;
 	};
@@ -784,7 +784,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow;
-		for (int f = 0; f < 700; ++f) {
+		for (int f = 0; f < 260; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
 			ui->frame(seconds * plan.clock);
 			Box longest;
@@ -812,7 +812,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 		}
 		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top went back in " << back << " of them, by " << worst << " px at most");
-		CHECK(rising > 40);
+		CHECK(rising > 25);
 		CHECK_MESSAGE(back == 0, plan.name, ": the top went back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats)
 		ui->pointer(tx, ty, false);

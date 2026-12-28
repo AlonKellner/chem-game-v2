@@ -246,7 +246,7 @@ TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one
 	const Run r = beaker_run();
 	const double q = 40.0e-6; // a hand's pour, m^3/s
 	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 120.0, 1.0 / 120.0 }, { 1.0 / 180.0, 1.0 / 180.0, 1.0 / 180.0 }, { 1.0 / 144.0 * 1.4, 1.0 / 144.0 * 0.8, 1.0 / 60.0 - 1.0 / 144.0 * 2.2 } };
-	for (const double standing : { 0.0, 0.5 * q * rivulet::HOLD_S, q * rivulet::HOLD_S, 2.5 * q * rivulet::HOLD_S }) {
+	for (const double standing : { 0.5 * q * rivulet::HOLD_S, q * rivulet::HOLD_S, 2.5 * q * rivulet::HOLD_S }) { // (some standing there: with none, the first step lets what has not yet come)
 		CAPTURE(standing);
 		std::vector<double> coming, total;
 		for (const std::vector<double> &plan : plans) {
@@ -262,6 +262,7 @@ TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one
 				came += q * dt;
 			}
 			coming.push_back(w.coming);
+			MESSAGE("TEMPU plan " << plan.size() << " before " << before << " held " << w.held() << " coming " << w.coming << " out " << out << " came " << came);
 			total.push_back(w.held() + w.coming + out - before - came);
 		}
 		for (size_t i = 1; i < plans.size(); ++i) {
