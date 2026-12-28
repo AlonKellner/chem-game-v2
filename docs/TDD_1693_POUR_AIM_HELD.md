@@ -1,35 +1,35 @@
 # TDD 1693: a pour's aim is held as aimed
 
-Judge, on the user's behalf, 2026-12-28 (after the sweep of Stage 1673, whose doubled hand's pace made "half of the bottom layer" mean 58.5 mL in place of 40.07): "the aim is what the player sees under the pointer when it last moved, held as (this layer, this share), or as mL on the mL column. The liquid pouring away never changes it, only the pointer does, and a pixel's nudge moves it by a pixel's worth from where it was."
+Judge, on the user's behalf, 2026-12-28 (after the sweep of Stage 1673, whose doubled hand's pace made four Stage 1678 bar cases fail): "the aim is what the player sees under the pointer when it last moved, held as (this layer, this share), or as mL on the mL column. The liquid pouring away never changes it, only the pointer does, and a pixel's nudge moves it by a pixel's worth from where it was."
 
-## What was wrong, found by a trace
+## What was found
 
-1. **The drawn column and the aim read different scales.** A pointer reads the layers' scale frozen when the pour began (`frozen_scale`: three slots, edges 0, 80.1, 160.3 mL); the layers' column was drawn by it only when the pointer already drove that bar (`held_scale = driven && ...`), else by the live layers. A player who looked at the column before moving onto it saw live lines, then aimed on the frozen ones. At the doubled pace more of the top layer had poured when the pointer came, and the same drawn line meant 58.5 mL. Now `held_scale = pouring || tap_fill >= 0`: what is seen is what is aimed at.
-2. **A pixel's nudge in a pour's last second poured past the mark.** Any change of the target while a hand's pour runs sets the hand to Waits, and what runs dies away over `BACK_SECONDS`, pouring 1 to 2 mL more past the new target, which cannot come back (the sweep on main: 1.70 mL under at frame 260, 1.76 at 280, 2.03 at 270, up to 1.04 at 290). A band of 2 px (`BAR_BAND_PX`, Judge's bound, the shake the tests already name) around the height the aim was taken at: inside it the pointer is the hand's shake and takes no aim; outside it the aim follows by what goes past the band, so there is no step of 2 px where it lets go (SM1). It holds on both columns and only while a hand's pour to a mark runs (`hand == Pours`: before it runs, and with keys or a tap's fill, a move is a new aim). The target line is drawn at the aim, not the pointer.
+1. **The four failing bar cases (`bar target by side`, :640, :667, :739, :779) were the fixtures'.** "Half of the bottom layer" was found from the layers' column's top line, which is the liquid's surface and goes down as the top layer pours: at the doubled pace more had poured when the pointer came, the line stood higher and half of "the layer" meant 58.5 mL for 40.07. The fixtures now read the bottom layer's slot (from the line above it to the bar's foot). The drawing needed no change (a first reading that it did was refuted by the review: every bar a pour drives is drawn driven). The late-pointer test guards that on main too.
+2. **A pixel's nudge in a pour's last second poured past the mark.** Any change of the target while a hand's pour runs sets the hand to Waits, and what runs dies away over `BACK_SECONDS`, pouring 1 to 2 mL more (the sweep on main: 1.70 mL under at frame 260, 2.03 at 270, 1.76 at 280).
 
-## Tests (test_bar_boundaries.cpp, all failing first on main)
+## The mend (`bar_follow`, `hand_frame`)
 
-- the nudge sweep (1 px for two frames at every twentieth frame of the pour, 0 to 400): half the bottom layer left, 1 mL as it was in Stage 1678's test; main fails at 260 and 280;
-- the late pointer: the pointer stays off the column for 2 s of the top layer pouring, the line between the layers stands where it stood (the surface line goes down with the liquid), and half the bottom layer is left (main: the lines moved 35.8 px, 14.2 mL off);
-- the true move: 4 px either way at every twentieth frame; the figures below.
+While a hand's pour to a mark runs (Pours, and the Waits its own move sets): a pointer within `BAR_BAND_PX` = 1.1 px of the height the aim was taken at is no new aim; past it the aim comes up to `BAR_LAG_PX` = 0.5 px behind the pointer without a step (at the band's edge it stays where it was); a crossing to the other column is always a new aim (Stage 1678); and a pointer that stands inside the band, off the aim, for `BAR_DWELL_S` = 0.25 s is meant, and is the aim (a nudge lasts a frame or two). The band is Judge's 2 px made smaller: Stage 1678's own checks (the line under the pointer to 1.5 px, half a layer to 1 mL) cannot hold with a band of 2 px, and none of them was loosened. The dwell is there because a pointer slowing to a stop in steps under a pixel was swallowed by the band (the line 1.54 px off at :589; main passes it).
 
-## The true move, by frame (left of the bottom layer's half, 40.07 mL wanted; mL)
+## Tests (test_bar_boundaries.cpp)
 
-The pointer is moved 4 px for good at frame kn of the pour (down: asks for 3.2 mL less left, up: 3.2 more). Main is the build before this stage; the figures are what was left minus 40.07.
+- the nudge sweep (1 px for two frames at every twentieth frame, 0 to 400): half the bottom layer left, 1 mL as in Stage 1678: fails on main at 260 and 280, passes;
+- a true move of 4 px each way at each twentieth frame (below), a move over eight frames (the line steps by no more than 1 px a frame), a level crossing mid-pour (the line is at the pointer, within the marks' snap), the late pointer (a guard: main holds it as well, with the fixture mended);
+- all 16 `bar target by side` cases pass at the doubled pace (Stage 1673's build) and at pace 1.
 
-| kn | down, main | down, here | up, main | up, here |
-|---|---|---|---|---|
-| 0, 20 | -3.67 | -3.67 | 2.75 | 2.75 |
-| 40 | -3.67 | -2.06 | 2.75 | 1.15 |
-| 60-120 | -3.65 to -3.50 | -2.04 to -1.89 | 2.79 to 2.92 | 1.19 to 1.32 |
-| 140-220 | -3.44 to -3.26 | -1.88 to -1.67 | 2.96 to 3.20 | 1.39 to 1.54 |
-| 240 | -3.21 | -1.63 | 1.25 | 1.25 |
-| 260 | -3.21 | -1.70 | -1.70 | -1.70 |
-| 280 | -3.24 | -1.76 | -1.76 | -1.76 |
-| 300 | -3.22 | -1.60 | -0.51 | -0.51 |
-| 320-400 | -3.25 | -1.62 | -0.46 | -0.46 |
+## The true move, by frame (left of the bottom layer's half, 40.07 mL wanted: mL over; 4 px = 3.2 mL)
 
-Before the pour runs (kn 0, 20: its second, the hand's turn) the whole four pixels is the aim (3.2 mL, and the pour's own 0.46 mL past); once it runs, only what is past the band (1.6 mL). The up moves in the pour's last second (kn 260-300) ask for more to be left than still can be: the liquid cannot come back, so what the pour has reached is left, the same on main and here (1.70, 1.76 and 0.51 mL under the aim): the cost of the pour's last second, named, not widened (Judge: "(B), a hand that tilts back at once, is a stage for later if those figures are large"). Nowhere is this stage worse than main.
+| kn | down | up |
+|---|---|---|
+| 0, 20, 40 | -3.67 | 2.75 |
+| 60-120 | -3.65 to -3.50 | 2.79 to 2.92 |
+| 140-220 | -3.45 to -3.24 | 2.99 to 3.19 |
+| 240 | -3.26 | 1.49 |
+| 260 | -3.25 | -1.63 |
+| 280 | -3.23 | -1.80 |
+| 300-400 | -3.22 to -3.20 | -0.51 to -0.46 |
+
+A true move is the aim once it is held a quarter second: within 0.25 mL of what main leaves at every frame (main: 1.25, -1.70, -1.76 at 240, 260, 280 for up). The moves up in the pour's last second ask for more to be left than still can be: the liquid cannot come back, so what the pour has reached is left (1.6 to 1.8 mL under): the cost of that second, named, not widened. A pointer standing still after a layer's slot has drained keeps its aim (the slot is the aim's own).
 
 ## Records
 
