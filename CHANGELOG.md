@@ -1,4 +1,7 @@
 # GAME_SPEC version history
+## Unreleased (2026-12-28, Stage 1694; the reference's flats rule is held by a picture check)
+
+- `docs/TDD_1694_FLATS_CHECK.md`. Tests only: the pass's picture of a bar behind a beaker with a tube let go beside it is the truth's, and fires when the reference's rule is wrong (58 pixels visibly off, as against 5). No behaviour or record moves; the face case is not reached by any check (said in the TDD).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
