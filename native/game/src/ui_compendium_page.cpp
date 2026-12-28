@@ -32,6 +32,13 @@ bool starts(std::string_view s, std::string_view p) {
 }
 
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
+constexpr float FACT_VALUE_X = 190.0f; // (a property's value starts this far from its row's left)
+
+// a fact's value without its power's '^' (its width, nearly: the power is set smaller)
+std::string plain_value(std::string value) {
+	std::erase(value, '^');
+	return value;
+}
 
 } // namespace
 
@@ -97,7 +104,13 @@ struct Lay {
 		if (whole) {
 			heading("PROPERTIES");
 		}
-		for (size_t i = 0; i < all.size() && i < limit; ++i) {
+		size_t shown = 0;
+		for (size_t i = 0; i < all.size() && shown < limit; ++i) {
+			// (a preview keeps the properties whose row fits its width: the label before the value's column, the value after it)
+			if (!whole && (typeset::width(all[i].label, 13.0f) > FACT_VALUE_X - 8.0f || FACT_VALUE_X + typeset::width(plain_value(all[i].value), 14.0f) > W)) {
+				continue;
+			}
+			++shown;
 			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
 			if (whole) {
 				add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
@@ -113,10 +126,14 @@ struct Lay {
 	void head(const chem::SpeciesTable &table, bool live, bool unmet, bool door) {
 		const page::SubstancePage &sub = k.sub;
 		const uint32_t ink = unmet ? cards::UNMET : INK;
-		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, 26.0f);
+		const auto fit = [&](const std::string &text, float size, typeset::Face face, float room) { // (a name longer than the room is set smaller to it)
+			const float width = static_cast<float>(typeset::width(text, size, face));
+			return width > room ? size * room / width : size;
+		};
+		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, 26.0f, typeset::Face::Bold, W));
 		y += 36.0f;
 		if (!sub.scientific.empty()) {
-			add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, 15.0f);
+			add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
 			y += 24.0f;
 		}
 		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
@@ -135,8 +152,13 @@ struct Lay {
 			// a dissolved species' page names the substance whose state it is (hydrogen chloride at 25 C: gas; the solution is no gas)
 			const std::string who = sub.phase == 'a' ? (sub.scientific.empty() ? sub.first : sub.scientific) + " " : std::string();
 			const std::string at = sub.state == 'a' ? std::string("this lab keeps it only in solution") : who + "at 25 \xC2\xB0" "C: " + PHASE[sub.state == 's' ? 0 : sub.state == 'l' ? 1 : 2];
-			const float sw = static_cast<float>(typeset::width(at, 12.0f)) + 14.0f;
-			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, 12.0f);
+			const float size = fit(at, 12.0f, typeset::Face::Regular, W - 14.0f);
+			const float sw = static_cast<float>(typeset::width(at, size)) + 14.0f;
+			if (x > x0 && x + sw > x0 + W) { // (a chip that does not fit the row begins the next)
+				x = x0;
+				y += 28.0f;
+			}
+			add(PagePart::Chip, "", Rect{ x, y, sw, 24.0f }, at, 0, DIM, size);
 			x += sw + 6.0f;
 		}
 		const bool plain = !live || (!door && compendium::kind_of(table, sub.species) == compendium::Kind::Element); // (review: an element's label opens the table, withheld in a puzzle)
@@ -899,10 +921,10 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 	case PagePart::Title: {
 		const size_t tab = p.text.find('\t');
 		const std::string name = p.text.substr(0, tab);
-		text_in(r.x, r.y + 28.0f, name, faded(p.color, a), 26.0f, p.index == 1 ? typeset::Face::Regular : typeset::Face::Bold); // (index 1: a name not yet met, plain)
+		text_in(r.x, r.y + 28.0f, name, faded(p.color, a), p.size, p.index == 1 ? typeset::Face::Regular : typeset::Face::Bold); // (index 1: a name not yet met, plain)
 		if (tab != std::string::npos) {
-			const float w = static_cast<float>(typeset::width(name, 26.0f, typeset::Face::Bold));
-			text_in(r.x + w + 14.0f, r.y + 28.0f, p.text.substr(tab + 1), faded(INK, a), 26.0f, typeset::Face::Bold);
+			const float w = static_cast<float>(typeset::width(name, p.size, typeset::Face::Bold));
+			text_in(r.x + w + 14.0f, r.y + 28.0f, p.text.substr(tab + 1), faded(INK, a), p.size, typeset::Face::Bold);
 		}
 		break;
 	}
@@ -915,7 +937,7 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		} else {
 			rect_fill(r, faded(p.text == comp_label ? BUTTON_ON : BUTTON, a));
 		}
-		text_in(r.x + 7.0f, r.y + 17.0f, p.text, faded(p.color, a), 12.0f, typeset::Face::Regular);
+		text_in(r.x + 7.0f, r.y + 17.0f, p.text, faded(p.color, a), p.size, typeset::Face::Regular);
 		break;
 	case PagePart::MadeOf: { // its elements, each a name (its card, nested in a card; its own page from there)
 		std::vector<typeset::Run> runs;
@@ -967,7 +989,7 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 	case PagePart::FactRow: {
 		const page::Fact &f = k.facts[p.index];
 		text_in(r.x, r.y + 19.0f, f.label, faded(DIM, a), 13.0f, typeset::Face::Regular);
-		runs_at(value_runs(f.value, INK), r.x + 190.0f, r.y + 19.0f, 14.0f, a);
+		runs_at(value_runs(f.value, INK), r.x + FACT_VALUE_X, r.y + 19.0f, 14.0f, a);
 		line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, faded(GRID, a), 1);
 		break;
 	}

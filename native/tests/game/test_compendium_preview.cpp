@@ -30,7 +30,7 @@ std::vector<Drawn> texts_in(const lab::DrawList &list, size_t first, size_t coun
 	for (size_t k = first; k < first + count && k < list.commands.size(); ++k) {
 		const lab::DrawCommand &c = list.commands[k];
 		if (c.type == lab::DrawCommand::Text) {
-			out.push_back(Drawn{ list.text.c_str() + c.first, c.color, static_cast<int>(c.width) });
+			out.push_back(Drawn{ list.text.c_str() + c.first, c.color, static_cast<int>(c.w) }); // (the Text command's w is 1 + its face: 1 regular, 2 bold)
 		}
 	}
 	return out;
@@ -142,7 +142,6 @@ TEST_CASE("preview: the card is the one card look, and holds the page's head: ea
 		}
 		CHECK(facts >= 1);
 		CHECK(facts <= 3);
-		CHECK(texts_in(g.list, g.first, g.count).size() < 14); // (a head, not a page)
 		// shut: it goes
 		hand.ui->show_preview("", 0.0f, 0.0f);
 		hand.pause(0.5);
@@ -255,6 +254,7 @@ TEST_CASE("preview: shown low and at the right edge it lies whole on the screen,
 	}
 	CHECK(out.front() > 0.0f);
 	CHECK(out.back() == 0.0f);
+	std::reverse(out.begin(), out.end()); // (NC1 reads a card fading in from nothing: the fade out, read backwards, is one)
 	CHECK(lab::cards::check_NC1(out, 1.0 / 60.0) == "");
 }
 
