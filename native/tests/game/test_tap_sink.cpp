@@ -151,7 +151,7 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	// dissolved salt is its ions (sodium chloride, the solid, is only what lies undissolved): a goal names sodium_ion
 	const double down = lab::grams_in(tap, "drain", "sodium_ion"), sink = lab::grams_in(tap, "sink", "sodium_ion");
 	const double beaker = lab::grams(dish, "sodium_ion") + mol_in(dish.contents, "sodium_chloride") * 22.98977;
-	// the sodium put in is in the beaker, the sink and the drain, all of it (the brine ran over thin: stirred, a few mg of the 2 g)
+	// the sodium put in is in the beaker, the sink and the drain, all of it
 	CHECK(beaker + sink + down == doctest::Approx(na_g).epsilon(1e-4));
 	// a stirred beaker of 250 mL with about its own volume run through it (500 mL in, over its brim) keeps 1/e of its salt, as a
 	// mixed vessel does, and sends 1 - 1/e = 63 % down (measured: 1.233 of 1.968 g)
@@ -160,6 +160,20 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	CHECK(l->view().goals[0].met); // the goal on the tap reads the drain
 	CHECK(lab::grams_in(tap, "", "sodium_ion") == 0.0); // the tap's own main holds none
 	CHECK(lab::grams_in(tap, "drain", "chloride_ion") > 0.0);
+}
+
+TEST_CASE("tap sink: the same dissolved brine, not stirred, sends down its share too: the fresh water laid on it leaves first (Stage 1682)") {
+	auto l = salted(R"({"water": {"g": 200}, "sodium_ion": {"mol": 0.0856}, "chloride_ion": {"mol": 0.0856}})");
+	const lab::ItemView start = item(*l, "dish");
+	const double na_g = lab::grams(start, "sodium_ion");
+	must(*l, R"({"do": "cap", "item": "tap", "to": 1})");
+	must(*l, R"({"do": "wait", "seconds": 5})");
+	must(*l, R"({"do": "cap", "item": "tap", "to": 0})");
+	must(*l, R"({"do": "wait", "seconds": 30})");
+	const lab::ItemView tap = item(*l, "tap");
+	const double down = lab::grams_in(tap, "drain", "sodium_ion") + lab::grams_in(tap, "sink", "sodium_ion");
+	MESSAGE("DIAG unstirred: sodium " << na_g << " g, down " << down << " g, beaker " << lab::grams(item(*l, "dish"), "sodium_ion") << " g");
+	CHECK(down > 0.0);
 }
 
 TEST_CASE("tap sink: a solid left in a beaker that runs over stays in it, none carried into the sink or its drain (Stage 1682)") {
