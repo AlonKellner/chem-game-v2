@@ -48,6 +48,8 @@ std::string check_NC1(std::span<const float> shares, double frame_s);
 
 // the inks of a card: its names the accent (lab::typeset::Inks' name ink), its text and the dimmer lines'
 inline constexpr uint32_t INK = 0xe6e6e6ffu, DIM = 0x9a9a9affu, ACCENT = 0x38bcd8ffu, FORMULA = 0x9aa2abffu;
+// (Stage 1691) a name not yet met, as the predictor's calculator draws it: grey and plain, in place of the accent's bold
+inline constexpr uint32_t UNMET = 0xa8aeb5ffu;
 
 // a card's line: its runs at its size
 struct Line {

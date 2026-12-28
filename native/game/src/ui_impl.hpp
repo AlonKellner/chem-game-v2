@@ -586,6 +586,31 @@ inline bool is_part_kind(const std::string &kind) {
 
 } // namespace
 
+// (Stage 1698, GAME_SPEC §13) THE WORDS OF A REFUSAL, each setting stamped: the notice line tells what is set AFTER the
+// last it read, so the same words set again are told again, and a face swapped in does not make an old reason new
+// (a stamp only ever rises, and the line takes only a higher one). Every `message = ...` of the screen stamps; clearing does not.
+struct ReasonWords : std::string {
+	using std::string::string;
+	ReasonWords() = default;
+	uint64_t stamp = 0;
+	ReasonWords &operator=(const std::string &words) {
+		std::string::operator=(words);
+		stamp = words.empty() ? stamp : ++latest();
+		return *this;
+	}
+	ReasonWords &operator=(std::string &&words) {
+		const bool any = !words.empty();
+		std::string::operator=(std::move(words));
+		stamp = any ? ++latest() : stamp;
+		return *this;
+	}
+	ReasonWords &operator=(const char *words) { return *this = std::string(words); }
+	static std::atomic<uint64_t> &latest() { // (atomic: the author's test and the recorder run a screen of their own on another thread)
+		static std::atomic<uint64_t> n{0};
+		return n;
+	}
+};
+
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
 	// lab's species table is its set's, and this is made before the lab and gone after it
@@ -1078,19 +1103,17 @@ struct Ui::Impl {
 	DrawList list;
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
-	std::string message;
+	ReasonWords message;
 	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
 	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
 	std::string held_back_said;
+	uint64_t message_stamp_seen = 0; // (Stage 1698) the highest stamp of `message` the notice line has read: a higher one is a telling
 	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
-	std::string held_back_shown;
+	std::string held_back_shown, held_back_next; // (Stage 1698: a telling that came while another stood, waiting for it to ease out)
 	float held_back_alpha = 0.0f;
 	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
-	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
-	// stood on the fresh bench for 2.9 s (Watch's play, 172 frames at half strength or more). The goal strip's own
-	// `goal_chips_of` cannot answer for this, since ease_goal_strip has already moved it on by the time this runs.
-	const Lab *held_back_of = nullptr;
+	// (The line is let go with its bench: begin() and author_open() clear the four above, as Stage 1663 found it must.)
 	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
 	void ease_held_back(double seconds);
 	void paint_held_back();
@@ -1565,6 +1588,7 @@ struct Ui::Impl {
 	struct PageKept {
 		std::string key;
 		bool element = false;
+		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
 		std::vector<page::Fact> facts; // the page's, either kind
@@ -1580,6 +1604,24 @@ struct Ui::Impl {
 		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card. Each
+	// card is an entry of its own, as a name's card is: one shown, one fading out (a species changed, or shut), each by its own share
+	struct Preview {
+		std::string species;
+		Rect at; // where it was asked (its top-left corner)
+		float from = 0.0f; // the share it turned from at `since`
+		double since = 0.0;
+		bool on = true; // shown (false: fading out)
+		mutable PageKept kept; // its parts, laid from x 0, y 0 (kept by `key`)
+		mutable std::string key;
+	};
+	mutable std::vector<Preview> previews; // oldest first
+	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
+	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
+	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)
+	bool preview_moving() const; // some card not yet at the end of its fade (at_rest's: the clock does not advance on a frame kept short)
+	void paint_preview(); // over the name cards
+	void paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a); // one part, as the page draws it (a preview's alike)
 	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
@@ -2199,6 +2241,14 @@ struct Ui::Impl {
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
 	bool bar_armed = false;
+	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
+	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant
+	float bar_dwell_y = 0.0f;
+	double bar_dwell_s = 0.0; // (Stage 1693: how long the pointer has stood inside the band, off the aim)
+	static constexpr double BAR_DWELL_S = 0.25;
+	float bar_aim_y = 0.0f;
+	bool bar_aim_held = false;
+	static constexpr float BAR_BAND_PX = 1.1f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
 	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
@@ -2217,7 +2267,7 @@ struct Ui::Impl {
 	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
 	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
-	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_follow(float y, bool crossed = false); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be
@@ -3161,7 +3211,7 @@ struct Ui::Impl {
 	// screen's, both faces'
 	struct Face {
 		bool ideal_shown = false;
-		std::string message;
+		ReasonWords message;
 		uint64_t viewed = 0;
 		LabView lab_view, view;
 		int supply_base = 0, cabinet_count = 0;
@@ -4266,7 +4316,7 @@ struct Ui::Impl {
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
 	// line came up in jumps and stood past its three seconds.
-	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();

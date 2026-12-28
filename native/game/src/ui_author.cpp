@@ -63,6 +63,10 @@ auto Ui::Impl::author_open(const json &file, const std::string &name, std::strin
 		tutorial = std::move(was);
 		return false;
 	}
+	held_back_shown.clear(); // (Stage 1698: a bench to author is another bench: the last one's notice stands for nothing here)
+	held_back_next.clear();
+	held_back_for_s = 0.0;
+	held_back_alpha = 0.0f;
 	tutorial_json.clear();
 	clear_report();
 	shown_scene.reset();

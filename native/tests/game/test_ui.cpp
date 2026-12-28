@@ -5,6 +5,7 @@
 #include "lab/conditions.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "pupil.hpp"
 #include "lab/ui.hpp"
 #include "reach.hpp"
 
@@ -3394,4 +3395,145 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 	p.ui->frame(1.0 / 60.0);
 	CHECK(p.item("cup").second_label == "acid?");
 	CHECK(element("relabel:cup").role == lab::a11y::Role::Button);
+}
+
+// ---- (Stage 1698, GAME_SPEC §13) THE NOTICE LINE: a refusal's reason where the player sees it, Details shut
+TEST_CASE("at a person's pace: a refusal's reason is read on the screen with the Details panel shut (Stage 1698)") {
+	Player p;
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	// what a person can read: drawn text, inside the screen, at half strength or more
+	const auto says = [&](const std::string &words) {
+		const lab::DrawList &d = p.ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 0x80u || c.x < 0.0f || c.y < 64.0f || c.y > 1080.0f || c.x + 0.5f * c.h * static_cast<float>(c.count) > 1920.0f) {
+				continue;
+			}
+			all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+			all += ' ';
+		}
+		return all.find(words) != std::string::npos;
+	};
+	p.ui->frame(1.0 / 60.0);
+	CHECK_FALSE_MESSAGE(says("stands there"), "said before anything was refused");
+	p.drag("item:beaker", "square:31,16"); // a footprint over the flask's: refused
+	REQUIRE(p.ui->message().find("stands there") != std::string::npos);
+	double first = -1.0, last = -1.0, t = 0.0;
+	bool at_two = false, at_five = true;
+	for (int f = 0; f < 60 * 8; ++f, t += 1.0 / 60.0) {
+		p.ui->frame(1.0 / 60.0);
+		const bool now = says("stands there");
+		if (now && first < 0.0) {
+			first = t;
+		}
+		if (now) {
+			last = t;
+		}
+		if (f == 120) {
+			at_two = now;
+		}
+		if (f == 300) {
+			at_five = now;
+		}
+	}
+	CHECK_MESSAGE(first > 0.1, "the line came at once (SM1): first readable at " << first << " s"); // eased in, not at once
+	CHECK_MESSAGE(first < 1.0, "the line took " << first << " s to come");
+	CHECK_MESSAGE(at_two, "the line was gone two seconds on, before it could be read");
+	CHECK_MESSAGE(!at_five, "the line was still up five seconds on");
+	CHECK(last < 5.0);
+}
+
+TEST_CASE("at a person's pace: a refusal made under the experiments' list is read when the list is shut, eased in (Stage 1698)") {
+	Player p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	p.drag("item:beaker", "square:31,16"); // refused, with the line up
+	p.click("menu:experiments");
+	for (int f = 0; f < 60 * 6; ++f) {
+		p.ui->frame(1.0 / 60.0); // six seconds under the list: longer than the line's own time
+	}
+	p.click("menu:experiments"); // shut
+	double worst = 0.0, prev = 0.0, best = 0.0;
+	for (int f = 0; f < 60 * 2; ++f) {
+		p.ui->frame(1.0 / 60.0);
+		double a = 0.0;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > 400.0f && c.y < 440.0f && c.x > 380.0f && std::string(d.text.data() + c.first, static_cast<size_t>(c.count)).find("stands there") != std::string::npos) {
+				a = static_cast<double>(c.color & 0xffu);
+			}
+		}
+		worst = std::max(worst, std::abs(a - prev));
+		prev = a;
+		best = std::max(best, a);
+	}
+	CHECK_MESSAGE(best >= 128.0, "the refusal made under the list was never read after it");
+	CHECK_MESSAGE(worst <= 14.0, "the line jumped in: " << worst << " of 255 in one frame");
+}
+
+TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, and the same one is told again (Stage 1698)") {
+	Player p;
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	p.drag("item:beaker", "square:37,19");
+	// the notice line's drawn words and strength (0 where none): the text over the bench, at y 400 to 440
+	const auto line = [&](std::string &words) {
+		const lab::DrawList &d = p.ui->draw();
+		words.clear();
+		unsigned best = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > 400.0f && c.y < 440.0f && c.x > 380.0f) {
+				const std::string w(d.text.data() + c.first, static_cast<size_t>(c.count));
+				if (w.find("stands there") != std::string::npos || w.find("empty") != std::string::npos) {
+					words = w;
+					best = c.color & 0xffu;
+				}
+			}
+		}
+		return best;
+	};
+	std::string words;
+	const auto run = [&](double seconds) { // (frames, the line's strength each, the words)
+		std::vector<std::pair<unsigned, std::string>> out;
+		for (int f = 0; f < static_cast<int>(seconds * 60.0); ++f) {
+			p.ui->frame(1.0 / 60.0);
+			const unsigned a = line(words);
+			out.emplace_back(a, words);
+		}
+		return out;
+	};
+	p.drag("item:beaker", "square:31,16"); // refused: the flask stands there
+	REQUIRE(p.ui->message().find("flask") != std::string::npos);
+	std::vector<std::pair<unsigned, std::string>> a = run(1.5);
+	CHECK_MESSAGE(a.back().first >= 0xf0u, "the first line was not at full strength after 1.5 s: " << a.back().first);
+	CHECK(a.back().second.find("flask") != std::string::npos);
+	// another reason, while the first stands: the undo key, pressed until nothing is left to undo, says so
+	for (int k = 0; k < 12 && p.ui->message().find("empty") == std::string::npos; ++k) {
+		p.ui->key(lab::Ui::KeyUndo);
+	}
+	REQUIRE_MESSAGE(p.ui->message().find("empty") != std::string::npos, "message: " << p.ui->message());
+	std::vector<std::pair<unsigned, std::string>> b = run(3.0);
+	unsigned worst = 0;
+	bool beaker_came = false, flask_went = false;
+	for (size_t k = 1; k < b.size(); ++k) {
+		worst = std::max(worst, b[k].first > b[k - 1].first ? b[k].first - b[k - 1].first : b[k - 1].first - b[k].first);
+		beaker_came = beaker_came || b[k].second.find("empty") != std::string::npos;
+		flask_went = flask_went || (b[k].first < 0x80u);
+	}
+	CHECK_MESSAGE(worst <= 14u, "the line jumped by " << worst << " of 255 in one frame");
+	CHECK_MESSAGE(beaker_came, "the second reason never came");
+	CHECK_MESSAGE((b.back().first >= 0xf0u && b.back().second.find("empty") != std::string::npos), "the second reason was not standing, whole, after 3 s");
+	run(9.0); // gone
+	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
+	p.drag("item:beaker", "square:31,16"); // the first, after it has gone...
+	run(1.5);
+	run(9.0); // ...and gone again
+	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
+	p.drag("item:beaker", "square:31,16"); // the very same refusal, with nothing between: told again (the review's blocker)
+	std::vector<std::pair<unsigned, std::string>> c = run(1.5);
+	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
+	(void)flask_went;
 }

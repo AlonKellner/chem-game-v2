@@ -414,7 +414,8 @@ header. The clauses stage by stage follow, a section a layer.
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels (Stage 1616,
   `docs/TDD_1616_LANDING_SCENE.md`: `optics_compose` re-homes a held body that meets one of the bench's to the bench's
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
-  depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them);
+  depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
+  Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
@@ -586,8 +587,8 @@ header. The clauses stage by stage follow, a section a layer.
   made, let go the moment the lab holds nothing back, and PAINTED by `Ui::Impl::paint_held_back` (`src/ui_goal_strip.cpp`,
   eased by `ease_held_back`) ABOVE the bench and over the room (`BENCH.y - 20`: under it the baseline fell 8 px below
   a 1080-high screen, and the test passed because an off-screen command is still in the draw list) -- `message` itself is painted only inside the Details
-  panel, which is shut, so a line there is set and never drawn (every refusal's reason on main has that fault; Screen is
-  building one notice line for all of them, and this becomes a call to it).
+  panel, which is shut, so a line there is set and never drawn (every refusal's reason had that fault until Stage 1698,
+  which made this line the screen's one notice line: `Ui::Impl::message` is told through it too, `ease_held_back`).
   (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the
   vessel still holds; the difference is added to the cell's `swell`, so the kernel's own `overflow()` spills it over the brim
   and Stage 264's coat and Stage 265's puddles carry it. `Item::carried_m_s2` holds the hand's acceleration; `cmd_shake`
@@ -1264,6 +1265,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1658, `docs/TDD_1658_BAR_BOUNDARIES.md`, GAME_SPEC §13.26) `ui_paint.cpp` `paint_bar`: a 1 px contrasting line at every boundary between two layers of a bar, and the pointer's layer outlined (`hud_layer`, `hud_layer_of`).
 - (Stage 1665, `docs/TDD_1665_BAR_TWO_SIDES.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_SIDE_GAP`, `BAR_FULL`; `paint_bar` draws the layers' column (`rx`, `layer_y`) beside the mL column (`Bar::left` stays the mL column).
 - (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_volumes`, `bar_edges`, `pointer_on_layers`, `layers_ml_at`, `layers_share` read the layers' column by its own scale; `slot_ease`, `bar_cross` ease its slots and the target line (SM1); `paint_bar`'s `driven` says the pointer drives the bar. `bar_target`, `bar_line`, `press_stand_bar` and the `fill:` name read both columns.
+- (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_aim_y`, `bar_aim_held`, `bar_dwell_s`, `BAR_BAND_PX`, `BAR_LAG_PX`, `BAR_DWELL_S` (the height the aim was taken at, the shake's band and the dwell that makes a held pointer the aim while a hand's pour to a mark runs: `bar_follow`, `hand_frame`).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
   `names_press` gives a keyboard's press (`kb_pressing`) to its focus alone. Tests:
@@ -1479,6 +1481,12 @@ header. The clauses stage by stage follow, a section a layer.
   the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
   rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
   `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
+- (Stage 1691, `docs/TDD_1691_COMPENDIUM_PREVIEW.md`, GAME_SPEC §13.28, §18 PV1, PG3) A page's preview. `Ui::show_preview(species, x, y)` and `Ui::preview_rect`
+  (`ui.hpp`); in `ui_compendium_page.cpp` (no file or header added) `Lay` lays a page's parts (`head`, `picture`, `facts`, `heading`, `words`) for the page
+  (`page_now`) and its preview (`preview_now`) alike; `Impl::paint_page_part` draws one part (the page's loop and `paint_preview` both call it);
+  `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
+  (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
+  `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
 
 ## `native/capi/`
 

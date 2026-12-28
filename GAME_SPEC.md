@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1686.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1700.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5489,9 +5489,8 @@ of every ray through its area, and its colour is their average (a box filter).
     other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
-    behind it) where that complex's glassware stands off the layer's plane (what was let down
-    there), and a reflected or branched ray meets its own layer's flat things too only where
-    such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
+    behind it) where a body the ray met stands off the layer's plane (what was let down
+    there; a vessel at rest beside it keeps its picture: Stage 1690), and a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
     let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
     clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
     seen through glass is traced one way within a layer and another from the layer in front (Stage
@@ -8494,7 +8493,10 @@ refusal could be reached only by the shake key, and the key is where it is kept 
   Dropped on the cabinet, the equipment is stowed and the parts go back to it (Stage 241: the drawer until then).
 - The selection is the screen's, not the lab's. A tutorial takes one item at a time.
 
-A refusal's reason is shown in the readout, and nothing has changed. A click outside the pour
+A refusal's reason is shown in the readout, and nothing has changed; and (Stage 1698, §13.26) it is told by one notice line
+above the bench, in the warning colour, eased in and out over half a second each way, held for 3 s and 1 s more for every 15
+characters past 40 (8 s at most), a new reason while one stands easing it out first, the same words set again told again, held
+back while a menu covers it. A click outside the pour
 panel closes it.
 
 **The clock:** pause; **a slider of the speed** (Stage 115; the user's request, 2026-11-29: "Up to 1,000,000x, and
@@ -11339,6 +11341,8 @@ the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same 
 
 **The target by side** (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right, on every bar"): on a bar the pointer drives (a pour's, its target's, a tap's fill, a standing vessel's) the pointer's x picks the side (the layers' column and half the gap each side of it is the right). On the left the target reads in mL as before; on the right it reads "N% of the layer" (or "of the bed", "of the air"), N the whole-percent share of the slot the pointer is in, and the line locks onto a boundary within the lesser of 24 px and a third of a slot, so the pour stops exactly at it. Both columns carry the one target volume, and the line is eased (0.25 s, SM1) from where it was drawn when the pointer crosses to the other side. A target or a pour of less than one pourable drop (0.05 mL) is none (§ "A pour's least"). The slots of the layers' column are eased (0.4 s, SM1) when a layer appears, is poured away or merges: its slot collapsing into the brim in its own colour; while a pour or a tap's fill runs, the bar keeps the layers' scale as it was when that began (the held scale: the slots, the line, the wedges and "N% of the layer" read by it, each live layer drawn between its own volumes on it, so a layer poured away drains its slot and one filled into the air rises through it), and keeps it until that pour or fill ends (a pour's bar goes with it; a tap's fill, held down, keeps the scale it began on until the button is let go: a beaker taken empty to the tap reads its layers' column by one slot throughout, and a part-filled one by its own layers). A standing vessel's fill is not held: its column is drawn by the live slots, eased. A small wedge each side of every boundary between layers, on both columns, in the line's own edge and ink, marks where the line will lock (the user's play note 7). A press on the layers' column of a standing vessel's bar fills it by this scale.
 
+**The aim held as aimed** (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`; Judge, on the user's behalf, 2026-12-28: "the aim is what the player sees under the pointer when it last moved, held as this layer and this share, or as mL on the mL column; the liquid pouring away never changes it, only the pointer does"): while a hand's pour to a mark runs (Pours, and every Waits), a pointer within `BAR_BAND_PX` (1.1 px: a hand's shake, a pixel's nudge) of the height the aim was taken at is no new aim, unless it stands there a quarter second (`BAR_DWELL_S`: then it is meant, and is the aim); past the band the aim comes up to half a pixel behind the pointer without a step; a crossing to the other column is always a new aim (Stage 1678). The liquid already poured cannot come back, so a move that asks for more to be left than still can be leaves what the pour has reached.
+
 ### 13.27 The compendium
 
 (Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
@@ -11476,6 +11480,22 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
 
 - **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
+
+- **A page for every species** (Stage 1691): every species the compendium can keep (`compendium::keepable`: the table has it, and it is no
+  vessel's own wall; 370 of the table's species, a retired formula unit such as `sodium_chloride_aq` too, which a layer holds as its ions and the player
+  knows by its name) has a page, met or not: its names, formula, picture and facts, each fact sourced where its source is given (PG1), and the
+  line the page already uses where one is not. Opening a page, or reading a name's card, meets its species, as before (one rule); a species a
+  vessel the hand holds has is met by the hand's holding it (§13.27), except on a secret bench that keeps its contents (§13.10), which are named to
+  nobody until it is solved.
+- **A page's preview** (Stage 1691; `Ui::show_preview(species, x, y)`, `Ui::preview_rect`): the page's head in a card (`floating_card`, Stage 1652:
+  no shadow) at (x, y), moved to lie whole on the screen, each card (a species at a place: the same name hovered at two words is two cards) faded in and out as a name's card is (NC1) and kept as an entry of its own, until shut with "" (another species, or the same at another place, shuts the card before: it fades out from the share it has while the new card begins from nothing; the screen keeps its frames while a card fades, as for a name's card): the page's own code lays
+  and draws it with the body left out (one function lays the names, the formula, the phase, state and labels, the picture and the facts: a page
+  and its preview both), its picture at most 120 px (a structure whose bonds would be under `MIN_CARD_BOND_PX` in it is left to the page, the formula large in its place, as a name's card has it), its first three properties that fit its row (no heading, no source marker), a name, formula or chip wider than the card set smaller to it, nothing of the calculators, the
+  other states, the reactions or the sources (PV1). A species not yet met is drawn as the predictor's calculator draws a name not yet met (grey,
+  plain: `cards::UNMET`; PG3); a glance meets nothing. A preview holds only general facts of a named species, and is shown for any name, on a
+  secret bench too (§13.10): that it is refused for the species a secret vessel holds would tell what it holds. What a secret bench does keep is the
+  compendium's list: the hand's holding a vessel whose bench hides its contents meets none of them. The card is the caller's: a name hovered anywhere names the species; the hover
+  cards' use of it is the screen's.
 
 ### 13.33 The periodic table
 
@@ -12208,6 +12228,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | RB1 | The compendium's body in a rectangle stays in it (Stage 1649; §13.33; `refbody::check_RB1`, `refbody::check_RB1_names`, `test_reference_body.cpp`): no command it draws (a rectangle, an outline, a line, a disc, a polygon's points, a text at its size and width) and no name it is found at (`compendium:`, `ptable:`, `page:`: the tree's rectangles) is outside the rectangle it was given, in a tall narrow one, a small one and the least that shows; held on the list, a page, the table and an element's page. **Self-test:** fires on a command moved out of the rectangle, a text enlarged past its right edge and a name found elsewhere (`reference body: RB1 fires ...`) | exact | 1649 |
+| PV1 | A page's preview shows exactly the page's head (Stage 1691; §13.28; `check_PV1`, `test_compendium_preview.cpp`): each text it draws is a text the page draws in the same face, none is of the page's body (its calculators, sources, reactions seen, source markers, headings), and each command is within its card. **Self-test:** fires on a body text, a text the page does not draw and a command outside the card (`preview: PV1 fires ...`) | exact | 1691 |
+| PG3 | A preview of a species not yet met draws every text of its names in the unmet look (Stage 1691; §13.28; `check_PG3`, `test_compendium_preview.cpp`): its title, its scientific name and each piece of its formula are grey and plain (`cards::UNMET`), the title is among them and every piece is drawn, and no text is in a met name's accent; swept over every species the compendium can keep, each with a page whose facts are each sourced (PG1). **Self-test:** fires on a title in the accent, and on a title, a scientific name or a formula piece drawn bold or in a met name's ink, a piece missing and a card with no text (`preview: PG3 fires ...`) | exact | 1691 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
 | LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |

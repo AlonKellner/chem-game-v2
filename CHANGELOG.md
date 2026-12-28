@@ -281,6 +281,66 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
+
+- `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.
+
+## 0.1700.0 (2026-12-28, Stage 1700; tooling: a bare approval counts for what it answered)
+
+- `docs/TDD_1700_BARE_WORDS.md`. Tooling. A ruling that lets a test judge less cites the user's word on that very request or stage first;
+  "Recommendation approved", said of another matter, no longer allows it. The user's answer on such a request can be kept as a note.
+
+## 0.1698.0 (2026-12-28, Stage 1698; a refusal's reason is read on the screen)
+
+- `docs/TDD_1698_THE_NOTICE_LINE.md`. The reason of a refused action was painted only in the shut Details panel; it is now told
+  by the one notice line (Stage 1663's), eased in and out, held by its length (3 s, 1 s more per 15 characters past 40, 8 at
+  most), a new one replacing the standing one by easing, the same refusal told again after it has gone. Mishap's leftovers of
+  1644 and 1663 are mended in tests and comments; the 1663 entry's quotation of the line is corrected.
+
+## 0.1697.0 (2026-12-28, Stage 1697; a new test is run on main without its stage)
+
+- `docs/TDD_1697_FAIL_FIRST.md`. Tooling: the test cases a stage adds or changes run on GitHub's runners on main's own code before
+  the stage's review or its ask. One that passes there needs its reason in the TDD, and the reviewer is told of each.
+
+## 0.1696.0 (2026-12-28, Stage 1696; a place that judges less is ruled on once)
+
+- `docs/TDD_1696_RULED_ONCE.md`. Tooling: a test or limit made less strict no longer blocks every review of its stage again. The
+  inbox rules on it once, by the user's recorded words, which the tool looks up; until then the stage does not land.
+
+## 0.1695.2 (2026-12-28, Stage 1688; a walk cut by its time says so, and the longest are walked in parts)
+
+- `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`. Tooling: a smoothness walk that ran out of time kept nothing and looked like a crash. It
+  now keeps what it found, names the step it reached and never passes. Each walk's limit follows its measured time; extraction
+  and job are walked in parts (`chem_tool smooth ID@A-B`).
+
+## 0.1695.1 (2026-12-28, Stage 1691; a page's preview, and a page for every species)
+
+- `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
+  formula, picture, three properties) by the page's own code, in Screen's one card look, in the unmet look (grey, plain) for a species not yet
+  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them (a preview is shown for any name: its absence would tell). Each card fades as its own entry.
+  No record moves.
+
+## 0.1695.0 (2026-12-28, Stage 1695; five data files without physics go to the full review)
+
+- `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
+  review for the full one, by the user's word. The passes' budget is recorded after Stage 1616's 470 instructions, and an ask
+  that changes that record without the shader is told to put main's back.
+
+## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
+
+## 0.1692.0 (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
+
+- `docs/TDD_1692_FLAMES_RECORD_LONGER_DIP.md`. Since Stage 1575 a dip dries on the loop before it colours the flame, so the
+  flames lesson's clearings are some 3 s longer each and its cups take up more air's carbon dioxide: 3651 readings of the
+  record moved, 90 beyond their resolution, all a cup's pH, the most by 1.232 of one (0.0123; `make approvals` lists them). Each cup's pH is the old record's at
+  the same elapsed time within 0.0003: the record is made again, listed for the user.
+
 ## 0.1686.5 (2026-12-28, Stage 1682; a tap's sink and drain, read by species)
 
 - `docs/TDD_1682_SINK_READ.md`. A water tap's view holds what its sink and its drain hold, by species, and a quantity reads
@@ -361,7 +421,7 @@
   that same command), and the spill's case ends with `REQUIRE(judged > 0)` so a blind count fails loudly. Found by the
   review (the 600x case, which failed on a runner) and by Watch (the spill's case, which passed).
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
-  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
+  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in the beaker" (the vessel's own glassware name; `lab_boilover.cpp`, `lab.cpp`; the entry first quoted a line the screen never says, Stage 1698).
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
   special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
   It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only
