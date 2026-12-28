@@ -1844,6 +1844,11 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed an
 				<< " px/s a frame at the most; pressed anew from frame " << dying_at << ": " << anew.turning << " and " << anew.moving);
 			CHECK(moved.turning < 10.0);
 			CHECK(moved.moving < 10.0);
+			if (gone == 12 && dt > 1.0 / 50.0) { // (PROBE: the frames of the window)
+				for (size_t k = dying_at > 2 ? dying_at - 2 : 0; k < frames.size() && k < dying_at + 50; ++k) {
+					MESSAGE("PF " << k - dying_at << " down " << frames[k].down << " angle " << frames[k].angle << " x " << frames[k].x << " y " << frames[k].y << " flow " << frames[k].flow);
+				}
+			}
 			worst_turn = std::max(worst_turn, anew.turning);
 			worst_move = std::max(worst_move, anew.moving);
 		}
