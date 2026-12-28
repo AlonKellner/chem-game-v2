@@ -55,6 +55,21 @@ only in the shut Details panel today; the notice line is Screen's later stage.
 Run before the rule existed (commit `7471fc49f`, run `e63849044`, https://github.com/AlonKellner/chem-game-v2/actions/runs/52217470194),
 for the first form of the tests: the refusal and chip cases failed on every check. The sweeps cannot fail before the rule.
 
+## On the base (main's code, before the rule)
+
+- passes on base: tip slurry: grains dry, and grains only wetted, are tipped as before (Stage 1689): that is what it says: the rule changes
+  neither, it guards them from the rule.
+- passes on base: tip slurry: every shipped tutorial that tips is followed to its last tip with no tip refused: the same steps accepted as on
+  main (Stage 1689): nothing is refused on the base; it can only fail where the rule exists, and then names the tutorial.
+- does not compile on the base (it reads `ItemView::slurry`, new with the rule): tip slurry: at a person's pace the pair offers no tip chip
+  over a slurry, ... (Stage 1689); and: tip slurry: every shipped bench is told: the vessels that are slurries are exactly those named here
+  (Stage 1689).
+- fail on the base: the refusal case, the lump and line case, the filter-target wording case.
+
+The tutorial sweep follows only the tutorials whose scripted steps tip, and only to the step of the last tip (`Pupil::last_step`, Stage 299:
+what comes after is scripted and cannot meet a tip); its first form followed every such tutorial to its end and took 64 s to 181 s a part (six
+parts) in the first gate and gave no answer in ten minutes on the base. Its time on the final tip is in the stage's ask.
+
 ## The steps main accepted that the rule refuses, each named (the Judge's term 3)
 
 - Puzzle 4 (`no_room`): a tip of chalk out of cup A under its 70 g of water (0.5 g, or 0.1 g, carried to B). The roads stay in

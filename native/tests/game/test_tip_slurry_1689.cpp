@@ -281,11 +281,13 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 }
 
 // ctest: parts 6
-TEST_CASE("tip slurry: every shipped tutorial is followed to its end with no tip refused: the same steps accepted as on main (Stage 1689)") {
+TEST_CASE("tip slurry: every shipped tutorial that tips is followed to its last tip with no tip refused: the same steps accepted as on main (Stage 1689)") {
 	// puzzles: every solution is played by test_puzzle_solutions.cpp (PZ1), a refused step failing it by name; here, every
-	// tutorial that tips is followed with its own gestures, and the one a tip chip is not offered to fails by name
+	// tutorial that tips is followed with its own gestures up to the step of its last tip (its steps are scripted: nothing after it
+	// can meet a tip, and following the rest of a long tutorial costs minutes), and the one a tip chip is not offered to fails by name
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/experiments.json"));
 	std::set<std::string> failed;
+	int followed = 0;
 	for (const nlohmann::json &e : catalogue.at("experiments")) {
 		if (!e.value("tutorial", nlohmann::json()).is_string() || !e.value("bench", nlohmann::json()).is_string()) {
 			continue;
@@ -297,9 +299,22 @@ TEST_CASE("tip slurry: every shipped tutorial is followed to its end with no tip
 		if (!part().mine(static_cast<size_t>(&e - &catalogue.at("experiments")[0]))) {
 			continue;
 		}
+		const nlohmann::json script = nlohmann::json::parse(text);
+		int last = -1; // the step of the tutorial's last tip
+		for (size_t k = 0; k < script.at("steps").size(); ++k) {
+			const std::string play = script.at("steps")[k].value("play", nlohmann::json::array()).dump();
+			if (play.find("panel:tip") != std::string::npos || play.find("\"tip\"") != std::string::npos) {
+				last = static_cast<int>(k);
+			}
+		}
+		if (last < 0) {
+			continue; // (the word in its text alone)
+		}
+		++followed;
 		pupil::Pupil p("data/" + e.at("bench").get<std::string>(), "data/" + e.at("tutorial").get<std::string>(), true);
 		std::string why;
 		int played = 0;
+		p.last_step = last;
 		if (!lab::follow_through(p, 3 * 3600, why, &played)) {
 			failed.insert(e.at("id").get<std::string>());
 			MESSAGE(e.at("id").get<std::string>() << ": " << why);
@@ -309,5 +324,6 @@ TEST_CASE("tip slurry: every shipped tutorial is followed to its end with no tip
 	for (const std::string &f : failed) {
 		named += f + " ";
 	}
+	MESSAGE("tutorials followed to their last tip in this part: " << followed);
 	CHECK_MESSAGE(failed.empty(), "tutorials stuck where a tip is not offered: " << named);
 }
