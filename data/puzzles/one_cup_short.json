@@ -25,10 +25,10 @@
 					"mol": 1.6e-06
 				},
 				"sodium_ion": {
-					"mol": 8e-05
+					"mol": 0.0003
 				},
 				"bicarbonate_ion": {
-					"mol": 8e-05
+					"mol": 0.0003
 				}
 			},
 			"labels": [

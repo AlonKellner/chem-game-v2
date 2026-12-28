@@ -62,6 +62,21 @@ void told_apart(const char *file, const char *solution, const std::vector<std::s
 	}
 	MESSAGE(when << ": " << names[0] << ", " << names[1] << ", " << names[2]);
 }
+// the water is of the dye's blue side (so not the yellow of the acid beside it), the acid of its yellow-orange, the oil of iodine's red
+bool of(const std::string &name, std::initializer_list<const char *> words) {
+	for (const char *w : words) {
+		if (name.find(w) != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+void families(const char *file, const char *solution, const std::string &water, const std::string &acid, const std::string &oil, const std::string &when) {
+	const std::string w = named(file, solution, water), a = named(file, solution, acid), o = named(file, solution, oil);
+	CHECK_MESSAGE(of(w, { "blue", "purple", "violet" }), when << ": the water is " << w);
+	CHECK_MESSAGE(of(a, { "orange", "yellow" }), when << ": the acid is " << a);
+	CHECK_MESSAGE(of(o, { "red" }), when << ": the oil is " << o);
+}
 
 } // namespace
 
@@ -69,8 +84,14 @@ TEST_CASE("the first puzzles' liquids are told apart by their dyes' colours (Sta
 	told_apart("data/puzzles/one_cup_short.json", "", { "cup_a", "cup_b", "cup_c" }, "puzzle 2 at the start");
 	told_apart("data/puzzles/one_cup_short.json", "one_cup_short", { "cup_a", "cup_b", "cup_c" }, "puzzle 2 solved");
 	told_apart("data/puzzles/pour_apart.json", "pour_apart", { "cup_a", "cup_b", "cup_c" }, "puzzle 1 solved");
-	// puzzle 1's start: the acid cup and the oil-on-water cup against a cup of plain water: the acid is not clear
-	CHECK(named("data/puzzles/pour_apart.json", "", "acid") != named("data/puzzles/pour_apart.json", "", "layers"));
+	families("data/puzzles/one_cup_short.json", "", "cup_a", "cup_c", "cup_b", "puzzle 2 at the start");
+	families("data/puzzles/one_cup_short.json", "one_cup_short", "cup_b", "cup_a", "cup_c", "puzzle 2 solved");
+	families("data/puzzles/pour_apart.json", "pour_apart", "cup_b", "cup_a", "cup_c", "puzzle 1 solved");
+	// puzzle 1's start: the acid and the oil on the water are named, and differently
+	const std::string acid = named("data/puzzles/pour_apart.json", "", "acid"), layers = named("data/puzzles/pour_apart.json", "", "layers");
+	CHECK_FALSE(acid.empty());
+	CHECK_FALSE(layers.empty());
+	CHECK(acid != layers);
 }
 
 TEST_CASE("the first puzzles' dyed liquids are named on their labels (Stage 1687)") {
