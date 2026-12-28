@@ -809,7 +809,10 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		int rising = 0, back = 0, lab_back = 0;
 		float lab_worst = 0.0f, plain = 0.0f; // (plain: the largest move of the top against the flow's direction, any size)
 		float worst = 0.0f;
-		for (size_t f = 17; f < top.size(); ++f) {
+		// (the flow's three means of 6 frames each, and the look-back with them, are the same lab time as on main: 6 over the hand's pace
+		// in frames at the doubled pace, 3; Judge, 2026-12-28, after the lab's first length read thinner at pace 2 with windows twice as long)
+		const size_t win = static_cast<size_t>(6.0 / lab::HAND_POUR_PACE + 0.5);
+		for (size_t f = 3 * win - 1; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
 				continue;
 			}
@@ -820,10 +823,15 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 				}
 				return sum / static_cast<float>(n);
 			};
-			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
+			if (mean(f - (win - 1), win) >= mean(f - (2 * win - 1), win) && mean(f - (2 * win - 1), win) >= mean(f - (3 * win - 1), win)) { // (the flow rising or level, over the last frames)
 				++rising;
 				plain = std::max(plain, top[f] - top[f - 1]); // (the top goes up the wall, its y down, as the flow rises: a rise of y is a move back)
-				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				const bool thinned = first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f);
+				lab_back += thinned ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				if (thinned && lab_back <= 6) {
+					MESSAGE(plan.name << ": the lab's first length thinned at frame " << f << ": its section " << first[f - 1] << " then " << first[f] << "; the hand's flow, frames " << f - 4 << " to " << f + 1 << ": "
+						<< flow[f - 4] << " " << flow[f - 3] << " " << flow[f - 2] << " " << flow[f - 1] << " " << flow[f] << " " << (f + 1 < flow.size() ? flow[f + 1] : 0.0f));
+				}
 				if (first[f] > 0.0f && first[f - 1] > 0.0f) {
 					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
 				}
@@ -838,6 +846,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 		}
 		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
+		MESSAGE(plan.name << ": " << rising << " frames of a rising flow (against " << 25 / lab::HAND_POUR_PACE << "); the lab's first length thinned in " << lab_back << " of them, by " << lab_worst * 100.0f << " % at most");
 		CHECK(rising > 25 / lab::HAND_POUR_PACE); // (Stage 1673: the same stretch of the pour in half the frames)
 		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
 		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
