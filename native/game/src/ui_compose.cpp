@@ -127,6 +127,62 @@ static std::vector<SubstanceView> mixed(const std::vector<SubstanceView> &from, 
 	}
 	return out;
 }
+
+// (Stage 1710) what is up in a vessel's liquid and what lies, and its vortex, `left` of the way back to what they were in
+// `from`: of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
+// where it is by height); the rest lies as in the one that holds less, what is still up of that off its top. None where
+// solids float (their slabs are the lab's)
+static void hold_up(ItemView &at, const ItemView &from, double left) {
+	if (!(left > 0.0) || !(at.liquid_ml > 0.0)) {
+		return;
+	}
+	at.vortex += (from.vortex - at.vortex) * left;
+	if (!(at.solid_ml > 0.0) || !(from.solid_ml > 0.0) || at.off_ml > 0.0 || from.off_ml > 0.0) {
+		return;
+	}
+	const auto up_of = [](const ItemView &v) { return v.liquid_ml > 0.0 ? std::clamp(v.suspended, 0.0, 1.0) : 0.0; };
+	if (!(from.liquid_ml > 0.0) || up_of(from) == up_of(at)) {
+		return;
+	}
+	const double was = up_of(from), is = std::clamp(at.suspended, 0.0, 1.0);
+	const double up = is + (was - is) * left * std::min(at.liquid_ml / from.liquid_ml, 1.0); // (what is up goes with the liquid it is in: never crowded into its last)
+	const ItemView now = at;
+	const ItemView &more = was > is ? from : now, &less = was > is ? now : from;
+	const double most = std::max(was, is), least = std::min(was, is);
+	at.strata = less.strata;
+	double off = (up - least) * less.solid_ml; // (still up, or up already: off the top of what lies)
+	for (size_t k = at.strata.size(); k-- > 0;) {
+		ItemView::Stratum &s = at.strata[k];
+		const double gone = std::clamp(off, 0.0, std::max(s.cm3, 0.0));
+		off -= gone;
+		const double stays = s.cm3 > 0.0 ? (s.cm3 - gone) / s.cm3 * at.solid_ml / less.solid_ml : 0.0;
+		s.cm3 *= stays;
+		for (auto &[species, cm3] : s.solids) {
+			cm3 *= stays;
+		}
+		for (double &n : s.grains) {
+			n *= stays;
+		}
+	}
+	std::erase_if(at.strata, [](const ItemView::Stratum &s) { return !(s.cm3 > 0.0); });
+	const double k = up * at.solid_ml / (most * more.solid_ml); // (of what the one that holds more holds)
+	at.held_sizes = more.held_sizes;
+	for (ItemView::Held &h : at.held_sizes) {
+		h.cm3 *= k;
+		h.grains *= k;
+	}
+	at.held_by_height = more.held_by_height;
+	at.rise_by_height = more.rise_by_height;
+	at.rise_held = more.rise_held;
+	at.grain_um = more.grain_um;
+	at.floc_um = more.floc_um;
+	at.floc_mm_s = more.floc_mm_s;
+	at.fine_share = more.fine_share;
+	at.flocs_shade = more.flocs_shade;
+	at.flocs_per_ml = more.flocs_per_ml * k * more.liquid_ml / at.liquid_ml;
+	at.suspended = up;
+}
+
 // (Stage 764) whether what a liquid is changed at once, so that it is seen: its colour through TINT_PATH_CM of it, by
 // each of its species' own molar absorptivity (the scene's, `Media::spectrum`), at some wavelength by TINT_SEEN of the
 // light or more (a trace species' tenth, or a colourless one's all, is no colour)
@@ -175,6 +231,11 @@ static bool runs_across(const ItemView &v); // (Stage 758)
 auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
 	const double ran = view.ticks > e.ticks && e.speed > 0.0 ? seconds_of_ticks(view.ticks - e.ticks) / e.speed : 0.0;
 	return std::max(ran + paused_s - e.paused, 0.0);
+}
+
+// (Stage 1710) how much of the way back to it what a vessel held up is drawn: by the screen's clock, as an arrival is
+auto Ui::Impl::held_left(const Flowing &f) const -> double {
+	return 1.0 - smooth_share(std::clamp((clock - f.held.since) / ARRIVE_S, 0.0, 1.0));
 }
 
 auto Ui::Impl::note_flows() -> void {
@@ -323,6 +384,15 @@ auto Ui::Impl::note_flows() -> void {
 			}
 			f.tint.layers = std::move(layers);
 			f.tint.at = eased_now();
+		}
+		// (Stage 1710) poured off at once: what it held up of its solids, and its vortex, go from as they are drawn to what
+		// they are as its level does, by the same clock (a stirring begun or ended by itself is the lab's own)
+		if (lost > 0.0 && (count == 0 || count == f.count)) { // (all of it, or off its top)
+			ItemView as_drawn = f.last;
+			as_drawn.liquid_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : as_drawn.liquid_ml; // (its level may still be going down)
+			hold_up(as_drawn, f.held.from, held_left(f));
+			f.held.from = std::move(as_drawn);
+			f.held.since = clock;
 		}
 		f.last = v;
 		f.count = count;
@@ -933,7 +1003,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// (Stage 716, GAME_SPEC §13.4) its drops' plumes, at the frame's lab second
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
 	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded) {
+	const bool holds = f != flowing.end() && held_left(f->second) > 0.0; // (Stage 1710)
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds) {
+		if (f != flowing.end()) {
+			f->second.held.drawn_ml = v.liquid_ml;
+		}
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -1253,6 +1327,10 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				at.layers[k].contents = mixed(t.layers[k], at.layers[k].contents, s);
 			}
 		}
+	}
+	f->second.held.drawn_ml = at.liquid_ml; // (Stage 1710)
+	if (holds) {
+		hold_up(at, f->second.held.from, held_left(f->second));
 	}
 	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,
 	// whatever the lab cuts between) drawn as the side's own liquid as much as it has yet to come (smoothstep over
@@ -2163,7 +2241,7 @@ auto Ui::Impl::compose() -> void {
 			if (int side = 1; turn_drawn(i, r, body.angle, body.pivot_x, body.pivot_y, side)) { // pouring by hand: about its lip (Stage 31)
 				body.side = side;
 			}
-			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
+			body.vortex = static_cast<float>(body.item->vortex); // a stirred liquid's (Stage 32), as drawn (Stage 1710)
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && i < supply_base && !in_hand && !body.flipped && body.angle == 0.0f && v.outside_k > 0.0) {
 				// (Stage 380, GAME_SPEC §12.5 Heat shimmer) its outside as a source of heat: its sides' boundary layer and its
 				// plume, from what its rings gave the room's air
@@ -4132,7 +4210,14 @@ auto Ui::Impl::compose() -> void {
 			if (cells <= 0 || !(ds > 0.0)) {
 				return 1.0;
 			}
-			const double u = std::clamp((s - on_wall) / ds - 0.5, 0.0, static_cast<double>(cells - 1));
+			const double raw = (s - on_wall) / ds - 0.5;
+			if (raw < 0.0) {
+				// (Stage 1707) from its brim's edge to its first length's middle: the section of the rate over the brim's
+				// quarter-second mean (the share 1: the width and depth it is drawn by), eased to its first length's, so that
+				// how its first step lays it (a step's own lump) is not the edge of its picture
+				return 1.0 + (share_of(0) - 1.0) * std::max(raw + 0.5, 0.0) / 0.5;
+			}
+			const double u = std::min(raw, static_cast<double>(cells - 1));
 			const int c = static_cast<int>(u);
 			const double t = u - c;
 			return share_of(c) + (share_of(c + 1) - share_of(c)) * t;

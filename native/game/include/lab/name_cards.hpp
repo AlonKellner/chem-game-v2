@@ -68,6 +68,7 @@ struct Content {
 	std::string label; // the name in words, as the tree says it
 	std::string scientific; // (Stage 1423) its scientific name: "acetic acid" (an element's: its name)
 	std::string said; // its facts in words, as the tree tells them ("chalk; calcium carbonate; CaCO3; made of calcium, carbon and oxygen")
+	bool head = false; // (Stage 1699) a compound's: the card's head (names, formula, picture) is the page's, laid and drawn by the page's own code (Ui), over `under`
 	std::string page; // (Stage 1295, §13.28) the compendium's page it leads to: "<species>" or "element:<symbol>"
 };
 // NAME "name:<species>" (a species the table has, with a row in data/names.json, else its id's words) or

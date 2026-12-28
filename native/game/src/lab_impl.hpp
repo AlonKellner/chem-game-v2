@@ -540,6 +540,7 @@ struct Item : Air {
 	rivulet::Way coat_way;
 	std::vector<Air::Aloft> coat_runs;
 	double coat_owed_m3 = 0.0, coat_rate = 0.0;
+	double coat_over_rate = -1.0; // (Stage 1707) what went over in the last step over its length, m^3/s: the inflow the brim's hold is let by; under 0, not known (a save before it): `coat_rate`
 	int64_t coat_owed_began = -1;
 	double coat_hangs_along = 0.0;
 	// (Stage 633) the clock as something was last on its wall (-1: never): what comes over within SPILL_APART_S of it is

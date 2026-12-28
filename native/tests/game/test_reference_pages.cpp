@@ -378,7 +378,7 @@ TEST_CASE("reference pages: at a person's pace, a page changes by a fade, every 
 	CHECK(moving >= 4); // (a fade over frames, not a cut)
 }
 
-TEST_CASE("reference pages: at a person's pace, the keys reach the rows: the strip's pages buttons, the rows one stop of Tab whose arrows go row to row and scroll, Enter pins a row's card (Stage 1486)") {
+TEST_CASE("reference pages: at a person's pace, the keys reach the rows: the strip's pages buttons, the rows one stop of Tab whose arrows go row to row and scroll, Enter opens a row's page (Stage 1486, Stage 1699)") {
 	Hand hand;
 	hand.open_reference();
 	hand.press("notebook:ref:solubility"); // (107 rows: more than the page holds, so the arrows scroll)
@@ -414,12 +414,14 @@ TEST_CASE("reference pages: at a person's pace, the keys reach the rows: the str
 	}
 	CHECK(visited.size() == 41);
 	CHECK(hand.ui->focused() == "reference:solubility:40");
-	// Enter: the focused row's card, pinned
+	// Enter: the focused row's page (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always"; its card, pinned, before)
 	const std::string species = made(Table::solubility).rows[40].species;
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.4);
-	REQUIRE_MESSAGE(hand.card("name:" + species) != nullptr, "no card for " << species);
-	CHECK(hand.card("name:" + species)->pinned);
+	CHECK(hand.ui->compendium_page() == species);
+	for (const lab::Ui::NameCardView &c : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }
 
 TEST_CASE("reference pages: a puzzle that gives a table says so where the puzzle is told, and one that gives none says nothing of tables (Stage 1486)") {

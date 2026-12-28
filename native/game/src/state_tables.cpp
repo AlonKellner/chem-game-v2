@@ -760,6 +760,7 @@ Record<Item> make_item_record() {
 										 // (Stage 265: its rivulet, what is on its way: written while it is wet)
 										 nums<Item>("way", IN(coat_way.m3)).since(265), num<Item>("front", IN(coat_way.front)).since(265),
 										 num<Item>("coming", IN(coat_way.coming)).since(265),
+										 num<Item>("over_rate", ITEM(coat_over_rate)).when([](const Item &x) { return x.coat_over_rate >= 0.0; }).since(1707), // (Stage 1707: the last step's inflow, m^3/s)
 										 whole<Item>("wet_last", ITEM(coat_wet_last)).since(633).not_digested(), // (Stage 633: what the notices read)
 										 whole<Item>("foot_let_go", IN(foot.let_go)).since(265).not_digested() })
 			.when([](const Item &x) { return x.coat.index >= 0; })

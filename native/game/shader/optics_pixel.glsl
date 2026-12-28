@@ -6653,6 +6653,22 @@ bool stands_apart(BodyMet met, int root) {
 	return false;
 }
 
+// (Stage 1710) whether a flat thing lies on the glass of a body a ray met: a print, a coat, a crack, a soot's film (FORM w
+// under nought) at that body's depth. It is met where the line as it arrives meets that glass, at whatever depth the body
+// is held, as it is at rest: its near wall's film is in front of all the ray does inside
+bool lies_on(int k, BodyMet met, int root) {
+	vec4 form = scene_vec(HEADER_VECS + k * BODY_VECS + 1);
+	if (!(form.x > 3.5 && form.x < 4.5 && form.w < -0.5)) {
+		return false;
+	}
+	for (int j = 0; j < met_count(met) && j < 4; j++) {
+		if (abs(depth_of(k) - depth_of(met_body(met, j, root))) <= 1.0e-3) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
 // (ray_met) holds no copy of the tracer for it
 // (Stage 476, GAME_SPEC §11 A sediment's strata coloured) the colour a ray that ended in a body's sediment at p (the
@@ -7938,7 +7954,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				// within it, on the line the ray has inside it, from where it went in to where it came out (as what stands in a
 				// vessel not traced is, Stage 465); behind where it came out, on the line it left by, and not at all where it
 				// never comes out that way (it ended in the complex, or left it turned back or sideways)
-				if (hit >= 0 && k != hit && !trace_bends(k) && stands_apart(met, hit)) {
+				if (hit >= 0 && k != hit && !trace_bends(k) && stands_apart(met, hit) && !lies_on(k, met, hit)) {
 					vec3 in_at = ray_point(ap, au, met.entry);
 					if (zk > in_at.z && zk < met.at.z) {
 						float along_it = clamp((zk - in_at.z) / max(met.at.z - in_at.z, 1.0e-6), 0.0, 1.0);
