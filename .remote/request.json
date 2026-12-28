@@ -1,0 +1,18 @@
+{
+ "branch": "stage-1673",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "LAB_SPARSE=3 native/build-core/lab_tests -tc=\"bar target by side*,*over the brim*uneven frames*\" -s",
+ "items": [
+  "bb2"
+ ],
+ "kind": "cmd",
+ "made": 1798463131,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "LAB_SPARSE=3 native/build-core/lab_tests -tc=\"bar target by side*,*over the brim*uneven frames*\" -s",
+ "worktree": "flow-pour"
+}
