@@ -1,4 +1,5 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include <cstdio>
 #include "ui_kinds.hpp"
 #include "lab/actions.hpp"
 #include "lab/play.hpp"
@@ -1504,6 +1505,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	move_long = MOVE_SECONDS * std::sqrt(way);
 	move_s = 0.0;
+	std::fprintf(stderr, "DBG begin %s by_lab %d tilt %.4f eased %.4f mtv %.4f mev %.4f long %.4f\n", goal == Hand::Approach ? "Approach" : "Return", by_lab ? 1 : 0, tilt, eased, move_tilt_v, move_eased_v, move_long);
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark) the pour bar
@@ -2040,6 +2042,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		eased = move_eased + (eased_to - move_eased) * share + move_eased_v * along * carried(u);
 		move_v = (move_to - move_tilt) * pace / along + move_tilt_v * carried_speed(u);
 		move_ev = (eased_to - move_eased) * pace / along + move_eased_v * carried_speed(u);
+		std::fprintf(stderr, "DBG %s u %.4f secs %.5f tilt %.4f eased %.4f mv %.4f mev %.4f\n", toward ? "A" : "R", u, seconds, tilt, eased, move_v, move_ev);
 		if (u >= 1.0) {
 			tilt = move_to;
 			eased = eased_to;
