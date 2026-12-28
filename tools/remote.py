@@ -243,7 +243,7 @@ def full_walk_of(command, items, again=None, guard=None):
         return True, ""
     import smooth_record
     ids = expand(items)
-    if not ids or not set(smooth_record.experiments()) <= set(ids):
+    if not ids or not set(smooth_record.experiments()) <= {i.split("@")[0] for i in ids}:  # (Stage 1688: ID@A-B, a part of one)
         return True, ""
     return (guard or smooth_record.full_walk_here)(smooth_record.experiments(), again)
 
