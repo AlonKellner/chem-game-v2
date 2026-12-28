@@ -16,10 +16,19 @@
 				10,
 				22
 			],
-			"label": "cup A",
+			"label": "water (bromothymol blue, bicarbonate)",
 			"contents": {
 				"water": {
 					"g": 40
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1.6e-06
+				},
+				"sodium_ion": {
+					"mol": 8e-05
+				},
+				"bicarbonate_ion": {
+					"mol": 8e-05
 				}
 			},
 			"labels": [
@@ -29,7 +38,7 @@
 				},
 				{
 					"type": "given",
-					"text": "water"
+					"text": "water (bromothymol blue, bicarbonate)"
 				}
 			]
 		},
@@ -44,10 +53,13 @@
 				20,
 				22
 			],
-			"label": "cup B",
+			"label": "oil (iodine)",
 			"contents": {
 				"cyclohexane": {
 					"g": 31
+				},
+				"iodine_l": {
+					"mol": 0.0008
 				}
 			},
 			"labels": [
@@ -57,7 +69,7 @@
 				},
 				{
 					"type": "given",
-					"text": "oil"
+					"text": "oil (iodine)"
 				}
 			]
 		},
@@ -72,13 +84,16 @@
 				30,
 				22
 			],
-			"label": "cup C",
+			"label": "hydrochloric acid (bromothymol blue)",
 			"contents": {
 				"water": {
 					"g": 40
 				},
 				"hydrochloric_acid_aq": {
 					"mol": 0.04
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 8e-06
 				}
 			},
 			"labels": [
@@ -88,7 +103,7 @@
 				},
 				{
 					"type": "given",
-					"text": "hydrochloric acid"
+					"text": "hydrochloric acid (bromothymol blue)"
 				}
 			]
 		}
