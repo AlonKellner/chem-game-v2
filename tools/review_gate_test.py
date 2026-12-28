@@ -128,32 +128,32 @@ def own_lines(t):
         return R.to_judge(since, base, R.own_tree(since, tip), tip, f"stage-{t.stage}", routing)
 
     def verdict(items, *said):
-        return R.weighed({"verdict": "pass", "findings": [], "judged": [{"n": n + 1, "why": "w", **s} for n, s in enumerate(said)]}, items)[0]["verdict"]
+        return "less" if R.weighed({"verdict": "pass", "findings": [], "judged": [{"n": n + 1, "why": "w", **s} for n, s in enumerate(said)]}, items)[0] else "pass"
     less = {"judges": "less"}
     # its own case dropped: passes on the reviewer's word that no cover is lost, on nothing less
     dropped = places({"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\nCHECK(b);\n"})
     assert [(i["was"], i.get("own")) for i in dropped] == [(["// mine", "CHECK(c == 7);"], True)], dropped
     assert verdict(dropped, {**less, "cover_lost": False}) == "pass"
-    assert verdict(dropped, less) == verdict(dropped, {**less, "cover_lost": True}) == "block"
+    assert verdict(dropped, less) == verdict(dropped, {**less, "cover_lost": True}) == "less"
     # a case of main's dropped, alone or in one piece with its own: blocked whatever is said of cover
     for files in ({"native/tests/m.cpp": mine.replace("CHECK(b);\n", "")}, {"native/tests/m.cpp": "CHECK(a < 0.1);\n// between\n"}):
         gone = places(files)
         assert len(gone) == 1 and "CHECK(b);" in gone[0]["was"] and not gone[0].get("own"), gone
-        assert verdict(gone, {**less, "cover_lost": False}) == "block"
+        assert verdict(gone, {**less, "cover_lost": False}) == "less"
     # its own limit made wider, or a weaker check put for its own, there or further on: not taken out, so blocked whatever is said of cover
     lim = t.put("a limit", {"native/tests/m.cpp": mine + "CHECK(d < 0.05);\n"}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
     for text in (mine + "CHECK(d < 0.09);\n", mine + "CHECK(d);\n", "CHECK(d < 0.09);\n" + mine):
         wider = places({"native/tests/m.cpp": text}, since=lim)
         assert wider and all("CHECK(d < 0.05);" in i["was"] and not i.get("own") for i in wider), wider
-        assert verdict(wider, {**less, "cover_lost": False}) == "block"
+        assert verdict(wider, {**less, "cover_lost": False}) == "less"
     assert [i.get("own") for i in places({"native/tests/m.cpp": mine}, since=lim)] == [True]
     # main's limit made stricter and reviewed, then wider than main had it, or taken out: blocked
     tight = t.put("tight", {"native/tests/m.cpp": mine.replace("0.1", "0.05")}) if t.git("checkout", "-q", "-B", f"stage-{t.stage}", first) == "" else ""
     wide = places({"native/tests/m.cpp": mine.replace("0.1", "0.9")}, since=tight)
-    assert [(i["was"], i.get("own")) for i in wide] == [(["CHECK(a < 0.05);"], None)] and verdict(wide, {**less, "cover_lost": False}) == "block", wide
+    assert [(i["was"], i.get("own")) for i in wide] == [(["CHECK(a < 0.05);"], None)] and verdict(wide, {**less, "cover_lost": False}) == "less", wide
     out = places({"native/tests/m.cpp": mine.replace("CHECK(a < 0.1);\n", "")}, since=tight)
     assert [(i["was"], i.get("own"), i.get("against")) for i in out] == [(["CHECK(a < 0.1);"], None, "main"), (["CHECK(a < 0.05);"], True, None)], out
-    assert verdict(out, less, {**less, "cover_lost": False}) == "block"
+    assert verdict(out, less, {**less, "cover_lost": False}) == "less"
     # main's case moved by the stage, then its copy dropped: main's own is missed
     moved = places({"native/tests/m.cpp": "CHECK(a < 0.1);\n"}, since=t.put("moved", {"native/tests/m.cpp": "CHECK(a < 0.1);\n// here now\nCHECK(b);\n"}))
     assert any("CHECK(b);" in i["was"] and not i.get("own") for i in moved), moved
@@ -166,6 +166,99 @@ def own_lines(t):
     tip = t.git("rev-parse", "HEAD")
     assert R.to_judge("", base, base, tip, f"stage-{t.stage}", routing) == R.judging(base, tip, routing)
     t.git("checkout", "-q", "main")
+
+
+def asks_of(t):
+    import inbox
+    return [e for e in inbox.requests() if e.get("kind") == "judge" and e["branch"] == f"stage-{t.stage}"]
+
+
+def ruled_once(t, tip, refused, taken):
+    """(Stage 1696; the inbox, request 1857) A place that judges less: asked of the inbox once, allowed by words the user is on record with alone,
+    for its exact text; an override is no way round it."""
+    import inbox
+    import review_rulings as W
+    branch, (e,) = f"stage-{t.stage}", asks_of(t)
+    assert "PLACE 1: native/tests/a.cpp" in e["summary"] and "CHECK(x < 0.9);" in e["summary"] and "0.1" in e["summary"], e["summary"]
+    waits = "waits for the inbox's ruling (request"
+    refused(t.ask(), waits)
+    refused(t.ask(), waits, review_override="in a hurry, and it is only a limit")
+    try:
+        inbox.decide(e["id"], "answered", "fine by me")
+        raise SystemExit("answered with a place not ruled on")
+    except ValueError as err:
+        assert "places [1] wait" in str(err), err
+    words = os.path.join(inbox.root(), "user_words.md")
+    with open(words, "w") as f:
+        f.write('# words\n\nThe limit may be 0.9 says nobody\n- 2026-12-28T07:44Z [q9] "The limit of x\n  may be 0.9; this limit may be 0.5" (the Judge: any limit may go)\n')
+    with open(os.path.join(inbox.root(), "taste.md"), "w") as f:
+        f.write('# taste\n- ("wider tests are fine here", undated)\n- they like it, 2026-12-20, "a wider reading is fine"\n')
+    inbox.record({"id": 5}, "inbox", "answered", "the inbox says it may be wider")
+    inbox.record({"id": 6}, "user", "answered", "yes, let it be wider there")
+    assert [W.words_in(w) for w in ("a wider reading is fine", "let it be wider there", "this limit may be 0.5")] == [
+        "taste.md, 2026-12-20", "verdicts.jsonl, the user on request 6", "user_words.md, 2026-12-28T07:44Z"]
+    for lie in ("", "0.9", "The limit of x may be 0.8", "says nobody and more", "any limit may go", "the inbox says it may be wider", "wider tests are fine here", "The limit may be 0.9 says nobody"):
+        try:
+            inbox.rule(e["id"], 1, "allowed", lie)
+            raise SystemExit(f"allowed by {lie!r}")
+        except ValueError as err:
+            assert "not allowed" in str(err), err
+    refused(t.ask(), waits)
+    kept = open(W.path(branch)).read()
+    with open(W.path(branch), "w") as f:
+        f.write(kept.replace('"pending"', '"allowed"'))
+    refused(t.ask(), "were changed since")
+    with open(W.path(branch), "w") as f:
+        f.write(kept)
+    p, done = inbox.rule(e["id"], 1, "allowed", "The limit of x may be 0.9")
+    assert done and p["words_in"] == "user_words.md, 2026-12-28T07:44Z" and inbox.load(e["id"])["status"] == "answered"
+    assert R.run() == 0 and len(asks_of(t)) == 1
+    taken(t.ask())
+    # its text changed: the ruling is of another; asked again at the next make review, before anything is spent
+    t.reviewed(t.put("wider still", {"native/tests/a.cpp": "CHECK(x < 0.95);\nCHECK(y);\nCHECK(z);\n"}), since=tip)
+    refused(t.ask(), "changed since it was ruled on")
+    R.settle(branch, t.git("rev-parse", "HEAD"), None, R.rules("routing.json"))
+    assert len(asks_of(t)) == 2 and "0.95" in asks_of(t)[1]["summary"]
+    for why, ok in (("no", False), ("the reading is good to 0.1, nobody asked for more", True)):
+        try:
+            inbox.rule(asks_of(t)[1]["id"], 2, "refused", why=why)
+            assert ok, "refused with no reason"
+        except ValueError:
+            assert not ok
+    refused(t.ask(), "refused by the inbox: the reading is good to 0.1", review_override="the inbox itself may not go round it")
+    assert R.run() == 2, "a review spent on a place refused"
+    # put back: nothing is in the way of it
+    back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
+    assert R.places_at(branch, back) == []
+
+
+def places_of_an_older_review(t, refused, taken):
+    """(Stage 1696) What a review before it blocked as judging less becomes a place at the next make review; what it blocked besides stays. And a
+    place in the stage's own lines, never on main."""
+    import inbox
+    import review_rulings as W
+    routing = R.rules("routing.json")
+    t.main("a check", {"native/tests/o.cpp": "// o\nCHECK(o < 0.1);\n"})
+    tip = t.branch({"native/tests/o.cpp": "// o\nCHECK(o < 0.2);\n"})
+    branch = f"stage-{t.stage}"
+    old = {"severity": "blocker", "category": "judges less", "file": "native/tests/o.cpp", "line": 2, "text": R.LESS + " Twice as wide."}
+    before = t.reviewed(tip, "block", [old, BLOCKER])
+    assert R.blocked_rounds(branch) == 1
+    stands, left = R.settle(branch, tip, before, routing)
+    assert left["findings"] == [BLOCKER] and [(p["why"], p["ruling"], h) for p, h in stands] == [("Twice as wide.", "pending", True)], (stands, left)
+    assert R.settle(branch, tip, before, routing)[1]["findings"] == [BLOCKER] and len(asks_of(t)) == 1, "asked twice"
+    t.reviewed(tip, "block", [old])
+    assert R.blocked_rounds(branch) == 0, "a round blocked by such a place alone"
+    # its own limit, reviewed, then wider: no hunk of main's
+    a = t.put("own", {"native/tests/own.cpp": "CHECK(q < 0.1);\n"})
+    b = t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.3);\n"})
+    item, = R.hunks(a, b, routing)
+    p = W.place(item, R.hunks(R.git("merge-base", R.MAIN, b), b, routing), R.judges)
+    assert p["basis"] == "own"
+    R.ask_ruling(branch, [{**p, "why": "w"}])
+    own = lambda sha: [(p["now"], h) for p, h in R.places_at(branch, sha) if p["basis"] == "own"]
+    assert own(b) == [(["CHECK(q < 0.3);"], True)] and own(a) == []
+    assert own(t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.5);\n"})) == [([], False)]
 
 
 def goes_on(t, d, refused, taken):
@@ -203,9 +296,8 @@ def goes_on(t, d, refused, taken):
     items = R.judging(R.own_tree(met, tip), tip, routing)
     assert [(i["file"], i["line"], i["was"][:1]) for i in items] == [("native/tests/a.cpp", 1, ["CHECK(x < 0.1);"]), ("native/tests/b.cpp", 1, [])], items
     j = lambda *how: {"verdict": "pass", "findings": [], "judged": [{"n": n + 1, "judges": h, "why": "w"} for n, h in enumerate(how)]}
-    got, unsure = R.weighed(j("less", "same"), items)
-    assert got["verdict"] == "block" and got["findings"][0]["severity"] == "blocker" and not unsure
-    assert R.weighed(j("stricter", "same"), items) == (j("stricter", "same"), [])
+    assert R.weighed(j("less", "same"), items) == ({1: "w"}, []) and R.weighed(j("stricter", "same"), items) == ({}, [])
+    assert R.weighed(j("less", "less"), [{**items[0], "ruled": "allowed"}, items[1]]) == ({2: "w"}, []), "ruled on: not raised again"
     assert [i["n"] for i in R.weighed(j("same"), items)[1]] == [2] and [i["n"] for i in R.weighed(j("cannot_tell", "same"), items)[1]] == [1]
     assert R.weighed({**j("less"), "judged": j("less")["judged"] + j("same")["judged"]}, items[:1])[1], "said two ways"
 
@@ -225,25 +317,27 @@ def goes_on(t, d, refused, taken):
             assert R.run() == 2 and "not answered" in out.getvalue() and str(tip) in out.getvalue(), out.getvalue()
             kept = json.load(open(R.answers_path(tip)))
             json.dump([{**k, "answer": "refuted", "how": "the reading is measured, not chosen"} for k in kept], open(R.answers_path(tip), "w"))
-            assert R.run() == 1, out.getvalue()
-            refused(t.ask(), "blocks it (1 blocker)")
+            assert R.run() == 0, out.getvalue()
+            ruled_once(t, blocked, refused, taken)
             # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
             reasoned = t.branch({"native/tests/a.cpp": "CHECK(x < 0.5);\nCHECK(y);\n", "docs/TDD_9.md": "The limit is 0.5: the reading is noisy.\n"})
-            assert R.run() == 1, out.getvalue()
+            assert R.run() == 0, out.getvalue()
     finally:
         os.environ["PATH"] = path
     told = [open(os.path.join(d, f"told{n}")).read() for n in range(4)]
     assert "2 places changed a line that judges" in told[0] and "goes on from" not in told[1] and "1 places changed" in told[2] and "1 places changed" in told[3], out.getvalue()
     assert "The author's answers" in told[2] and "measured, not chosen" in told[2] and "The author's answers" not in told[0]
     rows = [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))][-4:]
-    assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "block"),
-                                                                              ("", True, 0, "block")], rows
+    assert [(r["since"], bool(r["whole"]), r["unsure"], r["verdict"]) for r in rows] == [(met, False, 1, "pass"), ("", True, 2, "pass"), (tip, False, 0, "pass"),
+                                                                              ("", True, 0, "pass")] and rows[-1]["pending"] == 1, rows
     assert all(r["files"] and r["lines"] for r in rows) and R.load(tip)["since"] == "" and R.load(blocked)["since"] == tip
     assert [f["severity"] for f in R.load(tip)["findings"]] == ["major", "major"], "read whole, and still not told: said"
-    assert "user's own recorded word" in R.load(reasoned)["findings"][0]["text"]
+    assert R.load(reasoned)["pending"][0]["why"] == "Noise; the TDD says so." and not R.load(reasoned)["findings"]
     e = t.ask()
-    refused(e, "blocks it (1 blocker)")
-    taken(e, review_override="the user, 2026-12-27, request 9: this limit may be 0.5")
+    refused(e, "waits for the inbox's ruling (request")
+    refused(e, "waits for the inbox's ruling (request", review_override="the user, 2026-12-27, request 9: this limit may be 0.5")
+    import inbox
+    inbox.rule(asks_of(t)[-1]["id"], 1, "allowed", "this limit may be 0.5")
 
     # (Stage 1621) a review by a branch's older tool, told main's rules and not asked of the places: refused; asked of them: taken
     told = {"prompt": "v3", "prompt_sha256": R.prompts()["v3"][0]}
@@ -258,6 +352,7 @@ def goes_on(t, d, refused, taken):
     t.main("taken back", {"tools/review_gate.py": ""})
     stacked(t, d, refused, taken)
     own_lines(t)
+    places_of_an_older_review(t, refused, taken)
 
 
 def stacked(t, d, refused, taken):
@@ -382,11 +477,11 @@ def self_test():
         R.REPO, R.PROJECTS = t.repo, t.projects
         os.environ["CHEM_INBOX"] = os.path.join(d, "inbox")
 
-        def refused(e, word, tip=None):
+        def refused(e, word, tip=None, **how):
             """Both locks refuse E for WORD: the inbox's hand, and the train, though its request says signed."""
             for provisional in ("", "go on"):
                 try:
-                    inbox.decide(e["id"], "escalated" if provisional else "signed", "good", provisional=provisional)
+                    inbox.decide(e["id"], "escalated" if provisional else "signed", "good", provisional=provisional, **how)
                     raise SystemExit(f"signed: {word}")
                 except ValueError as err:
                     assert word in str(err), (word, str(err))

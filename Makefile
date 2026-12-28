@@ -897,6 +897,10 @@ inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
+# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...'
+.PHONY: inbox-rule
+inbox-rule:
+	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 # (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;

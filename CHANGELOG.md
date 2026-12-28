@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1696; a place that judges less is ruled on once)
+
+- `docs/TDD_1696_RULED_ONCE.md`. Tooling: a test or limit made less strict no longer blocks every review of its stage again. The
+  inbox rules on it once, by the user's recorded words, which the tool looks up; until then the stage does not land.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

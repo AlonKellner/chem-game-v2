@@ -38,7 +38,8 @@ VERDICTS = ("signed", "rejected", "escalated", "answered")
 # (Stage 609, the user, 2026-12-20: every question comes to the inbox before the user) a request is a sign-off or a
 # question: a sign-off is signed, rejected or escalated; a question answered (the inbox's answer, on the user's behalf)
 # or escalated (the inbox's opinion, which the session then puts to the user with its question)
-KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered", "escalated")}
+KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered", "escalated"),
+         "judge": ("answered", "escalated")}  # (Stage 1696) places that judge less, each ruled on once: inbox.py rule
 
 
 def kind_of(e):
@@ -153,7 +154,7 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if kind not in KINDS:
         raise ValueError(f"kind: one of {tuple(KINDS)}")
     ctx = context(cwd)
-    open_one = None if kind == "question" else next(
+    open_one = None if kind in ("question", "judge") else next(
         (e for e in requests() if e.get("branch") == ctx["branch"] and kind_of(e) == kind
          and e["status"] in ("open", "escalated")), None)
     entry = {"id": open_one["id"] if open_one else next_id(), "at": now or time.time(), "kind": kind,
@@ -230,6 +231,29 @@ NEVER_PROVISIONAL = ("money", "a test or a limit loosened or dropped", "a slower
                      "third-party content published")
 
 
+def unruled_of(e):
+    """(Stage 1696) The places request E asks of that no ruling was given on."""
+    import review_rulings
+    return [p["n"] for p in review_rulings.load(e.get("branch")) if p.get("request") == e["id"] and p["ruling"] == "pending"]
+
+
+def rule(n, place, ruling, words="", why=""):
+    """(Stage 1696) The inbox's ruling on a PLACE of request N; the last of them answers the request: (the place, whether it did)."""
+    import review_rulings
+    e = load(n)
+    if kind_of(e) != "judge":
+        raise ValueError(f"request {n} is a {kind_of(e)}: a ruling is on places that judge less")
+    p = review_rulings.rule(e["branch"], n, place, ruling, words, why)
+    said = f"place {place} ({p['file']}:{p['line']}) {ruling}" + (f": \"{p['words']}\" ({p['words_in']})" if ruling == "allowed" else f": {p['ruled_why']}")
+    e["history"].append({"at": time.time(), "by": "inbox", "verdict": "ruled", "why": said})
+    save(e)
+    if left := unruled_of(e):
+        record(e, "inbox", "ruled", said)
+        return p, False
+    decide(n, "answered", "; ".join(h["why"] for h in e["history"] if h.get("verdict") == "ruled"))
+    return p, True
+
+
 def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
     """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl. (Stage
     737) An escalation with PROVISIONAL: what the session goes on with until the user answers. (Stage 1591) A sign-off that
@@ -245,6 +269,8 @@ def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
         raise ValueError("a verdict says why (the user reads it, and the inbox learns from it)")
     if e["status"] in FINAL and by == "inbox":
         raise ValueError(f"request {n} is {e['status']} already")
+    if kind_of(e) == "judge" and verdict == "answered" and (left := unruled_of(e)):
+        raise ValueError(f"places {left} wait for a ruling: inbox.py rule {n} --place N allowed --words '...', or refused --why '...'")
     if kind_of(e) == "signoff" and (verdict == "signed" or provisional.strip()):
         import review_gate
         over = review_override.strip()
@@ -449,7 +475,7 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     end, said = time.time() + most_h * 3600, ""
     while True:
         e = load(n)
-        if kind_of(e) == "question" and e["status"] in ("answered", "withdrawn"):
+        if kind_of(e) != "signoff" and e["status"] in ("answered", "withdrawn"):
             if e["status"] == "answered":
                 who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
                 print(f"inbox: question {n} answered by {who}: {e.get('why', '')}", file=out)
@@ -459,7 +485,7 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
                 return 1
         if e["status"] == "escalated" and e.get("provisional"):
             # (Stage 737) brought to the user, and gone on with meanwhile on the inbox's recommendation
-            if kind_of(e) == "question":
+            if kind_of(e) != "signoff":
                 print(f"inbox: question {n} brought to the user; go on PROVISIONALLY with the inbox's recommendation: "
                       f"{e['provisional']} (the user's answer comes after; one that differs is a fix-forward stage)", file=out)
             else:
@@ -509,7 +535,7 @@ def lessons_longer(before, now):
 
 def brief(e, whole=False):
     when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
-    lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{' QUESTION' if kind_of(e) == 'question' else ''} "
+    lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{ {'question': ' QUESTION', 'judge': ' RULING'}.get(kind_of(e), '')} "
              f"({e.get('branch')} at {e.get('head')}) {e['status']}"
              + (f" by {e.get('by')}: {e.get('why')}" if e["status"] != "open" else "")]
     lines.append(f"    asks: {e.get('summary')}")
@@ -884,7 +910,7 @@ def main(argv):
     a.add_argument("--look", default="")
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
-    a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--kind", default="signoff", choices=("signoff", "question"))
     a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
@@ -902,6 +928,12 @@ def main(argv):
     dd.add_argument("--why", required=True)
     dd.add_argument("--provisional", default="", help="(Stage 737) with escalated: what the session goes on with meanwhile")
     dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
+    ru = sub.add_parser("rule")
+    ru.add_argument("id", type=int)
+    ru.add_argument("ruling", choices=("allowed", "refused"))
+    ru.add_argument("--place", type=int, required=True)
+    ru.add_argument("--words", default="", help="the user's own, as they are recorded")
+    ru.add_argument("--why", default="")
     u = sub.add_parser("user")
     u.add_argument("id", type=int)
     u.add_argument("verdict", choices=("signed", "rejected", "answered", "note"))
@@ -1032,6 +1064,20 @@ def main(argv):
         said = queue_signed(e)  # (Stage 1018)
         if said:
             print(f"inbox: {said}")
+        return 0
+    if args.cmd == "rule":  # (Stage 1696)
+        why, moved = on_mains_tools()
+        if moved:
+            os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__), *argv])
+        if why:
+            print(f"inbox: no ruling from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
+            return 1
+        try:
+            p, done = rule(args.id, args.place, args.ruling, args.words, args.why)
+        except ValueError as err:
+            print(f"inbox: {err}", file=sys.stderr)
+            return 1
+        print(f"inbox: place {args.place} of request {args.id} {p['ruling']}" + (f" ({p['words_in']})" if p.get("words_in") else "") + ("; the request is answered" if done else ""))
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
