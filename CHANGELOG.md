@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1686; the audit's self-test passes at any hour)
+
+- Tooling alone. `review_audit_self_test` failed every night from 01:00 to 01:23 UTC, and every gate and train with it: two of its made-up
+  answers then fell on one day (`docs/TDD_1686_A_SELF_TEST_BY_THE_CLOCK.md`). No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
