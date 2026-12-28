@@ -83,6 +83,16 @@ px against 102.43 allowed (the offset read from the grid at the old scale, and t
 event's own step (the zoom about the pointer, `view_zoomed` given `pull`) and the offset left at the new scale, plus 1 px
 (1225 checks hold). The limit is tighter in its parts and the same in meaning; nothing was widened for a number.
 
+The three failures of the wide run 52249020471 (code 9b3013f0c), and what was mended (no code changed for them; the commit
+after it changed only these tests, scripts and this table):
+
+| Failure | mended | why | limit before / after |
+|---|---|---|---|
+| fit_closer.8 (110.9 against 102.4 px, factor 0.99, side 1) | the TEST | the case measured the pull paid at once (`view_zoomed` without `pull`), which the screen never does (it owes it, next case), and read the offset from the grid at the old scale; the code's rule (the pull gained by the scale change) was right: the event's own step, and `gained x offset` at the new scale, hold at every one of 1225 checks | `own + gained*(offset + 2*own) + 2` px / `own + gained*offset + 1` px: tighter, not wider (the failing step 110.9 is within the new bound as a check of its parts) |
+| gestures zoom (fizz), line 3 `says + button "whole"` | the SCRIPT | fizz opens at the grid's scale, already zoomed, so "whole" is shown before the wheel and nothing marks it "+" | no count or limit; now says the flask's own card changed (`~ item flask`) |
+| gestures view_key (fizz), line 4 `says - button "whole"` | the SCRIPT | the same: Home goes to the grid, not the whole room, so "whole" stays | the same, `~ item flask` after Home |
+| gestures view_fit (fizz), line 6 `says - button "fit"` | the SCRIPT | said holds only what changed; after `wait 1` the fit button was already gone from the list, so "- fit" had nothing to say | `not button "fit"` on the whole screen (`screen`), after the glide's `wait 1` |
+
 The two shimmer plays (`data/plays/shimmer.json`, `shimmer_vessel.json`, read by `test_rest.cpp`'s Stage 550 case) were
 written from the free lab's opening view of 2x ("from the free lab's 2x to 4x and then 8x"). The free lab has nothing
 placed, and the farthest zoom is its grid (2.52x), so it opens at that (the first view fits the grid): the plays are
