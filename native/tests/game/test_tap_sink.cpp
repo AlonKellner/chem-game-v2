@@ -139,6 +139,14 @@ TEST_CASE("tap sink: what runs over into the sink and goes down its drain is rea
 	const double down = lab::grams_in(tap, "drain", "sodium_chloride"), sink = lab::grams_in(tap, "sink", "sodium_chloride");
 	const lab::ItemView left = item(*l, "dish");
 	const double dish = lab::grams(left, "sodium_chloride") + lab::grams_on_walls(left, "sodium_chloride"); // (what its walls hold is its too)
+	for (const char *part : { "sink", "drain" }) {
+		std::string rows;
+		for (const lab::SubstanceView &r : std::string(part) == "sink" ? tap.sink_contents : tap.drain_contents) {
+			rows += " " + r.species + "/" + r.phase + ":" + std::to_string(r.mol) + "mol";
+		}
+		MESSAGE("DIAG " << part << rows);
+	}
+	MESSAGE("DIAG dish " << dish << " sink " << sink << " drain " << down << " floor mL " << floor_ml(*l));
 	CHECK(down > 0.5); // what ran over went down its drain, dissolved: counted there
 	CHECK(down + sink + dish == doctest::Approx(salt).epsilon(1e-6)); // none lost, by species
 	CHECK(lab::grams_in(tap, "", "sodium_chloride") == 0.0); // the tap's own main holds none
