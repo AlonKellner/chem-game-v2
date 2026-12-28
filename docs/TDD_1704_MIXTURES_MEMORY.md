@@ -50,6 +50,13 @@ The owed read of stage C's two sources (CIPM-2007 for dry air, NIST SRM 2193b fo
 
 No case passes on base: each reads an API stage D adds (`mixtures_in`, `met_mixtures`, `check_CV3`, `TRACE_G`'s readers), so base does not build them; the steam, shared-ion and trace cases would also fail by assertion on base's recognizer and sources.
 
+## A changed existing test, for the user's decision
+
+`test_compendium_substances.cpp`, "compendium substances, fact (e)" (Stage 1563), gave its progress file the key `"met_mixtures"` as an example of "a mixtures' key of a later stage" that is dropped,
+and `"met_mixtures": 3` as an unknown key of any form that is accepted. This stage reads that key, so both lines failed (the commit gate on `6efb585ba`: `lab_tests.compendium_substances.11`). The two lines now use `"phenomena"`, the key
+stage F's design names (`COMPENDIUM_VIEWS.md`), still unknown; the case's purpose (an unknown key is read past and dropped when written again) and every other assertion are unchanged. No limit was widened. The user's words and the
+inbox rules for a changed assertion are not looked up here: the test's own comment, "a stage that adds a key reads it", is the only authority for it, and Year1 decides whether it is enough.
+
 ## Proof the tests can fail
 
 On this machine (`make check LTC='mixtures screen*'`, 6 cases, all passing with the fix; the 4 existing `mixtures*` cases of Stage 1622 pass too): `mixtures.cpp` with the steam limit never firing and the shared ion not taken off
