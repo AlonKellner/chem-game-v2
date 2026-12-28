@@ -335,7 +335,6 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		letting -= in;
 		way.coming -= in;
 		way.m3[0] += in;
-		if (std::getenv("RIVT") != nullptr && way.front >= 1.0) { std::fprintf(stderr, "PT sec %.5f part %d h %.5f in %.4e fastest %.4f k %d m0 %.4e m1 %.4e\n", seconds, part, h, in, fastest, k, way.m3[0], way.m3[1]); } // TEMPRIVV
 		if (k < WAY_CELLS) {
 			// its front: what its cell holds runs on into the dry way at its section's speed, laid at one section over
 			// what of the way it then wets
@@ -353,6 +352,7 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		}
 		left -= h;
 	}
+	if (std::getenv("RIVT") != nullptr && way.front >= 1.0) { std::fprintf(stderr, "PT sec %.5f inflow %.4e coming %.4e m0 %.4e m1 %.4e m2 %.4e out %.4e\n", seconds, inflow, way.coming, way.m3[0], way.m3[1], way.m3[2], out); } // TEMPRIVV
 	if (way.held() < gone) {
 		out += way.held();
 		way = Way{};
