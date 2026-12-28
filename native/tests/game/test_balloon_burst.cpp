@@ -403,7 +403,9 @@ TEST_CASE("balloon burst: a slack balloon holes at 100x within one step of its m
 TEST_CASE("balloon burst: a slack balloon holes at 10x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
 // KNOWN WRONG slack_balloon_step_10x (the user, 2026-12-27, q1788 (c)): the one-step limit stays exactly as written, and its
 // row fails (doctest::may_fail: reported, the gate not red): slack holes 0.21 s (2.3 %) late at 10x (9.05 s at 1x, 9.26 s at
-// 10x, 9.12 s at 100x): the lab's edges are set from a step's starting temperatures (Stage 101). Owner Pack. The taut
+// 10x, 9.12 s at 100x). Measured by a probe (runs 52232791030, 52233408057): the same physics over different step sequences
+// differs by 2.3 %: 9.052 s (1x frame cuts), 9.099 s (natural steps), 9.264 s (10x frame cuts). Suspected cause, for Pack to
+// prove: the edges' mean of a step's starting temperatures (Stage 101). Owner Pack. The taut
 // balloon's row (above) holds at one step.
 	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
 	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
@@ -613,7 +615,7 @@ TEST_CASE("balloon burst: once holed, a slack balloon takes no more heat into it
 	CHECK(rest_most < lab::balloon::fail_kelvin() - 273.15);
 }
 
-// the moment found inside a step: a Bunsen's steps are not held to 1/60 s (a lit spirit burner's are), so the frame at 10x and
+// the moment found inside a step: a Bunsen's steps may be long, so the frame at 10x and
 // 100x may be long steps (the guide chooses them, at most the frame's), and fail_rubbers' search places the burst where the
 // short steps of 1x put it, within the 1x step and 2 % of the time
 TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it when its steps may be long (Stage 1430)") {

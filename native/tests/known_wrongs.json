@@ -413,7 +413,7 @@
     "said"
    ],
    "owner": "Pack",
-   "why": "the slack balloon over a spirit burner is holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x, 9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x: 0.21 s (2.3 %) late at 10x, 1.27 of the one step the limit allows (the taut balloon's row holds at one step, within 0.03 s); the limit is untouched and the case fails as written",
+   "why": "the slack balloon over a spirit burner is holed at 9.052 s at 1x and 2x, 9.090 at 3x, 9.202 at 5x, 9.264 at 10x and 20x, 9.125 at 50x, 9.120 at 100x: 0.21 s (2.3 %) late at 10x, 1.27 of the one step the limit allows (the taut balloon's row holds at one step, within 0.03 s); the limit is untouched and the case fails as written; measured by a probe (runs 52232791030, 52233408057): the same physics over different step sequences differs by 2.3 %: 9.052 s (1x frame cuts), 9.099 s (natural steps), 9.264 s (10x frame cuts); the suspected cause, for Pack to prove, is the edges' mean of a step's starting temperatures",
    "until": "a kernel stage mends the step coupling (edges set from a step's starting temperatures, Stage 101)",
    "decided": "the user, 2026-12-27, q1788"
   },

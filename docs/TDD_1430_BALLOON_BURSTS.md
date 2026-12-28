@@ -393,7 +393,7 @@ its owner.
   (its flame's heat goes by its plume, its zone no hotter than its law). Test: after the hole the gas does not warm further and the rest of the rubber stays under the fail temperature.
 - **A hand reaches the heat burst**: a burner dropped on a balloon heats it (`ui_press.cpp`, as for a flask). Test: the lamp carried onto
   the balloon at a person's pace, struck, the balloon bursts.
-- **The in-step burst**: a Bunsen's steps are not held to 1/60 s (a lit spirit burner's are), so the 10x and 100x frames may be long
+- **The in-step burst**: a Bunsen's steps may be long, so the 10x and 100x frames may be long
   steps (the guide chooses, at most the frame's). Test: the burst within 2 % and one 1x step of 1x's.
 - **`capacity_ml` rows in `test_lab.cpp`**: gone from both benches; the balloon test holds the report's `capacity_ml` to the rubber's own limit and the condensed volume to the 60 mL of water.
 - **The slack 10x row split from the 100x row**: the 100x case gates, only the 10x case is `may_fail` (q1788 (c)).
@@ -424,12 +424,16 @@ its owner.
   9 s). The paper's own table and Thomas and Whittle's critical temperature are still not read.
 - **The in-step test** takes the lab one step at a time (`most_steps` 1) and holds the burst to 2 % of the time and 1/60 s, and requires the
   fast runs' longest step to be at least 8 times 1x's (the search inside a step is what places the burst; measured 10 and 32). The
-  spirit burner's rows (the taut one, and the slack one at 100x) are held to the longest step the lab actually took. The slack 10x row
-  stays as written (the user's word, q1788 (c)).
-- **Where the slack 10x spread comes from** (a probe, runs 52232791030 and 52233408057): left to its natural steps, the lab holes the slack
-  balloon at 9.0988 s at 1x and at 10x alike (599 steps each); a frame loop cuts a step at each frame's end, which changes the sequence
-  of steps, and gives 9.052 s at 1x, 9.264 s at 10x and 9.120 s at 100x. A frame loop and a step loop cut at the same frames agree at every
-  frame. So the spread is the kernel's own step dependence (the row `slack_balloon_step_10x`, owner Pack).
+  spirit burner's rows (the taut one, and the slack one at 100x) keep their limits of the frame's span (speed / 60 s), as reviewed.
+  **Owed**: tried: holding them to the step actually taken, with one step a call; the 1x, 10x and 100x runs became the same run and
+  compared a run with itself; reverted, so the spirit rows still compare the frame-based loop. The slack 10x row stays as written (the
+  user's word, q1788 (c)).
+- **Where the slack 10x spread comes from** (measured by a probe, runs 52232791030 and 52233408057): the same physics over different
+  sequences of steps differs by 2.3 %. The slack balloon over the spirit burner is holed at 9.052 s with a frame loop at 1x (a frame's end
+  cuts a step), 9.099 s (9.0988) with natural steps (no cuts, 599 steps, the same at 1x and at 10x), and 9.264 s with a frame loop at 10x
+  (and 9.120 s at 100x). A frame loop and a step loop cut at the same frames agree at every frame (clock, patch and gas temperatures).
+  **Suspected cause, for Pack to prove**: the two-way exchange of the lab's edges at the mean of a step's starting temperatures (Stage
+  101); the probe does not isolate it. The row `slack_balloon_step_10x` (owner Pack) stands.
 
 ### q1480's pictures not built
 
