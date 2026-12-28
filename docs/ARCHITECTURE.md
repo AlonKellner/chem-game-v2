@@ -2120,6 +2120,8 @@ header. The clauses stage by stage follow, a section a layer.
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
 - (Stage 1702, `docs/TDD_1702_THE_WIDER_AUDIT.md`) `tools/audit_records.py`: the tables the daily audit reads of the sessions, CI, this
   machine, the alarms, playtests and prompts, made of records kept already; `tools/review_audit.py` is its one reader.
+- (Stage 1711, `docs/TDD_1711_THE_TREND.md`) `tools/audit_trend.py`: the efficiency by day, the week's forecast as it stood, a day's dollars, and
+  the strategies begun with their figures before and since; `tools/review_audit.py` is its one reader.
 - (Stage 1676, `docs/TDD_1676_A_SCREEN_A_THREAD.md`) `native/tests/support/part.hpp`'s `dealt`: a test's loop whose items share nothing,
   dealt between the case's threads.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what

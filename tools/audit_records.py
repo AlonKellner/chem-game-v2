@@ -23,7 +23,7 @@ TEMPLATES = ("fresh_start.sh", "resume_all.sh", "wake.sh", "front_wake.sh")  # t
 PROMPTS = ("CLAUDE.md", "docs/SESSIONS.md", "docs/WORKFLOW.md", "docs/INBOX_SESSION.md", "tools/review/*.md")
 MISSING = ("CI's runner-minutes outside the trains' full gates (kept until 2026-12-24 only)", "how long a playtest sat and what it tried without a finding",
            "the machine's load and memory over time (the slots keep a job's peak alone)", "what a fresh start or a compaction lost and had to be found again",
-           "the user's own time")
+           "the user's own time", "a session's dollars for a stage's rework apart from its other work meanwhile, and for stages not landed (trend.tsv has only: spent in sessions that landed nothing that day)")
 
 
 def entries(path):
