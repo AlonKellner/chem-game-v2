@@ -539,6 +539,29 @@ header. The clauses stage by stage follow, a section a layer.
   Stage 714 (glass that cracks, `docs/TDD_714_GLASS_CRACKS.md`): `shock.hpp` (new, pure: `shock::Material` and `data/walls.json`'s `shock` (`material`, `materials`, `rated_kelvin`, `crack`, `warn_share`), `Props`, `props`, `effusivity`, `water_effusivity`, `stiffness`, `contact_share`, `rated_strength`, `strength`; a wall's three readings: `slab`/`through`, `onset`/`relax_s`, `shell_beta`/`hoop`; `slit_m3_s`; `Row`, `check_CR1`); `lab_strain.cpp` (new: `strain_walls` after `relieve_pressure`, `crack`, `set_cracks` after `set_outlets`, `warn_pour_shock` at a pour's start, `wall_material`); `lab_impl.hpp`'s `Item::strain`, `strain_most`, `onset_k`, `onset_was`, `hoop_k`, `hoop_cm`, `hoop_made`, `profile_made`, `strain_warned`, `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (saved: `cracked` and its three); `lab.hpp`'s `ItemView::strain`, `cracked`, `crack_cm`, `crack_grown`; `optics_print.hpp`'s `print::crack` (drawn by `ui_compose.cpp` as a print of `ground_glass`).
   Stage 1220 (what the air does to the person at the bench, `docs/TDD_1220_WHAT_IS_BREATHED.md`): `breath.hpp` (new, pure: `breath::Limits` and `data/breath.json`'s limits (`gases`, `of`), `exposure::Law`, `harm_rate`, `room_share`, `lungs_rate`); `LabView::lungs`, `room_air`, `unsafe`; `Lab::Impl::breathe`, `unsafe_says` (`src/lab_safety.cpp`, new), its state `lungs`, `lungs_said`, `room_said` (saved `since(1220)`), `air_bar` worked out again each step; `Ui::Impl::paint_safety`, `safety_rect`, `safety_bar` (`safety:lungs`, `safety:room`); `knobs::Knob::SafetyAir`.
   Stage 1550 (the safety gear and the person's four bars, `docs/TDD_1550_THE_GEAR.md`): `breath::mask_stops` (`data/breath.json`'s `mask`: the gases a worn mask takes away, a declared simplification); `LabView::eyes`, `body`, `hands`, `worn`; `Lab::Impl::cmd_wear` (`src/lab_commands.cpp`, `wear` and `take_off`), its state `eyes_bar`, `body_bar`, `hands_bar` (so named: `hands` is the hand's count of amounts, Stage 340), their `_said` levels, `worn` and the bench's `gear` (saved as `bar_eyes`, `bar_body`, `bar_hands`, `worn`, `gear`, each only where it differs from a fresh bench); `breathed_air` gains a `lungs_share` out-parameter so a mask filters what reaches the person and never the room's own bar; `measure`/`Lab::Impl::reading` gain the quantities `lungs`, `eyes`, `body`, `hands` (the person's, naming no item) and `square_x`, `square_y` (a vessel's, only while it stands on the bench); `tests/game/test_gear.cpp` (new).
+  Stage 1644 (a safety goal judged by its bar's worst, `docs/TDD_1644_THE_WORST_BAR.md`): `GoalTerm::worst` keeps the least
+  one of the person's four bars has read while the bench has been open, `Lab::Impl::keep_worst` and `safety_bar`
+  (`src/lab_items.cpp`) fill it before the goals and spoils are judged, and `goal_holds` judges a safety term by it. The
+  `keep_worst` also gathers, per bar, whether it had already fallen past what is asked and whether it has now, so
+  `detect_goals` tells the player once for the bench ("Something reached your hands... Start the puzzle again.") and not
+  once for every goal that names that bar. The
+  `Goal::lost` and `lost_says` (`include/lab/lab.hpp`) carry a goal that can never be met again and the lab's own words
+  for why, said in one place (`said_fell`, which leaves off "Start the puzzle again" where the saved `solved_once` latch
+  says the bench was once solved -- set from `all_goals_met` at any detection, and never cleared, because the lift that
+  scalds a hand takes the beaker off its mark in the same command and the goals read "not met" at every fall). The screen shows them where that goal is drawn -- EVERY place one is drawn: the goals' pill
+  (`Ui::Impl::paint_goals_pill`, `src/ui_booknotes.cpp`) crossfades an open ring into a red cross for a lost goal,
+  Storage's slot (`src/ui_paint.cpp`) crossfades "lost" over the word it had, by that same eased share, and never draws a
+  term's "now" line in green on one, `ui_labels.cpp` crosses the
+  box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)
+  puts the reason at the strip's corner, with no chip needed under it (puzzle 2a's goals are all on labels, so its strip
+  is empty) and only once `hand_carry_on` is false, so nothing is read to a player mid-carry. What each of the three
+  draws of a loss is ONE eased share per goal id, `Ui::Impl::goal_lost_eased` and `lost_eased` (`src/ui_impl.hpp`),
+  crossfaded over 0.25 s in `ease_goal_strip` for every game goal of the bench and not for the strip's own alone: it
+  lived in `GoalChip`, which a goal carrying a vessel never has, so the pill and the slot changed in one frame (SM1), and
+  the slot went on reading the raw flag for a round after that (the second review found it; a word is crossfaded by
+  drawing both, each at its own share, since a string cannot be eased as a colour can). The
+  same function now lets a goal or spoil that names neither item nor slot hold, reading its terms with no item: those are
+  the person's own quantities, and such a goal could never hold before.
   Stage 1637 (a carried vessel spills what rides up its wall, `docs/TDD_1637_THE_SPILL.md`): `Lab::Impl::carry_swell`
   turns the hand's acceleration into the volume the vessel no longer holds, and `Lab::Impl::carry_clock` spends the second
   the key asked for, a step at a time, AFTER the step it acted in (the steps being adaptive, one quiet step can be a whole
@@ -1122,6 +1145,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1155, `docs/TDD_1155_REPLAYS_UNCHECKED.md`, GAME_SPEC §18 D1) `lab.hpp`: `Lab::set_unchecked` (`lab_impl.hpp`'s
   `unchecked`; a copy, a save, a load check again; a refused command's rollback and a shadow keep it);
   `smooth_screen.cpp`'s `place`: the screen played again is given its lab unchecked. Test: `test_checked.cpp`.
+- (Stage 1684, `docs/TDD_1684_A_PAIRS_HALVES_WALKED.md`) `SmoothScreen::things` of a pair's halves: the screen's lab's items and its ideal lab's.
 - (Stage 529, `docs/TDD_529_SMOOTH_COST.md`) `smooth.hpp`: `SmoothMeasure::follow` (tiles followed down at a time), `about_depth`, `exact`, `played_halvings`, `alike`; `SmoothAbout` (whether the pixels about a sample are read: of enough tiles, all, none); `SmoothMove::differ` (what differs, by body and kind), `Tile::sure`; `SmoothTimeline::hand_acts`; `SmoothWalk`'s `Halved` (a piece and the tiles followed in it) and `Played` (a piece in up to eight slices), `Seen`, `looked`, `finish` (the play's frames looked at up to `stride` together; a walk is finished before its report is read). `optics_frames.hpp`: `in_a_piece` (a piece within a piece runs on its thread), `OpticsFrames::move` (another pixel, the traced corners kept). `tutorial.cpp`: `may_be_worked_out` (a report's expression with no value yet, by its reason's id).
 - (Stage 545, `docs/TDD_545_SMOOTH_RECORD.md`) `SmoothScreen::set_half`, `halved` (a pair's two labs side by side, each half its own walk); `SmoothReport::shown` (a walk that saw nothing fails). `bench/smooth/ID.json` (chem-smooth-record/1), `tools/smooth_record.py` (check, write, shard, walk), `.github/workflows/smooth.yml`.
 - (Stage 579, `docs/TDD_579_SMOOTH_NAMES.md`) `smooth.cpp`'s `body_at`: a bar holds a point only within half its width of its line (`bar_holds`), as the pass's `thing_at`; `verify_keys.*`'s TIMEOUT an hour under `CHEM_SANITIZE`.
@@ -1441,6 +1465,16 @@ header. The clauses stage by stage follow, a section a layer.
   together), `kinds_of`, `check_CV1`, `check_CV5`. The compendium's list is untouched. No header or directory added. Test:
   `test_compendium_substances.cpp` (also the five facts of the design: a vessel's readout, the room's air, a sign's lack of
   a kind, Gibbs energy across species, the progress reader and a key it does not know).
+- (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`, GAME_SPEC §13.27, §13.28, §13.33, §18 RB1) The compendium's body (the list, a page, the
+  periodic table) in a rectangle of the screen. `src/ui_reference_body.cpp` (a file added; no header, no directory): `RefMap` and `ref_map_of`
+  (`ui_impl.hpp`: the uniform scale from the notebook's own coordinates, its design, to a host's rectangle, `usable` down to 60% of the
+  width and `reflayout::least_body()` design px of height (516: the table's last row and its foot line, computed from the layout's constants; `Ui::reference_least`); the notebook's is the identity, flagged `notebook` by its own path alone, `in_notebook_host()`), `Impl::RefScope` (the host a call works in), `ref_hosts`,
+  `paint_reference_body(host)`, `press_reference_body(host, x, y)`, `body_locate` (the names of the body, in the design) and `ref_tab_press` /
+  `paint_reference_tab` (the tab's place in the screen's presses and paints). `comp_list()` and `page_view()` replace the constants
+  `COMP_LIST` and `PAGE_VIEW` (they stand on `ref_dh()`, the host's design height; the notebook's 1010); `body_hosted()` (the notebook's reference page or
+  the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
+  rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
+  `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
 
 ## `native/capi/`
 

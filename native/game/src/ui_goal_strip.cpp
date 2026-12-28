@@ -109,6 +109,14 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 		met_terms = static_cast<int>(g.terms.size());
 		return 1.0f;
 	}
+	// (Stage 1644, found in review) and a LOST goal's way is none. A goal counted by terms reads its way from the
+	// present readings and never looks at `progress`, so with a vessel back in the slot a lost goal's segments filled
+	// again as the bar healed -- against the card's own "Waiting does not take it back". The comment beside the bar
+	// said this was already so because progress is 0; that was true of a progress goal alone.
+	if (g.lost) {
+		met_terms = 0;
+		return 0.0f;
+	}
 	if (g.shown == "box") {
 		return 0.0f;
 	}
@@ -118,11 +126,18 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 	return static_cast<float>(std::clamp(g.progress, 0.0, 1.0));
 }
 
-// its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met
-auto Ui::Impl::goal_state(const Goal &g) const -> std::string {
+// its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
+// lost (Stage 1644: never to be met again)
+auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	const std::string held = held_in_slot(g.slot);
 	if (g.met) {
 		return "met";
+	}
+	// (Stage 1644, Watch's frame-by-frame play) with_loss false: the words it would wear if it were not lost, which is
+	// what the chip crossfades OUT of as the red "lost" comes in. Asking for them with the loss in gave "lost" twice
+	// over, once in ink at full strength beside the red one, for fourteen frames.
+	if (with_loss && g.lost && lost_shown()) {
+		return "lost"; // (Stage 1644) it can never be met again: said in the tree exactly as it is drawn on the chip
 	}
 	if (held.empty()) {
 		return "open";
@@ -157,6 +172,18 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.met = g->met ? 1.0f : 0.0f;
 			goal_chips.push_back(c);
 		}
+		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
+		for (const Goal &g : view.goals) {
+			if (g.game) {
+				goal_lost_eased[g.id] = g.lost && lost_shown() ? 1.0f : 0.0f;
+			}
+		}
+		// (Stage 1644, found in review) AND THE CARD, which this branch used to leave standing: the same Impl is kept
+		// across a reset and a choice from the list (`begin()`, ui_reports.cpp), and the easing below never runs on
+		// the frame a bench opens. Before the words were remembered an empty line hid it; with `goal_lost_said` they
+		// outlived their bench, so a player obeying "Start the puzzle again" met the old loss on the fresh bench.
+		goal_lost_said.clear();
+		goal_lost_alpha = goal_lost_line().empty() ? 0.0f : 1.0f; // (at once, as the chips are: this bench's own state)
 		return;
 	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
@@ -182,17 +209,46 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		next.push_back(c);
 	}
 	goal_chips = std::move(next);
+	// (Stage 1644) and lost for good, crossfaded over the same 0.25 s as met, since it is the same kind of change --
+	// for EVERY game goal, whether the strip draws it or Storage and the pill do (found in review: the pill crossed in
+	// one frame). Never mid-carry, as the label and the line are not.
+	std::map<std::string, float> lost_next;
+	for (const Goal &g : view.goals) {
+		if (!g.game) {
+			continue;
+		}
+		const float was = lost_eased(g);
+		const float lost_to = g.lost && lost_shown() ? 1.0f : 0.0f;
+		lost_next[g.id] = lost_to > was ? std::min(lost_to, was + dt / 0.25f) : std::max(lost_to, was - dt / 0.25f);
+	}
+	goal_lost_eased = std::move(lost_next);
+	// (Stage 1644) the line under the strip eases in over 0.5 s, and is gone while a hand carries
+	const float lost_to = goal_lost_line().empty() ? 0.0f : 1.0f;
+	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
+	goal_lost_said = goal_lost_alpha <= 0.0f && lost_to <= 0.0f ? std::string() : goal_lost_said;
+	goal_lost_alpha = lost_to > goal_lost_alpha ? std::min(lost_to, goal_lost_alpha + dt / 0.5f) : std::max(lost_to, goal_lost_alpha - dt / 0.5f);
 }
 
 auto Ui::Impl::goal_strip_moving() const -> bool {
+	if (goal_lost_alpha != (goal_lost_line().empty() ? 0.0f : 1.0f)) {
+		return true; // (Stage 1644) its line easing in or out
+	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
-		return !goal_chips.empty();
+		// with no chips the corner card still rides that alpha (Stage 1644, found in review), so the ease is movement
+		// on the screen and SM1 must be told of it; with neither chips nor card there is nothing to move
+		return !goal_chips.empty() || !goal_lost_line().empty() || goal_lost_alpha > 0.0f;
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		int n = 0;
 		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f)) {
+			return true;
+		}
+	}
+	// (Stage 1644) and any game goal's lost mark still crossfading, the pill's and Storage's among them
+	for (const Goal &g : view.goals) {
+		if (g.game && lost_eased(g) != (g.lost && lost_shown() ? 1.0f : 0.0f)) {
 			return true;
 		}
 	}
@@ -215,6 +271,9 @@ auto Ui::Impl::goal_strip_told() const -> bool {
 }
 
 auto Ui::Impl::paint_goal_strip() -> void {
+	// (Stage 1644) why a goal is lost, FIRST and on its own guards: with no chip standing -- puzzle 2a, whose goals are
+	// all on their vessels' labels -- the strip has nothing to paint and the reason still belongs at its corner
+	goal_lost_draw();
 	if (goal_chips.empty() || goal_strip_alpha <= 0.0f || menu) {
 		return;
 	}
@@ -237,7 +296,10 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		text(r.x + 30.0f, r.y + 21.0f, words, faded(INK, a), 14);
 		// its way: a bar, or a segment a term where the bench keeps what they read, or a box's empty or full bar
 		const Rect bar{ r.x + 10.0f, r.y + 34.0f, 224.0f, 8.0f };
-		const uint32_t fill_colour = faded(mix(STEEL, GOOD, c.met), a);
+		// (Stage 1644) LOST: the bar drains and dims. `goal_progress` sets a lost goal's progress to 0, so `goal_way`
+		// reads empty and the fill eases down to nothing, dimmed as it goes -- a bar that no longer leads anywhere.
+		// (it said "keeps its fill and dims" when this stage began, which the progress mend made false)
+		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
 		const std::string held = held_in_slot(g.slot);
 		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {
 			const float n = static_cast<float>(g.terms.size()), gap = 4.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
@@ -256,7 +318,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			}
 		}
 		// its state at the right, in words (colour is never alone): open, NN %, n of m, not met, met with a tick box
-		const std::string state = goal_state(g);
+		// (Stage 1644, found in review) reckoned from the words actually DRAWN, `goal_state(g, false)`, and not from
+		// the state with the loss in: a lost goal with an empty slot drew its fading "open" in INK where a moment
+		// before it was DIM, a colour turning over in one frame at the set-down and back at the pick-up. That is this
+		// stage's own instrument (SM1) catching this stage, which is a fair thing to have happen.
+		const std::string state = goal_state(g, false);
 		const bool short_of = state != "open" && !g.met;
 		const float wx = r.x + r.w - 70.0f;
 		if (c.met > 0.0f) {
@@ -266,13 +332,79 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			line(box.x + 7.0f, box.y + 12.0f, box.x + 13.0f, box.y + 4.0f, faded(0xffffffffu, a * c.met), 2.0f);
 			text(wx + 22.0f, r.y + 42.0f, "met", faded(GOOD, a * c.met), 13);
 		}
-		if (c.met < 1.0f) {
+		if (const float lost = lost_eased(g); lost > 0.0f) {
+			// (Stage 1644, inbox q1793) a box with a cross where met draws its tick, and the word beside it: colour is
+			// never alone, so the cross and "lost" say it twice over
+			const Rect box{ wx, r.y + 29.0f, 16.0f, 16.0f };
+			rect_fill(box, faded(BAD, a * lost));
+			line(box.x + 4.0f, box.y + 4.0f, box.x + 12.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
+			line(box.x + 12.0f, box.y + 4.0f, box.x + 4.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
+			text(wx + 22.0f, r.y + 42.0f, "lost", faded(BAD, a * lost), 13);
+		}
+		if (c.met < 1.0f && lost_eased(g) < 1.0f) { // (Stage 1644) faded by 1 - the lost share, not cut away the frame `lost` turns on
 			// (met and still crossfading: the words it had as its way reached the end)
 			const std::size_t n = g.terms.size();
-			const std::string shown = !g.met ? state : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
+			const std::string shown = !g.met ? goal_state(g, false) : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
 			const std::size_t cut = shown.find(" terms");
-			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met)), 13);
+			// faded by BOTH: as it is met (the tick's crossfade) and as it is lost (the red "lost"'s). Watch's play
+			// found the second factor missing, so at a set-down the old words stood at full strength in ink beside
+			// the red ones fading in, and at a pick-up they came back at full strength over the red fading out.
+			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met) * (1.0f - lost_eased(g))), 13);
 		}
+	}
+}
+
+// (Stage 1644, inbox q1793 with Screen) WHY A GOAL IS LOST, under the strip, where a player is already looking: one
+// block of the strip's width, the lab's own sentence wrapped at 13 px, easing in over 0.5 s as the chips do. It opens
+// over nothing and wants no click -- a card was the other way, and a card over the bench while a hot beaker is in hand
+// hides the strip and the marks the player is carrying it to.
+//
+// IT WAITS FOR AN EMPTY HAND. Nothing of it appears mid-carry: the lab says it at once (its notice), and the strip
+// shows it at the first frame the hand holds nothing, so a player is never read a verdict while still acting on it.
+// (Stage 1644) the words themselves, whatever is shown of them: `goal_lost_said` keeps the last ones while the fade
+// runs, since a card that returns empty the moment the hand fills has nothing left to ease out with (the stage's own
+// review, third round: the ease was built and then never seen, because this gate ran before it).
+auto Ui::Impl::goal_lost_words() const -> std::string {
+	for (const Goal &g : view.goals) {
+		if (g.game && g.lost && !g.lost_says.empty()) {
+			return g.lost_says;
+		}
+	}
+	return std::string();
+}
+
+auto Ui::Impl::goal_lost_line() const -> std::string {
+	if (!lost_shown()) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
+		return std::string();
+	}
+	// EVERY goal of the bench, not only the strip's chips: puzzle 2a's three goals each name a vessel, and a vessel's own
+	// goal is drawn on its label, so its strip is empty. The reason still belongs at the strip's corner, which is the
+	// place the game keeps for goal news whether or not a chip is standing there (measured: without this the words
+	// never reach the screen in the one puzzle they were asked for).
+	return goal_lost_words(); // (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
+}
+
+void Ui::Impl::goal_lost_draw() {
+	// the words the card still shows: kept while the alpha eases out, so a pick-up fades the card instead of cutting it
+	const std::string says = goal_lost_alpha > 0.0f && goal_lost_line().empty() ? goal_lost_said : goal_lost_line();
+	// THE STRIP'S OWN ALPHA, with chips or without (Stage 1644, found in review). My ground for the hard 0-or-1 above
+	// was simply wrong -- `ease_goal_strip` eases `goal_strip_alpha` whether or not there are chips -- and on puzzle
+	// 2a, which has no chips, opening Storage cut the reason away in a single frame and shutting it brought it back
+	// in one. The one-frame test did not cover opening Storage; that is a gap this line closes rather than hides.
+	const float a = goal_strip_alpha * goal_lost_alpha;
+	if (says.empty() || a <= 0.0f || menu) {
+		return;
+	}
+	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
+	const float top = goal_strip_shown_y + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
+	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
+	const Rect r{ goal_strip_shown_x, top, GOAL_CHIP_W, h };
+	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and
+	// is an inset box. The words stay Text commands drawn inside its rect, which is what the person-paced test reads
+	floating_card(r, a);
+	for (std::size_t k = 0; k < lines.size(); ++k) {
+		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(INK, a), 13);
 	}
 }
 
