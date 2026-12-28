@@ -4,26 +4,36 @@ GAME_SPEC §13.1 "The view of the room". The user, play note 4, 2026-12-27: "The
 levels, the default view fits the entire grid within, and the grid is the definition of the level bounds. The farthest
 zoom should at most fit the entire grid on screen, no more than that. In general, fit should be closer."
 
-The first sentence describes the opening view that is (on most levels it already fits the grid): the opening view is not
-changed. The note asks two things, and this stage does those.
+The first sentence describes the opening view that is (on most levels it already fits the grid); the note asks two things.
+A first round of this stage clamped every view at or past the farthest zoom to the grid, panned and zoomed alike; the
+review found that slid the bottle from under the wheel's pointer (the meniscus play's bottle, 202 px over four notches,
+which is what moved `meniscus_stripe`'s picture) and broke "zoomed about the pointer". The rule below is the mended one.
 
 ## The note's parts, and where each is tested
 
 | Part | What | Test |
 |---|---|---|
-| the farthest zoom: "at most fit the entire grid on screen, no more" | the wheel and a hand's drag stop at the grid: `view_least(room, limit)`, `Impl::view_limit` (the grid with its front's `BENCH_SHOWN` px, and what is placed past it, within the room) | `test_fit_closer.cpp`: zoomed in, then out as far as the game allows at three points of the screen, on five benches of four grids (56 x 30, 40 x 20, 75 x 40): no more than the grid is shown on its tighter side, and a pan to the limits stays within it |
-| "fit should be closer" | the top bar's "fit" (`Impl::fit_view`): what is placed, and the squares a lesson's step asks the hand to reach, with `FIT_CLOSE` = 0.05 of its size on each side (the opening view keeps `FIT_MARGIN` 0.25), no closer than `FIT_MOST` (4x), never wider than the grid | `test_fit_closer.cpp`: the pure `view_fit` margin, closer than the opening view's; "fit" pressed at a person's pace on three benches: as close as the opening view, never wider than the grid, Home the opening view again; a lesson's far square in view after "fit" |
-| "the default view fits the entire grid" | not changed | the existing first-view cases of `test_view.cpp` |
+| the farthest zoom: "at most fit the entire grid on screen, no more" | one floor, `view_least(room, limit)` (`Impl::view_limit`: the grid with its front's `BENCH_SHOWN` px, and what is placed past it, within the room), for the wheel, a zoom in from the whole room (one notch in rests at the farthest at most) and the opening view of a wide bench (`default_view`'s last step) | `test_fit_closer.cpp`: zoomed in then out as far as the game allows at three points of the screen on five benches, no more than the grid on its tighter side; whole room then one notch in, and the opening view of demo, torricelli and density_column, no wider than the grid |
+| "fit should be closer" | the top bar's "fit" (`Impl::fit_view`): what is placed, and the squares a lesson's step asks the hand to reach, with `FIT_CLOSE` 0.05 of its size on each side (the opening view keeps `FIT_MARGIN` 0.25), no closer than `FIT_MOST`, never wider than the grid; shown whenever the view is not the fit already | `test_fit_closer.cpp`: the pure `view_fit` margin; "fit" pressed at a person's pace: strictly closer than the opening view where the opening is not at `FIT_MOST`, never wider than the grid, the button there at the opening and gone once pressed, Home the opening view; a lesson's far square in view |
+| "the default view fits the entire grid" | as it was, except a wide bench's opening view is floored at the grid | the first-view cases of `test_view.cpp`; the wide bench above |
 
-## The rule
+## The rule (GAME_SPEC §13.1)
 
-- **The margin: a twentieth.** A general share of what is fitted (not a pixel padding): a small thing fits at 4x, a grid-wide
-  one at the grid. `FIT_MARGIN` (the opening view's quarter, the user's word of Stage 290) is as it was.
-- **The farthest zoom.** `view_zoomed` takes no view out past `view_least`, and never takes a view in that is farther out
-  already (the "whole" view, 1x, is the screen's whole room, not a zoom); `view_within` keeps a view at or past it inside the
-  limit, centred where the room is larger than the grid. The wheel, the pan and `fit_view` use it; the first view, the keys'
-  reveal, a resume and the "whole" button are as they were.
-- **The fit command** is shown where the view is not the first view (as before) and goes to `fit_view`.
+- **A zoom in is exactly about the pointer, never clamped** (`view_zoomed`): the point under the pointer stays under it, and a
+  view zoomed in about one of its points lies within the one it was. Test: `test_fit_closer.cpp`, notches in at three
+  points from the farthest zoom: the point stays within half a pixel, the new view within the old.
+- **A zoom out is about the pointer too**, and as its scale comes in to the farthest (from twice it, `VIEW_EASE_BAND`) the
+  view is brought to lie on the grid by a weight that is a smoothstep of the scale (`view_on_grid_weight`): eased, the one
+  place the pointer's anchor gives way. At the farthest it shows the grid and no more, centred where the room is larger.
+  Test: the same notches of 0.95 from 3x the farthest at three points: the largest step of the grid's corner in one notch is
+  no more than the zoom's own about the pointer (the easing adds none), and the end lies on the grid. Read on the stage's
+  pure `view_zoomed` (built off the tree): 77.8, 98.3 and 127.6 px at pointers 300, 960 and 1700, the zoom's own.
+- **The pan is as on main**: the room's own clamp; only at the farthest zoom (where there is nothing to pan to) the view
+  stays on the grid (`view_within`).
+- **The whole room (1x) is the player's own choice** and the button is as it was; a zoom out from it takes no view in, a
+  zoom in from it lands at the farthest at most.
+- **The fit command** goes to `fit_view`; its button is shown whenever `vw != fit_view()`, the opening view of a level
+  included (it was hidden at the opening view).
 
 ## Found with it, mended: the way to a bar
 
@@ -35,8 +45,16 @@ Test: `test_fit_closer.cpp`, the whole view, a hand from up-left to the vessel, 
 
 ## Tests whose measure changed (the user, play note 4, 2026-12-27)
 
-`test_view.cpp`, the Stage 42 case: pressed, "fit" was the first view (`== first`); it is the fit now, as close or closer
-(`scale >= first.scale`, `<= FIT_MOST`).
+`test_view.cpp`, the Stage 42 case: at the first view `view:fit` was not there (`CHECK_FALSE`); it is now (the fit button is
+shown while the view is not the fit); pressed, "fit" was the first view (`== first`); it is the fit now, as close or closer
+(`scale >= first.scale`, `<= FIT_MOST`) and the button gone. The Stage 294 acid case (view.11) is as on main (the pan is
+the room's own again). `tools/test_meniscus_stripe.sh` is as on main (region `926,824,200,10`, guard 1000, limit 100).
+
+## What moves, listed
+
+The fit button is drawn at the opening view of every level that has something placed (it was hidden there): the screenshots
+and the pictures that include the top right corner of the room. A wide bench (placed items spanning more than two thirds of
+its limit) opens at the farthest zoom instead of wider: the benches and the reading come from the wide run's failures (below).
 
 ## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
@@ -51,26 +69,17 @@ hand's own ease at a closer view. The reproduction is now a test of this stage (
 pointer step (6.01 px), set from main's measured 6.0 px; its reading on this stage's tip (9ab30ce9b3 and the test commit; https://github.com/AlonKellner/chem-game-v2/actions/runs/52199530541): 6.00049 px, main's 6.00049 px.
 Not marked known-wrong.
 
-## Changed measure: meniscus_stripe's region
+## What happened to meniscus_stripe in the first round
 
-`tools/test_meniscus_stripe.sh` reads a 200 by 10 region of the play's close mark. The view's pan now stays within the grid, so
-the same picture stands 202 px further right (read on the runners, the lit liquid's left edge at row 653: 990 on main
-(https://github.com/AlonKellner/chem-game-v2/actions/runs/52205687335), 1192 here (https://github.com/AlonKellner/chem-game-v2/actions/runs/52205690592);
-every row and width the same). The region is the same cut of the picture: `926,824,200,10` -> `1128,824,200,10` (x + 202).
-The guard (1000 lit pixels) and the limit (100) are as they were.
-
-Why, and what was read (a throwaway probe printing the play's last mark's scene, never pushed to the stage branch; the same
-play, main de553817b6-era `origin/main` vs this tip). The dichromate beaker, the play's last mark: layout left 964.18 on main
-(https://github.com/AlonKellner/chem-game-v2/actions/runs/52223652433), 1166.33 here
-(https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632): the vessel stands 202.15 layout px further right, the
-same 202 as the region's move; the view's scale is the same 2.4414 on both and its x 749.81 -> 667.01 (the pan stays in the
-grid), so the beaker's drawn left edge is 523.38 -> 1219.05 on the screen, its size 301.15 by 616.31 on both. Not reconciled:
-the lit liquid's left edge moved 202 px on the screen (990 -> 1192, the dump's own x) where the beaker's drawn left edge
-moved 696, so the region follows the lit liquid (what the check reads), not the beaker's rect; the play's pointer steps are
-squares on screen, so a view that stands elsewhere puts the carried vessel elsewhere. The check on a picture with the
-stripe put back (a corrupted trace of this tip's own close mark: 300 lit pixels' green raised by half their red, the rest as
-drawn): as drawn 34 yellower pixels of 1620 lit (at most 100); corrupted 334 (the check fires).
+Its play zooms in about the pointer. With the first round's clamp the wheel's zoom slid the bottle 202 px right over four
+notches (the bottle under the pointer at x = 1270; the view's x 667 instead of 750), and the lit liquid with it (its left
+edge at row 653: 990 on main, 1192 then; https://github.com/AlonKellner/chem-game-v2/actions/runs/52205687335 and
+https://github.com/AlonKellner/chem-game-v2/actions/runs/52205690592); its region was moved 202 px to follow. A zoom in is
+now exactly about the pointer, the region is as on main (`926,824,200,10`, guard 1000, limit 100). The check fires on a
+corrupted trace (300 lit pixels' green raised by half their red: 334 yellower of 1620 lit, limit 100; as drawn 34;
+https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632).
 
 ## Records
 
-The opening view is as it was: no screenshot or golden moves.
+The opening view is as it was except the fit button (drawn, now, at every opening view with something placed) and a wide
+bench's floor; what moves is listed above and, once the wide run has read it, below.

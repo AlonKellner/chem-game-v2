@@ -116,6 +116,8 @@ TEST_CASE("fit: the fit command on a compact bench is closer than the opening vi
 		CAPTURE(bench);
 		Person p(bench);
 		const lab::View first = p.ui->view();
+		float ox = 0, oy = 0;
+		CHECK(p.ui->locate("view:fit", ox, oy)); // (Stage 1669: the fit button is there while the view is not the fit)
 		const lab::LabView &lv = p.ui->lab().view();
 		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
 		const float least = std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y));
@@ -135,6 +137,12 @@ TEST_CASE("fit: the fit command on a compact bench is closer than the opening vi
 		CHECK(fit.scale >= least - 0.001f); // (never wider than the grid)
 		CHECK(fit.scale >= first.scale - 0.001f); // (as close as the opening view, or closer)
 		CHECK(fit.scale <= lab::FIT_MOST);
+		// closer than the opening view wherever there is room to be (the opening view not at the closest a fit goes)
+		if (first.scale < lab::FIT_MOST - 0.01f) {
+			CHECK(fit.scale > first.scale);
+		}
+		// and fit is what it is: the button gone, a second press nowhere to go
+		CHECK(!p.ui->locate("view:fit", ox, oy));
 		// Home: the opening view again
 		p.ui->key(lab::Ui::KeyView);
 		p.pause(0.5);
@@ -231,4 +239,88 @@ TEST_CASE("fit: zoomed, a vessel in hand moves by the hand's own step as the han
 	}
 	MESSAGE("largest step of the held vessel in one frame: " << worst << " px, the hand at y = " << at_y);
 	CHECK_MESSAGE(worst <= 6.01f, "the held vessel moved " << worst << " px in one frame, the hand at y = " << at_y); // (one pointer step)
+}
+
+TEST_CASE("fit: zoomed in a notch at a time, the point under the pointer stays under it to half a pixel and the view stays within the grid it started in (Stage 1669)") {
+	for (const char *bench : { "data/benches/demo.json", "data/benches/torricelli.json", "data/benches/density_column.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+		// out to the farthest zoom, which lies on the grid, then in about three points of the screen, a notch at a time
+		for (int notch = 0; notch < 40; ++notch) {
+			p.ui->zoom(960.0f, 700.0f, 0.8f);
+			p.pause(0.05);
+		}
+		p.pause(0.5);
+		for (const float at : { 300.0f, 960.0f, 1700.0f }) {
+			for (int notch = 0; notch < 4; ++notch) {
+				const lab::View before = p.ui->view();
+				const float lx = lab::layout_x(before, room, at), ly = lab::layout_y(before, room, 700.0f);
+				p.ui->zoom(at, 700.0f, 1.25f);
+				p.pause(0.5);
+				const lab::View after = p.ui->view();
+				CHECK(std::fabs(lab::screen_y(after, room, ly) - 700.0f) <= 0.5f);
+				CHECK(std::fabs(lab::screen_x(after, room, lx) - at) <= 0.5f);
+				// what was shown is all there is: a view zoomed in about one of its points lies within the one it was
+				CHECK(after.x >= before.x - 0.5f);
+				CHECK(after.y >= before.y - 0.5f);
+				CHECK(after.x + ROOM_W / after.scale <= before.x + ROOM_W / before.scale + 0.5f);
+				CHECK(after.y + ROOM_H / after.scale <= before.y + ROOM_H / before.scale + 0.5f);
+			}
+			for (int notch = 0; notch < 40; ++notch) {
+				p.ui->zoom(960.0f, 700.0f, 0.8f);
+				p.pause(0.05);
+			}
+			p.pause(0.5);
+		}
+	}
+}
+
+TEST_CASE("fit: zoomed out toward the farthest, the view is eased onto the grid, a small step a notch, and lies on it at the farthest (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	const lab::ViewRoom limit{ 400, 440, 1120, 644 };
+	const float least = lab::view_least(room, limit);
+	REQUIRE(least > 1.2f);
+	float worst = 0.0f, plain_worst = 0.0f;
+	for (const float at : { 300.0f, 960.0f, 1700.0f }) {
+		lab::View v = lab::view_centred_on(room, 700.0f, 700.0f, 3.0f * least);
+		lab::View plain = v; // the same notches about the pointer alone, down to the farthest scale
+		for (int notch = 0; notch < 80; ++notch) {
+			const lab::View next = lab::view_zoomed(v, room, at, 700.0f, 0.95f, limit);
+			lab::View p2 = plain;
+			p2.scale = std::max(plain.scale * 0.95f, least);
+			p2.x = lab::layout_x(plain, room, at) - (at - ROOM_X) / p2.scale;
+			p2.y = lab::layout_y(plain, room, 700.0f) - (700.0f - ROOM_Y) / p2.scale;
+			p2 = lab::view_within(p2, room);
+			// where the grid's corner stands on the screen, notch to notch
+			worst = std::max(worst, std::hypot(lab::screen_x(next, room, limit.x) - lab::screen_x(v, room, limit.x), lab::screen_y(next, room, limit.y) - lab::screen_y(v, room, limit.y)));
+			plain_worst = std::max(plain_worst, std::hypot(lab::screen_x(p2, room, limit.x) - lab::screen_x(plain, room, limit.x), lab::screen_y(p2, room, limit.y) - lab::screen_y(plain, room, limit.y)));
+			v = next;
+			plain = p2;
+		}
+		CHECK(v.scale == doctest::Approx(least));
+		// at the farthest it shows the grid and no more: its tighter side the screen's, centred on the grid's on the other
+		CHECK(v.x >= limit.x - 0.5f);
+		CHECK(v.y >= limit.y - 0.5f);
+		CHECK(v.x + ROOM_W / v.scale <= limit.x + limit.w + 0.5f);
+		CHECK(v.y + ROOM_H / v.scale <= limit.y + limit.h + 0.5f);
+	}
+	MESSAGE("the largest step of the grid's corner in one notch of 0.95: " << worst << " px, about the pointer alone " << plain_worst << " px");
+	CHECK(worst <= plain_worst + 1.0f); // (the easing adds no step beyond the zoom's own about the pointer)
+}
+
+TEST_CASE("fit: from the whole room one notch in rests no wider than the grid, and the opening view of a wide bench is no wider (Stage 1669)") {
+	for (const char *bench : { "data/benches/demo.json", "data/benches/density_column.json", "data/benches/torricelli.json" }) {
+		CAPTURE(bench);
+		Person p(bench);
+		const lab::LabView &lv = p.ui->lab().view();
+		const float square = std::min(1120.0f / static_cast<float>(lv.cols), 600.0f / static_cast<float>(lv.rows));
+		const float least = std::min(ROOM_W / (static_cast<float>(lv.cols) * square), ROOM_H / std::min(static_cast<float>(lv.rows) * square + BENCH_FRONT, ROOM_Y + ROOM_H - BENCH_Y));
+		CHECK(p.ui->view().scale >= least - 0.001f); // (the opening view)
+		p.ui->whole_view();
+		p.pause(0.5);
+		p.ui->zoom(960.0f, 700.0f, 1.25f);
+		p.pause(0.5);
+		CHECK(p.ui->view().scale >= least - 0.001f);
+	}
 }

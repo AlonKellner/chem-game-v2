@@ -134,6 +134,11 @@ auto Ui::Impl::default_view() const -> View {
 		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
 		v = view_within(v, VIEW_ROOM);
 	}
+	// (Stage 1669, the user, play note 4, 2026-12-27: "The farthest zoom should at most fit the entire grid on screen") one
+	// floor for every way to a view: a bench whose placing is wide opens no wider than the grid shows
+	if (const ViewRoom limit = view_limit(); view_limited(limit) && v.scale < view_least(VIEW_ROOM, limit)) {
+		v = view_within(View{ view_least(VIEW_ROOM, limit), 0.0f, 0.0f }, VIEW_ROOM, limit);
+	}
 	return v;
 }
 

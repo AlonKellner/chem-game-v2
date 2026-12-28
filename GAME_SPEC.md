@@ -8570,8 +8570,17 @@ under or in another, a circuit's part, a tubing's path; the rectangle round thei
 its size more on every side, centred and as large as the view shows it whole, no closer than 4× (by the bench's edge,
 as near its middle as the view allows); nothing placed, the bench's middle at 2×. Opening, choosing, resetting and
 loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home, Ctrl/Cmd+0 and
-the view's "fit" (in its top right corner, shown where the view is not the first) come back to it, the view's "whole"
-(shown while zoomed) to 1×; its scale beside them. What of the bench the view puts past its part of the screen
+the view's "fit" (in its top right corner, shown where the view is not the fit already) go to what is placed, and the
+squares a lesson's step asks the hand to reach, a twentieth of its size more on every side (Stage 1669, the user, play
+note 4, 2026-12-27: "fit should be closer"; Home and Ctrl/Cmd+0 come back to the first view), the view's "whole"
+(shown while zoomed) to 1×; its scale beside them. **The farthest zoom out is the level's grid** (Stage 1669, the user:
+"the farthest zoom should at most fit the entire grid on screen, no more than that"; the level's bounds are its grid, with
+its front shown, and what is placed past it, within the room): one floor for the wheel, a zoom in from the whole room
+(which lands at the farthest at most) and the first view (a wide bench opens no wider than the grid shows). **A zoom in
+is exactly about the pointer, never clamped**; a zoom out is about the pointer too, and as the view nears the farthest
+(from twice its scale, by a smoothstep of the scale) it is brought to lie on the grid, eased, no jump: at the
+farthest it shows the grid and no more, centred on it where the room is larger, and there is nothing to pan to. This is
+the one place the pointer's anchor gives way. The pan is otherwise the room's, as before. What of the bench the view puts past its part of the screen
 (over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
 hand. A ray bent through the bench comes to the room's wall at any view (Stage 294, the user's word: the refraction
 bends the rays to the same background, as bright, whatever the zoom; the background does not change for being off the

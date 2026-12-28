@@ -1183,7 +1183,7 @@ struct Ui::Impl {
 	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
 	std::optional<Rect> placed_bounds() const;
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
-	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
+	// EMPTY_SCALE; Home's and Ctrl/Cmd+0's (Stage 1669: no wider than the level's grid shows; the top bar's "fit" is fit_view's)
 	View default_view() const;
 	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
 	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
@@ -3961,12 +3961,12 @@ struct Ui::Impl {
 	void paint_gear(int k);
 	bool gear_press(float x, float y);
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
-	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
+	// zoomed (Stage 42: the top bar's), "fit" (Stage 1669: the view fit closer, fit_view) where the view is not it
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != default_view() && vw != fit_view(); } // (Stage 1669: not once it is fit)
+	bool fit_button_shown() const { return vw != fit_view(); } // (Stage 1669: whenever the view is not the fit already)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")

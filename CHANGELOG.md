@@ -3,10 +3,12 @@
 ## Unreleased (2026-12-27, Stage 1669; fit closer, and no zoom out past the grid)
 
 - `docs/TDD_1669_FIT_CLOSER.md` (the user, play note 4, 2026-12-27). The top bar's `fit` fits what is placed, and a lesson step's
-  squares, with a twentieth of its size on each side (`fit_view`, `FIT_CLOSE`; the opening view keeps its quarter), never wider than
-  the grid; the farthest zoom out (the wheel, a drag) shows the level's grid whole and no more (`view_least`, `Impl::view_limit`).
-  The way from a vessel under the tap to its fill bar is the bar's (`tap_stand_frame`): a hand going straight from a small vessel
-  to its bar keeps it.
+  squares, with a twentieth of its size on each side (`fit_view`, `FIT_CLOSE`; the first view keeps its quarter), never wider than
+  the grid, and is shown whenever the view is not the fit already (the first view too). The farthest zoom out is the level's
+  grid (`view_least`, `Impl::view_limit`): one floor for the wheel, a zoom in from the whole room and the first view of a wide
+  bench; a zoom in is exactly about the pointer, a zoom out is about it too and eased onto the grid near the farthest
+  (GAME_SPEC §13.1); the pan is the room's as before. The way from a vessel under the tap to its fill bar is the bar's
+  (`tap_stand_frame`): a hand going straight from a small vessel to its bar keeps it.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

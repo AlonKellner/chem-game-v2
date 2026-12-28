@@ -195,7 +195,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(first.scale > 1.0f); // (what is placed, fitted: the bench's middle part)
 	CHECK(first.scale <= lab::FIT_MOST);
 	float fx = 0, fy = 0;
-	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (at the first view: no "fit")
+	CHECK(h.ui->locate("view:fit", fx, fy)); // (Stage 1669: "fit" is there while the view is not the fit already, the first view too)
 	h.ui->zoom(ax, ay, 3.0f);
 	h.frame();
 	h.move_to("view:fit");
@@ -204,6 +204,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	// the first view's quarter: as close, or closer (the same where both are at FIT_MOST, no wider than the grid)
 	CHECK(h.ui->view().scale >= first.scale);
 	CHECK(h.ui->view().scale <= lab::FIT_MOST);
+	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (once fit, no \"fit\")
 	h.move_to("view:whole"); // the view's corner's button
 	h.click();
 	CHECK(h.ui->view().scale == 1.0f);
@@ -745,15 +746,7 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 	for (const float z : { 2.0f, 4.0f }) {
 		CAPTURE(z);
 		Hand h;
-		// (Stage 1669: the view goes no further than the bench's grid and what stands on it, so the room left of the grid is
-		// not panned to: the acid stands at the grid's right, where its view's edge is the screen's right edge as it was, the
-		// flask at its left, the rest as set_up has it)
-		h.must(R"({"do":"place","item":"acid","at":[46, 20]})");
-		h.must(R"({"do":"place","item":"flask","at":[27, 20]})");
-		h.must(R"({"do":"place","item":"burner","at":[32, 24]})");
-		h.must(R"({"do":"valve","burner":"burner","to":0.7})");
-		h.must(R"({"do":"part","kind":"monitor","id":"mon","at":[17, 17]})");
-		h.frame();
+		set_up(h);
 		h.pause(0.2);
 		const lab::OpticsScene whole = h.ui->optics();
 		const int b1 = lab::optics_body(whole, "acid");
