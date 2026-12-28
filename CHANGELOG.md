@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
-
-- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
-  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
-  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
-  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
-  loop's salt is in the flame (Stage 1575).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +276,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
 
 ## 0.1692.0 (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
 
