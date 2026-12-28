@@ -84,13 +84,15 @@ These old cases are moved to the stacked geometry and state behaviour main also 
 - passes on base: ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381): the pour's result is unchanged, only the column moved.
 - passes on base: ui: the pour bar of a layered beaker says the volume at each boundary between its liquids and at its surface, and its target's volume (Stage 345): the words are unchanged, only the column moved.
 - passes on base: ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345): the pour's result is unchanged, only the column moved.
-- Judge's mends (q1882): "a pointer coming late" has a top layer that has truly poured: the aim is on the mL side inside it (100 mL on its bar), the
-  case waits until the vessel holds 8 mL less, then the pointer comes over to the layers' column in the bottom layer; both lines stand (the
-  surface's, come down, and the boundary), main's `size == first.size()`, the boundary where it stood, and half the bottom layer is left. (My
-  earlier reason, that the surface comes down onto the boundary, was wrong: the cause was the target's ease finishing onto the surface's line,
-  which `bounds_at` leaves out; nothing had poured by frame 20.) The 1678 wedge case asks for both edges on the layers' column again, looking at the
-  fixture's own reach (nothing poured, the vessel full: the surface is a stop); the other half is in the case "once the top layer has poured
-  away": part poured, the edge above the surface has no wedge. A new case in test_ui_tap_held.cpp: a tap's fill bar words
+- Judge's mends (q1882, q1886): main's "a pointer coming late" case stands as it was (the pointer off the column for 120 frames, then over to the
+  layers' column, two lines required, the boundary where it stood, half the bottom layer left), with only the stacked pair's places changed
+  (x 760, `kLy`, `kFoot`); `bounds_at` counts the surface also where the target's line covers its 1 px line, by the top of the liquid's fill (the
+  ease of the target onto the surface hides it; nothing had poured by frame 20: my earlier reason was wrong). Beside it, a new case of this
+  stage: a part of the top layer has truly poured (8 mL, by what the vessel holds) and the pointer comes over late; both lines stand, the boundary
+  where it stood, the surface's line come down, half the bottom layer left. The 1678 wedge case asks for both edges on the layers' column again,
+  looking at the fixture's own reach (nothing poured, the surface is a stop); the other half is in "once the top layer has poured away": part
+  poured, the edge above the surface has no wedge. The Stage 1232 oil-off-the-water case (test_puzzles.cpp) points at the mL column by the bar's
+  centre (the press, near the screen's right side, stands right of its pair's centre line, which now starts the layers' side). A new case in test_ui_tap_held.cpp: a tap's fill bar words
   its target in mL after the fill, never as a share of a layer.
 - passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
 - passes on base: tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own): the base had no stale side to read at this bench; the case guards the removed `words_side`.

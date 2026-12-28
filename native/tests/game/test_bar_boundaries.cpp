@@ -551,6 +551,17 @@ std::vector<float> bounds_at(lab::Ui &ui, float col) {
 			ys.push_back(c.y + 0.5f);
 		}
 	}
+	// (the liquid's surface, the top of the topmost fill, counted also where the target's line covers its 1 px line)
+	float top = 1.0e9f;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && std::fabs(c.x - col) < 0.6f && c.y < kPourBelow) {
+			top = std::min(top, c.y);
+		}
+	}
+	if (top < 1.0e8f && std::none_of(ys.begin(), ys.end(), [&](float y) { return std::fabs(y - top - 0.5f) < 1.5f; }) &&
+			std::any_of(lv.begin(), lv.end(), [&](float l) { return std::fabs(l - top - 0.5f) < 2.5f; })) {
+		ys.push_back(top + 0.5f);
+	}
 	std::sort(ys.begin(), ys.end());
 	return ys;
 }
@@ -1102,6 +1113,30 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 }
 
 TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too)") {
+	Pouring p;
+	const std::vector<float> first = bounds_at(*p.ui, kLy);
+	REQUIRE(first.size() >= 2);
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	// (the pointer stays off the column while the top layer pours)
+	for (int k = 0; k < 120; ++k) {
+		p.x = 760.0f;
+		p.frame();
+	}
+	const std::vector<float> later = bounds_at(*p.ui, kLy);
+	REQUIRE(later.size() == first.size());
+	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
+	// line at the liquid's surface goes down with it, a layer poured away leaving its slot as it was)
+	CHECK_MESSAGE(std::fabs(later.back() - first.back()) < 0.6f, "the line between the layers stands where it stood: ", first.back(), ", ", later.back());
+	const float mid = 0.5f * (later.back() + kFoot);
+	p.reach(850.0f, mid, 0.5, 0.3);
+	for (int k = 0; k < 60 * 12; ++k) {
+		p.frame();
+	}
+	const double want = 0.5 * before.back();
+	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the layers' column, a part of the top layer having poured meanwhile (Stage 1685), aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1685: the stacked pairs' own)") {
 	Pouring p;
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
