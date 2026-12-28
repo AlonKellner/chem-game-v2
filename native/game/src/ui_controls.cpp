@@ -1770,7 +1770,7 @@ auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
-	// (Stage 1693) while a hand's pour to a mark runs (Pours, and the Waits its own move of the aim sets, to its end): the pointer within
+	// (Stage 1693) while a hand's pour to a mark runs (Pours, and every Waits, to its end): the pointer within
 	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim comes up to half a pixel behind the pointer, without a step (at the band's
 	// edge it is where it was), and the next frame's move follows it); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
 	// the other column, Stage 1678) is always a new aim
