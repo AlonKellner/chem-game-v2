@@ -958,28 +958,6 @@ TEST_CASE("bar target by side: at a person's pace, a wedge is drawn only where t
 	CHECK_MESSAGE(down == 4, "the target pair has one boundary's wedges, the beaker's layers' (four triangles, an edge and an ink each side): ", down, " at ", says_where);
 }
 
-// (Stage 1685; the user: the player clicks "and then brings their cursor up or down to decide how much to pour") a press held still
-// aims at nothing: two seconds on, nothing has poured, and the release leaves the vessel as it was
-TEST_CASE("bar target by side: at a person's pace, a press held still for two seconds pours nothing, and its release moves nothing (Stage 1685)") {
-	Pouring p(false);
-	const double held = held_by(*p.ui, "beaker");
-	std::string why;
-	lab::Play wait;
-	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"frames": 120}]})", wait, why), why); // (the pointer where the press left it)
-	while (wait.next(*p.ui)) {
-		p.ui->frame(1.0 / 60.0);
-		p.ui->draw();
-	}
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "nothing poured while held still: ", held, " then ", held_by(*p.ui, "beaker"));
-	lab::Play up;
-	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"button": "up"}, {"frames": 30}]})", up, why), why);
-	while (up.next(*p.ui)) {
-		p.ui->frame(1.0 / 60.0);
-		p.ui->draw();
-	}
-	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "and the release moved nothing: ", held_by(*p.ui, "beaker"));
-}
-
 // (Stage 1685, Judge's ask on the user's rule that the cursor's side decides) the target's words stand on the pointer's side: left of the mL
 // column while the aim is on it, right of the layers' column while it is on that
 TEST_CASE("bar target by side: at a person's pace, the target's words stand on the pointer's side (Stage 1685)") {

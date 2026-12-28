@@ -2,8 +2,8 @@
 
 ## Unreleased (2026-12-28, Stage 1685; the pour's bars stacked about the press)
 
-- `docs/TDD_1685_STACKED_POUR_BARS.md`. The target's words stand on the pointer's side too, right of the layers' column at that column's line while the aim is on it, eased across as the line is, in both pairs. A behaviour change, the user's own words ("brings their cursor up or down to decide how much to pour"): a press held still aims at nothing and pours nothing, and its release leaves the vessel as it was; the pour_apart tutorial's three steps now say to bring the pointer up or down. The pouring vessel's bars stand above the press and the target's under it, one margin each side, one
-  height, the same columns; the target line is on the pointer's side of the pair's centre line; nothing pours with the pointer in the gap;
+- `docs/TDD_1685_STACKED_POUR_BARS.md`. The target's words stand on the pointer's side too, right of the layers' column at that column's line while the aim is on it, eased across as the line is, in both pairs. The pouring vessel's bars stand above the press and the target's under it, one margin each side, one
+  height, the same columns; the target line is on the pointer's side of the pair's centre line; nothing pours with the pointer moved and rested in the gap (a press held still pours all of it after the bar's wait, as before);
   a running pour's bars are 25 % opaque but for the target's line. 1678's review majors: the bars' eases keep the clock moving, a wedge only where the line can lock.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)

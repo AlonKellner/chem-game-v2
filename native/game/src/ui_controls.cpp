@@ -1781,8 +1781,8 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 }
 
 auto Ui::Impl::bar_follow(float y) -> void {
-	if (!bar_armed && std::fabs(y - bar_y) <= BAR_STACK_GAP) {
-		return; // (Stage 381: a hand's shake at the press is no choice; Stage 1685: nor is the gap between the pairs, and held still there nothing pours)
+	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
+		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
 	const double ml = bar_target(y);
@@ -1870,7 +1870,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_on = liquid && bar_capacity() > 0.0;
 		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 		bar_y = sy(py);
-		bar_ml = pour_ml; // (Stage 1685: nothing to be poured until the pointer leaves the gap between the pairs and rests)
+		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)

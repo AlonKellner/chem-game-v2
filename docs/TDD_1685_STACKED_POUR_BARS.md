@@ -16,9 +16,9 @@ player can see the rendered pour animation. Maybe 25% opacity?"
 - The target on the pointer's side: while a pour is driven, `pointer_on_layers` is true at or right of the pair's centre line (the
   pair's x + `BAR_FULL`/2), for either pair, so the layers' column's line stands at the pointer's height there and the mL column's
   left of it.
-- The gap between the pairs (`BAR_STACK_GAP` each side of the press height) chooses nothing: `bar_target` returns what is held there and
-  a press's `bar_ml` is what is held, so a pour begins only after the pointer has left the gap (or the press's own dead zone, the
-  shifted stack's gap being elsewhere) and rested its second. A press held still no longer pours all of it.
+- The gap between the pairs (`BAR_STACK_GAP` each side of the press height) chooses nothing once the pointer has moved: `bar_target` returns what is held there. A press's `bar_ml` is 0 as on main and the dead zone
+  is SNAP_PX as on main, so a press held still pours all of it after the bar's wait (the user, 2026-12-08 23:21Z: "if the cursor didn't move
+  up or down after one second - the pour starts, with the goal of pouring the full vessel"; Judge's ruling, 12-28).
 - A running pour (`Hand::Pours`, not a tap's fill): `paint_bar` draws the bar's frame, fills, marks, words and wedges at `POUR_VEIL` (25 %)
   of their alpha, eased over 0.25 s on the screen's clock (`bar_veil`), the target's line and its words solid.
 - 1678's two majors: `at_rest()` counts the bars' eases (`bars_easing`: a slot's, a crossing's, the veil's) so a slow bench's frame is
@@ -34,7 +34,7 @@ player can see the rendered pour animation. Maybe 25% opacity?"
 | 5 | a wedge only where the line can lock | "a wedge is drawn only where the line can lock" |
 
 The 1678 and 1665 tests are moved to the new geometry (`Pouring`: the columns at x 799 and 835, the pouring pair's foot at 750, the
-pointer starting on the pouring pair): "a pour aimed at a boundary" no longer needs the layers to differ at the start (a press pours nothing now).
+pointer starting on the pouring pair): "a pour aimed at a boundary" no longer needs the layers to differ at the start.
 
 ## Not done, named
 

@@ -7,7 +7,7 @@
 		{
 			"part": "Pour it all",
 			"title": "The acid into A",
-			"text": "Click the cup of hydrochloric acid to pick it up, carry it over cup A, then press and hold there, and bring the pointer up to the top of the bar (or past it) to pour it all. Release when it is empty, then put it back.",
+			"text": "Click the cup of hydrochloric acid to pick it up, carry it over cup A, then press and hold there until it is empty. Then put it back.",
 			"why": "A cup can be poured out whole: the acid is wanted all in one place.",
 			"checks": [
 				{
@@ -36,7 +36,7 @@
 		{
 			"part": "A little at a time",
 			"title": "The oil off the water, into C",
-			"text": "Click the cup of oil and water to pick it up, carry it over cup C, then press and hold there, and bring the pointer up or down to choose how much to pour. Let go when the line between the layers reaches the lip.",
+			"text": "Click the cup of oil and water to pick it up, carry it over cup C, then press and hold to pour. Let go when the line between the layers reaches the lip.",
 			"why": "The oil lies on top, so it reaches the lip first.",
 			"checks": [
 				{
@@ -72,7 +72,7 @@
 		},
 		{
 			"title": "The water into B",
-			"text": "Click the same cup, carry it over cup B, then press and hold, and bring the pointer to the top of the bar to pour all that is left.",
+			"text": "Click the same cup, carry it over cup B, then press and hold until all that is left is poured.",
 			"checks": [
 				{
 					"text": "the water in cup B",
