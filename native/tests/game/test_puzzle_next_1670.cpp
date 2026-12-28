@@ -728,35 +728,48 @@ TEST_CASE("puzzle next: a plunger held down and dragged outward across its place
 	CHECK(with_button == doctest::Approx(without));
 }
 
-// the same with a marquee drawn from an empty place of the bench across the button's place: what it takes is what it takes with no button
-TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zoomed view takes what it takes with no button (Stage 1670)") {
+// the same with a marquee drawn from an empty place of the bench across the button's place: what it takes is what it takes with no
+// button. The view is zoomed 1.5 times about x 340, so that the pointer's own point at the button (x 970) is the room's x 760,
+// between the second vessel and the third, and the raw screen point the fault takes for the room's (x 970) lies past the third:
+// the fault takes one vessel more, which the marquee must leave out
+TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zoomed view takes the vessels the pointer encloses and leaves the next out, as with no button (Stage 1670)") {
 	std::vector<std::string> taken[2];
+	std::vector<std::string> expected, left_out;
 	for (int k = 0; k < 2; ++k) {
 		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
-		float mx = 0.0f, my = 0.0f; // the vessels' middle: zoomed about it they stay in view
+		float my = 0.0f;
 		int seen = 0;
 		for (const lab::a11y::Element &e : ui->elements()) {
 			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
-				mx += e.x + e.w / 2.0f;
 				my += e.y + e.h / 2.0f;
 				++seen;
 			}
 		}
-		REQUIRE(seen >= 3);
-		ui->zoom(mx / static_cast<float>(seen), my / static_cast<float>(seen), 1.5f);
+		REQUIRE(seen >= 5); // acid, layers and the three cups
+		ui->zoom(340.0f, my / static_cast<float>(seen), 1.5f);
 		frames(*ui, 60);
-		// from just under and left of the cups on the screen to the button's place: the cups between are the marquee's
+		// the marquee from just under and left of the vessels, on the screen, to the button's place; the vessels it encloses
+		// are those whose rects lie in it, and those that lie between the button's x and where the fault puts it
 		float lowest = 0.0f, leftmost = 1.0e9f;
-		int cups = 0;
 		for (const lab::a11y::Element &e : ui->elements()) {
 			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
 				lowest = std::max(lowest, e.y + e.h);
 				leftmost = std::min(leftmost, e.x);
-				++cups;
 			}
 		}
-		REQUIRE_MESSAGE(cups >= 3, "the vessels in view after the zoom: " << cups);
 		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		const float fault_x = 340.0f + (970.0f - 340.0f) * 1.5f; // the raw point 970, read as the room's, shown on the screen
+		expected.clear();
+		left_out.clear();
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+				if (e.x >= sx && e.x + e.w <= 970.0f && e.y >= 83.0f && e.y + e.h <= sy) {
+					expected.push_back(e.name.substr(5));
+				} else if (e.x >= 970.0f && e.x + e.w <= fault_x) {
+					left_out.push_back(e.name.substr(5));
+				}
+			}
+		}
 		ui->pointer(sx, sy, false);
 		frames(*ui, 1);
 		ui->pointer(sx, sy, true);
@@ -769,7 +782,11 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 		ui->pointer(970.0f, 83.0f, false);
 		frames(*ui, 10);
 		taken[k] = ui->selection();
+		std::sort(taken[k].begin(), taken[k].end());
 	}
-	CHECK_MESSAGE(taken[1].size() >= 3, "with no button the marquee took " << taken[1].size() << " (the cups lie in it)"); // it began and took something
-	CHECK(taken[0] == taken[1]);
+	std::sort(expected.begin(), expected.end());
+	REQUIRE_MESSAGE(expected.size() >= 2, "the vessels the marquee encloses: " << expected.size());
+	REQUIRE_MESSAGE(!left_out.empty(), "a vessel between the pointer's point and the fault's: none"); // so that the fault takes one more
+	CHECK(taken[1] == expected); // with no button: exactly the vessels in it, and not the one left out
+	CHECK(taken[0] == taken[1]); // with the button, the same
 }
