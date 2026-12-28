@@ -11477,7 +11477,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
 - **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
 
 - **A page for every species** (Stage 1691): every species the compendium can keep (`compendium::keepable`: the table has it, and it is no
-  vessel's own wall; the 358 of the table, a retired formula unit such as `sodium_chloride_aq` too, which a layer holds as its ions and the player
+  vessel's own wall; 370 of the table's species, a retired formula unit such as `sodium_chloride_aq` too, which a layer holds as its ions and the player
   knows by its name) has a page, met or not: its names, formula, picture and facts, each fact sourced where its source is given (PG1), and the
   line the page already uses where one is not. Opening a page, or reading a name's card, meets its species, as before (one rule); a species a
   vessel the hand holds has is met by the hand's holding it (§13.27), except on a secret bench that keeps its contents (§13.10), which are named to
@@ -11485,7 +11485,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
 - **A page's preview** (Stage 1691; `Ui::show_preview(species, x, y)`, `Ui::preview_rect`): the page's head in a card (`floating_card`, Stage 1652:
   no shadow) at (x, y), moved to lie whole on the screen, faded in and out as a name's card is (NC1), until shut with "": the page's own code lays
   and draws it with the body left out (one function lays the names, the formula, the phase, state and labels, the picture and the facts: a page
-  and its preview both), its picture at most 120 px, its first three properties (no heading, no source marker), nothing of the calculators, the
+  and its preview both), its picture at most 120 px (a structure whose bonds would be under `MIN_CARD_BOND_PX` in it is left to the page, the formula large in its place, as a name's card has it), its first three properties that fit its row (no heading, no source marker), a name, formula or chip wider than the card set smaller to it, nothing of the calculators, the
   other states, the reactions or the sources (PV1). A species not yet met is drawn as the predictor's calculator draws a name not yet met (grey,
   plain: `cards::UNMET`; PG3); a glance meets nothing. A secret bench's contents (§13.10: a vessel whose bench hides its contents) are never
   shown by it: the preview of a species held in one is not drawn. The card is the caller's: a name hovered anywhere names the species; the hover

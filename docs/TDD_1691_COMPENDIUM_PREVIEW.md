@@ -18,14 +18,25 @@ read the compendium).
    facts (physical data, not names) as any page's. A glance meets nothing.
 3. **A page for every species.** The rule was already general: `page::substance_page` and `Impl::open_page` need only that the table has the species;
    what limited pages to the met was the list (rows of `memory.met`) and the door (a name's card only for a name shown). The rule written down
-   and swept: every species with `compendium::keepable` (the table has it and it is no vessel's own wall: 358 species, of the table's 362 less four
-   walls) has a page; a retired formula unit (`sodium_chloride_aq`, which a layer holds as its ions) is kept too, as the compendium's list has it.
+   and swept: every species with `compendium::keepable` (the table has it and it is no vessel's own wall: 370 species; the test sweeps them and says the number has a page; a retired formula unit (`sodium_chloride_aq`, which a layer holds as its ions) is kept too, as the compendium's list has it.
    Opening a page meets the species (one rule, as before: "a page read is a card read"); so the unmet look is a preview's, and a page's is the same
    look only for a page laid before it was read.
 4. **A secret bench keeps its names.** Two doors named what a vessel holds: `Impl::meet_frame` (the hand's vessel's contents are met each frame,
    and so listed in the compendium: on a secret bench this named the contents, while `ui_readout.cpp` and the rest of the screen withheld them) and
    the new preview. `meet_frame` now skips a vessel whose bench keeps its contents (`lab_view.secret && limits.hides(id, "contents")`; after the bench
    is solved the latch lifts it), and `show_preview` draws nothing for a species held in such a vessel.
+
+5. **What fits a card.** A name, a scientific name, a formula or a chip wider than the room is set smaller to it (`Lay::head`'s `fit`, the page's
+   `Formula` and large formula in `paint_page_part`: the page's own, unchanged where it fits, as the notebook's pixels are pinned); a state chip that
+   does not end its row begins the next; a preview keeps the properties whose label ends before the value's column and whose value ends in the card; a
+   structure whose bonds would be under `MIN_CARD_BOND_PX` in the card is left to the page (the formula large), as a name's card has it. The first
+   run of the sweep found each of these: the card's text outside its rectangle (RB1) for "copper(II) sulfate trihydrate", "aluminium potassium sulfate
+   dodecahydrate", a long solubility value and a structure's atom.
+
+## Runs
+
+- The tests alone, against a stub of the two functions (`b37f44fc5`): remote run 52225133493, five of eight failed, each at the check it names (no
+  preview card; the secret test: `CHECK_FALSE(has_water)` failed, the contents of the held vessel on a secret bench listed in the compendium).
 
 ## Not done
 
