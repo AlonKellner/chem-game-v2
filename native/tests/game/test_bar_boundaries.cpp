@@ -771,8 +771,8 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	const float mid = 0.5f * (bs.back() + 885.6f); // (halfway up the bottom layer's slot: from the line above it to the bar's foot; the top line is the liquid's surface, which goes down as it pours) // (halfway up the bottom layer's slot: slots of one height)
 	p.reach(725.0f, mid, 0.5, 0.3);
 	const double held0 = held_by(*p.ui, "beaker");
-	for (int k = 0; k < 230; ++k) {
-		p.frame(); // (held still 3.8 s: the pour waits one, the top layer is gone and the bottom's pouring; it runs, the layers pouring away under the line)
+	for (int k = 0; k < 900 && held_by(*p.ui, "beaker") > 60.0; ++k) {
+		p.frame(); // (held still until the top layer is gone and the bottom's part way poured, 60 mL of its 80 left: main's 3.8 s, 230 frames, got there at pace 1 and the doubled pace gets there sooner; the layers pouring away under the line)
 	}
 	const double mid_pour = held_by(*p.ui, "beaker");
 	REQUIRE_MESSAGE((mid_pour < before.back() - 1.0 && mid_pour > 0.5 * before.back() + 1.0), "the pour is part way through the bottom layer at 3.8 s: ", held0, " to ", mid_pour);
@@ -869,8 +869,9 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<float> first = bounds_at(*p.ui, 714.1f);
 	REQUIRE(first.size() >= 2);
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	// (the pointer stays off the column while the top layer pours)
-	for (int k = 0; k < 120; ++k) {
+	// (the pointer stays off the column while the top layer pours: 30 mL of it gone, where main's 120 frames came at pace 1)
+	const double h0 = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 600 && held_by(*p.ui, "beaker") > h0 - 30.0; ++k) {
 		p.x = 760.0f;
 		p.frame();
 	}
