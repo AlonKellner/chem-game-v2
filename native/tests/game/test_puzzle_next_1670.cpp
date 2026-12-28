@@ -548,14 +548,25 @@ TEST_CASE("puzzle next: NX1 over every shipped puzzle, each opened with all of t
 	REQUIRE(ids.size() >= 60);
 	std::string why;
 	REQUIRE(ui->set_progress(progress.dump(), why));
+	int labelled = 0; // the puzzles with a label told before the button: what the comparison compared
 	for (const std::string &id : ids) {
 		REQUIRE_MESSAGE(ui->choose(id, why), id << ": " << why);
-		// the labels told while the button is not yet: what the button, told after them, may not take out
-		std::vector<lab::a11y::Element> before;
-		for (int f = 0; f < 45 && !there(*ui, "puzzle:next_solved"); ++f) {
+		// the labels told while the button is not yet (its share starts from nothing in the first frame after the puzzle opens,
+		// and it is told from half): what the button, told after them, may not take out
+		frames(*ui, 1);
+		std::vector<lab::a11y::Element> before; // the tree's labels over the frames the button was not told
+		int kept = 0;
+		for (int f = 0; f < 12 && !there(*ui, "puzzle:next_solved"); ++f) {
+			for (const lab::a11y::Element &e : ui->elements()) {
+				if (e.name.rfind("label:", 0) == 0 && std::none_of(before.begin(), before.end(), [&](const lab::a11y::Element &o) { return o.name == e.name; })) {
+					before.push_back(e);
+				}
+			}
+			++kept;
 			frames(*ui, 1);
-			before = ui->elements();
 		}
+		REQUIRE_MESSAGE(kept > 0, id << ": the button was told at once, nothing to compare with");
+		labelled += before.empty() ? 0 : 1;
 		frames(*ui, 45);
 		const std::vector<std::string> lost = lost_labels(before, ui->elements());
 		CHECK_MESSAGE(lost.empty(), id << ": a label the button took out: " << (lost.empty() ? std::string() : lost.front()));
@@ -563,6 +574,7 @@ TEST_CASE("puzzle next: NX1 over every shipped puzzle, each opened with all of t
 		REQUIRE_MESSAGE(b, id << ": no button");
 		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), id << ": " << nx1(*b, ui->elements()));
 	}
+	CHECK_MESSAGE(labelled > 0, "no shipped puzzle showed a label before its button: the comparison compared nothing (" << labelled << " of " << ids.size() << ")");
 }
 
 TEST_CASE("puzzle next: a bench item panned under the button is told covered, not offered, and a press there is the button's (Stage 1670)") {
@@ -659,20 +671,35 @@ static std::unique_ptr<lab::Ui> on_bench(const std::string &bench, bool solved) 
 	return ui;
 }
 
-// a press-and-hold drag of a syringe's plunger across the button's place, on a zoomed view: the plunger goes where the
-// same drag takes it with no button (the puzzle unsolved), whatever the room's layout is under the pointer
-static std::string plunged_across(bool solved, std::string &digest_before) {
+// the syringe's plunger's target (mL) as the lab holds it
+static double plunger_target(lab::Ui &ui) {
+	const lab::LabView view = ui.lab().view();
+	for (const lab::ItemView &v : view.items) {
+		if (v.id == "s") {
+			return v.plunger_target_ml;
+		}
+	}
+	return -1.0;
+}
+
+// a press-and-hold drag of a syringe's plunger (set part way in, 60 mL) outward across the button's place, on a zoomed view:
+// read WHILE it is still held over the place (the lab's target), it is where the same drag takes it with no button (the
+// puzzle unsolved), not at the clamp the raw screen point gives (the room's layout under the pointer is not the screen's)
+static double plunged_across(bool solved, double &start_ml) {
 	std::unique_ptr<lab::Ui> ui = on_bench("benches/boyle.json", solved);
+	std::string why;
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "plunger", "item": "s", "ml": 60})", why), why);
+	frames(*ui, 120);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("plunger:s", x, y));
 	ui->zoom(x, y, 2.0f); // zoomed about the handle: it stays in view
 	frames(*ui, 60);
 	REQUIRE(ui->locate("plunger:s", x, y));
-	ui->pan(400.0f - x, 140.0f - y); // the handle carried to just under the button's row, clear of it (the press is the plunger's), so a few mL are the whole way
+	ui->pan(400.0f - x, 140.0f - y); // the handle carried to just under the button's row, clear of it (the press is the plunger's)
 	frames(*ui, 60);
 	REQUIRE(ui->locate("plunger:s", x, y));
 	CHECK(there(*ui, "puzzle:next_solved") == solved);
-	digest_before = ui->lab().digest();
+	start_ml = plunger_target(*ui);
 	ui->pointer(x, y, false);
 	frames(*ui, 1);
 	ui->pointer(x, y, true);
@@ -683,19 +710,22 @@ static std::string plunged_across(bool solved, std::string &digest_before) {
 		frames(*ui, 1);
 	}
 	frames(*ui, 5);
+	const double held_ml = plunger_target(*ui); // still held, over the button's place
 	ui->pointer(970.0f, 83.0f, false);
 	frames(*ui, 10);
 	CHECK(ui->experiment() == "pour_apart");
-	return ui->lab().digest();
+	return held_ml;
 }
 
-TEST_CASE("puzzle next: a plunger held down and dragged across its place on a zoomed view follows the pointer as it does with no button (Stage 1670)") {
-	std::string before_a, before_b;
-	const std::string with_button = plunged_across(true, before_a);
-	const std::string without = plunged_across(false, before_b);
-	CHECK(before_a == before_b);
-	CHECK(without != before_b); // the drag moved the plunger at all
-	CHECK(with_button == without);
+TEST_CASE("puzzle next: a plunger held down and dragged outward across its place on a zoomed view follows the pointer as it does with no button (Stage 1670)") {
+	double start_a = 0.0, start_b = 0.0;
+	const double with_button = plunged_across(true, start_a);
+	const double without = plunged_across(false, start_b);
+	CHECK(start_a == doctest::Approx(60.0));
+	CHECK(start_b == doctest::Approx(60.0));
+	CHECK_MESSAGE(without > 60.5, "the drag moved the plunger at all: " << without); // it moved outward
+	CHECK_MESSAGE(without < 99.0, "and not to the end of its scale (a clamp tells nothing): " << without);
+	CHECK(with_button == doctest::Approx(without));
 }
 
 // the same with a marquee drawn from an empty place of the bench across the button's place: what it takes is what it takes with no button
@@ -705,18 +735,31 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
 		ui->zoom(300.0f, 1000.0f, 2.0f);
 		frames(*ui, 60);
-		ui->pointer(60.0f, 1040.0f, false);
+		// from just under and left of the cups on the screen to the button's place: the cups between are the marquee's
+		float lowest = 0.0f, leftmost = 1.0e9f;
+		int cups = 0;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("item:cup", 0) == 0 && e.w > 0.0f) {
+				lowest = std::max(lowest, e.y + e.h);
+				leftmost = std::min(leftmost, e.x);
+				++cups;
+			}
+		}
+		REQUIRE(cups >= 3);
+		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		ui->pointer(sx, sy, false);
 		frames(*ui, 1);
-		ui->pointer(60.0f, 1040.0f, true);
+		ui->pointer(sx, sy, true);
 		frames(*ui, 1);
 		for (int f = 1; f <= 30; ++f) {
 			const float t = static_cast<float>(f) / 30.0f;
-			ui->pointer(60.0f + 910.0f * t, 1040.0f - 957.0f * t, true);
+			ui->pointer(sx + (970.0f - sx) * t, sy + (83.0f - sy) * t, true);
 			frames(*ui, 1);
 		}
 		ui->pointer(970.0f, 83.0f, false);
 		frames(*ui, 10);
 		taken[k] = ui->selection();
 	}
+	CHECK_MESSAGE(taken[1].size() >= 3, "with no button the marquee took " << taken[1].size() << " (the cups lie in it)"); // it began and took something
 	CHECK(taken[0] == taken[1]);
 }
