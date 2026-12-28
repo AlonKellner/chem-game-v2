@@ -58,3 +58,15 @@ The new cases (side, stacked pairs, gap, veil, lockable wedges, words' side) fai
 - `at_rest`'s new clause (`bars_easing`) has no test of its own: the bars exist only while the hand is down, which `at_rest` already
   refuses; it covers a tap stand's hovered bar and the veil's tail after the pour's end. `passes on base: the wedge case: the test counts where the wedges stand and the base drew none more than the new rule does on this bench`.
 - The pictures of the veil at 25 % and 40 % are the stage's ask.
+
+## Passes on base
+
+These old cases are moved to the stacked geometry and state behaviour main also has; the new layout is only where they stand (fail-first, Stage 1697):
+
+- passes on base: puzzles: the oil poured off the water by a hand pointed near the line between them on the pour bar, held there: the bar's target is the line, and the oil goes over with no water (Stage 1232): the line is aimed by the mL column at the same marks on both layouts; only the x moved.
+- passes on base: ui: the pour bar's target is a level line across the bar alone, on its liquid, wherever the pointer is: past the bar's sides, over its top, under its foot (Stage 345): the line's reading is the same on either layout; only the bar's place moved.
+- passes on base: ui: the pour bar's target locks onto a mark of either bar within a few pixels of it, not further; a move across that leaves the target where it was does not start its second again (Stage 381): the lock is unchanged, only the pointer's column moved.
+- passes on base: ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, "spills N mL"; driven under its brim, none; the pour is not refused (Stage 381): the warning is unchanged, only the aimed heights moved.
+- passes on base: ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381): the pour's result is unchanged, only the column moved.
+- passes on base: ui: the pour bar of a layered beaker says the volume at each boundary between its liquids and at its surface, and its target's volume (Stage 345): the words are unchanged, only the column moved.
+- passes on base: ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345): the pour's result is unchanged, only the column moved.
