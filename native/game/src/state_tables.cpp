@@ -425,6 +425,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(derived<Item>({ "hazard_hold", "hold_open", "unguarded", "guarded" }, "(Stage 1708) written and read by the one \"hold\" field above: its last hazardous hold, what was worn through it"));
 	f.push_back(hold_record()); // (Stage 1708) its last hazardous hold, what was worn through it
 	f.push_back(flame_bead()); // (Stage 1575) a dipped loop in its flame: what it holds, its temperature, its drop's water
 	f.push_back(tuple<Item>("flame_loop", { num<Item>("kelvin", IN(flame_bead.kelvin)), num<Item>("water_mol", IN(flame_bead.water_mol)) })
