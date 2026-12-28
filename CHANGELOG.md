@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1685; the pour's bars stacked about the press)
-
-- `docs/TDD_1685_STACKED_POUR_BARS.md`. The target's words stand on the pointer's side too, right of the layers' column at that column's line while the aim is on it, eased across as the line is, in both pairs. The pouring vessel's bars stand above the press and the target's under it, one margin each side, one
-  height, the same columns; the target line is on the pointer's side of the pair's centre line; nothing pours with the pointer moved and rested in the gap (a press held still pours all of it after the bar's wait, as before);
-  a running pour's bars are 25 % opaque but for the target's line. 1678's review majors: the bars' eases keep the clock moving, a wedge only where the line can lock.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1706.2 (2026-12-28, Stage 1685; the pour's bars stacked about the press)
+
+- `docs/TDD_1685_STACKED_POUR_BARS.md`. The target's words stand on the pointer's side too, right of the layers' column at that column's line while the aim is on it, eased across as the line is, in both pairs. The pouring vessel's bars stand above the press and the target's under it, one margin each side, one
+  height, the same columns; the target line is on the pointer's side of the pair's centre line; nothing pours with the pointer moved and rested in the gap (a press held still pours all of it after the bar's wait, as before);
+  a running pour's bars are 25 % opaque but for the target's line. 1678's review majors: the bars' eases keep the clock moving, a wedge only where the line can lock.
 
 ## 0.1706.1 (2026-12-28, Stage 1705; a test only moved or reworded may be ruled to judge no less)
 
