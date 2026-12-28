@@ -1497,14 +1497,20 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		p.ui->pointer(fx, fy, true);
 		std::vector<HandFrame> frames;
 		int arrived = -1; // the frame it stands at its pouring place, turned to where its liquid first leaves its lip
-		int out_at = -1; // (Stage 1673) the first frame with liquid out of its lip: where the approach hands over to the plan (the held window's start)
+		int out_at = -1; // (Stage 1673) the first frame with liquid out of its lip: where the approach hands over to the plan
 		for (int k = 0; k < 480; ++k) {
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
 			if (out_at < 0 && k > 0 && (frames[static_cast<size_t>(k)].flow > 0.0 || frames[static_cast<size_t>(k)].aloft)) {
 				out_at = k;
 			}
-			if (arrived < 0 && k > 0 && frames[static_cast<size_t>(k)].tilt > 0.0) { // (Stage 1673: no rest at its pouring place between its half second to it and the pour: its arrival is the first of it out)
+		}
+		// (Stage 1673) its arrival is the hand's own: the first frame its lip is within 2 px of where it stands as the first liquid leaves (there
+		// is no rest there now, the bar's wait running with the approach: the arrival is read from where it is)
+		REQUIRE(out_at > 0);
+		for (int k = 1; k <= out_at; ++k) {
+			const HandFrame &h = frames[static_cast<size_t>(k)];
+			if (arrived < 0 && std::hypot(h.x - frames[static_cast<size_t>(out_at)].x, h.y - frames[static_cast<size_t>(out_at)].y) < 2.0) {
 				arrived = k;
 			}
 		}
@@ -1578,7 +1584,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		// the last drop, the vessel jerks suddenly to move the lip above the exact center of the target liquid"): the
 		// hand follows its stream's reach as it follows its tilt, so a step in what runs is no jump in where it is (it
 		// was 85 px/s in a frame where the lip's film took hold of its last drops; 2 now)
-		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + out_at, frames.begin() + 480));
+		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.begin() + 480));
 		MESSAGE("held at its pouring place: its turning's speed changed by " << held.turning << " deg/s in a frame at the most, its middle's by " << held.moving << " px/s");
 		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
 		CHECK(held.moving < 10.0);

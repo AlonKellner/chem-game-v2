@@ -3880,6 +3880,8 @@ struct Ui::Impl {
 	bool exchanging = false;
 	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
 	double hand_pace_now() const { return hand_working() && pouring && drag >= 0 ? POUR_PACE : 1.0; }
+	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
+	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);

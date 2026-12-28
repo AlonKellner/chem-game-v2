@@ -122,7 +122,7 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	CHECK(frames > 1);
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
-	// (Stage 1673: a hand's pour is recorded in its rounds, each a frame of the journal: the frames it holds are the "f" lines, as many as were played or more)
+	// (Stage 1673: a hand's pour is recorded in its rounds, each a frame of the journal: the frames it holds are the "f" lines: those played, and for each begun with a hand pouring, its other round, exactly)
 	CHECK(static_cast<size_t>(replay->frames()) == journal_frames);
 	// (Stage 1673) exactly: a frame played, and for each begun with a hand pouring, its other round
 	CHECK(r.pour_frames > 0);
