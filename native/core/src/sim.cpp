@@ -2924,7 +2924,8 @@ void Simulation::overflow() {
 		}
 		const double size = top.column_volume - below;
 		if (size > 0.0 && size != top.volume) {
-			const Refusal refused = world_.resize_column_top(col.top, size);
+			// (Stage 1680: told, for the settling before it has moved the top's gas by the room it had then)
+			const Refusal refused = world_.resize_column_top(col.top, size, true);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			thermal_valid_[static_cast<size_t>(col.top.index)] = 0;
 		}
