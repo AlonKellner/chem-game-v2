@@ -1292,6 +1292,6 @@ TEST_CASE("puzzle 2a: the ring round an asked piece is drawn, eased in and out f
 	CHECK_MESSAGE(fall.front() > 0, "the ring went at once when the gloves went on");
 	CHECK_MESSAGE(fall.back() == -1, "the ring still stands with the gloves on: " << fall.back());
 	for (size_t f = 1; f < fall.size(); ++f) {
-		CHECK_MESSAGE(fall[f] <= fall[f - 1] || fall[f - 1] < 0, "the ring rose while it should fall, frame " << f);
+		CHECK_MESSAGE((fall[f] <= fall[f - 1] || fall[f - 1] < 0), "the ring rose while it should fall, frame " << f);
 	}
 }
