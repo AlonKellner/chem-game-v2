@@ -93,3 +93,6 @@ These old cases are moved to the stacked geometry and state behaviour main also 
 - q1877 (Judge): the pouring pair's layers' column locks only at slot edges still within what the vessel holds (`pour_most`), so once the top
   layer has poured away no wedge stands above the surface; a new case holds it, and 1678's wedge case asks for the bottom layer's edge alone.
   The old requirement that the two layers differ (>0.5 mL) is back in the "100% of the layer" case (they differ by 0.73 mL there).
+- The 345 level-line case asks for the line at its exact height again (the review's refusal, the inbox): on the mL column at the told target's
+  height (`pourbar:target`) for every point, and on the layers' column at the pointer's height (within 1.5 px) where the pointer is on that side and on
+  the pair. It looks 45 frames after each move, the line going to its target over a quarter second (main looked at 2: its line was not eased).

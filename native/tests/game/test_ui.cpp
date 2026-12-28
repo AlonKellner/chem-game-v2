@@ -1825,7 +1825,7 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
 		CAPTURE(x);
 		CAPTURE(y);
-		b.frames(20, x, y); // (Stage 1685: the line's crossing to the pointer's side takes a quarter second)
+		b.frames(45, x, y); // (Stage 1685: the line goes to the target over a quarter second, as it crosses to the pointer's side)
 		const lab::DrawList &d = b.p.ui->draw();
 		size_t from = d.commands.size();
 		for (size_t k = 0; k < d.commands.size(); ++k) {
@@ -1842,14 +1842,18 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 		const float liquid = foot - static_cast<float>(b.p.item("acid").liquid_ml / g->capacity() * 300.0);
 		CHECK(ty >= liquid - 0.01f); // (on its liquid, not over it)
 		CHECK(ty <= foot + 0.01f);
-		// its line: across the bar, inside its outline
-		bool level = false;
+		// its line: across the bar, inside its outline, at the told target's height on the mL column (Stage 1685: the pair's layers' column
+		// carries it too, at its own scale: at the pointer's height where the pointer is on that side and on the pair)
+		bool level = false, level_ly = false;
 		for (size_t k = from; k < d.commands.size(); ++k) {
 			const lab::DrawCommand &c = d.commands[k];
-			// (Stage 1685: the line is drawn on both of the pair's columns, the layers' at its own scale, so ty is the mL column's or the layers' height)
-			level = level || (c.type == lab::DrawCommand::Rect && c.h == 1.0f && c.y >= foot - 300.0f && c.y <= foot && c.x >= left - 0.01f && c.x + c.w <= left + 64.0f + 0.01f && c.w >= 26.0f - 0.01f);
+			level = level || (c.type == lab::DrawCommand::Rect && std::fabs(c.y + 0.5f * c.h - ty) < 0.01f && c.x >= left - 0.01f && c.x + c.w <= left + 28.0f + 0.01f && c.w >= 26.0f - 0.01f);
+			level_ly = level_ly || (c.type == lab::DrawCommand::Rect && c.h == 1.0f && std::fabs(c.y + 0.5f * c.h - y) < 1.5f && c.x >= left + 36.0f - 0.01f && c.x + c.w <= left + 64.0f + 0.01f && c.w >= 26.0f - 0.01f);
 		}
 		CHECK(level);
+		if (x > left + 36.0f && y >= foot - 300.0f && y <= foot) { // (the pointer on the layers' side, on the pair)
+			CHECK_MESSAGE(level_ly, "the layers' column's line at the pointer's height");
+		}
 	}
 	b.frames(1, b.fx, b.fy, false);
 }
