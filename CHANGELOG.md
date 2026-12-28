@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1687; the first puzzles' liquids wear real dyes)
+
+Puzzles 1 and 2: the acid carries bromothymol blue, the water the dye made basic by dissolved bicarbonate, the oil iodine, each named on
+its label, so the three liquids look different (the user's note 6). Goals and solutions unchanged. docs/TDD_1687_DYES.md.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
