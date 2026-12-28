@@ -735,6 +735,7 @@ TEST_CASE("puzzle next: a plunger held down and dragged outward across its place
 TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zoomed view takes the vessels the pointer encloses and leaves the next out, as with no button (Stage 1670)") {
 	std::vector<std::string> taken[2];
 	std::vector<std::string> expected, left_out;
+	std::string geometry;
 	for (int k = 0; k < 2; ++k) {
 		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
 		struct Box {
@@ -791,6 +792,16 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 			leftmost = std::min(leftmost, o.x);
 		}
 		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		if (k == 1) {
+			std::string dump;
+			for (const Box &o : flat) {
+				dump += " flat " + o.id + " " + std::to_string(static_cast<int>(o.x)) + "," + std::to_string(static_cast<int>(o.y)) + " " + std::to_string(static_cast<int>(o.w)) + "x" + std::to_string(static_cast<int>(o.h)) + ";";
+			}
+			for (const Box &o : now) {
+				dump += " now " + o.id + " " + std::to_string(static_cast<int>(o.x)) + "," + std::to_string(static_cast<int>(o.y)) + " " + std::to_string(static_cast<int>(o.w)) + "x" + std::to_string(static_cast<int>(o.h)) + ";";
+			}
+			geometry = dump + " gap " + std::to_string(gap) + " above " + std::to_string(above) + " a " + std::to_string(ax) + " b " + std::to_string(bx) + " ay " + std::to_string(ay) + " by " + std::to_string(by) + " fault " + std::to_string(fault_x) + " press " + std::to_string(sx) + "," + std::to_string(sy);
+		}
 		expected.clear();
 		left_out.clear();
 		for (const Box &o : now) {
@@ -815,8 +826,8 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 		std::sort(taken[k].begin(), taken[k].end());
 	}
 	std::sort(expected.begin(), expected.end());
-	REQUIRE_MESSAGE(expected.size() >= 2, "the vessels the marquee encloses: " << expected.size());
-	REQUIRE_MESSAGE(!left_out.empty(), "a vessel between the pointer's point and the fault's: none"); // so that the fault takes one more
+	REQUIRE_MESSAGE(expected.size() >= 2, "the vessels the marquee encloses: " << expected.size() << "; " << geometry);
+	REQUIRE_MESSAGE(!left_out.empty(), "a vessel between the pointer's point and the fault's: none; " << geometry); // so that the fault takes one more
 	CHECK(taken[1] == expected); // with no button: exactly the vessels in it, and not the one left out
 	CHECK(taken[0] == taken[1]); // with the button, the same
 }
