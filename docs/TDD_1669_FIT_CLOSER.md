@@ -51,6 +51,14 @@ hand's own ease at a closer view. The reproduction is now a test of this stage (
 pointer step (6.01 px), set from main's measured 6.0 px; its reading on this stage's tip (9ab30ce9b3 and the test commit; https://github.com/AlonKellner/chem-game-v2/actions/runs/52199530541): 6.00049 px, main's 6.00049 px.
 Not marked known-wrong.
 
+## Changed measure: meniscus_stripe's region
+
+`tools/test_meniscus_stripe.sh` reads a 200 by 10 region of the play's close mark. The view's pan now stays within the grid, so
+the same picture stands 202 px further right (read on the runners, the lit liquid's left edge at row 653: 990 on main
+(https://github.com/AlonKellner/chem-game-v2/actions/runs/52205687335), 1192 here (https://github.com/AlonKellner/chem-game-v2/actions/runs/52205690592);
+every row and width the same). The region is the same cut of the picture: `926,824,200,10` -> `1128,824,200,10` (x + 202).
+The guard (1000 lit pixels) and the limit (100) are as they were.
+
 ## Records
 
 The opening view is as it was: no screenshot or golden moves.
