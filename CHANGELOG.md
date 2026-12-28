@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1706; what landed is played within three days)
+
+- `docs/TDD_1706_PLAYED.md`. Tooling. A landed change a player can meet is played by Playtest within three days, or the error ledger names
+  its stage; every puzzle by hand gestures and one run through all of them are due each week. Never a condition of a landing.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
