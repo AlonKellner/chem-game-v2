@@ -2129,6 +2129,7 @@ struct Ui::Impl {
 	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
 	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
 	double ramp_s = 0.0, ramp_tilt = 0.0;
+	bool ramp_due = false; // the pour begun by the approach's end is eased in once; those begun again (a segment, as it was let go) are not
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand

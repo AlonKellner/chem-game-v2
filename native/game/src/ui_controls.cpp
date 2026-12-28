@@ -1945,7 +1945,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double e = std::min(ramp_s / RAMP_S, 1.0); // (Stage 1673: the plan's tilt eased in, its share rising evenly: how fast it speeds up has no step where the pour begins)
+			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			if (e >= 1.0) {
+				ramp_due = false;
+			} // (Stage 1673: the plan's tilt eased in, its share rising evenly: how fast it speeds up has no step where the pour begins)
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (pour_to > 0.0) {
 				follow(aim);
@@ -1992,6 +1995,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			if (toward) {
 				// (Stage 345) a liquid's, with its bar: it waits there for the bar's second
 				hand = bar_on ? Hand::Waits : Hand::Pours;
+				ramp_due = true; // (Stage 1673: its pour begins eased in)
 				wait_since = BACK_SECONDS;
 				back_ml_s = 0.0;
 			}
