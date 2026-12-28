@@ -470,10 +470,10 @@ TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at 
 	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
 }
 
-// (the review's: burst_balloons runs last in the step, after passes that book transfers: a pop then could connect nothing, its gas
-// stayed and BB1 stopped the lab) a jug poured over a small cup onto the floor (follow_puddles books a transfer each step) while a
-// taut balloon over a burner bursts: the pop waits for a step whose ledger is clear, the lab does not stop, the gas goes out
-TEST_CASE("balloon burst: a balloon popping in a step that a pour onto the floor books still lets its gas out, the lab not stopped (Stage 1430)") {
+// (the review's reading: burst_balloons runs last in the step, after passes that book transfers; the guard in it, not reproduced,
+// owed: this passes without the guard too) a jug poured over a full cup onto the floor (follow_puddles books a transfer each step)
+// while a taut balloon over a burner bursts: the lab runs on and the balloon's gas goes out
+TEST_CASE("balloon burst: a balloon bursting beside a pour onto the floor lets its gas out and the lab runs on (Stage 1430)") {
 	std::string why;
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hob", "at": [4, 12], "kind": "burner", "celsius": 1927, "conductance": 0.25},
