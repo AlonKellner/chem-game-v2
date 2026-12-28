@@ -7028,7 +7028,7 @@ cabinet, unlimited). Items:
   `wait_until` quantity. Dissolved salt is its ions (`sodium_ion`, `chloride_ion`): solid `sodium_chloride` is only what
   lies undissolved. A tap run into a beaker with no layers (its water lands in its one cell, mixed) sends its brine down
   thinned, stirred or not (63 % of the sodium of a dissolved 2 g with its own volume run through it: 1 - 1/e), and no
-  solid; water poured gently on layered brine runs over nearly fresh (GAME_SPEC §6: every pour lands as a layer).
+  solid; water poured gently on brine lies on it as a layer and runs over nearly fresh (GAME_SPEC §6: every pour lands as a layer).
   (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
   than it holds to its brim, more than it has) as a hand does: open as far as `rate` (a share of full, 1 unless said)
   while far from it, eased over its last second, never more let out in a step than is still wanted, what is still in the
