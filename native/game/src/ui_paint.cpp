@@ -762,7 +762,6 @@ auto Ui::Impl::layers_ml_at(const Bar &bar, float y, bool lock) const -> double 
 	}
 	const size_t i = std::min(static_cast<size_t>(t), slots - 1);
 	const double share = lock ? std::round((t - static_cast<float>(i)) * 100.0) / 100.0 : static_cast<double>(t - static_cast<float>(i));
-	{ static double last = -1; const double r = edges[i] + share * (edges[i + 1] - edges[i]); if (r != last) { last = r; std::fprintf(stderr, "TR layers_ml_at y %.1f foot %.1f px %.1f slots %zu t %.3f edges", y, bar.foot, bar.px, slots, t); for (double e : edges) { std::fprintf(stderr, " %.1f", e); } std::fprintf(stderr, " -> %.2f frozen %zu pouring %d\n", r, frozen_scale.size(), pouring ? 1 : 0); } } // TEMPTRACE
 	return edges[i] + share * (edges[i + 1] - edges[i]);
 }
 
