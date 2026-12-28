@@ -1527,7 +1527,7 @@ auto Ui::Impl::bar_stack(float &left, float &y) const -> void {
 	y = std::clamp(bar_y, top, std::max(top, bottom));
 }
 
-// (Stage 1685, the review) the side of the centre line the pointer reads: a side is kept until the pointer is SIDE_PLAY_PX past the line the other way, in both directions (the press starts on the mL side), so a hand's pixel of shake at the line is not a crossing each frame
+// (Stage 1685, the review) the side of the centre line the pointer reads: a side is kept until the pointer is SIDE_PLAY_PX past the line the other way, in both directions (the press starts on the side the pointer stands on against its pair's centre line, the layers' side where it stands more than the play right of the line, else the mL side), so a hand's pixel of shake at the line is not a crossing each frame
 auto Ui::Impl::side_follow() -> bool {
 	if (tap_fill >= 0 || !pouring || drag < 0) {
 		return false;
