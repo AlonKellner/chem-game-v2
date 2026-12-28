@@ -116,6 +116,9 @@ passes on base: name cards: HV1 fires on another species' name, a phase chip, a 
 - Before the review's mends: the 45 files that touch name cards, hover or focus (`grep -l 'name_card\|hover\|focus\|names_press\|open the page\|preview'
   native/tests/game/*.cpp`), one remote batch, run 52290008598 on `ba9cd2710`: passed (24.6 min); `make fail-first` run 52289986460; gate run 52290185826
   (835 reached tests not run); the a11y run 52294358363 passed.
+- The flask case's break: `part_seen` made to return false on the temporary branch `stage-1699-break` (deleted, never merged), `make remote-check
+  LSF=test_name_cards.cpp`, run 52300899954: the case failed at `REQUIRE( hand.ui->locate("item:flask", lx, ly) )` (test_name_cards.cpp:635); the
+  intact code passes it. (A first try with a `LTC` filter, run 52299598268, matched nothing and proves nothing.)
 - After the mends: the ids are in the report to Year1 (the final batch, `make fail-first`, the gate and the a11y run).
 
 ## Not done and not proven
