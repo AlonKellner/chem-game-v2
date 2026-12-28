@@ -1,6 +1,7 @@
 # GAME_SPEC version history
 
 ## Unreleased (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
+- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all", a crossing's ease runs in the pointer's column toward it. `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
 
 - `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
   the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
