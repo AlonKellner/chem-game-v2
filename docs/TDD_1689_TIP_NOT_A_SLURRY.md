@@ -57,10 +57,9 @@ for the first form of the tests: the refusal and chip cases failed on every chec
 
 ## On the base (main's code, before the rule)
 
-- passes on base: tip slurry: grains dry, and grains only wetted, are tipped as before (Stage 1689): that is what it says: the rule changes
-  neither, it guards them from the rule.
-- passes on base: tip slurry: every shipped tutorial that tips is followed to its last tip with no tip refused: the same steps accepted as on
-  main (Stage 1689): nothing is refused on the base; it can only fail where the rule exists, and then names the tutorial.
+- passes on base: tip slurry: grains dry, and grains only wetted, are tipped as before (Stage 1689): that is what it says: the rule changes neither, it guards them from the rule.
+- passes on base: tip slurry: every shipped tutorial that tips is followed to its last tip with no tip refused: the same steps accepted as on main (Stage 1689): nothing is refused on the base, so it can only fail where the rule exists, and then it names the tutorial.
+- passes on base: filter cake: half a wet bed tipped out takes half what its view tells its pores keep, its salt in the liquid's proportion (Stage 773): the case now pours the free water off first, which main accepts as well; it guards the tip's accounting of pores and salt (Stage 773), not the rule, and it was changed only to take the road the rule leaves.
 - does not compile on the base (it reads `ItemView::slurry`, new with the rule): tip slurry: at a person's pace the pair offers no tip chip
   over a slurry, ... (Stage 1689); and: tip slurry: every shipped bench is told: the vessels that are slurries are exactly those named here
   (Stage 1689).
