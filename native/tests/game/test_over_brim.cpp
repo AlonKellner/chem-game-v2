@@ -784,8 +784,8 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
-		double scene_s = 0.0; // (4.5 s of the screen's time, as many frames as its length and the clock's speed make of them)
-		for (int f = 0; scene_s < 4.5; ++f) {
+		double scene_s = 0.0; // (4.5 s of the lab's clock as the hand's pour runs it, as many frames as its length and the clock's speed make of them; Stage 1673: the hand's pour is HAND_POUR_PACE times as quick, its screen seconds that much fewer)
+		for (int f = 0; scene_s < 4.5 / lab::HAND_POUR_PACE; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
 			scene_s += seconds * plan.clock;
 			ui->frame(seconds * plan.clock);
@@ -838,7 +838,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 		}
 		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
-		CHECK(rising > 25);
+		CHECK(rising > 25 / lab::HAND_POUR_PACE); // (Stage 1673: the same stretch of the pour in half the frames)
 		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
 		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
 		CHECK_MESSAGE(plain < 0.05f, plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
