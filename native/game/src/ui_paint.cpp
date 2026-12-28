@@ -625,14 +625,14 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		if (const std::optional<Bar> stand = tap_fill < 0 ? tap_bar() : std::nullopt) {
 			const double has = std::min(view.items[static_cast<size_t>(stand->item)].held_ml(), stand->capacity);
 			const double line = stand_running ? stand_to : stand_preview_y >= 0.0f ? bar_line(*stand, has, stand_preview_y) : std::max(bar_ml, has);
-			paint_bar(*stand, line, text_of("%.0f mL after", line * stand->scale), stand_running ? BAR_WRITING : GOOD, GUIDE, bar_colours, bar_bed);
+			paint_bar(*stand, line, text_of("%.0f mL after", line * stand->scale), stand_running ? BAR_WRITING : GOOD, GUIDE, bar_colours, bar_bed, -1, true);
 			pour_said.target = text_of("to be held: %.0f mL", line * stand->scale);
 		}
 		return;
 	}
 	if (tap_fill >= 0) { // (Stage 1398) what it is to hold: waiting its second, or filling to it
 		const uint32_t line = tap_running ? BAR_WRITING : GOOD;
-		paint_bar(*pour, bar_ml, text_of("%.0f mL after", bar_ml * pour->scale), line, GUIDE, bar_colours, bar_bed);
+		paint_bar(*pour, bar_ml, text_of("%.0f mL after", bar_ml * pour->scale), line, GUIDE, bar_colours, bar_bed, -1, true);
 		pour_said.target = text_of("to be held: %.0f mL", bar_ml * pour->scale);
 		return;
 	}
@@ -640,7 +640,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool held_back = hand != Hand::Pours;
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
 	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
-	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed);
+	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed, -1, true);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
@@ -654,7 +654,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const double expected = into_expected();
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
 	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
-	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed);
+	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
@@ -664,7 +664,130 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 }
 
-auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined) -> void {
+// (Stage 1678, S2c; GAME_SPEC §13.26) a bar's volumes as it draws them, from the foot: each layer's liquid over its bed (the liquid in the bed's
+// gaps taken from the lowest layers up, what stands over it filling the rest to what it holds), and the bed's own
+auto Ui::Impl::bar_volumes(const Bar &bar, std::vector<double> &layers, double &bed_ml) const -> void {
+	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
+	layers.clear();
+	if (!v.layers.empty()) {
+		for (auto it = v.layers.rbegin(); it != v.layers.rend(); ++it) {
+			layers.push_back(it->liquid_ml);
+		}
+	} else {
+		layers.push_back(v.liquid_ml);
+	}
+	bed_ml = std::min(v.bed_ml(), v.held_ml());
+	const double over_bed = std::max(v.held_ml() - bed_ml, 0.0);
+	double gaps = std::max(bed_ml - (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml), 0.0), liquids = 0.0;
+	for (double &ml : layers) {
+		const double in_gaps = std::min(std::max(ml, 0.0), gaps);
+		ml = std::max(ml, 0.0) - in_gaps;
+		gaps -= in_gaps;
+		liquids += ml;
+	}
+	for (double &ml : layers) {
+		ml = liquids > 0.0 ? ml * over_bed / liquids : 0.0;
+	}
+}
+
+// the layers' column's slot edges, true mL from the foot: its foot, the bed's top, each liquid's top, then the brim (the air over
+// the liquid, a slot unfilled, when there is room over it); `bed`: its first slot is the bed's, `air`: its last is the air's
+auto Ui::Impl::bar_edges(const Bar &bar, bool *bed, bool *air) const -> std::vector<double> {
+	std::vector<double> layers;
+	double bed_ml = 0.0;
+	bar_volumes(bar, layers, bed_ml);
+	std::vector<double> edges{ 0.0 };
+	double under = 0.0;
+	if (bed_ml > 0.0) {
+		under = bed_ml;
+		edges.push_back(std::min(under, bar.capacity));
+	}
+	for (const double ml : layers) {
+		under += ml;
+		if (ml > 0.0) {
+			edges.push_back(std::min(under, bar.capacity));
+		}
+	}
+	const bool room = edges.back() < bar.capacity - 1e-9;
+	if (room) {
+		edges.push_back(bar.capacity);
+	}
+	if (bed != nullptr) {
+		*bed = bed_ml > 0.0;
+	}
+	if (air != nullptr) {
+		*air = room;
+	}
+	return edges;
+}
+
+// (Stage 1678) the scale a pointer reads by (see `frozen_scale`): the live one until a pour or a tap's fill begins, then as it was then
+auto Ui::Impl::scale_edges(const Bar &bar, bool *bed, bool *air) const -> std::vector<double> {
+	if (!pouring && tap_fill < 0) {
+		frozen_scale.clear();
+		return bar_edges(bar, bed, air);
+	}
+	auto at = frozen_scale.find(bar.item);
+	if (at == frozen_scale.end()) {
+		bool b = false, a = false;
+		std::vector<double> e = bar_edges(bar, &b, &a);
+		at = frozen_scale.emplace(bar.item, std::make_pair(std::move(e), std::make_pair(b, a))).first;
+	}
+	if (bed != nullptr) {
+		*bed = at->second.second.first;
+	}
+	if (air != nullptr) {
+		*air = at->second.second.second;
+	}
+	return at->second.first;
+}
+
+// the pointer over the layers' column (it and the half gap either side); (the user's 23:53Z "right of the bars' centre line" waits for the
+// aligned pairs, Stage 1684: the pointer is beside the bars only there)
+auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
+	const float rx = bar.left + BAR_W + BAR_SIDE_GAP;
+	return pointer_screen_x >= rx - 0.5f * BAR_SIDE_GAP && pointer_screen_x <= rx + BAR_W + 0.5f * BAR_SIDE_GAP;
+}
+
+// the volume at a height on the layers' column, true mL: evenly spaced slots, a volume linear up each, to a whole share of it;
+// `lock`: within a slot's third (24 px at most) of a boundary the boundary itself ("a pour aimed at it stops exactly at it")
+auto Ui::Impl::layers_ml_at(const Bar &bar, float y, bool lock) const -> double {
+	const std::vector<double> edges = scale_edges(bar);
+	const size_t slots = edges.size() - 1;
+	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
+	const float t = std::clamp((bar.foot - y) / slot_px, 0.0f, static_cast<float>(slots));
+	const size_t k = static_cast<size_t>(std::lround(t));
+	if (lock && std::fabs(t - static_cast<float>(k)) * slot_px <= std::min(LAYER_SNAP_PX, slot_px / 3.0f)) {
+		return edges[std::min(k, slots)];
+	}
+	const size_t i = std::min(static_cast<size_t>(t), slots - 1);
+	const double share = lock ? std::round((t - static_cast<float>(i)) * 100.0) / 100.0 : static_cast<double>(t - static_cast<float>(i));
+	return edges[i] + share * (edges[i + 1] - edges[i]);
+}
+
+// what a volume is on the layers' column: the slot it lies in (a boundary belongs to the slot under it), its share up it, what it is
+auto Ui::Impl::layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const -> double {
+	bool bed = false, air = false;
+	const std::vector<double> edges = scale_edges(bar, &bed, &air);
+	const size_t slots = edges.size() - 1;
+	slot = 0;
+	while (slot + 1 < slots && ml > edges[slot + 1] + 1e-9) {
+		++slot;
+	}
+	kind = bed && slot == 0 ? 1 : air && slot + 1 == slots ? 2 : 0; // (0 a layer, 1 the bed, 2 the air)
+	const double span = edges[slot + 1] - edges[slot];
+	return span > 0.0 ? std::clamp((ml - edges[slot]) / span, 0.0, 1.0) : 0.0;
+}
+
+auto Ui::Impl::layers_y_of(const Bar &bar, double ml) const -> float {
+	size_t slot = 0;
+	int kind = 0;
+	const double share = layers_share(bar, ml, slot, kind);
+	const size_t slots = scale_edges(bar).size() - 1;
+	return bar.foot - (static_cast<float>(slot) + static_cast<float>(share)) * bar.px / static_cast<float>(std::max<size_t>(slots, 1));
+}
+
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says_in, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined, bool driven) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
@@ -698,29 +821,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const uint32_t frame_colour = frame == GUIDE ? rgba(230, 232, 235) : frame;
 	rounded_outline(Rect{ left, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f); // (first: what follows is the bar's own)
 	rounded_outline(Rect{ rx, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f);
-	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
+	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it; (Stage 475, GAME_SPEC §13
+	// To a mark) under them its bed as it stands, its gaps and all (`bar_volumes`)
 	std::vector<double> layers;
-	if (!v.layers.empty()) {
-		for (auto it = v.layers.rbegin(); it != v.layers.rend(); ++it) {
-			layers.push_back(it->liquid_ml);
-		}
-	} else {
-		layers.push_back(v.liquid_ml);
-	}
-	// (Stage 475, GAME_SPEC §13 To a mark) under them its bed as it stands, its gaps and all: the liquid in its gaps is
-	// taken from the lowest layers up, and what stands over it fills the rest to what it holds (its held-up solids
-	// in its liquid with it)
-	const double bed_ml = std::min(v.bed_ml(), v.held_ml()), over_bed = std::max(v.held_ml() - bed_ml, 0.0);
-	double gaps = std::max(bed_ml - (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml), 0.0), liquids = 0.0;
-	for (double &ml : layers) {
-		const double in_gaps = std::min(std::max(ml, 0.0), gaps);
-		ml = std::max(ml, 0.0) - in_gaps;
-		gaps -= in_gaps;
-		liquids += ml;
-	}
-	for (double &ml : layers) {
-		ml = liquids > 0.0 ? ml * over_bed / liquids : 0.0;
-	}
+	double bed_ml = 0.0;
+	bar_volumes(bar, layers, bed_ml);
 	struct Band {
 		int k;
 		float hi, lo;
@@ -774,8 +879,83 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (edges.back() < capacity - 1e-9) {
 		edges.push_back(capacity); // (the air over the liquid: a slot unfilled)
 	}
+	// (Stage 1678) while a pour or a tap's fill runs, the pointer reads the layers' scale as it was at its start: the column is drawn by it
+	// too (a layer poured away leaves its slot empty, the rest where they were), so the line, the wedges and the words agree with the slots
+	const bool held_scale = driven && (pouring || tap_fill >= 0);
+	bool held_air = false;
+	const std::vector<double> held_edges = held_scale ? scale_edges(bar, nullptr, &held_air) : std::vector<double>();
+	const bool hold = held_scale && held_edges.size() > 1;
+	if (hold) {
+		edges = held_edges;
+	}
 	const size_t slots = edges.size() - 1;
 	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
+	// (Stage 1678, SM1) the slots' edges, each a share of the bar's height from its foot: evenly spaced, and where a layer appears, vanishes
+	// or merges (the count changes) eased over SLOT_EASE_S from where each was (an edge from the foot keeps its place, the brim's too)
+	std::vector<float> frac(slots + 1);
+	if (hold) {
+		for (size_t i = 0; i <= slots; ++i) {
+			frac[i] = static_cast<float>(i) / static_cast<float>(slots);
+		}
+		SlotEase &e = slot_ease[bar.item]; // (not eased while held; on its release the count's change eases from where it was drawn, its colours
+		e.from = e.to = frac; // those the slots had when the hold began)
+		e.n = slots + 1;
+		e.ghost.clear();
+		e.since = a11y_clock - SLOT_EASE_S;
+		e.seen = a11y_clock;
+	} else {
+		SlotEase &e = slot_ease[bar.item];
+		std::vector<float> want(slots + 1);
+		for (size_t i = 0; i <= slots; ++i) {
+			want[i] = static_cast<float>(i) / static_cast<float>(slots);
+		}
+		const auto shown = [&](const SlotEase &z) {
+			std::vector<float> now(z.to.size());
+			const float t = static_cast<float>(std::clamp((a11y_clock - z.since) / SLOT_EASE_S, 0.0, 1.0)), u = t * t * (3.0f - 2.0f * t);
+			for (size_t i = 0; i < now.size(); ++i) {
+				now[i] = z.from[i] + (z.to[i] - z.from[i]) * u;
+			}
+			return now;
+		};
+		if (e.to.empty() || a11y_clock - e.seen > 0.5 || a11y_clock < e.seen) {
+			e.from = e.to = want; // (first seen, or not for a while: nothing eases)
+			e.n = want.size();
+			e.ghost.clear();
+			e.since = a11y_clock - SLOT_EASE_S;
+		} else if (e.n != want.size()) {
+			std::vector<float> was = shown(e);
+			was.resize(std::min(was.size(), e.n)); // (the padding of a collapse that has ended is no edge)
+			if (was.size() < want.size()) {
+				// (slots appear: each with no height, where the new layer lies among the old: at the first colour that differs, else on top)
+				size_t at = 0;
+				while (at < e.cols.size() && at < bound_colours.size() && e.cols[at] == bound_colours[at]) {
+					++at;
+				}
+				was.insert(was.begin() + static_cast<std::ptrdiff_t>(std::min(at, was.size() - 1)), want.size() - was.size(), was[std::min(at, was.size() - 1)]);
+			}
+			const size_t n = std::max(was.size(), want.size());
+			std::vector<float> start(n), stop(n);
+			for (size_t i = 0; i < n; ++i) {
+				start[i] = was[std::min(i, was.size() - 1)];
+				stop[i] = i < want.size() ? want[i] : 1.0f; // (a slot poured away collapses into the brim, its colour with it)
+			}
+			e.ghost.clear();
+			for (size_t i = bound_colours.size(); i < e.cols.size(); ++i) {
+				e.ghost.push_back(e.cols[i]);
+			}
+			e.from = start;
+			e.to = stop;
+			e.n = want.size();
+			e.since = a11y_clock;
+		}
+		if (a11y_clock - e.since >= SLOT_EASE_S) {
+			e.ghost.clear();
+		}
+		e.cols = bound_colours;
+		e.seen = a11y_clock;
+		frac = shown(e);
+	}
+	const auto edge_y = [&](size_t i) { return bar.foot - frac[std::min(i, slots)] * bar.px; };
 	// (Stage 1665) what each slot holds, from the foot, for the pointer to read as drawn: the bed's slot the lowest layer's, a layer's
 	// slot its index in the view's layers (from the top; 0 for one liquid), the air's slot -1
 	{
@@ -804,21 +984,45 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			++i;
 		}
 		const double span = edges[i + 1] - edges[i];
-		const double frac = span > 0.0 ? std::clamp((ml - edges[i]) / span, 0.0, 1.0) : 0.0;
-		return bar.foot - (static_cast<float>(i) + static_cast<float>(frac)) * slot_px;
+		const float f = span > 0.0 ? static_cast<float>(std::clamp((ml - edges[i]) / span, 0.0, 1.0)) : 0.0f;
+		return edge_y(i) + (edge_y(i + 1) - edge_y(i)) * f;
 	};
-	for (size_t i = 0; i < bound_colours.size() && i < slots; ++i) {
-		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px, BAR_W - 2, slot_px }, bound_colours[i]);
+	// (held: each live layer is placed by its own volumes, from and to, on the held scale; a layer poured away leaves its slot
+	// drained, one filled into the air fills up through it, as the line and the words read it)
+	for (size_t i = 0; i < bound_colours.size() && (hold || i < slots); ++i) {
+		if (hold) {
+			const double lo = i > 0 && i - 1 < bounds.size() ? bounds[i - 1] : 0.0, hi = i < bounds.size() ? bounds[i] : lo;
+			if (hi > lo) {
+				rect_fill(Rect{ rx + 1, layer_y(hi), BAR_W - 2, layer_y(lo) - layer_y(hi) }, bound_colours[i]);
+			}
+			continue;
+		}
+		rect_fill(Rect{ rx + 1, edge_y(i + 1), BAR_W - 2, edge_y(i) - edge_y(i + 1) }, bound_colours[i]);
 	}
-	for (size_t i = 0; i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
+	{ // (a layer poured away: its slot, in its own colour, shrinking into the liquid's top as the others reach their places)
+		const SlotEase &ze = slot_ease[bar.item];
+		const float t = static_cast<float>(std::clamp((a11y_clock - ze.since) / SLOT_EASE_S, 0.0, 1.0)), u = t * t * (3.0f - 2.0f * t);
+		for (size_t gh = 0; !hold && gh < ze.ghost.size(); ++gh) {
+			const size_t i = bound_colours.size() + gh;
+			if (i + 1 < ze.from.size() && i < frac.size()) {
+				const float height = (ze.from[i + 1] - ze.from[i]) * (1.0f - u) * bar.px;
+				rect_fill(Rect{ rx + 1, edge_y(i) - height, BAR_W - 2, height }, ze.ghost[gh]);
+			}
+		}
+	}
+	for (size_t i = 0; hold && i < bounds.size() && i < bound_colours.size(); ++i) { // (held: a line at every live layer's top)
 		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
-		rect_fill(Rect{ rx + 1, bar.foot - static_cast<float>(i + 1) * slot_px - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
+		rect_fill(Rect{ rx + 1, layer_y(bounds[i]) - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
+	}
+	for (size_t i = 0; !hold && i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
+		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
+		rect_fill(Rect{ rx + 1, edge_y(i + 1) - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
 	}
 	if (outlined >= 0 && v.layers.size() > 1) {
 		const int want = static_cast<int>(v.layers.size()) - 1 - outlined;
 		for (const Band &b : bands) {
 			if (b.k == want && slot_px >= 2.0f) {
-				outline(Rect{ rx + 2, bar.foot - static_cast<float>(b.slot + 1) * slot_px + 1, BAR_W - 4, slot_px - 1 }, ink_for(b.colour, b.colour), 2.0f);
+				outline(Rect{ rx + 2, edge_y(b.slot + 1) + 1, BAR_W - 4, edge_y(b.slot) - edge_y(b.slot + 1) - 1 }, ink_for(b.colour, b.colour), 2.0f);
 			}
 		}
 	}
@@ -832,9 +1036,52 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	// the target: a level line across the bar, inside it (the user, 2026-12-09: "always horizontal ... on the bar, along
 	// its width")
+	// (Stage 1678, S2c; the user, 2026-12-27: "the target line follows the cursor's side: mL on the left, a percentage of the layer at that
+	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
+	// drawn when the pointer crossed to the other side, its two columns reading the one volume
+	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
+	if (driven) {
+		BarCross &c = bar_cross[bar.item];
+		if (a11y_clock - c.seen > 0.5 || a11y_clock < c.seen) {
+			c.side = right;
+			c.since = a11y_clock - CROSS_EASE_S;
+			c.shown = target_ml;
+		} else if (c.side != right) {
+			c.side = right;
+			c.from = c.shown;
+			c.since = a11y_clock;
+		}
+		const double t = std::clamp((a11y_clock - c.since) / CROSS_EASE_S, 0.0, 1.0), u = t * t * (3.0 - 2.0 * t);
+		c.seen = a11y_clock;
+		c.shown = t < 1.0 ? c.from + (target_ml - c.from) * u : target_ml;
+		target_ml = c.shown;
+	}
+	std::string says = says_in;
+	if (right && says.find("spills") == std::string::npos) {
+		size_t slot = 0;
+		int kind = 0;
+		const double share = layers_share(bar, target_ml, slot, kind);
+		says = text_of("%.0f%% of ", std::round(100.0 * share)) + (kind == 1 ? "the bed" : kind == 2 ? "the air" : "the layer");
+	}
 	const float ty = bar.y_of(target_ml);
 	edged_line(left + 1, ty, BAR_W - 2, line);
 	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
+	// (Stage 1678, the user's play note 7: "a visible mark around any value where the target line will snap") a boundary between two
+	// layers is where a pour's line locks: a small wedge each side of it on both columns, in the line's own edge and ink
+	const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
+	for (size_t k = 0; driven && k < std::max(bounds.size(), wedges_right); ++k) {
+		const float bx[2] = { left, rx };
+		for (int c = 0; c < 2; ++c) {
+			if (k >= (c == 0 ? bounds.size() : wedges_right)) {
+				continue;
+			}
+			const float y0 = c == 0 ? bar.y_of(bounds[k]) : edge_y(k + 1), x0 = bx[c] + 1.0f, x1 = bx[c] + BAR_W - 1.0f;
+			polygon({ x0, y0 - 4.5f, x0 + 5.0f, y0, x0, y0 + 4.5f }, BAR_EDGE);
+			polygon({ x1, y0 - 4.5f, x1 - 5.0f, y0, x1, y0 + 4.5f }, BAR_EDGE);
+			polygon({ x0, y0 - 3.0f, x0 + 3.5f, y0, x0, y0 + 3.0f }, line);
+			polygon({ x1, y0 - 3.0f, x1 - 3.5f, y0, x1, y0 + 3.0f }, line);
+		}
+	}
 	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
 	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
 	struct Note {
