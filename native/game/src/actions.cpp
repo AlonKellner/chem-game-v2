@@ -58,7 +58,7 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 				one = one.empty() ? s.species : one;
 			}
 		}
-		if (!one.empty()) {
+		if (!one.empty() && !v.slurry()) { // (Stage 1689) where liquid stands free over the solids the way is the pour through a filter
 			const bool whole = instruments || mixed;
 			out.push_back(PairAction{ "tip:" + (whole ? std::string("solid") : one), "Tip " + (whole ? std::string("the solid") : one), "", true, true });
 		}

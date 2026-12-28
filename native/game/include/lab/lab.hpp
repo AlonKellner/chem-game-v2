@@ -310,6 +310,11 @@ struct ItemView {
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
 	double pores_ml = 0.0; // (Stage 773) the liquid its solids' pores hold, drained (GAME_SPEC §11 A wet solid holds its liquid)
+	// (Stage 1689, GAME_SPEC §13 `tip`) the liquid that stands free, mL: what neither its solids' pores nor a filter's paper keep
+	// wet (`free_liquid_m3`); over `SLURRY_FREE_ML` it is a slurry: a hand tips solids, not a slurry (it is poured through a filter)
+	static constexpr double SLURRY_FREE_ML = 0.1; // (a drop or two, as `residue_only`'s: Stage 773)
+	double free_ml = 0.0;
+	bool slurry() const { return solid_ml > 0.0 && free_ml > SLURRY_FREE_ML; }
 	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
 	bool block = false;
 	// (Stage 661) and it has let go of its glass, melted at its faces: one free piece, afloat where its liquid bears it

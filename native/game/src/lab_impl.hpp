@@ -1709,6 +1709,7 @@ struct Lab::Impl {
 	// (Stage 773) m^3 of its liquid that its solids keep, drained: a filter's cake as its drain leaves it (cake_keeps_m3,
 	// less its paper's or frit's own), any other vessel's bed by bed_keeps_m3; none with no liquid
 	double solids_keep_m3(const Item &x) const;
+	double free_liquid_m3(const Item &x) const; // (Stage 1689) its liquid less what its solids' pores and a filter's paper keep: it stands free
 	// (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are; (Stage 1625) off a delivery outlet's (a pipette's or a
 	// burette's) own tip rim instead. Asked by cmd_pour's least (Stage 1561) and its last-drop check of a dissolving bed
 	double lip_drop_m3(const Item &x) const;

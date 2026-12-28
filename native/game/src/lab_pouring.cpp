@@ -4072,6 +4072,14 @@ auto Lab::Impl::solids_keep_m3(const Item &x) const -> double {
 	return bed_keeps_m3(x);
 }
 
+auto Lab::Impl::free_liquid_m3(const Item &x) const -> double {
+	// (Stage 1689, GAME_SPEC §13 `tip`) the liquid that stands free: all it holds, less what its solids keep (Stage 773, 1167) and a
+	// filter's own paper or frit keeps wet (`holds_ml`, as `Glassware::drained_ml` adds it)
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const double paper = g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0) ? g->holds_ml * 1e-6 : 0.0;
+	return std::max(liquid_m3(x) - solids_keep_m3(x) - paper, 0.0);
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
 	// (Stage 773: a filter's paper or frit keeps its own; its cake scraped off takes its pores' share, as a bed's does)
 	const double all = solid_m3(x), keeps = solids_keep_m3(x), liquid = liquid_m3(x.cell);
