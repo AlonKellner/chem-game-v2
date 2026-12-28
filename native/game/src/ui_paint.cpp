@@ -890,12 +890,20 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			e.ghost.clear();
 			e.since = a11y_clock - SLOT_EASE_S;
 		} else if (e.n != want.size()) {
-			const std::vector<float> was = shown(e);
+			std::vector<float> was = shown(e);
+			was.resize(std::min(was.size(), e.n)); // (the padding of a collapse that has ended is no edge)
+			if (was.size() < want.size()) {
+				// (slots appear: each with no height, where the new layer lies among the old: at the first colour that differs, else on top)
+				size_t at = 0;
+				while (at < e.cols.size() && at < bound_colours.size() && e.cols[at] == bound_colours[at]) {
+					++at;
+				}
+				was.insert(was.begin() + static_cast<std::ptrdiff_t>(std::min(at, was.size() - 1)), want.size() - was.size(), was[std::min(at, was.size() - 1)]);
+			}
 			const size_t n = std::max(was.size(), want.size());
 			std::vector<float> start(n), stop(n);
 			for (size_t i = 0; i < n; ++i) {
-				// (an edge keeps its place, counted from the top: a new slot appears with no height at the foot, the air's keeps the brim)
-				start[i] = i + was.size() >= n ? was[i + was.size() - n] : 0.0f;
+				start[i] = was[std::min(i, was.size() - 1)];
 				stop[i] = i < want.size() ? want[i] : 1.0f; // (a slot poured away collapses into the brim, its colour with it)
 			}
 			e.ghost.clear();

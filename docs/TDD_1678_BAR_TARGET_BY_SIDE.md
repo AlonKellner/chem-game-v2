@@ -80,3 +80,8 @@ No record moves.
 - The tap's two clears are gone: a held hand's pointer keeps its meaning (a pixel's shake moves nothing), and no slot jumps at a fill's end. What is left, said in the spec: an empty beaker taken to the tap reads its layers' column by one slot until let-go.
 - The held tap's test begins from a beaker part-filled with 80 g of water (a hold takes its scale at the first painted frame), judges the end picture, and still fails without the `layers_y_of` fallback.
 - The standing bar's ease test counts every frame from the press. It found a real jump: an appearing slot began at the brim, 0 to 300 px in one frame. It now begins with no height at the foot, the edges counted from the top, and the air's keeps the brim; the 12 px limit is the test's own (150 px over 0.4 s peaks at 9.4 px a frame).
+
+## Review round seven (87c6ed423, BLOCK)
+
+- A hand's sideways pixel within a column moves no line (as on main): `bar_follow` runs on a change of height, or when the pointer crosses between the mL column and the layers' column (any of the pour's, the target's or the tap's bars). New test (tap held): a pixel's shake to and fro fills the same as none (43 mL against 97 mL without the mend). The pour on the mL column is mended by the same line; its own shake test is left.
+- The slot ease: the padding of a collapse that has ended is trimmed before the next appearance, and an appearing slot enters with no height where its layer lies among the old (the first colour that differs, else on top of the liquids), not always at the foot. Left: tests of a slot that appears twice and of one that appears on top.

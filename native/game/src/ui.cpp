@@ -870,7 +870,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		const float was_y = m.pointer_screen_y, was_x = m.pointer_screen_x;
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
-		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && (screen_y != was_y || screen_x != was_x)) { // (Stage 1398: or a tap's fill; Stage 1678: across to the other column at one height)
+		bool crossed = false; // (Stage 1678: across to the other column at one height; a sideways pixel within a column moves nothing, as before)
+		if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
+			for (const std::optional<Impl::Bar> &b : { m.pour_bar(), m.into_bar(), m.tap_bar() }) {
+				const float rx = b ? b->left + Impl::BAR_W + Impl::BAR_SIDE_GAP : 0.0f, lo = rx - 0.5f * Impl::BAR_SIDE_GAP, hi = rx + Impl::BAR_W + 0.5f * Impl::BAR_SIDE_GAP;
+				crossed = crossed || (b && ((was_x >= lo && was_x <= hi) != (screen_x >= lo && screen_x <= hi)));
+			}
+		}
+		if ((m.pouring || m.tap_fill >= 0) && m.bar_on && down && (screen_y != was_y || crossed)) { // (Stage 1398: or a tap's fill)
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {

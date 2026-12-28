@@ -253,3 +253,24 @@ TEST_CASE("tap held: at a person's pace, a part-filled beaker's line set on the 
 	CHECK_MESSAGE(got[1][0] > got[0][0] + 30.0, "at the bar's height the layers' column puts the line higher than the mL column: ", got[1][0], " against ", got[0][0], " (first ", first, ")");
 	CHECK_MESSAGE(got[1][1] > got[0][1] + 20.0, "above the bar's top the layers' column fills at least to the brim, the mL column's below it: ", got[1][1], " against ", got[0][1]);
 }
+
+TEST_CASE("tap held: at a person's pace, a hand's sideways pixel within a column, the button held, moves no line: the fill is the same as a hand without it (Stage 1678, review)") {
+	double got[2] = {};
+	for (int shake = 0; shake < 2; ++shake) {
+		Bench b;
+		b.held_under();
+		b.frames(10);
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(b.ui->locate("bar:tap", bx, by));
+		b.go(bx, b.at.y - 90.0f, true);
+		for (int k = 0; k < 400; ++k) {
+			if (shake == 1) {
+				b.ui->pointer(b.at.x + static_cast<float>(k % 2), b.at.y, true); // (one pixel to and fro, within the mL column)
+			}
+			b.frames(1);
+		}
+		got[shake] = b.item("beaker").liquid_ml;
+	}
+	REQUIRE_MESSAGE(got[0] > 20.0, "the fill: ", got[0]);
+	CHECK_MESSAGE(std::fabs(got[1] - got[0]) < 3.0, "a pixel's shake fills the same: ", got[1], " against ", got[0]);
+}
