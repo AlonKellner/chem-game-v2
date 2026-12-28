@@ -11333,7 +11333,11 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   `native/tests/data/name_card_sizes_main.json`), with no chip (phase, state, labels) and no property, then the "made of" line below (wrapped by the card's
   inner width: "made of" and the first name together, a break only between names, nothing outside the card, HV1), its element names words whose own cards open over it
   (nested, an element's page their door). Its "open the page" line is gone: the name itself opens the page.
-  An element's card is as it was.
+  (Stage 1714; the user, 2026-12-28: "If clicking on a compound's name always opens their compendium page, then I want the same for element names. Also the hover
+  should open the element card.") An element's card is as it was (its name, its tile, its symbol, number and weight) without its "open the page" line, so no larger
+  than before; a rest on an element's name opens it, a press on the NAME (or Enter on it focused), wherever it is drawn (a compound's "made of" line, a page, a
+  text), opens the element's page at once and pins nothing; a press on the card's body pins it. A periodic table's slot is the table's own door and opens the
+  page as before.
 - **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
   structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
   `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 px wide box, at most 120 px tall and (Stage 1699) no taller than the drawing needs with its margin, with bonds of
@@ -11458,8 +11462,7 @@ tab (Stage 1295, `docs/TDD_1295_COMPENDIUM_PAGES.md`; `docs/roadmap/COMPENDIUM.m
 q1179: "It should have full details about it ... descriptions, properties, calculators, anything required to work with
 it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the list does (§13.27).
 
-- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a compound's name, pressed (Stage 1699: its card has no "open the page" line); from an element's card, its quiet last line "open the page ›"
-  (`page:open:element:<symbol>`; a nested element card's too); from a list row, pressed anywhere on it or at its "›" at its right
+- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a compound's name, pressed (Stage 1699: its card has no "open the page" line); from an element's name, pressed, wherever drawn (Stage 1714: its card has no "open the page" line either); from a list row, pressed anywhere on it or at its "›" at its right
   end (`compendium:open:<species>`); from a substance met on an
   element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
   (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
@@ -11510,7 +11513,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
   box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
   `page:reactions`, `page:reaction:<k>` (Stage 1488). In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
-  scrolling it at its edge; an element card's "open the page" is in the names' group, Enter on it opens the page; a compound's name (in its group) opens it by Enter.
+  scrolling it at its edge; a compound's or an element's name (in the names' group) opens its page by Enter.
 
 - **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
 

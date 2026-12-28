@@ -3,5 +3,10 @@ wait 1
 move <name:malachite>
 wait 1
 move <element:Cu>
+wait 1
+screen
+not YOU HAVE MET WITH COPPER
 click
-says atomic number 29
+wait 1
+screen
+says YOU HAVE MET WITH COPPER

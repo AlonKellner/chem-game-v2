@@ -644,10 +644,8 @@ TEST_CASE("reference pages: at a person's pace, the compendium's doors to the pe
 		hand.glide(nx, ny, 0.4);
 		hand.pause(0.6);
 		float ox = 0.0f, oy = 0.0f;
-		REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
-		hand.glide(ox, oy, 0.4);
-		hand.pause(0.1);
-		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+		CHECK_FALSE(hand.seen("page:open:element:Cu", ox, oy)); // (Stage 1714: an element's card has no "open the page" line either)
+		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "element:Cu"); // (the name, still under the pointer, is the door)
 		hand.click();
 		hand.pause(0.3);
 		REQUIRE(hand.ui->compendium_page() == "element:Cu");
@@ -698,10 +696,8 @@ TEST_CASE("reference pages: at a person's pace, an element's page left open into
 	hand.glide(nx, ny, 0.4);
 	hand.pause(0.6);
 	float ox = 0.0f, oy = 0.0f;
-	REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
-	hand.glide(ox, oy, 0.4);
-	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+	CHECK_FALSE(hand.seen("page:open:element:Cu", ox, oy)); // (Stage 1714: an element's card has no "open the page" line either)
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "element:Cu"); // (the name, still under the pointer, is the door)
 	hand.click();
 	hand.pause(0.3);
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");

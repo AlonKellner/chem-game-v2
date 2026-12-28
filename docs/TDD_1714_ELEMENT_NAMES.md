@@ -1,0 +1,72 @@
+# TDD 1714: an element's name opens its page, as a compound's does
+
+Session Year1 (a builder for it), stacked on Stage 1712 (the tables tab, where `open_page` lands: this stage only calls it) and Stage 1699 (main).
+GAME_SPEC §13.26 ("What it says"), §13.28 ("Opened"), §18 HV1. No kernel behaviour changes and no record moves (the digests do not read the name cards).
+
+## The user's words (user_words.md, 2026-12-28T21:39:05Z)
+
+"If clicking on a compound's name always opens their compendium page, then I want the same for element names. Also the hover should open the element card. And
+finally, I want the pages to open to the right of the screen as a sidebar, in the place where details are today and are planned to be removed."
+(The sidebar part is Stage 1712's.)
+
+## What is built
+
+- `Ui::Impl::names_press` (`ui_name_cards.cpp`): a press (or Enter, which is the focus's press) on an `element:<symbol>` word opens `element:<symbol>`'s page at once
+  and pins nothing, by the line that opens a compound's (Stage 1699). Wherever the word is drawn: a compound's "made of" line (level 1), a compendium list or page,
+  a table, a text of a tutorial, a bench's name word. A periodic table's slot is the table's own door (Stage 1411: `pt_at_screen` is asked first, so a slot press
+  opens the page as before).
+- `card_laid`: the card's "open the page" line (`page:open:`) is gone; an element's card was the only one that had it. A rest on the name still opens the card
+  (`ELEMENT_CARD_W`, the tile, symbol, number, weight); a press on the card's body pins it, Escape lets it go (unchanged).
+- The `page:open:` handlers (`names_press`, the tree, `Ui::press`) stay as they were: nothing draws the word now (they cost nothing, and a saved script may name it).
+- The card is no larger than main's in either size: the only change is that its last line (13 px) is gone, so its height is less and its width (250 px) equal.
+  No measuring case was run (main's element cards were not redrawn: nothing is made larger).
+- `data/gestures/element_card.txt`: rests on copper in malachite's card, checks the page's heading is NOT on the screen, clicks, and says the heading
+  ("YOU HAVE MET WITH COPPER", which only the page draws). Its row's words say "open its page".
+
+## Tests
+
+New (names end `(Stage 1714)`), in `test_name_cards.cpp`:
+
+- `name cards: at a person's pace, a hover on an element's name opens its card as before and a click on the name opens its page at once and pins nothing (HV1)`
+- `name cards: at a person's pace, a click on an element's name in a compound's "made of" line opens the element's page and pins no card`
+- `name cards: at a person's pace, Enter on a focused element name opens its page and pins nothing`
+- `name cards: at a person's pace, a press on an element card's body pins it, and Escape lets it go`
+- `name cards: HV1 fires on an element card's "open the page" line and on a click that opened another element's page`
+
+HV1 takes elements in through `check_HV1` itself (the card's first text is the element's name, the page's title; no chip, label or "open the page" line; the
+click opened `element:<symbol>`). The element card was NOT made the page's head through `head_of`: the element page's head is a title and a 120 px picture, the card
+has its name, a 96 px tile and three facts: making it the head would change its look and the user asked only for the click and the hover. Named for the Judge.
+
+### Existing assertions changed (the user's words above allow them; listed for the Judge's ruling)
+
+1. `test_compendium_compounds.cpp:339` (case `compounds: at a person's pace, a compound's page tells its ...`, copper oxide's page to copper's): asserted
+   `seen("page:open:element:Cu")`, a glide onto the line, `name_at == "page:open:element:Cu"`, a click. Now `CHECK_FALSE(seen("page:open:element:Cu"))` and
+   `name_at == "element:Cu"` (the name, still under the pointer), the click; the page asserted after it is unchanged.
+2. `test_compendium_compounds.cpp:541` (helper `to_copper_page`): the same lines, the same change.
+3. `test_reference_pages.cpp:647` (the compendium's doors, puzzle and free lab): the same lines, the same change.
+4. `test_reference_pages.cpp:699` (Stage 1613's case, a page left open into a puzzle without the periodic table): the same lines, the same change.
+5. `test_compendium_pages.cpp:149` (helper `open_by_card`): for `element:` names, as for `name:` ones, it clicks the name under the pointer instead of
+   gliding to the "open the page" line and pressing it. Used by `pages: ... Enter ... made of copper ...` (`open_by_card("element:Cu", ...)`, line 491) and
+   the case below.
+6. `test_compendium_pages.cpp:344-370` (`pages: ... a card opened at the screen's foot is moved up whole, a line taller, and its "open the page" is reached and pressed`,
+   now `... and its name opens the page`): for the element it asserted `page:open:element:Cu` is seen, below the card's top and above its foot; it asserts
+   neither card has a `page:open:` line (the compound branch's assertion, now for both). The card's place assertions (whole on the screen, moved up from its word)
+   are as they were; "a line taller" in the name is no longer true of an element's card (it is as tall as its facts need).
+
+Every other assertion stands. Nothing was dropped; the asserted Enter/Tab on a pinned element card were not in main's tests (only compounds').
+
+## Cases that pass on the base
+
+passes on base: name cards: at a person's pace, a press on an element card's body pins it, and Escape lets it go (Stage 1714): the card's body pins on main too (the case keeps that behaviour held as the word's press changes).
+passes on base: name cards: HV1 fires on an element card's "open the page" line and on a click that opened another element's page (Stage 1714): a self-test of `check_HV1`, a function of the test file, on synthetic traces.
+
+## Runs
+
+Syntax only before the first remote run (`-fsyntax-only` of the four test files: clean). The runs are in the report of the stage (the tests-alone run before the code,
+the 45-file batch, the a11y run, the gate).
+
+## Not built / not proven
+
+- The element's card is not the page's head (above). The sidebar is Stage 1712's.
+- The gesture `element_card` is not run locally (a window); the remote gate runs it.
+- No picture was made.

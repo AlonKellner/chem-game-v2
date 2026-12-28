@@ -146,7 +146,7 @@ struct Hand {
 		glide(nx, ny, 0.4);
 		pause(0.6);
 		REQUIRE_MESSAGE(card(name) != nullptr, "no card for " << name);
-		if (name.rfind("name:", 0) == 0) { // (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") the word itself is the door: its card has no "open the page" line
+		if (name.rfind("name:", 0) == 0 || name.rfind("element:", 0) == 0) { // (Stage 1714: an element's name too; Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") the word itself is the door: its card has no "open the page" line
 			click();
 			pause(0.3);
 			return;
@@ -341,7 +341,7 @@ TEST_CASE("pages: at a person's pace, a press on a name opens the compendium on 
 	CHECK(hand.drawn("Prohaska et al. (2022)"));
 }
 
-TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is moved up whole, a line taller, and its \"open the page\" is reached and pressed (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is moved up whole, a line taller, and its name opens the page (Stage 1295, Stage 1714)") {
 	for (const std::string &which : { std::string("name:calcium_carbonate"), std::string("element:Cu") }) {
 		CAPTURE(which);
 		Hand hand;
@@ -361,13 +361,7 @@ TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is move
 		CHECK(c->y < ny); // (moved up from its word, not cut at the foot)
 		const std::string page = which == "element:Cu" ? "element:Cu" : "calcium_carbonate";
 		float ox = 0.0f, oy = 0.0f;
-		if (which == "element:Cu") {
-			REQUIRE(hand.seen("page:open:" + page, ox, oy));
-			CHECK(oy < c->y + c->h);
-			CHECK(oy > c->y);
-		} else { // (Stage 1699: a compound's card has no "open the page" line: its name is the door)
-			CHECK_FALSE(hand.seen("page:open:" + page, ox, oy));
-		}
+		CHECK_FALSE(hand.seen("page:open:" + page, ox, oy)); // (Stage 1714: neither card has an "open the page" line: its name is the door)
 		hand.open_by_card(which, page);
 		CHECK(hand.ui->compendium_page() == page);
 	}
