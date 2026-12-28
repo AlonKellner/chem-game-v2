@@ -477,13 +477,14 @@ TEST_CASE("balloon burst: a balloon popping in a step that a pour onto the floor
 	std::string why;
 	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hob", "at": [4, 12], "kind": "burner", "celsius": 1927, "conductance": 0.25},
-		{"id": "jug", "at": [20, 3], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 200}}},
-		{"id": "cup", "at": [14, 3], "kind": "vessel", "volume_ml": 25, "wall": "glass", "wall_g": 30},
+		{"id": "jug", "at": [20, 3], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 200}}},
+		{"id": "cup", "at": [14, 3], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30},
 		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
 	REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "hob", "to": 1})", why), why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "jug", "to": "cup", "ml": 150})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "hold", "item": "jug", "over": "cup"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "jug", "rate": 1.0})", why), why);
 	lab::Lab::RunOptions o;
 	for (int f = 0; f < 60 * 20 && l->event_seconds("balloon", "burst") < 0.0; ++f) {
 		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why, o), why);
