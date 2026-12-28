@@ -3,9 +3,9 @@
 **Why:** "'Carry safely' doesn't ask or require me to put on my safety gear." What the goals require is the **gloves** alone: every goal asks
 the four bars at least 0.99 (Stage 1645), judged by the lowest each has been since the bench opened, a loss that does not heal (Stage 1644:
 `docs/TDD_1644_THE_WORST_BAR.md`), and a bare hand on the hot beaker fails (`test_puzzle_2a.cpp`, Stages 1644 and 1645). The eyes' and the
-body's bars take no harm on this bench (lab_safety.cpp: a harm of 0; the acid is carried in a closed beaker and nothing splashes), and the
+body's bars take no harm on this bench (lab_safety.cpp: a harm of 0: the game has no splash or spill harm yet, so the open beaker of acid reaches neither), and the
 puzzle is solved with gloves only (`test_puzzle_2a.cpp`): **for the goggles and the coat the user's note still holds, and this stage does not
-change it**; they become required where a bench can reach the eyes or the body (the splash and spill stages, Mishap's, and puzzle 70).
+change it**; they become required by the next stage, a goal quantity for the gear worn through a hazardous hold (the pH and heat hazards, Judge's design); a splash or spill harm (Mishap's) and puzzle 70 come on their own track and do not hold it.
 What was missing for the gloves, and is mended here, is the asking: the summary said "let no bar fall", the second hint said "the gear for each
 part of you that a beaker could hurt" without saying which piece guards which part or where the gear is.
 
