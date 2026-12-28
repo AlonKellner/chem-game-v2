@@ -281,6 +281,20 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1686.2 (2026-12-27, Stage 1677; puzzle 5 keeps each liquid for its own solid)
+
+- The user's note 12: the salt dissolved in the acid too, so the water had no purpose. Puzzle 5's goals now ask the water cup to hold none of the chalk's calcium and the acid cup none of the salt's sodium (beyond a pinch tried); hints and explanation say so. `docs/TDD_1677_NOTHING_TAKES.md`.
+
+## 0.1686.1 (2026-12-27, Stage 1670; a solved puzzle shows its next button)
+
+- **A solved puzzle shows a "next puzzle" button** (GAME_SPEC §13.7 "In sequence", §18 NX1; `docs/TDD_1670_NEXT_AFTER_SOLVED.md`; the user's
+  play note 13): the "next" that lived in the help card, folded to a tab and shown only with the order switch on, was never
+  seen. Now while the puzzle shown is solved a button stands in the room's top strip, fades in over 0.25 s, and opens the
+  next puzzle in the catalogue's order (the last puzzle's reads "back to the puzzles" and opens the list), with the order
+  switch on or off. With a thing in the hand the button covers neither the press nor the pointer's own point (a vessel let
+  go over its place on a zoomed view lands under the pointer); a HUD label that meets it is covered as under any card. Tests:
+  `test_puzzle_next_1670.cpp`, at a person's pace.
+
 ## 0.1686.0 (2026-12-28, Stage 1686; the audit's self-test passes at any hour)
 
 - Tooling alone. `review_audit_self_test` failed every night from 01:00 to 01:23 UTC, and every gate and train with it: two of its made-up
