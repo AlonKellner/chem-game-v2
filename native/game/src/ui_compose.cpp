@@ -4132,7 +4132,14 @@ auto Ui::Impl::compose() -> void {
 			if (cells <= 0 || !(ds > 0.0)) {
 				return 1.0;
 			}
-			const double u = std::clamp((s - on_wall) / ds - 0.5, 0.0, static_cast<double>(cells - 1));
+			const double raw = (s - on_wall) / ds - 0.5;
+			if (raw < 0.0) {
+				// (Stage 1707) from its brim's edge to its first length's middle: the section of the rate over the brim's
+				// quarter-second mean (the share 1: the width and depth it is drawn by), eased to its first length's, so that
+				// how its first step lays it (a step's own lump) is not the edge of its picture
+				return 1.0 + (share_of(0) - 1.0) * std::max(raw + 0.5, 0.0) / 0.5;
+			}
+			const double u = std::min(raw, static_cast<double>(cells - 1));
 			const int c = static_cast<int>(u);
 			const double t = u - c;
 			return share_of(c) + (share_of(c + 1) - share_of(c)) * t;
