@@ -2797,7 +2797,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (Rect r; rest == "help") {
 			return m.help_rect(what, r) && centre(r); // (Stage 1382) the puzzle's help card's tab
 		}
-		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu }) {
+		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu, Impl::Drawer::Tables }) {
 			if (rest == Impl::booknote_name(d)) {
 				return centre(Impl::booknote_rect(d));
 			}
@@ -3605,6 +3605,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (what.starts_with("tables:")) { // (Stage 1712) a button of the tables' panel, while it is shown
+		Rect r;
+		return m.tables_rect(what, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());

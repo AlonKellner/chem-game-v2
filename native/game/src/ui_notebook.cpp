@@ -892,7 +892,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const int in_hand = std::exchange(drag, -1);
 	// (Stage 679) Supplies open while it is made: the supply's body where the panel opens on the screen, as it is seen
 	const Side left_was = left_notes;
-	const std::array<double, 6> drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
+	const decltype(drawn_share) drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
 	left_notes.hover = Drawer::Supplies;
 	drawn_share[static_cast<size_t>(Drawer::Supplies)] = 1.0;
 	capture_only = supply;

@@ -57,7 +57,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	std::vector<std::string> out;
 	const auto add = [&](std::string name) { out.push_back(std::move(name)); };
 	// the screen's own
-	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock" }) {
+	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details", "booknote:clock", "booknote:tables" }) {
 		add(n); // (Stage 679) the panels' booknotes, on the screen's edges
 	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
@@ -140,6 +140,13 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const compendium::Row &r : comp().rows) {
 			add("compendium:" + r.species);
 			add("compendium:open:" + r.species); // (Stage 1295) its "›": its page
+		}
+	}
+	if (drawn_shown(Drawer::Tables)) { // (Stage 1712) the tables' panel's buttons, with the words on them
+		for (int k = 0; k < PAGE_COUNT; ++k) {
+			if (ref_given(k)) {
+				add(std::string("tables:") + page_word(k));
+			}
 		}
 	}
 	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown
@@ -330,7 +337,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 
 auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool through_right) const -> std::string {
 	// (Stage 679) a booknote's own; over an open panel, its space's (nothing of the room under it)
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu, Drawer::Tables }) {
 		if (booknote_rect(d).has(x, y)) {
 			return std::string("booknote:") + booknote_name(d);
 		}

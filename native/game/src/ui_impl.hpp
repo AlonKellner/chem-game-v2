@@ -233,6 +233,7 @@ constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr float BENCH_SHOWN = 44; // (Stage 779) the bench's front at the screen's foot in an experiment's first view
 constexpr float PLACED_CLEAR = 24; // (Stage 779) and what is placed no nearer the screen's foot than this
+constexpr Rect TABLES{ DETAILS_X, 92, 520, 920 }; // (Stage 1712) the tables' panel, open: the details' place, in the screen's own coordinates (no space of its own)
 constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 92, 520, 920 }; // (Stage 779: a floating card, a margin from the edges)
 constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
@@ -1222,7 +1223,7 @@ struct Ui::Impl {
 	// (Stage 679, GAME_SPEC §13.1) the booknotes, small tabs on the screen's edges, each a panel's: the panel opens while the
 	// pointer is over its booknote or over it, and shuts once the pointer has left both (a carried thing opens it alike); a
 	// press on a booknote pins its panel open, or lets it go; the debug view keeps the details open
-	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu)
+	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu, Tables }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu; Stage 1712: the tables' tab, below the details')
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
@@ -1245,8 +1246,8 @@ struct Ui::Impl {
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
 	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
-	std::array<double, 6> drawn_share{};
-	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; } // (the details open for a thing chosen, its readout: as before)
+	std::array<double, 7> drawn_share{};
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage || d == Drawer::Tables; } // (the details open for a thing chosen, its readout: as before)
 	bool drawn_shown(Drawer d) const; // any of it on the screen
 	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
 	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
@@ -1436,6 +1437,16 @@ struct Ui::Impl {
 	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
 	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
 	void paint_reference_tab(); // where the screen paints it
+	// ---- (Stage 1712, GAME_SPEC §13.1) the tables' tab: a booknote on the right edge below the details', its panel (screen coordinates:
+	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
+	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
+	static constexpr const char *TABLES_BUTTONS[] = { "compounds", "reactions", "elements", "densities", "solubility", "dyes", "metals" }; // (a page's word: PAGES' 1, 2, 0, 3 to 6)
+	bool tables_hosting = false; // ref_tab_rect and ref_tab_open are the tables' panel's now
+	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
+	Rect tables_body() const; // the body's rectangle in the panel as drawn
+	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
+	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
+	void paint_tables_panel();
 	bool in_notebook_host() const { return ref_cur != nullptr ? ref_cur->notebook : nb_body(); } // (the host in hand is the notebook's: where the base's places are kept as they were)
 	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->notebook : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
 	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
