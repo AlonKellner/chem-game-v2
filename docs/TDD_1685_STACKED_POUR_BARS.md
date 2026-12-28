@@ -36,6 +36,23 @@ player can see the rendered pour animation. Maybe 25% opacity?"
 The 1678 and 1665 tests are moved to the new geometry (`Pouring`: the columns at x 799 and 835, the pouring pair's foot at 750, the
 pointer starting on the pouring pair): "a pour aimed at a boundary" no longer needs the layers to differ at the start.
 
+## The user's words beside the changed old cases
+
+Every moved case keeps its assertion and changes only where it stands or reads, by the layout the user chose.
+- The geometry cases (Stage 1678's columns, the target bar beside the vessel, the level lines, the overflow "between the bars"): the user,
+  2026-12-27T23:53Z, "the bars of the pouring vessel and of the target vessel horizontally aligned, an equal small vertical margin from the
+  pouring click, always the same height"; 2026-12-28T07:44Z, "Pouring bars: 2, Stacked".
+- The cases that read the mL marks (BarPour, LayeredPour, puzzle 1232, the text player's `h >= 299`, Stage 1693's cases): the pointer reads
+  the mL column left of the centre line and the layers' column right of it, 23:53Z: "the side of the cursor should dictate the side of
+  the target line"; the pairs shift as one to stand whole, 07:46Z "Shifting away is fine".
+- The held-still cases are unchanged: 2026-12-08T23:21Z, "if the cursor didn't move up or down after one second - the pour starts, with the
+  goal of pouring the full vessel".
+
+## Fail-first (Stage 1697)
+
+passes on base: the held-still cases, the unshifted-stack case's mL half and the bench cases moved only in x: they state behaviour main already has.
+The new cases (side, stacked pairs, gap, veil, lockable wedges, words' side) fail on base.
+
 ## Not done, named
 
 - `at_rest`'s new clause (`bars_easing`) has no test of its own: the bars exist only while the hand is down, which `at_rest` already

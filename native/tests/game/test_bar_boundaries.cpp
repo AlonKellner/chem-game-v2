@@ -745,7 +745,7 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 		}
 	}
 	const double want = before.back(); // (the bottom layer: the view's layers are from the top)
-	// (since Stage 1685 a press pours nothing until the line has been chosen and rests: the two layers are as made, to a hundredth of a mL
+	// (the pointer rests on the boundary and the pour waits its second: the two layers are as made, to a hundredth of a mL
 	// alike; the kept one is told by what is left, a wrong line leaving none or both)
 	// (the target was exactly the boundary, as the line and the words said; a pour's own run-on after it shuts (a stream in flight, about a
 	// mL at this rate) takes it a little under, never over it: the two layers differ by 0.7 mL, the run-on is larger, so the layer a pour
