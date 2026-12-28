@@ -46,7 +46,7 @@
 				14,
 				22
 			],
-			"label": "oil (iodine) on water (bromothymol blue, bicarbonate)",
+			"label": "oil (iodine) on water (bromothymol blue)",
 			"contents": {
 				"water": {
 					"g": 50
@@ -70,7 +70,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "oil (iodine) on water (bromothymol blue, bicarbonate)"
+					"text": "oil (iodine) on water (bromothymol blue)"
 				}
 			]
 		},
