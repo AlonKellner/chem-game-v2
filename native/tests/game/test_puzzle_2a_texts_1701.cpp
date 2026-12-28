@@ -1,0 +1,33 @@
+// (Stage 1701, the user's play of 2026-12-27, note 3: "'Carry safely' doesn't ask or require me to put on my safety gear") The goals
+// require it (every bar at 0.99, Stage 1645, with Stage 1644's loss that does not heal); the puzzle's words now ask it: the summary says
+// the gear, the second hint names each piece against its bar, the third says a fallen bar loses its beaker's goal for good, and the
+// explanation says the goal reads the bar at its lowest.
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <string>
+
+TEST_CASE("puzzle 2a: its words ask for the gear: each piece named against its bar, and a fallen bar loses the goal for good (Stage 1701)") {
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	int seen = 0;
+	for (const nlohmann::json &e : catalogue.at("experiments")) {
+		if (e.at("id") != "carry_safely") {
+			continue;
+		}
+		++seen;
+		const auto has = [](const nlohmann::json &text, const char *words) { return text.get<std::string>().find(words) != std::string::npos; };
+		CHECK(has(e.at("summary"), "gear"));
+		const nlohmann::json &second = e.at("hints").at(1);
+		for (const char *piece : { "goggles for the eyes", "lab coat for the body", "gloves for the hands", "gas mask for the lungs" }) {
+			CHECK_MESSAGE(has(second, piece), "the second hint does not say: " << piece);
+		}
+		CHECK(has(second, "before you pick that beaker up"));
+		const nlohmann::json &third = e.at("hints").at(2);
+		CHECK(has(third, "lowest"));
+		CHECK(has(third, "does not come back"));
+		CHECK(has(e.at("explain"), "at its lowest"));
+	}
+	CHECK(seen == 1);
+}
