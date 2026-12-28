@@ -10,7 +10,7 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
   hazardous hold (a goal that asks a carry is not met by a hazardous vessel never held; the goal's `on_mark` term already says it stands).
 - A hold asks only the pieces the BENCH OFFERS (`gear`): a lesson that puts out no gear (neutralisation, any bench before puzzle 2a) asks none, holds no record and says nothing, so no lesson's reading moves (the gate's `verify_golden.neutralisation` moved when the lift notice was said on every bench; found by Watch, 2026-12-28).
 - A hold is hazardous where it asks something of the person, read from the lab at each step it lasts, never listed by puzzle:
-  **heat** where the wall's grip burns a bare hand (`item_burn() > 0`, the burn law of Stage 1551, whatever is worn); **corrosive** where the
+  **heat** where the gripped wall is past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (56 °C for glass, `data/burn.json`; a warm beaker asks nothing; whatever is worn); **corrosive** where the
   vessel's liquid reads pH <= 2 or >= 11.5 (UN GHS Rev. 10 3.2.2.5, `docs/DATA_SOURCES.md` "What a held vessel asks of the person").
 - What it asks is GHS P280's, in `data/burn.json` "guards": heat asks the gloves; a corrosive the gloves, the lab coat and the goggles. P280 also
   names face protection and hearing protection; **the game has no face shield and no ear defenders, so a corrosive asks the three pieces it has**.
@@ -18,7 +18,7 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
 - The record: a per-item hold record, saved (not digested); a save from before loads with none. A hazardous hold opens a NEW record at its first
   hazardous step (the lift itself), replacing the last; a hold that asks nothing (the beaker emptied, then lifted) never replaces it. Gear put on or
   taken off after a step never changes the steps before it: put on after the lift does not count for that hold, a later hold with it on does, and
-  taking it off after the carry does not undo it. The gloves' bar rule (1644: a burn through bare hands stays lost) is unchanged.
+  taking it off after the carry does not undo it. (The harmless-hold rule is guarded in code, `track_hold`'s early return, but not played: a beaker tipped out in 2a keeps a film of the acid at pH 0.09, still corrosive, so no bench vessel is both once hazardous and later harmless; the test plays the film's hold as its own hold.) The gloves' bar rule (1644: a burn through bare hands stays lost) is unchanged.
 - Words, "warn, don't refuse": at the lift, once per hold, a notice names what is missing ("You lifted "acid" without: gloves, goggles,
   lab_coat. Holding it asks these worn."); at the put-down, once, which were worn and which not ("While you carried "acid", worn: gloves; not
   worn: goggles, lab_coat."). The goal's terms read "goggles worn while you carried it: not worn" piece by piece.

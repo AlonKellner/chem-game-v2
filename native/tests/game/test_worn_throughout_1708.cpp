@@ -109,7 +109,7 @@ TEST_CASE("worn_throughout: the acid carried with gloves only is not solved; wit
 	CHECK(worn_through(*gloves, "acid", "gloves") == 1.0);
 	CHECK(worn_through(*gloves, "acid", "lab_coat") == 0.0);
 	CHECK(worn_through(*gloves, "acid", "goggles") == 0.0);
-	CHECK(said(*gloves, "not worn: goggles, lab_coat"));
+	CHECK(said(*gloves, "not worn: goggles, lab coat"));
 
 	auto all = opened();
 	wear(*all, { "gloves", "lab_coat", "goggles" });
@@ -135,7 +135,7 @@ TEST_CASE("worn_throughout: each piece left out once fails (Stage 1708)") {
 TEST_CASE("worn_throughout: bare hands fail; the gear put on after the lift does not count for that hold, a later hold with it does (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "acid"})");
-	CHECK(said(*l, "You lifted \"acid\" without: gloves, goggles, lab_coat")); // at the lift, once, nothing refused
+	CHECK(said(*l, "You lifted \"acid\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
 	run(*l, 2.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" }); // too late for this hold
 	run(*l, 4.0);
@@ -169,18 +169,27 @@ TEST_CASE("worn_throughout: a later hold of the emptied beaker does not overwrit
 	run(*l, 1.0);
 	ok(*l, R"({"do": "set_down", "item": "acid"})");
 	run(*l, 1.0);
-	ok(*l, R"({"do": "pour", "from": "acid", "to": "empty", "ml": 140})");
+	// tipped out as far as the lab lets it be (the most it will pour, from the whole down), what is left is a film
+	for (int ml = 160; ml >= 100; --ml) {
+		std::string why;
+		if (l->command(R"({"do": "pour", "from": "acid", "to": "empty", "ml": )" + std::to_string(ml) + "})", why)) {
+			break;
+		}
+	}
 	run(*l, 3.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" });
-	ok(*l, R"({"do": "lift", "item": "acid"})"); // what is left in it asks nothing now, or the hold is a new one: either way the bare record must stand while it is harmless
 	lab::Quantity q;
 	q.item = "acid";
 	q.what = "ph";
 	const std::optional<double> ph = lab::measure(l->view(), q);
-	MESSAGE("the emptied beaker reads pH " << (ph ? *ph : -1.0));
-	if (!ph || !lab::burn::corrosive(*ph)) {
-		CHECK(worn_through(*l, "acid", "goggles") == 0.0); // a harmless hold leaves the hazardous one's record as it was
-	}
+	REQUIRE_MESSAGE(ph.has_value(), "no pH read of the beaker");
+	MESSAGE("the tipped beaker reads pH " << *ph);
+	ok(*l, R"({"do": "lift", "item": "acid"})");
+	run(*l, 1.0);
+	ok(*l, R"({"do": "set_down", "item": "acid"})");
+	// where what is left no longer asks the gear, this later, geared hold must not replace the bare one's record; where it still
+	// does (a film of the acid), it is a hold of its own, and the gear it was lifted in counts
+	CHECK(worn_through(*l, "acid", "goggles") == (lab::burn::corrosive(*ph) ? 1.0 : 0.0));
 }
 
 TEST_CASE("worn_throughout: a hazardous vessel never held reads 0, and a harmless one's reading is 0 too (Stage 1708)") {

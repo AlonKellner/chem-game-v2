@@ -63,7 +63,7 @@ auto Lab::Impl::breathed_air(double &harm, double *lungs_share) const -> double 
 // (Stage 1551) What the hands are holding takes from their bar: the hottest thing in the hand, by its wall's own
 // material and temperature (GAME_SPEC §13.24). A vessel's contents sit within kelvins of its wall (Stage 589), so the
 // contents' temperature is what the hand touches. Gloves take it all away, a declared simplification as the mask's is.
-auto Lab::Impl::item_burn(const Item &i) const -> double {
+auto Lab::Impl::grip_wall(const Item &i, const shock::Material *&m) const -> double {
 	{
 		// A HAND TOUCHES THE WALL, NOT WHAT IS IN IT (Watch, 2026-12-27). The reading `celsius` every vessel answers
 		// is its CONTENTS' ("its column's contents, at the temperature they come to", lab_views.cpp), and for a
@@ -71,9 +71,9 @@ auto Lab::Impl::item_burn(const Item &i) const -> double {
 		// which Stage 591 already keeps as cells of its own -- its floor, then its rings to the brim, the wet wall
 		// beside the liquid and the dry wall over it, each at its own temperature. So the burn reads the hottest
 		// ring, which is the worst place a grip can land.
-		const shock::Material *m = wall_material(i);
+		m = wall_material(i);
 		if (m == nullptr || i.rings.empty()) {
-			return 0.0; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
+			return -273.15; // (a thing with no wall of its own cannot burn a hand: a multimeter, a burner, a mark)
 		}
 		// WHICH RINGS A GRIP CAN REACH (Watch, 2026-12-27): its rings run floor first, then up to the brim
 		// (Stage 53), and over a flame the FLOOR is the hottest by far -- yet nobody lifts a beaker by its floor.
@@ -87,13 +87,19 @@ auto Lab::Impl::item_burn(const Item &i) const -> double {
 				wall_c = std::max(wall_c, kelvin(i.rings[r]) - 273.15);
 			}
 		}
-		if (!(wall_c > -273.15)) {
-			return 0.0;
-		}
-		// the glass's own effusivity, from the very material the crack model uses (Stage 714), not a second table
-		const double glass_e = shock::effusivity(shock::props(*m, table()));
-		return burn::damage_rate(burn::contact_celsius(wall_c, glass_e));
+		return wall_c;
 	}
+}
+
+auto Lab::Impl::item_burn(const Item &i) const -> double {
+	const shock::Material *m = nullptr;
+	const double wall_c = grip_wall(i, m);
+	if (m == nullptr || !(wall_c > -273.15)) {
+		return 0.0;
+	}
+	// the glass's own effusivity, from the very material the crack model uses (Stage 714), not a second table
+	const double glass_e = shock::effusivity(shock::props(*m, table()));
+	return burn::damage_rate(burn::contact_celsius(wall_c, glass_e));
 }
 
 auto Lab::Impl::held_burn() const -> double {
@@ -115,7 +121,12 @@ auto Lab::Impl::held_burn() const -> double {
 // (data/burn.json), no puzzle's name is read.
 auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 	std::set<std::string> asks;
-	if (item_burn(i) > 0.0) {
+	// heat: a wall past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (a warm beaker,
+	// whose contact is far below it, asks nothing)
+	const shock::Material *m = nullptr;
+	const double wall_c = grip_wall(i, m);
+	const burn::Material *bm = m != nullptr ? burn::of(m->id) : nullptr;
+	if (bm != nullptr && wall_c > -273.15 && wall_c >= burn::threshold_celsius(bm->group, 60.0)) {
 		for (const std::string &g : burn::guards("heat")) {
 			asks.insert(g);
 		}
@@ -138,21 +149,32 @@ auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 // (Stage 1708) a step of an item's hold. A hold that is hazardous (it asks something) is THE record of the item: it opens
 // one (replacing the last), and every step of it notes each asked piece as worn or missing; a hold that asks nothing
 // (an emptied beaker) leaves the last record as it is; the put-down closes it. What is worn after a step never undoes it.
+// (Stage 1708) a piece as the screen words it ("lab coat", "gas mask"), for the notices
+static std::string piece_words(std::string piece) {
+	std::replace(piece.begin(), piece.end(), '_', ' ');
+	return piece;
+}
+static std::string piece_list(const std::set<std::string> &pieces) {
+	std::string out;
+	for (const std::string &g : pieces) {
+		out += (out.empty() ? "" : ", ") + piece_words(g);
+	}
+	return out;
+}
+
 auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 	if (!i.in_hand) {
 		if (i.hold_open) { // put down: said once, which pieces were worn through it and which were not (never refused)
 			i.hold_open = false;
 			if (!i.unguarded.empty()) {
-				std::string on, off;
+				std::set<std::string> on;
 				for (const std::string &g : i.guarded) {
 					if (i.unguarded.count(g) == 0) {
-						on += (on.empty() ? "" : ", ") + g;
+						on.insert(g);
 					}
 				}
-				for (const std::string &g : i.unguarded) {
-					off += (off.empty() ? "" : ", ") + g;
-				}
-				note(Notice::Warning, i.id, "While you carried \"" + i.id + "\", worn: " + (on.empty() ? std::string("nothing") : on) + "; not worn: " + off + ".");
+				const std::string off = piece_list(i.unguarded);
+				note(Notice::Warning, i.id, "While you carried \"" + i.id + "\", worn: " + (on.empty() ? std::string("nothing") : piece_list(on)) + "; not worn: " + off + ".");
 			}
 		}
 		return;
@@ -166,14 +188,14 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 		i.hazard_hold = true;
 		i.unguarded.clear();
 		i.guarded.clear();
-		std::string missing;
+		std::set<std::string> absent;
 		for (const std::string &g : asks) {
 			if (worn.count(g) == 0) {
-				missing += (missing.empty() ? "" : ", ") + g;
+				absent.insert(g);
 			}
 		}
-		if (!missing.empty() && lifting) {
-			note(Notice::Warning, i.id, "You lifted \"" + i.id + "\" without: " + missing + ". Holding it asks these worn.");
+		if (!absent.empty() && lifting) {
+			note(Notice::Warning, i.id, "You lifted \"" + i.id + "\" without: " + piece_list(absent) + ". Holding it asks these worn.");
 		}
 	}
 	for (const std::string &g : asks) {

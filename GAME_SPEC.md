@@ -11266,8 +11266,16 @@ limits and by how much of it is in the air.
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
-  - Of the four pieces only the mask has a cause when this lands: the gloves wait on the burn table (Stage 1551) and
-    the goggles and coat on the spill stage. The other three are worn and inert until then, and the lab says so.
+  - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
+    until then they are asked, not needed, by the hold below.
+  - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand
+    (`lift`, or a `move` of what is not in the hand, which is a lift, carry and set-down in one command) is a hazardous hold
+    where its gripped wall is past CENELEC Guide 29's one-minute burn threshold for its material (asks the gloves) or its
+    liquid's pH is <= 2 or >= 11.5 (UN GHS 3.2.2.5, by the pH alone: asks the gloves, lab coat and goggles, GHS P280's
+    pieces the lab has). It asks only the pieces the bench offers (`gear`). The goal quantity `worn_throughout` (measure: a
+    piece's id; the goal's item) reads 1 where that piece was worn at every step of the item's LAST hazardous hold; a later
+    harmless hold leaves it, gear taken off afterwards does not undo it, gear put on after a step does not count for it. The
+    lift says what is missing and the put-down what was worn and not (a warning; nothing is refused). Saved, not digested.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off

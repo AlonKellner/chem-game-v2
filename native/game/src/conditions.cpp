@@ -890,7 +890,9 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "in_hand") {
 		what = "in the hand";
 	} else if (q.what == "worn_throughout") { // (Stage 1708)
-		what = q.measure + " worn while you carried it";
+		std::string piece = q.measure;
+		std::replace(piece.begin(), piece.end(), '_', ' ');
+		what = piece + " worn while you carried it";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
@@ -1057,6 +1059,13 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		}
 		why = "a flame's load is measured whole, or as one element's by its symbol (\"Na\")";
 		return false;
+	}
+	if (q.what == "worn_throughout") { // (Stage 1708) a piece of the gear the lab knows
+		if (q.measure != "gloves" && q.measure != "lab_coat" && q.measure != "goggles" && q.measure != "gas_mask") {
+			why = "worn_throughout names a piece of gear: gloves, lab_coat, goggles or gas_mask";
+			return false;
+		}
+		return true;
 	}
 	if (q.what == "labelled") { // (Stage 1249) the words a label may be, "|" between them: none empty
 		bool ok = !q.measure.empty();
