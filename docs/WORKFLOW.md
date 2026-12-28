@@ -1316,6 +1316,7 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
+  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back.
 - `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
   `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
   --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
