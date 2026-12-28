@@ -284,6 +284,20 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1695.0 (2026-12-28, Stage 1695; five data files without physics go to the full review)
+
+- `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
+  review for the full one, by the user's word. The passes' budget is recorded after Stage 1616's 470 instructions, and an ask
+  that changes that record without the shader is told to put main's back.
+
+## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
+
 ## 0.1692.0 (2026-12-28, Stage 1692; the flames record made again for the dip's longer clock)
 
 - `docs/TDD_1692_FLAMES_RECORD_LONGER_DIP.md`. Since Stage 1575 a dip dries on the loop before it colours the flame, so the
