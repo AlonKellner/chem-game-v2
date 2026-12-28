@@ -127,6 +127,7 @@ static std::vector<SubstanceView> mixed(const std::vector<SubstanceView> &from, 
 	}
 	return out;
 }
+
 // (Stage 1710) what `v`'s liquid holds up of its solids, as what it shades of the light through a centimetre (each grain
 // twice its cross-section, 3 ml / d a mL of it; no optics, but what is seen of a change)
 static double held_shade(const ItemView &v) {
@@ -2243,7 +2244,7 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room; (Stage 111) a lid, white porcelain
 			thing(who, "body", OpticsBody::Slab, r, (v.lid_mm > 0.0 ? 2.0f : 4.0f) * ks, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
 		} else if (v.kind == "vessel" || v.kind == "balloon") {
-			OpticsBody body{ i < supply_base ? &drawn_item(v) : &v, r.x, r.y, r.w, r.h };
+			OpticsBody body{ i < supply_base ? &drawn_item(v) : &v, r.x, r.y, r.w, r.h }; // (Stage 265: what it holds at the frame's time)
 			body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
