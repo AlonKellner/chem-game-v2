@@ -214,6 +214,13 @@ constexpr float INSET_RADIUS = 6;
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
+// puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
+// Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
+// goal strip stands further right (Supplies open: from x 584, two columns to 1248) it stands 16 px right of the strip's real
+// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
+// it is painted over the card, as a floating card is
+constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -4223,6 +4230,23 @@ struct Ui::Impl {
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);
+	// ---- (Stage 1670, GAME_SPEC §13.7 "In sequence") the button a solved puzzle shows (ui_help.cpp)
+	float next_alpha = 0.0f; // its share, eased: it fades in as the goals first hold, out as a panel really over its rect covers it (the open help card does not)
+	int next_of = -1; // the puzzle it stands for (another opened: it starts again from nothing)
+	Rect next_rect() const; // its place: home, or right of the goal strip's real extent
+	bool next_modal() const; // a menu, the notebook, a scene, a question: the screen is another's
+	bool next_under() const; // a panel really over its rect (rects intersect)
+	bool next_at(float x, float y) const; // (x, y) on the button, while it is told: what lies under it is covered
+	bool hand_busy() const { return hand_full() || drag >= 0 || making >= 0 || down; } // something in hand or being dragged, or the pointer already down (a press-and-hold drag of a plunger, a line, a probe, a frame, a marquee began elsewhere): the button's one guard, so the pointer's point stays the room's and a press goes where the thing goes (the help card keeps its own, older guard)
+	bool next_wanted() const; // the puzzle shown solved, and nothing over its place
+	bool next_told() const; // wanted and drawn: located, in the tree, pressed
+	bool next_is_last() const;
+	std::string next_label() const;
+	void ease_next(double seconds);
+	bool next_moving() const;
+	void paint_next();
+	bool next_press(float x, float y);
+	void speak_puzzle(int k); // its number and title, and its goals, said
 	const Goal *goal_chip_of(const std::string &name, Rect &r) const;
 	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
 	int free_slot() const;

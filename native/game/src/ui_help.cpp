@@ -12,6 +12,11 @@ constexpr float HELP_LINE = 20, HELP_PAD = 12;
 constexpr float HELP_TAB_W = 120, HELP_TAB_H = 32; // (Stage 1382) the card's tab, folded
 constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
 
+uint32_t faded(uint32_t colour, float share) {
+	const float a = static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f);
+	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(a));
+}
+
 } // namespace
 
 auto Ui::Impl::puzzle_shown() const -> bool {
@@ -166,7 +171,7 @@ auto Ui::Impl::help_at(float x, float y) const -> bool {
 
 // a press on the card (the screen's own point) is the card's
 auto Ui::Impl::help_press(float x, float y) -> bool {
-	if (carrying || drag >= 0 || making >= 0) {
+	if (carrying || drag >= 0 || making >= 0) { // (its own guard, not hand_busy's: it leaves `laying` out, so while a tube is laid a press on the card is the card's and the tube goes on being laid, as before Stage 1670)
 		return false; // with something in hand, a press is where it goes
 	}
 	const std::vector<HelpPart> parts = help_layout();
@@ -323,6 +328,139 @@ auto Ui::Impl::paint_help() -> void {
 			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
 		}
 	}
+}
+
+} // namespace lab
+
+namespace lab {
+
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13: "After I complete a puzzle successfully, I want the
+// 'next' button to appear on screen somewhere") a solved puzzle shows its way on: a button in the room's top strip, out of
+// the help card (folded to its tab, shown only to a hand that rests on it). One rule, order on or off: it stands while the
+// puzzle shown is solved (`done`: its goals held once; reopened, it stands again from the start) and nothing covers the
+// strip. The order switch only locks: with it off the next is open, with it on it is open because this is solved.
+
+// the screens that are another's while they stand: no button is shown over them
+auto Ui::Impl::next_modal() const -> bool {
+	return menu || shown_scene || replaying || side_by || notebook_open || scanning() >= 0 || !keep_question.empty() || mini_asking || spoil_shown() != nullptr;
+}
+
+// its place: its home, or 16 px right of the goal strip's chips as they stand (their eased x, their columns), so no chip
+// lies under it (Supplies open moves the strip right, over the home)
+auto Ui::Impl::next_rect() const -> Rect {
+	Rect r = NEXT_SOLVED;
+	if (!goal_chips.empty()) {
+		const float columns = static_cast<float>((goal_chips.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN);
+		r.x = std::max(r.x, goal_strip_shown_x + (columns - 1.0f) * (GOAL_CHIP_W + 12.0f) + GOAL_CHIP_W + 16.0f);
+	}
+	return r;
+}
+
+// what really lies over its place: a panel, the debug view, the editor, the chip ring: by the rects, one rule for all
+auto Ui::Impl::next_under() const -> bool {
+	const Rect r = next_rect();
+	const auto over = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit }) {
+		if (drawer_shown(d) && over(panel_open(d))) {
+			return true;
+		}
+	}
+	if (debug_shown() && over(DEBUG)) {
+		return true;
+	}
+	if (notices_open && over(NOTICES)) {
+		return true;
+	}
+	if (draft.edit != Draft::None && over(EDITOR)) {
+		return true;
+	}
+	if (panel) {
+		const ChipRing ring = chip_ring();
+		if (over(ring.head)) {
+			return true;
+		}
+		for (const auto &[name, at] : ring.chips) {
+			if (over(at)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::next_at(float x, float y) const -> bool {
+	return next_told() && next_rect().has(x, y);
+}
+
+auto Ui::Impl::next_wanted() const -> bool {
+	return puzzle_shown() && done.count(catalogue[static_cast<size_t>(shown_k)].id) != 0 && !next_modal() && !next_under();
+}
+
+auto Ui::Impl::next_told() const -> bool {
+	return next_wanted() && next_alpha > 0.5f;
+}
+
+auto Ui::Impl::next_is_last() const -> bool {
+	return puzzle_beside(shown_k, 1) < 0;
+}
+
+auto Ui::Impl::next_label() const -> std::string {
+	return next_is_last() ? "back to the puzzles" : "next puzzle";
+}
+
+// each frame: its share toward 1 over 0.25 s while it is wanted, toward 0 over 0.15 s while a panel comes over its place
+// (as the goal strip fades; SM1: nothing at once; another puzzle opened starts it from nothing)
+auto Ui::Impl::ease_next(double seconds) -> void {
+	const float dt = static_cast<float>(std::clamp(seconds, 0.0, 0.05));
+	if (next_of != shown_k) {
+		next_of = shown_k;
+		next_alpha = 0.0f;
+	}
+	const float goal = next_wanted() ? 1.0f : 0.0f;
+	next_alpha = goal > next_alpha ? std::min(goal, next_alpha + dt / 0.25f) : std::max(goal, next_alpha - dt / 0.15f);
+}
+
+auto Ui::Impl::next_moving() const -> bool {
+	return next_alpha != (next_wanted() ? 1.0f : 0.0f) || next_of != shown_k;
+}
+
+auto Ui::Impl::paint_next() -> void {
+	if (next_alpha <= 0.0f || next_modal() || !puzzle_shown()) {
+		return;
+	}
+	const Rect r = next_rect();
+	floating_card(r, next_alpha);
+	const std::string label = next_label();
+	text(r.x + (r.w - 9.0f * static_cast<float>(label.size())) / 2.0f, r.y + r.h / 2.0f + 5.0f, label, faded(INK, next_alpha), 16);
+}
+
+// said once, as a puzzle opens: its number and title, and its goals
+auto Ui::Impl::speak_puzzle(int k) -> void {
+	std::string goals;
+	for (const Goal &g : view.goals) {
+		goals += g.game ? (goals.empty() ? "" : "; ") + g.name : std::string();
+	}
+	spoken += (spoken.empty() ? "" : ". ") + catalogue[static_cast<size_t>(k)].title + (goals.empty() ? std::string() : ". Goals: " + goals);
+}
+
+// a press on it: the next puzzle in the catalogue's order opened (nothing locks it: this one is solved); on the last, the
+// puzzles' list
+auto Ui::Impl::next_press(float x, float y) -> bool {
+	if (hand_busy() || !next_told() || !next_rect().has(x, y)) {
+		return false;
+	}
+	const int after = puzzle_beside(shown_k, 1);
+	if (after < 0) {
+		set_menu(true); // (it opens on the list of the puzzle shown: the puzzles')
+		return true;
+	}
+	std::string why;
+	if (!open_in_order(after, why)) {
+		message = why;
+	} else if (!puzzles_in_order) {
+		speak_puzzle(after); // (order on, open_in_order has said it)
+	}
+	return true;
 }
 
 } // namespace lab
