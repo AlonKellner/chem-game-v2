@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1698; a refusal's reason is read on the screen)
-
-- `docs/TDD_1698_THE_NOTICE_LINE.md`. The reason of a refused action was painted only in the shut Details panel; it is now told
-  by the one notice line (Stage 1663's), eased in and out, held by its length (3 s, 1 s more per 15 characters past 40, 8 at
-  most), a new one replacing the standing one by easing, the same refusal told again after it has gone. Mishap's leftovers of
-  1644 and 1663 are mended in tests and comments; the 1663 entry's quotation of the line is corrected.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1698.0 (2026-12-28, Stage 1698; a refusal's reason is read on the screen)
+
+- `docs/TDD_1698_THE_NOTICE_LINE.md`. The reason of a refused action was painted only in the shut Details panel; it is now told
+  by the one notice line (Stage 1663's), eased in and out, held by its length (3 s, 1 s more per 15 characters past 40, 8 at
+  most), a new one replacing the standing one by easing, the same refusal told again after it has gone. Mishap's leftovers of
+  1644 and 1663 are mended in tests and comments; the 1663 entry's quotation of the line is corrected.
 
 ## 0.1697.0 (2026-12-28, Stage 1697; a new test is run on main without its stage)
 
