@@ -741,7 +741,7 @@ TEST_CASE("tutorial: a condition on a water tap reads what its sink holds, or wh
 	CHECK(passes(read("tap", "sodium_ion", "sink_g", "below", 0.001)));
 	CHECK_FALSE(passes(read("dish", "sodium_ion", "drain_g", "below", 1.0))); // a vessel has no drain: it reads nothing, never met
 	// the words a goal strip shows: the two terms of a goal are told apart (a plain mass is not)
-	CHECK(lab::label(bench, Quantity{ "tap", "sodium_ion", "sink_g" }).find(" in its sink") != std::string::npos);
-	CHECK(lab::label(bench, Quantity{ "tap", "sodium_ion", "drain_g" }).find(" down its drain") != std::string::npos);
-	CHECK(lab::label(bench, Quantity{ "tap", "sodium_ion", "g" }).find("its") == std::string::npos);
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "sink_g" }).find(" in its sink") != std::string::npos);
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "drain_g" }).find(" down its drain") != std::string::npos);
+	CHECK(lab::label(bench, lab::Quantity{ "tap", "sodium_ion", "g" }).find("its") == std::string::npos);
 }
