@@ -8,7 +8,8 @@ record, so it blocked the same place at every round. Now make review puts such a
   inbox.py rule ID --place N refused --why '...'
 
 and nothing lands, by an override neither, while a place stands pending or refused (review_gate.lock). `allowed` needs words found
-letter for letter in what the user said: user_words.md, the user's own verdicts, a dated entry of taste.md. A ruling holds for the
+letter for letter in what the user said: user_words.md, which the Front alone writes, or a verdict the user gave. (Not taste.md: those are the
+inbox's own notes. An older word that stands there alone is first put in user_words.md by the Front.) A ruling holds for the
 place's exact text: changed after it, the place is pending again.
 
 reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
@@ -140,43 +141,43 @@ def told(p, most=12):
             f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}")
 
 
-def quoted(text):
-    """What stands between the first and the last quotation mark of TEXT: the user's words, not the note beside them."""
-    a, b = text.find('"'), text.rfind('"')
-    return text[a + 1:b] if 0 <= a < b else ""
-
-
-def entries(name):
-    """The entries of the inbox's document NAME: each bullet or heading with the lines that go on from it."""
-    try:
-        text = open(os.path.join(root(), name), encoding="utf-8").read()
-    except OSError:
-        return []
-    return re.split(r"(?m)^(?=- |#)", text)
+def said(entry):
+    """The user's words in an ENTRY of user_words.md, not its topic nor the Front's remark beside them: what stands in the quotation marks after
+    the topic (to the mark that ends the entry or that a remark in brackets follows); where none opens there, its indented lines."""
+    head = re.match(r"- \S+ \[[^\]\n]*\] *", entry)
+    if not head:
+        return ""
+    rest = entry[head.end():].rstrip()
+    if rest.startswith('"'):
+        end = re.search(r'"(?=\s*(?:\(|$))', rest[1:])
+        return rest[1:end.start() + 1] if end else ""
+    return "\n".join(line for line in rest.split("\n") if re.match(r"\s{2,}\S", line))
 
 
 def words_in(words):
     """Where the user said WORDS, letter for letter (white space aside): a place by name; "" where nowhere."""
+    import inbox
     flat = lambda s: re.sub(r"\s+", " ", s).strip()
     want = flat(words)
     if len(re.sub(r"\W", "", want)) < WORDS_LEAST:
         return ""
-    for e in entries("user_words.md"):
-        if (m := re.match(r"- (\d{4}-\d\d-\d\dT[\d:]+Z)", e)) and want in flat(quoted(e)):
-            return f"user_words.md, {m[1]}"
+    try:
+        text = open(os.path.join(root(), "user_words.md"), encoding="utf-8").read()
+    except OSError:
+        text = ""
+    for e in re.split(r"(?m)^(?=- \d{4}-\d\d-\d\dT[\d:]+Z |#)", text):
+        if want in flat(said(e)):
+            return f"user_words.md, {e.split()[1]}"
     try:
         for row in open(os.path.join(root(), "verdicts.jsonl"), encoding="utf-8"):
             try:
                 v = json.loads(row)
             except ValueError:
                 continue
-            if v.get("by") == "user" and want in flat(str(v.get("why") or "")):
+            if v.get("by") == "user" and v.get("why") != inbox.UNSAID and want in flat(str(v.get("why") or "")):
                 return f"verdicts.jsonl, the user on request {v.get('id')}"
     except OSError:
         pass
-    for e in entries("taste.md"):
-        if (m := re.search(r"\d{4}-\d\d-\d\d", e)) and want in flat(quoted(e)):
-            return f"taste.md, {m[0]}"
     return ""
 
 
@@ -190,8 +191,8 @@ def rule(branch, request, n, ruling, words="", why=""):
         raise ValueError(f"place {n} is {p['ruling']} already")
     if ruling == "allowed":
         if not (at := words_in(words)):
-            raise ValueError(f"not allowed: these words of the user's ({WORDS_LEAST} letters at least) stand in no entry of user_words.md, no verdict of "
-                             "theirs, no dated entry of taste.md. Quote them as they stand there")
+            raise ValueError(f"not allowed: these words of the user's ({WORDS_LEAST} letters at least) stand in no entry of user_words.md and no verdict "
+                             "of theirs. Quote them as they stand there; an older word is first put there by the Front")
         p.update(words=re.sub(r"\s+", " ", words).strip(), words_in=at)
     elif ruling == "refused":
         if len(why.strip()) < WHY_LEAST:

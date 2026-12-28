@@ -13,8 +13,9 @@ The rule stays. Who holds the record checks it, once.
 2. The inbox rules on each: `make inbox-rule ID= PLACE= RULING=allowed WORDS='...'`, or `RULING=refused WHY='...'`. The last ruling
    answers the request; it cannot be answered with a place left.
 3. `allowed` is refused by the tool unless the words are found letter for letter (white space aside, 12 letters at least) in what the user
-   said: between the quotation marks of a dated entry of `user_words.md`, in a verdict of `verdicts.jsonl` given by the user, or between
-   the quotation marks of a dated entry of `taste.md`. The ruling keeps the words and names the place.
+   said: in an entry of `user_words.md`, which the Front alone writes (its quoted words, or its indented lines where it says "verbatim below";
+   not the topic, nor the Front's remark), or in a verdict of `verdicts.jsonl` given by the user. Not in `taste.md`: the inbox writes that
+   itself. An older word found there alone is first put in `user_words.md` by the Front. The ruling keeps the words and names the place.
 4. The stage neither is signed nor lands while a place stands pending or refused, an override or not (`review_gate.lock`, asked by the inbox
    and by the train). The user's own signature stands over it, as over a review.
 5. A ruling is of the place's exact text: the hunk of the branch against main, by its hash. Changed since, it is asked of again; what
@@ -44,7 +45,7 @@ Those "not known" in the scorecard are landings from before Stage 1591 kept an a
 
 ## Tests
 
-`review_gate_self_test`: pending, then an override, refused by both locks; eight wordings that the user is not on record with refused
-(the Judge's own note beside the quote, the inbox's verdict, an undated line, a changed number among them); a file changed by hand refused;
+`review_gate_self_test`: pending, then an override, refused by both locks; wordings that the user is not on record with refused
+(words in `taste.md` alone, the Front's remark beside a quote, a topic, the inbox's verdict, a changed number among them); a file changed by hand refused;
 allowed, lands; its text changed, asked again; refused, neither lands nor is reviewed; put back, free. An older review's finding becomes a
 place once. `review_audit_self_test`: what is a repeat.
