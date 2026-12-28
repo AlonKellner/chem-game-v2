@@ -104,7 +104,7 @@ Other files, each changed by the click or by the line that went (the user, 2026-
 
 ## Cases that pass on the base (Stage 1697)
 
-passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name and no text (Stage 1691): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.
+passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.
 passes on base: name cards: at a person's pace, the card is held while the pointer travels to it, pinned by a press, and once let go and left fades out with no frame's jump (Stage 1254): its changed part pins the card by a press on its body, which main does too (main also pinned by the word's press, the part dropped); every other assertion is as it was.
 passes on base: name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254): the claim (what a card leaves seen of a vessel is located, what it covers is not on the screen) holds on main's smaller card as well; only the place of the word was changed to find a place where the bigger card still covers part of a vessel (the flask's edge).
 passes on base: name cards: HV1 fires on another species' name, a phase chip, a property's label, the "open the page" line, a title missing and a click that opened another page (Stage 1699): the self-test of `check_HV1`, a function of the test file, on synthetic traces; the check on a real card is the case before it, which fails on main.
@@ -119,7 +119,10 @@ passes on base: name cards: HV1 fires on another species' name, a phase chip, a 
 - The flask case's break: `part_seen` made to return false on the temporary branch `stage-1699-break` (deleted, never merged), `make remote-check
   LSF=test_name_cards.cpp`, run 52300899954: the case failed at `REQUIRE( hand.ui->locate("item:flask", lx, ly) )` (test_name_cards.cpp:635); the
   intact code passes it. (A first try with a `LTC` filter, run 52299598268, matched nothing and proves nothing.)
-- After the mends: the ids are in the report to Year1 (the final batch, `make fail-first`, the gate and the a11y run).
+- After the mends (tip 2ab0d5168, main at 073077ef1 with Stage 1689): the 45 files, run 52301621785, passed (41.8 min); `test_tip_slurry_1689.cpp`
+  alone (1689's mended sweep), passed; the a11y run `lab_tests.(a11y.(1|3|10)|a11y_twins.3|secret_log.(2|3))` passed, run 52308959139; `make fail-first`
+  run 52308771955: every changed case but the five listed above failed on main (the one it named, PG3's self-test, is listed above with its new name);
+  the commit gate, run 52308825867: ok (834 tests the change reaches not run: left out is not passed).
 
 ## Not done and not proven
 
