@@ -155,6 +155,24 @@ oxygen" and skips the one-space runs after the commas (they are no word); its co
   writes it to the notebook (Stage 1404)`. The structure box's height is now asserted equal to what its drawing needs, not a range.
 - `docs/ARCHITECTURE.md` and this document's "What is built" and "Tests" no longer say a 320 px card with 12 px pads: the card is main's 300 px with 14 px pads.
 
+### The second review's mends (bfdd7a336, request after 1889)
+
+- A press on the page's OWN substance (its answer's equation names it as a `name:` word) skipped the trail but still cleared the fields and ran
+  `pred_reset()`: the answer, second substance and conditions were lost. `open_page` now returns at once when the page asked is the page shown. Test (in
+  the calculator's person-paced case): the press on the first reactant's name leaves the answer text, the "with" and the minutes as they were; it failed
+  with the return taken out (the answer gone).
+- A running prediction kept on `page_trail` was joined (`~Job()`) by every `page_trail.clear()`: a frame stall. Every clear goes through
+  `Impl::trail_clear()` (`ui_predict.cpp`), which moves each kept job into `pred_dropped` ("never waited for"). Test: a job held (`hold_predictions`)
+  on a page left for another; the strip's press returns within 10 s while the job still runs (a thread presses and is waited on; the hold is released
+  after, so a joined job cannot hang the run); it failed first (the press did not return) with the direct `clear()`.
+- The gesture rows said Escape lets a card go; it only unpins. "name_card": rest on a compound's name (the card's element words, which only an open card
+  puts on the screen, are listed: `says symbol Cu`), move off it, and after two seconds they are gone (`not symbol Cu`); its one mark, `key escape`, is a last Escape with nothing pinned (the
+  gate wants a counted action; Escape does nothing there, and the row does not say it lets a card go). "compound_page": the screen has none of the page's calculator before the click and its text after it. The hand CLI cannot see the card as one
+  element, only its words.
+- The sizes case holds the title at 20 px where the title is short (20 characters or fewer; at least 100 compounds are held to it); a long one is shrunk
+  to fit its line, and the loop above holds every text at 20 px or less. The headers of `ui_predict.cpp` and `test_calculator_screen.cpp` now say a press
+  opens the page.
+
 ## Cases that pass on the base (Stage 1697)
 
 passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.

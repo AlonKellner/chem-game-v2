@@ -620,11 +620,14 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
+	if (page_shown() && page_open == which) {
+		return; // (Stage 1699: a press on the page's own substance, as its answer's equation names it, leaves the page and its calculator as they are)
+	}
 	seen_page.clear(); // (Stage 1488) a page opened shows its reactions where they lie: only what comes while it is open eases
 	if (page_shown() && page_open != which) {
 		page_trail.push_back(TrailStop{ page_open, pred_keep() }); // (from a page: back comes to it, its calculator as it was)
 	} else if (!page_shown()) {
-		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
+		trail_clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
 	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
@@ -808,7 +811,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 				return true;
 			}
 			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
-			page_trail.clear();
+			trail_clear();
 			page_back_to();
 			comp_choose(true, gently);
 			return true;
@@ -817,7 +820,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
 			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
 			const bool gently = comp_views_shown();
-			page_trail.clear();
+			trail_clear();
 			page_back_to();
 			if (kind == compendium::Kind::Element && ptable_door()) {
 				comp_choose(true, gently);

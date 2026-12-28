@@ -5,7 +5,7 @@
 // plainly; "work it out" asks a lab::predict::Job, off the frame. Past PRED_WORKING_S with no answer, "working" fades in;
 // the answer fades in where it was and the parts under it move as its height eases (SM1). The answer: each net process
 // that joins the two as an equation of names (a met one a name of §13.26, whose card opens; one not met a plain grey name,
-// whose card a press opens, which meets it), how far it went, its heat, what falls out or leaves; or why not, in words,
+// whose page a press opens, which meets it), how far it went, its heat, what falls out or leaves; or why not, in words,
 // in one of three kinds; every number with its source's marker (§13.28's). Offered where predict::calculator_allowed is.
 #include "ui_impl.hpp"
 
@@ -124,6 +124,15 @@ auto Ui::Impl::pred_keep() -> PredKept {
 	pred_job.reset();
 	pred_result.reset();
 	return k;
+}
+
+auto Ui::Impl::trail_clear() -> void {
+	for (TrailStop &stop : page_trail) {
+		if (stop.pred.job) {
+			pred_dropped.push_back(std::move(stop.pred.job)); // (let finish beside the frame: never waited for)
+		}
+	}
+	page_trail.clear();
 }
 
 auto Ui::Impl::pred_restore(PredKept &&k) -> void {

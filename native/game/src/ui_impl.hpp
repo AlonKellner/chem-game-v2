@@ -1574,6 +1574,7 @@ struct Ui::Impl {
 		PredKept pred;
 	};
 	std::vector<TrailStop> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	void trail_clear(); // the trail let go: a job kept on it goes where a dropped one goes, never waited for (a ~Job joins)
 	PredKept pred_keep(); // the calculator's state taken (the page's fields too), the calculator left as a new page's
 	void pred_restore(PredKept &&kept);
 	float page_from = 0.0f, page_to = 0.0f; // its scroll, px, shown from `from` toward `to` since `page_since` (SM1)

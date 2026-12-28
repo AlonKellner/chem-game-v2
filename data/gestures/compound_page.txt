@@ -1,5 +1,9 @@
 move <booknote:details>
 wait 1
+screen
+not nothing to write yet
 move <name:malachite>
 click
-says malachite
+wait 1
+screen
+says nothing to write yet

@@ -1,6 +1,11 @@
 move <booknote:details>
 wait 1
 move <name:malachite>
-says malachite
 wait 1
+screen
+says symbol Cu
+move <booknote:clock>
+wait 2
+screen
+not symbol Cu
 key escape

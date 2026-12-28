@@ -891,6 +891,7 @@ TEST_CASE("name cards: at a person's pace, every compound's card is no wider and
 	Hand hand("fizz");
 	int measured = 0;
 	float worst_w = 0.0f, worst_h = 0.0f;
+	int titles_at_20 = 0;
 	std::string worst;
 	for (const auto &[id, size] : main.at("sizes").items()) {
 		REQUIRE(table.has(table.find(id)));
@@ -917,8 +918,11 @@ TEST_CASE("name cards: at a person's pace, every compound's card is no wider and
 		for (const Placed1 &t : texts) {
 			CHECK_MESSAGE(t.size <= 20.01f, id << ": \"" << t.text << "\" is drawn at " << t.size << " px");
 		}
-		// the title at the card's 20 px (shrunk only to fit its line) and the formula at 18 (its subscripts smaller): the first text is the title, the formula's first piece follows the names
-		CHECK_MESSAGE(texts[0].size <= 20.01f, id << ": the title at " << texts[0].size);
+		// the title at the card's 20 px (a long one shrunk to fit its line) and the formula at 18 (its subscripts smaller): the first text is the title, the formula's first piece follows the names
+		if (texts[0].text.size() <= 20) { // (a short title fits its line at the card's 20 px: it is drawn at 20, not shrunk)
+			CHECK_MESSAGE(std::fabs(texts[0].size - 20.0f) < 0.01f, id << ": the title \"" << texts[0].text << "\" at " << texts[0].size);
+			++titles_at_20;
+		}
 		float formula_size = 0.0f;
 		for (const Placed1 &t : texts) {
 			if (t.size > 17.0f && t.size < 18.01f) {
@@ -930,6 +934,7 @@ TEST_CASE("name cards: at a person's pace, every compound's card is no wider and
 		hand.glide(1500.0f, 900.0f, 0.1);
 		hand.pause(0.8);
 	}
+	CHECK_MESSAGE(titles_at_20 >= 100, "only " << titles_at_20 << " short titles were held at 20 px");
 	MESSAGE("compounds compared: " << measured << "; the largest height against main's " << worst_h << " (" << worst << "), the largest width " << worst_w);
 }
 
