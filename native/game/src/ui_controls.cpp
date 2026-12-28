@@ -1945,7 +1945,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			const double e = ramp_due && std::getenv("NORAMP") == nullptr ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
 			if (e >= 1.0) {
 				ramp_due = false;
 			}

@@ -1251,7 +1251,7 @@ void Ui::frame(double seconds) {
 		// a frame is HAND_POUR_PACE rounds, each the hand's turn and the lab's step of what it used to be (1/60 of a lab
 		// second), so the hand and the lab go through the sequence they did before, only quicker: the stop at a boundary is as exact
 		m.in_rounds = true;
-		const int rounds = static_cast<int>(HAND_POUR_PACE);
+		const int rounds = static_cast<int>(m.POUR_PACE); // TEMPSWEEP
 		for (int r = 0; r < rounds; ++r) {
 			frame(seconds / rounds);
 		}

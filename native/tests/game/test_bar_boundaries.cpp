@@ -832,3 +832,22 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
 }
+
+// TEMPSWEEP (Stage 1673; Judge 2026-12-28): the nudge of one pixel at every tenth frame of the pour, what is left of half the bottom layer
+TEST_CASE("TEMPSWEEP: a nudge at each moment of the pour leaves half the bottom layer") {
+	for (int kn = 0; kn <= 360; kn += 10) {
+		Pouring p;
+		const std::vector<double> before = layers_of(*p.ui, "beaker");
+		REQUIRE(before.size() >= 2);
+		const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+		REQUIRE(bs.size() >= 2);
+		const float mid = bs.back() + 0.5f * (bs.back() - bs.front());
+		p.reach(725.0f, mid, 0.5, 0.3);
+		for (int k = 0; k < 60 * 20; ++k) {
+			p.y = mid + (k >= kn && k < kn + 2 ? 1.0f : 0.0f);
+			p.frame();
+		}
+		const double want = 0.5 * before.back();
+		std::printf("SWEEP kn %d held %.2f want %.2f diff %.2f layers %zu\n", kn, held_by(*p.ui, "beaker"), want, held_by(*p.ui, "beaker") - want, layers_of(*p.ui, "beaker").size());
+	}
+}

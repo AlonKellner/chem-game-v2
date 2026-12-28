@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/sound.hpp"
+#include <cstdlib> // TEMPSWEEP
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
 #include "lab/gas_share.hpp"
@@ -2110,7 +2111,7 @@ struct Ui::Impl {
 	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still, the chips' rest) are over it
-	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	const double POUR_PACE = std::getenv("PACE") != nullptr ? std::atof(std::getenv("PACE")) : lab::HAND_POUR_PACE; // TEMPSWEEP
 	bool in_rounds = false; // (a frame of a hand's pour is being run as its rounds)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
@@ -2169,7 +2170,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0 / POUR_PACE;
+	const double STILL_S = 1.0 / POUR_PACE; // TEMPSWEEP
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -2551,7 +2552,7 @@ struct Ui::Impl {
 	int hover_to = -1;
 	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
 	double hover_since = 0.0;
-	static constexpr double CHIPS_REST_S = 0.3 / POUR_PACE;
+	const double CHIPS_REST_S = 0.3 / POUR_PACE; // TEMPSWEEP
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
 	double chip_since = 0.0, chip_from_ml = -1.0;
