@@ -1353,6 +1353,29 @@
 			}
 		},
 		{
+			"id": "un2023ghs10",
+			"type": "report",
+			"title": "Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Tenth revised edition (ST/SG/AC.10/30/Rev.10)",
+			"author": [
+				{
+					"literal": "United Nations"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"URL": "https://digitallibrary.un.org/record/4030607/files/1391662_EN.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source: chapter 3.2.2.5 and 3.2.3.1.3 (extreme pH, acid/alkaline reserve) and Annex 3's P280 and P284 read from the PDF's own text layer (2026-12-28), the UN Digital Library's copy of Rev. 10; UNECE's own page refused automated fetches"
+			}
+		},
+		{
 			"id": "chase1998janaf",
 			"type": "book",
 			"title": "NIST-JANAF Thermochemical Tables, 4th edition",

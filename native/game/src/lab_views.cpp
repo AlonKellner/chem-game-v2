@@ -613,6 +613,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.slot = item.slot;
 	v.clamped = item.clamped; // (Stage 1199)
 	v.in_hand = item.in_hand; // (Stage 1559)
+	v.hazard_hold = item.hazard_hold; // (Stage 1708) its last hazardous hold, and what was not worn through it
+	v.hold_unguarded.assign(item.unguarded.begin(), item.unguarded.end());
 	if (item.kind == Kind::Mark) {
 		v.label = item.label; // (Stage 1559) a mark's letter
 	}

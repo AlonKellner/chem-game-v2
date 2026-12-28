@@ -409,6 +409,16 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		const int at = find(q.item);
 		return at < 0 ? std::nullopt : std::optional<double>(items[static_cast<size_t>(at)].in_hand ? 1.0 : 0.0);
 	}
+	// (Stage 1708) the piece `measure` names was worn through the item's last hazardous hold: 1 where that hold asked it
+	// and it was on at every step, or the hold asked nothing of it; 0 where it was not, and where the item never had a hazardous hold
+	if (q.what == "worn_throughout") {
+		const int at = find(q.item);
+		if (at < 0) {
+			return std::nullopt;
+		}
+		const Item &i = items[static_cast<size_t>(at)];
+		return i.hazard_hold && i.unguarded.count(q.measure) == 0 ? 1.0 : 0.0;
+	}
 	if (q.what == "on_mark") {
 		const int at = find(q.item), m = q.measure.empty() ? -1 : find(q.measure);
 		if (at < 0 || m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
