@@ -27,17 +27,16 @@ TEST_CASE("hand jump: a vessel in hand moves with the hand across the top bar's 
 	for (int f = 0; f < 30; ++f) {
 		frame();
 	}
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"place","item":"beaker_250ml","at":[20,15]})", why), why);
 	for (int f = 0; f < 30; ++f) {
 		frame();
 	}
 	float ix = 0, iy = 0;
-	REQUIRE(ui->locate("item:beaker_250ml", ix, iy));
+	REQUIRE(ui->locate("item:beaker_1000ml", ix, iy));
 	ui->zoom(ix, iy, 3.6f);
 	for (int f = 0; f < 60; ++f) {
 		frame();
 	}
-	REQUIRE(ui->locate("item:beaker_250ml", ix, iy));
+	REQUIRE(ui->locate("item:beaker_1000ml", ix, iy));
 	x = ix;
 	y = iy;
 	for (int f = 0; f < 10; ++f) {
@@ -50,16 +49,16 @@ TEST_CASE("hand jump: a vessel in hand moves with the hand across the top bar's 
 		frame();
 	}
 	float hx = 0, hy = 0;
-	REQUIRE(ui->locate("held:beaker_250ml", hx, hy));
+	REQUIRE(ui->locate("held:beaker_1000ml", hx, hy));
 	// the hand goes straight up, 6 px a frame, from the room across the bar's edge (y = 64)
 	float worst = 0, at_y = 0;
 	while (y > 20) {
 		float ax = 0, ay = 0;
-		REQUIRE(ui->locate("held:beaker_250ml", ax, ay));
+		REQUIRE(ui->locate("held:beaker_1000ml", ax, ay));
 		y -= 6;
 		frame();
 		float bx = 0, by = 0;
-		REQUIRE(ui->locate("held:beaker_250ml", bx, by));
+		REQUIRE(ui->locate("held:beaker_1000ml", bx, by));
 		const float step = std::hypot(bx - ax, by - ay);
 		if (step > worst) {
 			worst = step;
