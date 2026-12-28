@@ -31,6 +31,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py --self-test
 """
 import json
+import math
 import os
 import re
 import subprocess
@@ -269,10 +270,14 @@ def shared(costs, n):
     return [s[1] for s in shares]
 
 
-# (Stage 1136, docs/TDD_1136_LONG_WALKS_WHOLE.md; the inbox, 2026-12-24) the walks that meet WALK_LIMIT_S, so that nobody saw
-# what they found late: each its own limit, in smooth.yml's shard `long`, two threads each. One made cheap enough goes out
-# of this table, and is walked with the rest again (Speed makes them cheaper)
+# (Stage 1136, docs/TDD_1136_LONG_WALKS_WHOLE.md; the inbox, 2026-12-24) two walks that end nowhere near WALK_LIMIT_S: each its
+# own limit, in smooth.yml's shard `long`, two threads each; cut there too since (Stage 1688): Speed makes them cheaper.
+# (Stage 1688, docs/TDD_1688_A_CUT_WALK_SAYS_SO.md) Any other's limit is LIMIT_X times what it was measured to take
+# (tools/ci/walk_seconds.json: a runner's pace varies by a third), WALK_LIMIT_S at the least and LIMIT_MOST_S at the most;
+# one measured past WALK_LIMIT_S is walked in the shards `long1` and `long2`, a thread each as the rest
 WALK_LIMIT_S = 4500
+LIMIT_X = 1.35
+LIMIT_MOST_S = 10800
 LONG_WALKS = {"ksp": 5400, "triiodide": 10500}
 
 
@@ -290,16 +295,23 @@ def items_of(ids):
     return out
 
 
-def limit_of(item):
-    return LONG_WALKS.get(item, WALK_LIMIT_S)
+def limit_of(item, seconds=None):
+    if item in LONG_WALKS:
+        return LONG_WALKS[item]
+    took = (measured() if seconds is None else seconds).get(item, 0)
+    return min(LIMIT_MOST_S, max(WALK_LIMIT_S, int(math.ceil(LIMIT_X * took / 100) * 100)))
 
 
-def shard_of(k, n, ids=None, costs=None):
-    """The K-th of N shares of IDS but LONG_WALKS; K 'long': those."""
-    ids = experiments() if ids is None else ids
+def shard_of(k, n, ids=None, costs=None, seconds=None):
+    """The K-th of N shares of IDS' items but the long ones; K 'long': LONG_WALKS; 'long1', 'long2': the others past WALK_LIMIT_S."""
+    items = items_of(experiments() if ids is None else ids)
     if k == "long":
-        return sorted(i for i in ids if i in LONG_WALKS)
-    rest = [i for i in ids if i not in LONG_WALKS]
+        return sorted(i for i in items if i in LONG_WALKS)
+    seconds = measured() if seconds is None else seconds
+    long_ = [i for i in items if i not in LONG_WALKS and seconds.get(i, 0) > WALK_LIMIT_S]
+    if k in ("long1", "long2"):
+        return shared({i: seconds[i] for i in long_}, 2)[int(k[4:]) - 1]
+    rest = [i for i in items if i not in LONG_WALKS and i not in long_]
     return shared(costs or costs_of(rest, KEPT), n)[int(k)]
 
 
@@ -321,6 +333,11 @@ def walk_seconds(seed=SECONDS_SEED, kept=None):
         except (OSError, ValueError, AttributeError):
             pass
     return out
+
+
+def measured():
+    """(Stage 1688) The repository's measure alone: the same limits and long shards on every machine."""
+    return walk_seconds(kept=os.devnull)
 
 
 def seconds_kept(walked, kept=None):
@@ -464,7 +481,8 @@ def walk(ids, write, approved, again=None):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
     command = ("L=$(python3 -I tools/smooth_record.py limit {item}); timeout $((L + 600)) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json --seconds $L > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
-    cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
+    items = items_of(ids)  # (Stage 1688: one too long for a runner, in parts)
+    cost = MIN_PER_COST * sum(costs_of(items, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
           + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
     if set(ids) == set(experiments()):
@@ -475,8 +493,8 @@ def walk(ids, write, approved, again=None):
     if not goes:
         return 2
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # (Stage 696)
-    p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
-                          "--items", " ".join(ids), "--costs", json.dumps(costs_of(ids, KEPT)), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(items))),
+                          "--items", " ".join(items), "--costs", json.dumps(costs_of(items, KEPT)), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          env=dict(os.environ, SMOOTH_GUARDED="1"))
     out = None
     for line in p.stdout:
@@ -502,10 +520,10 @@ def walk(ids, write, approved, again=None):
         seconds_kept(got)
     except (OSError, ValueError):
         pass
-    missing = [i for i in ids if i not in found]
+    missing = [i for i in items if i not in found]
     for i in missing:
         print(f"{i}: no walk came back")
-    return run([found[i] for i in ids if i in found], write, approved, KEPT, walked_on=head or None) or (1 if missing else 0)
+    return run([found[i] for i in items if i in found], write, approved, KEPT, walked_on=head or None) or (1 if missing else 0)
 
 
 def self_test():
@@ -561,9 +579,14 @@ def self_test():
         assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
         # (Stage 1136) a long walk in the share `long` alone, with a limit of its own: every experiment once all the same
         assert set(LONG_WALKS) <= set(experiments()), "a long walk is of the catalogue"
-        cut = [shard_of(k, 8) for k in (*range(8), "long")]
-        assert sorted(sum(cut, [])) == sorted(experiments()) and cut[-1] == sorted(LONG_WALKS), cut[-1]
+        cut = [shard_of(k, 8) for k in (*range(8), "long1", "long2", "long")]
+        assert sorted(sum(cut, [])) == sorted(items_of(experiments())) and cut[-1] == sorted(LONG_WALKS), cut[-1]
         assert limit_of("nothing") == WALK_LIMIT_S and all(limit_of(i) > WALK_LIMIT_S for i in LONG_WALKS)
+        assert set(PARTS) <= set(experiments()) and all(f[0] == 1 and list(f) == sorted(set(f)) for f in PARTS.values())
+        # (Stage 1688) a limit by what was measured; the shards that walk the long ones stay inside their job's minutes, by
+        # the measure and by the limits: four at once on a runner, so no more than four in one
+        assert [limit_of("x", {"x": v}) for v in (100, 4000, 9900)] == [4500, 5400, 10800]
+        assert all(len(c) <= 4 for c in cut[8:]), [len(c) for c in cut[8:]]
         # (Stage 748) by a walk's seconds where known, kept over the seed's, half each
         assert costs_of(["x", "y"], kept, seconds={"x": 132}) == {"x": 10.0, "y": 30}
         seed, mine = os.path.join(d, "seed.json"), os.path.join(d, "mine.json")
@@ -588,6 +611,28 @@ def self_test():
         none = os.path.join(d, "ksp.json")
         open(none, "w").close()
         assert run([none], False, False, kept, lines.append) == 1 and lines[-1].endswith("not clean: ksp")
+        # a walk in parts is one: its rows together, no record or pass with a part cut, without a file, or not there
+        PARTS["x"] = (1, 3)
+        try:
+            assert items_of(["x", "y"]) == ["x@1-2", "x@3-999", "y"]
+            two = [os.path.join(d, "x@1-2.json"), os.path.join(d, "remote", "x@3-999", "walk.json")]
+            os.makedirs(os.path.dirname(two[1]))
+
+            def parts(a, b, ps=two):
+                for p, w in zip(two, (a, b)):
+                    with open(p, "w") as f:
+                        f.write(json.dumps(w) if w else "")
+                lines.clear()
+                return run(ps, False, False, kept, lines.append)
+            a, b = walk(found(1, "flask", 20.0, 10), part=[1, 2]), walk(found(3, "lid", 9.0, 1), part=[3, 999])
+            assert parts(a, walk(part=[3, 999])) == 0 and any("gone  step 2" in x for x in lines), lines
+            assert parts(a, b) == 1 and any("NEW   step 3" in x for x in lines) and not any("NOT SEEN" in x for x in lines)
+            assert parts(a, None) == 1 and any("x@3-999: no walk" in x for x in lines) and any("gone  step 2" in x for x in lines)
+            assert parts(None, b) == 1 and not any("gone" in x for x in lines) and any("NEW   step 3" in x for x in lines)
+            assert parts(a, b, two[:1]) == 1 and lines[-1].endswith("not clean: x, x@3-999")
+            assert parts(dict(a, **cut), walk(part=[3, 999])) == 1 and "cut in step 2" in lines[-2]
+        finally:
+            del PARTS["x"]
         # a pair's two halves, one experiment; a walk that saw no picture is not a clean one
         pair = [walk(found(1, "flask", 9.0, 2), half="the real lab"), walk(half="the ideal lab", shown=0)]
         with open(path, "w") as f:
