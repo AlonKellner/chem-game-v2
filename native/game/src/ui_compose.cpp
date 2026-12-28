@@ -4123,6 +4123,7 @@ auto Ui::Impl::compose() -> void {
 		const double front_share = std::min(v.coat_front + std::max(v.coat_front_s, 0.0) * std::max(ahead, 0.0), 1.0);
 		const double lab_top = first_cell < 0 ? 0.0 : v.coat_comes && first_cell == 0 ? 0.0 : on_wall + first_cell * ds;
 		const double lab_front = first_cell < 0 ? 0.0 : on_wall + std::min(front_share * way_cm, (last_cell + 1) * ds);
+		if (v.id == "dish") { std::fprintf(stderr, "LT first %d last %d cells %d over_cm %.5f half %.5f ds %.5f on_wall %.5f lab_top %.5f lab_front %.5f comes %d front %.4f ahead %.5f\n", first_cell, last_cell, cells, over_cm, half, ds, on_wall, lab_top, lab_front, v.coat_comes ? 1 : 0, v.coat_front, ahead); } // TEMPLT
 		const bool reached = raised && last_cell == cells - 1 && front_share >= 1.0 - 1.0e-9;
 		const auto share_of = [&](int c) {
 			const ItemView::WayPlace &p = v.coat_way[static_cast<size_t>(std::clamp(c, 0, cells - 1))];
