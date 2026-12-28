@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1706.0 (2026-12-28, Stage 1706; what landed is played within three days)
+
+- `docs/TDD_1706_PLAYED.md`. Tooling. A landed change a player can meet is played by Playtest within three days, or the error ledger names
+  its stage; every puzzle by hand gestures and one run through all of them are due each week. Never a condition of a landing.
+
 ## 0.1703.1 (2026-12-28, Stage 1701; puzzle 2a's words ask for the gear)
 
 Puzzle 2a: the summary and hints ask for the gear, each piece named against its bar, and say a fallen bar loses the goals for good (the user's
