@@ -8492,7 +8492,10 @@ refusal could be reached only by the shake key, and the key is where it is kept 
   Dropped on the cabinet, the equipment is stowed and the parts go back to it (Stage 241: the drawer until then).
 - The selection is the screen's, not the lab's. A tutorial takes one item at a time.
 
-A refusal's reason is shown in the readout, and nothing has changed. A click outside the pour
+A refusal's reason is shown in the readout, and nothing has changed; and (Stage 1698, §13.26) it is told by one notice line
+above the bench, in the warning colour, eased in and out over half a second each way, held for 3 s and 1 s more for every 15
+characters past 40 (8 s at most), a new reason while one stands easing it out first, the same words set again told again, held
+back while a menu covers it. A click outside the pour
 panel closes it.
 
 **The clock:** pause; **a slider of the speed** (Stage 115; the user's request, 2026-11-29: "Up to 1,000,000x, and

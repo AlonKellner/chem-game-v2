@@ -12,7 +12,8 @@ One notice line, the Stage 1663 one: `paint_held_back` at `BENCH.y - 20`, in S1'
 bars or the vessel in hand, eased half a second each way (SM1). It now tells both `LabView::held_back` and a new
 `message`:
 
-- a message is told once when it is first set (`message_seen`); the same refusal tried again after it has gone is told again;
+- a message is told once as it is SET: `message` is a `ReasonWords`, a string whose every setting is stamped, and the line takes a stamp higher than the last it read (review: a repeat with nothing between told again; a face swapped in does not make an old reason new; a rollback of the lab does not wipe the line, `begin()` for another bench does);
+- the line's time does not run while a menu covers it (a refusal in the list of experiments);
 - it stands by its length: 3 s, and 1 s more for every 15 characters past 40, 8 s at most (Judge, 12-28);
 - a new reason while another stands does not jump: the standing one eases out and the new one eases in (`held_back_next`);
 - cut to the bench's width at a word boundary with "...";

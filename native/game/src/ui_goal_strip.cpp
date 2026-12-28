@@ -460,45 +460,31 @@ auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goa
 // same way -- and Screen is building one notice line for all of them as their own stage. They asked me not to wait,
 // so this draws its own, and becomes a call to theirs when it exists.
 auto Ui::Impl::ease_held_back(double seconds) -> void {
-	// A BENCH OF ITS OWN: words held back by the last bench say nothing about this one. (Watch played it: shake, wait,
-	// reset, and the old line stood on the fresh bench at half strength or more for 172 frames. The very fault 1644
-	// had an hour before, in the very same file, and I did not think to look for it here.)
-	if (const Lab *whose = lab ? lab.held.get() : nullptr; whose != held_back_of) { // (not `bench`: Impl holds one)
-		held_back_of = whose;
-		held_back_shown.clear();
-		held_back_next.clear();
-		held_back_for_s = 0.0;
-		held_back_alpha = 0.0f;
-	}
-	// (Stage 1698, GAME_SPEC §13.26) THE NOTICE LINE: every refusal's reason, and whatever else `message` is given, is
-	// told here once as it is SET (a gesture's refusal, a held-back line), by the same line, eased the same way, and held
-	// the same three seconds, so the player reads it with the Details panel shut, which is its state by default. A
-	// message that is the same words again is not set again (a click clears it first), and one cleared by a click does
-	// not take the line with it: the line has its own time, as a refusal's reason was never unreadable for want of one.
-	bool told = false;
-	if (message != message_seen) {
-		message_seen = message;
-		told = !message.empty();
-	}
-	const std::string &now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
-	// HOW LONG A LINE STANDS is by its length (Judge): about three seconds, a second more for every fifteen characters
-	// past forty, eight at most, so a long reason can be read through. A telling that comes while another is standing
-	// does not take its place at once: the standing one eases out and the new one eases in after it (SM1).
+	// (Stage 1698, GAME_SPEC §13.26) THE NOTICE LINE: every refusal's reason, and whatever else `message` is given (the held-back
+	// line of Stage 1663 among them: ui_notebook.cpp puts it there), is told here once as it is SET, by one line, eased
+	// half a second each way, and held by its length, so the player reads it with the Details panel shut, which is its
+	// state by default. A telling is a setting, not a change of words: the same refusal tried again after the line has
+	// gone is told again (`ReasonWords::stamp`). The line's own time runs while no menu covers it (a refusal made in the list of
+	// experiments is read when the list is shut), and a bench of its own begins with none (`begin()`).
 	const auto hold_of = [](const std::string &words) {
 		return std::min(8.0, HELD_BACK_S + std::max(0.0, static_cast<double>(words.size()) - 40.0) / 15.0);
 	};
-	const std::string incoming = !now.empty() ? now : told ? message : std::string();
-	if (incoming.empty()) {
-		held_back_for_s = std::max(0.0, held_back_for_s - seconds);
-	} else {
-		if (incoming != held_back_shown) {
-			if (held_back_alpha > 0.0f && !held_back_shown.empty()) {
-				held_back_next = incoming;
-			} else {
-				held_back_shown = incoming; // (kept while it eases out, as the lost card's words are)
-			}
+	const std::string now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
+	if (!message.empty() && message.stamp > message_stamp_seen) {
+		message_stamp_seen = message.stamp;
+		if (held_back_shown.empty() || held_back_alpha <= 0.0f) {
+			held_back_shown = message;
+			held_back_next.clear();
+		} else if (message == held_back_shown) {
+			held_back_next.clear(); // (the standing one again: it stays, and its time begins anew)
+		} else {
+			held_back_next = message; // (the standing one eases out, this one eases in after it)
 		}
-		held_back_for_s = hold_of(incoming);
+		held_back_for_s = hold_of(message);
+	} else if (!now.empty() && now == held_back_shown && held_back_next.empty()) {
+		held_back_for_s = hold_of(now); // (a cap that stands keeps its line)
+	} else if (!menu) {
+		held_back_for_s = std::max(0.0, held_back_for_s - seconds);
 	}
 	const bool handing_over = !held_back_next.empty();
 	const float want = held_back_for_s > 0.0 && !handing_over ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
@@ -506,12 +492,14 @@ auto Ui::Impl::ease_held_back(double seconds) -> void {
 	// reading): after a hitch of half a second a raw `seconds` would put the line up in one frame, ease or no ease.
 	const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05)) / 0.5f;
 	held_back_alpha = want > held_back_alpha ? std::min(want, held_back_alpha + step) : std::max(want, held_back_alpha - step);
-	if (held_back_alpha <= 0.0f && now.empty() && !handing_over) {
-		held_back_shown.clear();
-	}
-	if (handing_over && held_back_alpha <= 0.0f) {
-		held_back_shown = held_back_next;
-		held_back_next.clear();
+	if (held_back_alpha <= 0.0f) {
+		if (handing_over) {
+			held_back_shown = held_back_next;
+			held_back_next.clear();
+			held_back_for_s = hold_of(held_back_shown);
+		} else if (held_back_for_s <= 0.0) {
+			held_back_shown.clear();
+		}
 	}
 }
 

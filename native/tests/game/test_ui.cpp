@@ -3375,7 +3375,11 @@ TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, a
 	CHECK_MESSAGE((b.back().first >= 0xf0u && b.back().second.find("empty") != std::string::npos), "the second reason was not standing, whole, after 3 s");
 	run(9.0); // gone
 	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
-	p.drag("item:beaker", "square:31,16"); // the first again, after it has gone
+	p.drag("item:beaker", "square:31,16"); // the first, after it has gone...
+	run(1.5);
+	run(9.0); // ...and gone again
+	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
+	p.drag("item:beaker", "square:31,16"); // the very same refusal, with nothing between: told again (the review's blocker)
 	std::vector<std::pair<unsigned, std::string>> c = run(1.5);
 	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
 	(void)flask_went;
