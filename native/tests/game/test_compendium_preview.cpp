@@ -80,22 +80,65 @@ std::string check_PV1(const std::vector<Drawn> &preview, const std::vector<Drawn
 	return {};
 }
 
-// PG3 (§18): of a species not yet met, the preview draws every text of its names in the unmet look (grey, plain) and none in the accent
-// that marks a met name; "" where it holds
-std::string check_PG3(const std::vector<Drawn> &preview) {
+// PG3 (§18): of a species not yet met, the head of the preview (its texts before its phase chip, PHASE: the title, the scientific name and the pieces of the
+// formula) is each a name of NAMES in the unmet look (grey, plain), every name is drawn, and no text is in the accent that marks a met name; "" where it
+// holds. (A structure's atoms are drawn in the atoms' own colours, as the page draws them: a picture, no name)
+std::string check_PG3(const std::vector<Drawn> &preview, const std::set<std::string> &names, const std::string &phase) {
 	if (preview.empty()) {
 		return "PG3: the preview draws no text";
 	}
+	std::set<std::string> drawn;
+	size_t head = 0;
+	for (; head < preview.size() && (head == 0 || preview[head].text != phase); ++head) {
+		const Drawn &p = preview[head];
+		if (names.count(p.text) == 0) {
+			return "PG3: \"" + p.text + "\" is drawn in the head of the preview and is no name of the species";
+		}
+		if (p.color != lab::cards::UNMET || p.style != 1) {
+			return "PG3: the name \"" + p.text + "\" is not in the unmet look (grey, plain)";
+		}
+		drawn.insert(p.text);
+	}
+	if (head == preview.size()) {
+		return "PG3: the preview has no phase chip \"" + phase + "\" after its names";
+	}
 	for (const Drawn &p : preview) {
-		if (p.color == lab::cards::ACCENT || p.color == lab::cards::FORMULA) {
-			return "PG3: \"" + p.text + "\" is drawn as a met name is";
+		if (p.color == lab::cards::ACCENT) {
+			return "PG3: \"" + p.text + "\" is drawn in a met name's accent";
 		}
 	}
-	const Drawn &title = preview.front();
-	if (title.color != lab::cards::UNMET || title.style != 1) {
-		return "PG3: the title \"" + title.text + "\" is not in the unmet look (grey, plain)";
+	if (preview.front().text.empty() || names.count(preview.front().text) == 0 || drawn != names) {
+		return "PG3: the preview does not draw all the species' names and formula pieces";
 	}
 	return {};
+}
+
+// a species' names as a page says them: its title, its scientific name, the pieces its formula is drawn in; and its phase's word
+struct Names {
+	std::set<std::string> names;
+	std::string phase;
+};
+
+Names names_of(const std::string &species) {
+	lab::page::SubstancePage sub;
+	REQUIRE(lab::page::substance_page(lab::builtin_table(), {}, nullptr, lab::page::Works{}, species, sub));
+	Names out;
+	out.names.insert(sub.first);
+	if (!sub.scientific.empty()) {
+		out.names.insert(sub.scientific);
+	}
+	for (const lab::typeset::Run &r : lab::typeset::formula_runs(sub.formula, 0, 0)) {
+		if (!r.text.empty()) {
+			out.names.insert(r.text);
+		}
+	}
+	out.phase = sub.phase == 's' ? "solid" : sub.phase == 'l' ? "liquid" : sub.phase == 'g' ? "gas" : "dissolved";
+	return out;
+}
+
+std::string pg3(const std::vector<Drawn> &preview, const std::string &species) {
+	const Names n = names_of(species);
+	return check_PG3(preview, n.names, n.phase);
 }
 
 std::vector<Drawn> page_texts(Hand &hand, const std::string &species) {
@@ -172,26 +215,41 @@ TEST_CASE("preview: a species not yet met is in the unmet look (grey, plain), a 
 	Glance unmet = glance(hand, "copper_sulfate", 500.0f, 200.0f);
 	REQUIRE(unmet.shown);
 	const std::vector<Drawn> grey = texts_in(unmet.list, unmet.first, unmet.count);
-	CHECK(check_PG3(grey) == "");
+	CHECK(pg3(grey, "copper_sulfate") == "");
 	CHECK(grey.front().color == lab::cards::UNMET);
 	Glance met = glance(hand, "water", 500.0f, 200.0f);
 	REQUIRE(met.shown);
 	const std::vector<Drawn> accent = texts_in(met.list, met.first, met.count);
 	CHECK(accent.front().color == lab::cards::ACCENT);
 	CHECK(accent.front().style == 2);
-	CHECK_FALSE(check_PG3(accent).empty());
+	CHECK_FALSE(pg3(accent, "water").empty());
 	hand.ui->show_preview("", 0.0f, 0.0f);
 	hand.pause(0.3);
 	CHECK(hand.ui->met_substances() == met_before); // (a glance meets nothing)
 }
 
-TEST_CASE("preview: PG3 fires on a title in the accent, a name in the formula's grey and no text (Stage 1691)") {
-	const std::vector<Drawn> good{ { "copper(II) sulfate", lab::cards::UNMET, 1 }, { "CuSO", lab::cards::UNMET, 1 } };
-	CHECK(check_PG3(good) == "");
-	CHECK_FALSE(check_PG3({ { "copper(II) sulfate", lab::cards::ACCENT, 2 }, { "CuSO", lab::cards::UNMET, 1 } }).empty());
-	CHECK_FALSE(check_PG3({ { "copper(II) sulfate", lab::cards::UNMET, 2 } }).empty());
-	CHECK_FALSE(check_PG3({ { "copper(II) sulfate", lab::cards::UNMET, 1 }, { "CuSO", lab::cards::FORMULA, 1 } }).empty());
-	CHECK_FALSE(check_PG3({}).empty());
+TEST_CASE("preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name and no text (Stage 1691)") {
+	const std::set<std::string> names{ "copper(II) sulfate", "Cu", "S", "O", "4" };
+	const std::vector<Drawn> good{ { "copper(II) sulfate", lab::cards::UNMET, 1 }, { "Cu", lab::cards::UNMET, 1 }, { "S", lab::cards::UNMET, 1 }, { "O", lab::cards::UNMET, 1 },
+		{ "4", lab::cards::UNMET, 1 }, { "solid", lab::cards::DIM, 1 } };
+	CHECK(check_PG3(good, names, "solid") == "");
+	for (size_t k = 0; k < 5; ++k) {
+		std::vector<Drawn> ink = good, bold = good;
+		ink[k].color = lab::cards::INK; // (a name drawn as a met one is)
+		bold[k].style = 2;
+		CHECK_FALSE(check_PG3(ink, names, "solid").empty());
+		CHECK_FALSE(check_PG3(bold, names, "solid").empty());
+	}
+	std::vector<Drawn> accent = good;
+	accent[0].color = lab::cards::ACCENT;
+	CHECK_FALSE(check_PG3(accent, names, "solid").empty());
+	std::vector<Drawn> lacking = good;
+	lacking.erase(lacking.begin() + 3); // (a piece of the formula not drawn)
+	CHECK_FALSE(check_PG3(lacking, names, "solid").empty());
+	std::vector<Drawn> stray = good;
+	stray.insert(stray.begin() + 2, Drawn{ "salt", lab::cards::UNMET, 1 }); // (a text of the head that is no name)
+	CHECK_FALSE(check_PG3(stray, names, "solid").empty());
+	CHECK_FALSE(check_PG3({}, names, "solid").empty());
 }
 
 TEST_CASE("preview: shown low and at the right edge it lies whole on the screen, and it fades in and out a frame at a time (NC1) (Stage 1691)") {
@@ -298,7 +356,7 @@ TEST_CASE("pages: every species the compendium can keep has a page (names, formu
 			}
 		}
 		const std::vector<Drawn> texts = texts_in(list, first, list.commands.size() - first);
-		CHECK(check_PG3(texts) == "");
+		CHECK(pg3(texts, id) == "");
 		CHECK(texts.front().text == rows[0].first);
 		CHECK(check_RB1(list, first, list.commands.size() - first, Box{ x, y, w, h }) == "");
 		++pages;
@@ -354,7 +412,7 @@ std::string chalk_bench(bool secret) {
 
 } // namespace
 
-TEST_CASE("preview: a vessel the hand holds meets what it holds on an open bench, and on a secret bench neither the compendium nor a preview names it (Stage 1691)") {
+TEST_CASE("preview: a vessel the hand holds meets what it holds on an open bench, not on a secret one; and a preview of any species shows the same way on both, held there or not (Stage 1691)") {
 	for (const bool secret : { false, true }) {
 		CAPTURE(secret);
 		Hand hand;
@@ -373,14 +431,80 @@ TEST_CASE("preview: a vessel the hand holds meets what it holds on an open bench
 			CHECK_FALSE(has_water);
 			CHECK(met.empty());
 		}
-		hand.ui->show_preview("hydrochloric_acid_aq", 500.0f, 200.0f);
-		hand.pause(0.5);
-		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
-		if (secret) {
-			CHECK_FALSE(hand.ui->preview_rect(x, y, w, h)); // (the one door a name is shown by keeps a secret vessel's contents: none of its names)
-			CHECK(hand.count_text("hydrochloric acid") == 0);
-		} else {
-			CHECK(hand.ui->preview_rect(x, y, w, h));
+		// a preview names no vessel: shown for what the flask holds (water, the acid) and for what it does not, whole, in the unmet look
+		for (const std::string &species : { std::string("water"), std::string("hydrochloric_acid_aq"), std::string("copper_sulfate"), std::string("calcium_carbonate") }) {
+			CAPTURE(species);
+			Glance g = glance(hand, species, 500.0f, 200.0f);
+			REQUIRE(g.shown);
+			CHECK(g.box.w == doctest::Approx(320.0f));
+			const std::vector<Drawn> texts = texts_in(g.list, g.first, g.count);
+			if (std::find(met.begin(), met.end(), species) == met.end()) {
+				CHECK(pg3(texts, species) == ""); // (not met: the unmet look, held in the secret flask or not)
+			} else {
+				CHECK(texts.front().color == lab::cards::ACCENT);
+			}
+			hand.ui->show_preview("", 0.0f, 0.0f);
+			hand.pause(0.5);
 		}
 	}
+}
+
+TEST_CASE("preview: another species shuts the card before at once and starts its own from nothing, and a card shut and another asked for in its fade does the same (NC1) (Stage 1691)") {
+	for (const bool through_nothing : { false, true }) {
+		CAPTURE(through_nothing);
+		Hand hand;
+		hand.ui->show_preview("water", 500.0f, 200.0f);
+		hand.pause(0.5);
+		REQUIRE(hand.ui->preview_share("water") == doctest::Approx(1.0f));
+		std::vector<float> a, b;
+		if (through_nothing) {
+			hand.ui->show_preview("", 0.0f, 0.0f);
+			hand.frame();
+			hand.frame();
+			a.push_back(hand.ui->preview_share("water"));
+		}
+		hand.ui->show_preview("copper_sulfate", 500.0f, 200.0f);
+		for (int f = 0; f < 20; ++f) {
+			hand.frame();
+			a.push_back(hand.ui->preview_share("water"));
+			b.push_back(hand.ui->preview_share("copper_sulfate"));
+		}
+		CHECK(b.front() < 0.2f); // (a card new to the screen begins from nothing)
+		CHECK(b.back() == doctest::Approx(1.0f));
+		CHECK(a.back() == 0.0f);
+		std::reverse(a.begin(), a.end()); // (the fade out, read backwards, is a fade in)
+		CHECK(lab::cards::check_NC1(a, 1.0 / 60.0) == "");
+		CHECK(lab::cards::check_NC1(b, 1.0 / 60.0) == "");
+	}
+}
+
+TEST_CASE("preview: a frame is kept short only where nothing moves: a card fading on a busy bench, its steps on a thread and unwaited, is whole and gone in a few frames (Stage 1691)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_threaded(true);
+	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})",
+				 R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+	}
+	ui->set_unwaited(true);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 120.0); // (the steps outlast a frame: most frames find the last still on its thread)
+	}
+	ui->show_preview("water", 500.0f, 200.0f);
+	int in = -1;
+	for (int f = 1; f <= 120 && in < 0; ++f) {
+		ui->frame(1.0 / 120.0);
+		in = ui->preview_share("water") >= 1.0f ? f : -1;
+	}
+	CHECK_MESSAGE(in > 0, "the card never came to its whole");
+	CHECK(in <= 24); // (0.15 s of the screen's own clock is 18 frames of 1/120 s)
+	ui->show_preview("", 0.0f, 0.0f);
+	int out = -1;
+	for (int f = 1; f <= 120 && out < 0; ++f) {
+		ui->frame(1.0 / 120.0);
+		out = ui->preview_share("water") <= 0.0f ? f : -1;
+	}
+	CHECK_MESSAGE(out > 0, "the card never went");
+	CHECK(out <= 24);
 }

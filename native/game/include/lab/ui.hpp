@@ -735,12 +735,16 @@ public:
 	void set_reference_tab(float x, float y, float w, float h, bool open);
 	// (Stage 1691, GAME_SPEC §13.28 A page's preview) a preview card of SPECIES' page: the page's head only (its names, formula,
 	// picture and its first properties), drawn by the page's own code with the body left out, in the one card look (Stage 1652),
-	// its top-left corner at (x, y) (moved to lie within the screen), shown each frame until it is shut with "". A species not
-	// yet met is drawn as the compendium draws an unmet name (grey, plain), and a glance meets nothing: only a page opened (or a
-	// card read) does. Whoever hovers a name anywhere calls it; it names nothing of its own
+	// its top-left corner at (x, y) (moved to lie within the screen), shown each frame until it is shut with "". Another species
+	// shut the one before and starts its own card from nothing; each card fades as a name's card does. A species not yet met is
+	// drawn as the compendium draws an unmet name (grey, plain), and a glance meets nothing: only a page opened (or a card read)
+	// does. A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
+	// would tell what a secret vessel holds). Whoever hovers a name anywhere calls it; it names nothing of its own
 	void show_preview(std::string_view species, float x, float y);
-	// where the preview card lies now (its share above 0), false where none does
+	// where the newest preview card lies now (its share above 0), false where none does
 	bool preview_rect(float &x, float &y, float &w, float &h) const;
+	// the share (0 to 1) the card of SPECIES is shown at now; 0 where it has none
+	float preview_share(std::string_view species) const;
 	// the least rectangle that shows the body for a given width: the width itself, not under 60% of 530 (least_w); the height
 	// the body needs at that width's scale (least_h)
 	static void reference_least(float width, float &least_w, float &least_h);

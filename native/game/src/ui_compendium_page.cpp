@@ -1201,104 +1201,114 @@ constexpr size_t PREVIEW_FACTS = 3;
 
 } // namespace
 
-auto Ui::Impl::preview_now() const -> const PageKept & {
+auto Ui::Impl::preview_now(const Preview &p) const -> const PageKept & {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const chemdata::Sources *known = sources_now();
 	const page::Works &w = works();
-	const std::string key = preview_of + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
+	const std::string key = p.species + "#" + std::to_string(memory_stamp) + "#" + std::to_string(table.serial()) + "#" + std::to_string(reinterpret_cast<uintptr_t>(known)) + "#" +
 			std::to_string(w.short_form.size());
-	PageKept &k = preview_kept;
-	if (preview_key == key) {
+	PageKept &k = p.kept;
+	if (p.key == key) {
 		return k;
 	}
-	preview_key = key;
+	p.key = key;
 	k = PageKept{};
 	k.key = key;
-	if (preview_of.empty() || !page::substance_page(table, lab_reactions(), known, w, preview_of, k.sub)) {
+	if (!page::substance_page(table, lab_reactions(), known, w, p.species, k.sub)) {
 		return k;
 	}
 	k.facts = k.sub.facts;
-	k.unmet = memory.met.count(preview_of) == 0;
+	k.unmet = memory.met.count(p.species) == 0;
 	Lay L{ k, 0.0f, PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out)
 	L.head(table, false, k.unmet, ptable_door());
-	L.picture(preview_of, k.unmet, PREVIEW_PICTURE_H, true);
+	L.picture(p.species, k.unmet, PREVIEW_PICTURE_H, true);
 	L.facts(k.facts, false, PREVIEW_FACTS);
 	k.height = L.y;
 	return k;
 }
 
-auto Ui::Impl::preview_card() const -> Rect {
-	const PageKept &k = preview_now();
-	const float h = k.height + 2.0f * PREVIEW_PAD;
-	return Rect{ std::clamp(preview_at.x, 0.0f, 1920.0f - PREVIEW_W), std::clamp(preview_at.y, 0.0f, std::max(0.0f, 1080.0f - h)), PREVIEW_W, h };
+auto Ui::Impl::preview_card(const Preview &p) const -> Rect {
+	const float h = preview_now(p).height + 2.0f * PREVIEW_PAD;
+	return Rect{ std::clamp(p.at.x, 0.0f, 1920.0f - PREVIEW_W), std::clamp(p.at.y, 0.0f, std::max(0.0f, 1080.0f - h)), PREVIEW_W, h };
 }
 
-auto Ui::Impl::preview_share() const -> float {
-	return preview_of.empty() ? 0.0f : cards::share(preview_from, preview_on, preview_since, a11y_clock);
+auto Ui::Impl::preview_share(const Preview &p) const -> float {
+	return cards::share(p.from, p.on, p.since, a11y_clock);
 }
 
-// (§13.10, Stage 1170) what a secret bench keeps: the contents of a vessel whose bench hides them are named nowhere, by a preview least
-auto Ui::Impl::preview_withheld(std::string_view species) const -> bool {
-	if (!lab_view.secret) {
-		return false;
-	}
-	const chem::SpeciesTable &table = table_of(view.table);
-	const chem::SpeciesId id = table.find(species);
-	std::vector<std::string> names{ std::string(species) }; // (a retired formula unit is named by its ions: hydrochloric acid, by the H+ and Cl- it makes)
-	if (table.has(id)) {
-		for (const auto &[ion, count] : table.as_species(id)) {
-			names.emplace_back(table.species(ion).id);
-		}
-	}
-	for (const ItemView &v : view.items) {
-		if (lab_view.limits.hides(v.id, "contents") &&
-				std::any_of(v.contents.begin(), v.contents.end(), [&](const SubstanceView &s) { return !s.wall && std::find(names.begin(), names.end(), s.species) != names.end(); })) {
-			return true;
-		}
-	}
-	return false;
+// a card not yet at the end of its fade: shown and under 1, or fading out and above 0 (the screen keeps frames while it is, as for a name's card)
+auto Ui::Impl::preview_moving() const -> bool {
+	return std::any_of(previews.begin(), previews.end(), [&](const Preview &p) { return p.on ? preview_share(p) < 1.0f : preview_share(p) > 0.0f; });
 }
 
 auto Ui::Impl::paint_preview() -> void {
-	const float a = preview_share();
-	const PageKept &k = preview_now();
-	if (a <= 0.0f || k.parts.empty()) {
-		return;
-	}
-	const Rect c = preview_card();
-	floating_card(c, a); // (Stage 1652: the one card look)
-	for (const PagePart &p : k.parts) {
-		paint_page_part(k, p, Rect{ c.x + PREVIEW_PAD + p.r.x, c.y + PREVIEW_PAD + p.r.y, p.r.w, p.r.h }, a);
+	std::erase_if(previews, [&](const Preview &p) { return !p.on && preview_share(p) <= 0.0f; });
+	for (const Preview &p : previews) {
+		const float a = preview_share(p);
+		const PageKept &k = preview_now(p);
+		if (a <= 0.0f || k.parts.empty()) {
+			continue;
+		}
+		const Rect c = preview_card(p);
+		floating_card(c, a); // (Stage 1652: the one card look)
+		for (const PagePart &part : k.parts) {
+			paint_page_part(k, part, Rect{ c.x + PREVIEW_PAD + part.r.x, c.y + PREVIEW_PAD + part.r.y, part.r.w, part.r.h }, a);
+		}
 	}
 }
 
 void Ui::show_preview(std::string_view species, float x, float y) {
 	Impl &m = *impl_;
 	const double now = m.a11y_clock;
-	const bool open = !species.empty() && !m.preview_withheld(species) && std::isfinite(x) && std::isfinite(y);
-	if (open) {
-		if (!m.preview_on || m.preview_of != species) { // (a name changed: the card of the new one fades in from nothing)
-			m.preview_from = m.preview_on ? 0.0f : m.preview_share();
-			m.preview_of = std::string(species);
-			m.preview_since = now;
-			m.preview_on = true;
+	const bool asked = !species.empty() && std::isfinite(x) && std::isfinite(y);
+	for (Impl::Preview &p : m.previews) {
+		if (p.on && (!asked || p.species != species)) { // (the card shown is shut: it fades out as its own entry, from the share it has)
+			p.from = m.preview_share(p);
+			p.since = now;
+			p.on = false;
 		}
-		m.preview_at = Rect{ x, y, 0.0f, 0.0f };
-	} else if (m.preview_on) {
-		m.preview_from = m.preview_share();
-		m.preview_since = now;
-		m.preview_on = false;
 	}
+	if (!asked) {
+		return;
+	}
+	for (Impl::Preview &p : m.previews) {
+		if (p.species == species) { // (shown, or fading out and asked for again: from the share it has)
+			if (!p.on) {
+				p.from = m.preview_share(p);
+				p.since = now;
+				p.on = true;
+			}
+			p.at = Rect{ x, y, 0.0f, 0.0f };
+			return;
+		}
+	}
+	Impl::Preview p;
+	p.species = std::string(species);
+	p.at = Rect{ x, y, 0.0f, 0.0f };
+	p.since = now; // (a card new to the screen begins from nothing)
+	m.previews.push_back(std::move(p));
 }
 
 bool Ui::preview_rect(float &x, float &y, float &w, float &h) const {
 	const Impl &m = *impl_;
-	if (m.preview_share() <= 0.0f || m.preview_now().parts.empty()) {
-		return false;
+	for (auto it = m.previews.rbegin(); it != m.previews.rend(); ++it) {
+		if (m.preview_share(*it) > 0.0f && !m.preview_now(*it).parts.empty()) {
+			const Rect c = m.preview_card(*it);
+			x = c.x, y = c.y, w = c.w, h = c.h;
+			return true;
+		}
 	}
-	const Rect c = m.preview_card();
-	x = c.x, y = c.y, w = c.w, h = c.h;
-	return true;
+	return false;
+}
+
+float Ui::preview_share(std::string_view species) const {
+	const Impl &m = *impl_;
+	for (const Impl::Preview &p : m.previews) {
+		if (p.species == species) {
+			return m.preview_share(p);
+		}
+	}
+	return 0.0f;
 }
 
 std::string Ui::compendium_page() const {

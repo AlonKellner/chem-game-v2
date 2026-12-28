@@ -1393,12 +1393,6 @@ struct Ui::Impl {
 	bool nb_body() const { return notebook_open && notebook_tab == 2 && reference_page == 1; } // (the notebook shows the compendium's body)
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
-	// (Stage 1691, §13.28) the page's preview card: whose, where it was asked, the share it is shown at (as a name's card fades)
-	std::string preview_of;
-	Rect preview_at;
-	float preview_from = 0.0f;
-	double preview_since = 0.0;
-	bool preview_on = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
@@ -1588,13 +1582,22 @@ struct Ui::Impl {
 		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
-	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card
-	mutable PageKept preview_kept;
-	mutable std::string preview_key;
-	const PageKept &preview_now() const; // the preview's parts (laid from x 0, y 0) for the species shown; kept by it, the memory and the table
-	Rect preview_card() const; // its card on the screen, whole within it
-	float preview_share() const; // the share it is shown at now (a name's card fades as it does)
-	bool preview_withheld(std::string_view species) const; // a secret vessel's contents (its bench keeps them): never shown by name
+	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card. Each
+	// card is an entry of its own, as a name's card is: one shown, one fading out (a species changed, or shut), each by its own share
+	struct Preview {
+		std::string species;
+		Rect at; // where it was asked (its top-left corner)
+		float from = 0.0f; // the share it turned from at `since`
+		double since = 0.0;
+		bool on = true; // shown (false: fading out)
+		mutable PageKept kept; // its parts, laid from x 0, y 0 (kept by `key`)
+		mutable std::string key;
+	};
+	mutable std::vector<Preview> previews; // oldest first
+	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
+	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
+	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)
+	bool preview_moving() const; // some card not yet at the end of its fade (at_rest's: the clock does not advance on a frame kept short)
 	void paint_preview(); // over the name cards
 	void paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a); // one part, as the page draws it (a preview's alike)
 	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved

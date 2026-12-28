@@ -4,7 +4,7 @@
 
 - `docs/TDD_1691_COMPENDIUM_PREVIEW.md` (GAME_SPEC §13.28, §18 PV1, PG3). `Ui::show_preview(species, x, y)` draws a card of a page's head (names,
   formula, picture, three properties) by the page's own code, in Screen's one card look, in the unmet look (grey, plain) for a species not yet
-  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them, nor shown by a preview.
+  met; every species the compendium can keep has a page. A secret bench's contents are no longer met by the hand's holding them (a preview is shown for any name: its absence would tell). Each card fades as its own entry.
   No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)

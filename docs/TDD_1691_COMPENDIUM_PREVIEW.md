@@ -19,14 +19,20 @@ read the compendium).
 3. **A page for every species.** The rule was already general: `page::substance_page` and `Impl::open_page` need only that the table has the species;
    what limited pages to the met was the list (rows of `memory.met`) and the door (a name's card only for a name shown). The rule written down
    and swept: every species with `compendium::keepable` (the table has it and it is no vessel's own wall: 370 species; the test sweeps them and says the number has a page; a retired formula unit (`sodium_chloride_aq`, which a layer holds as its ions) is kept too, as the compendium's list has it.
-   Opening a page meets the species (one rule, as before: "a page read is a card read"); so the unmet look is a preview's, and a page's is the same
+   Opening a page meets the species (one rule, as before: "a page read is a card read"; decided with the Inbox: it stays one rule); so the unmet look is a preview's, and a page's is the same
    look only for a page laid before it was read.
-4. **A secret bench keeps its names.** Two doors named what a vessel holds: `Impl::meet_frame` (the hand's vessel's contents are met each frame,
-   and so listed in the compendium: on a secret bench this named the contents, while `ui_readout.cpp` and the rest of the screen withheld them) and
-   the new preview. `meet_frame` now skips a vessel whose bench keeps its contents (`lab_view.secret && limits.hides(id, "contents")`; after the bench
-   is solved the latch lifts it), and `show_preview` draws nothing for a species held in such a vessel.
-
-5. **What fits a card.** A name, a scientific name, a formula or a chip wider than the room is set smaller to it (`Lay::head`'s `fit`, the page's
+4. **A secret bench keeps the compendium's list, and a preview tells nothing.** `Impl::meet_frame` (the hand's vessel's contents are met each frame, and
+   so listed in the compendium) named a secret vessel's contents while `ui_readout.cpp` and the rest of the screen withheld them: it now skips a vessel whose
+   bench keeps its contents (`lab_view.secret && limits.hides(id, "contents")`; after the bench is solved the latch lifts it). The preview was first
+   refused for the species a secret vessel holds; the review found that the missing card is itself the tell (shown for every other name), so it is shown
+   for ANY name, a preview holding only general facts of a named species and a hover being asked only of a name the screen already shows. Decided
+   with the Inbox: the `meet_frame` fix stays, the preview's refusal is gone.
+5. **A card is an entry.** As a name's card is, each preview is an entry (`Impl::Preview`) with its own share: `show_preview(B)` with A shown shuts A
+   (it fades out from the share it has) and starts B from nothing; A shut and B asked for within A's fade does the same; A asked for again within its
+   own fade turns back from its share. `Impl::preview_moving()` (a card not at the end of its fade) is in `at_rest()` with `names_moving()` and the
+   others: the Godot host runs the lab on a thread and `Ui::frame` returns through `keep_frame` before the clock advances for a screen at rest, so a fade
+   not counted crept over many batches (Stage 1663's comment in `ui_impl.hpp`). `Ui::preview_share(species)` gives a card's share, for the tests.
+6. **What fits a card.** A name, a scientific name, a formula or a chip wider than the room is set smaller to it (`Lay::head`'s `fit`, the page's
    `Formula` and large formula in `paint_page_part`: the page's own, unchanged where it fits, as the notebook's pixels are pinned); a state chip that
    does not end its row begins the next; a preview keeps the properties whose label ends before the value's column and whose value ends in the card; a
    structure whose bonds would be under `MIN_CARD_BOND_PX` in the card is left to the page (the formula large), as a name's card has it. The first
@@ -35,8 +41,10 @@ read the compendium).
 
 ## Runs
 
-- The tests alone, against a stub of the two functions (`b37f44fc5`): remote run 52225133493, five of eight failed, each at the check it names (no
-  preview card; the secret test: `CHECK_FALSE(has_water)` failed, the contents of the held vessel on a secret bench listed in the compendium).
+- The first round's tests alone, against a stub of the two functions (`b37f44fc5`): remote run 52225133493, five of eight failed, each at the check it names
+  (no preview card; the secret test: `CHECK_FALSE(has_water)` failed, the contents of the held vessel on a secret bench listed in the compendium).
+- The review's round (`make review` of `ecb2f5275`: a blocker, three majors): the new tests alone on the code as the review read it (a stub of
+  `preview_share(species)` only): RUN_EARLY. The new PG3 with the head's unmet ink removed from the scientific name and formula: RUN_MUT.
 
 ## Not done
 
@@ -50,12 +58,15 @@ Made first, against a stub of the two functions (run in the notes below). Each t
   each preview text a text of the page in the same face, no body text, each command within the card, a rounded rectangle with no shadow then a rounded
   edge, one to three properties, the title the list's first name; shut, the card goes. PV1's self-test: a body text, a text the page lacks, a
   command moved out of the card.
-- the unmet look (PG3): a species not met is grey and plain, a met one in the accent and bold, `met_substances()` unchanged by the glance; PG3's
-  self-test: an accent title, a bold title, a formula grey, an empty card.
+- the unmet look (PG3): a species not met has its title, scientific name and every piece of its formula grey and plain (`check_PG3`, given those names from
+  `substance_page`), a met one's title in the accent and bold, `met_substances()` unchanged by the glance; PG3's self-test: each of the first five texts
+  drawn bold, then in INK (a met name's), the title in the accent, a piece of the formula missing, an empty card.
+- a card changed to another shuts the first as its own entry and starts the second from nothing (A then B, and A, "", B): each card's share frame by
+  frame is read by NC1 (the fade out backwards, a fade in); a frame is kept while a card fades, threaded and not (the fade is whole, and gone, within 20 frames).
 - the card at the screen's foot and right edge lies whole, and its share, frame by frame in and out, changes by no more than NC1 allows.
 - the sweep: every keepable species has a `substance_page` with its names, formula and facts each sourced (PG1), and a preview in the unmet look
   within its card; none met by being glanced at.
 - the sweep at a person's pace: a name's card for each of them (a name in `show_text`, the pointer onto it, its "open the page" pressed) opens its page
   and meets it.
-- the hand and a secret bench: a vessel held on an open bench meets its water and acid (the control); on a secret bench neither the compendium nor a
-  preview names them.
+- the hand and a secret bench: a vessel held on an open bench meets its water (the control); on a secret bench the compendium lists nothing of it; a
+  preview of what the flask holds and of what it does not shows the same way (whole, the unmet look) on both.
