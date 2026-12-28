@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1712; the tables tab, under the details' handle)
+
+- `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
+  and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
+  panel; every press that opens a page lands in it. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  member goes. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

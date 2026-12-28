@@ -11570,6 +11570,13 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   rows below". The tab bar's "elements" is On while the table shows. `Ui::locate` finds each while the table is shown;
   `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
 
+- **The tables' tab** (Stage 1712, `docs/TDD_1712_TABLES_TAB.md`; S5 of the screen-information redesign, q1792; the user, 2026-12-27: "It should not be
+  part of the help tab, it should be independent. I want it where `details` is today."): a handle `booknote:tables` on the right edge under the details',
+  its panel in the details' place, slid in and out over frames (SM1) and shut as the hand leaves (a vessel carried to the bench is never covered by it).
+  Two rows of buttons: the compendium's (elements, compounds, reactions) and the reference tables' (densities, solubility, dyes, metals), each the word
+  of its page; the panel shows the body above (this table, the list, a page, the reactions, the tables) in its rectangle, with no door buttons and no
+  empty band over the list. Every press that opens a page (a name, the calculator's link, an element) opens the tab on it; the notebook's reference tab
+  stays beside it until a later stage. The handle and the buttons are stops of Tab; Enter pins the panel, Escape shuts it.
 - **In a rectangle of the screen** (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`; S5 of the screen-information redesign, q1792):
   the body of the compendium (§13.27's list, §13.28's page, this table, whichever the door and the page choose, the
   views fading as above) is laid out once, in the notebook's own coordinates, and shown in any rectangle the screen gives
