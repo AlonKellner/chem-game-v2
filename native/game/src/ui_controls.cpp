@@ -1947,7 +1947,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
 			hand = Hand::Back;
-			// (let go, it turns on no further: what runs dies away from now; Stage 1673: its speed is not cut here, the follower brings it to rest: a cut is a step of its speed, twice as big on the screen while a hand pours)
+			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
 		} else {
 			begin_move(Hand::Return, rate);
 		}
