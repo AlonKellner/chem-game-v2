@@ -615,6 +615,14 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	CHECK(hand.ui->compendium_page() == "silver_chloride");
 	const std::vector<std::string> after = hand.ui->met_substances();
 	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
+	// back: the calculator as it was (its answer kept), the product a met name where it stood (main kept its card open at the word; this is what stands for it)
+	hand.press("page:back");
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	REQUIRE(wheel_to(hand, MID, "page:predict:note", 0.0f, 0.9f * MID.h)); // (the page from its top: the answer is read on)
+	REQUIRE(element_of(hand, "page:predict:result"));
+	CHECK(element_of(hand, "page:predict:result")->value.find("They react") != std::string::npos);
+	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride"));
 }
 
 TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
@@ -1216,7 +1224,7 @@ TEST_CASE("reference body: a tab at the notebook's own corner and size is a tab:
 	check_within(hand, corner, "the list again, in a tab at the notebook's corner");
 }
 
-TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook has its card at the notebook's name, not at the tab's (Stage 1649)") {
+TEST_CASE("reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook opens its page (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of({ "silver_nitrate_aq", "sodium_chloride_aq" }, {}));
 	hand.open_compendium(); // (the notebook's list, then the tab given: the page opened from the notebook is shown in both)
@@ -1260,4 +1268,14 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	hand.held = false;
 	hand.pause(0.3);
 	CHECK(hand.ui->compendium_page() == "silver_chloride"); // (Stage 1699: its page opens; its card, level with the name, opened before)
+	hand.press("page:back"); // (back: the calculator as it was, in the notebook where it was read)
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	hand.glide(MID.x + MID.w * 0.5f, MID.y + MID.h * 0.5f, 0.3);
+	for (int notch = 0; notch < 40; ++notch) { // (the page from its top again, read to its end by the wheel)
+		hand.ui->zoom(hand.x, hand.y, 1.0f / 1.1f);
+		hand.pause(0.3);
+	}
+	REQUIRE(element_of(hand, "page:predict:result"));
+	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride"));
 }

@@ -1,5 +1,6 @@
 move <booknote:details>
 wait 1
 move <name:malachite>
-click
 says malachite
+wait 1
+key escape

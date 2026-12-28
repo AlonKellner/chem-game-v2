@@ -1557,7 +1557,25 @@ struct Ui::Impl {
 	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
 	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
-	std::vector<std::string> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	// (Stage 1699) a page stood on while another was opened from it keeps its calculator as it was (what is typed, the second substance, the answer, a job
+	// running): going back costs no work
+	struct PredKept {
+		std::map<std::string, std::string> fields;
+		std::string with, query, add, asked_for;
+		bool picking = false;
+		float pick_from = 0.0f, h_from = 0.0f, h_to = 0.0f;
+		double h_since = 0.0, started = -1.0e9, done = -1.0e9;
+		std::unique_ptr<predict::Job> job;
+		std::optional<predict::Result> result;
+		predict::Ask asked;
+	};
+	struct TrailStop {
+		std::string page;
+		PredKept pred;
+	};
+	std::vector<TrailStop> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	PredKept pred_keep(); // the calculator's state taken (the page's fields too), the calculator left as a new page's
+	void pred_restore(PredKept &&kept);
 	float page_from = 0.0f, page_to = 0.0f; // its scroll, px, shown from `from` toward `to` since `page_since` (SM1)
 	double page_since = 0.0;
 	std::string page_cite; // the fact whose source is open ("" none), its share as a card's (it fades)

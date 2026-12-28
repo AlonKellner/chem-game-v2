@@ -27,8 +27,8 @@ same names with chips and three properties. The two cards were one card's two he
    the page's names and formula (`Lay::head(..., chips=false)`: no phase, state or label chip) and its picture (`Lay::picture`): no `Lay::facts`. The
    preview (`preview_now`) and a compound name's card (`card_laid`, `paint_name_cards`) both draw it by `paint_page_part`. `show_preview` stays as the
    API for a card at a place (its 1691 tests unchanged except where listed); nothing calls it, since the name card is the card.
-2. **A compound's card.** `cards::Content::head` (set for `name:<species>`) makes `card_laid` lay the head at `PREVIEW_PAD` 12 px inside a
-   `PREVIEW_W` 320 px card, then the "made of" line (the element names keep their `element:` hover: their cards open over it, as before); no "open the
+2. **A compound's card.** `cards::Content::head` (set for `name:<species>`) makes `card_laid` lay the head at `CARD_PAD` 14 px inside a
+   `NAME_CARD_W` 300 px card (main's width), then the "made of" line (the element names keep their `element:` hover: their cards open over it, as before); no "open the
    page" line. An element's card, a reaction sign's panel and the nested cards are as they were.
 3. **A click opens the page.** `names_press` on a `name:` word opens its page (`open_page`, the door a card read already used) and pins nothing; a
    compendium list row's press opens its page too (it pinned the row's card before). A press on a card's body (not on a name) and on an element's
@@ -42,7 +42,7 @@ same names with chips and three properties. The two cards were one card's two he
 ## Tests
 
 New (names end `(Stage 1699)`): in `test_name_cards.cpp` `name cards: at a person's pace, a compound's card is its page's head ... (HV1)` (the card at
-320 px, its texts the preview's texts in the same faces, "made of" kept, no "open the page" line, the element's word seen; a click opens the page at the
+300 px, its texts the preview's texts in the same faces, "made of" kept, no "open the page" line, the element's word seen; a click opens the page at the
 second frame and no card is pinned) and `name cards: HV1 fires on ...`; in `test_compendium_preview.cpp` `preview: two entries of one species within half a
 pixel ... exactly one stays shown, NC1 held` (A1: failing on main).
 
@@ -132,6 +132,28 @@ at 670): `name cards: ... a compound of five elements has every text of its card
 at a person's pace; `check_HV1_inside`) and its self-test `name cards: HV1's second clause fires ...`. Changed assertion:
 `structure cards: ... a card's "made of" line puts commas between the element names ...` (Stage 1423) joins the runs' texts to "made of aluminium, sulfur,
 oxygen" and skips the one-space runs after the commas (they are no word); its comma count (2) is as it was.
+
+### The review's mends (fbd1cdf86, request 1889)
+
+- The calculator's caption under a product list said "press one to open its card, and then it is met": now "its page" (`ui_predict.cpp`); the calculator
+  case holds the DRAWN words (and that "open its card" is not drawn).
+- A press on a grey product opened its page and `open_page` threw the prediction away (and `page_back_to` again): BACK came to an empty calculator.
+  Now a page left for another keeps its calculator (`Ui::Impl::PredKept` in `page_trail`: the fields typed, the second substance, the search, the
+  answer or the job running) and BACK restores it, the product drawn as a met name where it stood (GAME_SPEC §13.32 says so). Tested at a person's pace in
+  `test_calculator_screen.cpp` (press the grey product, the page opens, back: the answer, the second substance, the minutes typed are as left and the
+  grey name is gone) and in `test_reference_body.cpp` (the tab's and the notebook's cases, which had stopped at the press).
+- The card's formula was laid at 18 px (`CARD_FORMULA_PX`) and drawn at a literal 20 by `paint_page_part`: it now draws at its part's size (the page's
+  head sets 20 itself, so its pixels do not move); the sizes case holds the formula at 18 and the title at 20 (no 20.01 allowance hiding it).
+- `data/gestures.json`: "name_card" said "press a substance's name to keep its card open" marked "click name": the click on a compound's name opens its
+  page, so that is the new row "compound_page"; "name_card" is now "rest on a compound's name to read its card, and let it go with Escape" (mark "key
+  escape"); the family "card" stays a read family (no script presses it: the card's body cannot be pressed by the hand CLI); the scripts that clicked a name to meet it (`compendium_page`,
+  `compendium_page_scroll`, `element_slot`, `element_card`) rest on it instead, and `reference_row` says what its row's press says. The body of a card
+  cannot be pressed by the hand CLI (`name_at` names the bench there): the pin by a press on a card's body stays held by `test_name_cards.cpp` only.
+- Renames (no check dropped): `reference body: with the notebook and the tab both showing the page, a grey name pressed in the notebook opens its page
+  (Stage 1649)`; `pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295)`; `structure cards: ... its formula
+  above it, the box as tall as its drawing needs (Stage 1423)`; `calculator screen: ... opens a grey product's page, comes back to the answer as it was and
+  writes it to the notebook (Stage 1404)`. The structure box's height is now asserted equal to what its drawing needs, not a range.
+- `docs/ARCHITECTURE.md` and this document's "What is built" and "Tests" no longer say a 320 px card with 12 px pads: the card is main's 300 px with 14 px pads.
 
 ## Cases that pass on the base (Stage 1697)
 

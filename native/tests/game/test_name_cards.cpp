@@ -917,6 +917,15 @@ TEST_CASE("name cards: at a person's pace, every compound's card is no wider and
 		for (const Placed1 &t : texts) {
 			CHECK_MESSAGE(t.size <= 20.01f, id << ": \"" << t.text << "\" is drawn at " << t.size << " px");
 		}
+		// the title at the card's 20 px (shrunk only to fit its line) and the formula at 18 (its subscripts smaller): the first text is the title, the formula's first piece follows the names
+		CHECK_MESSAGE(texts[0].size <= 20.01f, id << ": the title at " << texts[0].size);
+		float formula_size = 0.0f;
+		for (const Placed1 &t : texts) {
+			if (t.size > 17.0f && t.size < 18.01f) {
+				formula_size = std::max(formula_size, t.size);
+			}
+		}
+		CHECK_MESSAGE(std::fabs(formula_size - 18.0f) < 0.01f, id << ": no text is drawn at the formula's 18 px");
 		++measured;
 		hand.glide(1500.0f, 900.0f, 0.1);
 		hand.pause(0.8);

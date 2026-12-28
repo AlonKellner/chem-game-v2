@@ -301,7 +301,7 @@ TEST_CASE("pages: the model's own solubility, a sparing salt's too, and its solu
 	CHECK(lab::calc::crystallization_of(table, tables.reactions, table.find("copper_ion")) == nullptr);
 }
 
-TEST_CASE("pages: at a person's pace, a name's card says \"open the page\", and a press on it opens the compendium on that substance's page (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295)") {
 	Hand hand;
 	const chem::SpeciesTable &table = lab::builtin_table();
 	hand.ui->show_text(lab::typeset::markup("Some {name:calcium_carbonate|chalk} fizzes.", table), 600.0f, 300.0f, 18.0f, 400.0f);

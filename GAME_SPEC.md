@@ -11659,7 +11659,7 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
   far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
 - **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its page (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always"; it opened a pinned card before),
-  which meets it (§13.27: a page read is a card read), and from the next frame it is a name of §13.26 where it stood. The tree's value of a grey name: "not yet met: press to open its page".
+  which meets it (§13.27: a page read is a card read). The prediction stays as it was left (the second substance, the conditions typed, the answer, a job running), kept with the page trail: back returns to the calculator as it was, the product now a name of §13.26 where it stood. The tree's value of a grey name: "not yet met: press to open its page".
 - **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
   ["calculator"]`); the free lab and the tutorials always.
 

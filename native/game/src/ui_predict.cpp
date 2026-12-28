@@ -104,6 +104,47 @@ auto Ui::Impl::pred_reset() -> void {
 	pred_h_since = a11y_clock;
 }
 
+auto Ui::Impl::pred_keep() -> PredKept {
+	PredKept k;
+	k.fields = page_fields;
+	k.with = pred_with;
+	k.query = pred_query;
+	k.add = pred_add;
+	k.asked_for = pred_for;
+	k.picking = pred_picking;
+	k.pick_from = pred_pick_from;
+	k.h_from = pred_h_from;
+	k.h_to = pred_h_to;
+	k.h_since = pred_h_since;
+	k.started = pred_started;
+	k.done = pred_done;
+	k.job = std::move(pred_job);
+	k.result = std::move(pred_result);
+	k.asked = pred_asked;
+	pred_job.reset();
+	pred_result.reset();
+	return k;
+}
+
+auto Ui::Impl::pred_restore(PredKept &&k) -> void {
+	pred_reset(); // (drops what the page left, a job let finish beside the frame)
+	page_fields = std::move(k.fields);
+	pred_with = std::move(k.with);
+	pred_query = std::move(k.query);
+	pred_add = std::move(k.add);
+	pred_for = std::move(k.asked_for);
+	pred_picking = k.picking;
+	pred_pick_from = k.pick_from;
+	pred_h_from = k.h_from;
+	pred_h_to = k.h_to;
+	pred_h_since = k.h_since;
+	pred_started = k.started;
+	pred_done = k.done;
+	pred_job = std::move(k.job);
+	pred_result = std::move(k.result);
+	pred_asked = std::move(k.asked);
+}
+
 auto Ui::Impl::pred_phase() const -> int {
 	if (pred_for.empty() || pred_for != page_open) {
 		return 0;
@@ -619,7 +660,7 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 			break;
 		}
 		if (any_grey) {
-			words("grey: not yet met; press one to open its card, and then it is met", DIM, 12.0f, at, 1);
+			words("grey: not yet met; press one to open its page, and then it is met", DIM, 12.0f, at, 1);
 		}
 		if (r.kind != predict::Kind::refused) {
 			at += 4.0f;

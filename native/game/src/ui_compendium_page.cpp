@@ -622,7 +622,7 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	}
 	seen_page.clear(); // (Stage 1488) a page opened shows its reactions where they lie: only what comes while it is open eases
 	if (page_shown() && page_open != which) {
-		page_trail.push_back(page_open); // (from a page: back comes to it)
+		page_trail.push_back(TrailStop{ page_open, pred_keep() }); // (from a page: back comes to it, its calculator as it was)
 	} else if (!page_shown()) {
 		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
@@ -653,7 +653,8 @@ auto Ui::Impl::page_back_to() -> void {
 	page_fields.clear();
 	pred_reset();
 	if (!page_trail.empty()) {
-		page_open = page_trail.back();
+		page_open = page_trail.back().page;
+		pred_restore(std::move(page_trail.back().pred));
 		page_trail.pop_back();
 		page_from = page_to = 0.0f;
 		page_since = a11y_clock;
@@ -947,8 +948,8 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 	}
 	case PagePart::Formula: { // (a formula wider than its room is set smaller to it)
 		const std::vector<typeset::Run> f = typeset::formula_runs(p.text, p.color, 0);
-		const float fw = static_cast<float>(typeset::width_of(f, 20.0f));
-		runs_at(f, r.x, r.y + 22.0f, fw > r.w ? 20.0f * r.w / fw : 20.0f, a);
+		const float fw = static_cast<float>(typeset::width_of(f, p.size)); // (Stage 1699: at its part's size: the page's 20 px, a name card's 18)
+		runs_at(f, r.x, r.y + 1.1f * p.size, fw > r.w ? p.size * r.w / fw : p.size, a);
 		break;
 	}
 	case PagePart::Chip:

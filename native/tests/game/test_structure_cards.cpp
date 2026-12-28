@@ -176,7 +176,7 @@ Box box_of(const lab::Ui::NameCardView &c) {
 
 } // namespace
 
-TEST_CASE("structure cards: at a person's pace, resting on a substance's name opens its card with its structure picture, named in the tree, its formula on a line under it (Stage 1423)") {
+TEST_CASE("structure cards: at a person's pace, resting on a substance's name opens its card with its structure picture, named in the tree, its formula above it, the box as tall as its drawing needs (Stage 1423)") {
 	Hand hand;
 	hand.show("acetic_acid_aq", "vinegar", 600.0f, 300.0f);
 	const lab::Ui::NameCardView c = hand.rest_on("name:acetic_acid_aq");
@@ -189,8 +189,14 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	CHECK(e->role == lab::a11y::Role::Region);
 	CHECK(e->label == "structure of acetic acid");
 	CHECK(e->w == doctest::Approx(lab::structures::CARD_BOX_W));
-	CHECK(e->h <= lab::structures::CARD_BOX_H + 0.01f); // (Stage 1699, the user: the box no taller than its drawing needs with its margin, never above main's CARD_BOX_H)
-	CHECK(e->h >= 2.0f * lab::structures::BOX_MARGIN_PX + 28.0f);
+	{ // (Stage 1699, the user: the box no taller than its drawing needs with its margin, never above main's CARD_BOX_H): exactly what the drawing needs, the one pixel being the outline
+		const lab::structures::Picture *pic = lab::structures::picture_of("acetic_acid_aq");
+		REQUIRE(pic != nullptr);
+		const float bond = lab::structures::bond_px(*pic, lab::structures::CARD_BOX_W, lab::structures::CARD_BOX_H);
+		const float need = std::min(lab::structures::CARD_BOX_H, static_cast<float>(pic->h) * bond + 2.0f * lab::structures::BOX_MARGIN_PX + 1.0f);
+		CHECK(e->h == doctest::Approx(need).epsilon(0.001));
+		CHECK(e->h < lab::structures::CARD_BOX_H); // (acetic acid's drawing needs less than the 120 px main drew it in)
+	}
 	// its bonds painted in its box, over the card: acetic acid's four (a double bond two lines), at the largest bond, 28 px
 	const Box pic = box_of(*e);
 	const Bonds b = bonds_in(hand.ui->draw(), pic, c.x, c.y);
