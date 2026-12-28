@@ -898,8 +898,9 @@ TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by
 				p.frame();
 			}
 			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
+			MESSAGE("MOVE kn ", kn, " dir ", dir, " left ", left, " diff ", left - want);
 			// (the aim is what is past the band of two pixels: the same before the pour runs and while it does)
-			const double past = 1.0 * per_px; // (the pointer a pixel ahead of the aim once it is out of the band)
+			const double past = 3.5 * per_px; // (the aim half a pixel behind the pointer once it is out of the band)
 			if (dir > 0.0f) {
 				CHECK_MESSAGE(std::fabs(left - (want - past)) < 1.0, "a move down at frame ", kn, " leaves the aim, ", want - past, " mL: ", left);
 			} else {
@@ -930,7 +931,7 @@ TEST_CASE("bar target by side: at a person's pace, a move of four pixels over ei
 				last = lv[0];
 			}
 		}
-		CHECK_MESSAGE(biggest <= 1.6f, "no frame moves the target line by more than the pointer's own 0.5 px and the aim's pixel of lag: ", biggest);
+		CHECK_MESSAGE(biggest <= 1.0f, "no frame moves the target line by more than the pointer's own 0.5 px, a nudge's pixel at the most: ", biggest);
 	}
 }
 

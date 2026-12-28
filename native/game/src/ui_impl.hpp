@@ -2190,7 +2190,7 @@ struct Ui::Impl {
 	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim follows by what goes past the band
 	float bar_aim_y = 0.0f;
 	bool bar_aim_held = false;
-	static constexpr float BAR_BAND_PX = 2.0f, BAR_LAG_PX = 1.0f; // (out of the band the aim comes to a pixel behind the pointer: the line under it to 1.5 px)
+	static constexpr float BAR_BAND_PX = 2.0f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
 	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`

@@ -1771,15 +1771,17 @@ auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 	}
 	bar_armed = true;
 	// (Stage 1693) while a hand's pour to a mark runs (Pours, and the Waits its own move of the aim sets, to its end): the pointer within
-	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim comes to a pixel behind the pointer (letting go of the band is a
-	// pixel's step at the most, and the next frame's move follows it); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
+	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim comes up to half a pixel behind the pointer, without a step (at the band's
+	// edge it is where it was), and the next frame's move follows it); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
 	// the other column, Stage 1678) is always a new aim
 	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_aim_held && !crossed) {
 		const float d = y - bar_aim_y;
 		if (std::fabs(d) <= BAR_BAND_PX) {
 			return;
 		}
-		y = y - (d > 0.0f ? BAR_LAG_PX : -BAR_LAG_PX); // (the aim a pixel behind the pointer: the line under it, as the tests hold it to 1.5 px)
+		// the aim leaves the band without a step: at its edge the aim is where it was, and as the pointer goes on it comes up to BAR_LAG_PX behind it
+		const float off = std::max(BAR_LAG_PX, 2.0f * BAR_BAND_PX - std::fabs(d));
+		y = y - (d > 0.0f ? off : -off);
 	}
 	const double ml = bar_target(y);
 	bar_aim_y = y;
