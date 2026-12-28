@@ -605,7 +605,10 @@ def self_test():
             taken(e)
             routing = R.rules("routing.json")
             for files, want in ((["data/puzzles/p.json", "docs/TDD_1.md"], "light"), (["data/thermal.json"], "science"), (["native/game/src/ui.cpp"], "full"),
-                                (["data/pace.json", "CHANGELOG.md"], "light"), (["new/thing"], "full"), (["data/schema/x.json"], "full")):
+                                (["data/pace.json", "CHANGELOG.md"], "light"), (["new/thing"], "full"), (["data/schema/x.json"], "full"),
+                                # (Stage 1695) the five by the user's word (q1857); the made record of the glass's modes is physics
+                                *((["data/%s.json" % f], "full") for f in ("gestures", "about", "knobs", "palette", "structure_pictures")),
+                                (["data/glass_modes.json"], "science"), (["data/palette.json", "data/thermal.json"], "science")):
                 assert R.route_of(files, routing) == want, (files, want)
 
             # the inbox's override: with a reason, kept and said; for the commit it was given for alone
