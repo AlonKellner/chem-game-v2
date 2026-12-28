@@ -414,7 +414,8 @@ header. The clauses stage by stage follow, a section a layer.
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels (Stage 1616,
   `docs/TDD_1616_LANDING_SCENE.md`: `optics_compose` re-homes a held body that meets one of the bench's to the bench's
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
-  depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them);
+  depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
+  Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
@@ -1480,6 +1481,12 @@ header. The clauses stage by stage follow, a section a layer.
   the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
   rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
   `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
+- (Stage 1691, `docs/TDD_1691_COMPENDIUM_PREVIEW.md`, GAME_SPEC §13.28, §18 PV1, PG3) A page's preview. `Ui::show_preview(species, x, y)` and `Ui::preview_rect`
+  (`ui.hpp`); in `ui_compendium_page.cpp` (no file or header added) `Lay` lays a page's parts (`head`, `picture`, `facts`, `heading`, `words`) for the page
+  (`page_now`) and its preview (`preview_now`) alike; `Impl::paint_page_part` draws one part (the page's loop and `paint_preview` both call it);
+  `Impl::Preview` (a card as an entry of its own: species, place, share, parts; `previews`), `preview_card`, `preview_share` (a name card's fade), `preview_moving`
+  (in `at_rest()`), `PageKept::unmet`; `cards::UNMET` (`name_cards.hpp`, the predictor's grey, moved there); `Ui::preview_share(species)`. `ui.cpp` paints it after the names' cards.
+  `meet_frame` skips a vessel whose bench keeps its contents (§13.10); a preview is shown for any name.
 
 ## `native/capi/`
 

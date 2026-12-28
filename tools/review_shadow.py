@@ -118,7 +118,7 @@ def read_one(x, routing, texts, ask):
         if got.get("is_error") or not isinstance(said, dict) or route["model"] not in (got.get("modelUsage") or {}):
             return {**row, "failed": str(got.get("subtype") or "no answer")[:300]}
         if items:
-            said, _ = G.weighed(said, items)
+            said = G.as_findings(said, items)
         findings = [by_the_users_word(f, ids) for f in said["findings"]]
         blocked = any(f["severity"] == "blocker" for f in findings)
         verdict = "block" if blocked else "pass" if any("word" in f for f in findings) else said["verdict"]
