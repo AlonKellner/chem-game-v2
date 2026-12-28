@@ -1,0 +1,19 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_flip_1710.cpp",
+   "name": "a print on a beaker's glass over its crystals is drawn alike on its layer's plane and a little off it, by the pass and by the truth (Stage 1710)",
+   "key": "6148148a10117e282d1c56555a89e147a3c544d784a26f6e16ad7f3e8897dc73"
+  },
+  {
+   "file": "native/tests/game/test_flip_1710.cpp",
+   "name": "quota's beaker looks alike as it leaves the hand's plane and as it comes to the bench's (Stage 1710)",
+   "key": "526216a3c56be413641a064b8cad69d6cc09ecc7407aa6b6d6a422e6caccf642"
+  },
+  {
+   "file": "native/tests/game/test_flip_1710.cpp",
+   "name": "smooth: separate's stirred powder goes down as its liquid is poured off, not in one frame (Stage 1710)",
+   "key": "ad46aeee9574ffb0b9103529d2533dcd3e225e9322d9b9cffe0ed5bc4cfc25b2"
+  }
+ ]
+}
