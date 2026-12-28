@@ -741,6 +741,7 @@ public:
 	void show_preview(std::string_view species, float x, float y);
 	// where the preview card lies now (its share above 0), false where none does
 	bool preview_rect(float &x, float &y, float &w, float &h) const;
+	float preview_share(std::string_view species) const;
 	// the least rectangle that shows the body for a given width: the width itself, not under 60% of 530 (least_w); the height
 	// the body needs at that width's scale (least_h)
 	static void reference_least(float width, float &least_w, float &least_h);

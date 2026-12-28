@@ -1291,6 +1291,10 @@ void Ui::show_preview(std::string_view species, float x, float y) {
 	}
 }
 
+float Ui::preview_share(std::string_view species) const {
+	return impl_->preview_of == species ? impl_->preview_share() : 0.0f;
+}
+
 bool Ui::preview_rect(float &x, float &y, float &w, float &h) const {
 	const Impl &m = *impl_;
 	if (m.preview_share() <= 0.0f || m.preview_now().parts.empty()) {
