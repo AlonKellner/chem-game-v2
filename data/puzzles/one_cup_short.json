@@ -16,7 +16,7 @@
 				10,
 				22
 			],
-			"label": "water (bromothymol blue, bicarbonate)",
+			"label": "cup A",
 			"contents": {
 				"water": {
 					"g": 40
@@ -53,7 +53,7 @@
 				20,
 				22
 			],
-			"label": "oil (iodine)",
+			"label": "cup B",
 			"contents": {
 				"cyclohexane": {
 					"g": 31
@@ -84,7 +84,7 @@
 				30,
 				22
 			],
-			"label": "hydrochloric acid (bromothymol blue)",
+			"label": "cup C",
 			"contents": {
 				"water": {
 					"g": 40
