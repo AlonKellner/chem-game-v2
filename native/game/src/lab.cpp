@@ -1193,8 +1193,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag && impl->items[static_cast<size_t>(at)].kind != Kind::WaterTap)) { // (Stage 1682: or a water tap, by what its sink and drain hold)
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel, a balloon or a water tap of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();

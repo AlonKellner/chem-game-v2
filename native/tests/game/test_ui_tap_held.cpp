@@ -28,9 +28,12 @@ struct Bench {
 	lab::hand::Point last{ -1.0f, -1.0f };
 	float most_jump = 0.0f; // the vessel's drawn place, the most it moved in a frame
 	std::string said;
-	Bench() {
-		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } },
-			{ { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } } });
+	explicit Bench(double water_g = 0.0) {
+		json beaker = { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } };
+		if (water_g > 0.0) { // (part-filled to begin with: a hold takes its scale at the first painted frame)
+			beaker["contents"] = { { "water", { { "g", water_g } } } };
+		}
+		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } }, beaker });
 		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
 		std::string why;
 		ui = lab::Ui::open(bench.dump(), why);
@@ -40,6 +43,7 @@ struct Bench {
 	void frames(int n) {
 		for (int k = 0; k < n; ++k) {
 			ui->frame(lab::hand::FRAME_S);
+			ui->draw(); // (as the game: a painted frame follows each, the scale is taken at the first)
 			said += ui->take_spoken();
 			float x = 0.0f, y = 0.0f;
 			if (ui->locate("held:beaker", x, y)) {
@@ -214,4 +218,59 @@ TEST_CASE("tap held: Backspace mid-fill, the button still held, puts the beaker 
 	b.ui->pointer(b.at.x, b.at.y, false);
 	b.frames(30);
 	CHECK(b.item("water_tap").cap == 0.0);
+}
+
+TEST_CASE("tap held: at a person's pace, a part-filled beaker's line set on the layers' column fills by the layers' scale, at the bar's height and above it, not by the mL column's (Stage 1678)") {
+	double got[2][2] = {};
+	double first = 0.0;
+	for (int c = 0; c < 2; ++c) { // (0: the mL column, 1: the layers')
+		for (int h = 0; h < 2; ++h) { // (0: at the bar's height, 1: above its top)
+			Bench b(80.0);
+			b.held_under();
+			first = b.item("beaker").liquid_ml;
+			REQUIRE_MESSAGE(first > 60.0, "the part-filled beaker: ", first);
+			b.frames(10);
+			float bx = 0.0f, by = 0.0f;
+			REQUIRE(b.ui->locate("bar:tap", bx, by));
+			b.go(bx + (c == 1 ? 36.0f : 0.0f), h == 0 ? 304.0f : 200.0f, true);
+			float top = 1.0e9f; // (the layers' column, drawn as the liquid rises into the air's slot: its fill's top above the first slot's, mid-fill)
+			for (int k = 0; k < 600; ++k) {
+				b.frames(1);
+				for (const lab::DrawCommand &r : b.ui->draw().commands) {
+					if (c == 1 && h == 0 && r.type == lab::DrawCommand::Rect && std::fabs(r.x - (bx + 23.0f)) < 0.6f && std::fabs(r.w - 26.0f) < 0.01f && r.h > 1.5f) {
+						top = std::min(top, r.y);
+					}
+				}
+			}
+			got[c][h] = b.item("beaker").liquid_ml;
+			if (c == 1 && h == 0) {
+				CHECK_MESSAGE(top < 379.0f - 5.0f, "the filled liquid's top on the layers' column rose past its first slot: ", top);
+			}
+		}
+	}
+	// (the layers' scale has two slots, the liquid's and the air's, of a half each: a height in the air's is a share of what is left of the
+	// beaker; the mL column's is a share of the whole)
+	CHECK_MESSAGE(got[1][0] > got[0][0] + 30.0, "at the bar's height the layers' column puts the line higher than the mL column: ", got[1][0], " against ", got[0][0], " (first ", first, ")");
+	CHECK_MESSAGE(got[1][1] > got[0][1] + 20.0, "above the bar's top the layers' column fills at least to the brim, the mL column's below it: ", got[1][1], " against ", got[0][1]);
+}
+
+TEST_CASE("tap held: at a person's pace, a hand's sideways pixel within a column, the button held, moves no line: the fill is the same as a hand without it (Stage 1678, review)") {
+	double got[2] = {};
+	for (int shake = 0; shake < 2; ++shake) {
+		Bench b;
+		b.held_under();
+		b.frames(10);
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(b.ui->locate("bar:tap", bx, by));
+		b.go(bx, b.at.y - 90.0f, true);
+		for (int k = 0; k < 400; ++k) {
+			if (shake == 1) {
+				b.ui->pointer(b.at.x + static_cast<float>(k % 2), b.at.y, true); // (one pixel to and fro, within the mL column)
+			}
+			b.frames(1);
+		}
+		got[shake] = b.item("beaker").liquid_ml;
+	}
+	REQUIRE_MESSAGE(got[0] > 20.0, "the fill: ", got[0]);
+	CHECK_MESSAGE(std::fabs(got[1] - got[0]) < 3.0, "a pixel's shake fills the same: ", got[1], " against ", got[0]);
 }

@@ -8,7 +8,9 @@
 #include <functional>
 #include <cstdlib>
 #include <limits>
+#include "lab/bubbles.hpp"
 #include "lab/draw.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/flocs.hpp"
 #include "lab/reasons.hpp"
 #include "lab/smooth.hpp"
@@ -4335,8 +4337,34 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 }
 
 auto Lab::Impl::fade_flames() -> void {
-	const double keep = chem::portable::exp(-sim->step_seconds() / flame::fade_s());
+	const double seconds = sim->step_seconds(), keep = chem::portable::exp(-seconds / flame::fade_s());
 	for (Item &item : items) {
+		if (!item.flame_bead.metals.empty()) {
+			// (Stage 1575, GAME_SPEC §13 flame_test) a dipped loop in a gas burner's flame: its drop dries, its wire heats in
+			// the burnt gas (its temperature and speed, as the safety burner's thermocouple's), its salt leaves it into the
+			// flame by its vapour pressure. With no flame at its mouth, the loop is taken out
+			const flame::Bunsen &b = make_of(item);
+			const flame::Gas gas = gas_of(item, knob_on(item, knobs::Knob::BurnerGas) ? item.valve : 0.0);
+			if (!(gas.mol_s > 0.0) || item.gas.stands != Item::AT_MOUTH) {
+				item.flame_bead = flame::Bead{};
+			} else {
+				const double air_k = kelvin(air);
+				const flame::Flame f = flame::burnt(b, gas, flame::burnt_j_mol(table(), fuel_of(item)), shimmer::bunsen_light(item.air_open()), air_k, b.gap);
+				const SpeciesTable &t = table();
+				const SpeciesId liquid = t.find("water"), steam = t.find("steam");
+				flame::DropWater water;
+				if (t.has(liquid) && t.has(steam)) {
+					// (the table's own: where it boils under the burner's air, its heat of boiling there from water's and steam's)
+					const SpeciesDef &l = t.species(liquid), &g = t.species(steam);
+					water.boil_k = bubbles::boiling_point(pressure_pa(item), 1.0, &t);
+					water.cp = l.cp;
+					water.boils_j_mol = g.hf - l.hf + (g.cp - l.cp) * (water.boil_k - chem::T0);
+				}
+				flame::loop_after(item.flame_bead, item.flame_load, water, f.kelvin, f.speed, seconds, world().meta(room).reservoir_temperature);
+				std::erase_if(item.flame_load, [](const auto &e) { return !(e.second > 1e-12); });
+				continue;
+			}
+		}
 		for (auto &[el, mol] : item.flame_load) {
 			mol *= keep;
 		}
