@@ -1869,8 +1869,6 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
-	// (Stage 1673) the hand's own follower keeps its duration in the screen's time while its pour runs the lab's clock HAND_POUR_PACE times as fast
-	const double hand_pace = hand_working() && pouring && drag >= 0 ? POUR_PACE : 1.0;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
 	// (Stage 475) anything it holds pours as a liquid does: its liquids, then its bed, as they stand
 	const double held = v != nullptr ? v->held_ml() : 0.0;
@@ -1947,7 +1945,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
 			hand = Hand::Back;
-			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
+			// (let go, it turns on no further: what runs dies away from now; Stage 1673: its speed is not cut at the let-go, the follower brings it to rest: a cut is a step of its speed, twice as big on the screen while a hand pours)
 		} else {
 			begin_move(Hand::Return, rate);
 		}
@@ -1955,7 +1953,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	// the lab's moves: toward `target` as a hand follows what it means, critically damped (exact for a target held
 	// over the frame, so as steady at a long frame as at a short one)
 	const auto follow = [&](double target) {
-		const double w = FOLLOW_RATE / hand_pace, c1 = tilt - target, c2 = tilt_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
+		const double w = FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
 		tilt = target + (c1 + c2 * lab_seconds) * e;
 		tilt_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	};
@@ -2062,7 +2060,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
 		// its stream's reach, followed as its tilt is
-		const double w = FOLLOW_RATE / hand_pace, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
+		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
 		reach_cm = lead_cm(drag) + (c1 + c2 * lab_seconds) * e;
 		reach_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	}
