@@ -25,6 +25,10 @@ At twice the clock one frame held two frames' worth of the lab, and the hand's c
 - With the steps on their own thread (the Godot host) round two collects round one's batch inside the frame: not measured (no timing runs while the user plays); named in the ask.
 - No limit of a smoothness (turning, moving, steepest, the boundary's overshoot, the dish's) is widened; the held bounds read below 10 (8.9 and 8.2 where measured).
 
+## The hand-over (Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a jerk, so it is mended, and both limits stay at 10")
+
+The held window (limit 10, from where the hand stands at its pouring place: its angle changes by under 0.05 degrees a frame, frame 29 at 60 a second) read 16.3 deg/s and 15.0 px/s for the 240 mL bottle at the doubled pace (main's own reading 5.2). The plan is a fifth of the way in when it begins (`pour_since = MOVE_SECONDS`), so its first tilt is not where the approach left the vessel and the follower stepped to it. `RAMP_S`: the follower's target is eased from where the vessel stands to the plan's over a quarter of a lab second, rising evenly, so how fast it speeds up has no step there. Measured (new test "where the hand's approach hands over…", frames from the click on, both bottles, 60 and 45 a second): the window reads 5.3 and 5.2 (60), 9.4 and 9.2 (45) for the 240 mL bottle, 1.3 and 1.1, 2.2 and 1.9 for 30 mL, all under 10, the first liquid at frame 30 and 23 (0.5 s, 0.51 s of the screen's: no wait added). Scanned (lab seconds): 0.1 reads 17.2 deg/s at 45 a second (flow steepest 3.8 mL/s of the 96 mL/s peak), 0.15 14.3 (4.0), 0.2 11.6 (4.3), 0.25 9.4 (4.7), 0.3 7.9 (5.0 > 4.8, the limit of the flow's steepness): a longer ease holds the vessel behind the plan and its catch-up (0.25 s) pours the lag back in a burst, so the quarter second is the length between the two limits.
+
 ## Records
 
 No digest moves (the lab and kernel are untouched; no golden holds a hand's pour at a clock). Sessions' and pace records are the Mac's and the user is playing: none made here.
