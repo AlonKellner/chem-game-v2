@@ -1963,6 +1963,11 @@ struct Ui::Impl {
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
 		Tint tint;
+		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
+		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
+		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
+		Held held;
 		struct Heaped {
 			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
 			Eased at; // (its ease's time)
@@ -2022,6 +2027,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back

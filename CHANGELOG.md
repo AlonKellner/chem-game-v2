@@ -6,6 +6,13 @@
   drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
   pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
 
+## Unreleased (2026-12-28, Stage 1712; the tables tab, under the details' handle)
+
+- `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
+  and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
+  panel; every press that opens a page lands in it. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  member goes. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +289,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1711.3 (2026-12-28, Stage 1710; a beaker's contents no longer flip between dark and clear)
+
+- `docs/TDD_1710_BEAKER_FLIP.md`. A beaker with dew on its glass keeps its look as it is lifted, let go and set down: the
+  dew, a mark, a crack or soot is drawn where the line of sight meets the glass, at whatever depth the vessel is held
+  (quota: its blue crystals flashed clear for a moment at each lift). And a stirred mixture that is poured off is drawn
+  with its powder going down as its level does, not clear at once with the beaker still full (separate).
 
 ## 0.1711.2 (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
 

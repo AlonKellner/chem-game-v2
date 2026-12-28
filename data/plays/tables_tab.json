@@ -15,6 +15,10 @@
 		{"to": "tables:elements", "frames": 40, "button": "click"},
 		{"frames": 30, "mark": "elements", "shot": "tables-c-elements"},
 		{"to": "tables:compounds", "frames": 40, "button": "click"},
-		{"frames": 30, "mark": "compounds", "shot": "tables-d-compounds"}
+		{"frames": 30, "mark": "compounds", "shot": "tables-d-compounds"},
+		{"to": "tables:densities", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "densities", "shot": "tables-e-densities"},
+		{"to": "tables:reactions", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "reactions", "shot": "tables-f-reactions"}
 	]
 }
