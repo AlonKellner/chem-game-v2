@@ -286,7 +286,7 @@
 - `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
   integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
   first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
-  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet A stopped pour's rivulet
+  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
   still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
 
 ## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
