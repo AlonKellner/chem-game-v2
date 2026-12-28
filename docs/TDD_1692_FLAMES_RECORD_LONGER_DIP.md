@@ -22,17 +22,41 @@ Counted on the runners' new record against the old (`make verify-record ID=flame
 
 ## The proof it is the air's carbon dioxide and nothing else
 
-Watch's suspicion, taken as a hypothesis and tested: if the longer clock is all that changed, each cup's new pH at a new
-step is the old record's pH of the same cup at the same elapsed time. Read on the 300 pH readings of the records that fall
-inside the old walk's time (old steps interpolated between the record's steps), the worst difference is 0.0003 (barium, step
-9, 70.7 s: 5.63491 against 5.63522), a thirtieth of the pH's resolution (0.01), and it is the interpolation's (the records
-are 2 to 30 s apart). At the end, past the old walk, the old trend (-4.5e-4 pH per second) carried 29.1 s further gives
-5.4857 against the new 5.4865: the uptake saturates, as the law has it. No salt or water entered a cup: the ions (barium
-0.41199, chloride 0.2127, sodium 0.06897 mol/L) are the same to every figure, and the pressure is the same.
+Watch's suspicion, tested point by point on the record's own readings (old: `HEAD~1`, new: this stage's).
 
-So the 3651 moved readings are the same physics at a longer time: the carbon dioxide's uptake (Henry's law and the
-carbonate equilibrium) over the extra 3 s a clearing, nothing in the cups changed by the loop. The
-record is made again; the change is in behaviour beyond the resolution, so it is listed for the user (`make approvals`:
+**(a) The reading.** The 31st reading, 5.49881 to 5.48649, is the `strontium` cup (the vessel the tutorial's strontium step
+opens) at record index 30, "step 31: The flame clears" (the lesson's last clearing before Unknown Y). The same shift, 1.225
+of the pH's resolution (0.01), is in every cup, because every cup stands in the same air.
+
+**(b) The extra air time.** The record's clock is 60 lab steps a second. A clearing waits until the flame holds under 2e-5
+umol. Before Stage 1575 the drop's salt was in the flame at once and faded from the click; now it dries on the loop first
+and its light comes about 3 to 4.5 s later, then fades. The elapsed lab time at the clearings, old to new: 32.5 to 35.4 s
+(step 6, +2.9 s), 64.9 to 70.7 s (step 9), 129.9 to 142.2 s (step 17), 294.3 to 323.4 s (step 31, +29.1 s): nine clearings,
+3.2 s more each, and the strontium cup is the last: 29.1 s longer in the air.
+
+**(c) The expected change.** The cup's carbon dioxide in solution (the species the air feeds) went from 3.1328e-5 to
+3.3159e-5 mol/L, a ratio of 1.0584. The cup's acid is that carbon dioxide's first dissociation, so its hydrogen ion goes
+as the square root of it: pH falls by 0.5 log10(1.0584) = 0.01232. Read: 5.49881 to 5.48649, a fall of 0.01232. The
+hydrogen ion is 1.4216e-7 to 1.4625e-7 (the ratio 1.0288, whose square is 1.0584), and the bicarbonate rises by the same
+1.0288 (8.598e-6 to 8.846e-6): the equilibrium holds at the two times. What the uptake law itself gives for 29.1 s more is
+not computed by hand here: it is the kernel's, and the check on it is that the new record is the old one's at the same
+elapsed time. Read on the 300 pH readings of the records inside the old walk's time (the old steps interpolated between
+the record's), the worst difference is 0.0003 (barium, step 9: 5.63491 against 5.63522), a thirtieth of the resolution
+and the interpolation's own; at the end, past the old walk, the old trend carried 29.1 s further gives 5.4857 against the
+new 5.4865 (the uptake saturates). This is the kernel against itself, not an independent measurement of the uptake rate;
+that rate is Stage 830's and earlier stages' and is not changed here.
+
+**(d) Nothing from the loop enters the cup.** At the strontium cup, step 31, the strontium, chloride and carbonate ions are
+identical to every figure, the pressure is the same, and the water is 29.99705 g against
+29.99680 g (0.00024 g less, the evaporation of the longer wait). Only the carbon-dioxide species, the temperature (19.9576
+to 19.9537 C, the air's) and the steam move. The code agrees: the dip puts the drop on the loop (`flame_bead`), not in the
+cup: "the drop is not taken from the vessel" (GAME_SPEC §13, the flame test).
+
+What is not shown: the uptake law's rate from first principles for 29.1 s, and that no other part of the lesson changed (the
+digest differs because the readings do; the readings' only moves are the carbon-dioxide species and the air's temperature
+and steam, above).
+
+The record is made again. The change in behaviour is beyond the resolution, so it is listed for the user (`make approvals`:
 land first, approve after).
 
 ## The fix and its tests
