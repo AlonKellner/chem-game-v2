@@ -509,8 +509,15 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			parts[static_cast<size_t>(thing - n)].col += dc;
 			parts[static_cast<size_t>(thing - n)].row += dr;
 		} else {
-			items[static_cast<size_t>(thing)].col += dc;
-			items[static_cast<size_t>(thing)].row += dr;
+			Item &x = items[static_cast<size_t>(thing)];
+			x.col += dc;
+			x.row += dr;
+			if (!x.in_hand) { // (Stage 1708) a move of what is not in the hand is a carry in one command: lifted, carried, set down
+				x.in_hand = true;
+				track_hold(x, true);
+				x.in_hand = false;
+				track_hold(x, false);
+			}
 		}
 	}
 	return true;
@@ -1985,6 +1992,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	x.in_hand = lift;
+	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
 }
