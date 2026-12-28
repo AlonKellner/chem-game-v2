@@ -1,0 +1,43 @@
+# Stage 1685: the pour's bars stacked about the press, the target on the pointer's side, a running pour's bars a quarter opaque
+
+GAME_SPEC §13.26 "The stacked bars". The user, 2026-12-27 23:53Z: "the side of the cursor should dictate the side of the target line";
+"from now on I want the bars of the pouring vessel and the bars of the target vessel to be horizontally aligned, both an equal vertical
+small margin distance from the pouring click position, and always the same height ... the player clicks, and then brings their cursor
+up or down to decide how much to pour, and left or right to decide whether to focus on milliliters or layers." 2026-12-28 07:44Z: "Pouring
+bars: 2, Stacked". 07:46Z: "Shifting away is fine. When the pouring is in progression, the bars should be semi transparent, so the
+player can see the rendered pour animation. Maybe 25% opacity?"
+
+## After
+
+- `Ui::Impl::bar_stack(left, y)`: the pairs' left (the press's x less half of `BAR_FULL`, kept in the view) and the height of the
+  press (kept `BAR_STACK_GAP` + `BAR_PX` from the view's top and foot, so the stack shifts as one near an edge). `pour_bar()` is the
+  pouring vessel's pair above it (its foot `BAR_STACK_GAP` (14 px) over the press height), `into_bar()` the target vessel's under it (its top the same
+  margin under); both 300 px tall, both in the same two columns, `out` 1 (the words to the left).
+- The target on the pointer's side: while a pour is driven, `pointer_on_layers` is true at or right of the pair's centre line (the
+  pair's x + `BAR_FULL`/2), for either pair, so the layers' column's line stands at the pointer's height there and the mL column's
+  left of it.
+- The gap between the pairs (`BAR_STACK_GAP` each side of the press height) chooses nothing: `bar_target` returns what is held there and
+  a press's `bar_ml` is what is held, so a pour begins only after the pointer has left the gap (or the press's own dead zone, the
+  shifted stack's gap being elsewhere) and rested its second. A press held still no longer pours all of it.
+- A running pour (`Hand::Pours`, not a tap's fill): `paint_bar` draws the bar's frame, fills, marks, words and wedges at `POUR_VEIL` (25 %)
+  of their alpha, eased over 0.25 s on the screen's clock (`bar_veil`), the target's line and its words solid.
+- 1678's two majors: `at_rest()` counts the bars' eases (`bars_easing`: a slot's, a crossing's, the veil's) so a slow bench's frame is
+  not kept short through them; a wedge is drawn only where the line can lock (a pour's bar: every boundary; the target pair: the boundaries
+  of the pouring vessel's layers as they would lie in it, and no mark past what is poured; a tap's fill: from what is held up).
+
+| Phase | What | Test (`test_bar_boundaries.cpp`, at a person's pace) |
+|---|---|---|
+| 1 | the line on the side of the pointer, at its height, either side of the centre line | "the target line stands on the side of the pointer" |
+| 2 | the pairs one above the other, one height, one pair of columns, the gap between | "the pouring pair and the target pair stand one above the other" |
+| 3 | nothing pours with the pointer in the gap, a pour from the foot of the pair does | "nothing pours with the pointer in the gap" |
+| 4 | a running pour's marks a quarter of their alpha, the target's line solid | "a running pour's bars are a quarter opaque" |
+| 5 | a wedge only where the line can lock | "a wedge is drawn only where the line can lock" |
+
+The 1678 and 1665 tests are moved to the new geometry (`Pouring`: the columns at x 799 and 835, the pouring pair's foot at 750, the
+pointer starting on the pouring pair): "a pour aimed at a boundary" no longer needs the layers to differ at the start (a press pours nothing now).
+
+## Not done, named
+
+- `at_rest`'s new clause (`bars_easing`) has no test of its own: the bars exist only while the hand is down, which `at_rest` already
+  refuses; it covers a tap stand's hovered bar and the veil's tail after the pour's end. `passes on base: the wedge case: the test counts where the wedges stand and the base drew none more than the new rule does on this bench`.
+- The pictures of the veil at 25 % and 40 % are the stage's ask.
