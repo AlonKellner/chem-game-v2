@@ -1131,7 +1131,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 							Met &m = out.met.back();
 							m.m_share = l.solid * chem::optics::fresnel_reflectance(1.0, 0.0, shader::row_at(faces + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm), k_face, cos_face);
 							const Line turned{ cross_k, cross_ky, zk, arrive.ux + 2.0 * cos_face * face.x, arrive.uy + 2.0 * cos_face * face.y, arrive.uz + 2.0 * cos_face * face.z };
-							out.faces.emplace_back(static_cast<int>(out.met.size()) - 1, MirrorStart{ turned, first, last, through_hand, nullptr, stands_off(k) });
+							out.faces.emplace_back(static_cast<int>(out.met.size()) - 1, MirrorStart{ turned, first, last, through_hand, nullptr, std::abs(depth_of(k)) > 1.0e-3 });
 						}
 					}
 				}

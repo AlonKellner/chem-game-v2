@@ -8184,7 +8184,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 							m_u = vec3(au.x + 2.0 * cos_face * face.x, au.y + 2.0 * cos_face * face.y, au.z + 2.0 * cos_face * face.z);
 							m_first = first;
 							m_hi = hi;
-							m_apart = stands_off(k);
+							m_apart = abs(depth_of(k)) > 1.0e-3; // (a face is a print: judged by its own depth, as its vessel was let go)
 							m_through = through_hand;
 							face_mirror = vec2(share, 0.0);
 						}

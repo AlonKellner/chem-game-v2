@@ -5489,9 +5489,8 @@ of every ray through its area, and its colour is their average (a box filter).
     other), it is traced on the bench's layer at its own depth, with what it meets: a tube let go
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
-    behind it) where that complex's glassware stands off the layer's plane (what was let down
-    there), and a reflected or branched ray meets its own layer's flat things too only where
-    such glassware stands. What stood on the bench's layer in the scene before (lifted from it, or
+    behind it) where a body the ray met stands off the layer's plane (what was let down
+    there; a vessel at rest beside it keeps its picture: Stage 1690), and a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
     let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
     clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
     seen through glass is traced one way within a layer and another from the layer in front (Stage

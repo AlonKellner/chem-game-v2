@@ -5,7 +5,7 @@
 - `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
   whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
   its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
-  five stand and are named. No record moves. The flames lesson's plays (glare, flames, flame_light) shoot after the
+  five stand and are named (not cured). No record moves. The shader's size ratchet is raised by the four lines of the mend (the TDD). The flames lesson's plays (glare, flames, flame_light) shoot after the
   loop's salt is in the flame (Stage 1575).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
