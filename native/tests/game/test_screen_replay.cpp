@@ -103,7 +103,12 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 			CHECK_MESSAGE(lab::schema::check(l.dump(), "chem-journal-record", why), why);
 			inputs += l.at("r") == "in" ? 1 : 0;
 			frames += l.at("r") == "f" ? 1 : 0;
-			journal_frames += l.at("r") == "f" && l.at("s").is_array() ? l.at("s").size() : 0; // (a run of frames: each of its seconds)
+			if (l.at("r") == "f" && l.at("s").is_array()) { // (runs of frames: each a triple, the seconds of a frame, how many such frames, the cut)
+				const json &runs = l.at("s");
+				for (size_t k = 0; k + 2 < runs.size(); k += 3) {
+					journal_frames += static_cast<size_t>(runs[k + 1].get<double>());
+				}
+			}
 		}
 	}
 	CHECK(inputs > 10);
