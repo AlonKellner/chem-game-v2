@@ -471,6 +471,11 @@ auto Ui::Impl::paint_goals_pill() -> void {
 	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
 	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.
 	std::vector<std::tuple<std::string, bool, float>> goals;
+	for (const Goal &g : view.goals) { // (Stage 1713) a goal of the person (no slot, no item) comes first, with the others
+		if (g.game && g.item.empty() && g.slot <= 0) {
+			goals.emplace_back(g.name, g.met, lost_eased(g));
+		}
+	}
 	for (int k = 1; k <= storage_count(); ++k) {
 		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
 			goals.emplace_back(g->name, g->met, lost_eased(*g)); // (Stage 1644, found in review) the EASED share, 0 to 1

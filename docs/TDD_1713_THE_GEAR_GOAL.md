@@ -20,8 +20,10 @@ should be a highlight toward the glove icon." The acid asks the gloves, the coat
 the mask "not worn"; put on at a person's pace one by one, the goal is unmet until the third, each piece stops being asked as it goes on; taking one
 off asks it again. The existing cases count four goals.
 
+**Mends from Judge's review of the pictures:** (1) the lift's and the put-down's words (the person's gear) are also told by the Stage 1698 notice line (`LabView::person_said`, counted by `person_said_n`; the screen sets `message` once for each), whole, since a Warning in the notices panel is read by nobody with the panel shut; the clock menu's foot is unchanged. (2) The person's goal is drawn first in the top bar with the others (`paint_goals_pill`) and has no chip (`strip_goals` takes slotted goals only). (3) The rings sit on the words beside them ("eyes", "body") because the bars' own icons do on main; the ring is 3 px outside the icon and moves nothing: left to Screen's S6.
+
 **Records:** puzzle 2a's own record, if any, is named in the ask.
 
 **Fail-first: cases that stand on main**
 
-passes on base: puzzle 2a: set down in the wrong place, a beaker leaves its goal unmet: the acid on A is not the acid on B (Stage 1615): it reads the acid goal by id, which Stage 1713 leaves as it was.
+passes on base: worn_throughout: heat asks the gloves only past CENELEC's 56 C one-minute glass threshold (Stage 1708): the case is 1708's own, which stands on main; this stage only moves its two temperatures to 54 and 58 C, where the threshold is 56.

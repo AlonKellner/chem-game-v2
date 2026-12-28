@@ -1108,6 +1108,8 @@ struct Ui::Impl {
 	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
 	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
 	std::string held_back_said;
+	uint64_t person_said_seen = 0; // (Stage 1713) the lab's count of words about the person's gear that the notice line has told
+	bool person_said_seen_set = false;
 	uint64_t message_stamp_seen = 0; // (Stage 1698) the highest stamp of `message` the notice line has read: a higher one is a telling
 	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.

@@ -1617,6 +1617,8 @@ LabView Lab::view() const {
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
 	// (Stage 1663) and what it is holding back of a command it took: the first vessel whose tilt its own solids cap,
 	// in the player's words. It stands while the cap stands, so the screen can show it as a refusal's reason is shown.
+	out.person_said = m.person_said;
+	out.person_said_n = m.person_said_n;
 	out.held_back.clear();
 	for (const Item &x : m.items) {
 		if (x.swell_capped) {

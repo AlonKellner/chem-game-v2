@@ -179,7 +179,9 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 					}
 				}
 				const std::string off = piece_list(i.unguarded);
-				note(Notice::Warning, i.id, "While you carried \"" + i.id + "\", worn: " + (on.empty() ? std::string("nothing") : piece_list(on)) + "; not worn: " + off + ".");
+				person_said = "While you carried \"" + i.id + "\", worn: " + (on.empty() ? std::string("nothing") : piece_list(on)) + "; not worn: " + off + ".";
+				++person_said_n;
+				note(Notice::Warning, i.id, person_said);
 			}
 		}
 		return;
@@ -200,7 +202,9 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 			}
 		}
 		if (!absent.empty() && lifting) {
-			note(Notice::Warning, i.id, "You lifted \"" + i.id + "\" without: " + piece_list(absent) + ". Holding it asks these worn.");
+			person_said = "You lifted \"" + i.id + "\" without: " + piece_list(absent) + ". Holding it asks these worn.";
+			++person_said_n;
+			note(Notice::Warning, i.id, person_said);
 		}
 	}
 	for (const std::string &g : asks) {

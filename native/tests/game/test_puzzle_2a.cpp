@@ -1187,3 +1187,61 @@ TEST_CASE("puzzle 2a: the first goal is to put on the gloves, coat and goggles, 
 	CHECK_FALSE(goal("gear_on").met);
 	CHECK(element(*ui, "gear:goggles")->value == "not worn, a goal asks it");
 }
+
+namespace {
+
+// what a person can read: drawn text, inside the screen, at half strength or more, in the order drawn
+std::string readable(lab::Ui &ui) {
+	const lab::DrawList &d = ui.draw();
+	std::string all;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 0x80u || c.x < 0.0f || c.y < 0.0f || c.y > 1080.0f || c.x + 0.5f * c.h * static_cast<float>(c.count) > 1920.0f) {
+			continue;
+		}
+		all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+		all += " | ";
+	}
+	return all;
+}
+
+} // namespace
+
+// (Stage 1713, Judge 2026-12-28) the gear goal is the FIRST of the top bar's goals with the others, and has no chip of its own
+// (its press would open Storage, where a goal of the person has no place)
+TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person draws no chip (Stage 1713)") {
+	auto ui = opened();
+	const std::string all = readable(*ui);
+	const size_t gear = all.find("gloves, coat and goggles on"), beaker = all.find("the empty beaker on A");
+	REQUIRE(gear != std::string::npos);
+	REQUIRE(beaker != std::string::npos);
+	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
+	CHECK_MESSAGE(all.find("gloves, coat and goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a chip besides the bar");
+	CHECK_FALSE(element(*ui, "goals:gear_on"));
+}
+
+// (Stage 1713, Judge) the words about the person's gear are read with every panel shut: lift the acid bare-handed, then the
+// lift's words are on the screen whole; put it down and the put-down's are
+TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the screen, whole, every panel shut (Stage 1713)") {
+	auto ui = opened();
+	CHECK(readable(*ui).find("You lifted") == std::string::npos);
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:acid", ix, iy));
+	REQUIRE(ui->locate("item:spot_b", mx, my));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	bool whole = false;
+	for (int f = 0; f < 90 && !whole; ++f) {
+		ui->frame(1.0 / 60.0);
+		whole = readable(*ui).find("You lifted \"acid\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
+	}
+	CHECK_MESSAGE(whole, "the lift's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
+	walk(*ui, px, py, mx, my, 50);
+	click(*ui, mx, my);
+	for (int f = 0; f < 600; ++f) { // the first line eases out, the put-down's eases in after it
+		ui->frame(1.0 / 60.0);
+		if (readable(*ui).find("While you carried \"acid\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
+			return;
+		}
+	}
+	FAIL("the put-down's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
+}
