@@ -70,6 +70,19 @@ The gesture scripts `data/gestures/zoom.txt` ("says + button fit" after the whee
 after Home) read the old appearance of the button; the fit button is there at the opening view now, so they read the
 view's other button, "whole", which a zoom shows and Home takes away (the same gestures, the same keys).
 
+On the bench "fizz" (a flask, nothing near the room's size) the opening view is the grid's, already zoomed, so the "whole"
+button is there from the start and a zoom adds nothing the screen's list marks "+", and Home leaves it ("whole" is shown
+while the view is not the whole room). The scripts `zoom.txt` and `view_key.txt` read the flask's own card instead
+(`says ~ item "flask, conical flask"`, the item the wheel or Home resizes: 390 by 627 after the wheel, 200 by 341 after
+Home on fizz); `view_fit.txt` reads the whole screen after `wait 1` and says it has no fit button (`not button "fit"`).
+Same gestures, same keys.
+
+The case "no event lurches" (Stage 1669) held a zoom out's step to the event's own step and the pull it gains, the offset
+read at the scale the event ended at, in the pull paid at once; at factor 0.99 from the room's right side it read 110.86
+px against 102.43 allowed (the offset read from the grid at the old scale, and twice the own step added). It now reads the
+event's own step (the zoom about the pointer, `view_zoomed` given `pull`) and the offset left at the new scale, plus 1 px
+(1225 checks hold). The limit is tighter in its parts and the same in meaning; nothing was widened for a number.
+
 The two shimmer plays (`data/plays/shimmer.json`, `shimmer_vessel.json`, read by `test_rest.cpp`'s Stage 550 case) were
 written from the free lab's opening view of 2x ("from the free lab's 2x to 4x and then 8x"). The free lab has nothing
 placed, and the farthest zoom is its grid (2.52x), so it opens at that (the first view fits the grid): the plays are

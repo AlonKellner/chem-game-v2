@@ -301,14 +301,14 @@ TEST_CASE("fit: zoomed out toward the farthest from a view panned off the grid, 
 			v = lab::view_panned(v, room, side == 0 ? 1e5f : side == 1 ? -1e5f : 0.0f, side == 2 ? 1e5f : side == 3 ? -1e5f : 0.0f); // the room's edge on that side
 			for (int event = 0; event < 80; ++event) {
 				const lab::View next = lab::view_zoomed(v, room, 960.0f, 700.0f, factor, limit);
-				const lab::View here = on_grid(v);
-				const lab::View from_grid = lab::view_zoomed(here, room, 960.0f, 700.0f, factor, limit);
+				lab::View pull; // what the zoom adds to the pull alone: the form the screen owes; `next` pays it at once
+				const lab::View anchored = lab::view_zoomed(v, room, 960.0f, 700.0f, factor, limit, &pull);
 				const float w_old = lab::view_on_grid_weight(v.scale, least), w_new = lab::view_on_grid_weight(next.scale, least);
 				const float gained = w_old >= 1.0f ? 0.0f : std::clamp(1.0f - (1.0f - w_new) / (1.0f - w_old), 0.0f, 1.0f);
-				const float offset = moved(v, here); // what is left to pull, at this scale
-				const float step = moved(v, next), own = moved(here, from_grid);
+				const float offset = moved(anchored, on_grid(anchored)); // what is left to pull, at the new scale
+				const float step = moved(v, next), own = moved(v, anchored);
 				worst = std::max(worst, step);
-				CHECK(step <= own + gained * (offset + 2.0f * own) + 2.0f); // (the offset as it stands at the new scale: the zoom's own step more)
+				CHECK(step <= own + gained * offset + 1.0f); // (the event's own step about the pointer, and the share of the pull it gains)
 				if (v.scale <= least * 1.0001f) {
 					CHECK(step <= 0.001f); // (at the farthest a further notch out moves nothing)
 				}
@@ -321,7 +321,7 @@ TEST_CASE("fit: zoomed out toward the farthest from a view panned off the grid, 
 			CHECK(std::fabs(v.y - g.y) <= 0.5f);
 		}
 	}
-	MESSAGE("the largest step of the grid's corner in one event: " << worst << " px");
+	MESSAGE("the largest step of the grid's corner in one event, the pull paid at once as in this case alone (the screen owes it: the next case): " << worst << " px");
 }
 
 TEST_CASE("fit: a zoom out's pull onto the grid is owed and paid over the frames after, at 60 fps from the four sides, wheel and pinch, no faster than the fit button's way home (Stage 1669)") {

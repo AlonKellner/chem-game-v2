@@ -3,4 +3,5 @@ wheel up 5
 move <view:fit>
 click
 wait 1
-says - button "fit"
+screen
+not button "fit"
