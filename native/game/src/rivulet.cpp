@@ -278,7 +278,7 @@ void drawn_at(const Law &law, double area, double &half, double &deep) {
 	deep = 0.75 * area / half;
 }
 
-double run(Way &way, const Law &law, double seconds, double gone) {
+double run(Way &way, const Law &law, double seconds, double inflow, double gone) { // (inflow < 0: not known)
 	if (way.dry() || !(seconds > 0.0)) {
 		return 0.0;
 	}
@@ -289,9 +289,18 @@ double run(Way &way, const Law &law, double seconds, double gone) {
 	}
 	const double ds = law.length / WAY_CELLS;
 	double out = 0.0, left = seconds;
-	// (what stands over its brim lets onto it HOLD_S's share in the run, evenly through it; what is left stands there on)
-	double letting = std::min(-chem::portable::expm1(-seconds / HOLD_S) * way.coming, way.coming);
-	const double coming_m3_s = letting / seconds;
+	// (what stands over its brim lets onto it by the hold's law, d(coming)/dt = inflow - coming / HOLD_S: the run's release the
+	// exact integral of that, so that a step half as long lets what its time lets; what is left stands there on. Stage 1707:
+	// and what a part lets on is that part's share of the same integral, by the time it falls in, so that what a step leaves
+	// on the first length reads as the rate at its end, the same whatever the steps' lengths and their parts)
+	// (a rate not known, `inflow` under 0: the plain share of what stands, evenly through the run)
+	const double q = std::max(inflow, 0.0), stood = way.coming, plain = -chem::portable::expm1(-seconds / HOLD_S) * stood / seconds;
+	const auto released = [&](double from, double to) {
+		return inflow < 0.0 ? plain * (to - from) : q * (to - from) + (stood - q * HOLD_S) * (chem::portable::exp(-from / HOLD_S) - chem::portable::exp(-to / HOLD_S));
+	};
+	const double all = released(0.0, seconds);
+	double letting = std::clamp(all, 0.0, way.coming);
+	const double scale = all > 0.0 ? letting / all : 0.0;
 	std::vector<double> moved(WAY_CELLS, 0.0);
 	for (int part = 0; left > 0.0; ++part) {
 		double wet = 0.0;
@@ -304,7 +313,8 @@ double run(Way &way, const Law &law, double seconds, double gone) {
 		}
 		// (nothing on it yet but what comes: as fast as anything on it runs)
 		fastest = fastest > 0.0 ? fastest : way.coming > 0.0 ? law.fastest : 0.0;
-		double h = fastest > 0.0 ? std::min(left, ds / (3.0 * fastest)) : left;
+		// (equal parts: a step's last is as long as its others, so what it leaves does not turn on how it falls into them)
+		double h = fastest > 0.0 ? left / std::max(1.0, std::ceil(left * 3.0 * fastest / ds - 1.0e-9)) : left; // (at least one part: a step of a few ticks over a film all but still)
 		if (part >= 4096) {
 			h = left; // (a step far longer than its moves: the rest at once, each length's move no more than it holds)
 		}
@@ -324,7 +334,8 @@ double run(Way &way, const Law &law, double seconds, double gone) {
 		}
 		// what comes over in the part, onto its first length, after its moves (so that what a step leaves on it is as it
 		// stands between parts: at a steady rate, one section all its way); the last part's, all it lets on in the run
-		const double in = h >= left ? letting : std::min(coming_m3_s * h, letting);
+		const double from = seconds - left;
+		const double in = h >= left ? letting : std::min(std::max(scale * released(from, from + h), 0.0), letting);
 		letting -= in;
 		way.coming -= in;
 		way.m3[0] += in;

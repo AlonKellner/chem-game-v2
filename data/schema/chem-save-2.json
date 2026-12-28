@@ -2099,6 +2099,9 @@
         "coming": {
           "type": "string"
         },
+        "over_rate": {
+          "type": "string"
+        },
         "wet_last": {
           "type": "integer"
         },

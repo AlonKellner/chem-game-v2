@@ -141,6 +141,11 @@ struct Hand {
 		glide(nx, ny, 0.4);
 		pause(0.6);
 		REQUIRE_MESSAGE(card(name) != nullptr, "no card for " << name);
+		if (name.rfind("name:", 0) == 0) { // (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") the word itself is the door: its card has no "open the page" line
+			click();
+			pause(0.3);
+			return;
+		}
 		const std::string open = "page:open:" + page;
 		float ox = 0.0f, oy = 0.0f;
 		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");

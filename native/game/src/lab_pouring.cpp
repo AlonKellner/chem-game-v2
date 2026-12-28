@@ -4080,8 +4080,8 @@ auto Lab::Impl::free_liquid_m3(const Item &x) const -> double {
 	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
 	const double paper = g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0) ? g->holds_ml * 1e-6 : 0.0;
 	// a heap's own void at its packing is no standing layer where the pores' figure is none (a solid grown in the liquid, `bed_keeps_m3`):
-	// the kernel's own packing, `flocs::constants().packing` (data/flocs.json network/packing 0.5, lab/contents.hpp PACKING, sourced in
-	// data/sources.json), is the share of a heap's bulk that is solid, so the liquid between its grains is the solids' volume times
+	// the kernel's own packing, `flocs::constants().packing` (data/flocs.json network/packing 0.5, lab/contents.hpp PACKING; a design entry
+	// in data/sources.json, not a measured source), is the share of a heap's bulk that is solid, so the liquid between its grains is the solids' volume times
 	// (1 - packing) / packing: a paste of crushed ice in its meltwater, a precipitate with a little water over it
 	const double packing = flocs::constants().packing;
 	const double void_m3 = packing > 0.0 ? solid_m3(x) * (1.0 - packing) / packing : 0.0;
