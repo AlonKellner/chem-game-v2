@@ -164,12 +164,33 @@ def files_changed(a, b, files):
         return None
 
 
+def repeated(sha, gravest, earlier):
+    """(Stage 1696) The commit of the EARLIER block [(sha, blockers)] of the same branch that said all GRAVEST of SHA already: of the same
+    file and category, the lines about the place unchanged since; "" where one of them is new."""
+    def lines_at(rev, f):
+        try:
+            return G.git("show", f"{rev}:{f['file']}").splitlines()
+        except (G.Unknown, OSError):
+            return []
+
+    def same(f, rev, g):
+        if (f["file"], f["category"]) != (g["file"], g["category"]):
+            return False
+        about = lambda got, k: [line.strip() for line in got[max(k - 3, 0):k + 2]]
+        now, was = about(lines_at(sha, f), f["line"]), about(lines_at(rev, g), g["line"])
+        return bool(now) and now == was
+    for rev, found in reversed(earlier):
+        if gravest and all(any(same(f, rev, g) for g in found) for f in gravest):
+            return rev
+    return ""
+
+
 def blocks(rows=None, asks=None, spent=()):
     """Every review that blocked: what it found, what was done to those files by the branch's next review, what that took, and
     what the audit said of it. The author's dollars are all its session spent meanwhile, on other work too: the most it can be."""
     rows, asks = runs() if rows is None else rows, requests() if asks is None else asks
     said = {o["sha"]: o for o in lines(os.path.join(G.folder(), "outcomes.jsonl"))}
-    out = []
+    out, earlier = [], collections.defaultdict(list)
     for i, r in enumerate(rows):
         if r.get("verdict") != "block":
             continue
@@ -177,12 +198,13 @@ def blocks(rows=None, asks=None, spent=()):
         nxt = next((x for x in after if x["sha"] != r["sha"]), None)
         until = next((k for k, x in enumerate(after) if x["verdict"] == "pass"), None)
         try:
-            found = (G.load(r["sha"]) or {}).get("findings", [])
+            rec = G.load(r["sha"]) or {}
         except G.Unknown:
-            found = []
+            rec = {}
+        found = rec.get("findings", [])
         gravest = [f for f in found if f["severity"] == "blocker"]
-        entry = next((e for e in reversed(asks) if e.get("branch") == r["branch"]), {})
-        session = (entry.get("author") or {}).get("session")
+        # (Stage 1696: a question of the branch's names no author, and one not asked for yet has the session that ran the review)
+        session = next((e["author"]["session"] for e in reversed(asks) if e.get("branch") == r["branch"] and (e.get("author") or {}).get("session")), r.get("author"))
         b = {"sha": r["sha"], "branch": r["branch"], "at": r["at"], "route": r["route"], "model": r["model"], "cost_usd": r.get("cost_usd") or 0,
              "blockers": [{k: f[k] for k in ("category", "file", "line", "text")} for f in gravest],
              "other_findings": len(found) - len(gravest), "next": nxt["sha"] if nxt else "",
@@ -193,6 +215,11 @@ def blocks(rows=None, asks=None, spent=()):
              "author_usd_at_most": round(sum(c for at, s, _, c in spent if s == session and r["at"] <= at <= nxt["at"]), 2) if nxt and session else None}
         if any(str(e.get("review_override") or "") for e in asks if e.get("branch") == r["branch"]):
             b["override"] = True
+        if again := repeated(r["sha"], gravest, earlier[r["branch"]]):
+            b["repeat_of"] = again
+        earlier[r["branch"]].append((r["sha"], gravest))
+        if rec.get("pending"):
+            b["pending_ruling"] = len(rec["pending"])
         if r["sha"] in said:
             b["outcome"], b["why"] = said[r["sha"]]["outcome"], said[r["sha"]]["why"]
         out.append(b)
@@ -273,7 +300,8 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     out["without_gate"] = [{"branch": r["branch"], "why": r["without_gate"]} for r in mine if r.get("without_gate")]  # (Stage 1642; the inbox, request 1780)
     for r in mine:
         out["rounds"][r["branch"]] = out["rounds"].get(r["branch"], 0) + 1
-    told = collections.Counter(b.get("outcome", "not judged") for b in (blocks(rows, asks, spent) if done is None else done) if b["at"] >= since)
+    told = collections.Counter("repeats" if b.get("repeat_of") else b.get("outcome", "not judged")  # (Stage 1696: judged once, where it was first said)
+                               for b in (blocks(rows, asks, spent) if done is None else done) if b["at"] >= since)
     out["outcomes"] = dict(told)
     judged = told["confirmed"] + told["refuted"] + told["petty"]
     out["precision"] = round(told["confirmed"] / judged, 2) if judged else None
@@ -502,7 +530,7 @@ def told(day, said, looked, c, usd, seed, left, most):
 
 RECORDS = {
     "ideas.md": "the Inbox's suggestions and your earlier decisions on them", "scorecard.jsonl": "each audit's scorecard, the newest last",
-    "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
+    "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
     "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
     "shadow.jsonl": "the shadow (Stage 1642): unreviewed Opus stages read by Opus after they landed, its findings",
     "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
@@ -532,7 +560,7 @@ def desk(tree, c, rows, asks, spent, now):
             first = min((h["at"] for e in mine for h in [e, *e.get("history", [])] if h.get("at")), default=None)
             again = sum(len([h for h in e.get("history", []) if h.get("verdict") == "asked again"]) + 1 for e in mine)
             got = [r for r in rows if number(r["branch"]) == x["n"]]
-            f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], round((x["at"] - first) / 3600, 1) if first else "", again,
+            f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], title(written_by(x["n"], asks)[1] or "") or "not known", round((x["at"] - first) / 3600, 1) if first else "", again,
                                         len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"]))) + "\n")
     names = {s: title(s) for s in {s for _, s, _, _ in spent}}
     sums = collections.Counter()
@@ -545,12 +573,14 @@ def desk(tree, c, rows, asks, spent, now):
 
 
 def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow=""):
-    fresh = [b for b in done if "outcome" not in b]
+    fresh = [b for b in done if "outcome" not in b and not b.get("repeat_of")]
+    again = collections.Counter(b["branch"] for b in done if b.get("repeat_of"))
     rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
     return (f"TASK: DAY. You have ${most:.2f} for this, what you read here included; answer before it is spent: past it the run is stopped."
             + "\n\nWho reviews what now, and whose stages must be reviewed:" + rules + "\n\n<scorecard>\n" + card_text(c) + "\n</scorecard>\n\nBlocks not judged yet; give an outcome for every one, by its sha:\n<blocks>\n"
             + json.dumps(fresh, indent=1, ensure_ascii=False) + "\n</blocks>\n\nBlocks judged on earlier days: "
             + json.dumps([{k: b.get(k) for k in ("sha", "branch", "route", "cost_usd", "rounds_to_pass", "reviews_to_pass_usd", "outcome")} for b in done if "outcome" in b])
+            + (f"\n\nBlocks that only said again what an earlier one of their branch had, not to be judged: {json.dumps(again)}." if again else "")
             + "\n\nThe stages you looked at today:\n<looked>\n" + json.dumps(looked, indent=1, ensure_ascii=False)
             + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>"
             + (f"\n\nWhere {shadow}. Its blocked stages are among the blocks to judge." if shadow else "")
@@ -613,7 +643,7 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=G.REPO, capture_output=True)
         shutil.rmtree(tree, ignore_errors=True)
     usd += cost
-    fresh = {b["sha"]: b for b in done if "outcome" not in b}
+    fresh = {b["sha"]: b for b in done if "outcome" not in b and not b.get("repeat_of")}
     for o in {o["sha"]: o for o in said["outcomes"] if o["sha"] in fresh}.values():
         keep("outcomes.jsonl", {"at": now, "sha": o["sha"], "branch": fresh[o["sha"]]["branch"], "outcome": o["outcome"], "why": o["why"], "by": MODEL})
     c = card(now, rows=rows, asks=asks, spent=spent)
