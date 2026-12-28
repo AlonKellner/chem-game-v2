@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1695; five data files without physics go to the full review)
+
+- `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
+  review for the full one, by the user's word. The passes' budget is recorded after Stage 1616's 470 instructions, and an ask
+  that changes that record without the shader is told to put main's back.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
