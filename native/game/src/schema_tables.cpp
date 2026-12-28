@@ -359,7 +359,7 @@ const Object &goal() {
 		.keys = {
 			K("id", STRING).req().d("its name, unique among goals and items"),
 			K("name", STRING).req().d("what it is called"),
-			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
+			K("slot", INTEGER).in(1, 6).d("its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),

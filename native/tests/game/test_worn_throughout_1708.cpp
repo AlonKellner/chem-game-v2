@@ -232,7 +232,7 @@ std::unique_ptr<lab::Lab> warm_bench(double celsius, bool gear = true) {
 } // namespace
 
 TEST_CASE("worn_throughout: heat asks the gloves only past CENELEC's 56 C one-minute glass threshold (Stage 1708)") {
-	for (const double c : { 40.0, 50.0 }) { // a warm beaker: nothing asked, no notice, no record
+	for (const double c : { 40.0, 54.0 }) { // a warm beaker: nothing asked, no notice, no record
 		auto l = warm_bench(c);
 		ok(*l, R"({"do": "lift", "item": "cup"})");
 		run(*l, 2.0);
@@ -240,7 +240,7 @@ TEST_CASE("worn_throughout: heat asks the gloves only past CENELEC's 56 C one-mi
 		ok(*l, R"({"do": "set_down", "item": "cup"})");
 		CHECK_FALSE(said(*l, "While you carried"));
 	}
-	for (const double c : { 60.0, 80.0 }) {
+	for (const double c : { 58.0, 80.0 }) {
 		auto l = warm_bench(c);
 		ok(*l, R"({"do": "lift", "item": "cup"})");
 		run(*l, 2.0);

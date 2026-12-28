@@ -1185,7 +1185,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
-			if (!Impl::slot_of(j, g.slot, why) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			// (Stage 1713) a goal with no "slot" and no "item" is the person's own (what they wear): no home in the outbox
+			const bool of_person = !j.contains("slot") && !j.contains("item");
+			if (of_person) {
+				g.slot = 0;
+			}
+			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}

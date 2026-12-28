@@ -1331,6 +1331,32 @@ auto Ui::Impl::part_left(int k) const -> double {
 }
 
 // a piece of gear, drawn: worn, solid with a tick; not worn, its outline; not on this bench, its outline greyed (no glow)
+// (Stage 1713) a goal that is not met, not lost, and has a term reading this piece worn (`worn`) that does not hold now
+auto Ui::Impl::gear_pointed(int k) const -> bool {
+	if (!gear_offered(k) || gear_worn(k)) {
+		return false;
+	}
+	return std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &g) {
+		return !g.met && !g.lost && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) { return t.quantity.what == "worn" && t.quantity.measure == GEAR[k].piece; });
+	});
+}
+auto Ui::Impl::ease_gear_hint(double seconds) -> void {
+	for (int k = 0; k < 4; ++k) { // 0.4 s each way, a straight ease of the level (the ring's alpha is its square-smoothed form)
+		float &h = gear_hint[static_cast<size_t>(k)];
+		const float step = static_cast<float>(seconds / 0.4);
+		h = gear_pointed(k) ? std::min(1.0f, h + step) : std::max(0.0f, h - step);
+	}
+}
+auto Ui::Impl::gear_hint_moving() const -> bool {
+	for (int k = 0; k < 4; ++k) {
+		const float h = gear_hint[static_cast<size_t>(k)];
+		if (h > 0.0f || gear_pointed(k)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
@@ -1345,6 +1371,10 @@ auto Ui::Impl::paint_gear(int k) -> void {
 	};
 	if (worn) {
 		card(r, BUTTON_ON, 4.0f, 0);
+	}
+	if (const float h = gear_hint[static_cast<size_t>(k)]; h > 0.0f) { // (Stage 1713) a goal asks this piece worn: a ring, eased
+		const float s = h * h * (3.0f - 2.0f * h);
+		outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, (WARN & 0xffffff00u) | static_cast<uint32_t>(255.0f * s), 3.0f);
 	}
 	switch (k) {
 	case 0: // goggles: two lenses on a strap

@@ -77,14 +77,14 @@ TEST_CASE("puzzle 2a: the bench puts out four pieces of gear, none worn, three m
 	for (const char *piece : { "goggles", "lab_coat", "gloves", "gas_mask" }) {
 		const auto g = element(*ui, std::string("gear:") + piece);
 		REQUIRE_MESSAGE(g, piece);
-		CHECK(g->value == "not worn");
+		CHECK_MESSAGE(g->value.rfind("not worn", 0) == 0, g->value); // (Stage 1713: and asked, where a goal asks it)
 	}
 	for (const char *mark : { "spot_a", "spot_b", "spot_c" }) {
 		CHECK(element(*ui, std::string("item:") + mark));
 	}
 	CHECK(element(*ui, "item:spot_a")->label == "mark A");
 	CHECK(element(*ui, "item:spot_c")->label == "mark C");
-	CHECK(ui->lab().view().goals.size() == 3);
+	CHECK(ui->lab().view().goals.size() == 4);
 	for (const lab::Goal &g : ui->lab().view().goals) {
 		CHECK_FALSE(g.met);
 	}
@@ -1145,4 +1145,45 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	CHECK_MESSAGE(lost->progress == 0.0, "the lab still gives a lost goal progress: " << lost->progress);
 	CHECK_MESSAGE(says("lost") > 0.9f, "the chip never said lost: the strip was not drawn, and the bar below proves nothing");
 	CHECK_MESSAGE(after <= before, "the lost goal's bar filled again as the hands healed: " << before << " rectangles to " << after);
+}
+
+// (Stage 1713, the user 2026-12-28: "the puzzle doesn't say anywhere to put on my gear") The first goal asks the gear on, and the
+// screen points at each piece it asks until it is on: a goal that reads what is worn (`worn`), a ring on what a goal asks.
+TEST_CASE("puzzle 2a: the first goal is to put on the gloves, coat and goggles, each piece pointed at until it is on (Stage 1713)") {
+	auto ui = opened();
+	const auto goal = [&](const char *id) {
+		for (const lab::Goal &g : ui->lab().view().goals) {
+			if (g.id == id) {
+				return g;
+			}
+		}
+		FAIL("no goal " << id);
+		return lab::Goal{};
+	};
+	CHECK(ui->lab().view().goals.front().id == "gear_on"); // the first of the list
+	CHECK(goal("gear_on").name == "gloves, coat and goggles on");
+	CHECK_FALSE(goal("gear_on").met);
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		CHECK(element(*ui, std::string("gear:") + piece)->value == "not worn, a goal asks it");
+	}
+	CHECK(element(*ui, "gear:gas_mask")->value == "not worn"); // no goal asks the mask
+	float px = 960.0f, py = 540.0f;
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		CHECK_FALSE(goal("gear_on").met);
+		float gx = 0.0f, gy = 0.0f;
+		REQUIRE(ui->locate(std::string("gear:") + piece, gx, gy));
+		walk(*ui, px, py, gx, gy);
+		click(*ui, gx, gy);
+		ui->frame(1.0 / 60.0);
+		CHECK(element(*ui, std::string("gear:") + piece)->value == "worn"); // pointed at no more
+	}
+	CHECK(goal("gear_on").met);
+	// taken off again: unmet, and pointed at again
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:goggles", gx, gy));
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy);
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(goal("gear_on").met);
+	CHECK(element(*ui, "gear:goggles")->value == "not worn, a goal asks it");
 }

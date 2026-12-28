@@ -10,7 +10,7 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
   hazardous hold (a goal that asks a carry is not met by a hazardous vessel never held; the goal's `on_mark` term already says it stands).
 - A hold asks only the pieces the BENCH OFFERS (`gear`): a lesson that puts out no gear (neutralisation, any bench before puzzle 2a) asks none, holds no record and says nothing, so no lesson's reading moves (the gate's `verify_golden.neutralisation` moved when the lift notice was said on every bench; found by Watch, 2026-12-28).
 - A hold is hazardous where it asks something of the person, read from the lab at each step it lasts, never listed by puzzle:
-  **heat** where the gripped wall is past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (56 °C for glass, `data/burn.json`; a warm beaker asks nothing; whatever is worn); **corrosive** where the
+  **heat** where the gripped wall is past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (`wall_groups` in `data/burn.json` maps each shock material to a group; 56 °C for glass; a wall with no group takes the lowest threshold of all; a warm beaker asks nothing; whatever is worn); **corrosive** where the
   vessel's liquid reads pH <= 2 or >= 11.5 (UN GHS Rev. 10 3.2.2.5, `docs/DATA_SOURCES.md` "What a held vessel asks of the person").
 - What it asks is GHS P280's, in `data/burn.json` "guards": heat asks the gloves; a corrosive the gloves, the lab coat and the goggles. P280 also
   names face protection and hearing protection; **the game has no face shield and no ear defenders, so a corrosive asks the three pieces it has**.
@@ -35,7 +35,7 @@ general goal quantity and not a branch on the puzzle: what was worn through a ha
 
 **Tests** (`test_worn_throughout_1708.cpp`): 2a's acid reads pH <= 2 from the lab and the P280 table is as stated; gloves only: NOT solved; gloves,
 coat, goggles: solved, without the mask; each piece left out once fails; bare hands fail, put on after the lift fails and a later hold with it
-passes; taken off after the carry still passes; the emptied-beaker case; a never-held vessel reads 0; the hot water asks the gloves alone; a save
+passes; taken off after the carry still passes; the emptied-beaker case; a never-held vessel reads 0; the hot water asks the gloves alone; the heat threshold (a beaker at 54 C asks nothing, at 58 C the gloves); a bench that offers no gear asks nothing; the wall groups' thresholds; a save
 holds the record and a fresh save writes none.
 
 **Records:** none moved by the quantity itself; puzzle 2a's own record (if any) is named in the ask.

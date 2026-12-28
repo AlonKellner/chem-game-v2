@@ -4326,6 +4326,11 @@ struct Ui::Impl {
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
+	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
+	std::array<float, 4> gear_hint{};
+	bool gear_pointed(int k) const;
+	void ease_gear_hint(double seconds);
+	bool gear_hint_moving() const;
 	bool goal_strip_moving() const;
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
