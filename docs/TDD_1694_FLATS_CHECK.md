@@ -27,3 +27,10 @@ pixels (worst 32); the mirror's and branch's `apart` true 14 and 8 (worst 42); `
   scene where a face's reflection runs on to a flat thing (open).
 - 1616's second cause (the five rows) is the next stage; Judge's two moments (the first frame of a lift, HAND_S after
   let-go, `behind_hand`) and the landing test over every frame (`test_emptied_tube.cpp`, `landing_ends`) come with it.
+
+## Where the units mend stands (WIP, 2026-12-28)
+
+`optics_scene.cpp` complexes block keeps an item's bodies together (never cut inside an item; chunks of four closed before a unit
+that passes four). Remote smooth-check capillary (run 52278664377): step 2 row gone; step 3 "the screen's own" gone; step 3
+water still 121.5 (record 94.5, 3 tiles against 14). Owed: failing test first, optics_truth/depth/next_body on the tip, the
+picture check, the `landing_ends` fix in test_emptied_tube.cpp, gate, review, ask. Goes on after 1683.

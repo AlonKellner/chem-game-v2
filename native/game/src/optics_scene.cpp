@@ -1526,10 +1526,45 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		for (auto &[key, members] : sets) {
 			(void)key;
 			std::stable_sort(members.begin(), members.end(), [&](size_t a, size_t b) { return level[a] < level[b]; });
-			for (size_t k = 0; k < members.size(); ++k) {
-				complex_of[members[k]] = members[k - k % 4];
-				// (Stage 652) where all of it is in the scene: at the earliest given of it, whichever that is
-				earliest[members[k - k % 4]] = std::min(earliest[members[k - k % 4]], members[k]);
+			// (Stage 1694) NEVER CUT INSIDE AN ITEM: an item's bodies (a tube's up and its re-homed down) go as one unit, the
+			// units by the deepest of their bodies' levels (a re-home moves one of a unit's bodies between levels, and the
+			// cut between four and the rest fell wherever that left it: capillary's tubes were in the beaker's four at one
+			// frame and out at the next, and the tick at the water's level with them), and a chunk of four is closed
+			// before the unit that would pass it. A unit past four alone is cut as it was.
+			std::vector<std::vector<size_t>> units;
+			for (const size_t m : members) {
+				const auto same = std::find_if(units.begin(), units.end(), [&](const std::vector<size_t> &u) { return resolved[m].item != nullptr && resolved[u[0]].item == resolved[m].item; });
+				if (same != units.end()) {
+					same->push_back(m);
+				} else {
+					units.push_back({ m });
+				}
+			}
+			const auto deepest = [&](const std::vector<size_t> &u) {
+				int d = 0;
+				for (const size_t m : u) {
+					d = std::max(d, level[m]);
+				}
+				return d;
+			};
+			std::stable_sort(units.begin(), units.end(), [&](const auto &a, const auto &b) { return deepest(a) < deepest(b); });
+			members.clear();
+			size_t in_chunk = 0, head = 0;
+			for (const std::vector<size_t> &u : units) {
+				if (in_chunk > 0 && in_chunk + u.size() > 4) {
+					in_chunk = 0;
+				}
+				for (const size_t m : u) {
+					if (in_chunk == 0 || in_chunk == 4) {
+						head = m;
+						in_chunk = 0;
+					}
+					complex_of[m] = head;
+					// (Stage 652) where all of it is in the scene: at the earliest given of it, whichever that is
+					earliest[head] = std::min(earliest[head], m);
+					members.push_back(m);
+					++in_chunk;
+				}
 			}
 		}
 	}
