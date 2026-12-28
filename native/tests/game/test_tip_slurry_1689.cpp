@@ -207,17 +207,61 @@ TEST_CASE("tip slurry: at a person's pace the pair offers no tip chip over a slu
 }
 
 TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurries are exactly those named here (Stage 1689)") {
-	// the slurries the benches open with (a vessel's grains in standing liquid): each named; a bench that gains or loses one is seen
-	const std::set<std::string> NAMED = {};
+	// the slurries the benches open with (a vessel's grains in standing liquid): each named (the sweep opens every bench of both catalogues: 'benches listed' is held above 100); a bench that gains or loses one is seen
+	const std::set<std::string> NAMED = {
+		"benches/ammine.json:s4",
+		"benches/batch_settling.json:middle",
+		"benches/batch_settling.json:thick",
+		"benches/batch_settling.json:thin",
+		"benches/charles.json:cold",
+		"benches/complexes.json:ebt_red",
+		"benches/complexes.json:tetrammine",
+		"benches/entropy.json:k4",
+		"benches/entropy.json:k5",
+		"benches/entropy.json:k6",
+		"benches/entropy.json:k8",
+		"benches/ksp.json:lime",
+		"benches/ksp.json:lime_chloride",
+		"benches/rate.json:hot",
+		"benches/rate.json:still",
+		"benches/rate.json:stirred",
+		"benches/solubility.json:b5",
+		"benches/solubility.json:b6",
+		"benches/solubility.json:b7",
+		"benches/solubility.json:b8",
+		"benches/spin_law.json:a",
+		"benches/spin_law.json:b",
+		"benches/spin_law.json:c",
+		"benches/thermometer.json:cold",
+		"puzzles/ammonia_keeps_copper.json:water",
+		"puzzles/blue_into_brown.json:water",
+		"puzzles/cloud.json:cloudy",
+		"puzzles/count_the_acid.json:big",
+		"puzzles/count_the_acid.json:small",
+		"puzzles/make_solids.json:baryta",
+		"puzzles/make_solids.json:brown",
+		"puzzles/no_room.json:cup_a",
+		"puzzles/one_burner.json:salt",
+		"puzzles/one_burner.json:saltpetre",
+		"puzzles/own_helper.json:water",
+		"puzzles/pure_water.json:baryta",
+		"puzzles/swap.json:chalk_in_water",
+		"puzzles/swap.json:salt_in_acid",
+		"puzzles/three_metals.json:water",
+		"puzzles/too_much.json:water",
+		"puzzles/weak_base.json:water",
+	};
 	std::set<std::string> found;
 	std::set<std::string> benches;
 	for (const char *catalogue : { "data/experiments.json", "data/puzzles.json" }) {
-		for (const nlohmann::json &e : nlohmann::json::parse(pupil::read(catalogue)).at("experiments")) {
+		const nlohmann::json listed = nlohmann::json::parse(pupil::read(catalogue)); // (kept: a range over a temporary dangled and opened no bench)
+		for (const nlohmann::json &e : listed.at("experiments")) {
 			if (e.value("bench", nlohmann::json()).is_string()) {
 				benches.insert(e.at("bench").get<std::string>());
 			}
 		}
 	}
+	REQUIRE_MESSAGE(benches.size() > 100, "benches listed: " << benches.size()); // (a zero-case run reports success: count what was opened)
 	for (const std::string &bench : benches) {
 		std::string why;
 		std::unique_ptr<lab::Lab> l = lab::Lab::open(pupil::read("data/" + bench), why);

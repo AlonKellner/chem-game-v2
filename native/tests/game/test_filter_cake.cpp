@@ -206,15 +206,19 @@ TEST_CASE("filter cake: a script's pour of all a settled bed's liquid leaves wha
 TEST_CASE("filter cake: half a wet bed tipped out takes half what its view tells its pores keep, its salt in the liquid's proportion (Stage 773)") {
 	auto l = open(wet_bench(1.0, R"(, "sodium_chloride_aq": {"mol": 0.02})"));
 	settle(*l);
+	// (Stage 1689) grains under free-standing water are a slurry, not tipped: the water is poured off first, as the pore test above does,
+	// and the checks are of what the tip itself brings, from what the bed keeps
+	must(*l, R"({"do": "pour", "from": "wet", "to": "beaker", "all": true})");
 	const lab::ItemView before = item(*l, "wet");
 	const double pores = pores_ml(before), water = grams(*l, "wet", "water"), salt = dissolved_g(*l, "wet"), chalk = grams(*l, "wet", "calcium_carbonate");
-	REQUIRE(salt > 1.0);
+	const double water0 = grams(*l, "beaker", "water"), salt0 = dissolved_g(*l, "beaker"), liquid0 = item(*l, "beaker").liquid_ml;
+	REQUIRE(salt > 0.01);
 	must(*l, R"({"do": "tip", "from": "wet", "to": "beaker", "species": "calcium_carbonate", "g": )" + std::to_string(0.5 * chalk) + "}");
-	const double moved = grams(*l, "beaker", "water"), salt_moved = dissolved_g(*l, "beaker");
-	MESSAGE("tipped " << grams(*l, "beaker", "calcium_carbonate") << " g of " << chalk << " g of chalk: " << item(*l, "beaker").liquid_ml << " mL of liquid with it ("
+	const double moved = grams(*l, "beaker", "water") - water0, salt_moved = dissolved_g(*l, "beaker") - salt0;
+	MESSAGE("tipped " << grams(*l, "beaker", "calcium_carbonate") << " g of " << chalk << " g of chalk: " << item(*l, "beaker").liquid_ml - liquid0 << " mL of liquid with it ("
 					   << moved << " g of water of " << water << ", its pores " << pores << " mL), " << salt_moved << " g of salt of " << salt);
 	CHECK(grams(*l, "beaker", "calcium_carbonate") == doctest::Approx(0.5 * chalk).epsilon(1e-6));
-	CHECK(item(*l, "beaker").liquid_ml == doctest::Approx(0.5 * pores).epsilon(0.02));
+	CHECK(item(*l, "beaker").liquid_ml - liquid0 == doctest::Approx(0.5 * pores).epsilon(0.02));
 	CHECK(salt_moved / salt == doctest::Approx(moved / water).epsilon(0.01));
 	CHECK(grams(*l, "wet", "water") + moved == doctest::Approx(water).epsilon(1e-9));
 	CHECK_FALSE(l->failed());

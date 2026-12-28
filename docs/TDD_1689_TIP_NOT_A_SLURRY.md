@@ -18,8 +18,8 @@ that many or more is a bed of grains, hung in the liquid and sedimented in it. F
 ## The rule
 
 `Lab::Impl::slurry_of(item)`: liquid stands free over the vessel's solids (`free_liquid_m3` over `ItemView::SLURRY_FREE_ML`, 0.1 mL: the
-liquid less what the solids' pores keep wet, Stages 773 and 1167, and a filter's paper or frit holds, `holds_ml`; or the heap's own void at its packing, as much liquid as its solids' volume, where the pores' figure is none: a paste is
-no standing layer; the shipped test of puzzle 76 leaves 0.177 mL over 0.179 mL of brown precipitate and tips it, as main accepts) and the vessel holds a
+liquid less what the solids' pores keep wet, Stages 773 and 1167, and a filter's paper or frit holds, `holds_ml`; or, if more, the
+heap's own void at the kernel's packing) and the vessel holds a
 solid that is not a lump (a layered vessel's layers together). A lump alone is a piece; a lump among grains is in the slurry (refused).
 Shown as `ItemView::slurry` (and `loose_ml`).
 
@@ -44,29 +44,42 @@ only in the shut Details panel today; the notice line is Screen's later stage.
 3. Dry grains and grains wetted by 0.05 g of water are tipped.
 4. At a person's pace (`reach::locate`, a glide of 30 frames, every frame's tree read): no `panel:tip:*` over the slurry on any frame;
    the chip over dry grains and over a lump in water, which press and tip.
-5. Every bench of the experiments' and the puzzles' catalogues opened: the vessels that are slurries are exactly the named set, which is
-   empty (no shipped bench opens a slurry).
+5. Every bench of the experiments' and the puzzles' catalogues opened (more than 100, counted): the vessels that are slurries are exactly
+   the named set of 41 (e.g. `puzzles/no_room.json:cup_a`, `puzzles/swap.json:chalk_in_water`, `puzzles/count_the_acid.json:big`,
+   `benches/ksp.json:lime`). The first form of this test said the set was empty and passed: its `for` ranged over a temporary
+   (`parse(...).at("experiments")`), which dangled and opened no bench, so it checked nothing; it is kept in a variable now and the count
+   of benches is required, so a sweep that sweeps nothing fails.
 6. The sweep (`parts 6`): every tutorial that tips followed with its own gestures to its end; one stuck where a tip is not offered fails,
    naming its experiment. Every puzzle solution is played by PZ1 (`test_puzzle_solutions.cpp`), a refused step failing it by name.
 
 Run before the rule existed (commit `7471fc49f`, run `e63849044`, https://github.com/AlonKellner/chem-game-v2/actions/runs/52217470194),
-for the first form of the tests: the refusal and chip cases failed on every check; the sweeps pass on main, which is all a sweep can say
-before the rule. After the rule they are the proof that nothing the main accepted is refused: the same steps are accepted as on main, and the
-slurries the shipped plays meet are none.
+for the first form of the tests: the refusal and chip cases failed on every check. The sweeps cannot fail before the rule.
 
-## Puzzle 76 (Stage 1321's test) stays as it is
+## The steps main accepted that the rule refuses, each named (the Judge's term 3)
 
-`test_puzzles_1321.cpp` tips the brown precipitate from "water" into the funnel after pouring the water off, leaving 0.177 mL over 0.179 mL of
-precipitate. That is a paste (the heap's own void at its packing), not a standing layer: tipped as on main; the test is unchanged and
-passes. A pour moves a vessel's liquid and its dissolved, never its grains (the lab's `pour`), so a step that "pours the slurry into the
-funnel" would leave the grains behind: this stage did not change the puzzle's road.
+- Puzzle 4 (`no_room`): a tip of chalk out of cup A under its 70 g of water (0.5 g, or 0.1 g, carried to B). The roads stay in
+  `test_puzzle_no_room_1667.cpp` with the pour first (A's water into B, the chalk then only damp, tipped into B, then the acid), their
+  `chalk_gone` and `water_kept` checks as they were; a check of the refusal stands beside them.
+- `test_filter_cake.cpp` "half a wet bed tipped out": tipped half the chalk out of 40 mL of water over 1 g of 50,000 grains with nothing
+  poured off. Now the free water is poured off first (as the pore test beside it does) and the checks are of what the tip itself brings,
+  measured from what the bed keeps.
+- No shipped puzzle solution (PZ1) and no tutorial changes its steps; the gate on `725a5b134` held them.
+- The 41 vessels the benches open as slurries are named in the sweep; a play that tips from one without pouring first is refused.
+
+## The paste, and where its figure comes from
+
+The pores' figure (`solids_keep_m3`) is none for a solid grown in the liquid (`bed_keeps_m3`: a block's are what grew in it), as an ice bath's ice and a precipitate are: so that a vessel of ice in a bath, or a precipitate with a little water over it, was not
+read as grains in a standing layer, the heap's own void is the floor of what it keeps: its solids' volume times (1 - packing) / packing, with
+the kernel's own `flocs::constants().packing` (0.5; `data/flocs.json` network/packing, sourced in `data/sources.json`, `lab/contents.hpp` PACKING).
+It is derived, not fitted to a case: puzzle 76's test leaves 0.177 mL over 0.179 mL of precipitate and tips it as on main; that case
+sits 0.7 % under the line and it is the reason the floor was looked for, not its value. Without the floor, fifteen more vessels (ice baths and a bowl of ice) open as
+slurries (the first run of the sweep without it listed them); with it they do not.
 
 ## Puzzle 4's two roads (Stage 1667's test)
 
-`test_puzzle_no_room_1667.cpp` held two roads that tipped the chalk out of A under its water (0.5 g, then 0.1 g, carried to B). The chalk
-is 1,000,000 grains in water: a slurry; the roads cannot be played any more and are dropped (Puzzle and the Judge agreed); a test of the
-refusal in A stands in their place.
+Kept, with the pour first, as above. (An earlier version of this stage dropped them, saying they could not be played: untrue, they can.)
 
 ## Records
 
-No record or golden moves: the shipped puzzle solutions, tutorials, plays, sessions and benches all keep their steps and results.
+No record or golden moves: the shipped puzzle solutions, tutorials, plays, sessions and benches keep their steps and results (gate on
+`725a5b134`; the final gate is named in the stage's ask).
