@@ -259,7 +259,8 @@ answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), 
 `make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. A place that judges less is no
 blocker: the inbox rules on it once (Stage 1696, `make inbox-rule ID= PLACE= RULING=allowed WORDS=` the user's, as recorded, or
 `RULING=refused WHY=`; a bare "approved" counts only where it was said of that request or stage, Stage 1700), and nothing lands before. One refused whose mend
-stands elsewhere: `make review-again PLACE=n MEND=file:line COMMIT= WHY=` asks once more (Stage 1703). `make fail-first` (Stage 1697,
+stands elsewhere: `make review-again PLACE=n MEND=file:line COMMIT= WHY=` asks once more (Stage 1703). A test
+only moved or reworded: `RULING=no_less WHY=`, refused where a number or a wait changed or a check went, told to the user weekly (Stage 1705). `make fail-first` (Stage 1697,
 `docs/TDD_1697_FAIL_FIRST.md`), beside the gate: the test cases the stage adds or changes, run on the runners on main without the
 stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
 case's name>: <the reason>`. `make review-audit` (Stage 1632; Stage 1702,

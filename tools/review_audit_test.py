@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -123,7 +124,7 @@ def shadowed(box, repo, write, g, request, now):
     assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
     assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
     # the audit is given it to judge, and its word is kept
-    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": []}
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": [], "no_less": []}
     words, texts = [], []
 
     def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
@@ -202,6 +203,11 @@ def wider(repo, write, g, land, now):
     # a record whose form changed is a table missing, said so, and no audit lost; a person's address does not get in
     put("slots/history.jsonl", {"at": "never"}); put("inbox/fresh_start.sh", "ask someone@example.org")
     with tempfile.TemporaryDirectory() as d:
+        # (Stage 1705) its own command, from another folder: what it imports is found with nothing else on the path
+        with tempfile.TemporaryDirectory() as there:
+            subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=repo, check=True)  # (this repository's own may have none, as a train's checkout)
+            alone = subprocess.run([sys.executable, "-I", R.__file__, os.path.join(there, "out")], cwd=there, capture_output=True, text=True, env=dict(os.environ, CHEM_REVIEW_REPO=repo))
+            assert alone.returncode == 0 and "prompts.tsv" in os.listdir(os.path.join(there, "out")), alone.stderr[-600:]
         without = R.write(d, A.inbox_root(), repo, G.PROJECTS, four, asks, {}, lambda f: f["subject"], now)
         assert "TypeError" in without["slots.tsv"] and "sessions.txt" in without and sorted(os.listdir(d)) == sorted(["prompts", *(set(R.TABLES) - set(without))]), without
         assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'
@@ -296,7 +302,7 @@ def self_test():
                               {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False, "figure": "another", "gain": 1.5}],
                 "look_at": [1], "budget_usd": 9.5, "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
-                "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": []}
+                "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": [], "no_less": [{"place": "stage-9, place 1", "holds": False, "why": "an easier vessel"}]}
             fails, given = set(), {}
             open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 
