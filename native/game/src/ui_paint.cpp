@@ -881,7 +881,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	// (Stage 1678) while a pour or a tap's fill runs, the pointer reads the layers' scale as it was at its start: the column is drawn by it
 	// too (a layer poured away leaves its slot empty, the rest where they were), so the line, the wedges and the words agree with the slots
-	const bool held_scale = driven && (pouring || tap_fill >= 0);
+	// (Stage 1693: whichever bar the pointer drives: what is seen is what is aimed at: a pointer that is yet to come to the layers' column aims at
+	// the slots it saw, where they stood when the pour began, not at the live ones)
+	const bool held_scale = pouring || tap_fill >= 0;
 	bool held_air = false;
 	const std::vector<double> held_edges = held_scale ? scale_edges(bar, nullptr, &held_air) : std::vector<double>();
 	const bool hold = held_scale && held_edges.size() > 1;
