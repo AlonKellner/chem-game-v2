@@ -83,7 +83,7 @@ double flux(const Law &law, double area);
 // the section (m^2) that carries `q` (m^3/s)
 double area_for(const Law &law, double q);
 // Liquid came over onto it in a step (m^3): it stands over its brim with what stands there still, and each run lets
-// 1 - exp(-seconds / HOLD_S) of that onto its first length, evenly through the run (the brim's own hold of it: the
+// 1 - exp(-seconds / HOLD_S) of that onto its first length, evenly through the run where no inflow is given to `run` (with one, by the exact integral of the law below; the brim's own hold of it: the
 // lab's steps let liquid over a step at a time, unevenly as a hand's pour lands, and what stands over a brim evens that
 // out, so that what runs down is not a pulse a step; design: three of a person's frames); a dry way's front at its very
 // start
@@ -92,7 +92,7 @@ void comes_over(Way &way, double m3);
 // `seconds` of its run: what reaches its end in them (m^3), each length's liquid on to the next by what its section
 // carries, in as many parts as keep each part's move within a length, what came over brought onto its first length
 // part by part; once what is on it is under `gone` m^3 and none comes, all of it (it is dry)
-// `inflow` (m^3/s) is what is coming over, as it stood in the last steps (the lab's `coat_rate`): over the run, what stands
+// `inflow` (m^3/s) is what is coming over, as it stood in the last steps (the lab's `coat_over_rate`, the last step's inflow over its length; its `coat_rate`, an average over a quarter second, where that is not known: a save from before Stage 1707): over the run, what stands
 // over the brim, `coming`, lets by the hold's own law, d(coming)/dt = inflow - coming / HOLD_S, its release the exact
 // integral of that (inflow * seconds + (coming - inflow * HOLD_S) * (1 - exp(-seconds / HOLD_S)): the same for one step as
 // for several of the same time, Stage 1707), at least 0 and at most what stands there; under 0 (not known), the plain share of

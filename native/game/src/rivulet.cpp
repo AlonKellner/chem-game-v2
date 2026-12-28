@@ -314,7 +314,7 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		// (nothing on it yet but what comes: as fast as anything on it runs)
 		fastest = fastest > 0.0 ? fastest : way.coming > 0.0 ? law.fastest : 0.0;
 		// (equal parts: a step's last is as long as its others, so what it leaves does not turn on how it falls into them)
-		double h = fastest > 0.0 ? left / std::ceil(left * 3.0 * fastest / ds - 1.0e-9) : left;
+		double h = fastest > 0.0 ? left / std::max(1.0, std::ceil(left * 3.0 * fastest / ds - 1.0e-9)) : left; // (at least one part: a step of a few ticks over a film all but still)
 		if (part >= 4096) {
 			h = left; // (a step far longer than its moves: the rest at once, each length's move no more than it holds)
 		}

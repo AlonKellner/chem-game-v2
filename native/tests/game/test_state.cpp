@@ -312,10 +312,18 @@ TEST_CASE("state: a lab saved with a rivulet running goes on as the unsaved one 
 	std::string why;
 	auto lab = lab::Lab::open(read("data/benches/specific_heat.json"), why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
-	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "cold", "to": "dish", "ml": 80})", why), why);
-	for (int f = 0; f < 60 * 5; ++f) {
+	REQUIRE_MESSAGE(lab->command(R"({"do": "hold", "item": "cold", "over": "dish"})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "cold", "rate": 0.8})", why), why); // (a held pour: it goes on while the lab runs, the way a saved lab's does)
+	for (int f = 0; f < 90; ++f) {
 		REQUIRE(lab->run(chem::STEP_TICKS, why));
 	}
+	size_t lengths = 0;
+	for (const lab::ItemView &v : lab->view().items) {
+		if (v.id == "dish") {
+			lengths = v.coat_way.size();
+		}
+	}
+	REQUIRE_MESSAGE(lengths > 0, "a rivulet is running down the dish when it is saved");
 	const std::string saved = lab->save();
 	REQUIRE_MESSAGE(saved.find("\"over_rate\"") != std::string::npos, "a rivulet is running when it is saved, and its inflow with it");
 	auto other = lab::Lab::load(saved, why);
