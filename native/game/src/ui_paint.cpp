@@ -1094,10 +1094,6 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			} else if (move == 0.0 || move * gap > 0.0) {
 				const double y = shown_y + gap * std::min(1.0, dt / (CROSS_EASE_S / 3.0));
 				c.shown = right ? layers_ml_at(bar, static_cast<float>(y), false) : bar.ml_at(static_cast<float>(y));
-				if (t >= 1.0) { // (a line behind the pointer is its own when the ease's time is up; one ahead holds till the pointer comes)
-					c.easing = false;
-					c.shown = target_ml;
-				}
 			}
 		} else {
 			c.shown = target_ml;

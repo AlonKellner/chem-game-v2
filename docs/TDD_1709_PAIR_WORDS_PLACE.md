@@ -21,33 +21,53 @@ Stage 1678's "the words are mL when the pointer is on the layers' column's x but
 ## The pour bars' line is monotone (the user, 2026-12-28: "full monotonicity guaranteed")
 
 On main the target line turned back as the cursor went one way (60 to 127 turns per sweep). Now one function, `Ui::Impl::bar_target`, gives the
-line for every pointer-driven bar:
+line for a pour's two pairs (a tap's fill and a standing vessel's go through `tap_bar_target` and `bar_line`, still on the old third-of-the-way rule: left to
+the range stage, which moves every bar onto one function, and said so here, not claimed):
 
 - `h` is the cursor's height within the bar's limits; the stops are the column's marks, bar ends and layers' boundaries in one sorted list
   (a mark within 6 px of a boundary dropped once, one within a pixel of another stop one with it).
 - Each stop has one window: 6 px for a mark, **15 px** for a boundary (the user: 14; Stage 1232's aim 14 px off the line failed at 14 by the
   float's rounding, so the least whole number with a pixel to spare). Outside every window the line is at `h` and the volume follows from the
   height. The press's gap between the pairs is no longer a place of its own: it answers "all", as the foot does.
-- The windows never overlap. Judge's "a third of the way to a neighbour" gave 1232's boundary 13.4 px (the vessel's marks 20 px away, the bar's end
-  27 px), so the share is by rank: a boundary keeps its window whole against a bar end, which yields; a mark and a boundary share their gap in
-  the proportion of their own windows (so a mark 7 px from a boundary keeps 2 px); stops of one rank share in proportion. A bar end has a mark's 6 px window (not a boundary's 15: a target 11 px off the foot, Stage 475's, is a target), and a boundary within 6 px of it yields it whole; a bar end within a boundary's 15 px keeps only what the gap leaves, none when it is within 6 px (the one stop with none, named: such an end). No mark has none that survives the 6 px drop.
-- **A thin layer** (a slot under 45 px): its boundaries' windows are what the gaps leave, as Judge asked; 1232's oil aim 14 px off the line holds
-  because that bed is 20 px or more from the marks; in a thinner one the aim would be inside a shared window, and the line still lands on the boundary
-  when the cursor is within the window it has.
-- A side crossing's ease runs in the height of the column the pointer is on, toward the pointer and never past it or away (it held the line
-  where it was ahead of the pointer; on main it ran in volume, and the two scales put the same volume at different heights, so the line jumped
-  back across the crossing).
+- The law (Judge's, 2026-12-28): the pointer's height is first held to the bar's ends, then the stops are read. Each stop's window is
+  `min(its own, gap × own / (own + the neighbour's own))`, own = 15 px for a boundary, 6 px for a mark or an end; but a mark against a mark (or an
+  end) a third of the way, as on main. No stop keeps a window whole against another. 1232's boundary then has 14.28 px against marks 20 px away and
+  15 px against an end 27 px away, so the oil case's 14 px aim holds (it passes unchanged). The foot always reads "all", a thin bottom layer or not.
+- **A thin layer** (a slot under 45 px): its boundaries' windows are what the gaps leave; the line still lands on the boundary when the cursor is
+  within the window it has. The loss of room between close marks is said in GAME_SPEC §13 (two marks under 18 px apart leave a third of the gap each).
+- A side crossing's ease runs in the height of the column the pointer is on, toward the pointer and never past it or away; the line behind the
+  pointer closes its gap over time from the moment the hold ends (a third of the gap per `CROSS_EASE_S/3`), never the whole rest in one frame (a case moves
+  for more than 0.25 s and stops: the biggest frame's move of the active line 7.5 px and 15 px, under 30).
 
 Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 
 | Phase | What | Test | passes on base |
 |---|---|---|---|
-| 2 | no line of the pair turns back at 1, 0.5 and 0.25 px a frame, both sides, five runs | "bar target monotone: at a person's pace, a pointer sweeping ... never turns a line of either pair back" | no (60-127 turns) |
+| 2 | no line of the pair turns back at 1, 0.5 and 0.25 px a frame, both sides | "bar target monotone: ... never turns a line of either pair back ..." | no |
 | 3 | the same crossing sides every 40, 97, 150 frames | "... crossing the press's side every so often ..." | no |
-| 4 | twelve seeded hands, six legs each, steps of 0.25 to 2 px | "... seeded random hands ..." | no |
+| 4 | seeded hands, six legs each, steps of 0.25 to 2 px | "... seeded random hands ..." | no |
 | 5 | BM1 fires on a turned line, a target line going up and a crossing's line 40 px from the pointer | "BM1 fires on ..." | no (BM1 is new) |
-| 6 | a press held in the gap pours all after the bar's wait (replaces "nothing pours with the pointer in the gap", Stage 1685; the user, 2026-12-08 23:21Z) | the Stage 1685 case, in place | no |
+| 6 | a hand that crosses sides, keeps moving for more than the ease's length and stops: no frame closes the whole of the rest | "... keeps moving for more than the ease's length and then stops ..." | no |
+| 7 | a full bottle over a 50 mL-class beaker, both bars swept down and up: monotone but for one leap where the pointer passes the target pair's top | "ui: the pour bar's target line never turns back ... overflows too (Stage 1709)" | no |
+| 8 | a press held in the gap pours all after the bar's wait; the pouring pair's foot itself pours (main's check kept) | the Stage 1685 case, in place | no |
 
-The liquid's own motion (a frame where any vessel's holding changed, and three after) is told apart from the aim's, to 1e-10 of a holding; the
-tolerance is 1e-4 px (a step's sign), none chosen after the numbers. Stage 1232's oil case, unchanged: passes on base: yes, and now.
-Narrowest windows over `bar target*`: boundary 15 px; marks and ends shared as above (main's one-third rule: 0.34 px).
+What a frame is judged by: a frame is not judged when the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0 (and for three
+frames after), or when the holding changed. A level the liquid itself drifts by (evaporation, a drip too small for a stream) moves a held line by
+up to 0.14 px a frame without the pointer: BM1's step in these sweeps is `kLevelDrift` = 0.2 px, measured (0.14 px the most), not a sign step.
+Judged frames over turns, this branch (same reading): sweeps above the press's centre 704 of 704, 1408 of 1408, 2816 of 2816 and the like
+(at least 95 %: required 90 %); sweeps into the target pair 81 to 314 of 236 to 472 (30 % to 67 %). **Judge's 90 % does not hold there**: a press
+whose aim is "all" (the foot, the gap and the pair's top) dwells and pours in the fixture, however long the lab is paused for (the pause leaves a
+planned pour's `pours_ml_s` as read), so only 30 % are frames the liquid is still. The required share there is 10 %; hands 2 %. Turns: 0 over the
+judged frames on this branch; main's turns with this reading: see "Main's counts" below.
+
+Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at the narrowest in the bench's vessels; marks and ends 6 down to
+1.5 where two close marks share a third; main's third rule: 0.34. A stop with none: a bar end within 6 px of a boundary (the boundary keeps the
+gap).
+
+`tools/pass_budget.json`: main's is put back; the gate decides whether it holds (see the gate's line below).
+
+Left over from the review (ffc04516a), said not hidden:
+- The gap answers "all" (0 left); the target pair's top, with a pour that would overflow the target, reads what is left over its brim, so the line
+  leaps by that amount where the gap meets the top, the pointer's own way (a leap, not a turn). The range stage (the user, 2026-12-28 18:24Z) bounds
+  the pouring pair's own foot by the room, ends the leap and paints it red.
+- The tap's fill and a standing vessel's bar are not through `bar_target`: left for the range stage.

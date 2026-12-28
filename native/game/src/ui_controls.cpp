@@ -1685,10 +1685,12 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// (Stage 381; the user, 2026-12-09: "if the cursor is at the height of the pouring bar, it should move the pouring
 	// bar target line, if it's at the height of the target bar, it should move the target bar target line ... both
 	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
-	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, in the gap about the press, nothing (Stage 1685); the pour bar's foot is all of it
+	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, in the gap about the press, all of it, as the pour bar's foot is (Stage 1709)
 	const std::optional<Bar> into = into_bar();
-	// (Stage 1709; the user, 2026-12-28 18:02Z) the gap about the press answers what its neighbours do, all of it: the pair's foot just over it and
-	// the target pair's top just under it both read "all", so the line never leaps from the one to the other as the pointer leaves the press
+	// (Stage 1709; the user, 2026-12-28 18:02Z) the gap about the press answers "all of it", as the pair's foot just over it does; the target pair's
+	// top just under it reads the line as the pointer's height says, but where the pour would overflow the target: there its top reads what is left
+	// over its brim and the line leaps by that amount where the gap meets it, the pointer's own way (a leap, not a turn; the range stage ends
+	// that by bounding the pour by the room)
 	const bool by_into = into && y >= into->top();
 	// (Stage 1678, S2c; the user: "the target line follows the cursor's side ... a pour aimed at a right-side boundary stops exactly at it")
 	// the pointer on a bar's layers' column reads its slots by their own scale (a boundary within a third of a slot is the boundary, else
@@ -1713,70 +1715,56 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// (Stage 1709; the user, 2026-12-28 18:02Z: "Heights are rounded to the nearest cursor height neighbor under some distance threshold,
 	// otherwise they match the cursor height exactly. Full monotonicity guaranteed") one sorted list of this column's stops, its marks and its
 	// boundaries (and its ends); a mark within a mark's lock of a boundary is one with the boundary and dropped; each stop has one window about
-	// it, SNAP_PX a mark, LAYER_SNAP_PX a boundary or end, never more than a third of the way to its neighbour, so the windows never overlap and
+	// it, SNAP_PX a mark or an end of the bar, LAYER_SNAP_PX a boundary, shared where they meet (below), so the windows never overlap and
 	// rounding to the stop inside its window cannot go back; outside every window the line is the pointer's height exactly
 	const std::vector<double> layers = bar_layers();
 	const std::vector<double> all = bar_stops();
 	struct Stop {
 		double ml;
 		float y;
-		float reach;
-		int rank; // (2 a layer's boundary, 1 an end of the bar, 0 a mark)
+		float own, reach; // (its own window, and what the gaps to its neighbours leave of it)
+		bool layer; // a boundary between layers: the others, a mark or an end of the bar, have a mark's window
 	};
 	std::vector<Stop> column;
-	const auto is_boundary = [&](double at) {
-		return at <= 1e-9 || at >= most - 1e-9 || std::any_of(layers.begin(), layers.end(), [&](double b) { return std::fabs(b - at) <= 1e-9; });
-	};
+	const auto is_end = [&](double at) { return at <= 1e-9 || at >= most - 1e-9; };
+	const auto is_layer = [&](double at) { return !is_end(at) && std::any_of(layers.begin(), layers.end(), [&](double b) { return std::fabs(b - at) <= 1e-9; }); };
 	for (const double at : all) {
 		const float at_y = y_on(at);
 		bool drop = false;
 		for (const Stop &o : column) {
 			drop = drop || std::fabs(o.y - at_y) < 1.0f; // (within a pixel of another: one with it)
 		}
-		if (!is_boundary(at)) {
+		if (!is_layer(at) && !is_end(at)) {
 			for (const double b : layers) {
 				drop = drop || (b > 0.0 && b < most && std::fabs(y_on(b) - at_y) <= SNAP_PX);
 			}
 		}
-		if (drop && is_boundary(at)) { // (a boundary replaces the mark it fell within a pixel of)
-			column.erase(std::remove_if(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f && !is_boundary(o.ml); }), column.end());
+		if (drop && (is_layer(at) || is_end(at))) { // (a boundary or an end replaces the mark it fell within a pixel of)
+			column.erase(std::remove_if(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f && !is_layer(o.ml) && !is_end(o.ml); }), column.end());
 			drop = std::any_of(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f; });
 		}
 		if (!drop) {
-			column.push_back(Stop{ at, at_y, is_boundary(at) && !(at <= 1e-9 || at >= most - 1e-9) ? LAYER_SNAP_PX : SNAP_PX, !is_boundary(at) ? 0 : (at <= 1e-9 || at >= most - 1e-9) ? 1 : 2 }); // (an end of the bar has a mark's window: a target 11 px off the foot is a target)
+			const float own = is_layer(at) ? LAYER_SNAP_PX : SNAP_PX;
+			column.push_back(Stop{ at, at_y, own, own, is_layer(at) });
 		}
 	}
-	// a window is its stop's own but for the gap to its neighbours: a stop of a higher rank (a layer's boundary, then an end of the bar, then a mark)
-	// keeps its window whole against a lower, and stops of one rank share the gap in the proportion of their own, so a hand a little off a boundary
-	// still has it and no window overlaps another; a mark and a boundary share the gap too (Judge, 1709: a mark squeezed to nothing cannot be stopped on)
-	std::vector<float> own;
-	for (const Stop &k : column) {
-		own.push_back(k.reach);
-	}
-	for (int rank = 2; rank >= 0; --rank) {
-		for (size_t i = 0; i < column.size(); ++i) {
-			if (column[i].rank != rank) {
+	// a window is its stop's own but for the gap to each neighbour: against a boundary it takes its share of the gap in proportion to their own
+	// windows (a boundary's 15 px to a mark's 6), against another mark or an end a third of the way, as ever, so no window overlaps another and
+	// rounding to the stop inside its window cannot go back
+	for (Stop &k : column) {
+		for (const Stop &o : column) {
+			if (&o == &k) {
 				continue;
 			}
-			for (size_t j = 0; j < column.size(); ++j) {
-				if (i == j) {
-					continue;
-				}
-				const float gap = std::fabs(column[j].y - column[i].y);
-				if (column[j].rank > rank) {
-					if (column[j].rank == 2 && rank == 0) {
-						continue; // (a mark and a boundary share the gap: below)
-					}
-					column[i].reach = std::min(column[i].reach, std::max(0.0f, gap - column[j].reach));
-				} else if (column[j].rank == rank || (column[j].rank == 2 && rank == 0) || (column[j].rank == 0 && rank == 2)) {
-					column[i].reach = std::min(column[i].reach, gap * own[i] / (own[i] + own[j]));
-				}
-			}
+			const float gap = std::fabs(o.y - k.y);
+			k.reach = std::min(k.reach, k.layer || o.layer ? gap * k.own / (k.own + o.own) : gap / 3.0f);
 		}
 	}
+	// the pointer's height is held to the bar's ends first (past the foot or the top it is the foot's or the top's), then read against the stops
+	const float yh = std::clamp(y, std::min(y_on(0.0), y_on(most)), std::max(y_on(0.0), y_on(most)));
 	float nearest = 1.0e9f;
 	for (const Stop &k : column) {
-		const float off = std::fabs(y - k.y);
+		const float off = std::fabs(yh - k.y);
 		if (off <= k.reach && off < nearest) {
 			nearest = off;
 			ml = k.ml;
