@@ -150,10 +150,12 @@ passes on base: name cards: HV1's second clause fires on a text past the card's 
 - The flask case's break: `part_seen` made to return false on the temporary branch `stage-1699-break` (deleted, never merged), `make remote-check
   LSF=test_name_cards.cpp`, run 52300899954: the case failed at `REQUIRE( hand.ui->locate("item:flask", lx, ly) )` (test_name_cards.cpp:635); the
   intact code passes it. (A first try with a `LTC` filter, run 52299598268, matched nothing and proves nothing.)
-- After the mends (tip 2ab0d5168, main at 073077ef1 with Stage 1689): the 45 files, run 52301621785, passed (41.8 min); `test_tip_slurry_1689.cpp`
-  alone (1689's mended sweep), run 52308959139, passed; the a11y run `lab_tests.(a11y.(1|3|10)|a11y_twins.3|secret_log.(2|3))` passed, run 52309013724; `make fail-first`
-  run 52308771955: every changed case but the five listed above failed on main (the one it named, PG3's self-test, is listed above with its new name);
-  the commit gate, run 52308825867: ok (834 tests the change reaches not run: left out is not passed).
+- After the card was made no larger than main's (code tip 5e347c1c6, main at d82d42554c with Stage 1703): the 45 files that touch name cards, hover or focus,
+  run 52327597705, passed (24.6 min); the a11y run `lab_tests.(a11y.(1|3|10)|a11y_twins.3|secret_log.(2|3))`, run 52328032068, passed; the commit gate, run 52327613974:
+  ok (861 reached tests not run: left out is not passed); `make fail-first` run 52327563559: the overflow case, the sizes case, the spacing case and the HV1 case
+  failed on main, every other changed case failed or has its line above. The sizes case against the earlier 320 px card (a temporary branch, deleted): run
+  52326340368 failed with "acetate_ion: width 320 over main's 300". Earlier runs of this stage (45 files 52301621785, 52290008598; gates 52308825867,
+  52318607505) judged the larger card and are void.
 
 ## Not done and not proven
 
