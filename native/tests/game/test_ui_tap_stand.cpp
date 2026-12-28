@@ -403,10 +403,8 @@ TEST_CASE("tap stand: at a person's pace, a standing vessel's bar eases its laye
 		}
 		b.frames(1);
 		const float now = coloured();
-		if (k > 2) { // (the bar's own appearance at the press is not the slot's)
-			biggest = std::max(biggest, std::fabs(now - last));
-			moving += std::fabs(now - last) > 1.0f ? 1 : 0;
-		}
+		biggest = std::max(biggest, std::fabs(now - last));
+		moving += std::fabs(now - last) > 1.0f ? 1 : 0;
 		most = std::max(most, now);
 		last = now;
 	}

@@ -70,7 +70,13 @@ No record moves.
 
 - The wedge limit is 0.6 px again, on both columns: the mL column's wedges against the live lines, the layers' column's against the held slots' edges (evenly spaced from the foot, which is where the lock points are; a liquid's top stands under them only by what has poured).
 - The held tap's test draws every frame (the held scale is taken at the first painted frame), and a part-filled beaker's second fill starts after the first shut itself. It fails without the `layers_y_of` fallback (192 mL against 232 mL), and the layers' column's liquid rises past its first slot mid-fill.
-- A tap's held scale is cleared when its line is reached (the tap shuts) and where a new segment starts, so the next line aimed reads the layers as that fill left them.
+- (Round six took this back: a clear while the button is down moved the unmoved pointer's meaning, and the bar jumped 75 px at the fill's end. A held tap keeps the scale it began on until let-go.)
 - GAME_SPEC says what each bar does: a pour's and a tap's bars keep the held scale until the pour or fill ends (a pour's bar goes with it); a standing vessel's fill is not held, its column eased by the live slots.
 - New test, `test_ui_tap_stand.cpp`: a standing vessel's bar eases from one slot to two as the liquid appears (no frame 12 px or more: 150 px over 0.4 s peaks at 9.4 px a frame; it moves over 15 frames at least). The 12 is this test's own; no earlier limit moved.
 - Left, named in the ask: a pour into a part-filled vessel, and a denser liquid running in under a lighter one, have no test of their own (the held tap's test covers a part-filled vessel being filled).
+
+## Review round six (e589fff82, BLOCK)
+
+- The tap's two clears are gone: a held hand's pointer keeps its meaning (a pixel's shake moves nothing), and no slot jumps at a fill's end. What is left, said in the spec: an empty beaker taken to the tap reads its layers' column by one slot until let-go.
+- The held tap's test begins from a beaker part-filled with 80 g of water (a hold takes its scale at the first painted frame), judges the end picture, and still fails without the `layers_y_of` fallback.
+- The standing bar's ease test counts every frame from the press. It found a real jump: an appearing slot began at the brim, 0 to 300 px in one frame. It now begins with no height at the foot, the edges counted from the top, and the air's keeps the brim; the 12 px limit is the test's own (150 px over 0.4 s peaks at 9.4 px a frame).

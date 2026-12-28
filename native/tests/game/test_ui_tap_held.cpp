@@ -28,9 +28,12 @@ struct Bench {
 	lab::hand::Point last{ -1.0f, -1.0f };
 	float most_jump = 0.0f; // the vessel's drawn place, the most it moved in a frame
 	std::string said;
-	Bench() {
-		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } },
-			{ { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } } });
+	explicit Bench(double water_g = 0.0) {
+		json beaker = { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } };
+		if (water_g > 0.0) { // (part-filled to begin with: a hold takes its scale at the first painted frame)
+			beaker["contents"] = { { "water", { { "g", water_g } } } };
+		}
+		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } }, beaker });
 		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
 		std::string why;
 		ui = lab::Ui::open(bench.dump(), why);
@@ -222,13 +225,11 @@ TEST_CASE("tap held: at a person's pace, a part-filled beaker's line set on the 
 	double first = 0.0;
 	for (int c = 0; c < 2; ++c) { // (0: the mL column, 1: the layers')
 		for (int h = 0; h < 2; ++h) { // (0: at the bar's height, 1: above its top)
-			Bench b;
+			Bench b(80.0);
 			b.held_under();
-			b.frames(90);
-			b.go(b.at.x, b.at.y - 90.0f, true);
-			b.frames(500); // (its first fill, then still)
 			first = b.item("beaker").liquid_ml;
-			REQUIRE_MESSAGE(first > 60.0, "the first fill: ", first);
+			REQUIRE_MESSAGE(first > 60.0, "the part-filled beaker: ", first);
+			b.frames(10);
 			float bx = 0.0f, by = 0.0f;
 			REQUIRE(b.ui->locate("bar:tap", bx, by));
 			b.go(bx + (c == 1 ? 36.0f : 0.0f), h == 0 ? 304.0f : 200.0f, true);

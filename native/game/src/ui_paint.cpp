@@ -894,7 +894,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			const size_t n = std::max(was.size(), want.size());
 			std::vector<float> start(n), stop(n);
 			for (size_t i = 0; i < n; ++i) {
-				start[i] = was[std::min(i, was.size() - 1)]; // (a new slot starts at the brim; an edge keeps its place)
+				// (an edge keeps its place, counted from the top: a new slot appears with no height at the foot, the air's keeps the brim)
+				start[i] = i + was.size() >= n ? was[i + was.size() - n] : 0.0f;
 				stop[i] = i < want.size() ? want[i] : 1.0f; // (a slot poured away collapses into the brim, its colour with it)
 			}
 			e.ghost.clear();

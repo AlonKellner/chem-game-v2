@@ -176,7 +176,6 @@ auto Ui::Impl::tap_fill_frame(double seconds) -> void {
 			tap_running = false;
 		} else if (tap_seen_open && !(t.cap > 0.0)) { // the line reached: the tap has shut itself; said once
 			tap_running = false;
-			frozen_scale.clear(); // (Stage 1678) the next line aimed reads the layers as this fill left them
 			spoken += (spoken.empty() ? "" : ". ") + text_of("Filled from the tap to %.0f mL: ", tap_run_to * bar_scale()) + plain_name(drag);
 		}
 		return;
@@ -184,7 +183,6 @@ auto Ui::Impl::tap_fill_frame(double seconds) -> void {
 	if (bar_still_s >= STILL_S && bar_ml != tap_run_to && bar_ml > v.held_ml() + BAR_NEAR_ML) {
 		tap_run_to = bar_ml;
 		tap_seen_open = false;
-		frozen_scale.clear(); // (Stage 1678) a new segment's scale is that of the layers as it begins
 		// (what is to be held, of its liquid: what it holds besides, its bed, stays as it is)
 		const double to_ml = bar_ml - (v.held_ml() - v.liquid_ml);
 		tap_running = act({ { "do", "fill" }, { "tap", t.id }, { "item", v.id }, { "to_ml", to_ml } });
