@@ -957,7 +957,7 @@ TEST_CASE("bar target by side: at a person's pace, crossing from the layers' col
 	CHECK_MESSAGE(std::fabs(lv[0] - p.y) < 6.5f, "the line is at the pointer, within the marks' snap, on the mL column: ", lv[0], " against ", p.y);
 }
 
-TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pixel for a second, never standing, leaves the aim where it was (Stage 1693)") {
+TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pixel for a second in the pour's last second, never standing, leaves the aim where it was (Stage 1693)") {
 	Pouring p;
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
 	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
@@ -965,7 +965,7 @@ TEST_CASE("bar target by side: at a person's pace, a hand that trembles by a pix
 	const float mid = 0.5f * (bs.back() + 885.6f);
 	p.reach(725.0f, mid, 0.5, 0.3);
 	for (int k = 0; k < 60 * 12; ++k) {
-		p.y = mid + (k >= 100 && k < 160 ? 0.3f + 0.6f * static_cast<float>(k % 2) : 0.0f); // (never still: a fraction of a pixel, then another)
+		p.y = mid + (k >= 250 && k < 310 ? 0.3f + 0.6f * static_cast<float>(k % 2) : 0.0f); // (never still: a fraction of a pixel, then another)
 		p.frame();
 	}
 	const double want = 0.5 * before.back();
