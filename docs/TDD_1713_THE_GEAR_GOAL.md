@@ -29,3 +29,5 @@ off asks it again. The existing cases count four goals.
 passes on base: worn_throughout: heat asks the gloves only past CENELEC's 56 C one-minute glass threshold (Stage 1708): the case is 1708's own, which stands on main; this stage only moves its two temperatures to 54 and 58 C, where the threshold is 56.
 
 passes on base: puzzle 2a: undo does not take back what reached the hands, so the lab does not offer it (Stage 1644): the case is 1644's own, which stands on main; this stage only makes it read the hot goal by id (the front goal is the gear's now), a mend of its honesty, not a new behaviour.
+
+Tests added in review: the ring drawn frame by frame; two more goals of the person with a goal asking a piece off; a one-second frame raising the ring only a step.

@@ -2260,7 +2260,7 @@
 				"all"
 			],
 			"text": "(Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS weighs the reserve only at those extreme values (a liquid of pH 2 or below, or 11.5 or above, with a low reserve may be classed lower). The lab takes every extreme-pH liquid as corrosive. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask.",
-			"error": "A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid of extreme pH but a low reserve asks the gloves, coat and goggles though the GHS may class it lower; a liquid between the limits asks nothing."
+			"error": "A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid of extreme pH but a low reserve asks the gloves, coat and goggles though the GHS may class it lower; a liquid between the limits asks nothing, and one the GHS classes corrosive on other evidence than its pH asks no gear here."
 		},
 		{
 			"id": "gloves_stop_the_burn",

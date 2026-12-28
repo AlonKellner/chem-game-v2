@@ -1333,11 +1333,16 @@ TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one 
 	};
 	CHECK(ringed("lab_coat"));
 	CHECK(ringed("goggles")); // (gear_on's)
-	// the gloves are asked on by gear_on and off by gloves_off: a goal that holds with them off must not be the reason
+	for (const lab::Goal &g : v.goals) { // each judged alone: none met yet, the three told by name
+		CHECK_MESSAGE((g.id == "coat_on" || g.id == "gear_on" || g.id == "gloves_off" ? g.met == (g.id == "gloves_off") : true), g.id << " met = " << g.met);
+	}
+	// one UNMET goal with two terms: the gloves at most 0 (holds with them off: no ring) and the goggles at least 1 (ring)
 	std::unique_ptr<lab::Ui> alone;
 	nlohmann::json off = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	off["goals"].erase(off["goals"].begin()); // (gear_on leaves)
-	off["goals"].insert(off["goals"].begin(), worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	nlohmann::json two = worn_goal("goggles_on_gloves_off", "goggles", "at_least", 1.0);
+	two["terms"].push_back(worn_goal("x", "gloves", "at_most", 0.0)["terms"][0]);
+	off["goals"].insert(off["goals"].begin(), two);
 	alone = lab::Ui::open(off.dump(), why);
 	REQUIRE_MESSAGE(alone != nullptr, why);
 	for (int f = 0; f < 90; ++f) {
@@ -1350,6 +1355,13 @@ TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one 
 		ring = ring || (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f);
 	}
 	CHECK_FALSE(ring);
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE(alone->locate("gear:goggles", kx, ky));
+	bool goggles = false;
+	for (const lab::DrawCommand &c : alone->draw().commands) {
+		goggles = goggles || (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - kx) < 2.0f);
+	}
+	CHECK(goggles);
 }
 
 // (Stage 1713, review) a hitch of a whole second does not put the ring up in one frame: the step is clamped like the goal strip's
