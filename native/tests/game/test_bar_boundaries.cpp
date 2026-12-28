@@ -495,7 +495,7 @@ constexpr float kMl = 799.0f, kLy = 835.0f, kFoot = 750.0f, kPourBelow = 764.0f;
 struct Pouring {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 0.0f, y = 0.0f;
-	Pouring() {
+	explicit Pouring(bool reach_now = true) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -510,7 +510,8 @@ struct Pouring {
 		}
 		x = 880.0f;
 		y = 600.0f;
-		reach(850.0f, 600.0f, 0.5, 0.2); // (the pointer comes to the bar's layers' column, the button held)
+		if (reach_now)
+			reach(850.0f, 600.0f, 0.5, 0.2); // (the pointer comes to the bar's layers' column, the button held)
 	}
 	void frame() {
 		ui->pointer(x, y, true);
@@ -955,4 +956,26 @@ TEST_CASE("bar target by side: at a person's pace, a wedge is drawn only where t
 	}
 	CHECK_MESSAGE(up >= 4, "the pouring pair has its wedges: ", up, " at ", says_where);
 	CHECK_MESSAGE(down == 4, "the target pair has one boundary's wedges, the beaker's layers' (four triangles, an edge and an ink each side): ", down, " at ", says_where);
+}
+
+// (Stage 1685; the user: the player clicks "and then brings their cursor up or down to decide how much to pour") a press held still
+// aims at nothing: two seconds on, nothing has poured, and the release leaves the vessel as it was
+TEST_CASE("bar target by side: at a person's pace, a press held still for two seconds pours nothing, and its release moves nothing (Stage 1685)") {
+	Pouring p(false);
+	const double held = held_by(*p.ui, "beaker");
+	std::string why;
+	lab::Play wait;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"frames": 120}]})", wait, why), why); // (the pointer where the press left it)
+	while (wait.next(*p.ui)) {
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "nothing poured while held still: ", held, " then ", held_by(*p.ui, "beaker"));
+	lab::Play up;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"button": "up"}, {"frames": 30}]})", up, why), why);
+	while (up.next(*p.ui)) {
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "and the release moved nothing: ", held_by(*p.ui, "beaker"));
 }
