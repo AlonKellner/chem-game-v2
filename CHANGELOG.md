@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1707; the rivulet's top steady)
+
+- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
+  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
+  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
+  not on even frames at one and two times the clock, and by at most 0.011 px on uneven ones. A stopped pour's rivulet
+  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

@@ -292,3 +292,45 @@ TEST_CASE("a rivulet's first length: after a steady inflow has settled, steps of
 		CHECK(std::fabs(w.m3[0] - settled) < 1.0e-6 * settled);
 	}
 }
+
+// (Stage 1707; Judge, 2026-12-28) the rule as the lab uses it (the inflow the hold is let by is the larger of the brim's
+// quarter-second mean and what stands over the brim over HOLD_S): what stands over the brim after the same time is the same,
+// in steps of 1/60 s, of 1/150 s and mixed, for a flow that rises, one that is steady and one that stops
+TEST_CASE("a rivulet's brim: as the lab lets it, what stands over it is the same in steps of 1/60 s, 1/150 s and mixed, for a flow rising, steady and stopping (Stage 1707)") {
+	const Run r = beaker_run();
+	const double quarter = 0.25; // (Lab::COAT_RATE_S)
+	const auto flow = [](double t) { return t < 1.0 ? 10.0e-6 + 30.0e-6 * t : t < 2.0 ? 40.0e-6 : 0.0; }; // m^3/s
+	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 150.0 }, { 1.0 / 60.0, 1.0 / 60.0, 1.0 / 60.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 150.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0, 1.0 / 300.0 } };
+	std::vector<std::vector<double>> stood; // by plan: what stands at each tenth of a second
+	std::vector<std::vector<double>> firsts; // by plan: the first length's volume at each tenth
+	for (const std::vector<double> &plan : plans) {
+		rivulet::Way w;
+		double t = 0.0, mean = 0.0, next = 0.1;
+		std::vector<double> at, first;
+		for (size_t k = 0; t < 3.0 - 1.0e-9; ++k) {
+			const double dt = plan[k % plan.size()];
+			rivulet::run(w, r.law, dt, std::max(mean, w.coming / rivulet::HOLD_S));
+			const double over = flow(t + 0.5 * dt) * dt;
+			rivulet::comes_over(w, over);
+			mean = mean * chem::portable::exp(-dt / quarter) + over / quarter;
+			t += dt;
+			if (t >= next - 1.0e-9) {
+				at.push_back(w.coming);
+				first.push_back(w.m3.empty() ? 0.0 : w.m3[0]);
+				next += 0.1;
+			}
+		}
+		stood.push_back(at);
+		firsts.push_back(first);
+	}
+	double worst = 0.0, worst_first = 0.0;
+	for (size_t i = 3; i < stood[0].size(); ++i) { // (from 0.3 s: the way's first wave has run its length)
+		for (size_t p = 1; p < plans.size(); ++p) {
+			const double top = std::max(stood[0][i], 1.0e-12), top_first = std::max(firsts[0][i], 1.0e-12);
+			worst = std::max(worst, std::fabs(stood[p][i] - stood[0][i]) / top);
+			worst_first = std::max(worst_first, std::fabs(firsts[p][i] - firsts[0][i]) / top_first);
+		}
+	}
+	MESSAGE("what stands over the brim differs between the steps' lengths by " << 100.0 * worst << " % at most, the first length's volume by " << 100.0 * worst_first << " %");
+	CHECK(worst < 0.01);
+}

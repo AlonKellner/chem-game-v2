@@ -783,7 +783,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			ui->frame(1.0 / 60.0);
 		}
 		ui->pointer(tx, ty, true);
-		std::vector<float> top, flow;
+		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
 		double scene_s = 0.0; // (4.5 s of the screen's time, as many frames as its length and the clock's speed make of them)
 		for (int f = 0; scene_s < 4.5; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
@@ -798,8 +798,15 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 			top.push_back(longest.body >= 0 ? longest.y : 1.0e9f);
 			flow.push_back(static_cast<float>(item(ui->lab(), "warm").pours_ml_s));
+			double section = 0.0;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "dish" && !v.coat_way.empty()) {
+					section = v.coat_way[0].half_cm * v.coat_way[0].deep_cm;
+				}
+			}
+			first.push_back(static_cast<float>(section));
 		}
-		int rising = 0, back = 0;
+		int rising = 0, back = 0, lab_back = 0;
 		float worst = 0.0f;
 		for (size_t f = 17; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
@@ -814,8 +821,9 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			};
 			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
+				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
 				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
-				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > 2.0e-2f) { // (a move, and the next one back by more than a fiftieth of a pixel: the frame's own bit of a step, to 0.011 px as it is drawn, and a drift's 3/1000 px are not a step)
+				if (was * now < 0.0f && std::fabs(was) > 5.0e-3f && std::fabs(now) > (plan.uneven ? 2.0e-2f : 5.0e-3f)) { // (a move, and the next one back: by 0 but for a drift's 3/1000 px on even frames; on uneven frames by more than a fiftieth of a pixel, a limit set after the numbers: 0.011 px measured, the frame's own extrapolation within a step, its cause owed)
 					++back;
 					worst = std::max(worst, top[f] - top[f - 1]);
 					if (back <= 6) {
@@ -826,6 +834,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
 		CHECK(rising > 25);
+		CHECK_MESSAGE(lab_back == 0, plan.name, ": the lab's own first length thinned in ", lab_back, " frames of a rising flow");
 		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
 		float at_stop = 1.0e9f, later = -1.0e9f;
