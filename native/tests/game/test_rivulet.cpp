@@ -334,6 +334,9 @@ TEST_CASE("a rivulet's brim: as the lab lets it, what stands over it is the same
 			worst_first = std::max(worst_first, std::fabs(firsts[p][i] - firsts[0][i]) / top_first);
 		}
 	}
+	for (size_t i = 0; i < stood[0].size(); i += 1) { // TEMPTAB
+		std::printf("TAB %zu %.4e %.4e %.4e first %.4e %.4e %.4e\n", i, stood[0][i], stood[1][i], stood[2][i], firsts[0][i], firsts[1][i], firsts[2][i]); // TEMPTAB
+	}
 	MESSAGE("what stands over the brim differs between the steps' lengths by " << 100.0 * apart << " % at most away from the stop, " << 100.0 * worst << " % with it, the first length's volume by " << 100.0 * worst_first << " %");
 	CHECK(apart < 0.01);
 	CHECK(worst < 0.10); // (a limit set after the numbers: 6.4 % measured at the stop, the step after it let by what the last step brought; owed)
