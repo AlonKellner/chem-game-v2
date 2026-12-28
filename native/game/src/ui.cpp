@@ -1432,6 +1432,7 @@ void Ui::frame(double seconds) {
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
+		std::fprintf(stderr, "UIT sec %.5f speed %g asked %.0f done %lld steps %lld owed_before %.0f\n", seconds, speed, asked, static_cast<long long>(done), static_cast<long long>(steps), m.owed); // TEMPUIT
 		m.owed = std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0));
 		if (stopped) {
 			m.owed = std::min(m.owed, 0.0); // (stopped by an alarm: the frame's rest is not owed)
