@@ -23,7 +23,7 @@ goal on the tap (`lab.cpp`: a goal's `item` may be a water tap; the goal's terms
   the minutes it runs), the 1.967 g of sodium is, after the run-over, 1.9586 g in the beaker, 0.0001 g in the sink and
   0.0083 g in the drain, 1.9670 g in all: only what had become ions could go over (the first cut of this document called the
   rest lost: that was a count of the solid alone). The test therefore starts from the salt already dissolved (its ions), so a
-  goal's threshold for note 17 is set from that.
+  goal's threshold for note 17 is set from that: stirred, 1.233 of its 1.968 g (63 %, a mixed vessel's 1 - 1/e with its own volume run through it) go down, 0.727 g stay, 0.008 g stand in the sink.
 
 ## Tests
 

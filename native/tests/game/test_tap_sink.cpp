@@ -153,8 +153,10 @@ TEST_CASE("tap sink: the salt dissolved in what ran over is read where it went, 
 	const double beaker = lab::grams(dish, "sodium_ion") + mol_in(dish.contents, "sodium_chloride") * 22.98977;
 	// the sodium put in is in the beaker, the sink and the drain, all of it (the brine ran over thin: stirred, a few mg of the 2 g)
 	CHECK(beaker + sink + down == doctest::Approx(na_g).epsilon(1e-4));
-	MESSAGE("DIAG dissolved start: sodium " << na_g << " g, drain " << down << " g, sink " << sink << " g, beaker " << beaker << " g");
-	CHECK(down > 0.003);
+	// a stirred beaker of 250 mL with about its own volume run through it (500 mL in, over its brim) keeps 1/e of its salt, as a
+	// mixed vessel does, and sends 1 - 1/e = 63 % down (measured: 1.233 of 1.968 g)
+	CHECK(down > 0.5 * na_g);
+	CHECK(down < 0.75 * na_g);
 	CHECK(l->view().goals[0].met); // the goal on the tap reads the drain
 	CHECK(lab::grams_in(tap, "", "sodium_ion") == 0.0); // the tap's own main holds none
 	CHECK(lab::grams_in(tap, "drain", "chloride_ion") > 0.0);
