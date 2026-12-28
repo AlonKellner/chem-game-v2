@@ -135,6 +135,47 @@ TEST_CASE("flames: sodium dipped into the flame at a person's pace comes into it
 	CHECK_MESSAGE(w.in_flame == 0, w.verdict);
 }
 
+TEST_CASE("flames: the dip says its drop dries on the loop first and the colour comes after, a second dip of the loaded loop says it was dipped again (Stage 1575)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/flames.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const auto said = [&](const std::string &part) {
+		int n = 0;
+		for (const lab::Notice &x : l->view().notices) {
+			n += x.item == "burner" && x.says.find(part) != std::string::npos ? 1 : 0;
+		}
+		return n;
+	};
+	const auto load = [&] {
+		double all = 0.0;
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "burner") {
+				for (const auto &[e, mol] : v.flame_load) {
+					all += e == "Na" ? mol : 0.0;
+				}
+			}
+		}
+		return all;
+	};
+	REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 2})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
+	// the first notice says the drop dries first, and the colour is not yet there
+	CHECK(said("dries on the loop first, then the colour") == 1);
+	CHECK(said("dipped again") == 0);
+	CHECK(load() == 0.0);
+	int frames = 0;
+	for (; frames < 3600 && !(load() > 0.0); ++frames) {
+		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
+	}
+	CHECK(frames > 0); // (the first colour comes after the first notice, a person's frames later)
+	CHECK(load() > 0.0);
+	// a second click on the loop still carrying salt: said to be dipped again
+	REQUIRE_MESSAGE(l->command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
+	CHECK(said("dipped again") == 1);
+	CHECK(said("dries on the loop first, then the colour") == 1);
+}
+
 TEST_CASE("measured: each salt's vapour pressure over the loop is NIST-JANAF's at the tables' own temperatures, its chloride's over its condensed salt, rising with temperature between them (Stage 1575)") {
 	// log10 p (bar) = the gas's log Kf less the condensed salt's: NaCl Cl-056/Cl-055, KCl Cl-039/Cl-038, LiCl
 	// Cl-044/Cl-043, CaCl2 Ca-012/Ca-011, SrCl2 Cl-122/Cl-121, BaCl2 Ba-016/Ba-015, CuCl Cl-012/Cl-011

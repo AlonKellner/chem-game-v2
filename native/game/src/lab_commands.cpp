@@ -1637,6 +1637,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		return false;
 	}
 	const double share = flame::drop_ml() * 1e-3 / litres;
+	const bool again = !flame.flame_bead.metals.empty(); // (Stage 1575) a loop still carrying salt: dipped once more
 	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
 	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
@@ -1677,7 +1678,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		flame.flame_bead.water_mol += water.index >= 0 && static_cast<size_t>(water.index) < state.amount.size() ? share * static_cast<double>(state.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM : 0.0;
 	}
 	record(flame.id, "flame_test", 1.0, "player");
-	note(Notice::Event, flame.id, any ? "the flame takes the colour of what " + items[static_cast<size_t>(from)].id + " holds" : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
+	note(Notice::Event, flame.id, any ? (again ? "the loop is dipped again in " + items[static_cast<size_t>(from)].id + ": its temperature is the solution's again, with another drop on it, and the colour comes as the drops dry" : "the loop is dipped in " + items[static_cast<size_t>(from)].id + ": its drop dries on the loop first, then the colour of what it holds comes") : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
 	return true;
 }
 

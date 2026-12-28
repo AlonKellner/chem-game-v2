@@ -1342,7 +1342,7 @@
 				"kind:burner"
 			],
 			"text": "(Stage 1222; Stage 1575) What a loop's salt has put into the flame fades with a 1/e time of 3 s, an estimate: no measurement found. Since Stage 1575 the loop's own feed is modelled (flame_loop_evaporation) and this 3 s stands for the flame's carrying the vapour and its light away, not for the feed; the feed is not counted twice in the loop but the vapour's real stay in an open flame (the gas passes in tens of milliseconds) is shorter than 3 s",
-			"error": "A loop's flame test is seen for a few seconds (a second to some ten, by how wet the loop is and how hot its wire); the 1/e time 3 s could be a factor of 2 either way, and with it how long the light is seen"
+			"error": "The 3 s is set to how long a flame test is seen (a few seconds), not measured; the vapour's real stay in an open flame is some two orders shorter (tens of milliseconds), so how long a colour lasts after the loop is spent could be wrong by a factor of 2 either way and, by the carrying, more"
 		},
 		{
 			"id": "flame_loop_film",

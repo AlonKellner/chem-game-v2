@@ -6565,7 +6565,7 @@ GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1222_FLAME_SHAPE.md`). `data/flame.
   [@harvey2016analytical]: as much as 95 % of a nebulised solution never reaches the flame (0.05 taken). Gate:
   `measured: a loop carries 10 uL of its solution; a line's depth is a photometer's feed through the bench burner's
   bore, its damping van Trigt's (Stage 1222)`.
-- **Estimated**: how long a loop's metal lasts in the flame (`fade_s`, a 1/e time of 3 s). No measurement found
+- **Estimated**: what the flame holds of a loop's metal fades with `fade_s`, a 1/e time of 3 s, set to how long a flame test is seen; since Stage 1575 it stands for the flame's carrying the vapour and its light away, not for the loop's feed, and the vapour's real stay is some two orders shorter. No measurement found
   (`data/simplifications.json` `flame_loop_feed`). The plain flame's own brightness stays calibrated: no absolute
   luminance of a Bunsen flame was found (leads: DTIC AD0707720; Kathrotia et al., Appl. Phys. B 2012).
 

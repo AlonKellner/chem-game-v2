@@ -107,9 +107,10 @@ multiplied before the temperature's power, an order of a product. `steps_per_s` 
   from the table set; the copy stays, held equal); `to_dip_peak` requires the loop spent; the wire radiates to the room's
   reservoir temperature, not the photometer's; a table with no water or steam dries the drop at once (the loop is spent);
   the words of `flame_loop_wire`, `flame_loop_evaporation`, DATA_SOURCES, the CHANGELOG and this TDD made to agree.
-- **`tools/pass_budget.json`** rose by 2 functions and 470 instructions on merging main: `make budgets` writes it from the
-  merged shaders (main's Stages), none of this stage's source (it changes no shader).
-- **Task to Screen (written, no file of its own found in the inbox by name; told by Torch, 2026-12-28):** move the three plays' `green` and lit marks to after the loop is spent (about 4.3 s for barium) "right after the land"; this stage edits none of them (q1762 (a), q1838).
+- **`tools/pass_budget.json`**: main's record is kept, none of this stage's source changes a shader (the merged shaders sit about 0.7 % over it, inside the 2 % allowance).
+- **Next screen stage, for Screen, together with the three plays (glare, flames, flame_light):** a drawn loop (the loop and its drying shown from the click until the colour comes), and the plays' `green` and lit marks moved to after the loop is spent (about 4.3 s for barium). This stage edits none of them (q1762 (a), q1838); Judge chose B (Torch, 2026-12-28): the notice says it, the picture is Screen's.
+- **The dip's notice (Judge chose B):** the first dip says "the loop is dipped in X: its drop dries on the loop first, then the colour of what it holds comes" (no seconds); a dip of a loop still carrying salt says it was dipped again, its temperature the solution's again, with another drop on it (what the game does: the bead's temperature is set, another drop's water and salt added). One test reads both on the lab's notices at a person's frames (`flames: the dip says its drop dries on the loop first ...`), the first colour coming frames after the first notice.
+- **Test honesty, left:** `first_s > 0` stays as the existence of the first arrival (a bound on when it comes would be a number tried); a with-and-without radiation `loop_after` case is not a one-liner and the radiated term is held by sodium's walk.
 - **Left for the plays' owner (Screen): `data/plays/glare.json`, `flames.json`, `flame_light.json`** shoot and mark 20 to 90
   frames after a dip, when the salt is still on the wet loop: each needs frames to the loop's spent moment (3 to 4.5 s)
   before its mark. They need the GPU, which this stage does not run.
