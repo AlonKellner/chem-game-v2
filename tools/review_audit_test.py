@@ -123,7 +123,7 @@ def shadowed(box, repo, write, g, request, now):
     assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
     assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
     # the audit is given it to judge, and its word is kept
-    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s"}
+    said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": []}
     words, texts = [], []
 
     def auditor(system, text, schema, cwd, most, resume=None, before=0.0):
@@ -143,6 +143,68 @@ def shadowed(box, repo, write, g, request, now):
             A.keep("shadow.jsonl", row(100 + n))
         land(27, "a tap"); request(27, 27, "claude-opus-5-6", "s2")
         assert S.run(ask=opus, start=now - 9000) == 0 and len(asked) == 2, "read past its end"
+
+
+def wider(repo, write, g, land, now):
+    """(Stage 1702) What an earlier decision brought, whose turn the deep look is, and the records of the whole setup."""
+    import audit_records as R
+    day = A.lines(os.path.join(G.folder(), "audits.jsonl"))[0]["day"]
+    os.makedirs(os.path.join(repo, "docs"))
+    write("docs/TDD_5_MEND_ALL.md", f"# Stage 5\n\nTooling: the {A.called({'day': day}, 1)}.\n"); g("add", "-A"); g("commit", "-qm", "its document")
+    land(5, "docs/TDD_5_MEND_ALL.md. Mend all, then ask"); land(6, "a dish")
+    before, lands = A.lines(os.path.join(G.folder(), "audits.jsonl")), A.landings(now - 9000)
+    got = A.built(before[:1], lands, A.lines(os.path.join(G.folder(), "scorecard.jsonl")), dict(A.card(now), rounds={"a": 1}))
+    assert [d["title"] for d in got] == ["Mend all", "Fewer sessions"] and got[0]["landed"] == [f"5 on {R.day(lands[0]['at'])}"] and not got[1]["landed"], got
+    assert (got[0]["expected_a_week"], got[0]["on_the_day"], got[0]["now"], got[1]["now"]) == (3, 1.5, 1.0, ""), got
+    # one of the first form: its request alone, and said so; "request 7" is not "request 77"
+    old = {"day": "2026-12-27", "at": 1, "asked": 7, "said": {"decisions": [{"title": "t", "decision": "implement", "numbers": "n"}]}}
+    A.HEADS.update({lands[0]["sha"]: "request 77", lands[1]["sha"]: "(request 7)"})
+    row, = A.built([old], lands, [], {})
+    assert len(row["landed"]) == 1 and row["landed"][0].startswith(f"{lands[1]['n']} on") and "not this decision's alone" in row["landed_note"], row
+    empty = {"hours": 0, "by_model": {}, "rounds": {}, "precision": None, "review_usd": 0}
+    assert {A.figure(n, empty) for n in A.FIGURES} == {""}, "a figure made up of an empty card"
+    # the deep look: free at first; whatever is picked, no group waits more than DEEP_DAYS, a day being missed now and then or not
+    import random
+    for seed in range(200):
+        rng, past = random.Random(seed), []
+        favourite = rng.choice(list(A.AREAS))
+        for at in range(60):
+            may, since = A.deep(past, at * 86400.0)
+            assert at or len(may) == len(A.AREAS)
+            assert all(d is None or d <= A.DEEP_DAYS for d in since.values()), (seed, at, since)
+            past.append({"at": at * 86400.0, "said": {"deep": favourite if favourite in may else rng.choice(may)}})
+            assert at < A.DEEP_DAYS or {a["said"]["deep"] for a in past[-A.DEEP_DAYS - 1:]} == set(A.AREAS), (seed, at)
+    # the tables, each from a record of its own
+    cache = os.path.dirname(A.inbox_root())
+
+    def put(name, *rows):
+        os.makedirs(os.path.dirname(os.path.join(cache, name)), exist_ok=True)
+        open(os.path.join(cache, name), "w").write("\n".join(json.dumps(r) for r in rows))
+    x = lambda n, kind, h, subject="s": {"n": n, "sha": str(n), "at": now - h * 3600, "kind": kind, "subject": subject}
+    four = [x(1204, "fix", 1, "mends 1201's rim, in 1202 s"), x(1203, "fix", 2, "Stages 1201 and 1202: put right"), x(1202, "game", 3), x(1201, "game", 5)]
+    said = [r.split("\t") for r in R.fixes(four, lambda f: f["subject"], {1201: 9}).splitlines()]
+    assert [(r[1], r[2], r[3], r[4]) for r in said[1:]] == [("1202", "1", "1203(+1h)", ""), ("1201", "2", "1203(+3h) 1204(+4h)", "9")], said
+    assert R.gates(cache, now) == "" == R.slots(cache, now) == R.alarms(cache, now) == R.failures(cache, now) == R.sessions(cache)
+    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+    put("ci_usage/cost-1.json", {"at": at, "conclusion": "success", "wall_min": 10, "runner_min": 30, "waited_min": 1, "by_kind": {"shard": 20}})
+    put("ci_usage/cost-2.json", {"at": at, "conclusion": "failure", "wall_min": 20, "runner_min": 40, "by_kind": {"build": 5}})
+    assert R.gates(cache, now).splitlines()[1].split("\t")[1:] == ["2", "1", "15.0", "70", "1", "5", "20"], R.gates(cache, now)
+    put("ci_failures/1.json", {"entries": {"core": ["a", "b"], "asan": ["a"]}, "v": 2}); put("ci_failures/2.json", {"entries": {"core": ["a"]}})
+    assert [r.split("\t")[:2] for r in R.failures(cache, now).splitlines()[1:]] == [["a", "2"], ["b", "1"]]
+    put("slots/history.jsonl", *({"at": now, "kind": "test", "rc": rc, "wait_s": w, "run_s": 3600, "peak_gb": 2} for rc, w in ((0, 0), (1, 100), (75, 0))), {"at": now - 9 * 86400, "kind": "test", "rc": 0})
+    assert R.slots(cache, now).splitlines()[1].split("\t")[1:] == ["test", "2", "1", "1", "50", "100", "0.0", "3.0", "2"], R.slots(cache, now)
+    put("errors/closed.jsonl", {"key": "k:1", "kind": "k", "at": now - 7200, "seen": now - 7200, "told": now - 3600, "fixed": now})
+    put("errors/ledger.json", {"open": {"k:2": {"kind": "k", "at": now}}})
+    assert R.alarms(cache, now).splitlines()[1] == "k\t1\t1\t1.0\t2.0", R.alarms(cache, now)
+    asks = [{"id": 1, "at": now, "stage": 1201, "summary": "Stage 1201 (Playtest\nfound it)"}, {"id": 2, "at": now, "stage": 1202, "summary": "x"}]
+    assert [r.split("\t")[1:3] for r in R.playtest(asks, four).splitlines()[1:]] == [["1", "1201"]]
+    assert R.clean("/x a.b@mail.example.org AdaLove, adalove", ["AdaLove"]) == "/x (an address) (the user), (the user)"
+    # a record whose form changed is a table missing, said so, and no audit lost; a person's address does not get in
+    put("slots/history.jsonl", {"at": "never"}); put("inbox/fresh_start.sh", "ask someone@example.org")
+    with tempfile.TemporaryDirectory() as d:
+        without = R.write(d, A.inbox_root(), repo, G.PROJECTS, four, asks, {}, lambda f: f["subject"], now)
+        assert "TypeError" in without["slots.tsv"] and "sessions.txt" in without and sorted(os.listdir(d)) == sorted(["prompts", *(set(R.TABLES) - set(without))]), without
+        assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'
 
 
 def self_test():
@@ -230,11 +292,11 @@ def self_test():
 
             # the audit whole: the ideas' file is what it is given, its decisions are marked there and asked of the inbox
             asked, answers = [], {
-                "decisions": [{"idea": 1, "title": "Mend all", "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "users_word": False},
-                              {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False}],
+                "decisions": [{"idea": 1, "title": "Mend all", "decision": "implement", "how": "refuse a round\nwith no mend", "numbers": "4 rounds", "users_word": False, "figure": "rounds a branch", "gain": 3},
+                              {"idea": 0, "title": "Fewer sessions", "decision": "shadow", "how": "drop a name from required.json", "numbers": "1 case", "users_word": False, "figure": "another", "gain": 1.5}],
                 "look_at": [1], "budget_usd": 9.5, "note": "follow the trains",
                 "outcomes": [{"sha": shas[1, 0], "outcome": "confirmed", "why": "true"}, {"sha": "f" * 40, "outcome": "petty", "why": "not in the list"}],
-                "summary": "They work."}
+                "summary": "They work.", "areas": [{"area": "CI", "said": "12 minutes a gate"}], "deep": "machines", "deep_found": "It waits.", "gains": []}
             fails, given = set(), {}
             open(os.path.join(box, "efficiency.log"), "w").write("usage on pace\n")
 
@@ -242,7 +304,7 @@ def self_test():
                 task = text.split()[1].strip(".")
                 asked.append((task, text, most, resume, os.path.exists(os.path.join(cwd, "native/game/a.cpp")), before))
                 if task == "DAY":
-                    given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if n != "reviews"})
+                    given.update({n: open(os.path.join(cwd, "AUDIT", n), encoding="utf-8").read() for n in os.listdir(os.path.join(cwd, "AUDIT")) if os.path.isfile(os.path.join(cwd, "AUDIT", n))})
                 if task in fails:
                     e = G.Unknown("no answer"); e.usd = 0.25
                     raise e
@@ -270,10 +332,12 @@ def self_test():
             assert "3. **Fewer sessions.** (Fable's own" in text and text.index("3. **Fewer") < text.index("## When to drop it"), text
             assert "(Waits for the user's word.)" in text and text.endswith("1. Costs as much as Opus.\n"), text
             assert asked[-1][4] and given["efficiency.log"] == "usage on pace\n" and "- train.log" in given["README.md"] and "(none yet)" in given["README.md"], given.keys()
+            assert "figure then and now\n" in given["README.md"] and "MISSING today: nothing kept" in given["README.md"] and "fixes.tsv" in given, given["README.md"]
             assert "\tYear1\tclaude-sonnet-5-5\t10.00" in given["spending.tsv"] and "\t1\tgame\tclaude-sonnet\t" in given["landings.tsv"], given
             assert "none, this is the first" in asked[-1][1]
             words, = put
-            for part in ("They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%"):
+            for part in ("They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%", "THE DEEP LOOK: machines (CI, the host machine). It waits.", "- CI: 12 minutes a gate", "- prompts: NOT LOOKED AT",
+                         "Expected: +3 a week, by rounds a branch", "one of them is built at a time", "- none judged"):
                 assert part in words, (part, words)
             out = A.lines(os.path.join(G.folder(), "outcomes.jsonl"))
             assert [(x["sha"], x["outcome"]) for x in out] == [(shas[1, 0], "confirmed")], out
@@ -288,19 +352,24 @@ def self_test():
             stopped(d, run_dir=repo)
             # its budget: the first three's, then its own word within the bounds; one at a time
             said_ = lambda *usd: [{"said": {"budget_usd": u}} for u in usd] + [{"failed": "x"}]
-            assert [A.budget(said_(*u)) for u in ((), (9, 9), (9, 9, 9), (9, 9, 1), (9, 9, 99))] == [15, 15, 9, 5, 2 * A.PCT_USD / 7]
+            assert [A.budget(said_(*u)) for u in ((), (9, 9), (9, 9, 9), (9, 9, 1), (9, 9, 99))] == [15, 15, 9, 5, 25]
             assert A.budget([{"said": {}}] * 3) == 15 and "for the next it asks $9.50" in words
             import fcntl
             with open(os.path.join(G.folder(), "audit.lock"), "w") as held, contextlib.redirect_stdout(io.StringIO()) as said:
                 fcntl.flock(held, fcntl.LOCK_EX)
                 assert run() == 0 and "one is running" in said.getvalue() and len(put) == 1
             d_ = {"title": "x", "how": "a lighter route in routing.json", "decision": "implement", "users_word": False}
+            for own in ("cut CLAUDE.md to a page", "a hook refuses it", "loosen the pace test", "skip the tests of tools", "rewrite git history", "make a release each week", "a permission for push", "pay for more runners"):
+                assert A.held({**d_, "how": own}), own
+            for free in ("rest two sessions", "run the review after the gate", "a shorter handover", "add a test of the tool"):
+                assert not A.held({**d_, "how": free}), free
             assert not A.held(d_) and A.held({**d_, "users_word": True}) and A.held({**d_, "how": "required.json"}) and not A.held({**d_, "users_word": True, "decision": "reject"})
             # the next audit: its own note comes back, and the stage it asked for is looked at first, though looked at before
             asked.clear()
             with contextlib.redirect_stdout(io.StringIO()):
                 assert A.run(ask_one=auditor, put=lambda words: 78, now=now + 86400) == 0
             assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
+            wider(repo, write, g, land, now)
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
             G.load = load
             A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})
