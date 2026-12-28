@@ -807,7 +807,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			first.push_back(static_cast<float>(section));
 		}
 		int rising = 0, back = 0, lab_back = 0;
-		float lab_worst = 0.0f;
+		float lab_worst = 0.0f, plain = 0.0f; // (plain: the largest move of the top against the flow's direction, any size)
 		float worst = 0.0f;
 		for (size_t f = 17; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
@@ -822,6 +822,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			};
 			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
 				++rising;
+				plain = std::max(plain, top[f] - top[f - 1]); // (the top goes up the wall, its y down, as the flow rises: a rise of y is a move back)
 				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
 				if (first[f] > 0.0f && first[f - 1] > 0.0f) {
 					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
@@ -836,9 +837,10 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 				}
 			}
 		}
-		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
+		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
 		CHECK(rising > 25);
-		CHECK_MESSAGE(plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
+		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
+		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
 		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
 		float at_stop = 1.0e9f, later = -1.0e9f;
