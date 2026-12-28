@@ -89,4 +89,4 @@ These old cases are moved to the stacked geometry and state behaviour main also 
   later look there asks for one or more lines and the boundary still where it stood. A new case in test_ui_tap_held.cpp: a tap's fill bar words
   its target in mL after the fill, never as a share of a layer.
 - passes on base: ui: the sideways shake in the 381 case ("locks onto a mark"): it sweeps 30 px at the press's x as main's does; the base draws no centre line to cross.
-- passes on base: tap held: the fill bar's words stand on the mL side: the base had no stale side to read at this bench; the case guards the removed `words_side`.
+- passes on base: tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own): the base had no stale side to read at this bench; the case guards the removed `words_side`.
