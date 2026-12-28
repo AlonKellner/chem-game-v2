@@ -1834,8 +1834,8 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, or pressed an
 				frame(up, false);
 			}
 			const float lower = b.foot - 60.0f;
-			for (int j = 0; j < 240; ++j) {
-				frame(lower, true);
+			for (int j = 0; j < 240; ++j) { // (pressed where it was let go, then the pointer slid to the lower mark at a hand's pace: 2 px a frame)
+				frame(std::max(lower, up - 2.0f * static_cast<float>(std::max(0, j - 6))), true);
 			}
 			b.p.ui->pointer(x, lower, false);
 			const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.begin() + static_cast<std::ptrdiff_t>(then_dying)));
