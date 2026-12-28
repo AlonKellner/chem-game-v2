@@ -2,8 +2,8 @@
 // puzzles' liquids wear real dyes, named on their labels: bromothymol blue in the water (made basic by its dissolved bicarbonate, so it
 // is blue: plain water is pH 5.6 and the dye there is yellow, near the acid's orange) and in the acid, iodine in the oil. Held by the
 // goals' own colour quantity (the 29 ISCC-NBS names of the liquid's daylight colour, Stage 1223): at the start of puzzle 2 and at the
-// end of both puzzles' solutions, every two cups are named differently. An item's colour is read only through a goal (Stage 288), so each
-// cup's name is found by asking the 29 names six goals at a time, the bench played again for each six.
+// end of both puzzles' solutions, every two cups are named differently. The cups' spectrum was empty in the plain view after the solutions' pours (seen on the
+// runner, cause not found), so each cup's name is found by asking the 29 names six goals at a time, the bench played again for each six.
 #include "lab/colour_names.hpp"
 #include "lab/lab.hpp"
 #include "pupil.hpp"
