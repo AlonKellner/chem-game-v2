@@ -286,44 +286,56 @@ TEST_CASE("tip slurry: every shipped tutorial that tips is followed to its last 
 	// tutorial that tips is followed with its own gestures up to the step of its last tip (its steps are scripted: nothing after it
 	// can meet a tip, and following the rest of a long tutorial costs minutes), and the one a tip chip is not offered to fails by name
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/experiments.json"));
-	std::set<std::string> failed;
-	int followed = 0;
-	for (const nlohmann::json &e : catalogue.at("experiments")) {
+	struct Tipping {
+		size_t at;
+		std::string id, bench, tutorial;
+		int last; // the step of the tutorial's last tip
+	};
+	std::vector<Tipping> tipping; // (the whole catalogue, whatever the part: every tutorial whose scripted steps tip)
+	for (size_t at = 0; at < catalogue.at("experiments").size(); ++at) {
+		const nlohmann::json &e = catalogue.at("experiments")[at];
 		if (!e.value("tutorial", nlohmann::json()).is_string() || !e.value("bench", nlohmann::json()).is_string()) {
 			continue;
 		}
-		const std::string text = pupil::read("data/" + e.at("tutorial").get<std::string>());
-		if (text.find("panel:tip") == std::string::npos && text.find("\"tip\"") == std::string::npos) {
-			continue;
-		}
-		if (!part().mine(static_cast<size_t>(&e - &catalogue.at("experiments")[0]))) {
-			continue;
-		}
-		const nlohmann::json script = nlohmann::json::parse(text);
-		int last = -1; // the step of the tutorial's last tip
+		const nlohmann::json script = nlohmann::json::parse(pupil::read("data/" + e.at("tutorial").get<std::string>()));
+		int last = -1;
 		for (size_t k = 0; k < script.at("steps").size(); ++k) {
 			const std::string play = script.at("steps")[k].value("play", nlohmann::json::array()).dump();
 			if (play.find("panel:tip") != std::string::npos || play.find("\"tip\"") != std::string::npos) {
 				last = static_cast<int>(k);
 			}
 		}
-		if (last < 0) {
-			continue; // (the word in its text alone)
+		if (last >= 0) {
+			tipping.push_back({ at, e.at("id").get<std::string>(), e.at("bench").get<std::string>(), e.at("tutorial").get<std::string>(), last });
+		}
+	}
+	// (the floor is under today's real number, 33: a sweep that finds none, as when the chip's name or the script's format changes,
+	// fails here instead of passing)
+	REQUIRE_MESSAGE(tipping.size() >= 30, "tutorials whose steps tip: " << tipping.size());
+	std::set<std::string> failed;
+	size_t followed = 0, mine = 0;
+	for (const Tipping &t : tipping) {
+		mine += part().mine(t.at) ? 1 : 0;
+	}
+	for (const Tipping &t : tipping) {
+		if (!part().mine(t.at)) {
+			continue;
 		}
 		++followed;
-		pupil::Pupil p("data/" + e.at("bench").get<std::string>(), "data/" + e.at("tutorial").get<std::string>(), true);
+		pupil::Pupil p("data/" + t.bench, "data/" + t.tutorial, true);
 		std::string why;
 		int played = 0;
-		p.last_step = last;
+		p.last_step = t.last;
 		if (!lab::follow_through(p, 3 * 3600, why, &played)) {
-			failed.insert(e.at("id").get<std::string>());
-			MESSAGE(e.at("id").get<std::string>() << ": " << why);
+			failed.insert(t.id);
+			MESSAGE(t.id << ": " << why);
 		}
 	}
 	std::string named;
 	for (const std::string &f : failed) {
 		named += f + " ";
 	}
-	MESSAGE("tutorials followed to their last tip in this part: " << followed);
+	MESSAGE("tutorials followed to their last tip in this part: " << followed << " of " << tipping.size() << " in all");
+	CHECK_MESSAGE(followed == mine, "followed " << followed << " of the " << mine << " that are this part's");
 	CHECK_MESSAGE(failed.empty(), "tutorials stuck where a tip is not offered: " << named);
 }

@@ -49,7 +49,8 @@ only in the shut Details panel today; the notice line is Screen's later stage.
    `benches/ksp.json:lime`). The first form of this test said the set was empty and passed: its `for` ranged over a temporary
    (`parse(...).at("experiments")`), which dangled and opened no bench, so it checked nothing; it is kept in a variable now and the count
    of benches is required, so a sweep that sweeps nothing fails.
-6. The sweep (`parts 6`): every tutorial that tips followed with its own gestures to its end; one stuck where a tip is not offered fails,
+6. The sweep (`parts 6`): every tutorial whose scripted steps tip (counted over the whole catalogue: at least 30 required, today 33, and each part
+   required to follow exactly the share it owns) followed with its own gestures to the step of its last tip; one stuck where a tip is not offered fails,
    naming its experiment. Every puzzle solution is played by PZ1 (`test_puzzle_solutions.cpp`), a refused step failing it by name.
 
 Run before the rule existed (commit `7471fc49f`, run `e63849044`, https://github.com/AlonKellner/chem-game-v2/actions/runs/52217470194),
@@ -84,9 +85,11 @@ parts) in the first gate and gave no answer in ten minutes on the base. Its time
 
 The pores' figure (`solids_keep_m3`) is none for a solid grown in the liquid (`bed_keeps_m3`: a block's are what grew in it), as an ice bath's ice and a precipitate are: so that a vessel of ice in a bath, or a precipitate with a little water over it, was not
 read as grains in a standing layer, the heap's own void is the floor of what it keeps: its solids' volume times (1 - packing) / packing, with
-the kernel's own `flocs::constants().packing` (0.5; `data/flocs.json` network/packing, sourced in `data/sources.json`, `lab/contents.hpp` PACKING).
-It is derived, not fitted to a case: puzzle 76's test leaves 0.177 mL over 0.179 mL of precipitate and tips it as on main; that case
-sits 0.7 % under the line and it is the reason the floor was looked for, not its value. Without the floor, fifteen more vessels (ice baths and a bowl of ice) open as
+the kernel's own `flocs::constants().packing` (0.5; `data/flocs.json` network/packing, `lab/contents.hpp` PACKING).
+The value 0.5 in `data/flocs.json` is a design choice recorded in `data/sources.json` as a design entry (the most a sludge of flocs packs
+to), not a measured figure; the floor is derived from it, it is not a measurement. Puzzle 76's test leaves 0.177 mL over 0.179 mL of
+precipitate and tips it as on main: 0.177 mL is about 1 % under the void (0.179 mL) and well under the line (the void plus 0.1 mL, 0.279 mL):
+that case is why the floor was looked for, not what sets its value. Without the floor, fifteen more vessels (ice baths and a bowl of ice) open as
 slurries (the first run of the sweep without it listed them); with it they do not.
 
 ## Puzzle 4's two roads (Stage 1667's test)
