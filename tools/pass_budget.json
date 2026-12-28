@@ -37,16 +37,16 @@
 			"written_out": 371838
 		},
 		"CORRECT": {
-			"functions": 275,
-			"instructions": 49826,
-			"reached": 275,
-			"written_out": 516403
+			"functions": 276,
+			"instructions": 49842,
+			"reached": 276,
+			"written_out": 516418
 		},
 		"CORRECT_GROUPS": {
-			"functions": 295,
-			"instructions": 56164,
-			"reached": 295,
-			"written_out": 590160
+			"functions": 296,
+			"instructions": 56180,
+			"reached": 296,
+			"written_out": 590175
 		},
 		"EXPOSE": {
 			"functions": 4,
