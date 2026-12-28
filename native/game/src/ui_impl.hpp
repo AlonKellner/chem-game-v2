@@ -1073,6 +1073,21 @@ struct Ui::Impl {
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
+	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
+	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
+	std::string held_back_said;
+	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
+	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
+	std::string held_back_shown;
+	float held_back_alpha = 0.0f;
+	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
+	// and the bench those words belong to. Without it the line OUTLIVED its bench: shake, reset, and the old words
+	// stood on the fresh bench for 2.9 s (Watch's play, 172 frames at half strength or more). The goal strip's own
+	// `goal_chips_of` cannot answer for this, since ease_goal_strip has already moved it on by the time this runs.
+	const Lab *held_back_of = nullptr;
+	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
+	void ease_held_back(double seconds);
+	void paint_held_back();
 	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab
 	// not shown last refused is its face's message (other_face), said when it is shown
 	bool ideal_shown = false;
@@ -4194,6 +4209,10 @@ struct Ui::Impl {
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
 	bool goal_strip_moving() const;
+	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
+	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
+	// line came up in jumps and stood past its three seconds.
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty(); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
 	void paint_goal_strip();

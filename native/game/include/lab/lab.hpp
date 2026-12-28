@@ -870,6 +870,11 @@ struct LabView {
 	int64_t ticks = 0; // (Stage 115) the clock
 	int cols = 0, rows = 0; // the bench's grid, in squares
 	bool conserved = true; // every total is what it was at the start
+	// (Stage 1663, GAME_SPEC §13.26) what the lab HELD BACK of a command it took, in the player's words, while it is
+	// held back ("" where nothing is): a command the lab accepts whose effect it then limits is otherwise silent on
+	// the screen, since an Event notice is read only in the notebook's notices panel, which is shut. A refusal has
+	// `message` and this is its other half: taken, but not in full. The screen shows it where a refusal's reason goes.
+	std::string held_back;
 	double mass_g = 0.0;
 	double energy_j = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is

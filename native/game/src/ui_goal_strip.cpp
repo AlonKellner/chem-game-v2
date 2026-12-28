@@ -455,4 +455,56 @@ auto Ui::Impl::goal_chip_of(const std::string &name, Rect &r) const -> const Goa
 	return nullptr;
 }
 
+
+// (Stage 1663, GAME_SPEC §13.26) WHAT THE LAB HELD BACK, over the room. `message` -- a refusal's reason, and the line
+// this stage adds -- is painted in one place only, paint_readout (ui_readout.cpp), and that is the Details panel,
+// which is shut unless it is hovered, pinned, opened or the debug view is on. A shut panel's commands leave the draw
+// list, so the words were set and nothing at all was painted: Watch found it by reading and showed it by playing
+// (message() reads the line at the first frame after every press while the drawn text never holds "packed", 240
+// frames, thread on and off). It is not this stage's fault alone -- every refusal's reason on main is invisible the
+// same way -- and Screen is building one notice line for all of them as their own stage. They asked me not to wait,
+// so this draws its own, and becomes a call to theirs when it exists.
+auto Ui::Impl::ease_held_back(double seconds) -> void {
+	// A BENCH OF ITS OWN: words held back by the last bench say nothing about this one. (Watch played it: shake, wait,
+	// reset, and the old line stood on the fresh bench at half strength or more for 172 frames. The very fault 1644
+	// had an hour before, in the very same file, and I did not think to look for it here.)
+	if (const Lab *whose = lab ? lab.held.get() : nullptr; whose != held_back_of) { // (not `bench`: Impl holds one)
+		held_back_of = whose;
+		held_back_shown.clear();
+		held_back_for_s = 0.0;
+		held_back_alpha = 0.0f;
+	}
+	const std::string &now = lab_view.held_back; // (not `held`: Impl has a field of that name, and -Wshadow is an error)
+	held_back_shown = now.empty() ? held_back_shown : now; // (kept while it eases out, as the lost card's words are)
+	// A TIME OF ITS OWN, and not the cap's. The cap passes about a second after the press, and a line that goes with
+	// it stands at half strength or more for about a second -- for eight words. Watch asked for this and was right to:
+	// when the line followed the cap I moved the test's "still there two seconds on" to "half a second after it
+	// appears", which is a check loosened to fit the code, the very thing this session keeps being caught at. So the
+	// line is held three seconds from the last telling, and only then eases out.
+	held_back_for_s = now.empty() ? std::max(0.0, held_back_for_s - seconds) : HELD_BACK_S;
+	const float want = held_back_for_s > 0.0 ? 1.0f : 0.0f; // (not `to`: Impl has one, and -Wshadow is an error here)
+	// half a second each way: SM1, nothing appears at once. The step is clamped as the goal strip's is (Watch, by
+	// reading): after a hitch of half a second a raw `seconds` would put the line up in one frame, ease or no ease.
+	const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05)) / 0.5f;
+	held_back_alpha = want > held_back_alpha ? std::min(want, held_back_alpha + step) : std::max(want, held_back_alpha - step);
+	if (held_back_alpha <= 0.0f && now.empty()) {
+		held_back_shown.clear();
+	}
+}
+
+auto Ui::Impl::paint_held_back() -> void {
+	if (held_back_alpha <= 0.0f || held_back_shown.empty() || menu) {
+		return;
+	}
+	// OVER the bench, not under it: the bench runs from y 440 to 1040 (glassware.hpp: BENCH_H_PX 600) and the screen
+	// is 1080 high, so a baseline at 1040 + 48 was off the bottom of it -- the words were drawn where nobody could
+	// read them, and the foot of the screen is the replay strip's besides. Watch worked that out from the numbers
+	// while my test was passing on it. Above the bench is clear of the goal strip (y 76) and the pills (y 16 to 56).
+	const float y = BENCH.y - 20.0f;
+	const float w = 9.0f * static_cast<float>(held_back_shown.size()); // (the font's own width is not asked of here)
+	const Rect box{ BENCH.x + (BENCH.w - w) / 2.0f - 16.0f, y - 22.0f, w + 32.0f, 36.0f };
+	rect_fill(box, faded(INSET_FILL, 0.85f * held_back_alpha));
+	text(box.x + 16.0f, y, held_back_shown, faded(WARN, held_back_alpha), 16);
+}
+
 } // namespace lab

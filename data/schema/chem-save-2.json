@@ -1298,6 +1298,9 @@
         "shaken": {
           "type": "string"
         },
+        "swell_capped": {
+          "type": "boolean"
+        },
         "carried": {
           "type": "string"
         },
