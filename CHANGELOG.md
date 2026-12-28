@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
+
+- `docs/TDD_1690_FLATS_BY_BODY.md`. Stage 1616's depth rule for a layer's flat things asked of the whole group (or layer)
+  whether a body stood off the plane; it asks now of the bodies the ray met. A beaker at rest beside a carried tube keeps
+  its foot line and its marks. 28 of the 33 rows of inbox q1825 are gone on the tip (main 63 rows on 11 benches, the tip 25);
+  five stand and are named. No record moves. The flames lesson's plays (glare, flames, flame_light) shoot after the
+  loop's salt is in the flame (Stage 1575).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
