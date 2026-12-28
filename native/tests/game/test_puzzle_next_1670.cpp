@@ -733,19 +733,29 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 	std::vector<std::string> taken[2];
 	for (int k = 0; k < 2; ++k) {
 		std::unique_ptr<lab::Ui> ui = on_bench("puzzles/pour_apart.json", k == 0);
-		ui->zoom(300.0f, 1000.0f, 2.0f);
+		float mx = 0.0f, my = 0.0f; // the vessels' middle: zoomed about it they stay in view
+		int seen = 0;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+				mx += e.x + e.w / 2.0f;
+				my += e.y + e.h / 2.0f;
+				++seen;
+			}
+		}
+		REQUIRE(seen >= 3);
+		ui->zoom(mx / static_cast<float>(seen), my / static_cast<float>(seen), 1.5f);
 		frames(*ui, 60);
 		// from just under and left of the cups on the screen to the button's place: the cups between are the marquee's
 		float lowest = 0.0f, leftmost = 1.0e9f;
 		int cups = 0;
 		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.name.rfind("item:cup", 0) == 0 && e.w > 0.0f) {
+			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
 				lowest = std::max(lowest, e.y + e.h);
 				leftmost = std::min(leftmost, e.x);
 				++cups;
 			}
 		}
-		REQUIRE(cups >= 3);
+		REQUIRE_MESSAGE(cups >= 3, "the vessels in view after the zoom: " << cups);
 		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
 		ui->pointer(sx, sy, false);
 		frames(*ui, 1);

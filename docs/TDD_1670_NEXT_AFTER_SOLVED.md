@@ -63,8 +63,13 @@ What lies under the button is covered: `next_at` joins `under_panel`, `Ui::cover
 5. NX1 over every shipped puzzle opened with all solved (the sweep), and on a bench with a slot goal (`copper_round`'s chip) with Supplies shut and open (the chip and the button both
    required present), on a bench with none, both in the tree (which is in reading order: the button's row, the strip's top, comes first); and its self-test, entering each of the
    three families (chip, booknote, item) and a synthetic HUD label under the button, requiring each to fire. The sweep also
-   compares each puzzle's labels told before the button with those after it (`lost_labels`): a label the button took out is
-   reported, never accepted; its own self-test hands it a tree with a label the other lacks. Found: none lost in a shipped puzzle.
+   compares each puzzle's labels over the frames the button is not yet told (one frame after the puzzle opens, its share
+   starts from nothing and it is told from half: about 8 frames) with those 45 frames on (`lost_labels`), requires that such
+   frames were kept and that some puzzle had a label among them, and reports a label the button took out, never accepts it;
+   its own self-test hands it a tree with a label the other lacks. Found (run `2fc0479e5`, the comparison now compares): no
+   label lost in any shipped puzzle, and at least one puzzle showed a label before its button; so no stack needs moving.
+   (The first form of the comparison compared nothing: the share was still 1 from the puzzle before at the first frame, so
+   `before` stayed empty; the claim "none lost" of that form is withdrawn.)
 6. The card pinned: the button stands and opens the next puzzle; the hand to Storage's booknote at a person's pace: no frame
    moves the button by more than the ease's step, and Storage open and pinned by a chip's press leave it standing.
 7. The goal editor over it: fades by the ease's step, leaves the tree, a press there is the editor's; the notices panel over
@@ -72,10 +77,13 @@ What lies under the button is covered: `next_at` joins `under_panel`, `Ui::cover
 8. A bench item panned or zoomed under it is told covered, not offered, and a press there is the button's.
 9. On a zoomed view a vessel carried (picked up by a click) over its place is let go under the pointer (its name card stands
    at the pointer), not at the raw screen point (x 499 before the fix).
-10. On a zoomed view a syringe's plunger held down and dragged across its place, and a marquee drawn across it, end in the
-    state the same drag ends in with no button (the puzzle unsolved): the digest, and the selection. Not tested: a line, a
-    probe, a camera's frame or tubing in hand over the button (the guard `down` covers them as it does the plunger and the
-    marquee; none has a case), and a part being made.
+10. On a zoomed view a syringe's plunger (set to 60 mL) held down and dragged outward across the button's place: read while
+    still held, its target is where the same drag takes it with no button (about 70 mL), and not the clamp the raw screen
+    point gives (100 mL): it FAILS with the old guard (run `2fc0479e5`: 100 against 70.1) and passes with `down` in
+    `hand_busy`. A marquee drawn across it takes what it takes with no button, and with none it takes the vessels in its
+    way (required, so a layout change cannot empty the test unseen): it failed with the old guard in the first form
+    (runs `7082302e8`, `dc6e7a74c`, `72c35301e`). Not tested: a line, a probe, a camera's frame or tubing in hand over the
+    button (the guard `down` covers them as it does the plunger and the marquee; none has a case), and a part being made.
 
 ## Fail first
 
