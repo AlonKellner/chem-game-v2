@@ -12,7 +12,8 @@
    "data/benches/*", "data/sessions/*", "data/fonts/*", "data/font_metrics.json", "data/labels.json", "data/names.json", "data/colour_names.json",
    "data/light_names.json", "data/experiments.json", "data/pace.json", "data/times.json", "data/shares.json", "data/smooth.json", "data/CREDITS.md",
    "data/sources.json", "data/references.json", "data/references_todo.json"]},
-  {"route": "full", "paths": ["data/schema/*"]},
+  {"_": "(Stage 1695) the five by the user's word, 2026-12-28, q1857: they hold no measured number", "route": "full",
+   "paths": ["data/schema/*", "data/gestures.json", "data/about.json", "data/knobs.json", "data/palette.json", "data/structure_pictures.json"]},
   {"route": "science", "paths": ["native/core/*", "native/tables/*", "native/datagen/*", "data/*.json"]}
  ],
  "not_read": ["bench/*", "data/pace.json", "data/times.json", "data/shares.json", "data/CREDITS.md", "data/font_metrics.json"]
