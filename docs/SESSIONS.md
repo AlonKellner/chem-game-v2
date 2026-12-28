@@ -56,8 +56,8 @@ usage is off, so 100 % stops every session).
    before its ask: `make kernel-check` in the background, on the final commit (a branch's gate leaves out the entries over 10 s,
    and Stage 1393 broke puzzle 40 in one). `make ask` names the run; the inbox is warned where there is none that passed.
    (Stage 1591, the user, 2026-12-26) A stage of Flow's, Puzzle's, Year1's or Speed's, or with a commit of a model other than
-   Opus or Fable, needs a review that passes before it is asked: `make review` in the background on the final commit (some
-   minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
+   Opus or Fable, needs a review that passes before it is asked: `make fail-first` (Stage 1697, beside the
+   gate) and `make review` in the background on the final commit (some minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
    blocker and major in the file it names (mended, refuted, or a major left; and how), commit, gate, `make review` again
    (it reads what is new alone). (Stage 1641) A stage that holds another's work not landed yet waits for that one's pass, merges the
    commit that has it, and is read for what it adds alone. A blocker you hold to be wrong: say why to the inbox, which alone may override it.

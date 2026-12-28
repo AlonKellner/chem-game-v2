@@ -77,7 +77,7 @@ def worded(repo):
     assert [m[1] for m in S.CITED.finditer("q1215 C; questions 1235 and 1236; 1300 mL; request 1791")] == ["1215", "1235 and 1236", "1791"]
     covered = lambda text, severity="blocker": S.by_the_users_word(finding(severity, text), ids)
     item = [{"n": 1, "file": "t.cpp", "line": 3}]
-    said = lambda why: G.weighed({"findings": [], "verdict": "pass", "judged": [{"n": 1, "judges": "less", "why": why}]}, item)[0]["findings"][0]
+    said = lambda why: G.as_findings({"findings": [], "verdict": "pass", "judged": [{"n": 1, "judges": "less", "why": why}]}, item)["findings"][0]
     kept = S.by_the_users_word(said("The user's word, question 101: a second later"), ids)
     assert (kept["severity"], kept["was"], kept["word"]) == ("minor", "blocker", 101), kept
     assert covered("The user's word, question 103: it is so")["severity"] == "minor"
@@ -208,6 +208,10 @@ def self_test():
             assert price("claude-opus", 4, 0, 3887, 12154, 801) == 0.049563, "the price of a run in runs.jsonl"  # ($0.0495628)
             assert price("claude-fable", 28, 0, 133556, 1434623, 24910) == 3.420445, price("claude-fable", 28, 0, 133556, 1434623, 24910)
 
+            again = [dict(finding("blocker"), file="native/game/a.cpp", line=1)]  # (Stage 1696) said again of lines unchanged since; of others; and one more with it
+            head = g("rev-parse", "HEAD")
+            assert A.repeated(head, again, [("f" * 40, again), (head, again)]) == head and A.repeated(head, again, [(head, [dict(again[0], file="b")])]) == ""
+            assert A.repeated(head, again + [dict(again[0], category="other")], [(head, again)]) == "" == A.repeated(head, [], [(head, again)])
             b, = A.blocks(spent=A.answers(0))
             assert (b["changed"], b["rounds_to_pass"], b["reviews_to_pass_usd"], b["author_usd_at_most"], b["other_findings"]) == (["native/game/a.cpp"], 1, 0.5, 10.0, 1), b
             c = A.card(now)
