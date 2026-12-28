@@ -1261,7 +1261,21 @@ void Ui::show_preview(std::string_view species, float x, float y) {
 	Impl &m = *impl_;
 	const double now = m.a11y_clock;
 	const bool asked = std::isfinite(x) && std::isfinite(y) && !species.empty();
-	const auto here = [&](const Impl::Preview &p) { return asked && p.species == species && std::fabs(p.at.x - x) < 0.5f && std::fabs(p.at.y - y) < 0.5f; };
+	// the place asked for is matched to ONE entry: of those of the species within half a pixel, the one shown (else the nearest), so two
+	// entries a few tenths apart (one fading, one shown) never both stay shown (Stage 1699)
+	const Impl::Preview *chosen = nullptr;
+	if (asked) {
+		for (const Impl::Preview &p : m.previews) {
+			if (p.species != species || std::fabs(p.at.x - x) >= 0.5f || std::fabs(p.at.y - y) >= 0.5f) {
+				continue;
+			}
+			const float off = std::fabs(p.at.x - x) + std::fabs(p.at.y - y), best = chosen == nullptr ? 0.0f : std::fabs(chosen->at.x - x) + std::fabs(chosen->at.y - y);
+			if (chosen == nullptr || (p.on && !chosen->on) || (p.on == chosen->on && off < best)) {
+				chosen = &p;
+			}
+		}
+	}
+	const auto here = [&](const Impl::Preview &p) { return &p == chosen; };
 	for (Impl::Preview &p : m.previews) {
 		if (p.on && !here(p)) { // (the card shown is shut: it fades out as its own entry, from the share it has, where it was)
 			p.from = m.preview_share(p);

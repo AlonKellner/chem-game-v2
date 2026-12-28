@@ -615,3 +615,46 @@ TEST_CASE("preview: the same species asked for at another place: the card at the
 	CHECK(lab::cards::check_NC1(old_place, 1.0 / 60.0) == "");
 	CHECK(lab::cards::check_NC1(new_place, 1.0 / 60.0) == "");
 }
+
+TEST_CASE("preview: two entries of one species within half a pixel of the place asked (one fading, one shown): exactly one stays shown, NC1 held (Stage 1699)") {
+	Hand hand;
+	hand.ui->show_preview("water", 300.0f, 200.0f);
+	hand.pause(0.5);
+	std::vector<float> shares{ hand.ui->preview_share("water") }; // (the species' strongest share, frame by frame from here: NC1)
+	const auto step = [&] {
+		hand.frame();
+		shares.push_back(hand.ui->preview_share("water"));
+	};
+	hand.ui->show_preview("water", 1100.0f, 200.0f); // (the card at 300 shuts and fades)
+	step();
+	hand.ui->show_preview("water", 300.8f, 200.0f); // (the card at 1100 shuts; a new one at 300.8: 0.8 px from the fading one, a card of its own)
+	step();
+	hand.ui->show_preview("water", 300.4f, 200.0f); // (0.4 px from both: the shown one is the card asked for, the other shut)
+	for (int f = 0; f < 30; ++f) {
+		step();
+		int cards = 0, whole = 0;
+		for (const lab::DrawCommand &c : hand.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && std::fabs(c.x - 300.0f) < 2.0f && (c.color & 0xffu) > 0) {
+				++cards;
+				whole += (c.color & 0xffu) >= 0xf0u ? 1 : 0;
+			}
+		}
+		CHECK(whole <= 1);
+		CHECK(cards <= 2);
+	}
+	// the end: one card only, shown whole; the other is gone, not held at full beside it
+	int cards = 0;
+	for (const lab::DrawCommand &c : hand.ui->draw().commands) {
+		cards += c.type == lab::DrawCommand::Rect && std::fabs(c.w - 320.0f) < 0.01f && c.count == 0 && c.width >= 2.0f && (c.color & 0xffu) > 0 ? 1 : 0;
+	}
+	CHECK(cards == 1);
+	CHECK(shares.back() == doctest::Approx(1.0f));
+	hand.ui->show_preview("", 0.0f, 0.0f); // (shut: the one shown fades out and nothing is left held)
+	for (int f = 0; f < 30; ++f) {
+		hand.frame();
+	}
+	CHECK(hand.ui->preview_share("water") == 0.0f);
+	for (size_t k = 1; k < shares.size(); ++k) { // (NC1's step, from the first share: the strongest of the species never jumps)
+		CHECK(std::fabs(shares[k] - shares[k - 1]) <= (1.0 / 60.0) / lab::cards::FADE_S + 0.01);
+	}
+}
