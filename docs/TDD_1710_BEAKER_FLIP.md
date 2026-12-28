@@ -41,7 +41,13 @@ No easing lies over a value that is wrong: cause 1 has none, and cause 2's value
 
 The second row reads the pass alone; the first reads the truth's new code too (TDD 1690 said no check did for its own).
 
-The walks (`chem_tool smooth`): WALKS
+The walks (`chem_tool smooth`): separate@6-6 holds SM1 (2741 frames walked). quota@12-16 (16352 frames walked): none of the
+beaker's rows is left (main: up to 102.4 over 9 tiles). Four small ones are, each 5 or 6 samples of a tile against the
+limit of 4, and none is this stage's:
+
+- steps 13 and 14, a drop under the funnel's stem, there whole in the frame the typed pour begins (up to 48.0). It changes
+  the same 54 pixels on main's sources; the beaker's row, larger in the same frames, stood in its place there.
+- step 16, a flask (8.2) and a mark of the screen's (26.7): main's own rows.
 
 ## The shader's ratchet (tools/shader_budget.json, raised in the open)
 
