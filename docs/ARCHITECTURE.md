@@ -1425,6 +1425,16 @@ header. The clauses stage by stage follow, a section a layer.
   together), `kinds_of`, `check_CV1`, `check_CV5`. The compendium's list is untouched. No header or directory added. Test:
   `test_compendium_substances.cpp` (also the five facts of the design: a vessel's readout, the room's air, a sign's lack of
   a kind, Gibbs energy across species, the progress reader and a key it does not know).
+- (Stage 1649, `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`, GAME_SPEC §13.27, §13.28, §13.33, §18 RB1) The compendium's body (the list, a page, the
+  periodic table) in a rectangle of the screen. `src/ui_reference_body.cpp` (a file added; no header, no directory): `RefMap` and `ref_map_of`
+  (`ui_impl.hpp`: the uniform scale from the notebook's own coordinates, its design, to a host's rectangle, `usable` down to 60% of the
+  width and `reflayout::least_body()` design px of height (516: the table's last row and its foot line, computed from the layout's constants; `Ui::reference_least`); the notebook's is the identity, flagged `notebook` by its own path alone, `in_notebook_host()`), `Impl::RefScope` (the host a call works in), `ref_hosts`,
+  `paint_reference_body(host)`, `press_reference_body(host, x, y)`, `body_locate` (the names of the body, in the design) and `ref_tab_press` /
+  `paint_reference_tab` (the tab's place in the screen's presses and paints). `comp_list()` and `page_view()` replace the constants
+  `COMP_LIST` and `PAGE_VIEW` (they stand on `ref_dh()`, the host's design height; the notebook's 1010); `body_hosted()` (the notebook's reference page or
+  the tab) replaces the notebook test in `comp_views_shown`, `page_shown`. `Ui::set_reference_tab(x, y, w, h, open)` (`ui.hpp`) gives the
+  rectangle. A host without the reference strip has `ptable:compounds` (`pt_back_rect`). The notebook paints and presses as before (the calculator's "with" list too: main's place in the notebook, held within the view in the tab alone, `pred_search_rect`). Tests:
+  `test_reference_body.cpp`, `test_reference_body_pins.cpp` (the notebook's commands, pinned on the base), `reference_hand.hpp`.
 
 ## `native/capi/`
 
@@ -2053,6 +2063,8 @@ header. The clauses stage by stage follow, a section a layer.
   answers go in `reviews/answers/`.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
+- (Stage 1676, `docs/TDD_1676_A_SCREEN_A_THREAD.md`) `native/tests/support/part.hpp`'s `dealt`: a test's loop whose items share nothing,
+  dealt between the case's threads.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what
   they need; there is no libchem_lab.a. `native/cmake/fp.cmake`: `CHEM_DEBUG_INFO`, `lines` or `full`
 - (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them

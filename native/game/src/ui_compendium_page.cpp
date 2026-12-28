@@ -99,7 +99,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	}
 	k = PageKept{};
 	k.key = key;
-	const float x0 = PAGE_VIEW.x, W = PAGE_VIEW.w;
+	const float x0 = page_view().x, W = page_view().w;
 	float y = 0.0f;
 	const auto add = [&](PagePart::Kind kind, std::string name, Rect r, std::string text = {}, size_t index = 0, uint32_t color = INK, float size = 13.0f) {
 		k.parts.push_back(PagePart{ kind, std::move(name), r, std::move(text), index, color, size, {}, 0 });
@@ -436,7 +436,13 @@ auto Ui::Impl::page_scroll_by(float by) -> void {
 }
 
 auto Ui::Impl::page_part_shown(const Rect &r) const -> float {
-	const float out = std::max({ 0.0f, PAGE_VIEW.y - r.y, r.y + r.h - (PAGE_VIEW.y + PAGE_VIEW.h) });
+	// (Stage 1649) a part taller than the view (a calculator's answer in a short tab) can never be wholly in it: it fades by how far it
+	// passes the view beyond what its own height must (a part the view holds, as it did: the same)
+	const float slack = std::max(0.0f, r.h - page_view().h);
+	const float out = std::max({ 0.0f, page_view().y - r.y - slack, r.y + r.h - (page_view().y + page_view().h) - slack });
+	if (slack > 0.0f && (r.y >= page_view().y + page_view().h || r.y + r.h <= page_view().y)) {
+		return 0.0f; // (none of it in view)
+	}
 	return std::clamp(1.0f - out / COMP_FADE_PX, 0.0f, 1.0f);
 }
 
@@ -449,12 +455,12 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		return true;
 	}
 	if (what == "page:" + page_open) {
-		r = PAGE_VIEW; // (the page itself)
+		r = page_view(); // (the page itself)
 		return true;
 	}
 	if (starts(what, "page:cite:")) {
 		r = page_cite_rect();
-		return page_cite_open && "page:cite:" + page_cite == what;
+		return page_cite_open && "page:cite:" + page_cite == what && page_cite_share() >= 1.0f;
 	}
 	if (pred_picking && starts(what, "page:predict:")) { // (Stage 1404) the search, over the page
 		if (what == "page:predict:search") {
@@ -473,7 +479,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		if (!p.name.empty() && p.name == what) {
 			r = page_rect(p);
 			if (p.name == "page:predict:result") { // (Stage 1404) the answer, a region: where it shows, faded in
-				const float top = std::max(r.y, PAGE_VIEW.y), foot = std::min({ r.y + r.h, PAGE_VIEW.y + PAGE_VIEW.h, pred_area_bottom() });
+				const float top = std::max(r.y, page_view().y), foot = std::min({ r.y + r.h, page_view().y + page_view().h, pred_area_bottom() });
 				r = Rect{ r.x, top, r.w, foot - top };
 				return pred_share() >= 1.0f && r.h >= 20.0f;
 			}
@@ -483,7 +489,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 			if (p.layer == 4 && seen_t() < 1.0f) {
 				return false; // (Stage 1488) a reaction newly seen, found once it is faded in
 			}
-			return r.y >= PAGE_VIEW.y - 0.5f && r.y + r.h <= PAGE_VIEW.y + PAGE_VIEW.h + 0.5f; // (all of it in the view)
+			return r.y >= page_view().y - 0.5f && r.y + r.h <= page_view().y + page_view().h + 0.5f; // (all of it in the view)
 		}
 	}
 	return false;
@@ -496,7 +502,7 @@ auto Ui::Impl::pred_area_bottom() const -> float {
 			return b.y + b.h + pred_shift() - 10.0f;
 		}
 	}
-	return PAGE_VIEW.y + PAGE_VIEW.h;
+	return page_view().y + page_view().h;
 }
 
 auto Ui::Impl::pred_whole(const Rect &r) const -> bool {
@@ -521,7 +527,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 			}
 		}
 	}
-	if (page_cite_open) {
+	if (page_cite_open && page_cite_share() >= 1.0f) {
 		out.push_back("page:cite:" + page_cite);
 	}
 	return out;
@@ -547,11 +553,13 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
-	notebook_open = true;
-	notices_open = false;
-	debug_open = false;
-	notebook_tab = 2;
-	reference_page = 1;
+	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
+		notebook_open = true;
+		notices_open = false;
+		debug_open = false;
+		notebook_tab = 2;
+		reference_page = 1;
+	}
 	comp_focus = false;
 	note_focus = 0;
 	calc_focus = -1;
@@ -612,15 +620,40 @@ auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
 	return {};
 }
 
-auto Ui::Impl::page_cite_rect() const -> Rect {
+auto Ui::Impl::page_cite_marker(Rect &m) const -> bool {
 	for (const PagePart &p : page_now().parts) {
 		if (p.kind == PagePart::Marker && p.text == page_cite) {
-			const Rect m = page_rect(p);
-			const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
-			const float h = 20.0f + 18.0f * static_cast<float>(lines);
-			const float top = m.y + m.h + 4.0f + h > PAGE_VIEW.y + PAGE_VIEW.h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
-			return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
+			m = page_rect(p);
+			return true;
 		}
+	}
+	return false;
+}
+
+// (Stage 1649, SM1) in the notebook the open source's box is where it was: it goes with its marker, off the view with it. In a tab it is held
+// within the view (RB1), so that it would stay at the view's edge after its marker had left: it shows as much as its marker is in the view
+// (the part's own fade by how far it passes), and is found and pressed no more than that
+auto Ui::Impl::page_cite_share() const -> float {
+	Rect m;
+	if (in_notebook_host()) {
+		return 1.0f;
+	}
+	if (!page_cite_marker(m)) {
+		return 0.0f; // (no marker on the page: its box has nothing to be beside, and is not drawn at the design's corner)
+	}
+	return page_part_shown(m);
+}
+
+auto Ui::Impl::page_cite_rect() const -> Rect {
+	Rect m;
+	if (page_cite_marker(m)) {
+		const size_t lines = wrapped(page_cite_text(page_cite), 54).size();
+		const float h = 20.0f + 18.0f * static_cast<float>(lines);
+		float top = m.y + m.h + 4.0f + h > page_view().y + page_view().h ? m.y - 4.0f - h : m.y + m.h + 4.0f; // (above where it would pass the view)
+		if (!in_notebook_host()) {
+			top = std::max(page_view().y, std::min(top, page_view().y + page_view().h - h)); // (RB1: in a tab held within it, the top the one that stays)
+		}
+		return Rect{ m.x + m.w - CITE_W, top, CITE_W, h };
 	}
 	return Rect{};
 }
@@ -658,7 +691,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		page_back_to();
 		return true;
 	}
-	if (page_cite_open && page_cite_rect().has(x, y)) {
+	if (page_cite_open && page_cite_share() >= 1.0f && page_cite_rect().has(x, y)) { // (wholly shown, as it is found: a half-faded box takes no press)
 		return true; // (its box read: it stays)
 	}
 	const double now = a11y_clock;
@@ -757,7 +790,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		return true;
 	}
 	shut_cite();
-	return PAGE_VIEW.has(x, y);
+	return page_view().has(x, y);
 }
 
 auto Ui::Impl::type_page(Ui::Key key, uint32_t codepoint) -> bool {
@@ -830,7 +863,7 @@ auto Ui::Impl::paint_page() -> void {
 			}
 		}
 	};
-	pred_unmet_boxes.clear();
+	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);
@@ -933,8 +966,12 @@ auto Ui::Impl::paint_page() -> void {
 			break;
 		}
 		case PagePart::Box: {
-			inset_box(r, a);
-			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, a), 14.0f, typeset::Face::Bold);
+			// (Stage 1649, RB1) the part of it in the view: a box taller than the view is painted as far as the view, its title where it stands
+			const float in_top = std::max(r.y, page_view().y), in_foot = std::min(r.y + r.h, page_view().y + page_view().h);
+			const Rect g = r.h > page_view().h && in_foot > in_top ? Rect{ r.x, in_top, r.w, in_foot - in_top } : r;
+			inset_box(g, a); // (Stage 1652: the one look of an inset box)
+			const float title = r.h > page_view().h ? a * page_part_shown(Rect{ r.x, r.y, r.w, 24.0f }) : a; // (a taller box's title leaves as a line does)
+			text_in(r.x + 12.0f, r.y + 20.0f, p.text, faded(INK, title), 14.0f, typeset::Face::Bold);
 			const double M = k.sub.g_per_mol;
 			if (p.text == "making a solution") {
 				const std::optional<double> c = number("molarity"), v = number("volume");
@@ -993,7 +1030,7 @@ auto Ui::Impl::paint_page() -> void {
 					name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 				}
 				if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-					pred_unmet_boxes[p.name.substr(19)] = hover_box(run, q);
+					(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
 				}
 			}
 			break;
@@ -1069,7 +1106,7 @@ auto Ui::Impl::paint_page() -> void {
 	}
 	pred_paint(k); // (Stage 1404) its search, over the page
 	// the open source's box, over the page, faded as a card is (SM1)
-	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now);
+	const float share = cards::share(page_cite_from, page_cite_open, page_cite_since, now) * page_cite_share();
 	if (share > 0.0f && !page_cite.empty()) {
 		const Rect c = page_cite_rect();
 		floating_card(c, share);
@@ -1080,7 +1117,7 @@ auto Ui::Impl::paint_page() -> void {
 		}
 	}
 	if (k.parts.empty()) {
-		text(PAGE_VIEW.x, PAGE_VIEW.y + 24, "no page for this", DIM, 14);
+		text(page_view().x, page_view().y + 24, "no page for this", DIM, 14);
 	}
 }
 

@@ -115,6 +115,7 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	};
 	hides(drawn_shown(Drawer::Details), drawn_open(Drawer::Details)); // (Stage 679: the details open over the room; Stage 1326: as drawn)
 	hides(notebook_open, NOTEBOOK);
+	hides(tab_live(), ref_tab_rect); // (Stage 1649)
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);

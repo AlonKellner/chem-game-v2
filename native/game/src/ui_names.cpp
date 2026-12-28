@@ -153,6 +153,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const ptable::Block &b : ptable::BLOCKS) {
 			add(std::string("ptable:") + b.name);
 		}
+		if (tab_live()) {
+			add("ptable:compounds"); // (Stage 1649) a host without the strip: the table's way back to the list
+		}
 	}
 	for (std::string &n : page_names()) {
 		add(std::move(n)); // (Stage 1295, §13.28) a page's parts, while it is shown
@@ -291,7 +294,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 	}
 	for (const NameSpot &s : names_shown()) {
-		if (s.level == 0 && pt_at(s.box.cx(), s.box.cy()) > 0) {
+		if (s.level == 0 && pt_at_screen(s.box.cx(), s.box.cy()) > 0) {
 			continue; // (Stage 1411) an open slot's element: the slot is its name of the screen ("ptable:<z>"), its card the element's
 		}
 		if (std::find(out.begin(), out.end(), s.name) == out.end()) {
