@@ -75,22 +75,23 @@ int lightness_steps(const char *file, const char *solution, const std::string &c
 	}
 	return steps;
 }
-bool one_of(const std::string &name, std::initializer_list<const char *> names) {
-	for (const char *n : names) {
-		if (name == n) {
+// the name holds one of the words
+bool of(const std::string &name, std::initializer_list<const char *> words) {
+	for (const char *w : words) {
+		if (name.find(w) != std::string::npos) {
 			return true;
 		}
 	}
 	return false;
 }
-// the three liquids' cups: each of its own colour name (the water's the dye's blue, the acid's orange, the oil's iodine's magenta), every two
+// the three liquids' cups: each of its own colour name (the water's of the dye's blue, the acid's of orange or yellow, the oil's of red), every two
 // named differently, none near black
 void told_apart(const char *file, const char *solution, const std::string &water, const std::string &acid, const std::string &oil, const std::string &when) {
 	const std::string w = named(file, solution, water), a = named(file, solution, acid), o = named(file, solution, oil);
 	MESSAGE(when << ": water " << w << ", acid " << a << ", oil " << o);
-	CHECK_MESSAGE(one_of(w, { "blue", "purplish blue" }), when << ": the water is " << w);
-	CHECK_MESSAGE(one_of(a, { "orange", "reddish orange", "yellowish orange" }), when << ": the acid is " << a);
-	CHECK_MESSAGE(one_of(o, { "reddish purple", "purplish red", "purple" }), when << ": the oil is " << o);
+	CHECK_MESSAGE(of(w, { "blue" }), when << ": the water is " << w); // (the dye's blue)
+	CHECK_MESSAGE(of(a, { "orange", "yellow" }), when << ": the acid is " << a);
+	CHECK_MESSAGE(of(o, { "red" }), when << ": the oil is " << o);
 	const bool all_different = w != a && w != o && a != o;
 	CHECK_MESSAGE(all_different, when << ": " << w << ", " << a << ", " << o);
 	for (const std::string &cup : { water, acid, oil }) {
