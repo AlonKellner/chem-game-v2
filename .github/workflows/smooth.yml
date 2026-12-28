@@ -87,9 +87,10 @@ jobs:
           chmod +x native/build-core/chem_tool
           mkdir -p out
           # (Stage 973) four walks at once, a thread each: 29 % less than two with two threads each, the findings the same
+          # (Stage 1688) a walk at its limit ends itself, with what it saw and where it stopped (`timeout` only where it does not)
           # (1: it found something, as most do; the record judges. Anything else, and a walk cut short, leaves no whole file)
           python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=${{ matrix.shard == 'long' && '2' || '1' }} xargs -P 4 -I ID \
-            sh -c 'timeout $(python3 -I tools/smooth_record.py limit ID) native/build-core/chem_tool smooth "ID" --json > "out/ID.json" || echo "ID: exit $?"'
+            sh -c 'L=$(python3 -I tools/smooth_record.py limit ID); timeout $((L + 600)) native/build-core/chem_tool smooth "ID" --json --seconds $L > "out/ID.json" || echo "ID: exit $?"'
       - name: held to the record
         run: |
           python3 -I tools/smooth_record.py not-walked  # (Stage 695: no gap read as a pass)

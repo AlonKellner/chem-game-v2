@@ -100,13 +100,25 @@ def compare(now, kept):
     return more, less
 
 
+def cut_of(halves):
+    """(Stage 1688) (the first step not walked to its end, what is said) of a walk cut by its limit; (None, "") of a whole one."""
+    cut = [w for w in halves if w.get("cut")]
+    if not cut:
+        return None, ""
+    said_ = [(f"{w['half']}: " if w.get("half") else "") + f"not seen past {w['seconds']:.0f} s of walking: cut in step "
+             f"{w['cut']['step']} of {w['cut']['steps']}, {w['cut']['walked_s']:.0f} s into its play" for w in cut]
+    return min(w["cut"]["step"] for w in cut), "; ".join(said_)
+
+
 def run(paths, write, approved, kept_dir, out=print, walked_on=None):
     bad = 0
+    unseen = []  # (Stage 1688) the experiments not walked to their end: named together, last
     for path in paths:
         try:
             each = walks(path)
         except (OSError, ValueError) as e:
             out(f"{path}: no walk to read ({e})")
+            unseen.append(os.path.splitext(os.path.basename(path))[0])
             bad += 1
             continue
         for name in dict.fromkeys(w["id"] for w in each):
@@ -115,6 +127,7 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
             wrong += ["its walk saw no picture: nothing was judged" for w in halves if w["played"] and not w["shown"]]
             if wrong:
                 out(f"{name}: {wrong[0]}")
+                unseen.append(name)
                 bad += 1
                 continue
             now = record_of(halves)
@@ -125,9 +138,17 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
             if os.path.exists(file):
                 with open(file) as f:
                     kept = json.load(f)
+            step, cut = cut_of(halves)
+            if cut and kept:  # (Stage 1688: a row of a step it did not finish is not gone; what it did see is judged)
+                kept = dict(kept, rows=[r for r in kept["rows"] if r["step"] < step or (r["step"], r["thing"]) in {(n["step"], n["thing"]) for n in now["rows"]}])
             more, less = compare(now, kept) if kept else ([] if write else ["no record"], [])
             for line in more + less:
                 out(f"{name}: {line}")
+            if cut:  # (never a pass, and never a record)
+                out(f"{name}: CUT, {cut}")
+                unseen.append(name)
+                bad += 1
+                continue
             if more and not (write and approved):
                 bad += 1
                 continue
@@ -140,6 +161,8 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
                 with open(file, "w") as f:
                     f.write(json.dumps(now, indent="\t", ensure_ascii=False) + "\n")
             out(f"{name}: ok, {len(now['rows'])} rows stand{', ' + str(len(less)) + ' gone' if less else ''}")
+    if unseen:
+        out(f"NOT SEEN TO THE END ({len(unseen)}), so not clean: {', '.join(sorted(unseen))}")
     return 1 if bad else 0
 
 
@@ -399,7 +422,7 @@ def full_walk_here(ids, again=None):
 
 def walk(ids, write, approved, again=None):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
-    command = ("timeout $(python3 -I tools/smooth_record.py limit {item}) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
+    command = ("L=$(python3 -I tools/smooth_record.py limit {item}); timeout $((L + 600)) $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json --seconds $L > $OUT/walk.json "
                "|| echo \"{item}: exit $?\"")
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
@@ -509,11 +532,27 @@ def self_test():
         seconds_kept({"x": 100}, kept=mine)
         assert walk_seconds(seed, mine) == {"x": 150.0, "y": 50, "z": 10}
         assert all(walk_seconds().get(i) for i in ("separate", "extraction"))  # (the seed's)
+        # (Stage 1688) a walk cut by its limit: what it saw is judged, a later step's row is not "gone", it writes no
+        # record and passes nothing; one that left no file is named with it
+        cut = {"cut": {"step": 2, "steps": 5, "walked_s": 40.0}, "seconds": 4500.0}
+        assert go(base, write=True, approved=True) == 0
+        assert go(walk(found(1, "flask", 22.0, 9), **cut)) == 1
+        assert not any("gone" in x for x in lines) and "not seen past 4500 s of walking: cut in step 2 of 5" in lines[-2]
+        assert lines[-1] == "NOT SEEN TO THE END (1), so not clean: x"
+        assert go(walk(**cut)) == 1 and [x for x in lines if "gone" in x and "step 1" in x]
+        assert go(walk(found(1, "beaker", 22.0, 9), **cut)) == 1 and any("NEW" in x for x in lines)
+        was = open(os.path.join(kept, "x.json")).read()
+        assert go(walk(found(1, "flask", 1.0, 1), **cut), write=True, approved=True) == 1
+        assert open(os.path.join(kept, "x.json")).read() == was
+        assert go(base) == 0 and not any("NOT SEEN" in x for x in lines)
+        none = os.path.join(d, "ksp.json")
+        open(none, "w").close()
+        assert run([none], False, False, kept, lines.append) == 1 and lines[-1].endswith("not clean: ksp")
         # a pair's two halves, one experiment; a walk that saw no picture is not a clean one
         pair = [walk(found(1, "flask", 9.0, 2), half="the real lab"), walk(half="the ideal lab", shown=0)]
         with open(path, "w") as f:
             json.dump(pair, f)
-        assert run([path], False, False, kept, lines.append) == 1 and "no picture" in lines[-1]
+        assert run([path], False, False, kept, lines.append) == 1 and "no picture" in lines[-2]
         pair[1]["shown"] = 9
         assert [(r["thing"], r["eye"]) for r in record_of(pair)["rows"]] == [("flask, the real lab", 9.0)]
         # (Stage 682) an argument `walk` does not know, or an experiment there is not, walks nothing
