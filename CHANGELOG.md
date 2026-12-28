@@ -1,11 +1,11 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1689; a tip is not made over a slurry)
+## Unreleased (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
 
-- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel where liquid stands free over the solids (more
-  than their pores and a filter's paper keep wet, over 0.1 mL) is refused with "pour it through a filter", changing nothing, and
-  the pair offers no tip chip; dry or wetted solids tip as before. Not complete: the density jar's puzzles (17a, 17b, 18) and the
-  tutorials `metal_unknown` and `specific_heat` still tip a lump out of water.
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
+  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
+  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
+  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

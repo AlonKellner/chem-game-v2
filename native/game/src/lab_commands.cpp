@@ -2295,9 +2295,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
-		// (Stage 1689, GAME_SPEC §13 `tip`) a hand tips solids, not a slurry: where liquid stands free over or among them (more than
-		// their pores and a filter's paper keep wet, `free_liquid_m3`) the way is the pour through a filter; the vessel is unchanged
-		if (what == "tip" && solid_m3(items[static_cast<size_t>(from)]) > 0.0 && free_liquid_m3(items[static_cast<size_t>(from)]) > ItemView::SLURRY_FREE_ML * 1e-6) {
+		// (Stage 1689, GAME_SPEC §13 `tip`) a hand tips pieces, not grains in liquid: where grains (a solid over the kernel's line
+		// between a lump and a bed, `lump`) lie in liquid that stands free, the way is the pour through a filter; unchanged
+		if (what == "tip" && slurry_of(items[static_cast<size_t>(from)])) {
 			why = refuse("pour_through_filter", "pour it through a filter");
 			return false;
 		}

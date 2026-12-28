@@ -4080,6 +4080,23 @@ auto Lab::Impl::free_liquid_m3(const Item &x) const -> double {
 	return std::max(liquid_m3(x) - solids_keep_m3(x) - paper, 0.0);
 }
 
+auto Lab::Impl::slurry_of(const Item &x) const -> bool {
+	// (Stage 1689, GAME_SPEC §13 `tip`) the kernel's line between a piece and grains in liquid (Stage 316: `lump`, fewer than
+	// SETTLING_GRAINS): a solid over it lies in the liquid as a bed, and with liquid standing free the vessel is a slurry; a lump
+	// alone is a piece, which goes over the lip whole; a lump among grains is in the slurry
+	if (!(free_liquid_m3(x) > ItemView::SLURRY_FREE_ML * 1e-6)) {
+		return false;
+	}
+	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && !lump(state, s)) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void Lab::Impl::wet_with(const Item &x, double solids_m3, std::vector<SpeciesAmount> &moved) const {
 	// (Stage 773: a filter's paper or frit keeps its own; its cake scraped off takes its pores' share, as a bed's does)
 	const double all = solid_m3(x), keeps = solids_keep_m3(x), liquid = liquid_m3(x.cell);
