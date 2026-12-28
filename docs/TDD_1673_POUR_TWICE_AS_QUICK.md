@@ -5,7 +5,7 @@ The user's play of 2026-12-27, note 8: "pouring should be twice as fast in all a
 ## What changes
 
 - `clock_speed()`: while a hand pours (`pouring && drag >= 0`) the lab's clock runs `HAND_POUR_PACE` times the (capped) player's speed, as at the speed key. The plan's five seconds, the way back and the flow keep their shape in the lab's seconds.
-- `STILL_S` (the bar's second still, the tap's too) and `CHIPS_REST_S` (the chips' rest, the tap's stand hover too) are over the pace: 0.5 s and 0.15 s.
+- `STILL_S` (the bar's second still, the tap's too) is over the pace: 0.5 s. `CHIPS_REST_S` (the chips' rest, the tap's stand hover too) keeps main's 0.3 s (Judge, 2026-12-28: the user asked for the pour's wait to be halved, not the chips').
 - Not changed: `MOVE_SECONDS` (the hand's turn and reach; the smoothness limits SM1 hold as they were), the pour law, the kernel, a slow pour by a small tilt (the plan is the same, shorter), the least pour of a drop.
 
 ## Why the clock, and why rounds

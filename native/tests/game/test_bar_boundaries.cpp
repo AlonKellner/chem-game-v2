@@ -1165,13 +1165,15 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	// (the pointer stays off the column while the top layer pours: 30 mL of it gone, where main's 120 frames came at pace 1)
+	// (the pointer stays off the column while the top layer pours: main's 120 frames at pace 1, 60 at the doubled pace; what is poured
+	// meanwhile is a few mL, the pour having begun at the press's half second and stopped as the pointer left the column: the
+	// held volume falls before the pointer comes, so it arrives during a pour that has begun, on main's timing too)
 	const double h0 = held_by(*p.ui, "beaker");
 	for (int k = 0; k < 60; ++k) { // (main's 120 frames, at the doubled pace)
 		p.x = 760.0f;
 		p.frame();
 	}
-	MESSAGE("the top layer, before the pointer comes: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 60 frames");
+	CHECK_MESSAGE(held_by(*p.ui, "beaker") < h0 - 0.5, "the pour had begun before the pointer came: ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 60 frames");
 	const std::vector<float> later = bounds_at(*p.ui, kLy);
 	REQUIRE(later.size() == first.size());
 	// (the boundary between the layers, the bottom layer's top, stands where it stood: the slots are as they were when the pour began; the
