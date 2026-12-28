@@ -516,7 +516,8 @@ TEST_CASE("name cards: at a person's pace, Tab reaches a name and Enter opens it
 		hand.ui->frame(1.0 / 60.0);
 		hand.ui->draw();
 	}
-	// (Stage 1699) Enter on a compound's name is a click on it: its page opens at once, and its card pins nothing
+	// (Stage 1699) Enter on a compound's name is a click on it: its page opens at once, and its card pins nothing; the tree's On state of a PINNED card
+	// (set while pinned, off after Esc) is watched in the case above that pins malachite's card by a press on its body ("pinned by a press", Stage 1254)
 	CHECK(hand.ui->compendium_page() == reached.substr(5));
 	const std::vector<lab::Ui::NameCardView> cards = hand.ui->name_cards();
 	for (const lab::Ui::NameCardView &c : cards) {
@@ -604,19 +605,19 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 			}
 		}
 	}
-	// (Stage 1699: the flask, in the jar's place) a name whose card, beside it, opens over the flask's middle: (Stage 1423) a card opened from a word on the screen meets
+	// (Stage 1699: the flask) a name whose card, beside it, opens over the flask's middle: (Stage 1423) a card opened from a word on the screen meets
 	// no vessel where it has a free place, so the name stands where none is (the other side past the screen's left edge,
-	// over and under it the jar), and the card opens on its side, over the jar but for the jar's top
-	std::optional<lab::a11y::Element> jar;
+	// over and under it the flask), and the card opens on its side, over the flask but for the flask's top
+	std::optional<lab::a11y::Element> flask;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
 		if (e.name == "item:flask") {
-			jar = e;
+			flask = e;
 		}
 	}
-	REQUIRE(jar.has_value());
-	// (Stage 1699: the card is 320 wide and 283 tall, so the jar can never be left a part; the flask, taller, is. The name is a long run, so the
+	REQUIRE(flask.has_value());
+	// (Stage 1699: the card is 320 wide and 283 tall, so a jar can never be left a part; the flask, taller, is. The name is a long run, so the
 	// side past it is off the screen, and the card opens on its side with the flask's middle under it and its right edge seen)
-	const float x0 = jar->x + 153.0f, y0 = jar->y + 85.0f;
+	const float x0 = flask->x + 153.0f, y0 = flask->y + 85.0f;
 	hand.ui->show_text(lab::typeset::markup("{name:malachite|malachite malachite malachite malachite malachite} is green.", chem::builtin_species()), x0, y0, 20.0f, 900.0f);
 	hand.frame();
 	float nx = 0.0f, ny = 0.0f;
@@ -627,12 +628,12 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE(c != nullptr);
 	REQUIRE(c->open);
 	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
-	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the flask's middle: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << jar->x << "," << jar->y);
+	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the flask's middle: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << flask->x << "," << flask->y);
 	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
-	// the jar where the card leaves it seen: a press there is the jar's
+	// the flask where the card leaves it seen: a press there is the flask's
 	float lx = 0.0f, ly = 0.0f;
-	REQUIRE_MESSAGE(hand.ui->locate("item:flask", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
-															   << jar->x << ", " << jar->y << " (" << jar->w << " x " << jar->h << ")");
+	REQUIRE_MESSAGE(hand.ui->locate("item:flask", lx, ly), "the flask's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the flask at "
+															   << flask->x << ", " << flask->y << " (" << flask->w << " x " << flask->h << ")");
 	CHECK_FALSE(in_card(lx, ly));
 	CHECK(hand.ui->name_at(lx, ly) == "item:flask");
 	// a square wholly under the card: not on the screen
@@ -652,7 +653,7 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE_MESSAGE(!hidden.empty(), "a square well inside the card");
 	float hx = 0.0f, hy = 0.0f;
 	CHECK_FALSE_MESSAGE(hand.ui->locate(hidden, hx, hy), hidden << " at " << hx << ", " << hy);
-	// to the jar's seen part at a person's pace and pressed: the card is not pinned by it
+	// to the flask's seen part at a person's pace and pressed: the card is not pinned by it
 	hand.glide(lx, ly, 0.5);
 	CHECK(hand.ui->name_at(hand.x, hand.y) == "item:flask");
 	hand.click();
