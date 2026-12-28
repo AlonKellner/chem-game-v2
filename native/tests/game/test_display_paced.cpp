@@ -33,7 +33,8 @@ namespace {
 // the display shoulder's own knee, read from its line in the shader (optics_pixel.glsl SHOULDER_KNEE), not typed a second time: the user,
 // see the records: inbox/user_words.md, the 2026-12-27T23:11Z line, [q1838] "Recommendation approved.";
 // inbox/verdicts.jsonl, id 1838, by "user", answered, the same words;
-// q1838, 2026-12-27 23:11Z: "Recommendation approved" (a pixel between 0.85857 and 0.86 is moved by the shoulder, so 0.86 let the wall check fail)
+// the question in inbox/for_user.md, section 2026-12-27T23:01Z, option (a): "let the test use the display's own exact number, read from the
+// same place in the code"; the approval covers exactly this knee read from SHOULDER_KNEE and no other limit in Stage 1575.
 double shoulder_knee() { // (read once, at its first use in a test, never at the binary's start)
 	static const double knee = [] {
 	const std::string src = pupil::read("native/game/shader/optics_pixel.glsl");
