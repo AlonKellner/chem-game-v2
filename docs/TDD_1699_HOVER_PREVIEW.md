@@ -88,6 +88,13 @@ Other files, each changed by the click or by the line that went (the user, 2026-
 5. `check_PG3` (PG3's check) took the head as the texts before the phase chip; it takes the texts up to the last name (the formula's last piece) and fails
    on a phase chip; its self-test lost the chip from the good trace and has a case with one (fires). `preview: PG3 ...` and the sweep call it unchanged.
 
+## Cases that pass on the base (Stage 1697)
+
+passes on base: preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name and no text (Stage 1691): a self-test of `check_PG3`, a function of the test file, on synthetic traces; it holds the changed check (a chip now fires) and needs nothing of the stage's code.
+passes on base: name cards: at a person's pace, the card is held while the pointer travels to it, pinned by a press, and once let go and left fades out with no frame's jump (Stage 1254): its changed part pins the card by a press on its body, which main does too (main also pinned by the word's press, the part dropped); every other assertion is as it was.
+passes on base: name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen, and one wholly under it is not on the screen (Stage 1254): the claim (what a card leaves seen of a vessel is located, what it covers is not on the screen) holds on main's smaller card as well; only the place of the word was changed to find a place where the bigger card still covers part of a vessel (the flask's edge).
+passes on base: name cards: HV1 fires on another species' name, a phase chip, a property's label, the "open the page" line, a title missing and a click that opened another page (Stage 1699): the self-test of `check_HV1`, a function of the test file, on synthetic traces; the check on a real card is the case before it, which fails on main.
+
 ## Runs
 
 - A1's test on main: `make fail-first` run 52282337006 (`run/stage-1699-fail-first/c8d59accd`, main at 276da7ed1): failed at the case named; Part A
