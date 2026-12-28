@@ -1945,7 +1945,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double r = std::min(ramp_s / RAMP_S, 1.0), e = r * r * (3.0 - 2.0 * r); // (Stage 1673: the plan's tilt eased in)
+			const double e = std::min(ramp_s / RAMP_S, 1.0); // (Stage 1673: the plan's tilt eased in, its share rising evenly: how fast it speeds up has no step where the pour begins)
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (pour_to > 0.0) {
 				follow(aim);
