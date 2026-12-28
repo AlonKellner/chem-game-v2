@@ -209,12 +209,15 @@ auto Ui::Impl::ref_row_h(const reftab::RefTable &t) -> float {
 
 auto Ui::Impl::ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const -> Rect {
 	const float h = ref_row_h(t);
-	return Rect{ REF_LIST.x, REF_LIST.y + static_cast<float>(k) * h - scroll, REF_LIST.w, h - 4.0f };
+	return Rect{ ref_list().x, ref_list().y + static_cast<float>(k) * h - scroll, ref_list().w, h - 4.0f };
 }
 
 auto Ui::Impl::ref_most() const -> float {
+	if (reference_page == 2 && tables_hosting) { // (Stage 1712) the reactions, in the panel: 40 px a reaction
+		return std::max(0.0f, static_cast<float>(lab_reactions().size()) * 40.0f - (ref_dh() - 164.0f));
+	}
 	const reftab::RefTable *t = ref_table(reference_page);
-	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - REF_LIST.h);
+	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - ref_list().h);
 }
 
 auto Ui::Impl::ref_scroll() const -> float {
@@ -232,7 +235,7 @@ auto Ui::Impl::ref_row_whole(const reftab::RefTable &t, size_t k, Rect &r) const
 		return false;
 	}
 	r = ref_row_rect(t, k, ref_scroll());
-	return r.y >= REF_LIST.y - 0.5f && r.y + r.h <= REF_LIST.y + REF_LIST.h + 0.5f;
+	return r.y >= ref_list().y - 0.5f && r.y + r.h <= ref_list().y + ref_list().h + 0.5f;
 }
 
 // the keys' focus on a row: the list eased so that the row, the one before it and the one after it are in the list
@@ -246,7 +249,7 @@ auto Ui::Impl::ref_keep_in_sight(const std::string &name) -> void {
 		return;
 	}
 	const float k = static_cast<float>(std::atoi(std::string(rest).c_str())), h = ref_row_h(*t);
-	const float lo = (k + 2.0f) * h - REF_LIST.h, hi = std::max(0.0f, (k - 1.0f) * h);
+	const float lo = (k + 2.0f) * h - ref_list().h, hi = std::max(0.0f, (k - 1.0f) * h);
 	const float now = std::clamp(ref_scroll_to, 0.0f, ref_most());
 	const float want = std::clamp(std::min(std::max(now, lo), std::max(hi, lo)), 0.0f, ref_most());
 	if (std::fabs(want - now) > 0.5f) {
@@ -601,7 +604,7 @@ auto Ui::Impl::ref_press(float x, float y) -> bool {
 		// a row pressed pins its substance's card, beside its name
 		const std::string name = "name:" + t->rows[k].species;
 		for (const NameSpot &s : name_spots) {
-			if (s.name == name && REF_LIST.has(s.box.cx(), s.box.cy())) {
+			if (s.name == name && ref_list().has(ref_ux(s.box.cx()), ref_uy(s.box.cy()))) {
 				open_card(s);
 				for (NameCard &c : name_cards) {
 					c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
@@ -652,13 +655,7 @@ auto Ui::Impl::ref_open_given() -> void {
 	for (int k = FIRST_TABLE_PAGE; k < PAGE_COUNT && page == 1; ++k) {
 		page = std::find(pages.begin(), pages.end(), PAGES[k]) != pages.end() ? k : page;
 	}
-	notebook_open = true;
-	notices_open = false;
-	debug_open = false;
-	notebook_tab = 2;
-	reference_page = page;
-	comp_focus = false;
-	note_focus = 0;
+	open_tables(page); // (Stage 1712) the tables' tab
 }
 
 // ---- painting a table's page
@@ -706,9 +703,9 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	for (size_t k = 0; k < t.rows.size(); ++k) {
 		const reftab::Row &row = t.rows[k];
 		const Rect r = ref_row_rect(t, k, scroll);
-		const float out = std::max({ 0.0f, REF_LIST.y - r.y, r.y + r.h - (REF_LIST.y + REF_LIST.h) });
+		const float out = std::max({ 0.0f, ref_list().y - r.y, r.y + r.h - (ref_list().y + ref_list().h) });
 		const float a = std::clamp(1.0f - out / EDGE_FADE_PX, 0.0f, 1.0f);
-		below += r.y + r.h > REF_LIST.y + REF_LIST.h + 0.5f ? 1 : 0;
+		below += r.y + r.h > ref_list().y + ref_list().h + 0.5f ? 1 : 0;
 		if (a <= 0.0f) {
 			continue;
 		}

@@ -131,7 +131,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// (Stage 1277, §13.27) the compendium's search, chips and rows, while its page is shown
 	if (compendium_shown()) {
 		add("compendium:search");
-		if (ptable_door()) {
+		if (ptable_door() && !doors_dropped()) {
 			add("compendium:ptable");
 		} // (Stage 1581) the "periodic table" button atop the list
 		for (const auto &[name, r] : comp_chips()) {
@@ -160,7 +160,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const ptable::Block &b : ptable::BLOCKS) {
 			add(std::string("ptable:") + b.name);
 		}
-		if (tab_live()) {
+		if (tab_live() && !doors_dropped()) {
 			add("ptable:compounds"); // (Stage 1649) a host without the strip: the table's way back to the list
 		}
 	}

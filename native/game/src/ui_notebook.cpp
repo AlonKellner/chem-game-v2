@@ -639,8 +639,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	}
 	if (notebook_tab == 1) {
 		if (notebook_rect("calc:compendium").has(x, y)) { // (Stage 1404) the compendium's list, where a page's calculator is
-			notebook_tab = 2;
-			reference_page = 1;
+			open_tables(1); // (Stage 1712) the tables' tab, where the compendium is now
 			page_trail.clear();
 			if (!page_open.empty()) {
 				page_back_to();

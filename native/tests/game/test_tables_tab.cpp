@@ -88,7 +88,7 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 	hand.pause(0.4);
 	look(hand, "b-open");
 	CHECK(hand.count_text("compendium") >= 1);
-	CHECK(hand.count_text("periodic table") >= 1);
+	CHECK(hand.count_text("periodic table") == 0); // (two rows: the elements are a button of the compendium's; no door button repeats it)
 	CHECK(hand.count_text("reference tables") >= 1);
 	hand.press("tables:elements");
 	hand.pause(0.5);
@@ -98,8 +98,17 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 	hand.pause(0.5);
 	look(hand, "d-compounds");
 	CHECK(hand.seen("compendium:search"));
+	CHECK_FALSE(hand.seen("compendium:ptable"));
 	const std::vector<std::string> rows = hand.ui->compendium_rows();
 	REQUIRE(!rows.empty());
+	hand.press("tables:densities");
+	hand.pause(0.6);
+	look(hand, "f-densities");
+	hand.press("tables:reactions");
+	hand.pause(0.6);
+	look(hand, "g-reactions");
+	hand.press("tables:compounds");
+	hand.pause(0.6);
 	hand.press("compendium:open:" + rows.front()); // (a row's "open the page")
 	hand.pause(0.5);
 	look(hand, "e-compound-page");

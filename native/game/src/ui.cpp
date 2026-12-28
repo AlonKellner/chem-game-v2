@@ -2391,8 +2391,14 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
+			}
+			return;
+		}
 	}
-	if (m.ref_table_shown() && Impl::REF_LIST.has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
+	if (m.notebook_open && m.notebook_tab == 2 && m.ref_table_shown() && m.ref_list().has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 		}
@@ -2448,8 +2454,14 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+			if (std::isfinite(dy)) {
+				m.ref_scroll_by(-dy / host.s);
+			}
+			return;
+		}
 	}
-	if (m.ref_table_shown() && Impl::REF_LIST.has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
+	if (m.notebook_open && m.notebook_tab == 2 && m.ref_table_shown() && m.ref_list().has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
 		if (std::isfinite(dy)) {
 			m.ref_scroll_by(-dy);
 		}
@@ -3586,7 +3598,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what.starts_with("reference:")) { // (Stage 1486) a table's row, its source marker and box, its "why", while its page is shown
 		Rect r;
-		return m.ref_locate(what, r) && centre(r);
+		if (m.notebook_open && m.notebook_tab == 2 && m.ref_locate(what, r)) {
+			return centre(r);
+		}
+		for (const RefMap &host : m.ref_hosts()) { // (Stage 1712) the panel's page, in its host
+			const Impl::RefScope scope(m, &host);
+			if (!host.notebook && m.tables_hosting && m.ref_locate(what, r)) {
+				return centre(host.to_host(r));
+			}
+		}
+		return false;
 	}
 	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen

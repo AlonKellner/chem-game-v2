@@ -19,9 +19,9 @@ struct Group {
 	std::vector<int> pages; // PAGES' indices, in the order the buttons stand
 };
 
-// the three groups the user asked for: the compendium, the periodic table, the reference tables
+// the two rows: the compendium (the user's views: elements, compounds, reactions; mixtures joins with Stage 1704) and the reference tables
 const std::vector<Group> &groups() {
-	static const std::vector<Group> g = { { "compendium", { 1, 2 } }, { "periodic table", { 0 } }, { "reference tables", { 3, 4, 5, 6 } } };
+	static const std::vector<Group> g = { { "compendium", { 0, 1, 2 } }, { "reference tables", { 3, 4, 5, 6 } } };
 	return g;
 }
 
@@ -63,10 +63,10 @@ auto Ui::Impl::tables_rect(std::string_view name, Rect &r) const -> bool {
 	return false;
 }
 
-// the body follows the panel as it is drawn: its rectangle the panel's, open while the panel shows a page the body is (the compendium's
-// list, its pages and the periodic table); the tables' own pages are not it
+// the body follows the panel as it is drawn: its rectangle the panel's, open while the panel is shown, whatever its page (the compendium's
+// list, its pages and the periodic table when reference_page is 1; the reactions or a table: painted by paint_tables_pages in the same rectangle)
 auto Ui::Impl::tables_sync() -> void {
-	const bool body = drawn_shown(Drawer::Tables) && reference_page == 1;
+	const bool body = drawn_shown(Drawer::Tables);
 	if (body) {
 		ref_tab_rect = tables_body();
 		ref_tab_open = true;
@@ -103,6 +103,12 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 			return true;
 		}
 	}
+	if (tab_live() && reference_page >= 2) { // (a table's or the reactions' page: its press in the host's design)
+		const RefMap host = ref_map_of(ref_tab_rect);
+		const RefScope scope(*this, &host);
+		ref_press(host.ux(x), host.uy(y));
+		return true;
+	}
 	ref_tab_press(x, y); // (the body's, where it fell on it)
 	return true; // (the panel takes what falls on it: nothing goes through to the room)
 }
@@ -131,10 +137,43 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		}
 		y += any ? LABEL_H + BUTTON_H + GROUP_GAP : 0.0f;
 	}
-	if (reference_page != 1) { // (the tables' and the reactions' own pages: hosted in the panel in the stage's next step)
-		const Rect b = tables_body();
-		text(b.x + PAD, b.y + 28.0f, std::string(page_word(reference_page)) + ": its page opens here next", DIM, 14);
+	paint_tables_pages();
+}
+
+// the reactions' and the tables' pages in the body's rectangle: each painted in the notebook's design under the host's scale while any of it
+// shows, faded as a whole by its share (a page change fades, SM1); the compendium's body (page 1) is paint_reference_tab's
+auto Ui::Impl::paint_tables_pages() -> void {
+	if (!tab_live()) {
+		return;
 	}
+	if (!ref_given(reference_page)) {
+		reference_page = 1;
+	}
+	ref_settle();
+	for (int k = 2; k < PAGE_COUNT; ++k) {
+		const float share = ref_share(k);
+		if (share <= 0.0f || !ref_given(k)) {
+			continue;
+		}
+		const size_t c0 = list.commands.size(), s0 = name_spots.size();
+		paint_reference_body(ref_tab_rect, k);
+		fade_commands(c0, share);
+		if (share < 1.0f) {
+			name_spots.resize(std::min(name_spots.size(), s0));
+		}
+	}
+}
+
+// where every press that opens a page lands (the name cards' "open the page", a calculator's link, an element's name, the puzzle's given
+// table): the panel shut or open, now open and pinned at `page`, eased in as its handle's is
+auto Ui::Impl::open_tables(int page) -> void {
+	notices_open = false;
+	right_notes.hover = right_notes.pinned = Drawer::Tables;
+	reference_page = page;
+	comp_focus = false;
+	note_focus = 0;
+	calc_focus = -1;
+	tables_sync();
 }
 
 } // namespace lab

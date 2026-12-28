@@ -1420,7 +1420,7 @@ struct Ui::Impl {
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || tab_live(); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
 	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
 	struct RefScope { // (works in a host's coordinates while it lives; nests)
@@ -1432,7 +1432,7 @@ struct Ui::Impl {
 		RefScope &operator=(const RefScope &) = delete;
 	};
 	void paint_ref_body(); // the compendium's body in the notebook's coordinates: a page, else the list or the table
-	void paint_reference_body(const Rect &host); // ... in `host` (to the draw list), its names laid there
+	void paint_reference_body(const Rect &host, int page = 1); // ... in `host` (to the draw list), its names laid there
 	bool press_reference_body(const Rect &host, float x, float y); // a press at a point of the screen: the body's own presses; true where it fell on `host`
 	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
 	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
@@ -1441,12 +1441,17 @@ struct Ui::Impl {
 	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
 	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
 	static constexpr const char *TABLES_BUTTONS[] = { "compounds", "reactions", "elements", "densities", "solubility", "dyes", "metals" }; // (a page's word: PAGES' 1, 2, 0, 3 to 6)
-	bool tables_hosting = false; // ref_tab_rect and ref_tab_open are the tables' panel's now
+	bool tables_hosting = false;
+	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
+	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
 	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
 	Rect tables_body() const; // the body's rectangle in the panel as drawn
 	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
+	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
+	void paint_reactions(); // the reactions page, in the notebook's design (the notebook's and the panel's)
+	void open_tables(int page); // (Stage 1712) the tables' panel opened and pinned, at a page: where every press that opens a page lands
 	bool in_notebook_host() const { return ref_cur != nullptr ? ref_cur->notebook : nb_body(); } // (the host in hand is the notebook's: where the base's places are kept as they were)
 	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->notebook : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
 	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
@@ -1464,7 +1469,15 @@ struct Ui::Impl {
 	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
 	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
 	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
-	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::LIST_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::LIST_TOP - reflayout::LIST_FOOT }; }
+	Rect comp_list() const {
+		const float top = doors_dropped() ? panel_list_top() : reflayout::LIST_TOP; // (Stage 1712: the panel's list starts under the chips it has)
+		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + top, NOTEBOOK.w - 40, ref_dh() - top - reflayout::LIST_FOOT };
+	}
+	// (Stage 1712) the list's top in the panel host: the notebook leaves room for two rows of label chips (LIST_TOP 280); the panel's list starts
+	// 12 px under the rows there are, eased (SM1) when a row comes or goes
+	float panel_list_top() const;
+	mutable float ptop_from = -1.0f, ptop_to = -1.0f;
+	mutable double ptop_since = 0.0;
 	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
 	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
@@ -1730,7 +1743,8 @@ struct Ui::Impl {
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_kept; // (as the bench gives it)
 	mutable std::string ref_kept_key;
 	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 64.0f; // (Stage 1546: two swatches 24 px high, stacked)
-	static constexpr Rect REF_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, 744 }; // (the rows' room; the dyes' note under it)
+	Rect ref_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, ref_dh() - 266.0f }; } // (Stage 1712: the notebook's 744 at its 1010; a host's design is as tall as the host)
+	//  // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
 	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
 	int ref_target = 1;
@@ -1744,7 +1758,7 @@ struct Ui::Impl {
 	float ref_scroll() const;
 	float ref_most() const;
 	void ref_scroll_by(float by);
-	bool ref_table_shown() const { return notebook_open && notebook_tab == 2 && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
+	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
 	float ref_gone_scroll = 0.0f; // the scroll of the page going while it fades
 	static float ref_row_h(const reftab::RefTable &t);
 	Rect ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const;

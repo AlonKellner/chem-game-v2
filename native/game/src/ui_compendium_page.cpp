@@ -614,12 +614,8 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 		page_trail.clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
-	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
-		notebook_open = true;
-		notices_open = false;
-		debug_open = false;
-		notebook_tab = 2;
-		reference_page = 1;
+	if (!nb_body() && !(tab_live() && reference_page == 1)) { // (Stage 1649: where a host shows the body, the page shows there; Stage 1712: else the tables' tab opens at it)
+		open_tables(1);
 	}
 	comp_focus = false;
 	note_focus = 0;
