@@ -4,8 +4,6 @@
 #include "chem/quantity.hpp"
 
 #include <algorithm>
-#include <cstdlib> // TEMPRIVV
-#include <cstdio> // TEMPRIVV
 #include <cmath>
 
 namespace lab::rivulet {
@@ -291,12 +289,17 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 	}
 	const double ds = law.length / WAY_CELLS;
 	double out = 0.0, left = seconds;
-	// (what stands over its brim lets onto it HOLD_S's share in the run, evenly through it; what is left stands there on)
-	// (Stage 1707: by the exact integral of the hold over the run, so that a step half as long lets half as much, as a rising
-	// flow's steps of 1/60 s or less are not a beat in what runs down)
-	const double share = -chem::portable::expm1(-seconds / HOLD_S);
-	double letting = std::clamp(std::max(inflow, 0.0) * seconds + (way.coming - std::max(inflow, 0.0) * HOLD_S) * share, 0.0, way.coming);
-	const double coming_m3_s = letting / seconds;
+	// (what stands over its brim lets onto it by the hold's law, d(coming)/dt = inflow - coming / HOLD_S: the run's release the
+	// exact integral of that, so that a step half as long lets what its time lets; what is left stands there on. Stage 1707:
+	// and what a part lets on is that part's share of the same integral, by the time it falls in, so that what a step leaves
+	// on the first length reads as the rate at its end, the same whatever the steps' lengths and their parts)
+	const double q = std::max(inflow, 0.0), stood = way.coming;
+	const auto released = [&](double from, double to) {
+		return q * (to - from) + (stood - q * HOLD_S) * (chem::portable::exp(-from / HOLD_S) - chem::portable::exp(-to / HOLD_S));
+	};
+	const double all = released(0.0, seconds);
+	double letting = std::clamp(all, 0.0, way.coming);
+	const double scale = all > 0.0 ? letting / all : 0.0;
 	std::vector<double> moved(WAY_CELLS, 0.0);
 	for (int part = 0; left > 0.0; ++part) {
 		double wet = 0.0;
@@ -309,9 +312,8 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		}
 		// (nothing on it yet but what comes: as fast as anything on it runs)
 		fastest = fastest > 0.0 ? fastest : way.coming > 0.0 ? law.fastest : 0.0;
-		double h = fastest > 0.0 ? std::min(left, ds / (3.0 * fastest)) : left;
-		static const int rivv = std::getenv("RIVV") != nullptr ? std::atoi(std::getenv("RIVV")) : 0; // TEMPRIVV
-		if (rivv >= 1 && fastest > 0.0) { h = left / std::ceil(left / (ds / (3.0 * fastest)) - 1e-9); } // TEMPRIVV
+		// (equal parts: a step's last is as long as its others, so what it leaves does not turn on how it falls into them)
+		double h = fastest > 0.0 ? left / std::ceil(left * 3.0 * fastest / ds - 1.0e-9) : left;
 		if (part >= 4096) {
 			h = left; // (a step far longer than its moves: the rest at once, each length's move no more than it holds)
 		}
@@ -331,7 +333,8 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		}
 		// what comes over in the part, onto its first length, after its moves (so that what a step leaves on it is as it
 		// stands between parts: at a steady rate, one section all its way); the last part's, all it lets on in the run
-		const double in = h >= left ? letting : std::min(coming_m3_s * h, letting);
+		const double from = seconds - left;
+		const double in = h >= left ? letting : std::min(std::max(scale * released(from, from + h), 0.0), letting);
 		letting -= in;
 		way.coming -= in;
 		way.m3[0] += in;
@@ -352,7 +355,6 @@ double run(Way &way, const Law &law, double seconds, double inflow, double gone)
 		}
 		left -= h;
 	}
-	if (std::getenv("RIVT") != nullptr && way.front >= 1.0) { std::fprintf(stderr, "PT sec %.5f inflow %.4e coming %.4e m0 %.4e m1 %.4e m2 %.4e out %.4e\n", seconds, inflow, way.coming, way.m3[0], way.m3[1], way.m3[2], out); } // TEMPRIVV
 	if (way.held() < gone) {
 		out += way.held();
 		way = Way{};
