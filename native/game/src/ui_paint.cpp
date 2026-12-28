@@ -1059,6 +1059,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
 	// drawn when the pointer crossed to the other side, its two columns reading the one volume
 	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
+	float side_f = right ? 1.0f : 0.0f; // (Stage 1685) how far the target's words have eased to the layers' side
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
 		if (a11y_clock - c.seen > 0.5 || a11y_clock < c.seen) {
@@ -1074,6 +1075,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		c.seen = a11y_clock;
 		c.shown = t < 1.0 ? c.from + (target_ml - c.from) * u : target_ml;
 		target_ml = c.shown;
+		side_f = static_cast<float>(c.side ? u : 1.0 - u);
+		if (bar.item == drag) {
+			words_side = side_f;
+		} else {
+			side_f = words_side; // (the target pair's words stand with the pouring pair's)
+		}
 	}
 	std::string says = says_in;
 	if (right && says.find("spills") == std::string::npos) {
@@ -1171,7 +1178,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		if (n.y != ty) {
 			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers)
 		}
-		edged_text(out_x(BAR_LABELS, n.says, 13), n.y + 5, n.says, n.colour, 13);
+		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
+		if (n.y == ty && driven) { // (Stage 1685) the target's words stand on the pointer's side, eased across as the line is
+			wx += (rx + BAR_W + 8.0f - wx) * side_f;
+			wy += (layer_y(target_ml) - ty) * side_f;
+		}
+		edged_text(wx, wy + 5, n.says, n.colour, 13);
 		if (n.y == ty) {
 			solid_to(note_from); // (the target's own words stay whole)
 		}

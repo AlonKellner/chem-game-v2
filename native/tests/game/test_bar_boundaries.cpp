@@ -979,3 +979,25 @@ TEST_CASE("bar target by side: at a person's pace, a press held still for two se
 	}
 	CHECK_MESSAGE(held_by(*p.ui, "beaker") == doctest::Approx(held), "and the release moved nothing: ", held_by(*p.ui, "beaker"));
 }
+
+// (Stage 1685, Judge's ask on the user's rule that the cursor's side decides) the target's words stand on the pointer's side: left of the mL
+// column while the aim is on it, right of the layers' column while it is on that
+TEST_CASE("bar target by side: at a person's pace, the target's words stand on the pointer's side (Stage 1685)") {
+	Pouring p;
+	const auto words_x = [&](const char *needle) {
+		float x = -1.0f;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size() && c.y < kPourBelow && std::string(d.text.c_str() + c.first).find(needle) != std::string::npos) {
+				x = c.x;
+			}
+		}
+		return x;
+	};
+	p.reach(850.0f, 650.0f, 0.5, 0.8);
+	const float right_x = words_x("% of");
+	CHECK_MESSAGE(right_x >= kLy + 28.0f, "aimed on the layers' column, its words are right of that column: ", right_x);
+	p.reach(810.0f, 650.0f, 0.5, 0.8);
+	const float left_x = words_x(" mL");
+	CHECK_MESSAGE((left_x >= 0.0f && left_x < kMl), "aimed on the mL column, its words are left of it: ", left_x);
+}

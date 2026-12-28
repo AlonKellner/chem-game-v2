@@ -2237,6 +2237,7 @@ struct Ui::Impl {
 	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
 	void bar_anchor(); // (at the press) the pivot and the turn's reach
 	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
+	float words_side = 0.0f; // (Stage 1685) how far the pouring bar's target words stand on the layers' side: the target pair's words follow
 	float bar_veil = 1.0f;
 	double bar_veil_at = 0.0;
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
