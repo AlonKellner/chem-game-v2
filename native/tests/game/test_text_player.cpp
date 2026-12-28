@@ -567,14 +567,14 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	CHECK(boundary == doctest::Approx(50.0).epsilon(0.02)); // the water under the oil
 	CHECK(has(held, "\"target bar, cup c\""));
 	CHECK(has(held, "to be left: none"));
-	// the target bar runs past the screen's foot: the part on it is told, and what that part's foot reads
+	// the target bar stands whole (Stage 1685; before it ran past the screen's foot, the part on it told): what its foot reads
 	place(held, "\"target bar, cup c\"", x, y, w, h);
 	double foot = -1.0, top = 0.0;
 	const size_t f = held.find("its foot ", held.find("\"target bar, cup c\""));
 	REQUIRE(f != std::string::npos);
 	REQUIRE(std::sscanf(held.c_str() + f, "its foot %lf mL, its top %lf mL", &foot, &top) == 2);
 	CHECK(y + 0.5 * h <= 1081.0);
-	CHECK(h < 299.0);
+	CHECK(h >= 299.0); // (Stage 1685: the stacked pairs shift as one to stand whole in the screen, none of it past the foot)
 	CHECK(foot == doctest::Approx(top * (1.0 - h / 300.0)).epsilon(0.03)); // (300 pixels from nothing to its brim)
 	place(held, "\"pour bar, layers\"", x, y, w, h);
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
