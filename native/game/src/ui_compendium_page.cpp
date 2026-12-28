@@ -118,6 +118,7 @@ struct Lay {
 		};
 		if (card) { // (Stage 1699, the user: "didn't I ask you to have less information in it?") a name card's sizes, its own: the title 20 px, the names and
 			// the formula each a line of the card's pitch (1.5 times its size, as the card's lines are laid), the formula once
+			y -= 7.0f; // (the title's room above it, 7 px less than the page's pitch gave; they go between the formula and the box, so no card grows)
 			add(PagePart::Title, "", Rect{ x0, y, W, 30.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, CARD_TITLE_PX, typeset::Face::Bold, W));
 			y += 1.5f * CARD_TITLE_PX;
 			if (!sub.scientific.empty()) {
@@ -125,7 +126,7 @@ struct Lay {
 				y += 1.5f * 15.0f;
 			}
 			add(PagePart::Formula, "", Rect{ x0, y, W, 27.0f }, sub.formula, 0, ink, CARD_FORMULA_PX);
-			y += 1.5f * CARD_FORMULA_PX;
+			y += 1.5f * CARD_FORMULA_PX + 7.0f;
 			return;
 		}
 		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, sub.first, unmet ? 1 : 0, unmet ? cards::UNMET : cards::ACCENT, fit(sub.first, 26.0f, typeset::Face::Bold, W));
@@ -1224,7 +1225,7 @@ auto Ui::Impl::head_of(const std::string &species, bool card) const -> const Pag
 	k.unmet = memory.met.count(species) == 0;
 	Lay L{ k, 0.0f, card ? NAME_CARD_W - 2.0f * CARD_PAD : PREVIEW_W - 2.0f * PREVIEW_PAD }; // (the page's own functions, its body left out; a name card's sizes where `card`)
 	L.head(table, false, k.unmet, ptable_door(), false, card);
-	L.picture(species, k.unmet, card ? structures::CARD_BOX_H : PREVIEW_PICTURE_H, true, card);
+	L.picture(species, k.unmet, card ? structures::CARD_BOX_H : PREVIEW_PICTURE_H, true, true); // (a box only for a real structure, the formula once: the card's and the preview's, Stage 1699)
 	k.height = L.y;
 	return k;
 }

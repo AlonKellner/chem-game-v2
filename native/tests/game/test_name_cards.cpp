@@ -923,3 +923,33 @@ TEST_CASE("name cards: at a person's pace, every compound's card is no wider and
 	}
 	MESSAGE("compounds compared: " << measured << "; the largest height against main's " << worst_h << " (" << worst << "), the largest width " << worst_w);
 }
+
+TEST_CASE("name cards: at a person's pace, carbon dioxide's card has its title no lower than main's (35 px from the card's top to its baseline) and a gap between its formula and its structure's box (Stage 1699)") {
+	Hand hand("fizz");
+	hand.ui->show_text(lab::typeset::markup("{name:carbon_dioxide|this} is it.", chem::builtin_species()), 600.0f, 300.0f, 20.0f, 600.0f);
+	hand.frame();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:carbon_dioxide", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.8);
+	const lab::Ui::NameCardView *c = hand.card("name:carbon_dioxide");
+	REQUIRE(c != nullptr);
+	const std::vector<Placed1> texts = card_placed(hand.ui->draw(), c->x, c->y, c->w, c->h);
+	REQUIRE(texts.size() >= 3);
+	CHECK_MESSAGE(texts[0].y - c->y <= 35.0f + 0.5f, "the title's baseline is " << texts[0].y - c->y << " px under the card's top; main's is 35");
+	float formula_y = 0.0f;
+	for (const Placed1 &t : texts) {
+		formula_y = t.text == "CO" ? t.y : formula_y; // (the formula's first piece)
+	}
+	const std::optional<lab::a11y::Element> box = [&]() -> std::optional<lab::a11y::Element> {
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if (e.name == "card:structure:carbon_dioxide") {
+				return e;
+			}
+		}
+		return std::nullopt;
+	}();
+	REQUIRE(box.has_value());
+	REQUIRE(formula_y > 0.0f);
+	CHECK_MESSAGE(box->y - formula_y >= 4.0f, "the formula's baseline " << formula_y << ", the box's top " << box->y);
+}

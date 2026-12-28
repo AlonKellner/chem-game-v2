@@ -114,6 +114,13 @@ width is `CARD_BOX_W` again; its height is "at most `CARD_BOX_H`" where main's w
 above); the HV1 case's width is 300 (main's), and its comparison with the preview is over the head's texts (the preview, the page's head, repeats the formula
 large in its box). Dropped with it: the flask case, the covered-middle claims of places 8 to 10 and the part_seen break (the jar case runs as on main).
 
+Two small mends after the Judge looked at the pictures: the title's room above it is 7 px less (its baseline is 35 px under the card's top, as main's;
+it was 42) and those 7 px stand between the formula and the box, so no card grows (the sizes case still holds for all 374, the largest height 0.92 of main's); the
+case `name cards: ... carbon dioxide's card has its title no lower than main's ... and a gap between its formula and its structure's box` holds both. The
+preview (`show_preview`) takes the same rule through the same flag (`tight`): a box only for a real structure, the formula once; it was a one-flag change, the
+page's head is not touched, and the preview's own cases pass as they were. The user's words, word for word (user_words.md, 2026-12-28T15:12:08Z): "How did the card
+get bigger? Didn't I ask you to have less information in it?" Not re-pictured by a window: the spacing is held by the geometry case (a picture of the carbon dioxide card was retaken once, see the report).
+
 ### The made-of line's overflow (found in the pictures, mended in this stage)
 
 The pictures of the card (`~/Library/Caches/chem-game-v2/wip/s1699pics/`) showed methyl orange's "made of carbon, hydrogen, nitrogen, oxygen, sulfur" with
