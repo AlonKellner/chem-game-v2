@@ -1441,6 +1441,7 @@ void Ui::frame(double seconds) {
 		m.achieved = 0.0;
 	}
 	m.clock += seconds > 0.0 ? seconds : 0.0;
+	m.view_owed_pay(); // (Stage 1669) the screen's clock, not the lab's
 	m.refresh();
 	m.follow();
 	m.framed(seconds, cut); // (Stage 200)
@@ -2411,7 +2412,18 @@ void Ui::zoom(float x, float y, float factor) {
 	if (!(factor > 0.0f) || !std::isfinite(factor) || !m.room_at(x, y)) {
 		return; // (over a panel, the screen's own: not the room's)
 	}
-	m.set_view(view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor, m.view_limit()));
+	// (Stage 1669) the scale answers the wheel; a zoom out's pull onto the grid is owed and paid over the frames after, a zoom in
+	// (or a pan) drops what is owed: the hand wins
+	ViewOwed owed = factor < 1.0f ? m.view_owed : ViewOwed{};
+	View pull = view_owed_left(owed); // (in: what is owed already; out: what this zoom adds)
+	const View zoomed = view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor, m.view_limit(), &pull);
+	m.set_view(zoomed);
+	if (factor < 1.0f) {
+		m.view_owed = owed;
+		if (pull.x != 0.0f || pull.y != 0.0f) {
+			view_owe(m.view_owed, pull, m.screen_ms());
+		}
+	}
 }
 
 void Ui::pan(float dx, float dy) {

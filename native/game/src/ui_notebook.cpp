@@ -7,7 +7,16 @@
 
 namespace lab {
 
-auto Ui::Impl::set_view(const View &v) -> void {
+auto Ui::Impl::view_owed_pay() -> void {
+	if (view_owed.any()) {
+		set_view(view_pay(vw, view_owed, screen_ms(), VIEW_ROOM), true);
+	}
+}
+
+auto Ui::Impl::set_view(const View &v, bool keep_owed) -> void {
+	if (!keep_owed) {
+		view_owed = ViewOwed{};
+	}
 	if (v != vw) {
 		vw = v;
 		if (frames_made > 0) {

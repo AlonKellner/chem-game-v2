@@ -95,7 +95,7 @@ inline float view_on_grid_weight(float scale, float least) {
 // exactly about the pointer, always; the view may stand off the level's bounds after it, as after a pan ("fit" brings it
 // home). A zoom OUT is pulled onto the bounds, the one place the pointer's anchor gives way, by the weight its scale gains
 // (view_on_grid_weight: eased, many small events and one large agree); a view at the farthest already is not moved by one
-inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy, float factor, const ViewRoom &limit = ViewRoom{}) {
+inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy, float factor, const ViewRoom &limit = ViewRoom{}, View *pull = nullptr) {
 	const float lx = layout_x(v, room, sx), ly = layout_y(v, room, sy);
 	const float least = view_least(room, limit);
 	View z = v;
@@ -104,19 +104,66 @@ inline View view_zoomed(const View &v, const ViewRoom &room, float sx, float sy,
 	z.scale = std::clamp(z.scale, VIEW_LEAST, VIEW_MOST);
 	z.x = lx - (sx - room.x) / z.scale;
 	z.y = ly - (sy - room.y) / z.scale;
+	z = view_within(z, room); // (the pull is from where the room leaves it)
 	if (view_limited(limit) && factor < 1.0f && v.scale >= least * 0.9999f && z.scale >= least * 0.9999f) {
 		const float w_old = view_on_grid_weight(v.scale, least), w_new = view_on_grid_weight(z.scale, least);
 		const float gained = w_old >= 1.0f ? 0.0f : std::clamp(1.0f - (1.0f - w_new) / (1.0f - w_old), 0.0f, 1.0f);
 		if (gained > 0.0f) {
 			const float lo_x = limit.x, hi_x = limit.x + limit.w - room.w / z.scale;
 			const float lo_y = limit.y, hi_y = limit.y + limit.h - room.h / z.scale;
-			const float gx = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : std::clamp(z.x, lo_x, hi_x);
-			const float gy = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : std::clamp(z.y, lo_y, hi_y);
-			z.x += (gx - z.x) * gained;
-			z.y += (gy - z.y) * gained;
+			// (what is owed already is on its way: the pull is of what is left after it)
+			const float ox = pull != nullptr ? pull->x : 0.0f, oy = pull != nullptr ? pull->y : 0.0f;
+			const float ex = z.x + ox, ey = z.y + oy;
+			const float gx = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : std::clamp(ex, lo_x, hi_x);
+			const float gy = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : std::clamp(ey, lo_y, hi_y);
+			if (pull != nullptr) { // owed, to be paid over time (ViewOwed): the view as the wheel asks it, the pull apart
+				*pull = View{ 0.0f, (gx - ex) * gained, (gy - ey) * gained };
+			} else {
+				z.x += (gx - z.x) * gained;
+				z.y += (gy - z.y) * gained;
+			}
+		} else if (pull != nullptr) {
+			*pull = View{};
 		}
+	} else if (pull != nullptr) {
+		*pull = View{};
 	}
 	return view_within(z, room);
+}
+// (Stage 1669) what a view still owes: a change of scale and place (its total, a zoom out's pull onto the grid or the way to
+// "fit"), paid by a smoothstep of the screen's time over VIEW_GLIDE_MS from `since_ms`; what is added restarts it from what is
+// left. Pure: the screen's clock is given
+inline constexpr double VIEW_GLIDE_MS = 250.0;
+struct ViewOwed {
+	float ds = 0.0f, dx = 0.0f, dy = 0.0f;
+	double since_ms = 0.0;
+	float paid = 0.0f; // the share of the total paid so far
+	bool any() const { return ds != 0.0f || dx != 0.0f || dy != 0.0f; }
+};
+// what is still to be paid
+inline View view_owed_left(const ViewOwed &o) {
+	const float left = 1.0f - o.paid;
+	return View{ o.ds * left, o.dx * left, o.dy * left };
+}
+inline void view_owe(ViewOwed &o, const View &d, double now_ms) {
+	const float left = 1.0f - o.paid;
+	o.ds = o.ds * left + d.scale;
+	o.dx = o.dx * left + d.x;
+	o.dy = o.dy * left + d.y;
+	o.paid = 0.0f;
+	o.since_ms = now_ms;
+}
+inline View view_pay(View v, ViewOwed &o, double now_ms, const ViewRoom &room) {
+	const float t = static_cast<float>(std::clamp((now_ms - o.since_ms) / VIEW_GLIDE_MS, 0.0, 1.0));
+	const float share = t * t * (3.0f - 2.0f * t), step = share - o.paid;
+	v.scale += o.ds * step;
+	v.x += o.dx * step;
+	v.y += o.dy * step;
+	o.paid = share;
+	if (t >= 1.0f) {
+		o = ViewOwed{};
+	}
+	return view_within(v, room);
 }
 // moved by (dx, dy) of the screen's pixels, as a hand drags the room
 inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy, const ViewRoom &limit = ViewRoom{}) {

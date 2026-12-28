@@ -324,6 +324,91 @@ TEST_CASE("fit: zoomed out toward the farthest from a view panned off the grid, 
 	MESSAGE("the largest step of the grid's corner in one event: " << worst << " px");
 }
 
+TEST_CASE("fit: a zoom out's pull onto the grid is owed and paid over the frames after, at 60 fps from the four sides, wheel and pinch, no faster than the fit button's way home (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	const lab::ViewRoom limit{ 400, 440, 1120, 640 };
+	const float least = lab::view_least(room, limit);
+	const float start = std::max(1.9f, 1.2f * least);
+	const auto corner = [&](const lab::View &v) { return std::array<float, 2>{ lab::screen_x(v, room, limit.x), lab::screen_y(v, room, limit.y) }; };
+	for (const bool pinch : { false, true }) {
+		for (int side = 0; side < 4; ++side) {
+			CAPTURE(pinch);
+			CAPTURE(side);
+			lab::View v = lab::view_centred_on(room, 960.0f, 760.0f, start);
+			v = lab::view_panned(v, room, side == 0 ? 1e5f : side == 1 ? -1e5f : 0.0f, side == 2 ? 1e5f : side == 3 ? -1e5f : 0.0f);
+			lab::ViewOwed owed;
+			double now = 0.0;
+			float most = 0.0f, most_change = 0.0f, last = 0.0f, total = 0.0f;
+			int quiet = 0;
+			for (int frame = 0; frame < 240; ++frame) {
+				now += 1000.0 / 60.0;
+				// the hand: one notch of 0.8 at the first frame, or a pinch of 0.99 at each of the first twenty
+				if (frame == 0 || (pinch && frame < 20)) {
+					lab::View pull = lab::view_owed_left(owed);
+					v = lab::view_zoomed(v, room, 960.0f, 700.0f, pinch ? 0.99f : 0.8f, limit, &pull);
+					if (pull.x != 0.0f || pull.y != 0.0f) {
+						lab::view_owe(owed, pull, now);
+					}
+				}
+				// the pull alone: what the frame's payment moves, at the scale it is paid at
+				const lab::View before = v;
+				v = lab::view_pay(v, owed, now, room);
+				const float step = std::hypot(corner(v)[0] - corner(before)[0], corner(v)[1] - corner(before)[1]);
+				most = std::max(most, step);
+				most_change = std::max(most_change, std::fabs(step - last));
+				total += step;
+				last = step;
+				quiet = step < 0.0005f ? quiet + 1 : 0;
+			}
+			CHECK(!owed.any()); // (ends at rest, paid)
+			CHECK(quiet > 100);
+			// no faster than the fit button's way home over the same distance: a smoothstep over VIEW_GLIDE_MS, its peak a frame
+			const float frames = static_cast<float>(lab::VIEW_GLIDE_MS) * 60.0f / 1000.0f;
+			const float peak = 1.5f * total / frames;
+			MESSAGE((pinch ? "pinch" : "wheel") << " from side " << side << ": the pull alone, most in a frame " << most << " px, most change between frames " << most_change << " px, the whole " << total << " px (the fit button's peak over it " << peak << " px)");
+			CHECK(most <= peak * 1.05f + 0.5f);
+			CHECK(std::fabs(v.scale - least) < 0.01f);
+			const lab::View g = lab::view_within(v, room, limit);
+			CHECK(std::fabs(v.x - g.x) <= 0.5f); // (the pull paid: on the grid)
+			CHECK(std::fabs(v.y - g.y) <= 0.5f);
+		}
+	}
+}
+
+TEST_CASE("fit: a pan or a zoom in in the middle of what is owed drops it, and nothing drifts under the hand afterwards (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	Person p("data/benches/demo.json");
+	p.ui->zoom(960.0f, 700.0f, 2.0f / p.ui->view().scale); // 2x: within the pull's reach of the grid's farthest
+	p.pause(0.5);
+	p.ui->pan(1e5f, 0.0f); // the room's left edge, off the grid
+	p.pause(0.2);
+	for (const bool pan : { true, false }) {
+		const lab::View notched = p.ui->view();
+		p.ui->zoom(960.0f, 700.0f, 0.9f); // a notch out: a pull owed
+		const lab::View asked = p.ui->view();
+		CHECK(asked.scale < notched.scale);
+		for (int f = 0; f < 4; ++f) {
+			p.frame();
+		}
+		const lab::View mid = p.ui->view();
+		CHECK(mid.scale == asked.scale); // (the scale answers the wheel at once)
+		CHECK((mid.x != asked.x || mid.y != asked.y)); // (the pull is on its way)
+		if (pan) {
+			p.ui->pan(7.0f, 0.0f);
+		} else {
+			p.ui->zoom(500.0f, 700.0f, 1.25f);
+		}
+		const lab::View hand = p.ui->view();
+		CHECK(hand != mid);
+		p.pause(0.5);
+		const lab::View later = p.ui->view();
+		CHECK(later.x == hand.x); // nothing but the hand's
+		CHECK(later.y == hand.y);
+		CHECK(later.scale == hand.scale);
+		(void)room;
+	}
+}
+
 TEST_CASE("fit: the first notch in from the whole room keeps the point under the pointer within a pixel (Stage 1669)") {
 	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
 	for (const float at : { 300.0f, 1270.0f, 1700.0f }) {

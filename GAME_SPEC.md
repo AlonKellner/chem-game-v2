@@ -8580,8 +8580,11 @@ for the wheel, a zoom in from the whole room and the first view (a wide bench op
 **A zoom in is exactly about the pointer, always**; the view may stand somewhat off the grid after one, as after a pan,
 and "fit" brings it home. **A zoom out is about the pointer too, and is pulled onto the grid** by the weight its scale
 gains (a smoothstep of the scale from twice the farthest to the farthest: of what is left to pull, the share the scale's
-step gains, so many small events and one large agree): eased, no jump; at the farthest it shows the grid and no more,
-centred on it where the room is larger, and a further notch out moves nothing. This is the one place the pointer's
+step gains, so many small events and one large agree). The scale answers the wheel at once; the pull is OWED, added to
+what is owed already, and paid over the frames after by a smoothstep of a quarter second of the screen's clock (not the
+lab's: a recorded play gives the same view every frame), the same way "fit" goes home: no frame lurches. A pan or a
+zoom in drops what is owed at once (the hand wins; nothing drifts under it). At the farthest the view shows the grid and
+no more, centred on it where the room is larger, and a further notch out moves nothing. This is the one place the pointer's
 anchor gives way. The pan is otherwise the room's, as before (at the farthest there is nothing to pan to). What of the bench the view puts past its part of the screen
 (over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
 hand. A ray bent through the bench comes to the room's wall at any view (Stage 294, the user's word: the refraction

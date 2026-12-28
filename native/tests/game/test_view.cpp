@@ -200,6 +200,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	h.frame();
 	h.move_to("view:fit");
 	h.click();
+	h.pause(0.5); // (Stage 1669: the way to the fit is paid over a quarter second)
 	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the fit is what is placed with a twentieth of margin, not
 	// the first view's quarter: as close, or closer (the same where both are at FIT_MOST, no wider than the grid)
 	CHECK(h.ui->view().scale >= first.scale);

@@ -1178,7 +1178,9 @@ struct Ui::Impl {
 	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
 	double screen_ms() const { return clock * 1000.0; }
 	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
-	void set_view(const View &v);
+	void set_view(const View &v, bool keep_owed = false); // (Stage 1669: a view set by a hand drops what is owed)
+	ViewOwed view_owed; // (Stage 1669) what the view still owes: a zoom out's pull onto the grid, the way to "fit"
+	void view_owed_pay(); // paid by the screen's clock, a frame at a time
 	// (Stage 290, the user's word) what is placed in the room (every item on the bench, on, under or in another, a
 	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
 	std::optional<Rect> placed_bounds() const;
@@ -3966,7 +3968,7 @@ struct Ui::Impl {
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != fit_view(); } // (Stage 1669: whenever the view is not the fit already)
+	bool fit_button_shown() const { const View f = fit_view(); return std::fabs(vw.scale - f.scale) > 0.001f || std::fabs(vw.x - f.x) > 0.01f || std::fabs(vw.y - f.y) > 0.01f; } // (Stage 1669: whenever the view is not the fit already)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")

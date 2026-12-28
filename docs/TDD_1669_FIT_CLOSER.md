@@ -34,6 +34,16 @@ which is what moved `meniscus_stripe`'s picture) and broke "zoomed about the poi
   gains (and the offset). Read on the pure `view_zoomed` (off the tree), pinch 0.99 from 1.9x pulled to the left edge: the
   grid's corner moves 79, 74, 69, 65, 60, 55, 51, 47, 43, 39, 34, 28, 22, 17, 12, 6 px an event (the plain zoom's own step
   is about 7 of those); the worst of the four sides 79 / 100 / 77 / 16 px (left, right, top, bottom).
+- **The pull is owed and paid over time** (the Judge's design call; `ViewOwed`, `view_owe`, `view_pay`, `Impl::view_owed_pay`,
+  one mechanism with the fit button's way home, which had none and goes home over the same quarter second now,
+  `VIEW_GLIDE_MS` 250 on the screen's clock, a smoothstep). The wheel's scale answers at once; the pull is what `view_zoomed`
+  gives apart (`pull`), of what is left after what is owed already; a pan or a zoom in drops it (`set_view` without
+  `keep_owed`). A frame at 60 fps from the four sides at 1.9x, wheel notch of 0.8 and a run of twenty pinches of 0.99, the
+  pull alone (pure, `test_fit_closer.cpp`): from the left and right edges 56.4 px most in a frame, 13.0 px most change
+  between frames, the whole 564 px; from the top 59.6 px, 13.8, 597; from the bottom none owed (the view is on the grid
+  vertically). Each is no faster than the fit button's own way home over the same distance (peak = 1.5 x the distance /
+  15 frames: 56.4, 59.7 px), starts from rest and ends at rest, paid. The first form paid it all in one frame (696 to 1044 px
+  for a wheel notch) and was refused.
 - **The pan is as on main**: the room's own clamp; only at the farthest zoom (where there is nothing to pan to) the view
   stays on the grid (`view_within`).
 - **The whole room (1x) is the player's own choice** and the button is as it was; a zoom out from it takes no view in, a
