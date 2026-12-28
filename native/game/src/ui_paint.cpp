@@ -854,7 +854,6 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const bool hold = held_scale && held_edges.size() > 1;
 	if (hold) {
 		edges = held_edges;
-		bound_colours.resize(edges.size() - 1, 0u);
 	}
 	const size_t slots = edges.size() - 1;
 	const float slot_px = bar.px / static_cast<float>(std::max<size_t>(slots, 1));
@@ -865,7 +864,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		for (size_t i = 0; i <= slots; ++i) {
 			frac[i] = static_cast<float>(i) / static_cast<float>(slots);
 		}
-		slot_ease[bar.item].seen = a11y_clock; // (not eased while held; on its release the count's change eases from where it was drawn)
+		SlotEase &e = slot_ease[bar.item]; // (not eased while held; on its release the count's change eases from where it was drawn, its colours
+		e.from = e.to = frac; // those the slots had when the hold began)
+		e.n = slots + 1;
+		e.ghost.clear();
+		e.since = a11y_clock - SLOT_EASE_S;
+		e.seen = a11y_clock;
 	} else {
 		SlotEase &e = slot_ease[bar.item];
 		std::vector<float> want(slots + 1);
@@ -941,14 +945,17 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		const float f = span > 0.0 ? static_cast<float>(std::clamp((ml - edges[i]) / span, 0.0, 1.0)) : 0.0f;
 		return edge_y(i) + (edge_y(i + 1) - edge_y(i)) * f;
 	};
-	for (size_t i = 0; i < bound_colours.size() && i < slots; ++i) {
-		float f = 1.0f; // (held: a layer pouring away drains its slot, from the top down; the others stand full)
+	// (held: each live layer is placed by its own volumes, from and to, on the held scale; a layer poured away leaves its slot
+	// drained, one filled into the air fills up through it, as the line and the words read it)
+	for (size_t i = 0; i < bound_colours.size() && (hold || i < slots); ++i) {
 		if (hold) {
-			const double live = i < bounds.size() ? bounds[i] - (i > 0 ? bounds[i - 1] : 0.0) : 0.0, was = edges[i + 1] - edges[i];
-			f = was > 1e-9 ? static_cast<float>(std::clamp(live / was, 0.0, 1.0)) : 1.0f;
+			const double lo = i > 0 && i - 1 < bounds.size() ? bounds[i - 1] : 0.0, hi = i < bounds.size() ? bounds[i] : lo;
+			if (hi > lo) {
+				rect_fill(Rect{ rx + 1, layer_y(hi), BAR_W - 2, layer_y(lo) - layer_y(hi) }, bound_colours[i]);
+			}
+			continue;
 		}
-		const float full = edge_y(i) - edge_y(i + 1);
-		rect_fill(Rect{ rx + 1, edge_y(i) - full * f, BAR_W - 2, full * f }, bound_colours[i]);
+		rect_fill(Rect{ rx + 1, edge_y(i + 1), BAR_W - 2, edge_y(i) - edge_y(i + 1) }, bound_colours[i]);
 	}
 	{ // (a layer poured away: its slot, in its own colour, shrinking into the liquid's top as the others reach their places)
 		const SlotEase &ze = slot_ease[bar.item];
@@ -961,7 +968,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			}
 		}
 	}
-	for (size_t i = 0; i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
+	for (size_t i = 0; hold && i < bounds.size() && i < bound_colours.size(); ++i) { // (held: a line at every live layer's top)
+		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
+		rect_fill(Rect{ rx + 1, layer_y(bounds[i]) - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
+	}
+	for (size_t i = 0; !hold && i < bound_colours.size() && i + 1 < slots; ++i) { // (the top layer and the air over it included)
 		const uint32_t over = i + 1 < bound_colours.size() ? bound_colours[i + 1] : bound_colours[i];
 		rect_fill(Rect{ rx + 1, edge_y(i + 1) - 0.5f, BAR_W - 2, 1.0f }, ink_for(bound_colours[i], over));
 	}

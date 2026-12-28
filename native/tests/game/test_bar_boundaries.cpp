@@ -643,7 +643,7 @@ TEST_CASE("bar target by side: at a person's pace, the line is eased when the po
 
 TEST_CASE("bar target by side: at a person's pace, every boundary between layers has a wedge each side of its line on both columns (Stage 1678, the user's play note 7)") {
 	Pouring p;
-	p.reach(725.0f, 735.0f, 0.5, 0.5);
+	p.reach(725.0f, 735.0f, 0.5, 0.3); // (before the pour starts, a second still: the layers are where the wedges are)
 	const lab::DrawList &d = p.ui->draw();
 	for (const float col : { 678.1f, 714.1f }) {
 		const std::vector<float> bs = bounds_at(*p.ui, col);
@@ -655,7 +655,7 @@ TEST_CASE("bar target by side: at a person's pace, every boundary between layers
 					const size_t at = 2 * static_cast<size_t>(c.first); // (`first` counts points: a pair of floats each)
 					const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f;
 					const float cy = d.points[at + 3];
-					wedges += cx > col - 1.0f && cx < col + 28.0f && std::fabs(cy - y) < 0.6f ? 1 : 0;
+					wedges += cx > col - 1.0f && cx < col + 28.0f && std::fabs(cy - y) < 1.5f ? 1 : 0; // (the pour has begun: a liquid's top is under its lock point by what has poured)
 				}
 			}
 			CHECK_MESSAGE(wedges >= 4, "a wedge pair (edge and ink) each side of the boundary at ", y, " on column ", col, ": ", wedges);
@@ -663,7 +663,7 @@ TEST_CASE("bar target by side: at a person's pace, every boundary between layers
 	}
 }
 
-TEST_CASE("bar target by side: at a person's pace, the layers' column's slots ease when a layer is poured away and the count of slots falls (SM1, Stage 1678)") {
+TEST_CASE("bar target by side: at a person's pace, the layers' column's slot of a layer poured away drains and nothing jumps while it does (SM1, Stage 1678)") {
 	Pouring p;
 	const float layer_col = 714.1f;
 	const std::vector<float> b_ly = bounds_at(*p.ui, layer_col);
@@ -691,7 +691,7 @@ TEST_CASE("bar target by side: at a person's pace, the layers' column's slots ea
 		after += now.second < before ? 1 : 0;
 	}
 	REQUIRE_MESSAGE(after > 0, "a layer was poured away: ", before, " slots with fills at first");
-	CHECK_MESSAGE(biggest < 8.0f, "no frame changes the coloured height by 8 px or more as the count falls: ", biggest);
+	CHECK_MESSAGE(biggest < 8.0f, "no frame changes the coloured height by 8 px or more as the slot drains: ", biggest);
 }
 
 namespace {

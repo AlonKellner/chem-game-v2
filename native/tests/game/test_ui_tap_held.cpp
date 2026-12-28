@@ -215,3 +215,37 @@ TEST_CASE("tap held: Backspace mid-fill, the button still held, puts the beaker 
 	b.frames(30);
 	CHECK(b.item("water_tap").cap == 0.0);
 }
+
+TEST_CASE("tap held: at a person's pace, a part-filled beaker's line set on the layers' column fills by the layers' scale, at the bar's height and above it, not by the mL column's (Stage 1678)") {
+	double got[2][2] = {};
+	double first = 0.0;
+	for (int c = 0; c < 2; ++c) { // (0: the mL column, 1: the layers')
+		for (int h = 0; h < 2; ++h) { // (0: at the bar's height, 1: above its top)
+			Bench b;
+			b.held_under();
+			b.frames(90);
+			b.go(b.at.x, b.at.y - 90.0f, true);
+			b.frames(500); // (its first fill, then still)
+			first = b.item("beaker").liquid_ml;
+			REQUIRE_MESSAGE(first > 60.0, "the first fill: ", first);
+			float bx = 0.0f, by = 0.0f;
+			REQUIRE(b.ui->locate("bar:tap", bx, by));
+			b.go(bx + (c == 1 ? 36.0f : 0.0f), h == 0 ? 304.0f : 200.0f, true);
+			b.frames(600);
+			got[c][h] = b.item("beaker").liquid_ml;
+			if (c == 1 && h == 0) { // (the layers' column is drawn as the liquid has risen into the air's slot: its fill's top is above the slot's)
+				float top = 1.0e9f;
+				for (const lab::DrawCommand &r : b.ui->draw().commands) {
+					if (r.type == lab::DrawCommand::Rect && std::fabs(r.x - (bx + 23.0f)) < 0.6f && std::fabs(r.w - 26.0f) < 0.01f && r.h > 1.5f) {
+						top = std::min(top, r.y);
+					}
+				}
+				CHECK_MESSAGE(top < 379.0f - 5.0f, "the filled liquid's top on the layers' column rose past its first slot: ", top);
+			}
+		}
+	}
+	// (the layers' scale has two slots, the liquid's and the air's, of a half each: a height in the air's is a share of what is left of the
+	// beaker; the mL column's is a share of the whole)
+	CHECK_MESSAGE(got[1][0] > got[0][0] + 30.0, "at the bar's height the layers' column puts the line higher than the mL column: ", got[1][0], " against ", got[0][0], " (first ", first, ")");
+	CHECK_MESSAGE(got[1][1] > got[0][1] + 20.0, "above the bar's top the layers' column fills at least to the brim, the mL column's below it: ", got[1][1], " against ", got[0][1]);
+}

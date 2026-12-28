@@ -14,7 +14,7 @@ percentage of the layer at that height on the right, on every bar"; "a pour aime
   column of a standing vessel's bar now fills (Stage 1665 swallowed it; its test is rewritten, `test_ui_tap_stand.cpp`).
 - `paint_bar(..., driven)`: on a driven bar the words read by side ("50% of the layer" / "of the bed" / "of the air"), the
   target eased over 0.25 s when the side changes (`bar_cross`), the slots' edges eased over 0.4 s when the count changes
-  (`slot_ease`; a layer poured away collapses into the brim in its own colour), and a wedge (edge, ink) each side of every
+  (`slot_ease`; a layer poured away collapses into the brim in its own colour, when the bar is not held by a pour or a fill), and a wedge (edge, ink) each side of every
   boundary on both columns.
 - `ui.cpp`: a pointer moving across columns at one height follows (it only followed a change of y).
 
@@ -25,7 +25,7 @@ percentage of the layer at that height on the right, on every bar"; "a pour aime
 | 3 | the words: mL left, "50% of the layer" right | "the target's words are a percentage…" |
 | 4 | crossing sides, no frame moves the line 8 px | "the line is eased when the pointer crosses" (fails with the ease at 1 ms: 35 px) |
 | 5 | a wedge pair each side of every boundary on both columns | "every boundary … has a wedge" |
-| 6 | a layer poured away: the coloured height changes under 8 px a frame | "slots ease when a layer is poured away" (fails without the ghost: 149 px) |
+| 6 | a layer poured away: the coloured height changes under 8 px a frame | "the layers' column's slot of a layer poured away drains" (a pour's bar is drawn by the held scale, so it drains, never eases or collapses; the ease and the ghost serve the standing bars and cards, watched by no test here: left, named in the ask) |
 | 7 | a press on the layers' column fills | `test_ui_tap_stand.cpp` |
 
 Fail first: the two volume tests fail with the right-side branch off (layers line 751.998 vs 785.6).
@@ -47,7 +47,7 @@ No record moves.
 ## Review round two (7e4974c6e, BLOCK)
 
 - The held scale is cleared where a pour or a tap's fill begins and ends (`begin_pour`, `stop_pouring`, the tap's start and end), so a second pour of a vessel reads the layers it then has.
-- While it is held, the layers' column's target line and wedges are drawn by it (evenly spaced by its slots), so they stay where the pointer chose as the fills change; the slots' fills themselves follow the live layers (eased, SM1).
+- While it is held, the layers' column's target line and wedges are drawn by it (evenly spaced by its slots), so they stay where the pointer chose as the fills change; the slots' fills are placed through it too, each live layer by its own volumes (from and to) on the held scale, so a layer poured away drains and one filled into the air rises through it, agreeing with the line and the mL column (round four); the slot ease and its ghost apply to bars not held.
 - A tap's fill reads the pointer's own height when it is on the layers' column at the bar's height (otherwise the offset from the press, as the mL column's); no test with a layered vessel under a tap (the tap stand's bench has none): left, named in the ask.
 - Tests: the pour tests now use the bottom layer (the view's layers are from the top), check the two layers differ, nudge a pixel 3.8 s in (the top layer gone, the bottom pouring) and check the line stands under the pointer; both fail with the freeze off (159.5 mL left; 17.6 mL against 40.1 mL). A pour stops within 1.5 mL of its boundary (a pour's two frames, ~0.6 mL each).
 - The user's 23:53Z "right of the bars' centre line" rule is Stage 1684's (the aligned pairs): in today's layout the pointer is beside the target vessel, and the rule would put every pour on the layers' side (it moved 14 existing checks when tried).
@@ -58,3 +58,10 @@ No record moves.
 - `hand_frame`'s press and `chip_hold_frame` clear the held scale, so a second pour (a fresh press, or one before the vessel is back in hand) reads the layers it then has. Test: "a second pour of the same vessel" fails with the clear removed (60.0 mL left against 39.9).
 - The tap's fallback (pointer beside the bar, off its height) reads by the layers' scale when on the layers' column (`layers_y_of`). Test: the tap stand's empty vessel pressed on either column, drawn up, fills within 6 mL (the mL column snaps to marks).
 - The boundary pour: the target is exact (the words and the line); the pour's own run-on takes it up to ~1.1 mL under the boundary, never over: the test says so, and the words are checked beside it.
+
+## Review round four (fbe7285e1, BLOCK)
+
+- A held bar's fills are placed by each live layer's volumes on the held scale (`layer_y`), not by slot index: a vessel being filled shows its liquid rising through the air's slot, the line standing on its top. The dividers use the live layers' colours (no padding by black).
+- `test_ui_tap_held.cpp` has the held tap's test: a part-filled beaker in hand, the pointer on the layers' column and the mL column at the bar's height and above it; the above-the-bar case fails without the `layers_y_of` fallback (192 mL against 232 mL), and the drawn liquid's top rises past the first slot.
+- The wedge test allows 1.5 px (was 0.6) between a wedge and the drawn boundary: the pour has begun, and a liquid's top is under its lock point by what has poured; the lock points themselves are exact.
+- The old tap-stand test is kept as the press's (not the held tap's) test.
