@@ -281,20 +281,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2026-12-28, Stage 1707; the rivulet's top steady)
-
-- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
-  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
-  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
-  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
-  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
-
 ## 0.1711.1 (2026-12-28, Stage 1707; the rivulet's top steady)
 
 - `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
   integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
   first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
-  not on even frames at one and two times the clock, and by at most 0.0190 px on uneven ones (0.0126 px on even frames at twice the clock, 0.0245 px on uneven ones at twice; main's 0.09 to 0.12 px). A stopped pour's rivulet
+  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet A stopped pour's rivulet
   still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
 
 ## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
