@@ -111,6 +111,15 @@ def cut_of(halves):
     return min(w["cut"]["step"] for w in cut), "; ".join(said_)
 
 
+def seams(each):
+    """A walk's parts without what two of them saw: a part looks a second past its last step, and what the next part found
+    in that step too is the next part's (else a row at the seam counts its frames twice)."""
+    def key(w, f):
+        return w.get("half", ""), f["step"], f["body"]
+    own = {key(w, f) for w in each for f in w["found"] if not w.get("part") or f["step"] <= w["part"][1]}
+    return [dict(w, found=[f for f in w["found"] if not w.get("part") or f["step"] <= w["part"][1] or key(w, f) not in own]) for w in each]
+
+
 def id_of(item):
     return item.split("@")[0]
 
@@ -145,6 +154,7 @@ def run(paths, write, approved, kept_dir, out=print, walked_on=None):
             unseen += sorted(wants - has)
             bad += 1
     for path, each in together.items():
+        each = seams(each)
         for name in dict.fromkeys(w["id"] for w in each):
             halves = [w for w in each if w["id"] == name]
             wrong = [f"not played to its end: {w['why']}" for w in halves if not w["played"]]
@@ -627,6 +637,9 @@ def self_test():
             a, b = walk(found(1, "flask", 20.0, 10), part=[1, 2]), walk(found(3, "lid", 9.0, 1), part=[3, 999])
             assert parts(a, walk(part=[3, 999])) == 0 and any("gone  step 2" in x for x in lines), lines
             assert parts(a, b) == 1 and any("NEW   step 3" in x for x in lines) and not any("NOT SEEN" in x for x in lines)
+            seam = [dict(a, found=a["found"] + [found(3, "lid", 9.0, 1)]), b]  # (both saw the lid: once; the first alone: kept)
+            assert [r["frames"] for r in record_of(seams(seam))["rows"]] == [1, 1]
+            assert [r["thing"] for r in record_of(seams([seam[0], dict(b, found=[])]))["rows"]] == ["flask", "lid"]
             assert parts(a, None) == 1 and any("x@3-999: no walk" in x for x in lines) and any("gone  step 2" in x for x in lines)
             assert parts(None, b) == 1 and not any("gone" in x for x in lines) and any("NEW   step 3" in x for x in lines)
             assert parts(a, b, two[:1]) == 1 and lines[-1].endswith("not clean: x, x@3-999")
