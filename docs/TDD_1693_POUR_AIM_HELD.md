@@ -34,7 +34,7 @@ A true move is the aim once it is held a quarter second: within 0.25 mL of what 
 
 ## Cases that pass on main without the stage
 
-One nudge-sweep case fails on main, and is the stage's reason; the others guard what the band must not cost:
+Two cases fail on main, the nudge sweep and the trembling hand, and are the stage's reason; the others guard what the band must not cost:
 
 passes on base: bar target by side: at a person's pace, a pour aimed part way up a layer leaves that share of it, a hand's shake not moving it (Stage 1678): its fixture now reads the bottom layer's slot, not the surface line, and the case still holds what Stage 1678 made it hold on main (a shake is no aim); it moved with the fixtures' mend, not with a behaviour
 passes on base: bar target by side: at a person's pace, a pointer coming late to the layers' column, the top layer having poured meanwhile, aims at what it sees: the line between the layers stands, and half the bottom layer is left (Stage 1693: a guard; main holds it too): a guard: the late pointer aims at what it sees on main as well (the cause of the pace-2 fault was the fixture, not the drawing); it keeps the claim from coming back
