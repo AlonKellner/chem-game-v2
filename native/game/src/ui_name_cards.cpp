@@ -133,13 +133,6 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	}
 	lines(c.under);
-	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
-		typeset::Run link;
-		link.text = "open the page \xE2\x80\xBA";
-		link.color = cards::DIM;
-		link.hover = "page:open:" + c.page;
-		lines(std::vector<cards::Line>{ cards::Line{ { link }, 13.0f } });
-	}
 	out.h = at + CARD_PAD - y;
 	return out;
 }
@@ -363,8 +356,8 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 				names_unpin();
 				return true;
 			}
-			if (it->name.starts_with("name:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always") its page, at once: no pin
-				open_page(it->name.substr(5));
+			if (it->name.starts_with("name:") || it->name.starts_with("element:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always"; Stage 1714, 2026-12-28: the same for an element's name) its page, at once: no pin
+				open_page(it->name.starts_with("name:") ? it->name.substr(5) : it->name);
 				names_unpin();
 				return true;
 			}
