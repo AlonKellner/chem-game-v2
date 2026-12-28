@@ -109,6 +109,7 @@ multiplied before the temperature's power, an order of a product. `steps_per_s` 
   the words of `flame_loop_wire`, `flame_loop_evaporation`, DATA_SOURCES, the CHANGELOG and this TDD made to agree.
 - **`tools/pass_budget.json`** rose by 2 functions and 470 instructions on merging main: `make budgets` writes it from the
   merged shaders (main's Stages), none of this stage's source (it changes no shader).
+- **Task to Screen (written, no file of its own found in the inbox by name; told by Torch, 2026-12-28):** move the three plays' `green` and lit marks to after the loop is spent (about 4.3 s for barium) "right after the land"; this stage edits none of them (q1762 (a), q1838).
 - **Left for the plays' owner (Screen): `data/plays/glare.json`, `flames.json`, `flame_light.json`** shoot and mark 20 to 90
   frames after a dip, when the salt is still on the wet loop: each needs frames to the loop's spent moment (3 to 4.5 s)
   before its mark. They need the GPU, which this stage does not run.
