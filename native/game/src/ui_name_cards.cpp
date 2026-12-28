@@ -133,7 +133,7 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	}
 	lines(c.under);
-	if (!c.page.empty() && !c.head) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
+	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
 		typeset::Run link;
 		link.text = "open the page \xE2\x80\xBA";
 		link.color = cards::DIM;
@@ -531,7 +531,7 @@ auto Ui::Impl::card_structure(const cards::Content &c) -> const structures::Pict
 		return nullptr;
 	}
 	const structures::Picture *p = structures::picture_of(c.page);
-	return p != nullptr && structures::bond_px(*p, structures::CARD_BOX_W, structures::CARD_BOX_H) >= structures::MIN_CARD_BOND_PX ? p : nullptr;
+	return p != nullptr && structures::bond_px(*p, PREVIEW_W - 2.0f * PREVIEW_PAD, structures::CARD_BOX_H) >= structures::MIN_CARD_BOND_PX ? p : nullptr; // (Stage 1699: the head's own width, as Lay::picture gates it)
 }
 
 // (Stage 1423, §13.26; GAME_SPEC §13.28) a structure as a textbook draws it: its bonds lines (a double two, the second

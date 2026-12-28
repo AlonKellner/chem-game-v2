@@ -1662,7 +1662,6 @@ struct Ui::Impl {
 	Rect page_cite_rect() const; // where the open source's box is drawn
 	bool page_cite_marker(Rect &m) const; // the open source's marker, where the page puts it
 	float page_cite_share() const; // how much of its box shows: in the notebook always (as it was); in a tab as much as its marker is in the view
-	std::map<std::string, Rect> pred_unmet_boxes_tab; // (Stage 1649) the tab's grey names' boxes: each host's own, painted at its own scroll
 	void paint_page();
 	// ---- (Stage 1404, §13.32; ui_predict.cpp) the calculator on a substance's page: what it does with another met,
 	// in conditions, run as a Job off the frame, its result eased in
@@ -1709,7 +1708,7 @@ struct Ui::Impl {
 	bool pred_type(Ui::Key key, uint32_t codepoint); // the search typed into
 	void pred_lay(PageKept &k, float x0, float W, float &y) const; // its box and result, on the page
 	void pred_paint(const PageKept &k);
-	void pred_unmet_press(const std::string &species, const Rect &at); // a grey name: its card, opened and pinned; met
+	void pred_unmet_press(const std::string &species); // a grey name: its page, opened; met
 	void pred_write(); // the result to the notebook
 	bool pred_moving() const; // a job running, or the height or the search easing
 	std::string pred_key() const; // what its layout stands on (page_now's key)
@@ -1774,7 +1773,6 @@ struct Ui::Impl {
 	void paint_ref_page(int page);
 	std::string ref_given_words() const; // "given: a table of densities and ..." where a puzzle's bench gives tables; else ""
 	void ref_open_given(); // the help card's link: the first table the puzzle gives
-	std::map<std::string, Rect> pred_unmet_boxes; // each grey name's box as painted: its card's word once met
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it

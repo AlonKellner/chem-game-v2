@@ -34,12 +34,6 @@ bool starts(std::string_view s, std::string_view p) {
 constexpr float ROW_H = 28.0f, FIELD_H = 28.0f, PAGE_STEP = 40.0f, CITE_W = 380.0f;
 constexpr float FACT_VALUE_X = 190.0f; // (a property's value starts this far from its row's left)
 
-// a fact's value without its power's '^' (its width, nearly: the power is set smaller)
-std::string plain_value(std::string value) {
-	std::erase(value, '^');
-	return value;
-}
-
 } // namespace
 
 inline namespace ui_impl { // (ui_impl.hpp's)
@@ -99,25 +93,15 @@ struct Lay {
 			y += size + 6.0f;
 		}
 	}
-	// PROPERTIES: the facts as rows, each with its source's marker (a page's); a preview's: its first LIMIT rows, no heading and no marker
-	void facts(const std::vector<page::Fact> &all, bool whole = true, size_t limit = SIZE_MAX) {
-		if (whole) {
-			heading("PROPERTIES");
-		}
-		size_t shown = 0;
-		for (size_t i = 0; i < all.size() && shown < limit; ++i) {
-			// (a preview keeps the properties whose row fits its width: the label before the value's column, the value after it)
-			if (!whole && (typeset::width(all[i].label, 13.0f) > FACT_VALUE_X - 8.0f || FACT_VALUE_X + typeset::width(plain_value(all[i].value), 14.0f) > W)) {
-				continue;
-			}
-			++shown;
+	// PROPERTIES: the facts as rows, each with its source's marker (a page's; a hover shows none: Stage 1699)
+	void facts(const std::vector<page::Fact> &all) {
+		heading("PROPERTIES");
+		for (size_t i = 0; i < all.size(); ++i) {
 			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
-			if (whole) {
-				add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
-			}
+			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
 			y += ROW_H;
 		}
-		if (all.empty() && whole) {
+		if (all.empty()) {
 			words("no property here has its source given yet", DIM, 13.0f, 60);
 		}
 	}
@@ -1076,9 +1060,6 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 			if (!run.hover.empty() && a >= 1.0f) {
 				name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 			}
-			if (!p.name.empty() && q.run == 0 && starts(p.name, "page:predict:unmet:")) {
-				(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab)[p.name.substr(19)] = hover_box(run, q);
-			}
 		}
 		break;
 	case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
@@ -1158,7 +1139,6 @@ auto Ui::Impl::paint_page() -> void {
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
 	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
 	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
-	(in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab).clear();
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);

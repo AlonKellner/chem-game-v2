@@ -283,20 +283,11 @@ auto Ui::Impl::pred_type(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
-auto Ui::Impl::pred_unmet_press(const std::string &species, const Rect &at) -> void {
+auto Ui::Impl::pred_unmet_press(const std::string &species) -> void {
 	// (Stage 1404; the inbox: "a product not yet met is named; say how it is drawn before its card is opened") its grey
-	// name pressed: its card opens, pinned, beside it, and so it is met (§13.27: a card opened is read); from the next
-	// frame it is drawn as a name of §13.26 where it stood, and its card follows that word
-	const std::string name = "name:" + species;
-	const std::map<std::string, Rect> &boxes = in_notebook_host() ? pred_unmet_boxes : pred_unmet_boxes_tab; // (each host's, at its own scroll)
-	const auto box = boxes.find(species);
-	// (Stage 1649) the box as painted, and the page's part, are of the host's design: a spot is of the screen
-	const NameSpot word{ name, ref_to_screen(box != boxes.end() ? box->second : at), 0 };
-	name_spots.push_back(word); // (this frame's: the card's word, until the name is painted there)
-	open_card(word);
-	for (NameCard &c : name_cards) {
-		c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
-	}
+	// name pressed: (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") its page
+	// opens, and so it is met (§13.27: a page read is a card read); from the next frame it is drawn as a name of §13.26 where it stood
+	open_page(species);
 	spoken = "met: " + pred_name(species);
 }
 
@@ -334,7 +325,7 @@ auto Ui::Impl::pred_part_press(const PagePart &p) -> bool {
 		return true;
 	}
 	if (starts(p.name, "page:predict:unmet:")) {
-		pred_unmet_press(p.name.substr(19), page_rect(p));
+		pred_unmet_press(p.name.substr(19));
 		return true;
 	}
 	return false;
@@ -468,7 +459,7 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 				f.glued = true;
 				piece.runs.push_back(f);
 			}
-			said += pred_name(species) + (is_met ? "" : " (not yet met: press to open its card)");
+			said += pred_name(species) + (is_met ? "" : " (not yet met: press to open its page)");
 			if (!is_met) {
 				any_grey = true;
 				if (named.insert(species).second) {

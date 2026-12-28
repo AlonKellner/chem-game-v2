@@ -568,7 +568,7 @@ TEST_CASE("reference body: a page's calculator in the tab: its fields typed into
 	check_within(hand, MID, "the second chosen");
 }
 
-TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and its card stays open; a source's box opens within the tab (RB1) (Stage 1649)") {
+TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet met is pressed and opens its page; a source's box opens within the tab (RB1) (Stage 1649)") {
 	Hand hand;
 	open_silver(hand);
 	REQUIRE(wheel_to(hand, MID, "page:predict:with", 0.0f, 0.4f * MID.h));
@@ -600,33 +600,21 @@ TEST_CASE("reference body: a calculator's answer in the tab: a grey name not yet
 	hand.glide(ux, uy, 0.4);
 	hand.pause(0.1);
 	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
-	// the press, frame by frame: from the first frame its card exists it stands beside the tab, level with the name pressed (SM1: it does not
-	// appear at the word's place of the design and move)
-	hand.held = true;
-	int seen_frames = 0;
-	for (int k = 0; k < 12; ++k) {
-		hand.frame();
-		hand.held = false;
-		if (const lab::Ui::NameCardView *c = hand.card("name:silver_chloride")) {
-			++seen_frames;
-			const bool left = c->x + c->w <= MID.x + 40.0f && c->x + c->w >= MID.x - 40.0f, right = c->x >= MID.x + MID.w - 40.0f && c->x <= MID.x + MID.w + 40.0f;
-			CHECK_MESSAGE((left || right), "frame " << k << ": the card at " << c->x << ", " << c->w << " is not beside the tab");
-			const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
-			CHECK_MESSAGE(level, "frame " << k << ": the card (" << c->y << ", " << c->h << ") is not level with the name at " << uy);
-		}
-	}
-	CHECK_MESSAGE(seen_frames >= 10, "the card was open in " << seen_frames << " of the 12 frames after the press");
-	hand.pause(0.4);
-	REQUIRE(hand.card("name:silver_chloride") != nullptr);
-	const std::vector<std::string> after = hand.ui->met_substances();
-	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
-	hand.pause(1.0);
-	CHECK_MESSAGE(hand.card("name:silver_chloride") != nullptr, "the card closed on the next frames: the word it follows is not where the name stood");
 	// a source's box: pressed, open, within the tab
 	REQUIRE(wheel_to(hand, MID, "page:source:predict:share:0", 0.0f, 0.9f * MID.h));
 	hand.press("page:source:predict:share:0");
 	hand.pause(0.6);
 	check_within(hand, MID, "a source's box open");
+	// the press (Stage 1699: a click on a compound name opens its page, always; it opened a pinned card beside the tab before, whose first
+	// frames were held level with the name and beside the tab): the page opens at the second frame, the name is met
+	hand.ui->key(lab::Ui::KeyEscape); // (the source's box shut, as a person does before the next press)
+	hand.pause(0.6);
+	REQUIRE(wheel_to(hand, MID, "page:predict:unmet:silver_chloride", 0.0f, 0.9f * MID.h));
+	hand.press("page:predict:unmet:silver_chloride");
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_page() == "silver_chloride");
+	const std::vector<std::string> after = hand.ui->met_substances();
+	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
 }
 
 TEST_CASE("reference body: a page's door to another page in the tab (page:goto) and its source's box on a property row (Stage 1649)") {
@@ -1271,8 +1259,5 @@ TEST_CASE("reference body: with the notebook and the tab both showing the page, 
 	hand.frame();
 	hand.held = false;
 	hand.pause(0.3);
-	const lab::Ui::NameCardView *c = hand.card("name:silver_chloride");
-	REQUIRE(c != nullptr);
-	const bool level = c->y - 8.0f <= uy && uy <= c->y + c->h + 8.0f;
-	CHECK_MESSAGE(level, "the card (" << c->y << ", " << c->h << ") is not level with the notebook's name at " << uy);
+	CHECK(hand.ui->compendium_page() == "silver_chloride"); // (Stage 1699: its page opens; its card, level with the name, opened before)
 }

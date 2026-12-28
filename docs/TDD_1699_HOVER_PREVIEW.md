@@ -8,8 +8,8 @@ the compendium or the name cards).
 
 - 2026-12-24: "Hover: It should just say names and have the diagram. The table of properties belongs just in the compendium page itself. ...
   hovering an atom name in a molecule page should open an atom preview, leading to the atom page. It's a sub hover thing."
-- 2026-12-27 (play feedback, item 5e): "A click on a compound name always opens its compendium page; a hover shows the page preview; the preview never
-  overlaps the info card."
+- 2026-12-27 (user_words.md, 12:41:19Z): "A click on a compound name should open the compendium page, always. A hover should bring the page preview. The
+  page preview should not overlap the info card."
 - The Judge's rulings (question 1869): ONE card; the name card stays the one card of a name (its 0.3 s rest, its hover spots, side, hold, fade,
   FOLLOW_PX), its content becomes the page's head by the same code, the "made of" line kept with its element names opening their nested cards; a click on
   a compound name opens its page at once, wherever the name is drawn, and no longer pins; the "open the page" line goes; no properties.
@@ -57,17 +57,20 @@ pixel ... exactly one stays shown, NC1 held` (A1: failing on main).
    the focused name; it asserted `pinned`, `open` and the tree's `On` state of the name's card. It asserts the compendium's page is the name's species and
    that no card is pinned.
 3. `name cards: at a person's pace, an item under an open card is located at a part of it the card leaves seen ...`: the card is 320 px wide and 283 px
-   tall now (the page's head), so no word's card could leave a part of the jar seen (it is bottom-clamped over the jar's top). The test uses the flask,
-   a word at its left edge, whose four places are all taken, so the card opens on its side over the flask's left edge; the assertions (the located part
-   outside the card, the card's part named `card:name:malachite`, a square well inside the card not on the screen, a press on the seen part not pinning
-   the card) are as they were, except "the card is over the item's middle", which is "over its left edge".
+   tall now (the page's head), so no word's card could leave a part of the jar seen (it is bottom-clamped over the jar's top). The test uses the flask
+   (340 px tall, in the jar's place) and a long run of the name near the jar's right, so the card opens on its side with the flask's middle under it and
+   a part left seen: the middle is not on the screen, the part left is located outside the card by `Ui::locate`'s `part_seen`, as before (Judge's ruling
+   1874, places 4 to 7: no weaker claim). To show the case can fail, `part_seen` was broken on purpose on a temporary branch (`stage-1699-break`, never
+   merged): see Runs.
+3b. The same case's last part (a press on the card's body pins it, Esc lets it go) also asserts the tree's `On` state of `name:malachite`: set while
+   pinned, not after Esc (restored, the Judge's ruling 1874, place 3; the first build of this stage had dropped it).
 
 Other files, each changed by the click or by the line that went (the user, 2026-12-27: "a click on a compound name should open the compendium page, always"; the Judge:
 "the 'open the page' line goes, since the name itself does it"):
 
 - `test_structure_cards.cpp`: the helper `open_page` pressed the card's "open the page" line; it presses the name (still under the pointer). Two assertions of
   `structure cards: ... resting on a substance's name opens its card with its structure picture ...`: the picture's width `CARD_BOX_W` (272 px) is the head's
-  inner width (`c.w - 24`, the page's own picture); the formula "on its own line under the box" is above the box (the page's head order). Every other
+  inner width (`c.w - 24`, the page's own picture; 296 px: `PREVIEW_W` less two `PREVIEW_PAD`, and the `card_structure` gate agrees); the formula "on its own line under the box" is above the box (the page's head order). Every other
   assertion (the box in the card, its bonds' count and length, its labels, the fades, the card whole in view, a big dye's formula alone) holds as it was.
 - `test_compendium_pages.cpp`: the helper `open_by_card` presses a compound's name (an element's card keeps its line and its press); the sweep over the name
   cards asserts a compound's card has no "page:open:" and an element's has it, as before; `pages: ... Enter on a card's "open the page" opens it` (now `Enter on a
@@ -76,8 +79,17 @@ Other files, each changed by the click or by the line that went (the user, 2026-
 - `test_reactions_seen.cpp`: the helper `open_by_card`, as above.
 - `test_reference_body.cpp`: `reference body: a name in the tab opens its card beside the tab ...`: the page opens by a press on the name, "page:open:water" is
   absent.
+- `test_reference_pages.cpp`: `reference pages: ... Enter opens a row's page` (was `Enter pins a row's card`): Enter on the focused row of a reference table
+  asserted its pinned card; it asserts the page is the row's species and no card is pinned (the user, 2026-12-27: "A click on a compound name should open the
+  compendium page, always"; a reference row's name is a compound name). The row's press does the same (`ref_press`).
+- `test_calculator_screen.cpp` (the Stage 1404 case: a grey unmet product is pressed): the press opens the product's page (it opened and pinned its card);
+  the case does its notebook step first, as the press leaves the prediction; the tree's words are "not yet met: press to open its page" (were "its card").
+- `test_reference_body.cpp` (two cases): the Stage 1649 grey-name case asserts the press opens the page (the card beside the tab, level with the name, in its
+  first frames, no longer exists); the Stage 1649 notebook case, the same ("its page opens"; its level-card assertion is gone with the card). Same words.
 - `test_compendium.cpp`: `a press on a row pins its substance's card` (now `opens its substance's page at once and pins no card`) and `... Enter pins a row's
   card` (now `Enter opens a row's page`): a row's press is a press on a compound name.
+- Production code that follows the same words: a grey unmet product in a prediction (`pred_unmet_press`), a reference table's row (`ref_press`) and the
+  compendium list's row open the page; the `pred_unmet_boxes` helpers (the unmet name's box) are gone with the card they served.
 - `test_compendium_preview.cpp`, Stage 1691's sweep `pages: at a person's pace, a name's card opens the page of any species ...`: the page opens by the press on
   the name, not on the card's line; and (items 4 and 5 below).
 
@@ -85,8 +97,10 @@ Other files, each changed by the click or by the line that went (the user, 2026-
 
 4. `preview: the card is the one card look, and holds the page's head ... (PV1)`: `facts >= 1` and `facts <= 3` (a few properties) became `facts == 0`
    and no phase text (`solid`, `liquid`, `gas`, `dissolved`).
-5. `check_PG3` (PG3's check) took the head as the texts before the phase chip; it takes the texts up to the last name (the formula's last piece) and fails
-   on a phase chip; its self-test lost the chip from the good trace and has a case with one (fires). `preview: PG3 ...` and the sweep call it unchanged.
+5. `check_PG3` (PG3's check) took the head as the texts before the phase chip. It is stricter, not looser (Judge's ruling 1874, place 2): it takes the head as
+   an ordered list of the pieces the page lays (the title, the formula's pieces, repeats counted), holds the unmet look per text, and fails on any text
+   after the names that is a phase chip, in the accent, or a word of three lowercase letters or more (a stray text); its self-test has a repeated piece
+   drawn in the accent, a stray word after the names and a chip, each firing.
 
 ## Cases that pass on the base (Stage 1697)
 
@@ -99,11 +113,17 @@ passes on base: name cards: HV1 fires on another species' name, a phase chip, a 
 
 - A1's test on main: `make fail-first` run 52282337006 (`run/stage-1699-fail-first/c8d59accd`, main at 276da7ed1): failed at the case named; Part A
   alone passed on the runners, run 52282488194.
-- The name-card, preview and the 43 other test files that touch name cards, hover or focus (`grep -l 'name_card\|hover\|focus\|names_press\|open the
-  page\|preview' native/tests/game/*.cpp`), one remote batch: see the notes at the end of this document.
+- Before the review's mends: the 45 files that touch name cards, hover or focus (`grep -l 'name_card\|hover\|focus\|names_press\|open the page\|preview'
+  native/tests/game/*.cpp`), one remote batch, run 52290008598 on `ba9cd2710`: passed (24.6 min); `make fail-first` run 52289986460; gate run 52290185826
+  (835 reached tests not run); the a11y run 52294358363 passed.
+- After the mends: the ids are in the report to Year1 (the final batch, `make fail-first`, the gate and the a11y run).
 
 ## Not done and not proven
 
-- "The preview never overlaps the info card": a name card keeps the placement rule it had (beside the panel it is read in, or off the vessels on the bench);
-  the vessel's own hover card is not in that rule, so a name card may still open over it. Not built here.
-- The player's look: no person has yet looked at the card. The head's height varies by species (about 190 to 285 px).
+- "The page preview should not overlap the info card" (the user, 2026-12-27) is OWED WITH S3 (the info card: Screen's). The vessel's info card is drawn
+  only while the pointer rests on a vessel, and no name spot exists inside it yet; a name card keeps the placement rule it had (beside the panel it is
+  read in, or off the vessels on the bench), so it cannot open over an info card today. Once S3 puts name words in the info card, its rectangle
+  (`hud_cards`) must be added to `open_card`'s obstacles. This stage does not hold the sentence; no test claims it.
+- Pictures of the card (a small molecule, a large dye, a name near the screen's edge) are not made: the headless host writes PNGs of optics only (`bent.cpp`),
+  no software path rasterises the screen's draw list, and a Godot screenshot was not allowed. No person has yet looked at the card; the head's height varies by
+  species (about 190 to 285 px).

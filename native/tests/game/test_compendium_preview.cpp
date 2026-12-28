@@ -80,46 +80,49 @@ std::string check_PV1(const std::vector<Drawn> &preview, const std::vector<Drawn
 	return {};
 }
 
-// PG3 (§18): of a species not yet met, the head of the preview (its texts up to the last name: the title, the scientific name and the pieces of the
-// formula) is each a name of NAMES in the unmet look (grey, plain), every name is drawn, no text is in the accent that marks a met name, and none is the
-// phase's chip PHASE (Stage 1699: a hover says names and draws the diagram, its phase is the page's); "" where it holds. (A structure's atoms are drawn in
-// the atoms' own colours, as the page draws them: a picture, no name, after the names)
-std::string check_PG3(const std::vector<Drawn> &preview, const std::set<std::string> &names, const std::string &phase) {
+// PG3 (§18): of a species not yet met, the head of the preview is the ordered list HEAD of its texts (the title, the scientific name and the pieces of the
+// formula, each repeat counted: the second 2 of H2O2), each in the unmet look (grey, plain); after them come the picture's own texts, among which none is in
+// the accent that marks a met name, none is the phase's chip PHASE (Stage 1699: a hover says names and draws the diagram, its phase is the page's) and none is
+// a word (three lowercase letters or more in a row: an element's symbol has one); "" where it holds. (A structure's atoms are drawn in the atoms' own colours,
+// as the page draws them)
+std::string check_PG3(const std::vector<Drawn> &preview, const std::vector<std::string> &head, const std::string &phase) {
 	if (preview.empty()) {
 		return "PG3: the preview draws no text";
 	}
-	std::set<std::string> drawn;
-	size_t head = 0;
-	for (; head < preview.size() && drawn != names; ++head) {
-		const Drawn &p = preview[head];
-		if (names.count(p.text) == 0) {
-			return "PG3: \"" + p.text + "\" is drawn in the head of the preview and is no name of the species";
+	if (preview.size() < head.size()) {
+		return "PG3: the preview does not draw all the species' names and formula pieces";
+	}
+	for (size_t k = 0; k < head.size(); ++k) {
+		const Drawn &p = preview[k];
+		if (p.text != head[k]) {
+			return "PG3: text " + std::to_string(k) + " of the head is \"" + p.text + "\", not \"" + head[k] + "\"";
 		}
 		if (p.color != lab::cards::UNMET || p.style != 1) {
 			return "PG3: the name \"" + p.text + "\" is not in the unmet look (grey, plain)";
 		}
-		drawn.insert(p.text);
 	}
-	if (drawn != names) {
-		return "PG3: the preview does not draw all the species' names and formula pieces";
-	}
-	for (const Drawn &p : preview) {
+	for (size_t k = 0; k < preview.size(); ++k) {
+		const Drawn &p = preview[k];
 		if (p.text == phase) {
 			return "PG3: \"" + p.text + "\" is a phase chip, drawn in a hover";
 		}
 		if (p.color == lab::cards::ACCENT) {
 			return "PG3: \"" + p.text + "\" is drawn in a met name's accent";
 		}
-	}
-	if (preview.front().text.empty() || names.count(preview.front().text) == 0 || drawn != names) {
-		return "PG3: the preview does not draw all the species' names and formula pieces";
+		size_t lower = 0;
+		for (const char ch : p.text) {
+			lower = ch >= 'a' && ch <= 'z' ? lower + 1 : 0;
+			if (k >= head.size() && lower >= 3) {
+				return "PG3: \"" + p.text + "\" is a stray word after the head's names";
+			}
+		}
 	}
 	return {};
 }
 
-// a species' names as a page says them: its title, its scientific name, the pieces its formula is drawn in; and its phase's word
+// a species' head as a page says it: its title, its scientific name, the pieces its formula is drawn in, in order; and its phase's word
 struct Names {
-	std::set<std::string> names;
+	std::vector<std::string> head;
 	std::string phase;
 };
 
@@ -127,13 +130,13 @@ Names names_of(const std::string &species) {
 	lab::page::SubstancePage sub;
 	REQUIRE(lab::page::substance_page(lab::builtin_table(), {}, nullptr, lab::page::Works{}, species, sub));
 	Names out;
-	out.names.insert(sub.first);
+	out.head.push_back(sub.first);
 	if (!sub.scientific.empty()) {
-		out.names.insert(sub.scientific);
+		out.head.push_back(sub.scientific);
 	}
 	for (const lab::typeset::Run &r : lab::typeset::formula_runs(sub.formula, 0, 0)) {
 		if (!r.text.empty()) {
-			out.names.insert(r.text);
+			out.head.push_back(r.text);
 		}
 	}
 	out.phase = sub.phase == 's' ? "solid" : sub.phase == 'l' ? "liquid" : sub.phase == 'g' ? "gas" : "dissolved";
@@ -142,7 +145,7 @@ Names names_of(const std::string &species) {
 
 std::string pg3(const std::vector<Drawn> &preview, const std::string &species) {
 	const Names n = names_of(species);
-	return check_PG3(preview, n.names, n.phase);
+	return check_PG3(preview, n.head, n.phase);
 }
 
 std::vector<Drawn> page_texts(Hand &hand, const std::string &species) {
@@ -237,31 +240,37 @@ TEST_CASE("preview: a species not yet met is in the unmet look (grey, plain), a 
 	CHECK(hand.ui->met_substances() == met_before); // (a glance meets nothing)
 }
 
-TEST_CASE("preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name and no text (Stage 1691)") {
-	const std::set<std::string> names{ "copper(II) sulfate", "Cu", "S", "O", "4" };
-	const std::vector<Drawn> good{ { "copper(II) sulfate", lab::cards::UNMET, 1 }, { "Cu", lab::cards::UNMET, 1 }, { "S", lab::cards::UNMET, 1 }, { "O", lab::cards::UNMET, 1 },
-		{ "4", lab::cards::UNMET, 1 } };
-	CHECK(check_PG3(good, names, "solid") == "");
-	for (size_t k = 0; k < 5; ++k) {
-		std::vector<Drawn> ink = good, bold = good;
-		ink[k].color = lab::cards::INK; // (a name drawn as a met one is)
-		bold[k].style = 2;
-		CHECK_FALSE(check_PG3(ink, names, "solid").empty());
-		CHECK_FALSE(check_PG3(bold, names, "solid").empty());
+TEST_CASE("preview: PG3 fires on a title in the accent, a bold title, a scientific name or a formula piece drawn as a met one is (INK), a missing name, a repeated piece in the accent, a stray word after the names, a chip and no text (Stage 1691, Stage 1699)") {
+	const std::vector<std::string> head{ "copper(II) sulfate", "Cu", "S", "O", "4", "O", "4" }; // (a piece repeated, as H2O2's second 2 is)
+	std::vector<Drawn> good;
+	for (const std::string &t : head) {
+		good.push_back(Drawn{ t, lab::cards::UNMET, 1 });
 	}
-	std::vector<Drawn> accent = good;
-	accent[0].color = lab::cards::ACCENT;
-	CHECK_FALSE(check_PG3(accent, names, "solid").empty());
+	good.push_back(Drawn{ "Cu", lab::cards::INK, 1 }); // (the picture's own, in the atoms' colours)
+	CHECK(check_PG3(good, head, "solid") == "");
+	for (size_t k = 0; k < head.size(); ++k) {
+		std::vector<Drawn> ink = good, bold = good;
+		ink[k].color = lab::cards::INK; // (a name drawn as a met one is: the repeats too, the sixth and seventh)
+		bold[k].style = 2;
+		CHECK_FALSE_MESSAGE(check_PG3(ink, head, "solid").empty(), k);
+		CHECK_FALSE_MESSAGE(check_PG3(bold, head, "solid").empty(), k);
+	}
+	std::vector<Drawn> repeat = good;
+	repeat[5].color = lab::cards::ACCENT; // (the repeated O, in the accent)
+	CHECK_FALSE(check_PG3(repeat, head, "solid").empty());
 	std::vector<Drawn> lacking = good;
 	lacking.erase(lacking.begin() + 3); // (a piece of the formula not drawn)
-	CHECK_FALSE(check_PG3(lacking, names, "solid").empty());
+	CHECK_FALSE(check_PG3(lacking, head, "solid").empty());
 	std::vector<Drawn> stray = good;
 	stray.insert(stray.begin() + 2, Drawn{ "salt", lab::cards::UNMET, 1 }); // (a text of the head that is no name)
-	CHECK_FALSE(check_PG3(stray, names, "solid").empty());
-	CHECK_FALSE(check_PG3({}, names, "solid").empty());
+	CHECK_FALSE(check_PG3(stray, head, "solid").empty());
+	std::vector<Drawn> after = good;
+	after.insert(after.begin() + static_cast<long>(head.size()), Drawn{ "salt", lab::cards::UNMET, 1 }); // (a stray word after the last name)
+	CHECK_FALSE(check_PG3(after, head, "solid").empty());
+	CHECK_FALSE(check_PG3({}, head, "solid").empty());
 	std::vector<Drawn> chip = good;
 	chip.push_back(Drawn{ "solid", lab::cards::DIM, 1 }); // (a phase chip in a hover)
-	CHECK_FALSE(check_PG3(chip, names, "solid").empty());
+	CHECK_FALSE(check_PG3(chip, head, "solid").empty());
 }
 
 TEST_CASE("preview: shown low and at the right edge it lies whole on the screen, and it fades in and out a frame at a time (NC1) (Stage 1691)") {

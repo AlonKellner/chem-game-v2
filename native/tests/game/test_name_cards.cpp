@@ -432,10 +432,22 @@ TEST_CASE("name cards: at a person's pace, the card is held while the pointer tr
 	hand.click();
 	REQUIRE(hand.card("name:malachite") != nullptr);
 	CHECK(hand.card("name:malachite")->pinned);
+	{ // (the tree: the name is On while its card is pinned, Stage 1254's state, watched here since a press on the word no longer pins)
+		const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+		const lab::a11y::Element *e = hand.element(tree, "name:malachite");
+		REQUIRE(e != nullptr);
+		CHECK((e->state & lab::a11y::On) != 0);
+	}
 	hand.ui->key(lab::Ui::KeyEscape);
 	hand.frame();
 	REQUIRE(hand.card("name:malachite") != nullptr);
 	CHECK_FALSE(hand.card("name:malachite")->pinned);
+	{
+		const std::vector<lab::a11y::Element> tree = hand.ui->elements();
+		const lab::a11y::Element *e = hand.element(tree, "name:malachite");
+		REQUIRE(e != nullptr);
+		CHECK((e->state & lab::a11y::On) == 0);
+	}
 }
 
 TEST_CASE("name cards: at a person's pace, an element named in a substance's card opens its own card over it, with its atomic number, and the substance's stays (Stage 1254)") {
@@ -592,7 +604,7 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 			}
 		}
 	}
-	// (Stage 1699: the flask, in the jar's place) a name whose card, beside it, opens over the flask's left edge: (Stage 1423) a card opened from a word on the screen meets
+	// (Stage 1699: the flask, in the jar's place) a name whose card, beside it, opens over the flask's middle: (Stage 1423) a card opened from a word on the screen meets
 	// no vessel where it has a free place, so the name stands where none is (the other side past the screen's left edge,
 	// over and under it the jar), and the card opens on its side, over the jar but for the jar's top
 	std::optional<lab::a11y::Element> jar;
@@ -602,8 +614,10 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 		}
 	}
 	REQUIRE(jar.has_value());
-	const float x0 = jar->x + 73.0f, y0 = jar->y + 0.25f * jar->h; // (Stage 1699: the flask, and a word at its left edge; see the TDD)
-	hand.ui->show_text(malachite_line(), x0, y0, 20.0f, 600.0f);
+	// (Stage 1699: the card is 320 wide and 283 tall, so the jar can never be left a part; the flask, taller, is. The name is a long run, so the
+	// side past it is off the screen, and the card opens on its side with the flask's middle under it and its right edge seen)
+	const float x0 = jar->x + 153.0f, y0 = jar->y + 85.0f;
+	hand.ui->show_text(lab::typeset::markup("{name:malachite|malachite malachite malachite malachite malachite} is green.", chem::builtin_species()), x0, y0, 20.0f, 900.0f);
 	hand.frame();
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE(hand.seen("name:malachite", nx, ny));
@@ -613,9 +627,8 @@ TEST_CASE("name cards: at a person's pace, an item under an open card is located
 	REQUIRE(c != nullptr);
 	REQUIRE(c->open);
 	const auto in_card = [&](float x, float y) { return x >= c->x && x < c->x + c->w && y >= c->y && y < c->y + c->h; };
-	const float under_x = jar->x + 20.0f; // (Stage 1699: the card is 320 wide and 283 tall now, it covers the flask's left edge, not its middle)
-	REQUIRE_MESSAGE(in_card(under_x, jy), "the card over the flask's left edge: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << jar->x << "," << jar->y);
-	CHECK(hand.ui->name_at(under_x, jy) == "card:name:malachite");
+	REQUIRE_MESSAGE(in_card(jx, jy), "the card over the flask's middle: card " << c->x << "," << c->y << " " << c->w << "x" << c->h << " flask at " << jar->x << "," << jar->y);
+	CHECK(hand.ui->name_at(jx, jy) == "card:name:malachite");
 	// the jar where the card leaves it seen: a press there is the jar's
 	float lx = 0.0f, ly = 0.0f;
 	REQUIRE_MESSAGE(hand.ui->locate("item:flask", lx, ly), "the jar's part beside the card: the card at " << c->x << ", " << c->y << " (" << c->w << " x " << c->h << "), the jar at "
@@ -677,7 +690,7 @@ std::vector<Said> card_texts(const lab::DrawList &list, float cx, float cy, floa
 }
 
 // HV1 (§18): a hovered compound name's card shows its own species' head and never another's: its first text is the species' title; each text in the accent
-// (a name) is the title or one of its elements' names (ELEMENTS); none is a chip (a phase or a state), a property's label or the "open the page" line (the name
+// (a name) is the title or one of its elements' names (ELEMENTS); a text is its string and its colour (the face of a chip or a name is told by the colour); none is a chip (a phase or a state), a property's label or the "open the page" line (the name
 // itself opens it); and a click on the name opened the page of the same species (OPENED); "" where it holds
 std::string check_HV1(const std::vector<Said> &texts, const std::string &title, const std::set<std::string> &elements, const std::string &opened, const std::string &species) {
 	if (texts.empty() || texts.front().text != title) {
@@ -722,8 +735,7 @@ TEST_CASE("name cards: at a person's pace, a compound's card is its page's head 
 	for (const std::string &symbol : lab::elements_in("Cu2CO3(OH)2")) {
 		elements.insert(lab::element_of(symbol)->name);
 	}
-	CHECK(check_HV1(texts, sub.first, elements, "malachite", "malachite") == "");
-	// one drawing path: the preview of the species, shown elsewhere, draws the same texts (in the same faces) as the head of the card
+	// one drawing path: the preview of the species, shown elsewhere, draws the same texts, each in the same colour, as the head of the card
 	hand.ui->show_preview("malachite", 1000.0f, 100.0f);
 	hand.pause(0.6);
 	float px = 0.0f, py = 0.0f, pw = 0.0f, ph = 0.0f;
@@ -745,10 +757,11 @@ TEST_CASE("name cards: at a person's pace, a compound's card is its page's head 
 	CHECK_FALSE(open_line);
 	float ex = 0.0f, ey = 0.0f;
 	CHECK(hand.seen("element:Cu", ex, ey));
-	// a click on the name: its page, at once (the second frame), the card pinned by nothing
+	// a click on the name: its page, at once (the second frame), the card pinned by nothing; HV1 is held to the page the click really opened
 	hand.glide(nx, ny, 0.3);
 	hand.click();
 	CHECK(hand.ui->compendium_page() == "malachite");
+	CHECK(check_HV1(texts, sub.first, elements, hand.ui->compendium_page(), "malachite") == "");
 	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
 		CHECK_FALSE_MESSAGE(card.pinned, card.name);
 	}

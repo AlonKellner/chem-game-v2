@@ -280,19 +280,8 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK_FALSE(hand.element("page:source:predict:share:0")->value.empty());
 	REQUIRE(hand.element("page:source:predict:heat:0"));
 	CHECK(hand.element("page:source:predict:heat:0")->value.find("enthalpies of formation") != std::string::npos);
-	// silver chloride not yet met: a grey name, no card on a rest; a press opens its card, and it is met
-	hand.down_to("page:predict:note");
-	REQUIRE(hand.seen("page:predict:unmet:silver_chloride"));
-	const std::vector<std::string> before = hand.ui->met_substances();
-	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
-	hand.press("page:predict:unmet:silver_chloride");
-	hand.pause(0.4);
-	REQUIRE(hand.card("name:silver_chloride") != nullptr);
-	const std::vector<std::string> after = hand.ui->met_substances();
-	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
-	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride")); // (met: drawn as a name of §13.26 where it stood)
-	CHECK(hand.card("name:silver_chloride") != nullptr); // (its card follows that word: still open)
 	// then to the notebook, told once to the tree's reader
+	hand.down_to("page:predict:note");
 	hand.ui->take_spoken();
 	hand.press("page:predict:note");
 	CHECK(hand.notebook_csv().find("AgNO3 + NaCl") != std::string::npos);
@@ -300,6 +289,15 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(told.rfind("written to the notebook: AgNO3 + NaCl", 0) == 0);
 	hand.pause(0.3);
 	CHECK(hand.ui->take_spoken().empty());
+	// (silver chloride, not yet met, is the last thing done: its press leaves the prediction for its page)
+	REQUIRE(hand.seen("page:predict:unmet:silver_chloride"));
+	const std::vector<std::string> before = hand.ui->met_substances();
+	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
+	hand.press("page:predict:unmet:silver_chloride");
+	hand.pause(0.4);
+	CHECK(hand.ui->compendium_page() == "silver_chloride");
+	const std::vector<std::string> after = hand.ui->met_substances();
+	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
 }
 
 TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"working\" past 0.3 s, the bench goes on, and the answer comes in with no frame's jump (SM1) (Stage 1404)") {
@@ -426,7 +424,7 @@ TEST_CASE("calculator screen: at a person's pace, a product not yet met is a pla
 	CHECK(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
 	const std::optional<lab::a11y::Element> e = hand.element("page:predict:unmet:silver_chloride");
 	REQUIRE(e);
-	CHECK(e->value == "not yet met: press to open its card");
+	CHECK(e->value == "not yet met: press to open its page");
 	// grey, not the accent, at least 4.5 to 1 against what it is painted on, the name and its formula's subscript both
 	const lab::DrawList &list = hand.ui->draw();
 	for (const std::string &words : { std::string("silver chloride"), std::string("AgCl") }) {

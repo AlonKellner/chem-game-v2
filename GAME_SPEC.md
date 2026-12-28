@@ -11323,8 +11323,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   An element's card is as it was.
 - **Its picture** (Stage 1423, `docs/TDD_1423_STRUCTURE_PICTURES.md`; row e; Screen's review of 2026-12-25): its
   structure, laid out at build from its SMILES by the game's own 2D layout (`lab/structures.hpp`, never placed by hand;
-  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 272 x 120 box with bonds of
-  at most 28 px, its formula on a line of its own under the box. Rings are regular polygons, chains zigzag at 120°, a
+  `data/species.json`'s `smiles`, else PubChem's in `data/structures.json`, ST1), drawn in a 296 x 120 box (Stage 1699: the head's inner width; it was 272) with bonds of
+  at most 28 px, its formula on a line of its own over the box (the page's head order; it was under it). Rings are regular polygons, chains zigzag at 120°, a
   linear atom goes straight on; carbon is a corner, every other atom written with its hydrogens on the side away from its
   bonds and its charge raised. An ionic solid is drawn as its ions, cations first, a part repeated drawn once with its
   count before it, and a counted polyatomic ion in brackets with its charge outside them, as a textbook writes it
@@ -11336,8 +11336,8 @@ A substance named in a lesson is drawn as its name, and its name opens a card (S
   `{element:<symbol>|<words>}`, drawn bold in the accent with no formula, its card the element's. It gives the element's name, its symbol, its atomic number and its standard
   atomic weight (`data/elements.json`: CIAAW's weights, IUPAC's numbers and names), in a tile as a periodic table has it.
 - **Accessible**: each name is an element of the tree, `name:<species>` or `element:<symbol>`, its label the name and its
-  value its card's facts in words, On while its card is pinned; the names are one stop of Tab (the group `names`, the
-  arrows between them), and Enter or a space pins its card. `Ui::locate` and `Ui::name_at` find each name, and an open
+  value its card's facts in words, On while its card is pinned (an element's: a compound's card is never pinned, Stage 1699); the names are one stop of Tab (the group `names`, the
+  arrows between them), and Enter or a space on an element's name pins its card, on a compound's opens its page. `Ui::locate` and `Ui::name_at` find each name, and an open
   card as `card:<name>`; `Ui::name_cards` lists the cards with their shares. `Ui::locate_screen` of a room's name under an
   open card gives the nearest part of it the card leaves seen and `Ui::name_at` names (Stage 1191's search, as for the
   right button's held details), and none, not on the screen: a tutorial's or a pupil's press never lands on the card.
@@ -11387,7 +11387,7 @@ page (row d), and a list of all would tell what the player has not met.
   labels. The rows scroll by the wheel or a drag over them, and by the arrows from the keyboard, a row's height a notch,
   eased over `FOCUS_FADE_S` from where they are (SM1), never past the first row or the last; a row is never shrunk, one
   part out of the list fades over 14 px; a footer counts the rows below and says "substances not yet met stay hidden".
-  A press on a row pins its substance's card; its "›" at the row's right end opens its page (§13.28, Stage 1295).
+  A press on a row opens its substance's page, as a press on any compound name does (Stage 1699; it pinned the card before), as does its "›" at the row's right end (§13.28, Stage 1295).
   (Stage 1613, SM1) A species met while the list is open (a vessel handled, a card read) lays the list anew as a search's change does:
   the new rows fade in, the rows below glide to their places, a line of an empty list fades out (each over `FOCUS_FADE_S`), and the
   list stays where it is scrolled (a search or a chip sends it to the top; a species met does not). A label only ions have turns "ions" on (whether or not it was) and lets go of the state filter and the search
@@ -11401,7 +11401,7 @@ page (row d), and a list of all would tell what the player has not met.
 - **Accessible**: the field (`compendium:search`, a text field), the chips (`compendium:filter:<f>`,
   `compendium:label:<l>`, buttons, On when held) and the rows (`compendium:<species>`, the group `compendium rows`, one
   stop of Tab, the arrows between them, scrolling the list at its edge) are elements of the tree; a row's label is its
-  name and its value the scientific name, formula, phase and labels in words; Enter on a row pins its card.
+  name and its value the scientific name, formula, phase and labels in words; Enter on a row opens its page (Stage 1699).
   `Ui::locate` finds each where it is wholly in the list.
 
 - **The substance and its kind** (Stage 1563, `docs/TDD_1563_COMPENDIUM_SUBSTANCES.md`; the design `docs/roadmap/COMPENDIUM_VIEWS.md`,
@@ -11444,9 +11444,9 @@ tab (Stage 1295, `docs/TDD_1295_COMPENDIUM_PAGES.md`; `docs/roadmap/COMPENDIUM.m
 q1179: "It should have full details about it ... descriptions, properties, calculators, anything required to work with
 it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the list does (§13.27).
 
-- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a name's card, its quiet last line "open the page ›"
-  (`page:open:<species>`, `page:open:element:<symbol>`; a nested element card's too); from a list row's "›" at its right
-  end (`compendium:open:<species>`; a press elsewhere on the row still pins its card); from a substance met on an
+- **Opened** (`Ui::compendium_page`, `ui_compendium_page.cpp`): from a compound's name, pressed (Stage 1699: its card has no "open the page" line); from an element's card, its quiet last line "open the page ›"
+  (`page:open:element:<symbol>`; a nested element card's too); from a list row, pressed anywhere on it or at its "›" at its right
+  end (`compendium:open:<species>`); from a substance met on an
   element's page (`page:goto:<species>`). A page read meets its substance, or looks at its element (§13.27). "‹ back"
   (`page:back`) or Esc goes to the page it was opened from, then to the list, its scroll as it was left; the compendium's
   page button pressed again goes to the list at once.
@@ -11496,7 +11496,7 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   `page:element:<symbol>` (the page), `page:back`, `page:label:<l>`, `page:source:<fact>`, `page:cite:<fact>` (its open
   box), `page:calc:<grams|moles|molarity|volume|stock|wanted|made>`, `page:calc:note:<...>`, `page:goto:<species>`,
   `page:reactions`, `page:reaction:<k>` (Stage 1488). In the element tree its parts are the group `page`, one stop of Tab, the arrows between them,
-  scrolling it at its edge; a card's "open the page" is in the names' group, Enter on it opens the page.
+  scrolling it at its edge; an element card's "open the page" is in the names' group, Enter on it opens the page; a compound's name (in its group) opens it by Enter.
 
 - **In a rectangle** (Stage 1649): the page is the body §13.33 shows in any rectangle of the screen; opened there, it opens in that rectangle alone.
 
@@ -11656,9 +11656,8 @@ The prediction is the lab's side (Stage 1391); its screen, on a substance's page
   out and its works from the registry; a value it stands on with no entry is named, and the number still shown (it is the
   engine's own). "write it in the notebook" (`page:predict:note`) writes its line (`predict::note_of`: the two formulas, how
   far it went, or for (b) the hour at 80 °C, for (c) log10 K), told once to the tree.
-- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its card,
-  pinned, which meets it (§13.27: a card opened is read), and from the next frame it is a name of §13.26 where it stood, its
-  card following that word. The tree's value of a grey name: "not yet met: press to open its card".
+- **A product not yet met** is named in plain grey, with no card on a rest; a press on it (or Enter) opens its page (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always"; it opened a pinned card before),
+  which meets it (§13.27: a page read is a card read), and from the next frame it is a name of §13.26 where it stood. The tree's value of a grey name: "not yet met: press to open its page".
 - **Where offered**: only where `calculator_allowed(bench)` is true (a puzzle shows the box only with `"tools":
   ["calculator"]`); the free lab and the tutorials always.
 
@@ -11857,7 +11856,7 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   and the tutorials every page; a puzzle the compendium and the tables its `"tools"` give, with the rows they name, so
   `elements` and `reactions` are not in a puzzle's tab. Stage 58's copper sulfate page is the solubility table. One page
   draws every table: its title, its heading (what its numbers are), each column's label with its unit dim under it,
-  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press pins it),
+  a row a kind of substance (its name a name of the screen, §13.26: a rest on it opens the card, a press opens its page, Stage 1699),
   its numbers to their column's edge, one source marker a row whose box names each cell's column, value and works
   (`reference:<table>:cite:<k>`, Esc or a press elsewhere shuts it), the list scrolled by the compendium's scroller
   (`eased_scroll`, one for both). The dyes show each form at a few drops and strong (`Row::deep`, a second strength's
@@ -11865,7 +11864,7 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   stand by the first and last rows and "why" (`reference:metals:why`, shut at first) opens the electrons and the
   potentials by easing in (`RefTable::why`, `ends`). A page change fades over `cards::FADE_S`, the strip never moving
   (SM1). The tree: rows `reference:<table>:<k>` (group `<table> rows`: one stop of Tab, the arrows between them, the
-  list scrolling to keep the next row coming; Enter pins the card), markers (group `<table> sources`), the "why" a
+  list scrolling to keep the next row coming; Enter opens the row's page), markers (group `<table> sources`), the "why" a
   button on while open. A puzzle that gives tables says so on its help card, "given: a table of densities and ...",
   with a link that opens the first. Rows are found only whole in the list.
 - **Mended** (Stage 1546, `docs/TDD_1546_REFERENCE_PAGES_MENDED.md`): the pages kept by the bench's own identity (`Ui::Impl::BenchText::rev`,
