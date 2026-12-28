@@ -2361,17 +2361,21 @@ void Ui::zoom(float x, float y, float factor) {
 		return;
 	}
 	Impl &m = *impl_;
-	if (m.page_shown() && Impl::PAGE_VIEW.has(x, y)) { // (Stage 1295) a page: the wheel scrolls it, from where it is
-		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
-			m.page_scroll_by(factor > 1.0f ? -40.0f : 40.0f);
+	if (RefMap host; m.ref_host_at(x, y, host) != nullptr) { // (Stage 1649) the compendium's body, in the notebook or the reference tab: the point in its design
+		const Impl::RefScope scope(m, &host);
+		const float dx = host.ux(x), dy = host.uy(y);
+		if (m.page_shown() && m.page_view().has(dx, dy)) { // (Stage 1295) a page: the wheel scrolls it, from where it is
+			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+				m.page_scroll_by(factor > 1.0f ? -40.0f : 40.0f);
+			}
+			return;
 		}
-		return;
-	}
-	if (m.compendium_shown() && Impl::COMP_LIST.has(x, y)) { // (Stage 1277) the compendium's rows: the wheel scrolls them, a row a notch
-		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
-			m.comp_scroll_by(factor > 1.0f ? -Impl::COMP_ROW : Impl::COMP_ROW);
+		if (m.compendium_shown() && m.comp_list().has(dx, dy)) { // (Stage 1277) the compendium's rows: the wheel scrolls them, a row a notch
+			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+				m.comp_scroll_by(factor > 1.0f ? -Impl::COMP_ROW : Impl::COMP_ROW);
+			}
+			return;
 		}
-		return;
 	}
 	if (m.ref_table_shown() && Impl::REF_LIST.has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
@@ -2414,17 +2418,21 @@ void Ui::pan(float dx, float dy) {
 		}
 		return;
 	}
-	if (m.page_shown() && Impl::PAGE_VIEW.has(m.name_px, m.name_py)) { // (Stage 1295) and a trackpad's two fingers
-		if (std::isfinite(dy)) {
-			m.page_scroll_by(-dy);
+	if (RefMap host; m.ref_host_at(m.name_px, m.name_py, host) != nullptr) { // (Stage 1649) as the wheel's: the body's host, its design
+		const Impl::RefScope scope(m, &host);
+		const float px = host.ux(m.name_px), py = host.uy(m.name_py);
+		if (m.page_shown() && m.page_view().has(px, py)) { // (Stage 1295) and a trackpad's two fingers
+			if (std::isfinite(dy)) {
+				m.page_scroll_by(-dy / host.s);
+			}
+			return;
 		}
-		return;
-	}
-	if (m.compendium_shown() && Impl::COMP_LIST.has(m.name_px, m.name_py)) { // (Stage 1277) and a trackpad's two fingers
-		if (std::isfinite(dy)) {
-			m.comp_scroll_by(-dy);
+		if (m.compendium_shown() && m.comp_list().has(px, py)) { // (Stage 1277) and a trackpad's two fingers
+			if (std::isfinite(dy)) {
+				m.comp_scroll_by(-dy / host.s);
+			}
+			return;
 		}
-		return;
 	}
 	if (m.ref_table_shown() && Impl::REF_LIST.has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
 		if (std::isfinite(dy)) {
@@ -3565,30 +3573,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return m.ref_locate(what, r) && centre(r);
 	}
-	if (what.starts_with("ptable:")) { // (Stage 1411) a slot of the periodic table, while it is shown
-		Rect r;
-		return m.pt_locate(what, r) && centre(r);
-	}
-	if (after("compendium:", rest)) { // (Stage 1277, §13.27) the compendium's, while its page is shown: a row all in its list
-		if (!m.compendium_shown()) {
-			return false;
-		}
-		if (rest == "search") {
-			return centre(Impl::comp_search());
-		}
-		if (rest == "ptable") { // (Stage 1581; the strip's "elements" entry's door: not in a puzzle)
-			return m.ptable_door() && centre(Impl::comp_ptable_rect());
-		}
-		for (const auto &[name, r] : m.comp_chips()) {
-			if (name == what) {
-				return centre(r);
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
+		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
+		for (const RefMap &host : m.ref_hosts()) {
+			const Impl::RefScope scope(m, &host);
+			if (Rect r; m.body_locate(what, r)) {
+				return centre(host.to_host(r));
 			}
 		}
-		Rect r;
-		if (rest.starts_with("open:")) { // (Stage 1295) a row's "›", at its right end
-			return m.comp_row_rect(rest.substr(5), r) && centre(Impl::comp_open_rect(r));
-		}
-		return rest.find(':') == std::string_view::npos && m.comp_row_rect(rest, r) && centre(r);
+		return false;
 	}
 	if (what.starts_with("page:open:")) { // (Stage 1295, §13.28) a card's "open the page", on the screen
 		for (const NameSpot &s : m.names_shown()) {
@@ -3597,10 +3590,6 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
-	}
-	if (what.starts_with("page:")) { // (Stage 1295) a page's part, all within its view; the page itself
-		Rect r;
-		return m.page_locate(what, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());

@@ -287,6 +287,23 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1680.1 (2026-12-27, Stage 1649; the compendium's body drawn into any rectangle of the screen)
+
+- **The compendium's body, in a rectangle** (GAME_SPEC §13.27, §13.28, §13.33, §18 RB1; `docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md`; S5 of the
+  screen-information redesign, q1792). The list, a substance's or an element's page and the periodic table are laid out once, in the notebook's own
+  coordinates, and shown in any rectangle the screen gives by a uniform scale (`Ui::set_reference_tab`; the notebook's reference page is the identity
+  case: no command of it moves, pinned against the base). One state in two hosts: a page opened in the tab is the page the notebook shows, a search, a
+  chip, a scroll, the door the same. Presses, names, the wheel and the cards work in the rectangle; a rectangle under 60% of the body's width or under the
+  height its tallest body needs (computed from the layout's constants: the table's last row and its foot line, 516 design px; `Ui::reference_least`)
+  says "too small". A calculator's answer taller than the page's view is painted as far as the view, and a source's box is held within it. A host without the reference strip has the table's own "compounds" button (`ptable:compounds`). The
+  notebook changes NOTHING: its reference page is pinned against the base (every command of its list, a search, a page, the table and an element's page, and the calculator's "with ..." search open with its button as the page opens and with the page read down), and a "with" choice is picked by the pointer in the notebook, in the tab and in a pair side by side. In the tab only, the "with" search's list and a source's box are held within the body's view, and a source's box shows as much as its marker is in the view. The notebook's host is an explicit flag, not a position. No digest, no record moves.
+
+## 0.1680.0 (2026-12-27, Stage 1680; a spill that takes whole layers no longer stops the lab)
+
+- `docs/TDD_1680_A_SPILL_OF_WHOLE_LAYERS.md`. S pressed on battery's pot (a beaker split by a divider) stopped the lab, and so did
+  shaking a cup of water with a film of oil on it: the step's check read the air's earlier move by the room the spill left after it.
+  The spill tells the room it leaves, and the air is judged by the room it had. Nothing in what spills, or where, changes.
+
 ## 0.1679.1 (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
 
 - `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two

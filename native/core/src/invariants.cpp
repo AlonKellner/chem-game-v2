@@ -1028,8 +1028,9 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (a bubble rising up a column, Stage 47, is buoyancy, not pressure; a gas exchanged at a mouth, Stage 50,
 				// diffusion, which E1 holds)
 				bool from_defined = false, to_defined = false;
-				const double from_excess = trace.meta[from].rigid ? gas_excess(table, trace.meta[from], replay.cells[from], from_defined) : 0.0;
-				const double to_excess = trace.meta[to].rigid ? gas_excess(table, trace.meta[to], replay.cells[to], to_defined) : 0.0;
+				// (Stage 1680: each at the room it had as the gas moved: a spill after it that takes whole layers leaves more)
+				const double from_excess = trace.meta[from].rigid ? gas_excess(table, *meta_at(from), replay.cells[from], from_defined) : 0.0;
+				const double to_excess = trace.meta[to].rigid ? gas_excess(table, *meta_at(to), replay.cells[to], to_defined) : 0.0;
 				const bool pushed = from_defined && from_excess > 0.0;
 				const bool pulled = to_defined && to_excess < 0.0;
 				const bool unknown = (trace.meta[from].rigid && !from_defined) || (trace.meta[to].rigid && !to_defined);
