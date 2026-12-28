@@ -10,7 +10,8 @@ record, so it blocked the same place at every round. Now make review puts such a
 and nothing lands, by an override neither, while a place stands pending or refused (review_gate.lock). `allowed` needs words found
 letter for letter in what the user said: user_words.md, which the Front alone writes, or a verdict the user gave. (Not taste.md: those are the
 inbox's own notes. An older word that stands there alone is first put in user_words.md by the Front.) A ruling holds for the
-place's exact text: changed after it, the place is pending again.
+place's exact text: changed after it, the place is pending again. (Stage 1703) A place refused whose mend was made elsewhere has its text
+unchanged: its author asks once more, naming the commit and the line of the mend (make review-again); it is pending, the old refusal beside it.
 
 reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
 "digest"}. `basis` "main": the hunk is of the branch against main; "own": of the stage's own earlier lines, which main never had."""
@@ -22,6 +23,7 @@ import time
 
 WORDS_LEAST = 12  # letters of a quoted word of the user's: a bare "yes" says nothing of what
 WHY_LEAST = 20
+ELSEWHERE = "or, where the mend stands elsewhere, make review-again PLACE={} MEND=file:line COMMIT= WHY="  # (Stage 1703)
 
 
 def root():
@@ -134,11 +136,34 @@ def pend(branch, new, ask):
     return n
 
 
+def again(branch, numbers, mend, ask):
+    """(Stage 1703) The places NUMBERS of BRANCH, each refused, put as pending once more for the MEND ({commit, file, line, text, why, at}) made
+    since, the refusals kept beside them, and the inbox asked by ASK(places): the request's id. The caller has seen that they
+    stand and that the mend is there. ValueError where one may not be asked again."""
+    places = load(branch)
+    put = []
+    for n in dict.fromkeys(numbers):
+        p = next((p for p in places if p["n"] == n), None)
+        if p is None or p["ruling"] != "refused":
+            raise ValueError(f"place {n} of {branch} is {p['ruling'] if p else 'not there'}: only one refused is asked again")
+        if mend["at"] <= p["ruled_at"]:
+            raise ValueError(f"the commit {mend['commit'][:9]} is older than the refusal of place {n}: the inbox knew it")
+        old = {k: p[k] for k in ("ruling", "ruled_why", "ruled_at", "request") if k in p}
+        put.append({**{k: v for k, v in p.items() if k not in ("ruled_why", "ruled_at")}, "ruling": "pending", "at": time.time(),
+                    "earlier": [*p.get("earlier", []), {**old, **({"mend": p["mend"]} if "mend" in p else {})}], "mend": mend})
+    n = ask(put)  # (asked first: where that fails the places stay refused)
+    new = {p["n"]: {**p, "request": n} for p in put}
+    save(branch, [new.get(p["n"], p) for p in load(branch)])
+    return n
+
+
 def told(p, most=12):
     """A place in words, for the inbox and the author."""
     short = lambda lines: "\n".join(f"      {line[:200]}" for line in lines[:most]) + (f"\n      (and {len(lines) - most} more)" if len(lines) > most else "")
     return (f"PLACE {p['n']}: {p['file']}:{p['line']}{' (of the stage own lines, never on main)' if p['basis'] == 'own' else ''}\n    was:\n{short(p['was']) or '      (nothing)'}\n"
-            f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}")
+            f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}"
+            + "".join(f"\n    REFUSED before (request {e.get('request')}): {e['ruled_why']}" for e in p.get("earlier", []))
+            + (f"\n    ASKED AGAIN, the mend said to be at {p['mend']['file']}:{p['mend']['line']}, of {p['mend']['commit'][:9]}: {p['mend']['text'][:200]}\n    the author: {p['mend']['why']}" if "mend" in p else ""))
 
 
 def said(entry):
@@ -245,5 +270,5 @@ def in_the_way(found):
         elif p["ruling"] == "pending":
             out.append(f"{at} judges less and waits for the inbox's ruling" + (f" (request {p['request']})" if p.get("request") else " (not asked yet: make review)"))
         elif p["ruling"] == "refused":
-            out.append(f"{at} judges less, refused by the inbox: {p['ruled_why']}: put back what judged")
+            out.append(f"{at} judges less, refused by the inbox: {p['ruled_why']}: put back what judged, {ELSEWHERE.format(p['n'])}")
     return "; ".join(out)
