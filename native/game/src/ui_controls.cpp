@@ -1770,7 +1770,18 @@ auto Ui::Impl::bar_follow(float y) -> void {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
+	// (Stage 1693) while a hand's pour to a mark runs: the pointer within BAR_BAND_PX of where the aim stands is no new aim; past it, the aim
+	// follows by what goes past (so letting go of the band is no step); a held aim reads the pointer where it was taken, not where it is
+	if (hand == Hand::Pours && pouring && tap_fill < 0 && bar_aim_held && std::getenv("NOBAND") == nullptr) { // TEMPFIG
+		const float d = y - bar_aim_y;
+		if (std::fabs(d) <= BAR_BAND_PX) {
+			return;
+		}
+		y = y - (d > 0.0f ? BAR_BAND_PX : -BAR_BAND_PX);
+	}
 	const double ml = bar_target(y);
+	bar_aim_y = y;
+	bar_aim_held = true;
 	if (ml != bar_ml) {
 		bar_ml = ml;
 		bar_still_s = 0.0; // (moved: its second again)
@@ -1798,6 +1809,7 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
+	bar_aim_held = false; // (Stage 1693: the keys take the aim, not the pointer)
 	if (tap_fill >= 0 || stand_keyed()) { // (Stage 1398; 1400)
 		const std::optional<Bar> bar = tap_bar();
 		spoken = text_of("%.0f mL to be held", bar_ml * (bar ? bar->scale : 1.0));
@@ -1858,6 +1870,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;
+		bar_aim_held = false; // (Stage 1693)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;

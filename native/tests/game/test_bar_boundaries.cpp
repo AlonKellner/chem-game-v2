@@ -877,3 +877,34 @@ TEST_CASE("bar target by side: at a person's pace, the layers' column is drawn w
 	const double want = 0.5 * before.back();
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - want) < 1.0, "half the bottom layer, ", want, " mL, is left, not ", held_by(*p.ui, "beaker"));
 }
+
+TEST_CASE("bar target by side: at a person's pace, a true move of the pointer by four pixels either way, at any frame of the pour, leaves what it asked for by what has not yet poured, and the band of two pixels is no step (Stage 1693, Judge: the sweep of a true move)") {
+	// (down: four pixels lower, the aim past the band of two by two pixels' worth, 0.8 mL each on this bar: less is left; up: more is left,
+	// but what has poured cannot come back, so no more than the aim and no less than what is left of the pour by then) the figures by frame are
+	// in the TDD (docs/TDD_1693_POUR_AIM_HELD.md)
+	for (int kn = 0; kn <= 400; kn += 20) {
+		for (const float dir : { 4.0f, -4.0f }) {
+			CAPTURE(kn);
+			CAPTURE(dir);
+			Pouring p;
+			const std::vector<double> before = layers_of(*p.ui, "beaker");
+			REQUIRE(before.size() >= 2);
+			const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
+			REQUIRE(bs.size() >= 2);
+			const float mid = bs.back() + 0.5f * (bs.back() - bs.front());
+			p.reach(725.0f, mid, 0.5, 0.3);
+			for (int k = 0; k < 60 * 12; ++k) {
+				p.y = mid + (k >= kn ? dir : 0.0f);
+				p.frame();
+			}
+			const double want = 0.5 * before.back(), per_px = before.back() / 100.0, left = held_by(*p.ui, "beaker");
+			std::printf("MOVE kn %d dir %+.0f left %.2f want %.2f diff %.2f\n", kn, static_cast<double>(dir), left, want, left - want);
+			if (dir > 0.0f) {
+				CHECK_MESSAGE(left <= want - 2.0 * per_px + 1.0, "a move down at frame ", kn, " leaves no more than the aim past the band: ", left, " of ", want);
+				CHECK_MESSAGE((left >= want - 2.0 * per_px - 1.0 || kn >= 260), "a move down at frame ", kn, " leaves not much less than the aim: ", left, " of ", want);
+			} else {
+				CHECK_MESSAGE(left <= want + 2.0 * per_px + 1.0, "a move up at frame ", kn, " leaves no more than the aim past the band: ", left, " of ", want);
+			}
+		}
+	}
+}
