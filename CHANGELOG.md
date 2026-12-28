@@ -4,14 +4,6 @@
 
 - `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still is halved (the chips' rest keeps its 0.3 s): a 240 mL bottle is out in 2.6 s of the screen's clock where it took 5.2. The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace.
 
-## Unreleased (2026-12-28, Stage 1707; the rivulet's top steady)
-
-- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
-  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
-  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
-  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
-  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -288,6 +280,28 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## Unreleased (2026-12-28, Stage 1707; the rivulet's top steady)
+
+- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
+  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
+  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
+  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
+  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
+
+## 0.1711.1 (2026-12-28, Stage 1707; the rivulet's top steady)
+
+- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
+  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
+  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
+  not on even frames at one and two times the clock, and by at most 0.0190 px on uneven ones (0.0126 px on even frames at twice the clock, 0.0245 px on uneven ones at twice; main's 0.09 to 0.12 px). A stopped pour's rivulet
+  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
+
+## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
+
+- `docs/TDD_1711_THE_TREND.md`. The daily audit is given the landings per 1 % of usage by day and over a rolling 24 h, must say what
+  the curve shows, its likeliest causes and what would tell them apart, and says of every strategy begun whether its figure moved.
+  `make trend`, `make strategy`. The hourly line says "game with fixes" where it counts them, and the non-fix number beside it.
 
 ## 0.1708.0 (2026-12-28, Stage 1708; carrying the acid asks the gear worn)
 
