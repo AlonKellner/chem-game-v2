@@ -746,6 +746,10 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 		CAPTURE(z);
 		Hand h;
 		set_up(h);
+		// (Stage 1669: the view goes no further than the bench and what stands on it; a part at the screen's right edge
+		// has the level reach it, so the view reaches the screen's right edge as it did)
+		h.must(R"({"do":"part","kind":"monitor","id":"mon_far","at":[46, 2]})");
+		h.frame();
 		h.pause(0.2);
 		const lab::OpticsScene whole = h.ui->optics();
 		const int b1 = lab::optics_body(whole, "acid");

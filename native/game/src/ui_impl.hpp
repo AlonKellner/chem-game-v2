@@ -3811,7 +3811,7 @@ struct Ui::Impl {
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != default_view(); }
+	bool fit_button_shown() const { return vw != default_view() && vw != fit_view(); } // (Stage 1669: not once it is fit)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
