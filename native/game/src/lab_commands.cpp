@@ -1678,7 +1678,13 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		flame.flame_bead.water_mol += water.index >= 0 && static_cast<size_t>(water.index) < state.amount.size() ? share * static_cast<double>(state.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM : 0.0;
 	}
 	record(flame.id, "flame_test", 1.0, "player");
-	note(Notice::Event, flame.id, any ? (again ? "the loop is dipped again in " + items[static_cast<size_t>(from)].id + ": its temperature is the solution's again, with another drop on it, and the colour comes as the drops dry" : "the loop is dipped in " + items[static_cast<size_t>(from)].id + ": its drop dries on the loop first, then the colour of what it holds comes") : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
+	// (Stage 1575) the top bar shows the first 31 characters of a notice (ui_notebook.cpp's cut): the point goes first
+	const std::string vessel = items[static_cast<size_t>(from)].id;
+	note(Notice::Event, flame.id,
+			any ? (again ? "dipped again: new drop, heat reset. The loop is dipped again in " + vessel + ": its temperature is the solution's again, with another drop on it, and the colour comes as the drops dry"
+						 : "dipped: it dries, then colours. The loop is dipped in " + vessel + ": its drop dries on the loop first, then the colour of what it holds comes")
+				: (again ? "dipped again: nothing new shows. The loop is dipped again in " + vessel + ": nothing in it colours a flame, and the loop keeps what it held (its temperature the solution's again, another drop on it)"
+						 : "the flame keeps its own colour: nothing in " + vessel + " colours a flame"));
 	return true;
 }
 

@@ -6339,7 +6339,7 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
 - **Brightness**: an element's light per mole is its atoms' Boltzmann sum against sodium's at the lab
   burner's temperature and its bands', times `per_mol` (calibrated: a fresh drop of 0.1 M far outshines
   the flame's own blue). A hotter flame is brighter by its Boltzmann factors.
-- **The flame test** (`flame_test`): a loop dipped in a vessel's solution carries a drop (0.02 mL) of it
+- **The flame test** (`flame_test`) (Stage 1575: a dip of a loop still carrying salt is said to be a dip again: the loop's temperature is the solution's again and another drop's water and salt are added to what it holds; the notice puts its point in its first 31 characters, the top bar's): a loop dipped in a vessel's solution carries a drop (0.02 mL) of it
   into a lit burner's flame: the drop's share of each shown element's atoms joins the flame's load, which
   fades by exp(−t / 3 s). The load is the burner's display state (saved; in the digest only when it holds
   something), not matter: the drop is not taken from the vessel (`§20`). On the screen, a vessel holding

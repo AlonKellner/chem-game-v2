@@ -146,6 +146,27 @@ TEST_CASE("flames: the dip says its drop dries on the loop first and the colour 
 		}
 		return n;
 	};
+	const auto bead_na = [&] {
+		double all = 0.0;
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "burner") {
+				for (const auto &[e, mol] : v.flame_bead) {
+					all += e == "Na" ? mol : 0.0;
+				}
+			}
+		}
+		return all;
+	};
+	// the top bar shows a notice's first 31 characters (ui_notebook.cpp: 40 of the clock's 9 and 2 spaces): what it says there
+	const auto top_bar = [&](const std::string &part) {
+		const lab::LabView view = l->view();
+		for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
+			if (n->item == "burner") {
+				return n->says.substr(0, 31).find(part) != std::string::npos;
+			}
+		}
+		return false;
+	};
 	const auto load = [&] {
 		double all = 0.0;
 		for (const lab::ItemView &v : l->view().items) {
@@ -163,16 +184,23 @@ TEST_CASE("flames: the dip says its drop dries on the loop first and the colour 
 	// the first notice says the drop dries first, and the colour is not yet there
 	CHECK(said("dries on the loop first, then the colour") == 1);
 	CHECK(said("dipped again") == 0);
+	CHECK(top_bar("dries, then colours"));
 	CHECK(load() == 0.0);
+	const double dropped = bead_na();
+	CHECK(dropped > 0.0);
 	int frames = 0;
 	for (; frames < 3600 && !(load() > 0.0); ++frames) {
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 0.016666666666666666})", why), why);
 	}
-	CHECK(frames > 0); // (the first colour comes after the first notice, a person's frames later)
-	CHECK(load() > 0.0);
+	CHECK(load() > 0.0); // (the first colour comes after the first notice, a person's frames later)
+	CHECK(bead_na() > 0.0); // (and while the loop still holds salt: it is not spent when the colour first comes)
+	CHECK(bead_na() < dropped);
 	// a second click on the loop still carrying salt: said to be dipped again
+	const double held = bead_na();
 	REQUIRE_MESSAGE(l->command(R"({"do": "flame_test", "burner": "burner", "from": "sodium"})", why), why);
 	CHECK(said("dipped again") == 1);
+	CHECK(top_bar("dipped again: new drop"));
+	CHECK(bead_na() == doctest::Approx(held + dropped).epsilon(0.02)); // (another drop on what it still holds, as the notice says)
 	CHECK(said("dries on the loop first, then the colour") == 1);
 }
 
