@@ -80,9 +80,13 @@ What lies under the button is covered: `next_at` joins `under_panel`, `Ui::cover
 10. On a zoomed view a syringe's plunger (set to 60 mL) held down and dragged outward across the button's place: read while
     still held, its target is where the same drag takes it with no button (about 70 mL), and not the clamp the raw screen
     point gives (100 mL): it FAILS with the old guard (run `2fc0479e5`: 100 against 70.1) and passes with `down` in
-    `hand_busy`. A marquee drawn across it takes what it takes with no button, and with none it takes the vessels in its
-    way (required, so a layout change cannot empty the test unseen): it failed with the old guard in the first form
-    (runs `7082302e8`, `dc6e7a74c`, `72c35301e`). Not tested: a line, a probe, a camera's frame or tubing in hand over the
+    `hand_busy`. A marquee drawn across it, on a view zoomed 1.5 times and moved so that the pointer's point at the button is the
+    room's x 820, between the second vessel (acid, layers) and the third (cup_a), and the raw point 970 the fault reads as
+    the room's reaches into cup_a: with no button it takes exactly acid and layers (required: the vessels enclosed, and one
+    left out between the two points, are computed from the tree), and with the button the same. Seen failing on the old
+    guard (`down` taken out of `hand_busy`), run `73ee54ec7`: only the last check, the button's run against the other's. Its
+    earlier forms did not fail where claimed (a zoom of 1.5 about the vessels took the same vessels at both points), and
+    are replaced. Not tested: a line, a probe, a camera's frame or tubing in hand over the
     button (the guard `down` covers them as it does the plunger and the marquee; none has a case), and a part being made.
 
 ## Fail first
