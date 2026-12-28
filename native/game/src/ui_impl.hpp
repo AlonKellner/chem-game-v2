@@ -533,7 +533,7 @@ struct BalloonSnaps {
 		double ml = 0.0, mouth_cm = 0.0;
 		Rect box{};
 		bool boxed = false, burst = false;
-		uint64_t burst_frame = 0;
+		uint64_t burst_frame = 0, whole_frame = 0; // (the frame it was last drawn whole at)
 	};
 	mutable std::map<std::string, BalloonDrawn> balloon_last;
 };
@@ -3482,8 +3482,8 @@ struct Ui::Impl {
 	double balloon_snap(const ItemView &v) const;
 	// (Stage 1430, as Stage 1647's hold keys: the cabinet's balloon and the bench's bear one id) the entry a balloon is kept under
 	std::string balloon_key(const ItemView &v) const { return balloon_hold_legacy ? v.id : v.id + '\x01' + v.place; }
-	// its entry; a balloon first shown burst has none under its place (popped on a mouth it stood from "on" to "bench" in that step):
-	// it takes the whole one its id had under another place of the same id, so its snap-back runs from how it was drawn
+	// its entry; a balloon first shown burst has none, or a stale one, under its place (popped on a mouth it stood from "on" to
+	// "bench" in that step): it takes the one its id was last drawn whole at, so its snap-back runs from how it was drawn
 	BalloonSnaps::BalloonDrawn &balloon_entry(const ItemView &v) const;
 	// its box this frame: a whole balloon's kept; a burst one's carried from its last whole box to its own by its snap-back
 	Rect balloon_box(const ItemView &v, const Rect &own) const;

@@ -72,18 +72,21 @@ auto Ui::Impl::balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b) 
 
 auto Ui::Impl::balloon_entry(const ItemView &v) const -> BalloonSnaps::BalloonDrawn & {
 	BalloonSnaps::BalloonDrawn &d = snaps.balloon_last[balloon_key(v)];
-	// a balloon first shown burst, or shown at nothing where it stood (a pop on a mouth takes it from "on" to "bench", where an
-	// entry of 0 mL may stand from before it was put on the mouth): it takes the whole entry its id had under another place
-	if (v.burst && !balloon_hold_legacy && d.ml <= 0.0 && !d.burst) {
+	// a balloon shown burst for the first time: the entry its id was last drawn whole at (its own, or another place's: a pop on a
+	// mouth takes it from "on" to "bench", where an entry of 0 mL, or of an older size, may stand)
+	if (v.burst && !balloon_hold_legacy && !d.burst) {
 		const std::string own = v.id + '\x01';
+		const BalloonSnaps::BalloonDrawn *best = &d;
 		for (const auto &[k, e] : snaps.balloon_last) {
-			if (&e != &d && e.ml > 0.0 && !e.burst && k.compare(0, own.size(), own) == 0) {
-				d.ml = e.ml;
-				d.mouth_cm = e.mouth_cm;
-				d.box = e.box;
-				d.boxed = e.boxed;
-				break;
+			if (e.ml > 0.0 && !e.burst && k.compare(0, own.size(), own) == 0 && (best->ml <= 0.0 || e.whole_frame > best->whole_frame)) {
+				best = &e;
 			}
+		}
+		if (best != &d) {
+			d.ml = best->ml;
+			d.mouth_cm = best->mouth_cm;
+			d.box = best->box;
+			d.boxed = best->boxed;
 		}
 	}
 	return d;
@@ -151,6 +154,7 @@ auto Ui::Impl::balloon_shape(const ItemView &v) const -> std::shared_ptr<const g
 	balloon_snap(v);
 	BalloonSnaps::BalloonDrawn &last = balloon_entry(v);
 	last.ml = v.gas_ml + v.condensed_ml;
+	last.whole_frame = frames_made;
 	last.mouth_cm = mouth;
 	const double gas = v.gas_ml + v.condensed_ml, rubber = rubber_g(v);
 	const double quarter_cm = 0.25 / (GLASS_PX_PER_CM * std::max(static_cast<double>(vw.scale), 1e-6));

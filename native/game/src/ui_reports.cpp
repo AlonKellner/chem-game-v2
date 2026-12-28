@@ -680,6 +680,7 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
 	flowing.clear();
 	other_face.flowing.clear();
+	snaps.balloon_last.clear(); // (Stage 1430) what a balloon was drawn as is the last lab's
 	refresh();
 	show_as_made(); // (Stage 302)
 	choose_only(-1);

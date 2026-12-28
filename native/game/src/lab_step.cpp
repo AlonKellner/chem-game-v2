@@ -956,6 +956,11 @@ auto Lab::Impl::burst_balloons() -> void {
 			bag.hole_m = 0.0;
 		}
 	}
+	// (the review's) a pass of this step that booked a transfer leaves nothing to connect or disconnect (MidStep): a balloon marked
+	// burst then kept its gas and BB1 stopped the lab; its stretch or its melted patch stands, so the next step's end tries again
+	if (world().mid_step()) {
+		return;
+	}
 	// every edge it needs is made before any gas moves (a transfer books the step: a second balloon popping in the same step
 	// could connect nothing after it), then each torn one's gas is let out through its torn edge
 	std::vector<size_t> vents;

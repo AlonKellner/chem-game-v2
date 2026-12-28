@@ -83,6 +83,7 @@ std::string air_ml(double ml) {
 
 struct OverFlame {
 	double burst_s = -1.0, holed_s = -1.0, patch_most_c = -1e9, ran_s = 0.0;
+	double step_s = 0.0; // the longest step the lab took, in seconds
 	bool liquid = true; // its water stayed liquid
 };
 
@@ -97,10 +98,16 @@ OverFlame over_flame(const std::string &contents, int speed, double seconds, boo
 	const double start = clock_s(*l);
 	lab::Lab::RunOptions o;
 	o.longest = lab::STEP_TICKS * speed;
+	o.most_steps = 1; // (one step at a time: its length is what `done` says)
 	OverFlame out;
-	for (int frame = 0; frame * speed < seconds * 60.0; ++frame) {
-		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o), why);
+	int64_t longest = 0;
+	for (int64_t ticks = 0; ticks < static_cast<int64_t>(seconds * 60.0) * lab::STEP_TICKS;) {
+		int64_t done = 0;
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS * speed, why, o, &done), why);
 		REQUIRE(!l->failed());
+		REQUIRE(done > 0);
+		ticks += done;
+		longest = std::max(longest, done);
 		const lab::ItemView v = of(*l, "balloon");
 		REQUIRE(v.rubber_c.size() == 2);
 		out.patch_most_c = std::max(out.patch_most_c, v.rubber_c[1]);
@@ -112,9 +119,53 @@ OverFlame over_flame(const std::string &contents, int speed, double seconds, boo
 			break;
 		}
 	}
+	out.step_s = static_cast<double>(longest) / (60.0 * static_cast<double>(lab::STEP_TICKS));
 	out.burst_s = out.burst_s >= 0.0 ? out.burst_s - start : out.burst_s;
 	out.holed_s = out.holed_s >= 0.0 ? out.holed_s - start : out.holed_s;
 	return out;
+}
+
+struct HoleLoss {
+	double first = 0.0, lost = 0.0, carried = 0.0;
+};
+
+// a slack balloon holed over the flame: its carbon dioxide's loss over its first 10 %, and what the orifice law carries of it summed
+// step by step: with the kernel's mean-temperature convention (Pack's word) or the plain law (c = its own concentration)
+HoleLoss hole_loss(bool kernel_mean) {
+	const double ml = 0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm());
+	const double mol = ml * 1e-6 * 101325.0 / (8.314462618 * 293.15);
+	std::string why;
+	auto l = lab::Lab::open(balloon_bench(R"({"carbon_dioxide": {"mol": )" + std::to_string(mol) + "}}"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
+	for (int k = 0; k < 600 && of(*l, "balloon").hole_mm == 0.0; ++k) {
+		REQUIRE_MESSAGE(l->advance(1, why), why);
+	}
+	REQUIRE(of(*l, "balloon").hole_mm > 0.0);
+	const double first = gas_g(of(*l, "balloon"), "carbon_dioxide");
+	double lost = 0.0, carried = 0.0;
+	int steps = 0;
+	for (; steps < 60 * 600 && lost < 0.1 * first; ++steps) {
+		const lab::ItemView v = of(*l, "balloon");
+		const lab::balloon::Profile p = lab::balloon::profile(v.gas_ml + v.condensed_ml, lab::balloon::neck_cm());
+		double area = 0.0;
+		for (size_t k = 0; k + 1 < p.points.size(); ++k) {
+			area += PI * (p.points[k].r + p.points[k + 1].r) * std::hypot(p.points[k + 1].r - p.points[k].r, p.points[k + 1].y - p.points[k].y);
+		}
+		const double thick_m = lab::balloon::rubber_cm3(v.wall_g) / area * 1e-2;
+		const double rho = gas_g(v) * 1e-3 / (v.gas_ml * 1e-6), rho_room = l->view().air_kg_m3;
+		const double q = lab::walls::exchange_flow_turned(v.hole_mm * 1e-3, thick_m, rho, rho_room, PI);
+		const double before = gas_g(v, "carbon_dioxide");
+		const double was_s = clock_s(*l);
+		const double t_in = v.celsius + 273.15, t_mean = 0.5 * (t_in + l->view().room_celsius + 273.15);
+		REQUIRE_MESSAGE(l->advance(1, why), why);
+		carried += q * (before / (v.gas_ml * 1e-6)) * (kernel_mean ? t_in / t_mean : 1.0) * (clock_s(*l) - was_s);
+		lost = first - gas_g(of(*l, "balloon"), "carbon_dioxide");
+	}
+	MESSAGE("its gas at " << of(*l, "balloon").celsius << " C, the room's " << l->view().room_celsius << " C");
+	MESSAGE("hole " << of(*l, "balloon").hole_mm << " mm: " << lost << " g of " << first << " g lost in " << steps << " steps, the orifice's " << carried << " g");
+	return HoleLoss{ first, lost, carried };
 }
 
 } // namespace
@@ -330,9 +381,9 @@ TEST_CASE("balloon burst: a taut balloon of air over a spirit burner bursts with
 	CHECK(one.holed_s < 0.0);
 	for (const int speed : { 10, 100 }) {
 		const OverFlame fast = over_flame(air_ml(500.0), speed, 10.0, false);
-		MESSAGE(speed << "x: burst at " << fast.burst_s << " s (1x's " << one.burst_s << ", a step " << speed / 60.0 << " s)");
+		MESSAGE(speed << "x: burst at " << fast.burst_s << " s (1x's " << one.burst_s << "), its longest step " << fast.step_s << " s (the frame's " << speed / 60.0 << ")");
 		CHECK(fast.burst_s >= 0.0);
-		CHECK(std::abs(fast.burst_s - one.burst_s) <= speed / 60.0);
+		CHECK(std::abs(fast.burst_s - one.burst_s) <= std::max(fast.step_s, one.step_s)); // (the step actually taken)
 	}
 }
 
@@ -352,9 +403,9 @@ TEST_CASE("balloon burst: a slack balloon holes at 100x within one step of its m
 	const std::string slack_air = air_ml(0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm()));
 	const OverFlame slack = over_flame(slack_air, 1, 15.0, false);
 	const OverFlame fast = over_flame(slack_air, 100, 15.0, false);
-	MESSAGE("100x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << ")");
+	MESSAGE("100x: holed at " << fast.holed_s << " s (1x's " << slack.holed_s << "), its longest step " << fast.step_s << " s");
 	CHECK(fast.holed_s >= 0.0);
-	CHECK(std::abs(fast.holed_s - slack.holed_s) <= 100 / 60.0);
+	CHECK(std::abs(fast.holed_s - slack.holed_s) <= std::max(fast.step_s, slack.step_s)); // (the step actually taken)
 }
 
 TEST_CASE("balloon burst: a slack balloon holes at 10x within one step of its moment at 1x (Stage 1430, q1759 (a))" * doctest::may_fail()) {
@@ -405,41 +456,47 @@ TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at 
 	// p the two cells' means as the step began, sim.cpp 3103-3104, Stages 50, 101 and 111. The slack balloon is at the
 	// room's pressure, its rubber's not fed to the kernel, so its carbon dioxide's share times that c is its own
 	// concentration times its temperature over the mean.)
-	const double ml = 0.5 * lab::balloon::rest_ml(lab::balloon::neck_cm());
-	const double mol = ml * 1e-6 * 101325.0 / (8.314462618 * 293.15);
+	const HoleLoss h = hole_loss(true);
+	CHECK(h.lost >= 0.1 * h.first);
+	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
+}
+
+// (this case waits for the user's answer: the reference as first written, the orifice law with the balloon's own concentration and
+// no mean-temperature factor, which the lab's gas leaves 10.5 % over; the case above, the reference at the kernel's convention, is the
+// guard beside it; docs/TDD_1430_BALLOON_BURSTS.md "Waits for the user's answer")
+TEST_CASE("balloon burst: a hole in slack rubber lets its carbon dioxide out at the plain orifice law's rate, as first written (Stage 1430)" * doctest::skip()) {
+	const HoleLoss h = hole_loss(false);
+	CHECK(h.lost >= 0.1 * h.first);
+	CHECK(h.lost == doctest::Approx(h.carried).epsilon(0.05));
+}
+
+// (the review's: burst_balloons runs last in the step, after passes that book transfers: a pop then could connect nothing, its gas
+// stayed and BB1 stopped the lab) a jug poured over a small cup onto the floor (follow_puddles books a transfer each step) while a
+// taut balloon over a burner bursts: the pop waits for a step whose ledger is clear, the lab does not stop, the gas goes out
+TEST_CASE("balloon burst: a balloon popping in a step that a pour onto the floor books still lets its gas out, the lab not stopped (Stage 1430)") {
 	std::string why;
-	auto l = lab::Lab::open(balloon_bench(R"({"carbon_dioxide": {"mol": )" + std::to_string(mol) + "}}"), why);
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hob", "at": [4, 12], "kind": "burner", "celsius": 1927, "conductance": 0.25},
+		{"id": "jug", "at": [20, 3], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 200}}},
+		{"id": "cup", "at": [14, 3], "kind": "vessel", "volume_ml": 25, "wall": "glass", "wall_g": 30},
+		{"id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "at": [16, 7], "contents": )" + air_ml(500.0) + R"(}]})", why);
 	REQUIRE_MESSAGE(l != nullptr, why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "lamp", "vessel": "balloon"})", why), why);
-	REQUIRE_MESSAGE(l->command(R"({"do": "light", "burner": "lamp"})", why), why);
-	for (int k = 0; k < 600 && of(*l, "balloon").hole_mm == 0.0; ++k) {
-		REQUIRE_MESSAGE(l->advance(1, why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "heat", "burner": "hob", "vessel": "balloon"})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "valve", "burner": "hob", "to": 1})", why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "jug", "to": "cup", "ml": 150})", why), why);
+	lab::Lab::RunOptions o;
+	for (int f = 0; f < 60 * 20 && l->event_seconds("balloon", "burst") < 0.0; ++f) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why, o), why);
+		REQUIRE_MESSAGE(!l->failed(), "the lab stopped at " << clock_s(*l) << " s");
 	}
-	REQUIRE(of(*l, "balloon").hole_mm > 0.0);
-	const double first = gas_g(of(*l, "balloon"), "carbon_dioxide");
-	double lost = 0.0, carried = 0.0;
-	int steps = 0;
-	for (; steps < 60 * 600 && lost < 0.1 * first; ++steps) {
-		const lab::ItemView v = of(*l, "balloon");
-		const lab::balloon::Profile p = lab::balloon::profile(v.gas_ml + v.condensed_ml, lab::balloon::neck_cm());
-		double area = 0.0;
-		for (size_t k = 0; k + 1 < p.points.size(); ++k) {
-			area += PI * (p.points[k].r + p.points[k + 1].r) * std::hypot(p.points[k + 1].r - p.points[k].r, p.points[k + 1].y - p.points[k].y);
-		}
-		const double thick_m = lab::balloon::rubber_cm3(v.wall_g) / area * 1e-2;
-		const double rho = gas_g(v) * 1e-3 / (v.gas_ml * 1e-6), rho_room = l->view().air_kg_m3;
-		const double q = lab::walls::exchange_flow_turned(v.hole_mm * 1e-3, thick_m, rho, rho_room, PI);
-		const double before = gas_g(v, "carbon_dioxide");
-		const double was_s = clock_s(*l);
-		const double t_in = v.celsius + 273.15, t_mean = 0.5 * (t_in + l->view().room_celsius + 273.15);
-		REQUIRE_MESSAGE(l->advance(1, why), why);
-		carried += q * (before / (v.gas_ml * 1e-6)) * (t_in / t_mean) * (clock_s(*l) - was_s);
-		lost = first - gas_g(of(*l, "balloon"), "carbon_dioxide");
+	REQUIRE(l->event_seconds("balloon", "burst") >= 0.0);
+	for (int f = 0; f < 60 * 3; ++f) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why, o), why);
+		REQUIRE_MESSAGE(!l->failed(), "the lab stopped at " << clock_s(*l) << " s");
 	}
-	MESSAGE("its gas at " << of(*l, "balloon").celsius << " C, the room's " << l->view().room_celsius << " C");
-	MESSAGE("hole " << of(*l, "balloon").hole_mm << " mm: " << lost << " g of " << first << " g lost in " << steps << " steps, the orifice's " << carried << " g");
-	CHECK(lost >= 0.1 * first);
-	CHECK(lost == doctest::Approx(carried).epsilon(0.05));
+	const lab::ItemView v = of(*l, "balloon");
+	MESSAGE("3 s after it burst the balloon holds " << v.gas_ml << " mL");
+	CHECK(v.gas_ml < 1.0);
 }
 
 TEST_CASE("balloon burst: popped over a flame frame by frame at a person's pace, its picture snaps back over 3 screen frames, at 1x and 600x (Stage 1430)") {
@@ -608,7 +665,7 @@ TEST_CASE("balloon burst: a taut balloon over a burner bursts where 1x puts it w
 		MESSAGE(speed << "x: burst at " << fast.burst_s << " s, 1x's " << one.burst_s << "; its longest step " << step_s << " s (1x's " << static_cast<double>(one.longest_ticks) / (60.0 * static_cast<double>(lab::STEP_TICKS)) << ")");
 		CHECK(fast.burst_s > 0.0);
 		MESSAGE(speed << "x: its longest step is " << static_cast<double>(fast.longest_ticks) / static_cast<double>(std::max<int64_t>(one.longest_ticks, 1)) << " of 1x's");
-		CHECK(fast.longest_ticks >= 2 * one.longest_ticks); // (steps longer than 1x's: the search inside a step is reached) // (reported, not held: the guide chooses the steps)
+		CHECK(fast.longest_ticks >= 8 * one.longest_ticks); // (steps well over the limit (1x's step and 2 %): the search inside a step is what places the burst) // (reported, not held: the guide chooses the steps)
 		// 1x's step and 2 % of the time, as before the steps were measured: a burst put at its step's end fails this
 		CHECK(std::abs(fast.burst_s - one.burst_s) <= 0.02 * one.burst_s + 1.0 / 60.0);
 	}
@@ -664,49 +721,69 @@ TEST_CASE("balloon burst: the hand carries a burner under a balloon, lights it, 
 // (the review's: keyed by id and place, a balloon popped ON A MOUTH goes from "on" to "bench" in the step it bursts, and the first burst
 // frame found no entry to snap back from: it was drawn torn at once) a balloon filled to its burst by a flask of malachite heated
 // under it, at a person's pace at 600x: its picture snaps back over 3 screen frames
-TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over 3 screen frames, as one on the bench does (Stage 1430)") {
+TEST_CASE("balloon burst: popped on a flask's mouth, its picture snaps back over 3 screen frames from where it was drawn whole (Stage 1430)") {
 	// (the review's: keyed by id and place, a balloon popped ON A MOUTH goes from "on" to "bench" in the step it bursts, and the first
-	// burst frame found no entry, or the bench's of 0 mL from before it was put on the mouth: it was drawn torn at once) malachite
-	// heated under a balloon on a flask, at 600x; the balloon first in the cabinet, and first on the bench
-	for (const bool from_bench : { false, true }) {
-		INFO("balloon first " << (from_bench ? "on the bench" : "in the cabinet"));
+	// burst frame found no entry, or an older one of the bench's: it was drawn torn at once, or from a wrong size) malachite heated
+	// under a balloon on a flask, at 600x; the balloon first in the cabinet, first on the bench, and filled, detached and put on again
+	for (const int variant : { 0, 1, 2 }) {
+		INFO("variant " << variant << (variant == 0 ? ": first in the cabinet" : variant == 1 ? ": first on the bench" : ": filled, detached to the bench, put on again"));
 		std::string why;
 		auto ui = lab::Ui::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 			{"id": "flask", "at": [4, 8], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"malachite": {"g": 50, "particles": 25000000}}},
-			{"id": "bag", )") + (from_bench ? R"("at": [14, 8], )" : "") + R"("kind": "balloon", "wall": "latex", "wall_g": 2},
+			{"id": "bag", )") + (variant != 0 ? R"("at": [14, 8], )" : "") + R"("kind": "balloon", "wall": "latex", "wall_g": 2},
 			{"id": "flame", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})",
 				why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->set_balloon_log(true);
 		for (int f = 0; f < 3; ++f) {
-			ui->frame(1.0 / 60.0); // (shown where it stands: the bench's entry of 0 mL)
+			ui->frame(1.0 / 60.0); // (shown where it stands: the bench's entry)
 		}
-		for (const char *c : { R"({"do": "heat", "burner": "flame", "vessel": "flask"})", R"({"do": "attach", "item": "bag", "to": "flask"})",
-					 R"({"do": "valve", "burner": "flame", "to": 1})" }) {
-			REQUIRE_MESSAGE(ui->lab().command(c, why), why);
-		}
+		const auto command = [&](const char *c) { REQUIRE_MESSAGE(ui->lab().command(c, why), why); };
+		command(R"({"do": "heat", "burner": "flame", "vessel": "flask"})");
+		command(R"({"do": "attach", "item": "bag", "to": "flask"})");
+		command(R"({"do": "valve", "burner": "flame", "to": 1})");
 		float sx = 0.0f, sy = 0.0f;
 		REQUIRE(reach::locate(*ui, "speed:600", sx, sy));
-		int seen = -1;
-		for (int f = 0; f < 60 * 60 && (seen < 0 || f < seen + 10); ++f) {
-			if (f == 1) {
-				ui->pointer(sx, sy, true);
+		int seen = -1, n = 0;
+		const auto frames = [&](int count) {
+			for (int k = 0; k < count && (seen < 0 || n < seen + 10); ++k, ++n) {
+				if (n == 1) {
+					ui->pointer(sx, sy, true);
+				}
+				ui->frame(1.0 / 60.0);
+				if (n == 1) {
+					ui->pointer(sx, sy, false);
+				}
+				if (seen < 0 && of(ui->lab(), "bag").burst) {
+					seen = n;
+				}
 			}
-			ui->frame(1.0 / 60.0);
-			if (f == 1) {
-				ui->pointer(sx, sy, false);
-			}
-			if (seen < 0 && of(ui->lab(), "bag").burst) {
-				seen = f;
-			}
+		};
+		if (variant == 2) {
+			frames(8); // (filled part way: the bench's entry holds this size, after it is put on again the mouth's holds a larger)
+			REQUIRE(seen < 0);
+			command(R"({"do": "detach", "item": "bag"})");
+			frames(2);
+			command(R"({"do": "attach", "item": "bag", "to": "flask"})");
 		}
+		frames(60 * 60);
 		REQUIRE_MESSAGE(seen > 0, "the balloon did not burst in a minute of screen at 600x");
+		// where it was drawn from: the largest it was drawn whole at on the mouth; the first burst frame is a third of the way
+		double whole = 0.0, first = 0.0, torn = lab::balloon::torn_ml();
 		int drawn = 0;
 		for (const std::string &state : ui->balloon_states()) {
-			drawn += state.find(" burst drawn ") != std::string::npos ? 1 : 0;
+			double ml = 0.0;
+			if (state.find(" place on gas ") != std::string::npos && std::sscanf(state.c_str() + state.find(" gas ") + 5, "%lf", &ml) == 1) {
+				whole = std::max(whole, ml);
+			} else if (state.find(" burst drawn ") != std::string::npos && std::sscanf(state.c_str() + state.find(" drawn ") + 7, "%lf", &ml) == 1) {
+				first = std::max(first, ml);
+				++drawn;
+			}
 		}
-		MESSAGE("burst seen at frame " << seen << ", drawn as " << drawn << " different sizes");
+		MESSAGE("burst seen at frame " << seen << ", drawn whole up to " << whole << " mL, then as " << drawn << " sizes, the first " << first << " mL");
+		REQUIRE(whole > torn);
 		CHECK(drawn >= 3); // (torn at once: 1)
 		CHECK(drawn <= 4);
+		CHECK(first == doctest::Approx(lab::balloon::between_ml(whole, torn, 1.0 / 3.0)).epsilon(1e-3));
 	}
 }
