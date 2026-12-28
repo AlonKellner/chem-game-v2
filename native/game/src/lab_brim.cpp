@@ -164,7 +164,7 @@ auto Lab::Impl::set_brims() -> void {
 				continue; // (Stage 1319) its puddle is made at the next step's boundary: its run waits on its wall
 			}
 		}
-		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt);
+		due += rivulet::run(x.coat_way, coat_law(k, end).law, dt, x.coat_rate);
 		for (size_t i = 0; i < x.coat_runs.size();) {
 			Air::Aloft &a = x.coat_runs[i];
 			const double was = arrived(a, now), will = arrived(a, now + step);

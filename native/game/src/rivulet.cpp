@@ -278,7 +278,7 @@ void drawn_at(const Law &law, double area, double &half, double &deep) {
 	deep = 0.75 * area / half;
 }
 
-double run(Way &way, const Law &law, double seconds, double gone) {
+double run(Way &way, const Law &law, double seconds, double inflow, double gone) {
 	if (way.dry() || !(seconds > 0.0)) {
 		return 0.0;
 	}
@@ -290,7 +290,10 @@ double run(Way &way, const Law &law, double seconds, double gone) {
 	const double ds = law.length / WAY_CELLS;
 	double out = 0.0, left = seconds;
 	// (what stands over its brim lets onto it HOLD_S's share in the run, evenly through it; what is left stands there on)
-	double letting = std::min(-chem::portable::expm1(-seconds / HOLD_S) * way.coming, way.coming);
+	// (Stage 1707: by the exact integral of the hold over the run, so that a step half as long lets half as much, as a rising
+	// flow's steps of 1/60 s or less are not a beat in what runs down)
+	const double share = -chem::portable::expm1(-seconds / HOLD_S);
+	double letting = std::clamp(std::max(inflow, 0.0) * seconds + (way.coming - std::max(inflow, 0.0) * HOLD_S) * share, 0.0, way.coming);
 	const double coming_m3_s = letting / seconds;
 	std::vector<double> moved(WAY_CELLS, 0.0);
 	for (int part = 0; left > 0.0; ++part) {

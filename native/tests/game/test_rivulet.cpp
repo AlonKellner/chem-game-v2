@@ -238,3 +238,37 @@ TEST_CASE("rivulet: while liquid comes over it is one stretch from its brim to i
 	CHECK(off_brim == 0);
 	CHECK(rose == 0);
 }
+
+// (Stage 1707; Judge, 2026-12-28) what stands over a brim lets by its hold's own law, the exact integral over a step: a
+// step of 1/60 s and the same time in two, three or uneven steps leave the same standing over the brim and the same on the
+// way, whatever the steps' lengths (a frame owes a step of 1/60 s or less), and nothing is made or lost
+TEST_CASE("a rivulet's brim: what stands over it after 1/60 s is the same in one step, in two, in three and in uneven ones, and the liquid is whole (Stage 1707)") {
+	const Run r = beaker_run();
+	const double q = 40.0e-6; // a hand's pour, m^3/s
+	const std::vector<std::vector<double>> plans = { { 1.0 / 60.0 }, { 1.0 / 120.0, 1.0 / 120.0 }, { 1.0 / 180.0, 1.0 / 180.0, 1.0 / 180.0 }, { 1.0 / 144.0 * 1.4, 1.0 / 144.0 * 0.8, 1.0 / 60.0 - 1.0 / 144.0 * 2.2 } };
+	for (const double standing : { 0.0, 0.5 * q * rivulet::HOLD_S, q * rivulet::HOLD_S, 2.5 * q * rivulet::HOLD_S }) {
+		CAPTURE(standing);
+		std::vector<double> coming, total;
+		for (const std::vector<double> &plan : plans) {
+			rivulet::Way w;
+			rivulet::comes_over(w, 1.0e-6); // (wet, with a little on its way)
+			rivulet::run(w, r.law, 0.1, 0.0); // (let all of it onto its first lengths, so that its run is going)
+			rivulet::comes_over(w, standing);
+			const double before = w.held() + w.coming;
+			double out = 0.0, came = 0.0;
+			for (const double dt : plan) {
+				out += rivulet::run(w, r.law, dt, q);
+				rivulet::comes_over(w, q * dt); // (the step's own inflow comes after its run, as the lab's)
+				came += q * dt;
+			}
+			coming.push_back(w.coming);
+			total.push_back(w.held() + w.coming + out - before - came);
+		}
+		for (size_t i = 1; i < plans.size(); ++i) {
+			CHECK(coming[i] == doctest::Approx(coming[0]).epsilon(1.0e-9));
+		}
+		for (const double t : total) {
+			CHECK(std::fabs(t) < 1.0e-15);
+		}
+	}
+}
