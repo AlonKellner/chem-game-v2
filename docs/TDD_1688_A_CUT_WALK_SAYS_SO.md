@@ -26,7 +26,14 @@ On the runners, four walks at once with a thread each, as main walks (run 522129
 ammine, separating_funnel and solubility end inside the old 4500 s here and were cut on main: a runner's pace varies. The 102 walks that
 ended in run 52168371311 took 1976 minutes of walking together. hardness, conductivity, copper_ore and activity_series took 4033 to 4279 s: next to be cut.
 
-@@PARTS@@
+Those cut at 9600 s were walked again in parts (run 52233892530; one thread, four at once), every part to its end:
+
+| Walk | Parts, by steps (seconds) | Together |
+|---|---|---|
+| extraction | 1-12 (1023), 13-17 (5336), 18-23 (2950), 24-29 (5032), 30-35 (4257), 36-43 (4618), 44-end (6896) | 8.4 h |
+| job | 1-12 (4257), 13-16 (4427), 17-end (5847) | 4.0 h |
+
+extraction shows 12 rows, nine of them in steps 17 to 51, which no walk of main had reached; job none.
 
 ## What is built
 
@@ -48,12 +55,20 @@ Walked whole and in parts on the runners (run 52234299332), capillary here:
 | galvanic_cell | 1, 2, 3-4, 5-end | 4 | 0 | 0 | 0 |
 | seed | 1-3, 4, 5-end | 3 | 0 | 0 | 0 |
 | syringes | 1-3, 4-end | 3 | 0 | 0 | 0 |
+| yield | from 14 alone | 8 of its 12 | 0 | 1, see below | 0 |
 
 A row at the seam is not lost: a part looks 60 frames past its last step, and galvanic_cell's step 5, seed's step 4 and syringes' step 4
 have theirs in that second, found by both parts and counted once (`seams`). One difference is left, of a count that fails nothing: a whole
 walk counts a change like one just found under that one, a part that begins after it does not know it and finds it again (syringes' step 4:
 2 frames for 1).
 
+A part's first frame has no looked-at frame before it, and yield from step 14 found a change of 118 there that the whole walk has not.
+yield's step 13 walked alone looks at that same frame and does not find it. So a change in a part's first frame counts only
+where the part before did not look at it to its end, or found it too (self-test).
+
 ## Cost
 
-@@COST@@
+Main's whole walk before (run 52168371311): 892 runner-minutes, 4.6 h from its start to its end, and four or more of its walks cut.
+After: about 1070 runner-minutes by the measured seconds, about 5 h, everything walked to its end but ksp and triiodide (they
+may be cut still, and then say so). It is a forecast: the first walk of main after the landing is its measure. The schedule is
+every 6 h; `max-parallel` stays 4.

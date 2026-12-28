@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1688; a walk cut by its time says so, and the longest are walked in parts)
+
+- `docs/TDD_1688_A_CUT_WALK_SAYS_SO.md`. Tooling: a smoothness walk that ran out of time kept nothing and looked like a crash. It
+  now keeps what it found, names the step it reached and never passes. Each walk's limit follows its measured time; extraction
+  and job are walked in parts (`chem_tool smooth ID@A-B`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

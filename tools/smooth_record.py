@@ -117,7 +117,13 @@ def seams(each):
     def key(w, f):
         return w.get("half", ""), f["step"], f["body"]
     own = {key(w, f) for w in each for f in w["found"] if not w.get("part") or f["step"] <= w["part"][1]}
-    return [dict(w, found=[f for f in w["found"] if not w.get("part") or f["step"] <= w["part"][1] or key(w, f) not in own]) for w in each]
+    def begun(w, f):
+        """A part's very first frame has no frame looked at before it, and may find what is none there (yield's step 14):
+        the part before looked at that frame too, with what came before it, and says whether it is one."""
+        return w.get("part") and f.get("screen_s", 1.0) < 0.004 and any(
+            b.get("part") and b["part"][1] == w["part"][0] - 1 and b.get("half", "") == w.get("half", "") and not b.get("cut") and b.get("played", True)
+            and not any(key(b, g) == key(w, f) for g in b["found"]) for b in each)
+    return [dict(w, found=[f for f in w["found"] if not begun(w, f) and (not w.get("part") or f["step"] <= w["part"][1] or key(w, f) not in own)]) for w in each]
 
 
 def id_of(item):
@@ -293,7 +299,7 @@ LONG_WALKS = {"ksp": 5400, "triiodide": 10500}
 
 # (Stage 1688) a walk past three hours is cut in parts by the tutorial's steps, each walked by itself (`chem_tool smooth
 # ID@A-B`) and read as one: the first step of each part
-PARTS = {}
+PARTS = {"extraction": (1, 13, 18, 24, 30, 36, 44), "job": (1, 13, 17)}
 
 
 def items_of(ids):
@@ -604,7 +610,7 @@ def self_test():
         seconds_kept({"x": 200, "z": 10}, kept=mine)
         seconds_kept({"x": 100}, kept=mine)
         assert walk_seconds(seed, mine) == {"x": 150.0, "y": 50, "z": 10}
-        assert all(walk_seconds().get(i) for i in ("separate", "extraction"))  # (the seed's)
+        assert all(walk_seconds().get(i) for i in ("separate", "extraction@1-12"))  # (the seed's)
         # (Stage 1688) a walk cut by its limit: what it saw is judged, a later step's row is not "gone", it writes no
         # record and passes nothing; one that left no file is named with it
         cut = {"cut": {"step": 2, "steps": 5, "walked_s": 40.0}, "seconds": 4500.0}
@@ -640,6 +646,10 @@ def self_test():
             seam = [dict(a, found=a["found"] + [found(3, "lid", 9.0, 1)]), b]  # (both saw the lid: once; the first alone: kept)
             assert [r["frames"] for r in record_of(seams(seam))["rows"]] == [1, 1]
             assert [r["thing"] for r in record_of(seams([seam[0], dict(b, found=[])]))["rows"]] == ["flask", "lid"]
+            first = dict(b, found=[dict(found(3, "body", 118.0, 1), screen_s=0.0)])  # (a part's first frame: the part before says whether it is one)
+            named = lambda ps: [r["thing"] for r in record_of(seams(ps))["rows"]]
+            assert named([a, first]) == ["flask"] and named([first]) == ["body"] and named([dict(a, cut={"step": 1, "steps": 3}), first]) == ["flask", "body"]
+            assert named([dict(a, found=[found(3, "body", 118.0, 1)]), first]) == ["body"]
             assert parts(a, None) == 1 and any("x@3-999: no walk" in x for x in lines) and any("gone  step 2" in x for x in lines)
             assert parts(None, b) == 1 and not any("gone" in x for x in lines) and any("NEW   step 3" in x for x in lines)
             assert parts(a, b, two[:1]) == 1 and lines[-1].endswith("not clean: x, x@3-999")
