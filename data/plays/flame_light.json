@@ -40,15 +40,18 @@
 	{"frames": 20, "mark": "settled", "shot": "light-dimmed"},
 	{"frames": 10, "mark": "settled"},
 	{"do": {"do": "flame_test", "burner": "burner", "from": "potassium_chloride"}},
+	{"frames": 160, "mark": "flame"},
 	{"frames": 20, "mark": "flame", "shot": "light-potassium"},
 	{"frames": 10, "mark": "flame"},
 	{"do": {"do": "wait", "seconds": 60}},
 	{"do": {"do": "flame_test", "burner": "burner", "from": "copper_sulfate"}},
+	{"frames": 160, "mark": "flame"},
 	{"frames": 20, "mark": "flame", "shot": "light-copper"},
 	{"frames": 10, "mark": "flame"},
 	{"do": {"do": "wait", "seconds": 60}},
 	{"do": {"do": "pour", "from": "hydrochloric_strong", "to": "copper_sulfate", "ml": 5}},
 	{"do": {"do": "flame_test", "burner": "burner", "from": "copper_sulfate"}},
+	{"frames": 160, "mark": "flame"},
 	{"frames": 20, "mark": "flame", "shot": "light-copper-chloride"},
 	{"frames": 10, "mark": "flame"}
 ]}

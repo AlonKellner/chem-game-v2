@@ -13,6 +13,7 @@
 	{"frames": 120, "mark": "plain"},
 	{"frames": 20, "mark": "plain", "shot": "glare-plain-lit"},
 	{"do": {"do": "flame_test", "burner": "burner", "from": "sodium_chloride"}},
+	{"frames": 160, "mark": "salt"},
 	{"frames": 40, "mark": "salt", "shot": "glare-sodium-lit"},
 	{"to": "lights", "button": "click", "frames": 30},
 	{"to": "lights", "button": "click", "frames": 30},
@@ -24,6 +25,7 @@
 	{"frames": 10, "mark": "dim"},
 	{"do": {"do": "wait", "seconds": 60}},
 	{"do": {"do": "flame_test", "burner": "burner", "from": "barium_chloride"}},
+	{"frames": 160, "mark": "green"},
 	{"frames": 60, "mark": "green"},
 	{"frames": 20, "mark": "green", "shot": "glare-barium-dim"},
 	{"frames": 10, "mark": "green"}
