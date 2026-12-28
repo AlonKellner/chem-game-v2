@@ -1566,6 +1566,7 @@ struct Ui::Impl {
 	struct PageKept {
 		std::string key;
 		bool element = false;
+		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
 		std::vector<page::Fact> facts; // the page's, either kind
@@ -1581,6 +1582,24 @@ struct Ui::Impl {
 		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card. Each
+	// card is an entry of its own, as a name's card is: one shown, one fading out (a species changed, or shut), each by its own share
+	struct Preview {
+		std::string species;
+		Rect at; // where it was asked (its top-left corner)
+		float from = 0.0f; // the share it turned from at `since`
+		double since = 0.0;
+		bool on = true; // shown (false: fading out)
+		mutable PageKept kept; // its parts, laid from x 0, y 0 (kept by `key`)
+		mutable std::string key;
+	};
+	mutable std::vector<Preview> previews; // oldest first
+	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
+	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
+	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)
+	bool preview_moving() const; // some card not yet at the end of its fade (at_rest's: the clock does not advance on a frame kept short)
+	void paint_preview(); // over the name cards
+	void paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a); // one part, as the page draws it (a preview's alike)
 	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;

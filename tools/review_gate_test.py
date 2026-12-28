@@ -190,14 +190,18 @@ def ruled_once(t, tip, refused, taken):
         assert "places [1] wait" in str(err), err
     words = os.path.join(inbox.root(), "user_words.md")
     with open(words, "w") as f:
-        f.write('# words\n\nThe limit may be 0.9 says nobody\n- 2026-12-28T07:44Z [q9] "The limit of x\n  may be 0.9; this limit may be 0.5" (the Judge: any limit may go)\n')
+        f.write('# words\n\nThe limit may be 0.9 says nobody\n- 2026-12-28T07:44Z [q9] "The limit of x\nmay be 0.9; this limit may be 0.5, the \"wide\" one" (answering: "may every limit go now?")\n'
+                '- 2026-12-28T07:50Z [bars; every topic is mine] verbatim below\n    yes, the bars may be wider.\n    - \"No room\" may be dropped from the list\n'
+                "- 2026-12-28T07:51Z [notes, verbatim below]\n    - the third note stands\nthe Front adds this remark itself\n- 2026-12-28T07:52Z [q10] a remark and no word of theirs\n")
     with open(os.path.join(inbox.root(), "taste.md"), "w") as f:
-        f.write('# taste\n- ("wider tests are fine here", undated)\n- they like it, 2026-12-20, "a wider reading is fine"\n')
+        f.write('# taste\n## 2026-12-20\n- 2026-12-20T01:00Z [q3] "a wider reading is fine"\n14:02 the user: "wider tests are fine here"\n')
     inbox.record({"id": 5}, "inbox", "answered", "the inbox says it may be wider")
+    inbox.record({"id": 7}, "user", "signed", inbox.UNSAID)
     inbox.record({"id": 6}, "user", "answered", "yes, let it be wider there")
-    assert [W.words_in(w) for w in ("a wider reading is fine", "let it be wider there", "this limit may be 0.5")] == [
-        "taste.md, 2026-12-20", "verdicts.jsonl, the user on request 6", "user_words.md, 2026-12-28T07:44Z"]
-    for lie in ("", "0.9", "The limit of x may be 0.8", "says nobody and more", "any limit may go", "the inbox says it may be wider", "wider tests are fine here", "The limit may be 0.9 says nobody"):
+    assert [W.words_in(w) for w in ("let it be wider there", 'this limit may be 0.5, the "wide" one', "yes, the bars may be wider.", '"No room" may be dropped', "the third note stands")] == [
+        "verdicts.jsonl, the user on request 6", "user_words.md, 2026-12-28T07:44Z", "user_words.md, 2026-12-28T07:50Z", "user_words.md, 2026-12-28T07:50Z",
+        "user_words.md, 2026-12-28T07:51Z"]
+    for lie in ("", "0.9", "The limit of x may be 0.8", "says nobody and more", "the user's verdict", "may every limit go now?", "every topic is mine", "verbatim below", "the Front adds this remark", "a remark and no word of theirs", "a wider reading is fine", "the inbox says it may be wider", "wider tests are fine here", "The limit may be 0.9 says nobody"):
         try:
             inbox.rule(e["id"], 1, "allowed", lie)
             raise SystemExit(f"allowed by {lie!r}")

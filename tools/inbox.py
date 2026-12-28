@@ -42,6 +42,9 @@ KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered"
          "judge": ("answered", "escalated")}  # (Stage 1696) places that judge less, each ruled on once: inbox.py rule
 
 
+UNSAID = "the user's verdict"  # (kept as the why of a verdict the user gave with no word: the tool's, never theirs)
+
+
 def kind_of(e):
     return e.get("kind") or "signoff"
 
@@ -1091,7 +1094,7 @@ def main(argv):
             record(e, "user", "note", args.note)
             print(f"inbox: the user's note on request {args.id} kept")
             return 0
-        e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
+        e = decide(args.id, args.verdict, args.note or UNSAID, by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")
         said = queue_signed(e)  # (Stage 1018)
         if said:
