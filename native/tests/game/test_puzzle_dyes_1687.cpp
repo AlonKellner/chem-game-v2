@@ -75,7 +75,8 @@ void families(const char *file, const char *solution, const std::string &water, 
 	const std::string w = named(file, solution, water), a = named(file, solution, acid), o = named(file, solution, oil);
 	CHECK_MESSAGE(of(w, { "blue" }), when << ": the water is " << w); // (the dye's blue: a purple or red name is the oil's side)
 	CHECK_MESSAGE(of(a, { "orange", "yellow" }), when << ": the acid is " << a);
-	CHECK_MESSAGE(of(o, { "purple", "red" }) && !of(o, { "blue" }), when << ": the oil is " << o); // (iodine's magenta)
+	const bool magenta = of(o, { "purple", "red" }) && !of(o, { "blue" }); // (iodine's magenta, not the dye's blue)
+	CHECK_MESSAGE(magenta, when << ": the oil is " << o);
 }
 
 } // namespace
