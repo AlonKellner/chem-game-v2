@@ -261,8 +261,9 @@ blocker: the inbox rules on it once (Stage 1696, `make inbox-rule ID= PLACE= RUL
 `RULING=refused WHY=`; a bare "approved" counts only where it was said of that request or stage, Stage 1700), and nothing lands before. `make fail-first` (Stage 1697,
 `docs/TDD_1697_FAIL_FIRST.md`), beside the gate: the test cases the stage adds or changes, run on the runners on main without the
 stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
-case's name>: <the reason>`. `make review-audit` (Stage 1632): the day's audit
-by Fable; `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
+case's name>: <the reason>`. `make review-audit` (Stage 1632; Stage 1702,
+`docs/TDD_1702_THE_WIDER_AUDIT.md`): the day's audit by Fable, of everything that makes landings, the reviews among it; a stage that builds
+one of its decisions says so in its document's head ("audit 2026-12-29, decision 1"); `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
 stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
