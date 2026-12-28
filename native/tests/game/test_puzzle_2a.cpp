@@ -281,7 +281,7 @@ TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab
 			worst = g.id == "hot_on_c" && t.quantity.what == "hands" ? t.worst : worst;
 		}
 	}
-	REQUIRE_MESSAGE(worst > -2.0, "the hot beaker's goal read no hands term");
+	REQUIRE_MESSAGE(worst >= 0.0, "the hot beaker's goal read no hands term");
 	MESSAGE("after eight undos the hands' worst reads " << worst);
 	CHECK(worst < 0.99); // (it is NOT taken back; the day undo arrives this check is the one to turn round)
 	// (the word itself, strictly: the notice is worded "does not take it back" precisely so that any mention of undo
@@ -1235,14 +1235,14 @@ TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the s
 	bool whole = false;
 	for (int f = 0; f < 90 && !whole; ++f) {
 		ui->frame(1.0 / 60.0);
-		whole = readable(*ui).find("You lifted \"acid\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
+		whole = readable(*ui).find("You lifted \"hydrochloric acid, 1 M\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
 	}
 	CHECK_MESSAGE(whole, "the lift's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
 	walk(*ui, px, py, mx, my, 50);
 	click(*ui, mx, my);
 	for (int f = 0; f < 600; ++f) { // the first line eases out, the put-down's eases in after it
 		ui->frame(1.0 / 60.0);
-		if (readable(*ui).find("While you carried \"acid\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
+		if (readable(*ui).find("While you carried \"hydrochloric acid, 1 M\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
 			return;
 		}
 	}
@@ -1279,7 +1279,7 @@ TEST_CASE("puzzle 2a: the ring round an asked piece is drawn, eased in and out f
 		CHECK_MESSAGE(rise[f] >= rise[f - 1], "the ring fell while it should rise, frame " << f);
 		biggest = std::max(biggest, rise[f] - std::max(rise[f - 1], 0));
 	}
-	CHECK_MESSAGE(biggest <= 85, "the ring rose by " << biggest << " of 255 in one frame");
+	CHECK_MESSAGE(biggest <= 30, "the ring rose by " << biggest << " of 255 in one frame");
 	CHECK_MESSAGE(rise.back() == 255, "the ring never stood whole: " << rise.back());
 	float px = 960.0f, py = 540.0f;
 	walk(*ui, px, py, gx, gy);
@@ -1294,4 +1294,77 @@ TEST_CASE("puzzle 2a: the ring round an asked piece is drawn, eased in and out f
 	for (size_t f = 1; f < fall.size(); ++f) {
 		CHECK_MESSAGE((fall[f] <= fall[f - 1] || fall[f - 1] < 0), "the ring rose while it should fall, frame " << f);
 	}
+}
+
+namespace {
+nlohmann::json worn_goal(const char *id, const char *piece, const char *compare, double value) {
+	return nlohmann::json{ { "id", id }, { "name", id },
+		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "worn" }, { "measure", piece } } },
+			{ "compare", compare }, { "value", value } } }) } };
+}
+} // namespace
+
+// (Stage 1713, review) a goal of the person is general: any number stand, each judged on its own; and a goal asking a piece OFF rings nothing
+TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one asking a piece off rings nothing (Stage 1713)") {
+	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	mine["goals"].push_back(worn_goal("coat_on", "lab_coat", "at_least", 1.0));
+	mine["goals"].push_back(worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why); // (two more slotless goals: the old slot check refused the second)
+	for (int f = 0; f < 90; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::LabView v = ui->lab().view();
+	int person = 0;
+	for (const lab::Goal &g : v.goals) {
+		person += g.slot <= 0 && g.item.empty() ? 1 : 0;
+	}
+	CHECK(person == 3);
+	const auto ringed = [&](const char *piece) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(std::string("gear:") + piece, x, y));
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - x) < 2.0f && std::fabs(c.y + c.h / 2.0f - y) < 2.0f) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK(ringed("lab_coat"));
+	CHECK(ringed("goggles")); // (gear_on's)
+	// the gloves are asked on by gear_on and off by gloves_off: a goal that holds with them off must not be the reason
+	std::unique_ptr<lab::Ui> alone;
+	nlohmann::json off = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	off["goals"].erase(off["goals"].begin()); // (gear_on leaves)
+	off["goals"].insert(off["goals"].begin(), worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	alone = lab::Ui::open(off.dump(), why);
+	REQUIRE_MESSAGE(alone != nullptr, why);
+	for (int f = 0; f < 90; ++f) {
+		alone->frame(1.0 / 60.0);
+	}
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(alone->locate("gear:gloves", gx, gy));
+	bool ring = false;
+	for (const lab::DrawCommand &c : alone->draw().commands) {
+		ring = ring || (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f);
+	}
+	CHECK_FALSE(ring);
+}
+
+// (Stage 1713, review) a hitch of a whole second does not put the ring up in one frame: the step is clamped like the goal strip's
+TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage 1713)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
+	ui->frame(1.0);
+	int alpha = -1;
+	for (const lab::DrawCommand &c : ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f) {
+			alpha = static_cast<int>(c.color & 0xffu);
+		}
+	}
+	CHECK_MESSAGE(alpha < 128, "one second-long frame raised the ring to " << alpha);
 }
