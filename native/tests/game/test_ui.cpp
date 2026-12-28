@@ -1787,68 +1787,82 @@ TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it 
 }
 
 // (Stage 1673; Judge, 2026-12-28: "a mark moved in mid-pour is what a player does all the time") the hand's pour begun again: a pour held
-// at the foot of the bar, its mark moved up mid-pour (the bottle stops at the lip, waits, and pours on to the new mark), and a new press
-// after the pour has died away at the new mark, the button let go for 1, 3, 6 and 12 frames first: how fast the bottle turns and moves
-// changes by under ten a frame, a full bottle at 60 and 45 frames a second; the mark moved is held to 10 at both rates, the new press at 60;
-// at 45 the new press is printed (main reads 31.4 and 23.2 there at pace 1: its own, a stage of its own)
-TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk (under ten a frame); pressed anew after the last pour died away, its readings are printed (Stage 1673)") {
+// at the foot of the bar, its mark moved up mid-pour (the bottle stops at the lip, waits, and pours on to the new mark): how fast the bottle turns
+// and moves changes by under ten a frame, a full bottle at 60 and 45 frames a second
+TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: the turn's and the move's speed change by under ten a frame at 60 and 45 frames a second, a full bottle (Stage 1673)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
-		double worst_turn = 0.0, worst_move = 0.0;
-		for (const int gone : { 1, 3, 6, 12 }) {
-			CAPTURE(dt);
-			CAPTURE(gone);
-			BarPour b;
-			const float x = b.fx;
-			std::vector<HandFrame> frames;
-			const int64_t ticks0 = b.p.ui->lab().view().ticks;
-			const auto frame = [&](float y, bool down) {
-				b.p.ui->pointer(x, y, down);
-				b.p.ui->frame(dt);
-				frames.push_back(hand_frame(b.p, "acid", down, ticks0));
-			};
-			// the pour begun at the foot (all of it), until the stream has run a moment
-			for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
-				frame(b.fy, true);
-			}
-			REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
-			for (int j = 0; j < 20; ++j) {
-				frame(b.fy, true);
-			}
-			const size_t moved_at = frames.size();
-			// the mark moved up mid-pour: 120 px up the bar leaves a share of the bottle's brim; held there it waits, then pours on to it
-			const float up = b.foot - 120.0f;
-			const double before = b.p.item("acid").liquid_ml;
-			for (int j = 0; j < 900 && !(b.flow() > 5.0 && j > 5); ++j) {
-				frame(up, true);
-			}
-			for (int j = 0; j < 40; ++j) {
-				frame(up, true);
-			}
-			const size_t then_dying = frames.size();
-			// the pour goes on to the new mark and dies away there: let go for some frames, then pressed again at a lower mark (more to pour)
-			for (int j = 0; j < 1200 && b.flow() > 1.0; ++j) {
-				frame(up, true);
-			}
-			const size_t dying_at = frames.size();
-			for (int j = 0; j < gone; ++j) {
-				frame(up, false);
-			}
-			const float lower = b.foot - 60.0f;
-			for (int j = 0; j < 240; ++j) { // (pressed where it was let go, then the pointer slid to the lower mark at a hand's pace: 2 px a frame)
-				frame(std::min(lower, up + 2.0f * static_cast<float>(std::max(0, j - 6))), true);
-			}
-			b.p.ui->pointer(x, lower, false);
-			const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.begin() + static_cast<std::ptrdiff_t>(then_dying)));
-			const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(dying_at > 2 ? dying_at - 2 : 0), frames.end()));
-			MESSAGE((1.0 / dt) << " fps, let go " << gone << " frames: the mark moved mid-pour at frame " << moved_at << " (" << before << " mL held then): its turning's speed changes by " << moved.turning << " deg/s and its middle's by " << moved.moving
-				<< " px/s a frame at the most; pressed anew from frame " << dying_at << ": " << anew.turning << " and " << anew.moving);
-			CHECK(moved.turning < 10.0);
-			CHECK(moved.moving < 10.0);
-			worst_turn = std::max(worst_turn, anew.turning);
-			worst_move = std::max(worst_move, anew.moving);
+		CAPTURE(dt);
+		BarPour b;
+		const float x = b.fx;
+		std::vector<HandFrame> frames;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](float y, bool down) {
+			b.p.ui->pointer(x, y, down);
+			b.p.ui->frame(dt);
+			frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+			frame(b.fy, true);
 		}
-		MESSAGE((1.0 / dt) << " fps: the worst of the new presses: turning " << worst_turn << " deg/s, moving " << worst_move << " px/s");
-		// (no limit on the new press: its readings are main's own law, the carried speed of a Return in flight, equal to main's at 45 a second)
+		REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
+		for (int j = 0; j < 20; ++j) {
+			frame(b.fy, true);
+		}
+		const size_t moved_at = frames.size();
+		// 120 px up the bar leaves a share of the bottle's brim; held there it waits, then pours on to it
+		const float up = b.foot - 120.0f;
+		const double before = b.p.item("acid").liquid_ml;
+		for (int j = 0; j < 900 && !(b.flow() > 5.0 && j > 5); ++j) {
+			frame(up, true);
+		}
+		for (int j = 0; j < 40; ++j) {
+			frame(up, true);
+		}
+		const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.end()));
+		MESSAGE((1.0 / dt) << " fps, the mark moved mid-pour at frame " << moved_at << " (" << before << " mL held then): its turning's speed changes by " << moved.turning << " deg/s and its middle's by " << moved.moving << " px/s a frame at the most");
+		CHECK(moved.turning < 10.0);
+		CHECK(moved.moving < 10.0);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
+// near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
+// two lab frames a frame), the pointer pressed where it was let go; printed, no limit: pressed during a Return, the Approach carries the Return's speed,
+// which dies in about four frames, main's own law (the same case on main at pace 1 reads as the branch does at the same state and lab time)
+TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the readings of the turn's and the move's change a frame are printed (Stage 1673)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const double left : { 100.0, 25.0 }) {
+			for (const int base : { 1, 3, 6, 12 }) {
+				const int gone = static_cast<int>(std::lround(base * 2.0 / lab::HAND_POUR_PACE));
+				BarPour b;
+				const float x = b.fx;
+				std::vector<HandFrame> frames;
+				const int64_t ticks0 = b.p.ui->lab().view().ticks;
+				const auto frame = [&](bool down) {
+					b.p.ui->pointer(x, b.fy, down);
+					b.p.ui->frame(dt);
+					frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+				};
+				const double start = b.p.item("acid").liquid_ml;
+				const double until = left > 50.0 ? start - left : left; // (mid-pour: 100 mL poured; near its end: 25 mL left)
+				for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > until; ++k) {
+					frame(true);
+				}
+				const size_t let_go = frames.size();
+				const double flow0 = b.flow(), held0 = b.p.item("acid").liquid_ml, angle0 = frames.back().angle;
+				for (int j = 0; j < gone; ++j) {
+					frame(false);
+				}
+				const double flow1 = b.flow(), angle1 = frames.back().angle;
+				for (int j = 0; j < 90; ++j) {
+					frame(true);
+				}
+				b.p.ui->pointer(x, b.fy, false);
+				const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 2 ? let_go - 2 : 0), frames.end()));
+				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
+					<< flow1 << " mL/s, " << angle1 << " deg): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
+			}
+		}
 	}
 }
 
