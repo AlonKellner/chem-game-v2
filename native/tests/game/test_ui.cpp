@@ -1868,6 +1868,22 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 					}
 				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: the 30 frames before the let-go: " << before.turning << " deg/s " << before.moving << " px/s; after the press: " << after.turning << " " << after.moving);
+				{ // (the frame of the worst reading, from the let-go and from the press; the flow's steepest change a frame from the press on)
+					size_t worst = 0;
+					double w = 0.0, steepest = 0.0;
+					for (size_t k = let_go > 2 ? let_go - 2 : 2; k < frames.size(); ++k) {
+						const double d = std::fabs((frames[k].angle - frames[k - 1].angle) - (frames[k - 1].angle - frames[k - 2].angle)) * 60.0;
+						if (frames[k].angle != 0.0 && frames[k - 1].angle != 0.0 && frames[k - 2].angle != 0.0 && d > w) {
+							w = d;
+							worst = k;
+						}
+						if (k > let_go + static_cast<size_t>(gone)) {
+							steepest = std::max(steepest, std::fabs(frames[k].flow - frames[k - 1].flow));
+						}
+					}
+					MESSAGE("WORST " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: " << w << " deg/s at frame " << static_cast<long>(worst) - static_cast<long>(let_go) << " from the let-go, " << static_cast<long>(worst) - static_cast<long>(let_go) - gone
+						<< " from the press; flow then " << frames[worst].flow << " mL/s; the flow's steepest change from the press on " << steepest << " mL/s a frame");
+				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
 			}

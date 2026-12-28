@@ -1945,7 +1945,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
 			hand = Hand::Back;
-			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
+			// (let go, it turns on no further: what runs dies away from now; Stage 1673: its speed is not cut here, the follower brings it to rest: a cut is a step of its speed, twice as big on the screen while a hand pours)
 		} else {
 			begin_move(Hand::Return, rate);
 		}
@@ -1984,6 +1984,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since = MOVE_SECONDS;
 			pour_ml = held;
 			pour_to = bar_ml;
+			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
 		}
 	} else if (hand == Hand::Pours) {
 		pour_since += lab_seconds;
