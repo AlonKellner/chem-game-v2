@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1710",
+ "kind": "check",
+ "lsf": "test_flip_1710.cpp,test_optics.cpp,test_depth_true.cpp,test_next_body.cpp,test_surface_optics.cpp,test_sides_optics.cpp,test_plume_optics.cpp,test_thin_haze.cpp,test_emptied_tube.cpp",
+ "made": 1798482705,
+ "os_split": {
+  "linux": null
+ },
+ "thorough": true,
+ "version": 1,
+ "what": "check lsf=test_flip_1710.cpp,test_optics.cpp,test_depth_true.cpp,test_next_body.cpp,test_surface_optics.cpp,test_sides_optics.cpp,test_plume_optics.cpp,test_thin_haze.cpp,test_emptied_tube.cpp",
+ "worktree": "watch10"
+}
