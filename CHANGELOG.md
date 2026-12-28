@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-28, Stage 1689; a tip is not made over a slurry)
+
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel where liquid stands free over the solids (more
+  than their pores and a filter's paper keep wet, over 0.1 mL) is refused with "pour it through a filter", changing nothing, and
+  the pair offers no tip chip; dry or wetted solids tip as before. Not complete: the density jar's puzzles (17a, 17b, 18) and the
+  tutorials `metal_unknown` and `specific_heat` still tip a lump out of water.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
