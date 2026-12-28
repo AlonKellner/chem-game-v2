@@ -398,10 +398,8 @@ TEST_CASE("pages: at a person's pace, a name's card opens the page of any specie
 		hand.glide(nx, ny, 0.2);
 		hand.pause(0.4);
 		float ox = 0.0f, oy = 0.0f;
-		REQUIRE(hand.seen("page:open:" + id, ox, oy));
-		hand.glide(ox, oy, 0.2);
-		hand.pause(0.05);
-		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:" + id);
+		CHECK_FALSE(hand.seen("page:open:" + id, ox, oy)); // (Stage 1699: no "open the page" line; the name, still under the pointer, is the door)
+		REQUIRE(hand.ui->name_at(hand.x, hand.y) == "name:" + id);
 		hand.click();
 		hand.pause(0.1);
 		CHECK(hand.ui->compendium_page() == id);

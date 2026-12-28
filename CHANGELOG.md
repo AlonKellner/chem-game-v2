@@ -1,10 +1,11 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1699; a preview asked for between two entries of one species keeps one shown)
+## Unreleased (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
 
-- `docs/TDD_1699_PREVIEW_ONE_PLACE.md`. `Ui::show_preview` matches the place asked to one entry of the species within half a pixel (the one shown,
-  else the nearest) and shuts the others, so two entries a few tenths apart no longer both stay shown (NC1); the header says a caller gives the same
-  place each frame. No behaviour of the lab's own changes (nothing calls it yet) and no record moves.
+- `docs/TDD_1699_HOVER_PREVIEW.md`. A compound name's card is its page's head (names, formula, picture: no chips, no properties) by the page's own code,
+  with its "made of" line and the element cards nested from it; a click on the name opens its page at once and pins nothing (the compendium's rows too);
+  the "open the page" line of a compound's card is gone. `Ui::show_preview` matches a place to one entry (a fix of Stage 1691's), and its header says a
+  caller gives the same place each frame. HV1 (§18). No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

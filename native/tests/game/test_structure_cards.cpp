@@ -115,7 +115,7 @@ struct Hand {
 	}
 	// the press on a card's "open the page", the pointer gone into the card from its word
 	void open_page(const std::string &species) {
-		const std::string open = "page:open:" + species;
+		const std::string open = "name:" + species; // (Stage 1699: the card has no "open the page" line; its name, under the pointer, opens the page)
 		float ox = 0.0f, oy = 0.0f;
 		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");
 		glide(ox, oy, 0.4);
@@ -188,7 +188,7 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	REQUIRE(e.has_value());
 	CHECK(e->role == lab::a11y::Role::Region);
 	CHECK(e->label == "structure of acetic acid");
-	CHECK(e->w == doctest::Approx(lab::structures::CARD_BOX_W));
+	CHECK(e->w == doctest::Approx(c.w - 24.0f)); // (Stage 1699: the page's picture, the card's whole inner width, where it was CARD_BOX_W)
 	CHECK(e->h == doctest::Approx(lab::structures::CARD_BOX_H));
 	// its bonds painted in its box, over the card: acetic acid's four (a double bond two lines), at the largest bond, 28 px
 	const Box pic = box_of(*e);
@@ -201,10 +201,10 @@ TEST_CASE("structure cards: at a person's pace, resting on a substance's name op
 	const std::optional<std::pair<float, float>> oh = text_at(hand.ui->draw(), "O", box_of(c));
 	REQUIRE(oh.has_value());
 	CHECK(pic.has(oh->first, oh->second));
-	// the formula on its own line under the box, never over it (Screen's review: over its corner it crowded a label)
+	// the formula on its own line, never over the box (Screen's review: over its corner it crowded a label); Stage 1699: above it, as the page's head has it
 	const std::optional<std::pair<float, float>> formula = text_at(hand.ui->draw(), "CH", box_of(c));
 	REQUIRE(formula.has_value());
-	CHECK(formula->second > pic.y + pic.h);
+	CHECK(formula->second < pic.y);
 	CHECK(box_of(c).has(formula->first, formula->second));
 }
 

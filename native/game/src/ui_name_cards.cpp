@@ -112,6 +112,11 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		out.head_at = Rect{ x + pad, y + pad, inner, out.head->height };
 		at += out.head->height;
 		out.picture = Rect{ x + pad, y + pad, inner, out.head->height };
+		for (const PagePart &part : out.head->parts) { // (its structure's box where the head draws one: the tree's "card:structure:" finds it there)
+			if (part.kind == PagePart::Picture && !part.name.empty() && (out.structure = card_structure(c)) != nullptr) {
+				out.picture = Rect{ out.head_at.x + part.r.x, out.head_at.y + part.r.y, part.r.w, part.r.h };
+			}
+		}
 		at += 4.0f;
 		lines(c.under);
 		out.h = at + pad - y;

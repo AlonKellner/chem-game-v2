@@ -354,12 +354,13 @@ TEST_CASE("reference body: a name in the tab opens its card beside the tab, on t
 	CHECK(card->x + card->w <= 1920.0f);
 	CHECK(card->y + card->h <= 1080.0f);
 	CHECK_MESSAGE((card->x + card->w <= TALL.x + 0.5f || card->x >= TALL.x + TALL.w - 0.5f), "the card (" << card->x << ", " << card->w << ") is over the tab");
-	// the card's "open the page" opens the page in the tab
+	// (Stage 1699) the name's press opens the page in the tab (its card has no "open the page" line)
 	float ox = 0.0f, oy = 0.0f;
-	REQUIRE(hand.seen("page:open:water", ox, oy));
+	CHECK_FALSE(hand.seen("page:open:water", ox, oy));
+	REQUIRE(hand.seen("name:water", ox, oy));
 	hand.glide(ox, oy, 0.4);
 	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:water");
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "name:water");
 	hand.click();
 	hand.pause(0.4);
 	CHECK(hand.ui->compendium_page() == "water");
