@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1695; five data files without physics go to the full review)
-
-- `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
-  review for the full one, by the user's word. The passes' budget is recorded after Stage 1616's 470 instructions, and an ask
-  that changes that record without the shader is told to put main's back.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1695.0 (2026-12-28, Stage 1695; five data files without physics go to the full review)
+
+- `docs/TDD_1695_FIVE_FILES_FULL_REVIEW.md`. Tooling: gestures, about, knobs, palette and structure_pictures leave the science
+  review for the full one, by the user's word. The passes' budget is recorded after Stage 1616's 470 instructions, and an ask
+  that changes that record without the shader is told to put main's back.
 
 ## 0.1692.1 (2026-12-28, Stage 1690; a held body moves only the flats it is met with)
 
