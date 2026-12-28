@@ -81,7 +81,12 @@ TEST_CASE("the first puzzles' dyed liquids are named on their labels (Stage 1687
 			if (!i.contains("contents")) {
 				continue;
 			}
-			const std::string label = i.value("label", "");
+			std::string label; // (the given label's text: a cup's told label is its letter)
+			for (const auto &l : i.value("labels", nlohmann::json::array())) {
+				if (l.value("type", "") == "given") {
+					label = l.value("text", "");
+				}
+			}
 			const auto &c = i.at("contents");
 			if (c.contains("sodium_bromothymol_blue_aq")) {
 				CHECK_MESSAGE(label.find("bromothymol blue") != std::string::npos, file << ": " << i.at("id") << " is dyed and its label is " << label);
