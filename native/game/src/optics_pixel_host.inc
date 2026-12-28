@@ -360,6 +360,7 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 	for (size_t k = parts_now.size(); k-- > 0;) {
 		const PartApart &p = parts_now[k];
 		begin();
+		bubbles_for(p.q); // (Stage 1681: where its pixel reads its bubbles, as its step did and a part's fresh globals had lost)
 		ray_way = p.way;
 		const Beam b = kept_beam(p.beam);
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);

@@ -103,6 +103,9 @@ a11y::Role role_of(std::string_view name) {
 		}
 		return Role::Button;
 	}
+	if (name == "ptable:compounds") {
+		return Role::Button; // (Stage 1649) a host without the strip: the table's way back to the list
+	}
 	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
 		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
 	}
@@ -341,6 +344,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	}
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);
+	}
+	if (tab_live()) {
+		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
 	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
@@ -689,9 +695,20 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					}
 				}
 			}
+		} else if (const HudLabel *lost_label = starts(name, "label:") ? hud_label(name) : nullptr; lost_label != nullptr && lost_label->lost) {
+			// (Stage 1644, inbox q1793) a lost goal's label: its state and the lab's own reason, heard WITH the goal and
+			// not as a node of its own (Element has no description: its value carries both, in reading order)
+			e.label = lost_label->text;
+			e.value = "lost" + (lost_label->lost_says.empty() ? std::string() : ". " + lost_label->lost_says);
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+			// (Stage 1644, inbox q1793) a lost goal's reason belongs TO THE CHIP and not to a node of its own, so that it
+			// is heard where the goal is heard, as it is drawn where the goal is drawn (Element has no description of its
+			// own: its value carries both, in the order they are read)
+			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
+				e.value += ". " + strip_goal->lost_says;
+			}
 		} else if (name == "notebook:close") {
 			e.label = "close"; // (Stage 1173) its "×" said in words
 		} else if (starts(name, "notebook:tab:")) {
@@ -866,7 +883,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				}
 			}
 		}
-		if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
+		if (name == "ptable:compounds") {
+			e.label = "compounds"; // (Stage 1649) the table's button back to the list
+		} else if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
 		}
 		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words

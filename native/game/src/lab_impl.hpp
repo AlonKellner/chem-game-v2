@@ -621,6 +621,8 @@ struct Item : Air {
 	// that much of it left and ends it in its own time (D2: a loaded bench goes on as the one that was never saved).
 	// Without it the carry's only end was the screen's, which no save holds, and a loaded bench stayed tilted for good
 	double carried_for_s = 0.0;
+	// (Stage 1663) its swell was held back by the room its solids need, told once and not every step while it is shaken
+	bool swell_capped = false;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
 	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
 	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
@@ -1195,6 +1197,11 @@ struct Lab::Impl {
 	Limits limits;
 	// (Stage 1170, R-LESSON-2) a secret bench's goals were met: its vessels tell what they hold from then on
 	bool secret_solved = false;
+	// (Stage 1644, found in review) the bench was ONCE solved: every game goal met at some detection. A latch, saved,
+	// because a loss unmeets the goals that were met -- lifting the hot beaker takes it off its mark in the same
+	// command that scalds the hand -- so reading the goals at the fall always says "not solved" and tells a player who
+	// has solved the puzzle to start it again.
+	bool solved_once = false;
 	void open_if_solved();
 	bool secret_now() const { return limits.secret && !secret_solved; }
 	// the notebook (Stage 54): what was recorded, and the loggers
@@ -1380,6 +1387,12 @@ struct Lab::Impl {
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
+	static bool safety_bar(const std::string &what); // (Stage 1644) one of the person's four bars
+	// (Stage 1644) its safety terms' worst readings kept; `fell` gathers, per bar, whether it had already fallen past
+	// what is asked of it and whether it has now, so the telling is once for the bench and not once for every goal
+	void keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell);
+	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
+	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
@@ -1672,6 +1685,9 @@ struct Lab::Impl {
 	bool sites_now(const Item &x) const; // (Stage 802) its floor can start a bubble: air in its cavities, fresh solids, a stirrer, a boil going on
 	void set_swells();
 	double carry_swell(const Item &x) const; // (Stage 1637) what a carried vessel holds LESS of, m^3
+	// (Stage 1663) the room above what cannot run out: the swell's own bound, m^3 (the column's volume less its solids)
+	double swell_room(const Item &x) const;
+	bool holds_solid(const Item &x) const; // (Stage 1663) any solid in its whole column, the cap's line asks this
 	void carry_clock(); // (Stage 1637) what a hand's shake has left of its second, spent a step at a time
 	void follow_coats();
 	void follow_jets(); // (Stage 316)

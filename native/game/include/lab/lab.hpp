@@ -761,9 +761,18 @@ struct GoalTerm {
 	// measured from (history: saved)
 	bool started = false;
 	double from = 0.0;
+	// (Stage 1644, GAME_SPEC §13.5 "A safety goal") THE WORST ITS QUANTITY HAS READ while the bench has been open,
+	// for the person's four bars alone (§13.24): a safety goal is judged by that and not by the reading of the
+	// moment, so that a bar which fills again cannot pass a puzzle by standing still. -1: nothing read yet (history)
+	double worst = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
+	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
+	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
+	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
+	bool lost = false;
+	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	int slot = 1; // 1 to 6
@@ -862,6 +871,11 @@ struct LabView {
 	int64_t ticks = 0; // (Stage 115) the clock
 	int cols = 0, rows = 0; // the bench's grid, in squares
 	bool conserved = true; // every total is what it was at the start
+	// (Stage 1663, GAME_SPEC §13.26) what the lab HELD BACK of a command it took, in the player's words, while it is
+	// held back ("" where nothing is): a command the lab accepts whose effect it then limits is otherwise silent on
+	// the screen, since an Event notice is read only in the notebook's notices panel, which is shut. A refusal has
+	// `message` and this is its other half: taken, but not in full. The screen shows it where a refusal's reason goes.
+	std::string held_back;
 	double mass_g = 0.0;
 	double energy_j = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is

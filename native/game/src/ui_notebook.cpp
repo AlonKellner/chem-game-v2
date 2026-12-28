@@ -99,7 +99,7 @@ auto Ui::Impl::room_at(float x, float y) const -> bool {
 			(!opened.empty() && circuit_panel().has(x, y))) { // (Stage 738: the hovered pair's chips, the screen's; Stage 1191: the right button's details, still held, cover only what they hold)
 		return false;
 	}
-	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
+	return !(notices_open && NOTICES.has(x, y)) && !(debug_shown() && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !tab_covers(x, y) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu; // (Stage 1649: nor the reference tab's)
 }
 
 auto Ui::Impl::room_name(std::string_view what) const -> bool {
@@ -198,6 +198,22 @@ auto Ui::Impl::refresh_face() -> void {
 			++views_made;
 		}
 		viewed = stamp;
+	}
+	// (Stage 1663) what the lab held back of a command it took, in the player's words: shown where a refusal's reason
+	// is shown, since an Event notice alone is read only in the notices panel, which is shut, and the player sees
+	// nothing at all. Here because both ways pass through here, threaded and not, and because the view is ALREADY
+	// made: reading it in Ui::frame built the whole view, totals and all, on every stepped frame to read one string.
+	// It stays up as a refusal's reason does, rather than going when the cap goes about a second later -- a line that
+	// clears itself before it can be read is the same fault wearing another hat.
+	//
+	// ONCE A SHAKE, which means the remembering must END with the cap. Said and never forgotten, it was once a BENCH:
+	// a click clears `message` (ui_input.cpp), the next shake asks for words equal to the ones remembered, and nothing
+	// at all is shown. So the memory is let go the moment the lab holds nothing back, and the line it put up may stay.
+	if (const std::string &held = lab_view.held_back; held.empty()) {
+		held_back_said.clear();
+	} else if (held != held_back_said) {
+		message = held;
+		held_back_said = held;
 	}
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
@@ -662,11 +678,11 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		}
 		if (ref_table_shown()) {
 			ref_press(x, y); // (Stage 1486, §13.35) a table's why, a marker, a row
-		} else if (page_shown()) {
+		} else if (nb_body() && page_shown()) { // (Stage 1649: the notebook's own: not what the reference tab shows under another page)
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
-		} else if (compendium_shown()) {
+		} else if (nb_body() && compendium_shown()) {
 			comp_press(x, y); // (Stage 1277, §13.27) its search, its chips, a row
-		} else if (ptable_shown()) {
+		} else if (nb_body() && ptable_shown()) {
 			pt_press(x, y); // (Stage 1411) a slot: an open one's page
 		}
 		return NOTEBOOK.has(x, y);
