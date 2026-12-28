@@ -722,6 +722,8 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 	const std::vector<float> bs = bounds_at(*p.ui, 714.1f);
 	REQUIRE(bs.size() >= 2);
 	const float at = bs.back() + 4.0f; // (the boundary between the two layers (the other is the liquid's surface): the top layer is to go)
+	const std::vector<float> b_ml = bounds_at(*p.ui, 678.1f);
+	REQUIRE(b_ml.size() >= 1);
 	p.reach(725.0f, at, 0.5, 0.3);
 	for (int k = 0; k < 60 * 30; ++k) { // (30 s, the hand shaking by a pixel or two)
 		p.x = 725.0f + static_cast<float>(k % 3) - 1.0f;
@@ -729,6 +731,10 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed at a boundary on
 		p.frame();
 		if (k == 150) {
 			CHECK_MESSAGE(says(*p.ui, "100% of the layer"), "the words said the whole of the layer, the boundary, the hand shaking");
+			const std::vector<float> lv = levels_at(*p.ui, 678.1f);
+			REQUIRE(lv.size() == 1);
+			// (the target itself, exact: the mL line on the boundary's volume, whatever the hand shakes by a pixel or two)
+			CHECK_MESSAGE(std::fabs(lv[0] - b_ml.back()) < 0.6f, "the target is the boundary's volume exactly: ", lv[0], " against ", b_ml.back());
 		}
 	}
 	const double want = before.back(); // (the bottom layer: the view's layers are from the top)
