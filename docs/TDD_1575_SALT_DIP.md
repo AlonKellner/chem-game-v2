@@ -63,7 +63,7 @@ and an eighth reader the gate found: `test_screen_truth` (a burner's element-tre
 after `reach::to_dip_peak` too (at step 4 the loop has just been dipped; its salt is in the flame only when it is spent).
 `test_display_paced`'s KNEE is read at test time from the shader's own line (`optics_pixel.glsl`, SHOULDER_KNEE 0.85857...), not
 typed a second time. At barium's peak the wall check read 2 pixels the shoulder moves with the old typed 0.86 (a pixel between
-the two is moved by the shoulder). The user, q1838, 2026-12-27 23:11Z: "Recommendation approved".
+the two is moved by the shoulder). The user, q1838, 2026-12-27 23:11Z: "Recommendation approved". See the records: inbox/user_words.md, the 2026-12-27T23:11Z line, [q1838] "Recommendation approved."; inbox/verdicts.jsonl, id 1838, by "user", answered, the same words; the question in inbox/for_user.md, section 2026-12-27T23:01Z, option (a): "let the test use the display's own exact number, read from the same place in the code". The approval covers exactly the KNEE read from SHOULDER_KNEE and no other limit in Stage 1575.
 
 ## 5. The rows this fixes
 
