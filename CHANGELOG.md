@@ -282,6 +282,13 @@ its label, so the three liquids look different (the user's note 6). Goals and so
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1700.2 (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
+
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
+  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
+  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
+  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
+
 ## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
 
 - `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.
