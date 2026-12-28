@@ -33,7 +33,8 @@ Those cut at 9600 s were walked again in parts (run 52233892530; one thread, fou
 | extraction | 1-12 (1023), 13-17 (5336), 18-23 (2950), 24-29 (5032), 30-35 (4257), 36-43 (4618), 44-end (6896) | 8.4 h |
 | job | 1-12 (4257), 13-16 (4427), 17-end (5847) | 4.0 h |
 
-extraction shows 12 rows, nine of them in steps 17 to 51, which no walk of main had reached; job none.
+extraction shows 12 rows in this run (made before Stage 1690): nine the record has, and three it has not (step 20 the screen's own,
+29 funnel_3, 38 flask_1), behind the step where main's walk was cut; job none. The first walk of main in parts says which stand.
 
 ## What is built
 
