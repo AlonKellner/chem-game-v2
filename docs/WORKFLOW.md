@@ -259,7 +259,8 @@ answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), 
 `make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. A place that judges less is no
 blocker: the inbox rules on it once (Stage 1696, `make inbox-rule ID= PLACE= RULING=allowed WORDS=` the user's, as recorded, or
 `RULING=refused WHY=`; a bare "approved" counts only where it was said of that request or stage, Stage 1700), and nothing lands before. One refused whose mend
-stands elsewhere: `make review-again PLACE=n MEND=file:line COMMIT= WHY=` asks once more (Stage 1703). `make fail-first` (Stage 1697,
+stands elsewhere: `make review-again PLACE=n MEND=file:line COMMIT= WHY=` asks once more (Stage 1703). A test
+only moved or reworded: `RULING=no_less WHY=`, refused where a number or a wait changed or a check went, told to the user weekly (Stage 1705). `make fail-first` (Stage 1697,
 `docs/TDD_1697_FAIL_FIRST.md`), beside the gate: the test cases the stage adds or changes, run on the runners on main without the
 stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
 case's name>: <the reason>`. `make review-audit` (Stage 1632; Stage 1702,
@@ -1454,6 +1455,11 @@ tree's.
 what the lab must already be, `says WORDS` for what must be told. Try it: `chem_tool gestures ID --say`, or unlisted, `chem_tool gestures
 --at fizz --script FILE --say`; the marks its hand left are told. A few seconds of the lab's time at most: every gate plays it.
 `make gestures` tells what a beginner has still to play; Playtest plays it and records it (`make gestures PLAYED='a,b' RESULT=passed`).
+
+**A landed change is played** (Stage 1706, `docs/TDD_1706_PLAYED.md`; the user, 2026-12-28). `make plays` tells which stages on main a player can
+meet and nobody has played; past three days the error ledger names them. It holds no landing. Playtest keeps a play: `make plays STAGE=1685 PLAYER='haiku 2'
+RESULT=passed` (`failed` or `unseen` with `NOTE=`), `make plays PUZZLE='a,b' HAND=1 ...` for puzzles played by hand gestures, `make plays RUN=1 ...` for the
+run through all puzzles. Every puzzle by hand and one run to the end are due each week: over 8 days old is an alarm.
 
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it

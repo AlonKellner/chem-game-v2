@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1703.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1706.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7723,7 +7723,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) (Since Stage 1685 the bars stand not beside the vessels, at the pivot, but stacked about the press: §13.26 "The stacked bars"; what follows of the foot's place is that stage's.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -7748,20 +7748,21 @@ input to them, and a session script is a list of them.
       vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
       the pouring bar target line, and be in the empty section"): what it pours into, drawn as the pour bar is (its
       liquids, its own marks and numbers, "max", its boundaries), `BAR_PX` tall to its brim, its top at that vessel's
-      top, beside it on its side away from the vessel in hand, its writing on its side away from its vessel (a bar
-      left of its vessel is written to its left, as in a mirror). Its line is what that vessel **will hold after the
+      top (Stage 1685: where a pour is, it stands in the pour bar's two columns, a pair under the press, `BAR_STACK_GAP`
+      under it, the pour bar's over it; the placing beside the vessel, mirrored, is the tap's and the older reading). Its line is what that vessel **will hold after the
       pour**, by simple addition: what it held at the press, and what held then in the vessel poured from less the
       target (`into0 + from0 − target`), in its empty part; it moves against the pour bar's line, by the bars'
       capacities, and holds still as the pour fills it, its note "N mL after" as its marks read it. Past its brim (a
       powder in it taking its room) the pour would spill: the line at the brim in red, the bar's outline red, a
       warning over it, its note "spills N mL"; past its last printed mark but under its brim, the line amber. A pour
       is never refused for it. A vessel of no known glass shows no target bar. The two bars' heights never overlap
-      (the pour bar over the lip, the target bar under the other's top).
+      (Stage 1685: the pour bar over the press, the target bar under it).
       The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
       holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
       (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
-      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
-      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them (Stage 1685:
+      the gap about the press, `BAR_STACK_GAP` either side of it) nothing is chosen and nothing is poured, what is held
+      is kept; the pour bar's foot, a margin over the press, is all of it. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
@@ -11356,6 +11357,8 @@ the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same 
 **The target by side** (Stage 1678, `docs/TDD_1678_BAR_TARGET_BY_SIDE.md`; the user, 2026-12-27: "the target line follows the pointer's side: mL on the left, a percentage of the layer at that height on the right, on every bar"): on a bar the pointer drives (a pour's, its target's, a tap's fill, a standing vessel's) the pointer's x picks the side (the layers' column and half the gap each side of it is the right). On the left the target reads in mL as before; on the right it reads "N% of the layer" (or "of the bed", "of the air"), N the whole-percent share of the slot the pointer is in, and the line locks onto a boundary within the lesser of 24 px and a third of a slot, so the pour stops exactly at it. Both columns carry the one target volume, and the line is eased (0.25 s, SM1) from where it was drawn when the pointer crosses to the other side. A target or a pour of less than one pourable drop (0.05 mL) is none (§ "A pour's least"). The slots of the layers' column are eased (0.4 s, SM1) when a layer appears, is poured away or merges: its slot collapsing into the brim in its own colour; while a pour or a tap's fill runs, the bar keeps the layers' scale as it was when that began (the held scale: the slots, the line, the wedges and "N% of the layer" read by it, each live layer drawn between its own volumes on it, so a layer poured away drains its slot and one filled into the air rises through it), and keeps it until that pour or fill ends (a pour's bar goes with it; a tap's fill, held down, keeps the scale it began on until the button is let go: a beaker taken empty to the tap reads its layers' column by one slot throughout, and a part-filled one by its own layers). A standing vessel's fill is not held: its column is drawn by the live slots, eased. A small wedge each side of every boundary between layers, on both columns, in the line's own edge and ink, marks where the line will lock (the user's play note 7). A press on the layers' column of a standing vessel's bar fills it by this scale.
 
 **The aim held as aimed** (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`; Judge, on the user's behalf, 2026-12-28: "the aim is what the player sees under the pointer when it last moved, held as this layer and this share, or as mL on the mL column; the liquid pouring away never changes it, only the pointer does"): while a hand's pour to a mark runs (Pours, and every Waits), a pointer within `BAR_BAND_PX` (1.1 px: a hand's shake, a pixel's nudge) of the height the aim was taken at is no new aim, unless it stands there a quarter second (`BAR_DWELL_S`: then it is meant, and is the aim); past the band the aim comes up to half a pixel behind the pointer without a step; a crossing to the other column is always a new aim (Stage 1678). The liquid already poured cannot come back, so a move that asks for more to be left than still can be leaves what the pour has reached.
+
+**The stacked bars** (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`; the user, 2026-12-27 23:53Z and 2026-12-28 07:44Z): a pour's bars stand as two pairs of one height (`BAR_PX`) in the same two columns, one above the press (the pouring vessel's, its foot `BAR_STACK_GAP` (14 px) over the press height) and one under it (the target vessel's, its top the same margin under), shifted together where the press is near the view's edge. The pointer right of a pair's centre line reads the layers' column, left of it the mL column, so the target line stands on the pointer's side at its height; a side is kept until the pointer is 5 px past the line the other way (the press starts on the side the pointer stands on: right of the pair's centre line by more than the 5 px is the layers' side, anything else the mL side, a pair shifted in from the view's edge included), so a hand's shake at the line is no crossing; the gap between the pairs chooses nothing: a pointer that has moved and rests in it pours nothing, while a press held still pours all of it after the bar's wait (the user, 2026-12-08 23:21Z). While a pour runs the bars are drawn at a quarter of their opacity (eased over 0.25 s), the target's line and words solid, so the pour is seen through them. The bars' eases (slots, crossings, the veil) keep a slow bench's frame whole, and a wedge is drawn only where the line can lock.
 
 ### 13.27 The compendium
 

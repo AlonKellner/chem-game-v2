@@ -51,6 +51,8 @@ nothing). Kinds:
   local_hung      a run waiting LOCAL_HUNG_S for the Mac's slots, neither queued nor running (2026-12-22: 8 h 39 min)
   gesture_owed    (Stage 1438) gestures of the screen on main no beginner has played for tools/gestures.py's OWED_DAYS, with
                   why where Playtest has said it
+  not_played      (Stage 1706) landed changes a player can meet not played within tools/plays.py's OWED_DAYS, each stage by its number
+  round_owed      (Stage 1706) a weekly round over its ROUND_DAYS: every puzzle by hand gestures, or the run through all of them
   slots_refused   REFUSED_MOST runs or more refused the Mac's slots in the last hour
   session_stuck   an idle session nothing will wake (tools/stuck.py)
   source_unread   a source of this ledger that could not be read for SOURCE_S
@@ -142,7 +144,7 @@ JUDGE = ("Judge", "Inbox")      # (Stage 1661) the signing session's name, and t
 BY_HAND = ("reported", "main_fails")   # (Stage 1022) closed by errors.py fixed alone
 BLOCKS = ("land_stalled", "conductor_down", "main_red", "main_fails", "main_hold", "disk_low", "memory_high", "hold_cycle", "lane_idle", "checkout_off_main")   # the Judge is told at once
 # (Stage 1434) the landing tools and this Mac's slots: Watch, their group's lead since 2026-12-25 (inbox/GROUPS.md)
-TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "gate_loop": "Watch",
+TOOL_OWNER = {"train_failed": "Watch", "land_held": "Watch", "land_stalled": "Watch", "conductor_down": "Watch", "lane_idle": "Watch", "repo_upkeep": "Watch", "checkout_off_main": "Watch", "gesture_owed": "Playtest", "not_played": "Playtest", "round_owed": "Playtest", "gate_loop": "Watch",
               "main_unverified": "Watch", "slots_refused": "Watch", "local_hung": "Watch", "memory_high": "Watch", "local_overrun": "?", "alarm_open": "Judge", "asks_open": "Judge", "source_unread": "Watch"}
 MAIN_WORKFLOWS = ("main", "verify-main", "smooth", "platforms", "samples")  # (Stage 893: Windows, Linux, the web)
 SHARDED = ("main", "verify-main", "samples")  # (Stage 1659) of them, gate.yml's: their shards' results say what never ran
@@ -792,6 +794,16 @@ def gestures_now(now):
 	return of_gestures(gestures.late(there, first, now) if there else [], now)
 
 
+def of_plays(said):
+	"""(Stage 1706) The rows of tools/plays.py's alarms SAID: {key: (since when, what)}."""
+	return {k: error(k, at, what) for k, (at, what) in said.items()}
+
+
+def plays_now(now):
+	import plays
+	return of_plays(plays.on_main(now))
+
+
 def of_machine(holds, refusals, stuck, now, waits=(), free_gb=None, over=(), large=()):
 	"""The Mac: main's holds after a land, the slots' refusals (their times), the sessions nothing will wake."""
 	out = {}
@@ -956,6 +968,7 @@ def gather(now):
 	source("repo", None, lambda: upkeep_now(now))
 	source("known_wrongs", None, lambda: known_wrongs_now(now))
 	source("gestures", None, lambda: gestures_now(now))
+	source("plays", None, lambda: plays_now(now))
 	source("ratios", None, lambda: ratios_now(now))
 	return one_cause(out, queue), read
 
@@ -963,7 +976,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "not_played": "plays", "round_owed": "plays", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1444,6 +1457,8 @@ def self_test():
 	fires("checkout_off_main", of_checkout("/x", "stage-3", now), of_checkout("/x", "main", now))
 	due = {"id": "pour_to_a_line", "owed_why": "the plays went to the puzzles"}
 	fires("gesture_owed", of_gestures([(due, now - 100 * HOUR)], now), of_gestures([], now))
+	for k, what in (("not_played", "1 landed change a player can meet not played in 3 days: Stage 7"), ("round_owed", "a weekly round is overdue")):
+		fires(k, of_plays({k: (now - 100 * HOUR, what)}), of_plays({}))
 	assert "the plays went to the puzzles" in of_gestures([(due, now - 100 * HOUR)], now)["gesture_owed"]["what"]
 	fires("slots_refused", of_machine({}, [now - i for i in range(120)], [], now), of_machine({}, [now - i for i in range(50)], [], now),
 	      of_machine({}, [now - 2 * HOUR] * 500, [], now))
