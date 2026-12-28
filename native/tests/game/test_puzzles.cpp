@@ -427,7 +427,7 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(v->layers.size() == 2);
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
 		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
-		go(at.x, line - aim);
+		go(bx - 20.0f, line - aim); // (on the mL column: the press stood near the screen's side, its pair shifted left of the press, so the press's x is right of the centre line: Stage 1685)
 		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
 			ui->pointer(at.x, at.y, true);
 			frames(1);
