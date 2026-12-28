@@ -152,7 +152,7 @@ bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
-		pred_moving()); // (Stage 1404: the calculator's job running, its answer easing in)
+		pred_moving() || bars_easing()); // (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -877,7 +877,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
 		bool crossed = false; // (Stage 1678: across to the other column at one height; a sideways pixel within a column moves nothing, as before)
-		if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
+		if (m.pouring && m.tap_fill < 0 && m.bar_on) {
+			crossed = m.side_follow(); // (Stage 1685: a pour's pairs cross at the centre line, with play)
+		} else if (screen_x != was_x && (m.pouring || m.tap_fill >= 0) && m.bar_on) {
 			for (const std::optional<Impl::Bar> &b : { m.pour_bar(), m.into_bar(), m.tap_bar() }) {
 				const float rx = b ? b->left + Impl::BAR_W + Impl::BAR_SIDE_GAP : 0.0f, lo = rx - 0.5f * Impl::BAR_SIDE_GAP, hi = rx + Impl::BAR_W + 0.5f * Impl::BAR_SIDE_GAP;
 				crossed = crossed || (b && ((was_x >= lo && was_x <= hi) != (screen_x >= lo && screen_x <= hi)));

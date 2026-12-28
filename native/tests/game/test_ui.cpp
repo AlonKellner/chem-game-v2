@@ -1704,6 +1704,8 @@ struct BarPour {
 			foot = by + 150.0f;
 		}
 	}
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);
@@ -1791,10 +1793,11 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 	float bx = 0, by = 0, ix = 0, iy = 0;
 	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	REQUIRE(reach::locate(*b.p.ui, "intobar", ix, iy));
-	CHECK(b.foot == doctest::Approx(iy - 150.0f - 10.0f)); // (its foot the lip's, LIP_GAP over the flask's top: the target bar's)
-	CHECK(b.foot < b.fy); // (over the press, on the flask)
-	CHECK(bx < b.fx); // (the bottle came from the left: its bar on its far side, the flask's on its other)
-	CHECK(ix > b.fx);
+	// (Stage 1685; the user, 2026-12-27 23:53Z, 28 07:44Z "Pouring bars: 2, Stacked": the pouring pair above the press, the target pair under
+	// it, an equal margin each side, one height, the same columns; the pair's foot a margin over the press, the target pair's top a margin under it)
+	CHECK((iy - 150.0f) - b.foot == doctest::Approx(28.0f));
+	CHECK(b.foot < b.fy); // (over the press)
+	CHECK(bx == doctest::Approx(ix)); // (the same columns)
 	const double f = b.p.item("acid").print_scale;
 	MESSAGE("the bottle holds " << g->capacity() << " mL to its brim; its print's scale " << f);
 	// its marks: every 50 mL to 500, at their true volumes on a scale linear in mL; none past 500 (the brim's some 590)
@@ -1920,12 +1923,15 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
 		CAPTURE(x);
 		CAPTURE(y);
-		b.frames(2, x, y);
+		for (int f = 0; f < 20; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s, so a look after 20 frames unpainted would see it part way)
+			b.frames(1, x, y);
+			b.p.ui->draw();
+		}
 		const lab::DrawList &d = b.p.ui->draw();
 		size_t from = d.commands.size();
 		for (size_t k = 0; k < d.commands.size(); ++k) {
 			const lab::DrawCommand &c = d.commands[k];
-			from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+			from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f && std::fabs(c.y - (foot - 300.0f)) < 0.5f ? k : from; // (Stage 1685: the pouring pair's, not the target pair's in the same columns)
 		}
 		REQUIRE(from < d.commands.size());
 		for (size_t k = from; k < d.commands.size(); ++k) {
@@ -1937,13 +1943,18 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 		const float liquid = foot - static_cast<float>(b.p.item("acid").liquid_ml / g->capacity() * 300.0);
 		CHECK(ty >= liquid - 0.01f); // (on its liquid, not over it)
 		CHECK(ty <= foot + 0.01f);
-		// its line: across the bar, inside its outline
-		bool level = false;
+		// its line: across the bar, inside its outline, at the told target's height on the mL column (Stage 1685: the pair's layers' column
+		// carries it too, at its own scale: at the pointer's height where the pointer is on that side and on the pair)
+		bool level = false, level_ly = false;
 		for (size_t k = from; k < d.commands.size(); ++k) {
 			const lab::DrawCommand &c = d.commands[k];
 			level = level || (c.type == lab::DrawCommand::Rect && std::fabs(c.y + 0.5f * c.h - ty) < 0.01f && c.x >= left - 0.01f && c.x + c.w <= left + 28.0f + 0.01f && c.w >= 26.0f - 0.01f);
+			level_ly = level_ly || (c.type == lab::DrawCommand::Rect && c.h == 1.0f && std::fabs(c.y + 0.5f * c.h - y) < 1.5f && c.x >= left + 36.0f - 0.01f && c.x + c.w <= left + 64.0f + 0.01f && c.w >= 26.0f - 0.01f);
 		}
 		CHECK(level);
+		if (x > left + 36.0f && y >= foot - 300.0f && y <= foot) { // (the pointer on the layers' side, on the pair)
+			CHECK_MESSAGE(level_ly, "the layers' column's line at the pointer's height");
+		}
 	}
 	b.frames(1, b.fx, b.fy, false);
 }
@@ -1959,7 +1970,7 @@ TEST_CASE("ui: the pour bar's own marks and numbers are drawn over its other not
 	size_t from = d.commands.size();
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f && std::fabs(c.y - (by - 150.0f)) < 0.5f ? k : from;
 	}
 	REQUIRE(from < d.commands.size());
 	int numbers = 0;
@@ -2070,7 +2081,7 @@ TEST_CASE("ui: the pour bar's target locks onto a mark of either bar within a fe
 	b.frames(1, b.fx, y + 3.0f); // back onto the mark
 	// a hand that shakes a pixel or two about the mark, and moves sideways: the second runs on
 	for (int k = 0; k < 90; ++k) {
-		b.frames(1, b.fx + static_cast<float>(k % 30), y + static_cast<float>(k % 3) - 1.0f);
+		b.frames(1, b.fx - static_cast<float>(k % 30), y + static_cast<float>(k % 3) - 1.0f);
 	}
 	CHECK(b.flow() > 0.0); // (it pours: its second held)
 }
@@ -2181,8 +2192,9 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			CHECK(gap < 30.0f);
 			CHECK(iy - 150.0f < b.fy); // (the press on the flask, under its top)
 			// sides: the target bar away from the bottle, the pour bar on the bottle's far side
-			CHECK((from_left ? ix > b.fx + 14.0f : ix < b.fx - 14.0f));
-			CHECK((from_left ? px < b.fx - 14.0f : px > b.fx + 14.0f));
+			// (Stage 1685; the user, "Pouring bars: 2, Stacked": from either side, the same columns about the press, not beside the vessels)
+			CHECK(ix == doctest::Approx(px));
+			CHECK(std::fabs(px - b.fx) < 40.0f);
 			// still as it pours
 			b.frames(150, b.fx, b.fy);
 			REQUIRE(b.flow() > 0.0);
@@ -2294,9 +2306,9 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK_FALSE(b.p.ui->locate("intobar:spill", x, y));
 	CHECK(into.target() == doctest::Approx(m50).epsilon(1e-4));
 	// to all of it, between the bars: the warning again, and the pour runs
-	b.frames(2, b.fx, into.foot - 305.0f);
+	b.frames(2, b.fx, into.foot - 331.0f); // (just over the pouring pair's foot: 28 px over the target pair's top)
 	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
-	b.frames(150, b.fx, into.foot - 305.0f);
+	b.frames(150, b.fx, into.foot - 331.0f);
 	CHECK(b.flow() > 0.0);
 	CHECK_FALSE(b.p.ui->lab().failed());
 }
@@ -3137,7 +3149,7 @@ std::vector<std::pair<float, uint32_t>> bar_fills(lab::Ui &ui, const std::string
 		return fills;
 	}
 	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (bx - 14.0f + 1.0f)) < 0.01f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && c.h <= 300.0f) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (bx - 14.0f + 1.0f)) < 0.01f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && c.h <= 300.0f && c.y >= by - 150.0f - 0.01f && c.y + c.h <= by + 150.0f + 0.01f) { // (Stage 1685: the pair's own height, the other pair standing in the same columns)
 			fills.emplace_back(c.y + c.h, c.color);
 		}
 	}
@@ -3213,6 +3225,8 @@ struct SolidPour {
 			foot = by + 150.0f;
 		}
 	}
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);

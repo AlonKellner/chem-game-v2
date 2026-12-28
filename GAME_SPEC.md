@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1700.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1706.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3932,7 +3932,8 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
   its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
   goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
-  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  unevenly as a hand's pour lands; 0.05 s a design number), by the hold's own law `d(h)/dt = q − h/0.05 s`, the
+  exact integral of it over a step and over each part of it (so a step's end is the same whatever its length). A stop is a tail that thins from
   its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
   rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
@@ -7631,7 +7632,7 @@ input to them, and a session script is a list of them.
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
 | `shake` | `vessel`, `on`, `m_s`, `per_s`, `m_s2` | (Stage 560) a vessel moved by hand: shut it is shaken, open it is carried and spills (Stage 1637), `m_s` at its fastest (1.6) and `per_s` times a second (4), until `on` is false (§13 Shaken by hand) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
-| `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
+| `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount; (Stage 1689) refused, changing nothing, with "pour it through a filter" where liquid stands free over or among grains (a solid of `SETTLING_GRAINS` or more: a slurry; liquid standing free is more than the solids' pores and a filter's paper keep wet, over a drop or two, 0.1 mL); a lump (fewer grains) is tipped whole, in liquid or not (§13.3 "What the pair can do") |
 | `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
 | `unweigh` | `balance` | (Stage 50) takes it away, to stand beside the vessel |
 | `tare` | `balance` | (Stage 50) its tare becomes its load's conventional mass now (0 with nothing on it). Saved; not digested |
@@ -7724,7 +7725,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) (Since Stage 1685 the bars stand not beside the vessels, at the pivot, but stacked about the press: §13.26 "The stacked bars"; what follows of the foot's place is that stage's.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -7749,20 +7750,21 @@ input to them, and a session script is a list of them.
       vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
       the pouring bar target line, and be in the empty section"): what it pours into, drawn as the pour bar is (its
       liquids, its own marks and numbers, "max", its boundaries), `BAR_PX` tall to its brim, its top at that vessel's
-      top, beside it on its side away from the vessel in hand, its writing on its side away from its vessel (a bar
-      left of its vessel is written to its left, as in a mirror). Its line is what that vessel **will hold after the
+      top (Stage 1685: where a pour is, it stands in the pour bar's two columns, a pair under the press, `BAR_STACK_GAP`
+      under it, the pour bar's over it; the placing beside the vessel, mirrored, is the tap's and the older reading). Its line is what that vessel **will hold after the
       pour**, by simple addition: what it held at the press, and what held then in the vessel poured from less the
       target (`into0 + from0 − target`), in its empty part; it moves against the pour bar's line, by the bars'
       capacities, and holds still as the pour fills it, its note "N mL after" as its marks read it. Past its brim (a
       powder in it taking its room) the pour would spill: the line at the brim in red, the bar's outline red, a
       warning over it, its note "spills N mL"; past its last printed mark but under its brim, the line amber. A pour
       is never refused for it. A vessel of no known glass shows no target bar. The two bars' heights never overlap
-      (the pour bar over the lip, the target bar under the other's top).
+      (Stage 1685: the pour bar over the press, the target bar under it).
       The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
       holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
       (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
-      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
-      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them (Stage 1685:
+      the gap about the press, `BAR_STACK_GAP` either side of it) nothing is chosen and nothing is poured, what is held
+      is kept; the pour bar's foot, a margin over the press, is all of it. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
       shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
       the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
       way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
@@ -8390,7 +8392,22 @@ name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one sol
 holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
 every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
 single solid the chip names it (by instruments, "the solid" still). The lab's own `tip` of a named `species` stays, for
-tests and benches. Carried over an element it can do
+tests and benches. (Stage 1689, the user's play note 14 of 2026-12-27: "The 'tip in X' option should be dropped. It breaks many experiments, and
+makes filtering irrelevant", step 1; the Judge's terms) **Grains in liquid are not tipped apart from it; a single piece goes over the lip whole**, as at a
+real bench. **Where the line lies, and why:** the kernel's own line between a piece and a bed of grains (Stage 316, §11 "A lump",
+`flocs::SETTLING_GRAINS`, 1000): a solid of fewer grains than that is a *lump*, one piece or a few, which lies whole where its density
+puts it whatever a suspension does, and which a hand lifts out of the liquid about it; a solid of that many grains or more is a *bed of
+grains*, which hangs in the liquid and lies in it as a sediment, so that a hand's tip brings the liquid with it and the way is the pour
+through a filter. Nothing else decides it: no bench, no species, no list. A vessel is a **slurry** when it holds a solid of grains
+(`CellState::particles` at or over the line, a layered vessel's layers together) and liquid stands free in it: its liquid less what its
+solids' pores keep (Stage 773, 1167) and a filter's paper holds, or if more, the heap's own void at its packing (as much liquid as its
+solids' own volume: a paste, not a standing layer) (`Lab::Impl::free_liquid_m3`, shown as `ItemView::loose_ml`; the verdict `ItemView::slurry`) over
+`SLURRY_FREE_ML`, 0.1 mL (a drop or two). Where the pores' figure is none (a solid grown in the liquid) the heap's own void at the kernel's packing (`flocs::constants().packing`, 0.5) is the floor of what it keeps, so that a paste is no standing layer. A lump lying in a slurry is a slurry (a hand cannot lift it out of the grains), and any
+`tip` from it is refused. From a slurry the pair offers no tip chip, and a typed or scripted `tip` is refused with "pour it through a
+filter", changing nothing; the pour chips stay. Lumps alone in liquid (a lump in a jar's water, a bath's), grains dry, only wetted, or
+damp on a paper, and a vessel with no liquid are tipped as before; the liquid that goes with a lump is as today (step 2's).
+The refusal's reason shows where refusals do (the notice line, the shut Details panel); with no chip offered the player seldom
+meets it. Carried over an element it can do
 something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
@@ -11343,6 +11360,8 @@ the pointer is on (the card's, as `layer_at_ml` has it) is outlined in the same 
 
 **The aim held as aimed** (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`; Judge, on the user's behalf, 2026-12-28: "the aim is what the player sees under the pointer when it last moved, held as this layer and this share, or as mL on the mL column; the liquid pouring away never changes it, only the pointer does"): while a hand's pour to a mark runs (Pours, and every Waits), a pointer within `BAR_BAND_PX` (1.1 px: a hand's shake, a pixel's nudge) of the height the aim was taken at is no new aim, unless it stands there a quarter second (`BAR_DWELL_S`: then it is meant, and is the aim); past the band the aim comes up to half a pixel behind the pointer without a step; a crossing to the other column is always a new aim (Stage 1678). The liquid already poured cannot come back, so a move that asks for more to be left than still can be leaves what the pour has reached.
 
+**The stacked bars** (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`; the user, 2026-12-27 23:53Z and 2026-12-28 07:44Z): a pour's bars stand as two pairs of one height (`BAR_PX`) in the same two columns, one above the press (the pouring vessel's, its foot `BAR_STACK_GAP` (14 px) over the press height) and one under it (the target vessel's, its top the same margin under), shifted together where the press is near the view's edge. The pointer right of a pair's centre line reads the layers' column, left of it the mL column, so the target line stands on the pointer's side at its height; a side is kept until the pointer is 5 px past the line the other way (the press starts on the side the pointer stands on: right of the pair's centre line by more than the 5 px is the layers' side, anything else the mL side, a pair shifted in from the view's edge included), so a hand's shake at the line is no crossing; the gap between the pairs chooses nothing: a pointer that has moved and rests in it pours nothing, while a press held still pours all of it after the bar's wait (the user, 2026-12-08 23:21Z). While a pour runs the bars are drawn at a quarter of their opacity (eased over 0.25 s), the target's line and words solid, so the pour is seen through them. The bars' eases (slots, crossings, the veil) keep a slow bench's frame whole, and a wedge is drawn only where the line can lock.
+
 ### 13.27 The compendium
 
 (Stage 1562, designed, not built: the compendium gets four views, elements, compounds, mixtures, and reactions and phenomena, one to a tab: `docs/roadmap/COMPENDIUM_VIEWS.md`.)
@@ -12238,6 +12257,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | RT1 | A reference table stands on the data and the model (Stage 1433; §13.35; `lab::reftab::check_RT1`, `lab/reference_tables.hpp`): every row shows at least one number, and each number shown stands on values of the data each with its source, by PG1's rule (a value as given, or the model's own computation from such values); a bench's table shows only the rows it names; a column of words (a colour, an ion) says how the model made it; each row is a kind of substance the tables have, and no row's key or name is a vessel's (an item's id, its label or its labels' texts) on that bench; held over every table, whole and as each of the data's benches and puzzles gives it. **Self-test:** fires on a number whose source entry is gone, a number on no value, a row with no number, a row the bench did not name, a row named as a vessel, a row that is no substance and a colour that says not how it was made (`reference tables: RT1 fires on ...`) | exact | 1433 |
 | ST1 | A structure picture is its species' structure (Stage 1423; §13.26; `lab::structures::check_ST1`, `lab/structures.hpp`): its atoms, each its part's count times, with their hydrogens are the species' formula's atoms and their charges its charge, every bond joins two of its atoms, a bracket holds its ion's atoms and says their charge, and no two atoms lie closer than half a bond; held over every picture of `data/structure_pictures.json`, which the ctest `structures_drift` holds to a fresh layout of the SMILES (`data/species.json`'s, `data/structures.json`'s PubChem ones). **Self-test:** fires on an atom dropped, a hydrogen added, a charge turned, a part's count changed, a bond to no atom, two atoms on one place, another species' formula, a bracket's charge turned and an atom out of its bracket (`structures: ST1 fires on ...`) | exact | 1423 |
 | NX1 | A solved puzzle's next button stands clear (Stage 1670; §13.7 "In sequence"; `nx1`, `test_puzzle_next_1670.cpp`): at the screen's first view of every shipped puzzle (swept, each opened solved), its rect, as the tree gives it, is over no goal chip (the strip as it stands, Supplies shut or open, on a bench with a slot goal), no booknote or help tab and no item of the bench; and it is drawn and located only once its puzzle is solved, rising and falling by no more than a frame's part of its ease. It holds the layout at its first view: a bench zoomed or panned may lie under the button, as any floating card lies over the room: then the item is told covered, and a press there is the button's. **Self-test:** fires on a button laid on a goal chip, a booknote and an item (`puzzle next: NX1 fires on ...`, which requires each family's branch entered) | exact | 1670 |
+| TS1 | A slurry is not tipped, a lump is (Stage 1689; §13.3 "What the pair can do"; `test_tip_slurry_1689.cpp`): a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS` or more) with liquid standing free is refused with "pour it through a filter", the vessel unchanged, and the pair offers no tip chip on any frame of the way; a lump alone in liquid, grains dry or wetted, are tipped; every shipped bench is opened and the 41 vessels that open as slurries are named (the set is held equal), every puzzle solution (PZ1, `test_puzzle_solutions.cpp`) is played, and every tutorial whose scripted steps tip (counted over the whole catalogue, at least 30, today 33) is followed to the step of its last tip, with no tip refused; the steps main accepted that this refuses are named in `docs/TDD_1689_TIP_NOT_A_SLURRY.md` (puzzle 4's chalk roads and the filter-cake test's half-bed tip, each with the pour first). **Self-test:** grains under water fire the refusal for a tip of all of it and of one named species, a lump among them fires it, and 999 grains in the same water do not | exact | 1689 |
 
 Full-model additions (§6): mechanical equilibrium at rest, booked work equals `∫P dV`.
 

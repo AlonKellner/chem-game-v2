@@ -619,6 +619,14 @@ auto Ui::Impl::paint() -> void {
 // And its companion, the target bar: the vessel poured into, drawn the same, its target what it will hold after.
 auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
+	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
+	{
+		const float want = veil_goal(); // (while the stream runs: stopped, the target reached with the button held, the bars are whole to read what is left)
+		const double dt = std::clamp(a11y_clock - bar_veil_at, 0.0, 0.1);
+		bar_veil_at = a11y_clock;
+		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);
+		bar_veil = bar_veil < want ? std::min(want, bar_veil + step) : std::max(want, bar_veil - step);
+	}
 	if (!pour) {
 		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
 		// it holds
@@ -742,10 +750,13 @@ auto Ui::Impl::scale_edges(const Bar &bar, bool *bed, bool *air) const -> std::v
 	return at->second.first;
 }
 
-// the pointer over the layers' column (it and the half gap either side); (the user's 23:53Z "right of the bars' centre line" waits for the
-// aligned pairs, Stage 1684: the pointer is beside the bars only there)
+// the pointer over the layers' column (it and the half gap either side); a pour's pairs: the side of the centre line the pointer is on
+// (the user's 2026-12-27 23:53Z "right of the bars' centre line"), kept by `side_follow`
 auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 	const float rx = bar.left + BAR_W + BAR_SIDE_GAP;
+	if (tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over)) { // (Stage 1685) a pour's pairs: the side of the centre line the pointer is on
+		return pour_layers;
+	}
 	return pointer_screen_x >= rx - 0.5f * BAR_SIDE_GAP && pointer_screen_x <= rx + BAR_W + 0.5f * BAR_SIDE_GAP;
 }
 
@@ -791,6 +802,14 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
+	// (Stage 1685; the user, 2026-12-28 07:46Z "when the pouring is in progression, the bars should be semi transparent ... maybe 25% opacity")
+	// everything of a pour's bar but its target's line and words is drawn through `bar_veil` (eased between 1 and POUR_VEIL); the
+	// commands from here to the end are scaled after, but the solid ranges
+	const size_t cmd0 = list.commands.size();
+	std::vector<std::pair<size_t, size_t>> solid;
+	const auto solid_from = [&]() { return list.commands.size(); };
+	const auto solid_to = [&](size_t begin) { solid.emplace_back(begin, list.commands.size()); };
+	(void)cmd0;
 	// (the user, 2026-12-09: "Only keep the bar outline and the liquid colors. The bar fill should be see through where
 	// it's empty", and its text "white with a black outline") Nothing behind it: what is written is white edged in
 	// black, what is marked edged in black, so each is read on the wall and on the bench alike
@@ -1040,9 +1059,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
 	// drawn when the pointer crossed to the other side, its two columns reading the one volume
 	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
+	float side_f = right ? 1.0f : 0.0f; // (Stage 1685) how far the target's words have eased to the layers' side
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
-		if (a11y_clock - c.seen > 0.5 || a11y_clock < c.seen) {
+		const bool fresh_bar = a11y_clock - c.seen > 0.5 || a11y_clock < c.seen;
+		if (fresh_bar) {
 			c.side = right;
 			c.since = a11y_clock - CROSS_EASE_S;
 			c.shown = target_ml;
@@ -1055,6 +1076,21 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		c.seen = a11y_clock;
 		c.shown = t < 1.0 ? c.from + (target_ml - c.from) * u : target_ml;
 		target_ml = c.shown;
+		side_f = static_cast<float>(c.side ? u : 1.0 - u);
+		// (Stage 1685, the review) a pour's pairs: the words stand on the pointer's side of the centre line whatever the pointer's height,
+		// each pair's own, eased across on its own
+		if (tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over)) {
+			const bool wr = pointer_on_layers(bar);
+			if (fresh_bar) {
+				c.wright = wr;
+				c.wsince = a11y_clock - CROSS_EASE_S;
+			} else if (c.wright != wr) {
+				c.wright = wr;
+				c.wsince = a11y_clock;
+			}
+			const double wt = std::clamp((a11y_clock - c.wsince) / CROSS_EASE_S, 0.0, 1.0), wu = wt * wt * (3.0 - 2.0 * wt);
+			side_f = static_cast<float>(c.wright ? wu : 1.0 - wu);
+		}
 	}
 	std::string says = says_in;
 	if (right && says.find("spills") == std::string::npos) {
@@ -1064,18 +1100,68 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		says = text_of("%.0f%% of ", std::round(100.0 * share)) + (kind == 1 ? "the bed" : kind == 2 ? "the air" : "the layer");
 	}
 	const float ty = bar.y_of(target_ml);
+	const size_t line_from = solid_from();
 	edged_line(left + 1, ty, BAR_W - 2, line);
 	edged_line(rx + 1, layer_y(target_ml), BAR_W - 2, line); // (the same target on the layers' side)
+	solid_to(line_from);
 	// (Stage 1678, the user's play note 7: "a visible mark around any value where the target line will snap") a boundary between two
 	// layers is where a pour's line locks: a small wedge each side of it on both columns, in the line's own edge and ink
-	const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
-	for (size_t k = 0; driven && k < std::max(bounds.size(), wedges_right); ++k) {
-		const float bx[2] = { left, rx };
-		for (int c = 0; c < 2; ++c) {
-			if (k >= (c == 0 ? bounds.size() : wedges_right)) {
-				continue;
+	// (Stage 1685, the review of 1678) a wedge only where the line can lock: a fill's bar (a tap's, a standing vessel's) never goes below what
+	// the vessel holds, so only the boundary at its top; a pour's bar anywhere in what it pours; the target bar's mL column at what a boundary
+	// of the vessel in hand would leave (the stops `bar_target` reads), its layers' column at its own slots' edges that fall within the pour
+	const bool fill_bar = tap_fill >= 0 || drag < 0, into_bar_role = !fill_bar && bar.item != drag;
+	const double has = fill_bar && bar.item >= 0 && bar.item < static_cast<int>(view.items.size()) ? std::min(view.items[static_cast<size_t>(bar.item)].held_ml(), capacity) : 0.0;
+	const double pour_most = !fill_bar && drag >= 0 && drag < static_cast<int>(view.items.size()) ? std::min(capacity, view.items[static_cast<size_t>(drag)].held_ml()) : 0.0;
+	const double near_ml = capacity / BAR_PX; // (a pixel's worth: the scene's layers and the view's differ by a hundredth of a mL)
+	const auto locks = [&](double ml_at, bool mL_column) { // (a volume on this bar, a lock on its layers' column)
+		if (fill_bar) {
+			return ml_at >= has - 1e-9;
+		}
+		if (into_bar_role) {
+			const double left_ml = into0 + from0 - ml_at;
+			return left_ml >= -1e-9 && left_ml <= pour_most + 1e-9;
+		}
+		// (the review) the pouring pair's mL column: where `bar_target` locks it, the boundaries between the layers it holds and its
+		// surface; its layers' column locks at every slot's edge that is still within what the vessel holds (`bar_target` clamps to
+		// `most`: once a layer has poured away, the edges above the surface are no stops)
+		if (!mL_column) {
+			return ml_at <= pour_most + near_ml;
+		}
+		if (std::fabs(ml_at - pour_most) < near_ml) {
+			return true;
+		}
+		for (const double at : bar_layers()) {
+			if (std::fabs(ml_at - at) < near_ml) {
+				return true;
 			}
-			const float y0 = c == 0 ? bar.y_of(bounds[k]) : edge_y(k + 1), x0 = bx[c] + 1.0f, x1 = bx[c] + BAR_W - 1.0f;
+		}
+		return false;
+	};
+	std::vector<float> wedge_left, wedge_right;
+	if (driven) {
+		if (into_bar_role) {
+			for (const double at : bar_layers()) {
+				if (at > 0.0 && at < pour_most) {
+					wedge_left.push_back(bar.y_of(into0 + from0 - at));
+				}
+			}
+		} else {
+			for (const double b : bounds) {
+				if (locks(b, true)) {
+					wedge_left.push_back(bar.y_of(b));
+				}
+			}
+		}
+		const size_t wedges_right = hold ? slots - (held_air ? 1 : 0) : bounds.size();
+		for (size_t k = 0; k < wedges_right && k + 1 < edges.size(); ++k) {
+			if (locks(edges[k + 1], false)) {
+				wedge_right.push_back(edge_y(k + 1));
+			}
+		}
+	}
+	for (int c = 0; driven && c < 2; ++c) {
+		const float x0 = (c == 0 ? left : rx) + 1.0f, x1 = (c == 0 ? left : rx) + BAR_W - 1.0f;
+		for (const float y0 : c == 0 ? wedge_left : wedge_right) {
 			polygon({ x0, y0 - 4.5f, x0 + 5.0f, y0, x0, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x1, y0 - 4.5f, x1 - 5.0f, y0, x1, y0 + 4.5f }, BAR_EDGE);
 			polygon({ x0, y0 - 3.0f, x0 + 3.5f, y0, x0, y0 + 3.0f }, line);
@@ -1113,10 +1199,19 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		told.bounds.push_back(bounds[k] * bar.scale);
 	}
 	for (const Note &n : notes) {
+		const size_t note_from = solid_from();
 		if (n.y != ty) {
 			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers)
 		}
-		edged_text(out_x(BAR_LABELS, n.says, 13), n.y + 5, n.says, n.colour, 13);
+		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
+		if (n.y == ty && driven) { // (Stage 1685) the target's words stand on the pointer's side, eased across as the line is
+			wx += (rx + BAR_W + 8.0f - wx) * side_f;
+			wy += (layer_y(target_ml) - ty) * side_f;
+		}
+		edged_text(wx, wy + 5, n.says, n.colour, 13);
+		if (n.y == ty) {
+			solid_to(note_from); // (the target's own words stay whole)
+		}
 	}
 	// (the user, 2026-12-09: "The extra markers can hide the base markers") its own marks last, over all of the above
 	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
@@ -1134,6 +1229,16 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 				const std::string number = text_of("%g", m.label);
 				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);
 			}
+		}
+	}
+	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
+	if (driven && bar_veil < 1.0f) {
+		for (size_t k = cmd0; k < list.commands.size(); ++k) {
+			if (std::any_of(solid.begin(), solid.end(), [&](const auto &r) { return k >= r.first && k < r.second; })) {
+				continue;
+			}
+			DrawCommand &c = list.commands[k];
+			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bar_veil));
 		}
 	}
 }

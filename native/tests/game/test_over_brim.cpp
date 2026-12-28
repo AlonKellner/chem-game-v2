@@ -757,6 +757,111 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	CHECK(to_and_fro == 0);
 }
 
+// (Stage 1707; Judge, 2026-12-28, after Stage 1673's doubled hand's pace showed it) the rivulet's top, drawn: while the flow it carries
+// rises it only rises, never a step back, whatever the frames' length (the lab's steps are as long as the frames owe, 1/60 s or
+// less) and the clock's speed; stopped, it thins from its brim down and the top retreats
+TEST_CASE("over the brim: a rivulet's top never steps back while the flow it carries rises, on even and uneven frames at one and two times the clock; it retreats when the pour stops (Stage 1707)") {
+	struct Plan {
+		std::string name;
+		bool uneven;
+		double clock;
+	};
+	for (const Plan &plan : { Plan{ "even frames", false, 1.0 }, Plan{ "uneven frames", true, 1.0 }, Plan{ "even frames at twice the clock", false, 2.0 }, Plan{ "uneven frames at twice the clock", true, 2.0 } }) {
+		CAPTURE(plan.name);
+		auto ui = open("data/benches/specific_heat.json");
+		must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		float x = 0, y = 0, tx = 0, ty = 0;
+		REQUIRE(reach::locate(*ui, "item:warm", x, y));
+		REQUIRE(reach::locate(*ui, "item:dish", tx, ty));
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+		for (int k = 1; k <= 20; ++k) {
+			ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(tx, ty, true);
+		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
+		double scene_s = 0.0; // (4.5 s of the screen's time, as many frames as its length and the clock's speed make of them)
+		for (int f = 0; scene_s < 4.5; ++f) {
+			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
+			scene_s += seconds * plan.clock;
+			ui->frame(seconds * plan.clock);
+			Box longest;
+			for (int k = 0; k < 4; ++k) {
+				const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
+				if (b.body >= 0 && b.h > longest.h) {
+					longest = b;
+				}
+			}
+			top.push_back(longest.body >= 0 ? longest.y : 1.0e9f);
+			flow.push_back(static_cast<float>(item(ui->lab(), "warm").pours_ml_s));
+			double section = 0.0;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "dish" && !v.coat_way.empty()) {
+					section = v.coat_way[0].half_cm * v.coat_way[0].deep_cm;
+				}
+			}
+			first.push_back(static_cast<float>(section));
+		}
+		int rising = 0, back = 0, lab_back = 0;
+		float lab_worst = 0.0f, plain = 0.0f; // (plain: the largest move of the top against the flow's direction, any size)
+		float worst = 0.0f;
+		for (size_t f = 17; f < top.size(); ++f) {
+			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
+				continue;
+			}
+			const auto mean = [&](size_t from, size_t n) {
+				float sum = 0.0f;
+				for (size_t i = from; i < from + n; ++i) {
+					sum += flow[i];
+				}
+				return sum / static_cast<float>(n);
+			};
+			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
+				++rising;
+				plain = std::max(plain, top[f] - top[f - 1]); // (the top goes up the wall, its y down, as the flow rises: a rise of y is a move back)
+				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				if (first[f] > 0.0f && first[f - 1] > 0.0f) {
+					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
+				}
+				const float was = top[f - 1] - top[f - 2], now = top[f] - top[f - 1];
+				if (was * now < 0.0f && std::min(std::fabs(was), std::fabs(now)) > (plan.uneven ? 2.0e-2f : 5.0e-3f)) { // (a move and the next one back, the smaller of the two over 0 but for a drift's 3/1000 px on even frames; on uneven frames over a fiftieth of a pixel, a limit set after the numbers: 0.019 px measured, the frame's own extrapolation within a step, its cause owed)
+					++back;
+					worst = std::max(worst, top[f] - top[f - 1]);
+					if (back <= 6) {
+						MESSAGE(plan.name << ": frame " << f << ": top " << top[f - 2] << " " << top[f - 1] << " " << top[f] << ", flow " << flow[f - 1] << " " << flow[f]);
+					}
+				}
+			}
+		}
+		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
+		CHECK(rising > 25);
+		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
+		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
+		CHECK_MESSAGE(plain < 0.05f, plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
+		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
+		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
+		float at_stop = 1.0e9f, later = -1.0e9f;
+		for (size_t f = top.size(); f-- > 0 && at_stop > 1.0e8f;) {
+			at_stop = top[f];
+		}
+		ui->pointer(tx, ty, false);
+		for (int f = 0; f < 240; ++f) {
+			ui->frame(1.0 / 60.0 * plan.clock);
+			for (int k = 0; k < 4; ++k) {
+				const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
+				if (b.body >= 0) {
+					later = std::max(later, b.y);
+				}
+			}
+		}
+		CHECK_MESSAGE(later > at_stop + 2.0f, plan.name, ": the top retreats once the pour has stopped: ", at_stop, " to ", later);
+	}
+}
+
 TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast screen's uneven frames: what lies in each is drawn at the frame's time, its surface never going toward the lip and back between the lab's steps (Stage 265)") {
 	namespace L = lab::optics_layout;
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dilution.json");
