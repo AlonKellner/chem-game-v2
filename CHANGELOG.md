@@ -24,9 +24,10 @@
   lie under it) and not the sum of the cells' (an unpressed layer's reads nought), each of which this stage tried first.
   With the room read truly a shake takes 98.57 mL out of battery's pot1 and 14.41 mL of oil_and_water's oil, where the
   broken room spilled nothing -- and battery's T1 returns, which the earlier rounds of this stage had credited to the
-  cap as a cure. It is a fault older than this stage; Watch owns the mend as Stage 1680 and says it is not the split
-  at all, but any spill that takes liquid from under the top layer in a step where the air had moved before. It is
-  recorded as that, with the repro, and battery is left out of this stage's two sweeps by name.
+  cap as a cure. It is a fault older than this stage; Watch owned the mend as Stage 1680 and said it is not the split
+  at all, but any spill that takes liquid from under the top layer in a step where the air had moved before. **That
+  mend landed first** (main `3c2285283`), so on this tip both of battery's pots spill their 98.57 mL and the lab goes
+  on: battery is back in every sweep here, and the repro is kept as the history of what this stage wrongly claimed.
 - Two of this stage's own cases were counting a shake by a field that is always 0 here, and one of them asserted
   nothing at all because of it: `cmd_shake` sets `shaken_w_kg` only for a SHUT vessel, and an open vessel's shake
   becomes `carried_m_s2`. Both now count by the lab's own record, `view().controls` ("shake" or "carry", written by
@@ -49,10 +50,11 @@
   their mend, and the line's place, time and easing are Watch's measurements, in the TDD.
   Once a SHAKE: the words are forgotten as the cap passes, or a second shake would have said nothing. A glassware id
   is spaced for reading ("measuring cylinder"), and with two beakers on a bench the line does not say which.
-- Watch's sweep kept as a test: twelve of the thirteen benches a shake stopped before this stage, with oil_and_water
-  beside them, every vessel of each shaken at 20 m/s2 (13 opened, 76 shaken, 0 stopped). **battery, the thirteenth, is
-  not among them and is not mended**: it is left out by name, with its reason, in that case and in the sweep over every
-  bench, whose titles both say so; its stop is Watch's row and the next kernel stage's to mend. Hand-picked cases had
+- Watch's sweep kept as a test: all thirteen benches a shake stopped before this stage, with oil_and_water beside them,
+  every vessel of each shaken at 20 m/s2 (14 opened, 79 shaken, 0 stopped), and **nothing left out** -- battery was,
+  for the round in which its own T1 was still open, and Watch's Stage 1680 closed it. Beside it, the sweep over every
+  bench and puzzle in the repository: 190 swept, 190 opened, 1095 vessels shaken, 0 labs stopped. That one counts the
+  benches its loop really swept, not the length of the list it was handed, which could not fail. Hand-picked cases had
   named two of the thirteen.
 - Of the 19.60 mL that leaves the bath, 0.0696 g of water is not where the view can find it, while the lab's own total
   mass is kept to sixteen digits. Reported, not explained: the count has two known holes (the ice is not all in it, and
@@ -344,6 +346,22 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1680.0 (2026-12-27, Stage 1680; a spill that takes whole layers no longer stops the lab)
+
+- `docs/TDD_1680_A_SPILL_OF_WHOLE_LAYERS.md`. S pressed on battery's pot (a beaker split by a divider) stopped the lab, and so did
+  shaking a cup of water with a film of oil on it: the step's check read the air's earlier move by the room the spill left after it.
+  The spill tells the room it leaves, and the air is judged by the room it had. Nothing in what spills, or where, changes.
+
+## 0.1679.1 (2026-12-27, Stage 1676; the recorder's legs and the puzzles' solutions, two at a time)
+
+- `docs/TDD_1676_A_SCREEN_A_THREAD.md`. `recorder.1` and `puzzle_solutions.1`, cut at or near their limit of 900 s, play on two
+  threads, a screen each; nothing they play is left out. Two tables of the game shared between threads have a guard.
+
+## 0.1679.0 (2026-12-27, Stage 1679; the Windows build made again)
+
+- `docs/TDD_1679_WINDOWS_BUILDS.md`. Stage 1653's frame log left a parameter unused where the platform has no load average, and
+  the Windows build of the Godot host refuses that. The load is said unknown there in the same code now. No other platform changes.
 
 ## 0.1675.1 (2026-12-27, Stage 1665; every bar has two sides)
 

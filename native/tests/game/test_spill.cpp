@@ -792,28 +792,26 @@ void shake_every_vessel(const std::string &path, int &opened, int &shaken, int &
 // sweeping all 190. Twelve go by V2 (a rigid cell asked to hold more than it has room for) and battery by T1
 // ("transfer 12 moves gas out of a cell that is not over-full").
 //
-// TWELVE OF THE THIRTEEN, and battery is NOT one of them. Twelve stopped by V2 (a rigid cell asked to hold more than
-// it has room for) and this stage mends those. Battery stopped by T1 ("transfer 12 moves gas out of a cell that is not
-// over-full") and still does: a shake of its split pot takes 98.57 mL out and stops the lab at step 1, measured on
-// `run_stage-1663_cd9994cbe`. Two earlier rounds of this stage credited the cap with curing it; they were wrong, and
-// what hid the T1 was the room read from the top cell -- a sliver in a layered pot -- so nothing spilled at all. The
-// T1 is older than this stage and belongs to the spill of a split vessel, not to the solids' room. It is Watch's row
-// and the next kernel stage's to mend (the repro is in the TDD); this case holds the twelve it does mend, and
-// oil_and_water, a layered vessel that spills and stays quiet.
-TEST_CASE("the twelve benches whose shake stopped by V2 before this stage are quiet (Stage 1663)") {
-	const std::vector<std::string> twelve = {
-		"data/benches/alum.json", "data/benches/ammine.json", "data/benches/dew.json",
+// TWELVE BY V2, WHICH THIS STAGE MENDS, AND BATTERY BY T1, WHICH WATCH MENDED. Twelve stopped by V2 (a rigid cell asked
+// to hold more than it has room for): those are this stage's. Battery stopped by T1 ("transfer 12 moves gas out of a
+// cell that is not over-full"), which two earlier rounds of this stage wrongly credited the cap with curing -- what hid
+// it was the room read from the top cell, a sliver in a layered pot, so nothing spilled at all. The T1 belonged to the
+// spill of a LAYERED vessel, not to the solids' room, and Watch mended it as Stage 1680 (on main at 3c2285283). So all
+// thirteen are here, battery among them, with oil_and_water beside them: a layered vessel that spills and stays quiet.
+TEST_CASE("the thirteen benches whose shake stopped before this stage are quiet (Stage 1663)") {
+	const std::vector<std::string> thirteen = {
+		"data/benches/alum.json", "data/benches/ammine.json", "data/benches/battery.json", "data/benches/dew.json",
 		"data/benches/freezing_ideal.json", "data/benches/freezing_point.json", "data/benches/heating_curve.json",
 		"data/benches/oil_and_water.json",
 		"data/puzzles/base_leaves.json", "data/puzzles/no_cold_bath.json", "data/puzzles/blue_out.json",
 		"data/puzzles/first_crystal.json", "data/puzzles/clean_chalk.json", "data/puzzles/copper_from_blue.json"
 	};
 	int opened = 0, shaken = 0, stopped = 0;
-	for (const std::string &path : twelve) {
+	for (const std::string &path : thirteen) {
 		shake_every_vessel(path, opened, shaken, stopped);
 	}
-	MESSAGE("of the twelve and oil_and_water: " << opened << " opened, " << shaken << " vessels shaken, " << stopped << " labs stopped");
-	CHECK(opened == static_cast<int>(twelve.size())); // every one of them opened
+	MESSAGE("of the thirteen and oil_and_water: " << opened << " opened, " << shaken << " vessels shaken, " << stopped << " labs stopped");
+	CHECK(opened == static_cast<int>(thirteen.size())); // every one of them opened
 	CHECK(shaken > 0); // and a sweep that shook nothing would pass every other check in here
 	CHECK(stopped == 0);
 }
@@ -822,7 +820,7 @@ TEST_CASE("the twelve benches whose shake stopped by V2 before this stage are qu
 // and it is this one that answers for a bench written after today. Watch swept these by hand at nine strengths (1, 3,
 // 5, 8, 10, 12, 15, 18 and 20 m/s2) and found them quiet; what is kept here is the strongest, which is the one that
 // broke them before this stage.
-TEST_CASE("every bench and puzzle but battery, every vessel shaken at once, is quiet (Stage 1663)") {
+TEST_CASE("every bench and puzzle, every vessel shaken at once, is quiet (Stage 1663)") {
 	std::vector<std::string> benches;
 	for (const char *dir : { "data/benches", "data/puzzles" }) {
 		for (const auto &e : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/" + dir)) {
@@ -833,19 +831,19 @@ TEST_CASE("every bench and puzzle but battery, every vessel shaken at once, is q
 	}
 	std::sort(benches.begin(), benches.end()); // (the same order every run, so a failure is read the same way twice)
 	REQUIRE(benches.size() > 100); // a sweep over an empty directory passes everything in it
-	// battery alone is left out, by name and with its reason: shaking its split pot stops the lab by T1 on main today
-	// and still does here, which is a fault in the spill of a split vessel, older than this stage and no part of the
-	// solids' room (Watch's row, the next kernel stage's to mend; the repro is in this stage's TDD). Nothing else is
-	// left out, and this is a name rather than a pattern so that a bench written tomorrow is still swept.
-	const size_t all = benches.size();
-	benches.erase(std::remove(benches.begin(), benches.end(), std::string("data/benches/battery.json")), benches.end());
-	REQUIRE(benches.size() == all - 1); // (battery was there to leave out: a renamed bench must not pass silently)
-	int opened = 0, shaken = 0, stopped = 0;
+	// NOTHING IS LEFT OUT. battery was, for one round: shaking its split pot stopped the lab by T1, which was no part of
+	// the solids' room but a spill that took a layer whole, and Watch mended it as Stage 1680 (on main at 3c2285283).
+	// With that in, every bench and puzzle in the repository is swept, and the count below is of the benches this loop
+	// REALLY swept -- not of the list it was given, which could not fail -- so a skip added inside the loop fails here
+	// too (Watch asked for exactly that, having seen the tautology the first version left).
+	int opened = 0, shaken = 0, stopped = 0, swept = 0;
 	for (const std::string &path : benches) {
 		shake_every_vessel(path, opened, shaken, stopped);
+		++swept;
 	}
-	MESSAGE("of all " << benches.size() << " (battery left out by name): " << opened << " opened, " << shaken
+	MESSAGE("of all " << benches.size() << " (none left out): " << swept << " swept, " << opened << " opened, " << shaken
 			  << " vessels shaken, " << stopped << " labs stopped");
+	REQUIRE_MESSAGE(swept == static_cast<int>(benches.size()), "the loop swept " << swept << " of " << benches.size() << " benches");
 	CHECK(opened == static_cast<int>(benches.size()));
 	CHECK(shaken > 0);
 	CHECK(stopped == 0);
@@ -1049,9 +1047,10 @@ TEST_CASE("at a person's pace: a bench opened again says nothing the last one he
 // brim to absorb what does not fit, which is how V2 stopped these benches before the cap. So: the two benches the share
 // was measured on, shaken at the fastest speed the clock offers, and the lab must not stop.
 TEST_CASE("a shake at the fastest clock leaves the solids' room enough (Stage 1663)") {
-	for (const char *bench : { "data/benches/heating_curve.json", "data/benches/alum.json" }) {
+	for (const char *bench_c : { "data/benches/heating_curve.json", "data/benches/alum.json" }) {
+		const std::string bench = bench_c; // (a `const char *` is CAPTUREd as its pointer: see the probe below)
 		CAPTURE(bench);
-		std::unique_ptr<lab::Ui> ui = open(bench);
+		std::unique_ptr<lab::Ui> ui = open(bench_c);
 		float sx = 0.0f, sy = 0.0f;
 		REQUIRE(reach::locate(*ui, "speed:600", sx, sy)); // (Stage 779: the speed lives in the clock's menu)
 		ui->pointer(sx, sy, true);
@@ -1151,10 +1150,10 @@ TEST_CASE("the battery bench holds no solid, so the cap for solids never touches
 	CHECK(shaken > 0);
 	CHECK_MESSAGE(solid_ml == doctest::Approx(0.0).epsilon(1e-9), "battery holds solids after all: the account below is wrong");
 	CHECK_MESSAGE(!line_ever, "the solids' line was told of a bench with no solids in it");
-	// WHETHER THE LAB STOPS IS NOT ASKED HERE. It does stop, by T1, as it does on main; that fault is the spill of a
-	// split vessel's and not this stage's, and asserting either way would be this case answering for someone else's
-	// row. What this case holds is the two things the stage is answerable for: battery holds no solid, and the
-	// solids' line is never told of it.
+	// AND THE LAB GOES ON. It stopped by T1 for a round -- the spill of a LAYERED vessel, not this stage's -- and Watch
+	// mended it as Stage 1680, so the stop belongs to no one now and this case says so plainly. The three things the
+	// stage is answerable for: battery holds no solid, the solids' line is never told of it, and shaking it is quiet.
+	CHECK_MESSAGE(!ui->lab().failed(), "shaking battery stopped the lab: " << ui->lab().failure());
 }
 
 // WHAT A SHAKE TAKES OUT OF A SPLIT OR LAYERED VESSEL (Stage 1663, found in review, third round). Two rounds of this
@@ -1170,11 +1169,14 @@ TEST_CASE("the battery bench holds no solid, so the cap for solids never touches
 //
 // If the lab stops here, its failure is printed: a stop is a fault of its own, not a pass.
 TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no room for (Stage 1663)") {
-	// oil_and_water alone, not battery: battery's own numbers are measured and written in the TDD, but its lab stops
-	// by T1 (the split vessel's spill, not this stage), and a case that shook it would be asserting someone else's row.
-	for (const char *bench : { "data/benches/oil_and_water.json" }) {
+	// oil_and_water and battery, whose own T1 Watch mended as Stage 1680: a layered vessel and a split one, both read
+	// by the numbers (what each holds, what its swell is capped at, and how much a shake takes out).
+	for (const char *bench_c : { "data/benches/oil_and_water.json", "data/benches/battery.json" }) {
+		// `std::string`, not the `const char *`: doctest streams a pointer, and with two benches in this loop the rows
+		// could not be told apart (the same trap Stage 1644's fourth review caught in an INFO of two string literals)
+		const std::string bench = bench_c;
 		CAPTURE(bench);
-		std::unique_ptr<lab::Ui> ui = open(bench);
+		std::unique_ptr<lab::Ui> ui = open(bench_c);
 		int judged = 0; // how many vessels the spill was actually asserted of: nought means the case proved nothing
 		double most_lost = 0.0; // the most any one vessel lost, mL: the spill itself, and the case's own teeth
 		for (const lab::ItemView &it : ui->lab().view().items) {
@@ -1250,5 +1252,73 @@ TEST_CASE("a shake of a split or layered vessel spills what the tilt leaves no r
 		// 330 mL beaker is nowhere near what the tilt leaves it, and only the oil (40.03 mL of a 74.55 mL beaker)
 		// rides over the lip. With `carry_swell` forced to 0 this is the line that fails, and nothing else does.
 		CHECK_MESSAGE(most_lost > 0.5, "the shake took nothing out of any vessel on " << bench << ": most lost " << most_lost << " mL");
+	}
+}
+
+// (Stage 1680) A SPILL THAT TAKES WHOLE LAYERS: what the air over them had moved in the same step is judged by the room it
+// had then, not by the room the spill left. Found by a sweep of every bench: S on battery's pot stopped the lab (T1).
+namespace {
+const char *const LAYERED = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 25, "air_mol": 1000}, "items": [
+	{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [12, 8],
+		"layers": [{"water": {"g": 180}}, {"cyclohexane": {"g": 12}}]}]})";
+
+// `waits`: the frames let go by before it is shaken (at the first its air has not yet settled: battery's pot stopped at the second)
+void spilled_quietly(const std::string &text, const std::string &vessel, double m_s2, bool must_lose, int waits) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const std::string called = vessel + " at " + std::to_string(m_s2) + " m/s^2 after " + std::to_string(waits) + " frames";
+	for (int f = 0; f < waits; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto held = [&] {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == vessel) {
+				return v.liquid_ml;
+			}
+		}
+		return -1.0;
+	};
+	const double was = held();
+	REQUIRE(was > 0.0);
+	for (int time = 0; time < 2; ++time) { // (shaken again on what the first left)
+		must(*ui, R"({"do": "shake", "vessel": ")" + vessel + R"(", "m_s2": )" + std::to_string(m_s2) + R"(, "for_s": 1.0})");
+		for (int f = 0; f < 90; ++f) {
+			ui->frame(1.0 / 60.0);
+			REQUIRE_MESSAGE(!ui->lab().failed(), called << ", frame " << f << ": " << ui->lab().failure());
+		}
+	}
+	const double left = held();
+	MESSAGE(called << ": " << was << " mL, " << left << " left");
+	CHECK(left <= was + 0.01);
+	CHECK(left > 0.0);
+	if (must_lose) {
+		CHECK(left < was - 1.0);
+	}
+}
+std::string file(const char *bench) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + bench);
+	std::ostringstream text;
+	text << in.rdbuf();
+	return text.str();
+}
+} // namespace
+
+TEST_CASE("a vessel split by a divider is shaken and spills, and the lab goes on: battery's pots, the divider's beaker, two sides with nothing between (Stage 1680)") {
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(file("data/benches/battery.json"), "pot1", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/divider.json"), "beaker", a, true, waits);
+			spilled_quietly(file("data/benches/sides.json"), "split", a, a == 20.0, waits);
+		}
+	}
+}
+
+TEST_CASE("a spill that takes a vessel's upper layer whole, and water from under it, and the lab goes on (Stage 1680)") {
+	for (const int waits : { 0, 1, 2, 30 }) {
+		for (const double a : { 10.0, 20.0 }) {
+			spilled_quietly(LAYERED, "cup", a, a == 20.0, waits);
+			spilled_quietly(file("data/benches/sides.json"), "layered", a, a == 20.0, waits);
+		}
 	}
 }

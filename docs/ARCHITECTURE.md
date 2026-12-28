@@ -2069,6 +2069,8 @@ header. The clauses stage by stage follow, a section a layer.
   answers go in `reviews/answers/`.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
+- (Stage 1676, `docs/TDD_1676_A_SCREEN_A_THREAD.md`) `native/tests/support/part.hpp`'s `dealt`: a test's loop whose items share nothing,
+  dealt between the case's threads.
 - (Stage 1355, `docs/TDD_1355_A_SMALLER_TREE.md`) `native/CMakeLists.txt`: `chem_lab` names the objects of `chem_lab_objects` and what
   they need; there is no libchem_lab.a. `native/cmake/fp.cmake`: `CHEM_DEBUG_INFO`, `lines` or `full`
 - (Stage 1344, `docs/TDD_1344_STEPS_OWED.md`) `tools/check_pace.py`: `owed` holds steps too, the old cap kept, no margin over them

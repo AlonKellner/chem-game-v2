@@ -497,6 +497,30 @@ StepTrace clean_phase(std::vector<Reaction> &equilibria) {
 
 } // namespace
 
+TEST_CASE("invariants: gas is judged by the room its cell had as it moved: a cell given more room after it is no fault, one given it before is, and one whose ledger does not tell of it: T1 (Stage 1680)") {
+	const StepTrace clean = clean_gas();
+	REQUIRE(clean.ledger[0].kind == LedgerEntry::Kind::Transfer);
+	const auto flask = static_cast<size_t>(clean.ledger[0].from.index); // (over-full: its gas goes out of it)
+	const auto with = [&](int at) { // the flask twice as large at the step's end, told of at `at` in the ledger (-1: not told)
+		StepTrace t = clean;
+		t.volume_before.clear();
+		for (const CellMeta &m : t.meta) {
+			t.volume_before.push_back(m.volume);
+		}
+		t.meta[flask].volume *= 2.0;
+		if (at >= 0) {
+			LedgerEntry grown{ LedgerEntry::Kind::Resize, EdgeId{}, clean.ledger[0].from, CellId{}, {}, Energy{}, 0 };
+			grown.volume = t.meta[flask].volume;
+			t.ledger.insert(t.ledger.begin() + at, grown);
+		}
+		return has(check_all(builtin_species(), t), "T1");
+	};
+	CHECK_FALSE(has(check_all(builtin_species(), clean), "T1"));
+	CHECK_FALSE(with(1));
+	CHECK(with(0));
+	CHECK(with(-1));
+}
+
 TEST_CASE("invariants: a cell settled by its solve to less entropy is detected though everything is conserved: T1 (Stage 158)") {
 	// one honest step of water under dry air, its settling the solve's (World::settle: an entry of no one reaction)
 	bool ok = false;

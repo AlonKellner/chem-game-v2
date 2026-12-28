@@ -327,8 +327,24 @@ before any cap existed. It is a fault in the spill of a split vessel, and this s
 what this stage must not do is hide it. Question 1834 asks the inbox whether to record it as a known, owned fault
 (my recommendation: Watch's ledger, Chem's kernel) or to diagnose it inside this stage.
 
-**The repro, handed to Watch** (q1834: the inbox's answer is to land the true room, leave battery out by name, and let
-Watch mend the T1 as the next kernel stage, since it is a fault a player meets):
+**AND WATCH MENDED IT WHILE THIS STAGE WAITED.** Stage 1680 landed on main at 00:01 (`3c2285283`), and the same table,
+read again on the merged tip, has no stop left in it (`run_stage-1663` of this branch's last local run, every number
+from it):
+
+| vessel | to the brim | liquid before | liquid after a shake | solid | the lab |
+| --- | --- | --- | --- | --- | --- |
+| battery pot1 (split 0.5, 2 layers) | 330.39 mL | 200.59 mL | 102.02 mL | 0 mL | **quiet** |
+| battery pot2 | 330.39 mL | 200.59 mL | 102.02 mL | 0 mL | **quiet** |
+
+Both pots now spill the 98.57 mL the tilt leaves no room for, where before only pot1 got that far and the lab stopped
+on it. So battery is back in every sweep of this stage, by name in the thirteen and swept with the rest of the 190, and
+the paragraphs above are kept as the history they are: what the stage claimed, what was false in it, and who mended
+what. Nothing in the solids' room changed to bring battery back -- the mend is Watch's, in the spill of a layered
+vessel -- and this branch's own measurement is the evidence that it holds with the cap on top of it.
+
+**The repro, as it was handed to Watch** (q1834: the inbox's answer was to land the true room, leave battery out by
+name, and let Watch mend the T1 as the next kernel stage, since it is a fault a player meets -- which is what happened,
+as Stage 1680):
 
 > Open `data/benches/battery.json`, press `s` on `item:pot1` (one press is a second of shaking, at the key's own
 > 20 m/s^2), step 120 frames of 1/60 s. The lab stops at step 1: "T1: transfer 12 moves gas out of a cell that is not
@@ -342,12 +358,12 @@ the top layer stops main the same way, in a step where the air had moved before 
 does it with no divider at all. Why oil_and_water stays quiet is then a matter of which layer the tilt takes from, not
 of the divider. The diagnosis is theirs; this stage records the repro and leaves it alone.
 
-**What this stage's tests now hold, and what they leave out.** The twelve benches that stopped by V2, and
-oil_and_water, are held to not stopping. Battery is left out of that case and of the all-benches sweep BY NAME, with
-its reason and its owner written there, and the sweep requires that battery was in the list to leave out, so a rename
-cannot make it pass silently. Nothing asserts battery's stop, and there is no `may_fail`: this stage is answerable for
-the solids' room, and it holds battery to the two things that are the room's -- it has no solid, and the solids' line
-is never told of it.
+**What this stage's tests hold, and what is left out of them: nothing.** All thirteen benches that stopped a shake on
+main are held to not stopping, battery among them, and oil_and_water beside them; the all-benches case sweeps every
+bench and puzzle in the repository with no exclusion at all, and counts the benches the loop REALLY swept rather than
+the length of the list it was handed -- Watch asked for that, having seen that a count taken from the same list could
+never fail. Battery's own case keeps the two things the solids' room is answerable for (it holds no solid, and the
+line is never told of it) and now adds the third: shaking it is quiet. There is no `may_fail` anywhere in the stage.
 
 Watch agreed that their 190-bench sweep's "0 stopped" was not evidence for the cap, and ran it again counting which
 vessels were capped and what each held (**run 52181619516**, on `2d25bc6d74` with their own Stage 1680 on it, so
@@ -398,8 +414,8 @@ room's air "is where it turns out to go", a claim the same case withdraws thirty
 
 | What it found | What it is now |
 | --- | --- |
-| The sweep's title did not say that battery is left out | `every bench and puzzle but battery, every vessel shaken at once, is quiet` |
-| The changelog's sweep bullet read as if battery were mended | It names battery as not mended, with its owner, beside the twelve and oil_and_water |
+| The sweep's title did not say that battery is left out | It said so for a round; now nothing is left out, so the title is `every bench and puzzle, every vessel shaken at once, is quiet` again -- see the mend above |
+| The changelog's sweep bullet read as if battery were mended | It named battery as not mended, with its owner; now that Watch has mended it, the bullet says who mended what |
 | `docs/ARCHITECTURE.md` said the cap is drawn at `meta.volume` | It says the COLUMN's own volume, less every cell's solids -- the top cell's `volume` was the very fault the first review found |
 | A comment said `solid_m3` counts the walls' glass with the solids | It does not (it skips `def.wall`, lab_pouring.cpp:131), and the cap is still right because `volumes_of` skips the walls too (thermo.cpp:59) -- I read both before writing it down |
 | `at_rest()` did not list the held-back line's own ease | `held_back_moving()` sits beside `goal_strip_moving()`, so a step that outlasts a frame no longer returns before `ease_held_back` |
@@ -407,5 +423,7 @@ room's air "is where it turns out to go", a claim the same case withdraws thirty
 | `swell_room` was worked out for every item on every step, though with no carry the cap cannot bind | It is asked for only where `carry_swell(x)` is above nought |
 
 The one thing it asked for and did not get: a row in `native/tests/known_wrongs.json` for battery's stop. A known-wrong
-row is the user's to grant, through the inbox, and Watch's mend (Stage 1680) is already on a runner, so the exclusion
-is named in both titles and in the prose here instead, and the ask puts the row to the inbox in case 1680 slips.
+row is the user's to grant, through the inbox, and Watch's mend was already on a runner, so the exclusion was named in
+both titles and in the prose here instead. **It is now needed by nobody**: Stage 1680 landed at 00:01, battery is back
+in every sweep of this stage, and this branch's own run measured it quiet. No known-wrong row is asked for, and no
+check of this stage is marked as failing.
