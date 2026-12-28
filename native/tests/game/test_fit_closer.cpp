@@ -300,10 +300,19 @@ TEST_CASE("fit: zoomed out toward the farthest, the view is eased onto the grid,
 		}
 		CHECK(v.scale == doctest::Approx(least));
 		// at the farthest it shows the grid and no more: its tighter side the screen's, centred on the grid's on the other
-		CHECK(v.x >= limit.x - 0.5f);
-		CHECK(v.y >= limit.y - 0.5f);
-		CHECK(v.x + ROOM_W / v.scale <= limit.x + limit.w + 0.5f);
-		CHECK(v.y + ROOM_H / v.scale <= limit.y + limit.h + 0.5f);
+		const float vw = ROOM_W / v.scale, vh = ROOM_H / v.scale;
+		if (vw <= limit.w + 0.5f) {
+			CHECK(v.x >= limit.x - 0.5f);
+			CHECK(v.x + vw <= limit.x + limit.w + 0.5f);
+		} else {
+			CHECK(v.x + vw / 2.0f == doctest::Approx(limit.x + limit.w / 2.0f).epsilon(1e-4)); // (centred where the room is larger)
+		}
+		if (vh <= limit.h + 0.5f) {
+			CHECK(v.y >= limit.y - 0.5f);
+			CHECK(v.y + vh <= limit.y + limit.h + 0.5f);
+		} else {
+			CHECK(v.y + vh / 2.0f == doctest::Approx(limit.y + limit.h / 2.0f).epsilon(1e-4));
+		}
 	}
 	MESSAGE("the largest step of the grid's corner in one notch of 0.95: " << worst << " px, about the pointer alone " << plain_worst << " px");
 	CHECK(worst <= plain_worst + 1.0f); // (the easing adds no step beyond the zoom's own about the pointer)

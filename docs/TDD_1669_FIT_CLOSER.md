@@ -50,11 +50,18 @@ shown while the view is not the fit); pressed, "fit" was the first view (`== fir
 (`scale >= first.scale`, `<= FIT_MOST`) and the button gone. The Stage 294 acid case (view.11) is as on main (the pan is
 the room's own again). `tools/test_meniscus_stripe.sh` is as on main (region `926,824,200,10`, guard 1000, limit 100).
 
+The gesture scripts `data/gestures/zoom.txt` ("says + button fit" after the wheel) and `view_key.txt` ("says - button fit"
+after Home) read the old appearance of the button; the fit button is there at the opening view now, so they read the
+view's other button, "whole", which a zoom shows and Home takes away (the same gestures, the same keys).
+
 ## What moves, listed
 
-The fit button is drawn at the opening view of every level that has something placed (it was hidden there): the screenshots
-and the pictures that include the top right corner of the room. A wide bench (placed items spanning more than two thirds of
-its limit) opens at the farthest zoom instead of wider: the benches and the reading come from the wide run's failures (below).
+The wide run (`make remote-check AREA=lab THOROUGH=1`, every lab entry at every sample, 6 shards;
+https://github.com/AlonKellner/chem-game-v2/actions/runs/52225817910) had two failures: this stage's own new easing case
+(its check of the end view assumed the view lies inside the grid on both sides; at the farthest zoom the view is wider than the
+grid on one side and centred on it, now held so) and the `zoom`/`view_key` gestures above. No golden, record, screenshot or
+other entry moved: the fit button drawn at the opening view and a wide bench's floor at the grid moved no digest the lab's
+entries hold (no bench's opening view was wider than its grid among the entries run).
 
 ## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
