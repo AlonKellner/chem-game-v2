@@ -14,7 +14,6 @@ chemistry: salt does dissolve in dilute acid).
 
 **The sand's floor** moved with the pinch too: 0.95 g (it was 0.99), since a 0.02 g pinch tried in each liquid leaves 0.96 g.
 
-**Tests:** `test_puzzle_nothing_takes_1677.cpp`: all the salt and chalk into the acid wins neither; a pinch of salt tried in the acid and
-the rest in the water wins both; the walk wins both. PZ1's solution is unchanged.
+**Tests:** `test_puzzle_nothing_takes_1677.cpp`, seven roads and the drawn words: all the salt and chalk into the acid wins neither; a pinch of salt tried in the acid and the rest in the water wins both; the acid poured into the water cup with the chalk (the calcium term on the water, the salt dissolved, only calcium refuses); the salt and the chalk both in plain water (solid chalk on the water goal); a 0.02 g pinch of chalk tried in the water wins both; the sand's pinch tried in each liquid and the rest handed in wins the sand; the walk wins both; and the goals' names say it (Judge). PZ1's solution is unchanged.
 
 **Records:** none.

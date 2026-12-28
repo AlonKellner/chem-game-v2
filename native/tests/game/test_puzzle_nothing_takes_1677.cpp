@@ -37,6 +37,14 @@ void settle(lab::Lab &l) {
 	run(l, nlohmann::json{ { "do", "stir" }, { "vessel", "acid" }, { "on", true } });
 	run(l, nlohmann::json{ { "do", "wait" }, { "seconds", 300 } });
 }
+double mol_in(const lab::Lab &l, const char *id, const char *species) {
+	for (const auto &i : l.view().items) {
+		if (i.id == id) {
+			return lab::mol_of(i.contents, species, i.table);
+		}
+	}
+	return -1;
+}
 double grams_in(const lab::Lab &l, const char *id, const char *species) {
 	for (const auto &i : l.view().items) {
 		if (i.id == id) {
@@ -97,6 +105,8 @@ TEST_CASE("puzzle 5: each liquid is kept for its own solid: the salt in the acid
 		settle(*l);
 		CHECK(grams_in(*l, "water", "calcium_carbonate") < 0.025); // (the chalk is gone from the water cup: only the calcium term refuses)
 		CHECK(grams_in(*l, "water", "sodium_chloride") <= 0.02);
+		CHECK(mol_in(*l, "water", "sodium_ion") >= 0.016); // (the salt is dissolved: its own terms hold)
+		CHECK(mol_in(*l, "water", "calcium_ion") > 0.0005); // (and the calcium is there: the term that refuses)
 		CHECK_FALSE(met(*l, "salt_in"));
 	}
 	{ // the solid chalk term on the water: all the salt and all the chalk tipped into the water: the chalk lies there, the salt goes
@@ -116,6 +126,17 @@ TEST_CASE("puzzle 5: each liquid is kept for its own solid: the salt in the acid
 		settle(*l);
 		CHECK(met(*l, "chalk_in"));
 		CHECK(met(*l, "salt_in"));
+	}
+	{ // the sand's floor: a 0.02 g pinch of sand tried in each liquid, the rest handed in, with the salt and the chalk in their liquids
+		auto l = bench();
+		run(*l, tip("sand", "water", "quartz", 0.02));
+		run(*l, tip("sand", "acid", "quartz", 0.02));
+		run(*l, tip("salt", "water", "sodium_chloride"));
+		run(*l, tip("chalk", "acid", "calcium_carbonate"));
+		settle(*l);
+		run(*l, nlohmann::json{ { "do", "submit" }, { "item", "sand" }, { "slot", 3 } });
+		run(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 1 } });
+		CHECK(met(*l, "sand_out"));
 	}
 	{ // the walk
 		auto l = bench();
