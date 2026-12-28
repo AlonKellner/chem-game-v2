@@ -799,11 +799,11 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		int rising = 0, back = 0;
 		float worst = 0.0f;
-		for (size_t f = 4; f < top.size(); ++f) {
-			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || top[f - 4] > 1.0e8f || !(flow[f] > 1.0f)) {
+		for (size_t f = 12; f < top.size(); ++f) {
+			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
 				continue;
 			}
-			if (flow[f] >= flow[f - 1] && flow[f - 1] >= flow[f - 4]) { // (the flow rising or level, over the last frames)
+			if (flow[f] >= flow[f - 6] && flow[f - 6] >= flow[f - 12]) { // (the flow rising or level, over the last frames)
 				++rising;
 				if (top[f] > top[f - 1] + 1.0e-3f) {
 					++back;
@@ -814,22 +814,20 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		MESSAGE(plan.name << ": " << rising << " frames of a rising flow, the top went back in " << back << " of them, by " << worst << " px at most");
 		CHECK(rising > 25);
 		CHECK_MESSAGE(back == 0, plan.name, ": the top went back in ", back, " frames of a rising flow, by ", worst, " px at most");
-		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats)
+		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
+		float at_stop = 1.0e9f, later = -1.0e9f;
+		for (size_t f = top.size(); f-- > 0 && at_stop > 1.0e8f;) {
+			at_stop = top[f];
+		}
 		ui->pointer(tx, ty, false);
-		float at_stop = 1.0e9f, later = 0.0f;
 		for (int f = 0; f < 500; ++f) {
 			ui->frame(1.0 / 60.0 * plan.clock);
-			Box longest;
 			for (int k = 0; k < 4; ++k) {
 				const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
-				if (b.body >= 0 && b.h > longest.h) {
-					longest = b;
+				if (b.body >= 0 && b.h > 1.0f) {
+					later = std::max(later, b.y);
 				}
 			}
-			if (f == 0) {
-				at_stop = longest.body >= 0 ? longest.y : 1.0e9f;
-			}
-			later = longest.body >= 0 ? std::max(later, longest.y) : 1.0e9f;
 		}
 		CHECK_MESSAGE(later > at_stop + 2.0f, plan.name, ": the top retreats once the pour has stopped: ", at_stop, " to ", later);
 	}
