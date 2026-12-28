@@ -473,6 +473,7 @@ DAY = shape(
     areas={"type": "array", "items": shape(area={"type": "string", "enum": [a for g in AREAS.values() for a in g]}, said=TEXT)},
     deep={"type": "string", "enum": list(AREAS)}, deep_found=TEXT,
     gains={"type": "array", "items": shape(decision=TEXT, came={"type": "string", "enum": list(CAME)}, why=TEXT)},
+    no_less={"type": "array", "items": shape(place=TEXT, holds={"type": "boolean"}, why=TEXT)},
     look_at={"type": "array", "items": {"type": "integer"}}, budget_usd={"type": "number"}, note=TEXT, summary=TEXT)
 
 
@@ -610,6 +611,7 @@ def told(day, said, looked, c, usd, seed, left, most):
     out += ["", f"THE DEEP LOOK: {said['deep']} ({', '.join(AREAS[said['deep']])}). {said['deep_found']}", "", "EVERY AREA"]
     out += [f"- {a}: {seen.get(a) or 'NOT LOOKED AT'}" for g in AREAS.values() for a in g]
     out += ["", "EARLIER DECISIONS: DID THE GAIN COME?"] + ([f"- {g['decision']}: {g['came']}. {g['why']}" for g in said["gains"]] or ["- none judged"])
+    out += ["", "RULED TO JUDGE NO LESS, READ AGAIN"] + ([f"- {g['place']}: {'holds' if g['holds'] else 'WRONG, IT JUDGES LESS'}. {g['why']}" for g in said["no_less"]] or ["- none read"])
     out += ["", "STAGES LOOKED AT"]
     for s in looked:
         out.append(f"- {s['stage']} ({s['why_sampled']}, ${s['cost_usd']:.2f}): " + (f"no answer: {s['failed']}" if "failed" in s else
@@ -781,6 +783,12 @@ def main(argv):
         import review_audit_test
         return review_audit_test.self_test()
     if argv[:1] == ["run"]:
+        try:  # (Stage 1705: the week's list for the user goes with the daily run, whether an audit is due or not)
+            import review_rulings
+            if n := review_rulings.weekly():
+                print(f"review-audit: {n} no_less rulings listed for the user")
+        except (OSError, ValueError) as e:
+            print(f"!! review-audit: the week's no_less rulings are not listed for the user: {e}", file=sys.stderr)
         return run("--if-due" in argv)
     if argv[:1] == ["card"]:
         print(card_text(card(hours=float(argv[argv.index("--hours") + 1]) if "--hours" in argv else CARD_H)))

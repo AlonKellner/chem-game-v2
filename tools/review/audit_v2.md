@@ -72,6 +72,8 @@ Leave out an idea whose earlier decision stands. What you decide to implement is
 
 `changed` lists the blocker's files that the next reviewed commit changed. A changed file suggests the author agreed; it proves nothing. `author_usd_at_most` is all the author's session spent until then, its other work included.
 
+**`no_less`**: a test may be ruled to judge no less than before, where it was only moved or reworded, by the Judge's word and not the user's (AUDIT/no_less.txt; the user's rule of 2026-12-28). Read a sample of those rulings, three at most, against the code and its history. `place`: the branch and the place's number. `holds`: whether it judges as much as it did. Be hard: a wider tolerance, a longer wait, an easier case or a check gone is less. An empty list where there is none.
+
 **`look_at`**: numbers of landed stages you want to look at in the next audit, for whatever you are exploring. They come before the drawn sample. An empty list leaves it to the draw.
 
 **`budget_usd`**: dollars at list price the next audit should have, in all. Looking at one stage costs about $3, the areas and the day's decisions about $10; a week's use is about $5400. Ask for what it is worth in landings and no more. The bounds are $5 and $25.
