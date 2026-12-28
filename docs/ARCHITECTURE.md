@@ -587,8 +587,8 @@ header. The clauses stage by stage follow, a section a layer.
   made, let go the moment the lab holds nothing back, and PAINTED by `Ui::Impl::paint_held_back` (`src/ui_goal_strip.cpp`,
   eased by `ease_held_back`) ABOVE the bench and over the room (`BENCH.y - 20`: under it the baseline fell 8 px below
   a 1080-high screen, and the test passed because an off-screen command is still in the draw list) -- `message` itself is painted only inside the Details
-  panel, which is shut, so a line there is set and never drawn (every refusal's reason on main has that fault; Screen is
-  building one notice line for all of them, and this becomes a call to it).
+  panel, which is shut, so a line there is set and never drawn (every refusal's reason had that fault until Stage 1698,
+  which made this line the screen's one notice line: `Ui::Impl::message` is told through it too, `ease_held_back`).
   (`src/lab_boilover.cpp`) turns the hand's acceleration into a tilt, `atan(a / g)`, and asks `contents::held_at` what the
   vessel still holds; the difference is added to the cell's `swell`, so the kernel's own `overflow()` spills it over the brim
   and Stage 264's coat and Stage 265's puddles carry it. `Item::carried_m_s2` holds the hand's acceleration; `cmd_shake`

@@ -1005,10 +1005,26 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 	ui.pointer(bx, by, true);
 	ui.frame(1.0 / 60.0);
 	ui.pointer(bx, by, false);
+	// (Stage 1698) the slot's "lost" word, frame by frame over the first 0.5 s: it eases in over a quarter second, and
+	// where its word is not drawn at all by the 0.25 s the case says so
+	const auto lost_alpha = [&]() {
+		float a = 0.0f;
+		for (const auto &[s, share] : words(0.0f, 2000.0f)) {
+			if (s == "lost") {
+				a = std::max(a, share);
+			}
+		}
+		return a;
+	};
+	float lost_was = lost_alpha(), lost_worst = 0.0f, lost_most = lost_was;
 	float was = reason_alpha();
 	int jumps = 0;
 	for (int f = 0; f < 90; ++f) {
 		ui.frame(1.0 / 60.0);
+		const float lost_now = lost_alpha();
+		lost_worst = std::max(lost_worst, std::fabs(lost_now - lost_was));
+		lost_most = std::max(lost_most, lost_now);
+		lost_was = lost_now;
 		const float now = reason_alpha();
 		if (std::fabs(now - was) > 0.12f) {
 			++jumps;
@@ -1023,6 +1039,7 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 		said_open = said_open || s == "open";
 	}
 	MESSAGE("with Storage open: the card at " << was << ", lost=" << said_lost << ", open=" << said_open << ", jumps " << jumps);
+	CHECK_MESSAGE(lost_worst <= 0.2f, "the slot's lost word changed by " << lost_worst << " of 1 in one frame (SM1): it is to ease over a quarter second");
 	CHECK_MESSAGE(said_lost, "no slot said lost with Storage open: the drawer did not open, or the slot kept its old word");
 	CHECK_MESSAGE(!said_open, "a slot still says open of a goal that can never be met again");
 	CHECK_MESSAGE(was < 0.05f, "the corner card still stands at " << was << " with Storage open over it");
@@ -1036,7 +1053,7 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 // words at full strength. The reviewer was right: the chip is there, and the reading is its bar.
 //
 // The bench is 2a with a slot-only safety goal, which `strip_goals` keeps (no `item`) and so draws a chip for. The
-// goal is lost by a bare hand on the hot beaker; then a vessel is handed into its slot and the bars heal for 4 s. The
+// goal is lost by a bare hand on the hot beaker; then a vessel is handed into its slot and the bars heal, past what the term asks (about 255 s of the lab's clock, `breath.json`, read by the loop below). The
 // bar's row is read by counting the rectangles drawn in it: a track for each term always, and a fill over it only
 // where that term's share is above nothing. Without the mend `goal_way` reads the healed bar and fills again, against
 // the card's own "Waiting does not take it back".
