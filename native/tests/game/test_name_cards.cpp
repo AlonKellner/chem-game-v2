@@ -786,3 +786,95 @@ TEST_CASE("name cards: HV1 fires on another species' name, a phase chip, a prope
 	CHECK_FALSE(check_HV1({}, "malachite", elements, "malachite", "malachite").empty());
 	CHECK_FALSE(check_HV1(good, "malachite", elements, "azurite", "malachite").empty());
 }
+
+// ---- (Stage 1699, §18 HV1's second clause) nothing the card draws is outside its rectangle, and its "made of" line wraps by the card's inner width
+
+namespace {
+
+struct Placed1 {
+	std::string text;
+	float x = 0.0f, y = 0.0f, right = 0.0f;
+};
+
+// every text the card draws (a text whose start lies in the card's rectangle), with its start and its right end (its advances at its size and face)
+std::vector<Placed1> card_placed(const lab::DrawList &list, float cx, float cy, float cw, float ch) {
+	size_t from = list.commands.size();
+	for (size_t k = list.commands.size(); k-- > 0;) {
+		const lab::DrawCommand &d = list.commands[k];
+		if (d.type == lab::DrawCommand::Rect && std::fabs(d.x - cx) < 0.01f && std::fabs(d.y - cy) < 0.01f && std::fabs(d.w - cw) < 0.01f && d.count == 0 && d.width >= 2.0f) {
+			from = k;
+			break;
+		}
+	}
+	std::vector<Placed1> out;
+	for (size_t k = from; k < list.commands.size(); ++k) {
+		const lab::DrawCommand &d = list.commands[k];
+		if (d.type == lab::DrawCommand::Text && d.x >= cx && d.x <= cx + cw && d.y >= cy && d.y <= cy + ch) {
+			lab::typeset::Run r;
+			r.text = list.text.c_str() + d.first;
+			r.face = d.width == 2.0f || d.width == 4.0f ? lab::typeset::Face::Bold : lab::typeset::Face::Regular;
+			out.push_back(Placed1{ r.text, d.x, d.y, d.x + static_cast<float>(lab::typeset::width_of(r, d.h)) });
+		}
+	}
+	return out;
+}
+
+// HV1 (second clause): no text ends past the card's right edge (less its pad) or lies under its bottom edge; "made" and "of" and the first name stand on one line
+std::string check_HV1_inside(const std::vector<Placed1> &texts, float cx, float cy, float cw, float ch) {
+	for (const Placed1 &t : texts) {
+		if (t.right > cx + cw + 0.01f) {
+			return "HV1: \"" + t.text + "\" ends at " + std::to_string(t.right) + ", past the card's right edge " + std::to_string(cx + cw);
+		}
+		if (t.y > cy + ch) {
+			return "HV1: \"" + t.text + "\" lies below the card";
+		}
+	}
+	for (size_t k = 0; k + 2 < texts.size(); ++k) {
+		if (texts[k].text == "made") {
+			if (texts[k + 1].text != "of" || std::fabs(texts[k + 1].y - texts[k].y) > 0.5f || std::fabs(texts[k + 2].y - texts[k].y) > 0.5f) {
+				return "HV1: \"made\" is not on one line with \"of\" and a name";
+			}
+			return {};
+		}
+	}
+	return "HV1: no \"made of\" line";
+}
+
+} // namespace
+
+TEST_CASE("name cards: at a person's pace, a compound of five elements has every text of its card inside the card, its \"made of\" on one line with its first name (HV1) (Stage 1699)") {
+	Hand hand("fizz");
+	for (const char *species : { "methyl_orange_aq", "nickel_sulfate_tetrahydrate", "malachite" }) {
+		CAPTURE(std::string(species));
+		hand.ui->show_text(lab::typeset::markup(std::string("{name:") + species + "|this} is it.", chem::builtin_species()), 300.0f, 400.0f, 20.0f, 600.0f);
+		hand.frame();
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE(hand.seen(std::string("name:") + species, nx, ny));
+		hand.glide(nx, ny, 0.5);
+		hand.pause(0.6);
+		const lab::Ui::NameCardView *c = hand.card(std::string("name:") + species);
+		REQUIRE(c != nullptr);
+		const std::vector<Placed1> texts = card_placed(hand.ui->draw(), c->x, c->y, c->w, c->h);
+		REQUIRE_FALSE(texts.empty());
+		const std::string said = check_HV1_inside(texts, c->x, c->y, c->w, c->h);
+		CHECK_MESSAGE(said.empty(), said);
+		hand.glide(900.0f, 900.0f, 0.5);
+		hand.pause(0.8);
+	}
+}
+
+TEST_CASE("name cards: HV1's second clause fires on a text past the card's edge, a text below it and a \"made\" alone on its line (Stage 1699)") {
+	const std::vector<Placed1> good{ { "made", 10.0f, 50.0f, 40.0f }, { "of", 44.0f, 50.0f, 56.0f }, { "carbon", 60.0f, 50.0f, 100.0f } };
+	CHECK(check_HV1_inside(good, 0.0f, 0.0f, 120.0f, 80.0f) == "");
+	std::vector<Placed1> past = good;
+	past.push_back(Placed1{ "sulfur", 100.0f, 50.0f, 140.0f });
+	CHECK_FALSE(check_HV1_inside(past, 0.0f, 0.0f, 120.0f, 80.0f).empty());
+	std::vector<Placed1> below = good;
+	below.push_back(Placed1{ "x", 10.0f, 90.0f, 20.0f });
+	CHECK_FALSE(check_HV1_inside(below, 0.0f, 0.0f, 120.0f, 80.0f).empty());
+	std::vector<Placed1> alone = good;
+	alone[1].y = 70.0f;
+	alone[2].y = 70.0f;
+	CHECK_FALSE(check_HV1_inside(alone, 0.0f, 0.0f, 120.0f, 80.0f).empty());
+	CHECK_FALSE(check_HV1_inside({}, 0.0f, 0.0f, 120.0f, 80.0f).empty());
+}
