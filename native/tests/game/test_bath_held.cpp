@@ -255,3 +255,16 @@ TEST_CASE("bath held: puzzle 24 as a player may do it, the bath stirred, the cup
 	MESSAGE("out for a minute and back: " << grams() << " g at " << item(*l, "cup").celsius << " C");
 	CHECK(grams() >= 5.0);
 }
+
+TEST_CASE("bath held: the ice baths of puzzles 24, 28 and 41 melt from the first moment, and tell nothing else of themselves (Stage 1752)") {
+	for (const char *id : { "cold_back", "both_alone", "four_clear_cups" }) {
+		CAPTURE(id);
+		auto l = open(json::parse(pupil::read("data/puzzles/" + std::string(id) + ".json")).dump());
+		for (int k = 0; k < 20; ++k) {
+			ok(*l, R"({"do": "wait", "seconds": 1})");
+			const lab::ItemView bath = item(*l, "bath");
+			REQUIRE(bath.reactions.size() == 1); // (never the steam that condenses on it beside: Stage 1542)
+			CHECK(bath.reactions[0].equation == "H2O(s) -> H2O(l)");
+		}
+	}
+}

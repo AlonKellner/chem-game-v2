@@ -62,7 +62,7 @@
 				14,
 				20
 			],
-			"celsius": 0,
+			"celsius": 0.01,
 			"label": "ice bath",
 			"contents": {
 				"ice": {

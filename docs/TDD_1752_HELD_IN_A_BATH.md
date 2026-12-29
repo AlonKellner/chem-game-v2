@@ -33,6 +33,11 @@ Judge's answer (question 1988) three hold as much water as ice now. The cup's te
 | 28 `both_alone` | 300 + 100 g | 200 + 200 g | 2.67 | 2.68 | 138 g |
 | 41 `four_clear_cups` | 600 + 200 g | 500 + 500 g | 0.26 | 0.29 | 435 g |
 
+**They start at 0.01 °C, not 0.** Started at 0 °C such a bath freezes a little and passes through nought into melting, and beside so small a process the
+steam that condenses on it (0.017 to 0.026 W) was told as a sign of its own for nine seconds, which Stage 1542 had ruled out (`sign_truth.23`, puzzle 41).
+A bath in a 20 °C room melts, and these come to 0.006 and 0.009 °C by themselves within 20 s; started at 0.005, 0.01, 0.02 or 0.05 °C none tells
+its steam in 40 readings over 20 s. The rule of the signs is as it was: any bath that starts at 0 °C with much water in it can still do so.
+
 **What is seen:** as much water as ice, the pieces fill the water from floor to surface, so the bath is drawn as an even, cloudy pale blue. No single
 piece can be made out, where the heap before was plainly ice.
 
