@@ -4096,3 +4096,89 @@ TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, a
 	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
 	(void)flask_went;
 }
+
+// SCRATCH (Flow, 2026-12-29; Judge's order): a full pour with the budget on (3 ms), the real clock, threaded and not, on three benches
+namespace {
+struct BudgetRun {
+	std::string name;
+	int frames = 0, last_flow = -1;
+	double achieved_min = 1e9, wall_mean = 0.0, wall_max = 0.0, start_ml = 0.0;
+	int over8 = 0, over167 = 0, worst_at = -1;
+	double worst_wait = 0.0, wait_total = 0.0;
+};
+BudgetRun budget_pour(const std::string &name, const std::string &bench, const std::string &src, const std::string &dst, bool threaded) {
+	BudgetRun r;
+	r.name = name;
+	Player pl;
+	std::unique_ptr<BarPour> plain;
+	Player *p = &pl;
+	float fx = 0, fy = 0;
+	if (bench.empty()) {
+		plain = std::make_unique<BarPour>();
+		p = &plain->p;
+		fx = plain->fx;
+		fy = plain->fy;
+	} else {
+		std::string why;
+		p->ui = lab::Ui::open(read(bench), why);
+		REQUIRE_MESSAGE(p->ui != nullptr, why);
+		p->ui->whole_view();
+		p->ui->frame(1.0 / 60);
+		float ax = 0, ay = 0;
+		p->at("item:" + src, ax, ay);
+		p->at("item:" + dst, fx, fy);
+		p->ui->pointer(ax, ay, true);
+		p->ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) {
+			p->ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p->ui->frame(1.0 / 60.0);
+		}
+		p->ui->pointer(fx, fy, true);
+		p->ui->frame(1.0 / 60.0);
+	}
+	const std::string id = bench.empty() ? "acid" : src;
+	p->ui->set_budget(3.0);
+	if (threaded) {
+		p->ui->set_threaded(true);
+	}
+	r.start_ml = p->item(id).liquid_ml;
+	double total = 0.0;
+	for (int k = 0; k < 1500; ++k) {
+		const double c0 = p->ui->collect_wait_ms();
+		const auto w0 = std::chrono::steady_clock::now();
+		p->ui->pointer(fx, fy, true);
+		p->ui->frame(1.0 / 60.0);
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - w0).count();
+		total += ms;
+		r.wait_total += p->ui->collect_wait_ms() - c0;
+		if (ms > r.wall_max) {
+			r.worst_wait = p->ui->collect_wait_ms() - c0;
+		}
+		if (ms > r.wall_max) {
+			r.worst_at = k;
+		}
+		r.wall_max = std::max(r.wall_max, ms);
+		r.over8 += ms > 8.0 ? 1 : 0;
+		r.over167 += ms > 16.7 ? 1 : 0;
+		const lab::ItemView v = p->item(id);
+		if (v.pours_ml_s + v.drips_ml_s > 1e-6) {
+			r.last_flow = k;
+		}
+		r.achieved_min = std::min(r.achieved_min, p->ui->achieved());
+		r.frames = k + 1;
+		if (r.last_flow > 30 && k > r.last_flow + 30) {
+			break;
+		}
+	}
+	r.wall_mean = total / r.frames;
+	return r;
+}
+}
+TEST_CASE("scratch: hitch table (Flow)") {
+		for (int run = 0; run < 3; ++run) {
+		for (const auto &b : std::vector<std::array<std::string, 4>>{ { "plain", "", "", "" }, { "layers", "data/benches/layers.json", "beaker", "empty" }, { "extraction", "data/benches/extraction.json", "thiosulfate", "flask_1" } }) {
+			const BudgetRun r = budget_pour(b[0], b[1], b[2], b[3], true);
+			MESSAGE("HITCH run " << run << " " << r.name << ": last flow " << r.last_flow / 60.0 << " s, mean " << r.wall_mean << " ms, max " << r.wall_max << " at frame " << r.worst_at << " of " << r.frames << ", over 8 ms " << r.over8 << ", over 16.7 ms " << r.over167 << ", worst frame waited in collect() " << r.worst_wait << " ms, all frames waited " << r.wait_total << " ms");
+		}
+	}
+}

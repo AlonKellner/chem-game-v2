@@ -194,6 +194,7 @@ public:
 	// have it whoever waits, as on the screen's own thread, and past it go on while nobody waits for the lab, until
 	// they have had `most_ms` (0: the budget alone). Off as a screen opens: a host with a second core turns it on,
 	// and gives `most_ms` most of a frame.
+	double collect_wait_ms() const; // SCRATCH
 	void set_threaded(bool on, double most_ms = 0.0);
 	// (Stage 586, GAME_SPEC §13.1) threaded, a frame that finds the last frame's steps still running, nothing on the
 	// screen moving by itself (no hand at work, no shake, the view still), gives them its time (a quarter second at most)

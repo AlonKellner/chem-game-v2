@@ -994,6 +994,7 @@ struct Ui::Impl {
 	bool threaded = false;
 	double view_ms = 0.0; // (Stage 512; the stepping thread's) how long the last batch's views took after its steps
 	double thread_most_ms = 0.0; // the steps' most on the thread while nobody waits for the lab (0: the budget alone)
+	double collect_wait = 0.0; // SCRATCH
 	bool in_flight = false; // (the screen's thread's: a batch is with the stepping thread)
 	int64_t views_made = 0; // the lab's views the screen's thread made itself (Ui::views_made)
 	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)

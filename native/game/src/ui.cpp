@@ -143,6 +143,8 @@ void Ui::Impl::launch() {
 	woke.notify_all();
 }
 
+double Ui::collect_wait_ms() const { return impl_->collect_wait; }
+
 bool Ui::Impl::batch_done() {
 	const std::lock_guard<std::mutex> lock(gate);
 	return batch_finished;
@@ -168,8 +170,10 @@ void Ui::Impl::collect() {
 			++waits;
 			yield.store(true);
 			{
+				const auto w0 = std::chrono::steady_clock::now();
 				std::unique_lock<std::mutex> lock(gate);
 				woke.wait(lock, [&] { return batch_finished; });
+				collect_wait += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - w0).count();
 				batch_finished = false;
 			}
 			in_flight = false; // (the lab is the screen's thread's again)
