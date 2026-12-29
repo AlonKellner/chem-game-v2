@@ -97,8 +97,8 @@ struct Lay {
 		}
 	}
 	// PROPERTIES: the facts as rows, each with its source's marker (a page's; a hover shows none: Stage 1699)
-	void facts(const std::vector<page::Fact> &all) {
-		heading("PROPERTIES");
+	void facts(const std::vector<page::Fact> &all, const char *title = "PROPERTIES") {
+		heading(title);
 		for (size_t i = 0; i < all.size(); ++i) {
 			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
 			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
@@ -320,8 +320,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			y += 40.0f;
 		}
 		if (!k.facts.empty()) {
-			heading("HOW MUCH");
-			facts(k.facts);
+			L.facts(k.facts, "HOW MUCH");
 		}
 		sources_list();
 		for (const std::string &s : k.mix.works) { // (what its words stand on, where no number above cites it)
@@ -1232,7 +1231,7 @@ auto Ui::Impl::paint_page() -> void {
 	const double now = a11y_clock;
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
 	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : k.mix.mixture != nullptr ? ": mixtures you have met (" + std::to_string(compendium::mixtures_met(memory).size()) + ")" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);

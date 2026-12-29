@@ -143,6 +143,9 @@ TEST_CASE("mixtures view: at a person's pace, a row opens the mixture's page, a 
 	hand.pause(0.6);
 	CHECK(hand.ui->compendium_page() == "mixture:brine");
 	CHECK(hand.alpha_of("WHAT IS IN IT") > 200);
+	CHECK(hand.alpha_of("HOW MUCH") > 200);
+	CHECK(hand.alpha_of("PROPERTIES") <= 0); // (one heading over its numbers, not two)
+	CHECK(hand.alpha_of("Compendium: mixtures you have met (2)") > 200); // (where "back" goes)
 	CHECK(hand.alpha_of("solute") > 200);
 	CHECK(hand.alpha_of("solvent") > 200);
 	within_panel(hand);
