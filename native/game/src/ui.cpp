@@ -1282,7 +1282,9 @@ void Ui::frame(double seconds) {
 				m.budget_ms = std::max(0.05, left / (rounds - r));
 			}
 			frame(seconds / rounds);
-			m.collect(); // (a threaded round's batch is collected before the next round's share is worked out: the rounds share the budget)
+			if (r + 1 < rounds) {
+				m.collect(); // (a threaded round's batch is collected before the next round's share is worked out: the rounds share the budget; the last round's is the next frame's, as ever: the steps run beside the drawing)
+			}
 		}
 		return;
 	}
