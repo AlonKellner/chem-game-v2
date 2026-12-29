@@ -60,4 +60,6 @@ the foot for 8 frames, a fifteenth of a second. In a wide flask, 30 mL by hand: 
 second; the liquid is too thin to be seen when its index is at its worst.
 
 **ammine on an x86:** main (e410fbc08, run 52484658135) crashes after 601 s, in step 12 of 38 or soon after. With the mend (07cd925cc, run
-52484654375) it is walked to its end, no scene without a number, nothing unresolved, in 2214 s; the check is under 0.1 % of that.
+52484654375) it is walked to its end, no scene without a number, nothing unresolved, in 2214 s; the check is under 0.1 % of that. That walk had phase 1 alone, and step 28's
+change at once. With phase 3 too (d467bd62e, run 52497219354) it is again walked to its end, in 2011 s: one row stands, step 8's, which
+the record has; nothing is new, and the record's other seven are gone.
