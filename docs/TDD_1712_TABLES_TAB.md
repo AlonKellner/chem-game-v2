@@ -59,13 +59,9 @@ Year1 and the Judge settled it after the first look).
    - The lesson-return test asserts the card's place after the return as well as its step: a lesson's card has no scroll of its own to restore.
 
 9. **The second review's mends and the Judge's rules** (`make review` of 899a4ac09a, BLOCK; tests `test_tables_round3.cpp`):
-   - **One panel at the right** (`one_right_panel`): the notices (x 1340, y 64 to 764) and the tables lie on one place. The panel shown shuts the notices at once
-     (they have no slide of their own; their own state is theirs and stays), and the notices come back as they were. The other way, the notices opened over the panel,
-     does not occur: the notices open only from the clock's menu, which is the right side's one panel and has taken the place before they open; the test
-     asserts the panel does not come back over them when the hand leaves the menu, and there is no mend to take out for that direction (the reviewer's first
-     picture: open the notices, then rest on the handle: the notices shut and the panel's buttons are the panel's, down to y 764).
+   - **One panel at the right** (superseded by item 10: the notices and the tables lie on one place and `lab/right_panel.hpp` decides which is open).
    - **Escape by one ordered list**: `Impl::escape_takers()` (`Ui::escape_takers()`), innermost first: the relabel field, the ring, the tutorial author's field, the
-     inspector's, the author's name, the clock's menu, tubing laid, the supplies' or storage search, a page, the compendium's search, a source box, the prediction's and
+     inspector's, the author's name, the experiments' list (`menu`), tubing laid, the supplies' or storage search, a page, the compendium's search, a source box, the prediction's and
      the report's fields, the planner's, the calculator's and the note field (each only while the notebook shows it: a field clicked and the notebook shut is no field in
      view), the pour menu, the part or goal editor, the brush, a line, probe, camera frame or part in hand, the chips, a vessel in hand. `tables_escape` is the last of
      them. The test goes through the whole list by itself: every name in it has a hand's way to open it in the test or is named OWED there, and a name in neither
@@ -81,6 +77,37 @@ Year1 and the Judge settled it after the first look).
      a part or a vessel in hand, the chips; their entries in the list are read from the code of `type()`.
    - **Changed existing assertions of this stage's own tests**: the two review-1 cases `a page change in the panel is eased ...` and `sliding shut ...` were hollow (the first sampled
      after the fade, the second could not fail) and are replaced by the cases of `test_tables_round3.cpp`.
+
+10. **The third review's findings and the Judge's direction (round 4)**: the findings were three cases of one kind, and are closed as the kind.
+   - **Which panel is open is ONE small function** (`lab/right_panel.hpp`, `next(State, Event)`): events are the handle pressed, a page opened from anywhere, the notices
+     pressed, Escape. The last asked for wins whatever is pinned (the notices pressed unpin the tables: the first finding, the menu opened by a rest with the panel pinned
+     showed the notices one frame); a page opened always pins the tables; what was replaced comes back only when asked for again. `Impl::right_event` is the one writer of the
+     tables' pin and the notices' flag (handle press, `open_tables`, the notices' button and close, Escape, and `open_page` for a page opened from a card beside the panel).
+     Other writers of the notices' flag (the notebook opening closes them, the debug view, a resume) are other panels' events and unchanged.
+   - **The hover-opening is CUT** (the Judge's choice, taken because the findings were all in hover and pin together): resting on the handle opens nothing; the panel opens by a
+     press (the handle's, Enter on it, or a page that opens it pinned) and shuts by the handle, Escape or the notices. The panel eases in and out on a press (`booknote_press`
+     does not snap the tables' share as it does the cabinets'). With no hover state the finding of a page opened from a card beside a panel open by hover only (3) has no
+     case left: the panel is pinned already; `open_page` pins it anyway. The three tests of resting (fresh bench, slide, pour clear) are rewritten for a press and a rest that opens nothing.
+   - **Presses**: `tables_press` is asked first in `Impl::press`, in SCREEN positions (`screen_px`, `screen_py`), not the room's after the zoom. The property test (the panel
+     over the battery bench's jacks and clips, at 1x and zoomed 2.5, a press on every 40 px of the panel and on every tool under it, then a press on another tool) finds the
+     lab's save unchanged. It does NOT fail with the old order put back (checked: N3 below): the jacks under the panel are protected earlier in the press, so that finding is a
+     property held and tested, with no mend of mine to show failing; the order is kept as the Judge asked.
+   - **The notebook's own densities row** turns the notebook to the page as before and opens no panel (`open_page`: the notebook's reference tab, not hosting).
+   - **Minors**: 5 (the prediction field is open only as `type_predict` takes it) and 6 (the reactions' scroll ends 6 px longer) are one line each, no test (OWED: a test of each);
+     8 the source markers are REQUIRED (the review's densities case, and at least two of the four tables of the RB1 case); 9 the comment names `test_tables_round3.cpp` and the entry is
+     the experiments' list.
+   - **Tests**: `tables round 3: the clock's menu opened by RESTING ...` (the first finding, with the tables pinned), `thousands of seeded sequences` (3000 sequences of the four events
+     on the one function: at most one open, the last asked for open, nothing opens unasked), `seeded random presses at a person's pace` (six seeds of eight presses on the real screen),
+     `a rest on the handle opens nothing`, `the panel open over the lab ...`, `a row pressed in the NOTEBOOK's own densities table ...`, and the card test now presses the card's door to its page.
+
+| mend (round 4) | taken out as | test | the failing line |
+|---|---|---|---|
+| the notices pressed unpin the tables | `State.tables` kept | `tables round 3: the clock's menu opened by RESTING ...` | `test_tables_round3.cpp:471`, `:475`, `:476` |
+| the notebook's row as before | the branch out | `tables round 3: a row pressed in the NOTEBOOK's ...` | `test_tables_round3.cpp:636` |
+| a rest opens nothing | the rest's skip out | `tables round 3: a rest on the handle ...`, `tables tab: from a fresh bench ...` | `test_tables_round3.cpp:487`, `:488`; `test_tables_tab.cpp:88` |
+| the press eases the panel (SM1) | `panels_slide(1e300)` for the tables | `tables tab: at a person's pace ...` | `test_tables_tab.cpp:144` |
+| Escape through the one function | `hover = None` only | `tables review: ...` | `test_tables_review.cpp:20`, `:66`, `:92` |
+| the panel's press first | order put back | `tables round 3: the panel open over the lab ...` | does not fail (see above) |
 
 ## The mends and the test that fails without each (mend taken out, its test run, the failing line)
 
