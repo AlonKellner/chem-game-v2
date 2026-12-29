@@ -81,3 +81,5 @@ passes on base: ui: what is in the air falls at the frame's clock, not by the la
 ## Records
 
 No digest moves (the lab and kernel are untouched; no golden holds a hand's pour at a clock). Sessions' and pace records are the Mac's and the user is playing: none made here.
+
+passes on base: ui: a pour doubling the clock does not flash the budget's "keeping" warning (Stage 1673): main has no pour that doubles the clock, so nothing there can flash it; on the branch it fails without the rescale of `achieved` (the speed kept to stays under 0.9 of the doubled clock for some 16 rounds), which is what it holds
