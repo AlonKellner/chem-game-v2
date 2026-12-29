@@ -2376,7 +2376,7 @@ struct Ui::Impl {
 	struct BarCross {
 		bool side = false, wright = false; // (wright, wsince: the words' own side, a pour's pairs)
 		double wsince = -1.0e9;
-		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9, last_target = 0.0, gap = 0.0, last_ptr = 0.0; // (Stage 1709: the pointer's last volume, the gap at the crossing)
+		double shown = 0.0, since = 0.0, seen = -1.0e9, gap = 0.0, last_ptr = 0.0, last_ty = 0.0, g0 = 0.0; // (Stage 1709: the gap at the crossing, the pointer's last height, the target's last height, the gap the ease closes in its time)
 		bool easing = false;
 	};
 	std::map<int, BarCross> bar_cross;

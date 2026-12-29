@@ -1739,8 +1739,8 @@ auto Ui::Impl::bar_target(float y) const -> double {
 				drop = drop || (b > 0.0 && b < most && std::fabs(y_on(b) - at_y) <= SNAP_PX);
 			}
 		}
-		if (drop && (is_layer(at) || is_end(at))) { // (a boundary or an end replaces the mark it fell within a pixel of)
-			column.erase(std::remove_if(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f && !is_layer(o.ml) && !is_end(o.ml); }), column.end());
+		if (drop && (is_layer(at) || is_end(at))) { // (a boundary replaces a mark it fell within a pixel of, an end a mark or a boundary: an end is never dropped)
+			column.erase(std::remove_if(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f && !is_end(o.ml) && (is_end(at) || !is_layer(o.ml)); }), column.end());
 			drop = std::any_of(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f; });
 		}
 		if (!drop) {

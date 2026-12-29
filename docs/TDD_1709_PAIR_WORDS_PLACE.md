@@ -36,8 +36,9 @@ the range stage, which moves every bar onto one function, and said so here, not 
 - **A thin layer** (a slot under 45 px): its boundaries' windows are what the gaps leave; the line still lands on the boundary when the cursor is
   within the window it has. The loss of room between close marks is said in GAME_SPEC §13 (two marks under 18 px apart leave a third of the gap each).
 - A side crossing's ease runs in the height of the column the pointer is on, toward the pointer and never past it or away; the line behind the
-  pointer closes its gap over time from the moment the hold ends (a third of the gap per `CROSS_EASE_S/3`), never the whole rest in one frame (a case moves
-  for more than 0.25 s and stops: the biggest frame's move of the active line 7.5 px and 15 px, under 30).
+  pointer closes its gap in main's time: from the frame it may begin to close it notes the gap in px (g0) and each frame closes g0 x dt / 0.25 s plus what the target
+  itself moved that frame (no more than the pointer's step), never past the target; a hold keeps the count, and after a hold the gap it then has is the new g0
+  (0.25 s, 15 px a frame at most on a 300 px bar).
 
 Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 
@@ -48,7 +49,9 @@ Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 | 4 | seeded hands, six legs each, steps of 0.25 to 2 px | "... seeded random hands ..." | no |
 | 5 | BM1 fires on a turned line, a target line going up and a crossing's line 40 px from the pointer | "BM1 fires on ..." | no (BM1 is new) |
 | 6 | a hand that crosses sides, keeps moving for more than the ease's length and stops: no frame closes the whole of the rest | "... keeps moving for more than the ease's length and then stops ..." | no |
-| 7 | a full bottle over a 50 mL-class beaker, both bars swept down and up: monotone but for one leap where the pointer passes the target pair's top | "ui: the pour bar's target line never turns back ... overflows too (Stage 1709)" | no |
+| 7 | (sweeps begin after the hand has taken its aim, a move of more than a shake from where it pressed: the first aim from the press's "all" is Stage 381's, not a turn) a full bottle over the 50 mL beaker (it overflows, required), both bars swept down and up, no leap allowed: BM1 holds | "ui: the pour bar's target line never turns back ... overflows too (Stage 1709)" | no |
+| 9 | a 1 mL film on top of the 250 mL beaker, the pointer above the liquid on either side: nothing pours, the end is not dropped | "... a film of 1 mL on top ..." | no |
+| 10 | a hand crosses sides and keeps moving: the passive pair's line reaches its target | "... passive pair's line reach its target ..." | no |
 | 8 | a press held in the gap pours all after the bar's wait; the pouring pair's foot itself pours (main's check kept) | the Stage 1685 case, in place | no |
 
 What a frame is judged by: every sweep and every hand's leg runs with the lab's clock held (`Pouring p(true, true)`, asserted paused): nothing
@@ -64,12 +67,13 @@ What turned under the strict reading, mended in the code (paint_bar): a pour's p
 pointer entering or leaving the pair's height began an ease with no crossing (now the x alone, as the words and `bar_target`); the ease's hold
 looked at the target's motion, not the pointer's (now: it closes while the pointer stands still or goes the way the target lies, and a pour's pair
 only goes up as the pointer goes away from the press's centre, the target pair's down); its tail was a fifth of the gap for ever (now the larger of
-a fifth and 0.5 px a 1/60 s frame, never past the target, then it ends). BM1's one allowance: a crossing's line that goes toward the pointer by no
-more than a window + 1 px + a step and ends no farther from it is the user's own rounding (the target snapping onto a boundary as the pointer
-enters its 15 px window), not a fault; the self-test still fires on a line that goes away.
+g0 x dt / 0.25 s, never past the target, then it ends); the passive pair of a pour closes on the pointer's going away from the centre alone, as the active. BM1's
+active clause: no more than a fifteenth of the ease's greatest gap plus the pointer's step a frame; one allowance: a snap of no more than a window + 1 px + a step
+in the pointer's own way (the target taking a boundary as the pointer enters its 15 px window), not a fault; the self-test still fires on a line that goes away.
+A bar's end is never dropped for a boundary within a pixel of it (a thin top layer's): within a pixel of an end the boundary goes.
 
 Main's test lines changed: the Stage 1685 gap case (replaced in place: the gap pours all after the wait); Stage 1678's off-bar-height case (states
-the share); Stage 345's line case (looks after 60 frames, not 20: the ease closes over time); test_ui's `bar_lock` oracle is main's. Stage 1232's stay.
+the share); Stage 345's line case keeps main's 20 frames; test_ui's `bar_lock` oracle is main's. Stage 1232's stay.
 
 Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at the narrowest in the bench's vessels; marks and ends 6 down to
 1.5 where two close marks share a third; main's third rule: 0.34. No stop has none: a bar end within 6 px of a boundary shares the gap in proportion (the end's window is the part its own 6 px leave).
@@ -77,7 +81,8 @@ Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at t
 `tools/pass_budget.json`: main's is put back; the gate decides whether it holds (see the gate's line below).
 
 Left over from the review (ffc04516a), said not hidden:
-- The gap answers "all" (0 left); the target pair's top, with a pour that would overflow the target, reads what is left over its brim, so the line
-  leaps by that amount where the gap meets the top, the pointer's own way (a leap, not a turn). The range stage (the user, 2026-12-28 18:24Z) bounds
+- The gap answers "all" (0 left); the target pair's top, with a pour that would overflow the target, reads what is left over its brim; the law
+  allows that leap by itself (BM1 has no allowance for it; tap's fill and a standing vessel's bar read the same 15 px window). The range stage (the user, 2026-12-28 18:24Z) bounds
   the pouring pair's own foot by the room, ends the leap and paints it red.
-- The tap's fill and a standing vessel's bar are not through `bar_target`: left for the range stage.
+- The tap's fill and a standing vessel's bar are not through `bar_target`: left for the range stage; they read the layers' lock's 15 px (it was 24)
+  through `layers_ml_at`, the one function, which this stage narrows (said, not hidden).

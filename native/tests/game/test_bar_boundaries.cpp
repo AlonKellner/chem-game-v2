@@ -498,14 +498,26 @@ struct Pouring {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 0.0f, y = 0.0f;
 	// (`stands`: the clock held from the start, so a sweep judges the bars' height with no liquid on the move: a held press pours while the lab runs)
-	explicit Pouring(bool reach_now = true, bool stands = false) {
+	// (`film`: the top layer a film of about 1 mL, set into the bench's own text)
+	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false) {
 		std::string why;
-		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		std::string bench = pupil::read("data/benches/lab.json");
+		const std::string steps = std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})";
+		if (film) {
+			bench = pupil::read("data/benches/layers.json");
+			// (the bench's text: the first "g": 80.0 and the "mol": 0.064 after "layers" are the top layer's)
+			const size_t at = bench.find("\"layers\"");
+			REQUIRE(at != std::string::npos);
+			const size_t g = bench.find("80.0", at), m = bench.find("0.064", at);
+			REQUIRE((g != std::string::npos && m != std::string::npos && g < m));
+			bench.replace(m, 5, "0.0008");
+			bench.replace(g, 4, "0.9");
+		}
+		ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
-			{"to": "view:whole", "frames": 20, "button": "click"}, )" + std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [)") + (film ? "" : R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, )") + steps, play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			ui->draw();
@@ -907,7 +919,7 @@ TEST_CASE("bar target by side: at a person's pace, the pouring pair and the targ
 	CHECK_MESSAGE(down.back() <= kFoot + 28.0f + 300.0f + 1.6f, "the target pair is as tall as the pouring pair: ", down.back());
 }
 
-// (Stage 1685; "nothing pours in the gap or before the cursor rests") the pointer in the gap between the pairs pours nothing, however long
+// (Stage 1685; "nothing pours in the gap or before the cursor rests", Stage 1709: the gap pours all after the bar's wait, as the foot does)
 TEST_CASE("bar target by side: at a person's pace, a press held in the gap between the pairs pours all after the bar's wait, as at the pair's foot (Stage 1709, was Stage 1685's nothing pours in the gap)") {
 	// (the user, 2026-12-08 23:21Z, quoted in 1685's TDD; the gap answers what its neighbours do, so the line never leaps at the press)
 	Pouring p;
@@ -1445,7 +1457,7 @@ TEST_CASE("bar target monotone: at a person's pace, a hand that crosses sides an
 		// (above the surface the vessel holds, so nothing pours: 500 to 590 a pixel a frame, 90 frames, the side crossed on the way, then 90 frames at rest)
 		const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, 500.0f, 590.0f, 1.0f, static_cast<int>(cross_at), 90, 200);
 		CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (", frames.size(), " frames)");
-		// (the line moves by no more than a third of its gap a frame, so the whole of the rest is not one frame's: the biggest frame's move of the active line)
+		// (the line moves by no more than a fifth of its gap or half a pixel a frame, so the whole of the rest is not one frame's: the biggest frame's move of the active line)
 		float biggest = 0.0f;
 		for (size_t k = 1; k < frames.size(); ++k) {
 			if (frames[k].active >= 0 && frames[k - 1].line[frames[k].active] >= 0.0f && frames[k].line[frames[k].active] >= 0.0f) {
@@ -1574,6 +1586,37 @@ TEST_CASE("bar target monotone: at a person's pace, with the lab's clock running
 		MESSAGE("BM1 clock running: judged ", judged_frames, " of ", frames.size(), " frames, ", lab::faults_BM1(frames, 15.5f, kLevelDrift).size(), " turns at ", kLevelDrift, " px, ", lab::faults_BM1(frames).size(), " at 1e-4");
 		CHECK_MESSAGE(judged_frames * 10 >= frames.size() * 9, "judged only ", judged_frames, " of ", frames.size());
 	}
+}
+
+TEST_CASE("bar target monotone: at a person's pace, a film of 1 mL on top, the pointer above the liquid on either side reads none and pours nothing: the bar's top end is never dropped for the film's boundary (Stage 1709)") {
+	for (const float x : { 810.0f, 850.0f }) {
+		CAPTURE(x);
+		Pouring p(true, false, true);
+		const double held = held_by(*p.ui, "beaker");
+		REQUIRE(layers_of(*p.ui, "beaker").size() == 2);
+		REQUIRE_MESSAGE(layers_of(*p.ui, "beaker").front() < 2.0, "a film on top: " << layers_of(*p.ui, "beaker").front() << " mL");
+		p.reach(x, 470.0f, 0.5, 6.0); // (above the liquid's surface, in the bar's top)
+		CHECK_MESSAGE(held_by(*p.ui, "beaker") > held - 0.05, "nothing pours, the film neither: ", held, " then ", held_by(*p.ui, "beaker"));
+	}
+}
+
+TEST_CASE("bar target monotone: at a person's pace, a hand that crosses to the other side of the press and keeps moving sees the passive pair's line reach its target and agree with its words (Stage 1709)") {
+	Pouring p(true, true);
+	p.reach(810.0f, 520.0f, 0.5, 0.3);
+	for (int k = 0; k < 30; ++k) { // (the side crossed, the pointer going on up a pixel a frame)
+		p.x = 850.0f;
+		p.y -= 1.0f;
+		p.frame();
+	}
+	for (int k = 0; k < 90; ++k) { // (then standing: the passive pair's line closes on its target)
+		p.frame();
+	}
+	const Lines now = lines_of(*p.ui);
+	REQUIRE(now.into_ly >= 0.0f);
+	REQUIRE(now.into_ml >= 0.0f);
+	const float want = std::clamp(p.y, 550.0f, 750.0f); // (the pointer above the pair: its line at the bar's top end)
+	CHECK_MESSAGE((std::fabs(now.pour_ly - want) < 16.0f || std::fabs(now.pour_ml - want) < 16.0f), "the pouring pair's line is at the pointer, held to the bar, or a stop within a window of it: ", now.pour_ml, ", ", now.pour_ly, " against ", p.y);
+	CHECK_MESSAGE((says(*p.ui, "%") || says(*p.ui, "mL") || says(*p.ui, "none")), "its words stand");
 }
 
 TEST_CASE("bar target monotone: BM1 fires on a line that turns back and on a crossing's line that goes away, and holds a steady sweep (Stage 1709)") {

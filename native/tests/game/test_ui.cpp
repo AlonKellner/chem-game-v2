@@ -1728,28 +1728,37 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 // pouring pair's target line never turns back, a pour that would overflow its target included (the line leaps where the gap meets the target
 // bar's top by what would be left over the brim, the pointer's own way)
 TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709)") {
-	for (const std::string &target : { std::string("flask"), std::string("beaker") }) {
+	for (const std::string &target : { std::string("flask"), std::string("phenolphthalein") }) {
 		CAPTURE(target);
 		BarPour b(0.0f, 18, target, 0.0f, true);
+		const ItemView into_v = b.p.item(b.into);
+		const lab::glass::Vessel *into_g = lab::glass::find(into_v.glassware, into_v.nominal_ml);
+		REQUIRE(into_g != nullptr);
+		if (target == "phenolphthalein") {
+			REQUIRE(b.into0 + b.from0 + b.p.item("phenolphthalein").solid_ml > into_g->capacity()); // (the 50 mL beaker: this pour overflows it)
+		}
 		const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 		REQUIRE(g != nullptr);
 		MESSAGE(target << ": the bottle holds " << b.from0 << " mL, the target " << b.into0 << " mL");
 		for (const float dir : { 1.0f, -1.0f }) {
 			std::vector<lab::BarFrame> frames;
-			const float top = b.foot - 300.0f, bottom = b.foot + 2.0f * 28.0f + 300.0f;
-			b.frames(10, b.fx, dir > 0.0f ? top : bottom);
+			const float top = b.foot - 300.0f, bottom = b.foot + 28.0f + 300.0f; // (the target pair's foot: a pointer farther under it is out of both bars' range)
+			// (the hand arrives and takes its aim, a move of more than a shake from where it pressed (Stage 381): a sweep begins from a line at rest, not from the press's "all")
+			b.frames(2, b.fx, (dir > 0.0f ? top : bottom) - dir * 12.0f);
+			for (float y = (dir > 0.0f ? top : bottom) - dir * 12.0f; (dir > 0.0f ? y < top : y > bottom); y += dir) {
+				b.frames(1, b.fx, y);
+			}
+			b.frames(40, b.fx, dir > 0.0f ? top : bottom);
 			for (float y = dir > 0.0f ? top : bottom; (dir > 0.0f ? bottom - y : y - top) > 0.0f; y += dir) {
 				b.frames(1, b.fx, y);
 				lab::BarFrame f;
 				f.pointer_y = y;
-				f.centre = b.foot + 28.0f;
+				f.centre = b.foot + 14.0f; // (the press's centre: the pair's foot and the target pair's top a margin each side)
 				f.line[0] = b.target_y();
 				f.liquid_moving = b.flow() > 0.0;
 				frames.push_back(f);
 			}
-			size_t leaps = 0;
-			const std::vector<std::string> turns = lab::faults_BM1(frames, 15.5f, 1.0e-4f, true, &leaps);
-			CHECK_MESSAGE(leaps <= 1, leaps << " leaps in one sweep");
+			const std::vector<std::string> turns = lab::faults_BM1(frames);
 			CHECK_MESSAGE(turns.empty(), (turns.empty() ? std::string() : turns.front()) << " (" << target << ", " << (dir > 0.0f ? "down" : "up") << ", " << turns.size() << " turns)");
 			size_t judged = 0;
 			for (const lab::BarFrame &f : frames) {
@@ -1868,7 +1877,7 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
 		CAPTURE(x);
 		CAPTURE(y);
-		for (int f = 0; f < 60; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s; Stage 1709: the line behind the pointer closes the rest of its gap by thirds over time, never in one frame, so 60 frames (a second))
+		for (int f = 0; f < 20; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s, so a look after 20 frames unpainted would see it part way)
 			b.frames(1, x, y);
 			b.p.ui->draw();
 		}
