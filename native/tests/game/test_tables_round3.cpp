@@ -592,10 +592,12 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 			hand.ui->zoom(900.0f, 540.0f, zoom);
 			hand.pause(0.5);
 		}
-		std::vector<std::pair<float, float>> tools; // (the jacks and clips where the bench shows them, before the panel covers them)
+		std::vector<std::pair<float, float>> tools, others; // (the jacks and clips where the bench shows them, before the panel covers them)
 		for (const lab::a11y::Element &e : hand.ui->elements()) {
 			if ((e.name.rfind("jack:", 0) == 0 || e.name.rfind("clip:", 0) == 0) && e.x > 1340.0f && e.x < 1860.0f && e.y > 92.0f && e.y < 1012.0f) {
 				tools.emplace_back(e.x + 0.5f * e.w, e.y + 0.5f * e.h);
+			} else if ((e.name.rfind("jack:", 0) == 0 || e.name.rfind("clip:", 0) == 0) && e.x > 100.0f && e.x < 1300.0f && e.y > 92.0f && e.y < 1012.0f) {
+				others.emplace_back(e.x + 0.5f * e.w, e.y + 0.5f * e.h);
 			}
 		}
 		hand.press("booknote:tables");
@@ -621,6 +623,11 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 			hand.ui->pointer(tx, ty, true);
 			hand.ui->pointer(tx - 30.0f, ty - 30.0f, true);
 			hand.ui->pointer(tx - 30.0f, ty - 30.0f, false);
+			if (!others.empty()) { // (a lead begun on that tool would end on this one: a wire, and the lab's save would differ)
+				hand.ui->pointer(others.front().first, others.front().second, false);
+				hand.ui->pointer(others.front().first, others.front().second, true);
+				hand.ui->pointer(others.front().first, others.front().second, false);
+			}
 			++presses;
 			if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
 				hand.press("booknote:tables");
