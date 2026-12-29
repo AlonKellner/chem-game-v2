@@ -614,3 +614,24 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 		CHECK(lab_of() == before);
 	}
 }
+
+TEST_CASE("tables round 3: a row pressed in the NOTEBOOK's own densities table turns the notebook to the page as before; the panel does not open (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:clock");
+	hand.press("notebook");
+	hand.press("notebook:tab:reference");
+	hand.press("notebook:ref:densities");
+	hand.pause(0.5);
+	std::string row;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		row = row.empty() && e.name.rfind("reference:densities:", 0) == 0 && e.role == lab::a11y::Role::Row ? e.name : row;
+	}
+	REQUIRE_MESSAGE(!row.empty(), "a density row in the notebook");
+	hand.press(row);
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page() != "");
+	CHECK(hand.seen("notebook:tab:reference")); // (the notebook still open, on the page)
+	CHECK_FALSE(hand.seen("tables:compounds")); // (the same page not shown twice, side by side)
+}
