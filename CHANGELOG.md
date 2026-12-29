@@ -4,9 +4,10 @@
 
 - `docs/TDD_1751_FLAME_GHOSTS.md`. Zoomed in at a lit burner and back out, the eye's glare drew a large orange copy of the
   flame above it (the user, 2026-12-29). The cause was pixels past the flame's shimmer, which show the wall under a key of
-  their own. The meter and the glare took them for a body's pixels and read the light they last held, the near flame's. Any
-  pixel that shows the wall now takes the wall's light. `make glare-zoom` holds it: zoomed 8 times and back, main had
-  9 914 pixels past the white against 263 before the zoom; this stage has 265.
+  their own. The meter and the glare took them for a body's pixels and read the light they last held, the near flame's,
+  and the anchor carried it into a moving view. Where the wall is drawn its pixels' light is now cleared, and the meter
+  takes the wall's. `make glare-zoom` holds it: zoomed 8 times and back, then panned, main had 9 914 pixels past the white
+  against 263 before the zoom; this stage has 265.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

@@ -1022,6 +1022,8 @@ void pixel_main() {
 		vec4 wall = wall_key();
 		imageStore(key_image, at, vec4(wall.x, wall.y, wall.z, -3.0));
 		imageStore(aux_image, at, vec4(0.0));
+		imageStore(hist_image, at, vec4(0.0)); // (Stage 1751) no light of a body left where the wall is shown: the anchor
+		imageStore(prox_image, at, vec4(0.0)); // takes it whole, and the glare reads it while the view moves
 		return;
 	}
 #endif
@@ -1031,6 +1033,8 @@ void pixel_main() {
 			imageStore(shown_image, at, wall_shown(p, 1.0));
 			imageStore(key_image, at, wall);
 			imageStore(aux_image, at, vec4(0.0));
+			imageStore(hist_image, at, vec4(0.0)); // (Stage 1751, as the shimmer's)
+			imageStore(prox_image, at, vec4(0.0));
 		}
 		return;
 	}

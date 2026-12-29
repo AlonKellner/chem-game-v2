@@ -4,7 +4,7 @@ LAB_GLARE_PROBE, docs/TDD_1332_GLARE.md). From the play's log: under the mark `l
 display's white) every probe's picture the same with the glare and without it; under `dim` and `green` (sodium's flame,
 then barium's, at 1 % of the room's lights) every probe's veil within a tenth of the reference's (the limit written before any number was read).
 (Stage 1751) From the second play's log (data/plays/flame_zoom.json, the user's flame ghosts): a burner lit low, under
-`zoomed` (at rest after the view was zoomed in at the flame and out again) no more light past the white than under
+`zoomed` (after the view was zoomed in at the flame and out again, at rest and panned) no more light past the white than under
 `before` (the same view before the zoom), within twice: no flame's light left behind where the wall is shown.
 
   python3 -I tools/glare_check.py build/glare/run.log [build/glare/zoom.log]
@@ -33,10 +33,15 @@ def zoomed(text):
 	most_n, most_e = max(n for n, _, _ in before), max(e for _, e, _ in before)
 	print(f"glare_check: flame zoomed: `before` {len(before)} probes at the scale {scale:.5g}, the most {most_n} px past white, light {most_e:.5g}; "
 		f"back at that scale after the zoom {len(after)} probes, the most {max((n for n, _ in after), default=0)} px, light {max((e for _, e in after), default=0.0):.5g}")
+	deepest = max(range(len(rows)), key=lambda i: rows[i][3])
 	if went is None:
 		failed.append("the view never went in (no probe at 1.5 times the scale before)")
-	elif not after:
-		failed.append("no probe back at the scale before the zoom")
+	elif rows[deepest][3] < 6.0 * scale:
+		failed.append(f"the view went in only {rows[deepest][3] / scale:.3g} times (the play's nearer round is 8): the run ended early?")
+	elif not any(i > deepest and at(s) for i, (_, _, _, s) in enumerate(rows)):
+		failed.append("no probe back at the scale before the zoom after the nearest view")
+	if "play.gd: done" not in text:
+		failed.append("the play did not finish (no `play.gd: done`)")
 	for n, e in after:
 		if n > 2 * most_n or e > 2.0 * most_e:
 			failed.append(f"back at the scale {n} px past the white, light {e:.5g}: more than twice the most before the zoom ({most_n} px, {most_e:.5g})")

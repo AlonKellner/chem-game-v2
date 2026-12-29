@@ -6402,11 +6402,11 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
   to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
   white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. A pixel that
-  shows the wall (its own, or past a flame's shimmer: Stage 319) has the wall's light, never what its state last held
-  (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`: a flame seen nearer left its light there, and the glare drew it at the
+  shows the wall (its own, or past a flame's shimmer: Stage 319) has the wall's light, never what its state last held: its
+  state is cleared where the wall is written, so the anchor carries none of it into a moving view (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`: a flame seen nearer left its light there, and the glare drew it at the
   view's old scale, the user's flame ghosts). Held: within a tenth of the reference at 0.1 to 2 degrees, on the CPU's
   build and on the GPU (`make glare-check`); a burner lit low, the view zoomed in at it by the wheel's notches and out,
-  back at the scale before the zoom no more light past the white than before it, within twice (`make glare-zoom`,
+  then panned, back at the scale before the zoom no more light past the white than before it, within twice (`make glare-zoom`,
   `data/plays/flame_zoom.json`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
