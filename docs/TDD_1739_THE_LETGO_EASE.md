@@ -4,11 +4,11 @@ Stage 1673 (the pour twice as quick) let the bottle stop at once at a let-go (th
 put after it: the bottle comes upright in one ease, at a held acceleration, instead of stopping and then turning back.
 
 ## The law (one law, one number)
-- `LETGO_TURN_ACCEL` 2.95 (the tilt, 1 = about 119 deg, a lab second squared; about 350 deg/s^2): from rest, or from a speed
+- `LETGO_TURN_ACCEL` 2.95 (the tilt, 1 = about 119 deg, a screen second squared; about 350 deg/s^2): from rest, or from a speed
   already toward upright (a tipping speed is not carried), the turn speeds up at that acceleration to the midway, slows at the
   same one to rest at the target (v^2 / 2x once the slowing begins, at most 1.3 times the acceleration), in 32 substeps a frame.
-  T, the way from the pouring tilt to upright, is 1.09 s (the user's "1.1 s", Judge's instruction: no T of our own).
-  The first version had 2.83 (T 1.09 at the 100-degree way); 2.95 was the pace test's count within 68 and 51 frames before the way to the hand moved beside the turn.
+  T, the way from the pouring tilt to upright, is 1.07 s (the user's "1.1 s", Judge's instruction: no T of our own).
+  The first version had 2.83 (T 1.09 s at the 100-degree way); 2.95 was chosen so that the pace test's count stays in step with the user's "A, yes." (2026-12-29T15:16:28Z, A's whole way back). The pace test counts BACK as 81 frames at 60 (1.35 s) and 62 at 45 (1.38 s), a little over the "1.2 to 1.3 s" the user was told: that figure is the ease itself (the turn and the way to the hand, 74 to 80 frames at 60 in the table, 1.23 to 1.33 s), while the test counts every frame from the let-go until the bottle is upright, the hand at rest and nothing leaving the lip, one frame of slack over the 80 at 60; at 45 the 62 is the measured count itself (the frames are coarser: the way to the hand begins in the first frame in which nothing leaves the lip, up to a frame of 22 ms after it). The limits are those of "A, yes." and no further.
 - The way to the hand (`LETGO_HAND_ACCEL` 3.3 shares of the way a second squared = 4 / T^2, T 1.1 s) begins in the first frame in which
   nothing leaves the lip (what runs at most `STILL_ML_S`, 5 / 10 / 12 frames after the let-go at the slow / middle / full aim), beside
   the turn, on one held acceleration rest to rest, the same law and substeps as the turn (not a quintic: held acceleration needs
@@ -60,7 +60,7 @@ put after it: the bottle comes upright in one ease, at a held acceleration, inst
 - :1516 `begin_move` `by_lab` (Pours or Back): the start speed is the lab's tilt speed; the ease's `soft` keeps it as `move_v`; :1528 `soft_skip` (a soft Return).
 - :1847-1848 `say_poured`: `Return` is stopped only once what runs is at most `STILL_ML_S` for the ease (`!soft_move` for the others).
 - :1912-1929 the press branch: a press in the ease (eased >= 1) begins an Approach with `soft`; a press once the way to the hand has begun (eased < 1) takes the old Approach with the carried speeds (:1925; the press-again test passes through it).
-- :1931-1945 the let-go: `Hand::Back` is never entered with liquid running (`begin_move(Return, rate, true)`); with nothing running `Back` then `Return` as before.
+- :1931-1945 the let-go: `Hand::Back` is entered by nothing now (the let-go goes to `Return` at once, with liquid running soft; with nothing running plain, as the earlier `Back` then did over no flow): its readers (:1546, :1953-1960, :2058) are kept for the state and are dead code the stage leaves for its own cleanup.
 - :2014-2022 the Back update (`Back` to `Return`): unchanged.
 - :2025-2103 the Approach / Return motion: the ease's branch (turn and way to the hand, `go_hand`); the others keep the 0.5 s quintic.
 - :2111 `hand != Pours` (the end of the frame): the ease takes the let-go's own end-of-frame path.
@@ -73,7 +73,7 @@ turn as above and its pour begins from the weakened flow, never above it.
 ## Tests
 - `ui: after a let-go the bottle comes upright in one ease: every frame judged from the let-go to its rest ...`: every frame
   from the let-go to rest, angle 0 and the arrival included: the turning speed changes by under 10 a frame at 60 and 45 (the
-  middle's at 60), the stop in the let-go's own frame (LET_GO_SLACK), what leaves the bottle at most 1.17 / 10.4 / 20.6 mL (the
+  middle's at 60), the let-go's own two frames included (the ease begins in them from rest, a tipping speed not carried: under 10 as in every other frame, `cut_turn`; the Stage 1673 stop's slack, LET_GO_SLACK, belongs to the press-anew case), what leaves the bottle at most 1.17 / 10.4 / 20.6 mL (the
   limits of 1673, never widened), the stream only weakens.
 - `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20, 30, 45 and 60 frames after the let-go, it pours
   again within 45 frames. It fails on the first design (55, 86, 83, 68 frames).

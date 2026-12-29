@@ -2282,7 +2282,7 @@ struct Ui::Impl {
 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
-	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a second squared: 12.4 is
+	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 2.95 is
 	// about 350 deg/s^2, the 100 deg upright in 1.07 s (the user's word, q1954: "1.1 s"; every frame under 10 at 60 and 45 fps); a press inside it
 	// takes the same (it slows, stops, goes forward again)
 	static constexpr double LETGO_TURN_ACCEL = 2.95;
