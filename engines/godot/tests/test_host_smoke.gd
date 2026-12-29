@@ -814,3 +814,73 @@ func test_asleep_the_host_rests_and_a_key_wakes_it() -> void:
 	await wait_process_frames(2)
 	assert_false(_lab.asleep(), "awake")
 	assert_eq(OS.low_processor_usage_mode, was, "the host as it was")
+
+# (Stage 1731) the player's own files: at the defaults where the game has kept them since Stages 55, 61, 220 and 245; with
+# "" nothing is read or written, though a supply's picture is captured and an authored bench kept (a tool's run)
+func _keeping(folder: String, bench: String) -> ChemLab:
+	var lab := ChemLab.new()
+	lab.bench_path = bench
+	lab.tutorial_path = ""
+	lab.progress_path = ""
+	lab.packs_folder = ""
+	lab.authored_folder = folder
+	lab.pictures_path = folder.path_join("pictures.json") if folder != "" else ""
+	add_child(lab)
+	return lab
+
+func test_a_lab_with_no_folder_of_the_players_keeps_nothing_and_warns_of_nothing() -> void:
+	var usual := ChemLab.new()
+	assert_eq([usual.progress_path, usual.packs_folder, usual.authored_folder, usual.pictures_path],
+			["user://progress.json", "user://packs", "user://authored", "user://pictures.json"], "the game's own")
+	usual.free()
+	var own := "user://keeping-test"
+	_clear(own.path_join("mine"))
+	_clear(own)
+	DirAccess.make_dir_recursive_absolute(own)
+	# a bench whose one supply holds what no bench of the game's does: its picture is in no file built ahead
+	var bench := own.path_join("bench.json")
+	var made := FileAccess.open(bench, FileAccess.WRITE)
+	made.store_string(JSON.stringify({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 73.0 + 0.001 * (Time.get_ticks_usec() % 1000)}}}]}))
+	made.close()
+	var took := 0
+	for folder in [own, ""]: # (first with a folder: the same gestures do write, and how long the capture takes)
+		var before := DirAccess.get_files_at("user://")
+		var folders := DirAccess.get_directories_at("user://")
+		var began := Time.get_ticks_msec()
+		_lab = _keeping(folder, bench)
+		await wait_process_frames(2)
+		_click("menu:experiments")
+		await wait_process_frames(10)
+		_click("menu:author:new")
+		await wait_process_frames(3)
+		_click("author:keep")
+		await wait_process_frames(6)
+		for c in "mine":
+			_lab.key(0, c.unicode_at(0))
+			await wait_process_frames(4)
+		_lab.key(2, 0) # (CG_KEY_ENTER)
+		if folder != "":
+			await wait_until(func() -> bool: return FileAccess.file_exists(own.path_join("pictures.json")), 60.0)
+			took = Time.get_ticks_msec() - began
+			assert_true(FileAccess.file_exists(own.path_join("pictures.json")), "a picture captured is kept there")
+			assert_true(FileAccess.file_exists(own.path_join("mine/bench.json")), "and the bench")
+			remove_child(_lab) # (it goes on capturing, and keeping, until it is freed)
+			_lab.free()
+			_clear(own.path_join("mine"))
+			DirAccess.remove_absolute(own.path_join("pictures.json"))
+			DirAccess.remove_absolute(own.path_join("experiments.json"))
+		else:
+			await wait_seconds(maxf(0.5, 0.001 * (1.5 * took - (Time.get_ticks_msec() - began)))) # (half as long again as the capture took)
+			assert_eq(DirAccess.get_files_at("user://"), before, "no file")
+			assert_eq(DirAccess.get_directories_at("user://"), folders, "no folder")
+			assert_eq(Array(DirAccess.get_files_at(own)), ["bench.json"], "nor there")
+			assert_false(FileAccess.file_exists("experiments.json"), "nor in the working folder")
+			assert_false(FileAccess.file_exists("mine/bench.json"))
+			remove_child(_lab)
+			_lab.free()
+	assert_push_warning_count(0)
+	assert_push_error_count(0)
+	assert_engine_error_count(0)
+	_clear(own)

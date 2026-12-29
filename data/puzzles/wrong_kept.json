@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				4,
+				20,
 				23
 			],
 			"label": "powder 1",
@@ -50,7 +50,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				8,
+				23,
 				23
 			],
 			"label": "powder 2",
@@ -83,7 +83,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				14,
+				26,
 				22
 			],
 			"label": "water",
@@ -107,7 +107,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				22,
+				30,
 				22
 			],
 			"label": "oil",
@@ -131,7 +131,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				30,
+				34,
 				15
 			],
 			"label": "funnel with paper"
@@ -144,7 +144,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				32,
+				34,
 				22
 			],
 			"label": "flask"

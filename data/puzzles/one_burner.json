@@ -14,7 +14,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				18,
+				21,
 				22
 			],
 			"clamped": true,
@@ -43,7 +43,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				25,
 				22
 			],
 			"clamped": true,
@@ -72,7 +72,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				34,
+				29,
 				22
 			],
 			"label": "water",
@@ -94,7 +94,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				42,
+				33,
 				22
 			]
 		}

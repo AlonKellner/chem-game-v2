@@ -38,7 +38,7 @@ func _watch(done: Callable, what: String, most: int = 2000) -> bool:
 		if done.call():
 			_lab.set_step_budget(-1.0); return true
 		_lab.frame(1.0 / 60.0)
-	push_error("screenshot.gd: gave up waiting for " + what); return false
+	_failed = true; push_error("screenshot.gd: gave up waiting for " + what); return false
 
 func _shoot(dir: String, name: String) -> void:
 	# the game is paused: the optical pass settles (each pixel's history), until its frames ask for nothing more (Stage
@@ -77,7 +77,7 @@ func _initialize() -> void:
 	_view.size = Vector2i(1920, 1080)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_view)
-	_lab = ChemLab.new()
+	_lab = ChemLab.new(); _lab.progress_path = ""; _lab.packs_folder = ""; _lab.authored_folder = ""; _lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	_view.add_child(_lab)
 	var shown := TextureRect.new()
 	shown.texture = _view.get_texture()
@@ -176,7 +176,7 @@ func _play(dir: String) -> void:
 	# Stage 14: signals and a circuit, on a bench of its own, without the tutorial
 	_lab.queue_free()
 	await process_frame
-	_lab = ChemLab.new()
+	_lab = ChemLab.new(); _lab.progress_path = ""; _lab.packs_folder = ""; _lab.authored_folder = ""; _lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	_lab.tutorial_path = ""
 	_view.add_child(_lab)
 	await process_frame

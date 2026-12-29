@@ -13,7 +13,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				20,
 				23
 			],
 			"label": "table salt",
@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				16,
+				23,
 				23
 			],
 			"label": "chalk",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				26,
 				23
 			],
 			"label": "sand",
@@ -88,7 +88,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				30,
+				29,
 				22
 			],
 			"label": "water",
@@ -112,7 +112,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				38,
+				33,
 				22
 			],
 			"label": "acid",

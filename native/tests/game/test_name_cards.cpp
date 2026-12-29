@@ -790,6 +790,111 @@ TEST_CASE("name cards: HV1 fires on another species' name, a phase chip, a prope
 	CHECK_FALSE(check_HV1(good, "malachite", elements, "azurite", "malachite").empty());
 }
 
+// ---- (Stage 1714, the user 2026-12-28: "If clicking on a compound's name always opens their compendium page, then I want the same for element names. Also the hover should open the element card.")
+
+namespace {
+
+// copper named in a line of text at (300, 400), the pointer rested on it until its card is open
+std::string copper_line_rested(Hand &hand, float &nx, float &ny) {
+	hand.ui->show_text(lab::typeset::markup("A {element:Cu} wire.", chem::builtin_species()), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.frame();
+	REQUIRE(hand.seen("element:Cu", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.45); // (the rest of 0.3 s and the card's fade)
+	return "element:Cu";
+}
+
+} // namespace
+
+TEST_CASE("name cards: at a person's pace, a hover on an element's name opens its card as before and a click on the name opens its page at once and pins nothing (HV1) (Stage 1714)") {
+	Hand hand("fizz");
+	float nx = 0.0f, ny = 0.0f;
+	const std::string name = copper_line_rested(hand, nx, ny);
+	const lab::Ui::NameCardView *c = hand.card(name);
+	REQUIRE(c != nullptr);
+	CHECK(c->share == doctest::Approx(1.0f));
+	CHECK(c->w == doctest::Approx(250.0f));
+	const std::vector<Said> texts = card_texts(hand.ui->draw(), c->x, c->y, c->w, c->h);
+	REQUIRE_FALSE(texts.empty());
+	CHECK(texts.front().text == "copper");
+	for (const Said &t : texts) {
+		CHECK_MESSAGE(t.text.rfind("open the page", 0) != 0, "an \"open the page\" line is drawn");
+	}
+	{ float ox = 0.0f, oy = 0.0f; CHECK_FALSE(hand.seen("page:open:element:Cu", ox, oy)); }
+	CHECK(hand.ui->compendium_page().empty()); // (a hover opens no page)
+	hand.click(); // (the pointer is still on the word)
+	CHECK(hand.ui->compendium_page() == "element:Cu");
+	CHECK(check_HV1(texts, "copper", { "Cu" }, hand.ui->compendium_page(), "element:Cu") == "");
+	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(card.pinned, card.name);
+	}
+}
+
+TEST_CASE("name cards: at a person's pace, a click on an element's name in a compound's \"made of\" line opens the element's page and pins no card (Stage 1714)") {
+	Hand hand("fizz");
+	hand.open_details();
+	float nx = 0.0f, ny = 0.0f;
+	REQUIRE(hand.seen("name:malachite", nx, ny));
+	hand.glide(nx, ny, 0.5);
+	hand.pause(0.6);
+	REQUIRE(hand.card("name:malachite") != nullptr);
+	float ex = 0.0f, ey = 0.0f;
+	REQUIRE(hand.seen("element:Cu", ex, ey));
+	hand.glide(ex, ey, 0.4);
+	hand.frame();
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "element:Cu");
+	hand.click();
+	hand.frame();
+	CHECK(hand.ui->compendium_page() == "element:Cu");
+	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(card.pinned, card.name);
+	}
+}
+
+TEST_CASE("name cards: at a person's pace, Enter on a focused element name opens its page and pins nothing (Stage 1714)") {
+	Hand hand("fizz");
+	hand.ui->show_text(lab::typeset::markup("A {element:Cu} wire.", chem::builtin_species()), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.pause(0.2);
+	hand.ui->focus("element:Cu");
+	hand.pause(0.2);
+	REQUIRE(hand.ui->focused() == "element:Cu");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.3);
+	CHECK(hand.ui->compendium_page() == "element:Cu");
+	for (const lab::Ui::NameCardView &card : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(card.pinned, card.name);
+	}
+}
+
+TEST_CASE("name cards: at a person's pace, a press on an element card's body pins it, and Escape lets it go (Stage 1714)") {
+	Hand hand("fizz");
+	float nx = 0.0f, ny = 0.0f;
+	const std::string name = copper_line_rested(hand, nx, ny);
+	const lab::Ui::NameCardView *c = hand.card(name);
+	REQUIRE(c != nullptr);
+	hand.glide(c->x + c->w / 2.0f, c->y + c->h / 2.0f, 0.4);
+	hand.pause(0.2);
+	hand.click();
+	hand.frame();
+	REQUIRE(hand.card(name) != nullptr);
+	CHECK(hand.card(name)->pinned);
+	CHECK(hand.ui->compendium_page().empty());
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.frame();
+	REQUIRE(hand.card(name) != nullptr);
+	CHECK_FALSE(hand.card(name)->pinned);
+}
+
+TEST_CASE("name cards: HV1 fires on an element card's \"open the page\" line and on a click that opened another element's page (Stage 1714)") {
+	const std::vector<Said> good{ { "copper", lab::cards::ACCENT }, { "symbol Cu", lab::cards::INK } };
+	CHECK(check_HV1(good, "copper", {}, "element:Cu", "element:Cu") == "");
+	std::vector<Said> line = good;
+	line.push_back(Said{ "open the page \xE2\x80\xBA", lab::cards::DIM });
+	CHECK_FALSE(check_HV1(line, "copper", {}, "element:Cu", "element:Cu").empty());
+	CHECK_FALSE(check_HV1(good, "copper", {}, "element:Ag", "element:Cu").empty());
+	CHECK_FALSE(check_HV1(good, "silver", {}, "element:Cu", "element:Cu").empty());
+}
+
 // ---- (Stage 1699, §18 HV1's second clause) nothing the card draws is outside its rectangle, and its "made of" line wraps by the card's inner width
 
 namespace {

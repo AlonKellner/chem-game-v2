@@ -133,13 +133,6 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	}
 	lines(c.under);
-	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
-		typeset::Run link;
-		link.text = "open the page \xE2\x80\xBA";
-		link.color = cards::DIM;
-		link.hover = "page:open:" + c.page;
-		lines(std::vector<cards::Line>{ cards::Line{ { link }, 13.0f } });
-	}
 	out.h = at + CARD_PAD - y;
 	return out;
 }
@@ -164,12 +157,11 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	}
 	for (const NameCard &c : name_cards) {
 		cards::Content content;
-		if (!c.open || c.level > 1 || !card_content(c.name, content)) {
+		if (!c.open || c.level > 0 || !card_content(c.name, content)) { // (a nested card's words are no names of the screen)
 			continue;
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
-			// a word's card: its names and its page's line; a nested one's: its page's line alone (Stage 1295)
-			if (!l.run.hover.empty() && (c.level == 0 || l.run.hover.starts_with("page:open:"))) {
+			if (!l.run.hover.empty()) {
 				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), c.level + 1 });
 			}
 		}
@@ -219,7 +211,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	// beside its word, on the side away from what it is read in: the panel it is in (level 0), or its card (1)
 	Rect away = word.box;
 	if (word.level == 0) {
-		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 			if (card.drawer == Drawer::None && drawer_shown(d) && panel_open(d).has(word.box.cx(), word.box.cy())) {
 				card.drawer = d;
 				away = panel_open(d);
@@ -285,12 +277,17 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	name_cards.push_back(std::move(card));
 }
 
+// (Stage 1712) a word of the tables' panel where a chip, a ring, a field or a bar is painted over it: what lies in front has the pointer there
+auto Ui::Impl::word_behind(const NameSpot &s, float x, float y) const -> bool {
+	return s.level == 0 && hit_open(Drawer::Tables).has(x, y) && over_tables(x, y);
+}
+
 auto Ui::Impl::names_follow() -> void {
 	const double now = a11y_clock;
 	const std::vector<NameSpot> words = names_shown();
 	const NameSpot *under = nullptr;
 	for (auto it = words.rbegin(); it != words.rend() && under == nullptr; ++it) { // (a card's over the text under it)
-		under = it->box.has(name_px, name_py) ? &*it : nullptr;
+		under = it->box.has(name_px, name_py) && !word_behind(*it, name_px, name_py) ? &*it : nullptr;
 	}
 	const std::string on = under == nullptr ? std::string() : under->name + "#" + std::to_string(under->level);
 	if (on != name_resting) {
@@ -347,24 +344,19 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 	if (may_take) {
 		const std::vector<NameSpot> words = names_shown();
 		for (auto it = words.rbegin(); it != words.rend(); ++it) {
-			if (!it->box.has(x, y)) {
+			if (!it->box.has(x, y) || word_behind(*it, x, y)) {
 				continue;
 			}
 			if (kb_pressing && it->name != kb_focus) {
 				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
-			}
-			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
-				open_page(it->name.substr(10));
-				names_unpin();
-				return true;
 			}
 			if (const int z = it->level == 0 ? pt_at_screen(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
 				pt_open(z);
 				names_unpin();
 				return true;
 			}
-			if (it->name.starts_with("name:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always") its page, at once: no pin
-				open_page(it->name.substr(5));
+			if (it->name.starts_with("name:") || it->name.starts_with("element:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always"; Stage 1714, 2026-12-28: the same for an element's name) its page, at once: no pin
+				open_page(it->name.starts_with("name:") ? it->name.substr(5) : it->name);
 				names_unpin();
 				return true;
 			}

@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				18,
+				22,
 				22
 			],
 			"label": "salt and chalk",
@@ -70,7 +70,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				34,
+				30,
 				22
 			],
 			"label": "cup"

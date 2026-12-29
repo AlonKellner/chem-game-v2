@@ -1134,6 +1134,14 @@ if(CHEM_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the Godot host's GDScript stays under budget
     add_test(NAME gdscript_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_gdscript_budget.py)
+    # (Stage 1731) a tool's script leaves the player's own files (user://) alone
+    add_test(NAME tool_scripts COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py)
+    add_test(NAME tool_scripts_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py --self-test)
+    # (Stage 1733) and one that opens the game itself does it on a folder of its own
+    add_test(NAME own_user_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/own_user.py --self-test)
+    foreach(t tool_scripts tool_scripts_self_test own_user_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools" "reads:engines/godot/tools")
+    endforeach()
     # (Stage 552) the core asks a mixture's excess through its models' interface: no other source reads a model's parameters
     add_test(NAME excess_behind_interface COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py)
     add_test(NAME excess_behind_interface_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py --self-test)
@@ -1516,6 +1524,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
+    # (Stage 1726) tools/meter.py: what 1 % of the week's usage costs by family of models, fitted to the monitor's readings
+    add_test(NAME meter_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/meter.py --self-test)
     # (Stage 1674) tools/landing_kind.py: a landing told as the game's, a fix or tooling by the files it changed
     add_test(NAME landing_kind_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/landing_kind.py --self-test)
     # (Stage 1642) tools/review_shadow.py: twenty unreviewed Opus stages read after they landed

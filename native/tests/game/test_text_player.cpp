@@ -293,8 +293,8 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	took(t, "click booknote:help"); // (Stage 1382) its card folded to its tab: pinned open by a click
 	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
-	for (int r = 0; r < 12; ++r) {
-		under += has(t.act("hover square:23," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
+	for (int r = 0; r < 30; ++r) { // (the opening view is the rectangle round the things, Stage 1727: the squares in it are the middle ones)
+		under += has(t.act("hover square:28," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
 	}
 	CHECK(under >= 1);
 	CHECK(under <= 6);
@@ -320,8 +320,8 @@ TEST_CASE("text player: hold keeps the button down: what is in hand pours by han
 		return -1.0;
 	};
 	// (a second is spent in turning it until its liquid is at its lip)
-	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
-	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	const double shorter = poured("hold item:empty 1.25"), longer = poured("hold item:empty 1.75"); // (Stage 1673: a pour twice as quick, the user, 2026-12-27, play note 8: the same pours in half the seconds, past its half second to the lip)
+	INFO("held 1.25 s " << shorter << " mL, 1.75 s " << longer << " mL");
 	CHECK(shorter > 0.0);
 	CHECK(longer > shorter + 5.0);
 	CHECK(poured("click item:empty") == 0.0);
@@ -602,7 +602,7 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 	lab::TextPlayer t(std::move(ui), {}, "test");
 	took(t, "click item:acid");
 	CHECK(!has(took(t, "hold item:cup_a 0.4") + took(t, "wait 2"), "The pour has stopped"));
-	const std::string some = took(t, "hold item:cup_a 3") + took(t, "wait 2");
+	const std::string some = took(t, "hold item:cup_a 1.5") + took(t, "wait 2");
 	INFO(some);
 	const size_t at = some.find("The pour has stopped: ");
 	REQUIRE(at != std::string::npos);

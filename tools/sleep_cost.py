@@ -18,6 +18,8 @@ import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from own_user import own_user # noqa: E402
 LIMIT_S = 90
 LINE = re.compile(r"^SLEEP (\w+) ([\d.]+) s (\d+) frames ([\d.]+) ms$")
 
@@ -67,8 +69,13 @@ def table(rows):
 
 
 def run(godot):
+	with own_user() as own: # (Stage 1733: never the player's folder)
+		return run_on(godot, own)
+
+
+def run_on(godot, own):
 	command = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", "sleep-cost", "--",
-		"perl", "-e", "alarm %d; exec @ARGV" % LIMIT_S, godot, "--audio-driver", "Dummy", "--path", os.path.join(ROOT, "engines", "godot"), "--", "--sleep-probe"]
+		"perl", "-e", "alarm %d; exec @ARGV" % LIMIT_S, *own.words, godot, "--audio-driver", "Dummy", "--path", os.path.join(ROOT, "engines", "godot"), "--", "--sleep-probe"]
 	proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
 	lines, samples = [], []
 

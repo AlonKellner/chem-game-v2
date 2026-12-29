@@ -509,6 +509,7 @@ auto Ui::Impl::paint_under() -> void {
 	list.text.clear();
 	list.images.clear();
 	list.above = 0;
+	list.panel_first = list.panel_end = 0;
 	room_paint = 0;
 	rect_fill(Rect{ 0, 0, 1920, 1080 }, WALL); // (Stage 779, the mockup: no bar; the clock's and the goals' pills over the wall)
 	rect_fill(ROOM, WALL); // (Stage 290: one colour, the panels' and the view's alike: the screen's own)
@@ -761,7 +762,7 @@ auto Ui::Impl::pointer_on_layers(const Bar &bar) const -> bool {
 }
 
 // the volume at a height on the layers' column, true mL: evenly spaced slots, a volume linear up each, to a whole share of it;
-// `lock`: within a slot's third (24 px at most) of a boundary the boundary itself ("a pour aimed at it stops exactly at it")
+// `lock`: within a slot's third (15 px at most, LAYER_SNAP_PX) of a boundary the boundary itself ("a pour aimed at it stops exactly at it")
 auto Ui::Impl::layers_ml_at(const Bar &bar, float y, bool lock) const -> double {
 	const std::vector<double> edges = scale_edges(bar);
 	const size_t slots = edges.size() - 1;
@@ -1058,7 +1059,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 1678, S2c; the user, 2026-12-27: "the target line follows the cursor's side: mL on the left, a percentage of the layer at that
 	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
 	// drawn when the pointer crossed to the other side, its two columns reading the one volume
-	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
+	const bool pour_pair = driven && tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over);
+	// (Stage 1709, Judge) a pour's pair reads its side by the pointer's x alone, as its words and bar_target's column do: the pointer's height
+	// above or under the pair is no crossing
+	const bool right = driven && pointer_on_layers(bar) && (pour_pair || tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
 	float side_f = right ? 1.0f : 0.0f; // (Stage 1685) how far the target's words have eased to the layers' side
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
@@ -1093,7 +1097,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 	}
 	std::string says = says_in;
-	if (right && says.find("spills") == std::string::npos) {
+	// (Stage 1709) the words' unit agrees with their place: a percentage once they have eased to the layers' column's side (half way), mL before,
+	// whatever the pointer's height (a pour's pair keeps its words on the pointer's side beyond the pair's height)
+	const bool words_right = driven ? side_f >= 0.5f : right;
+	if (words_right && says.find("spills") == std::string::npos) {
 		size_t slot = 0;
 		int kind = 0;
 		const double share = layers_share(bar, target_ml, slot, kind);
@@ -1301,7 +1308,7 @@ auto Ui::Impl::paint_speed() -> void {
 	const float at = speed_x(speed_now());
 	rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
 	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
-	const std::string shown = speed_text(speed_now()) + (hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") +
+	const std::string shown = speed_text(speed_now()) + (hand_working() && pouring && drag >= 0 ? "  (its pour: " + speed_text(clock_speed()) + ")" : hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") + // (Stage 1673: the one speed a hand's pour runs the lab at)
 			(most < SPEED_MOST ? "  (" + speed_text(most) + " at most: the file's)" : "");
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
@@ -1535,6 +1542,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_notices();
 	paint_scan(); // (Stage 546)
 	paint_notebook();
+	paint_tables_panel(); // (Stage 1712) the tables' tab's panel, its buttons; its body under them
 	paint_reference_tab(); // (Stage 1649) the compendium's body in the rectangle the screen gave it, if it did
 	paint_debug();
 	if (chips_shown()) {

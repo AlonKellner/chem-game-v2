@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				12,
+				25,
 				22
 			],
 			"label": "flask"
@@ -30,7 +30,7 @@
 			"loss": 0.5,
 			"capacity_ml": 3000,
 			"at": [
-				18,
+				33,
 				25
 			]
 		},
@@ -42,7 +42,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				4,
+				18,
 				23
 			],
 			"label": "acid",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				7,
+				21,
 				23
 			],
 			"label": "chalk",
@@ -80,7 +80,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				26,
+				29,
 				22
 			]
 		}

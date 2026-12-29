@@ -1,5 +1,5 @@
 // A page of the compendium on the screen (Stage 1295, GAME_SPEC §13.28; docs/roadmap/COMPENDIUM.md row d, mock-ups D and
-// F): in the notebook's reference tab, in the list's place, opened from a name's card ("open the page ›"), a list's row's
+// F): in the notebook's reference tab, in the list's place, opened from a name (a press on it), a list's row's
 // "›" or a met substance on an element's page; "‹ back" (or Esc) to the page before, then to the list where it was. A
 // substance's page: its names, formula, labels (chips that filter the list), the formula large where row e's structure
 // goes, its facts each with its source's marker (its box the cited works' short forms), the calculators (grams and moles,
@@ -630,16 +630,15 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 		trail_clear(); // (from the list or a card elsewhere: back is to the list)
 	}
 	page_open = which;
-	if (!tab_live()) { // (Stage 1649: where the reference tab shows the body, the page shows there and the notebook is left as it is)
-		notebook_open = true;
-		notices_open = false;
-		debug_open = false;
-		notebook_tab = 2;
+	if (notebook_open && notebook_tab == 2 && !tables_hosting) { // (the notebook's own reference tab, a row pressed in it: the notebook turns to the page, as before Stage 1712)
 		reference_page = 1;
+	} else if (!nb_body() && !(tab_live() && reference_page == 1)) { // (Stage 1649: where a host shows the body, the page shows there; Stage 1712: else the tables' tab opens at it)
+		open_tables(1);
+	} else if (tables_hosting) {
+		right_event(right_panel::Event::PageOpened); // (a page opened from outside the panel, a card's word: the panel stays, pinned)
 	}
 	comp_focus = false;
-	note_focus = 0;
-	calc_focus = -1;
+	leave_fields(); // (Stage 1712: a name on the panel's page is a press on it too)
 	page_focus.clear();
 	page_cite.clear();
 	page_cite_open = false;

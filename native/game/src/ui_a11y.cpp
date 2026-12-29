@@ -352,7 +352,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 		out.emplace_back("notebook", NOTEBOOK);
 	}
 	if (tab_live()) {
-		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
+		out.emplace_back("reference tab", tab_rect()); // (Stage 1649) the screen's right-edge tab, over the room
 	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
@@ -448,7 +448,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "sign:")) {
 		return "bench"; // (Stage 1367, §13.24) a vessel's reaction sign: Tab comes to it after its vessel's controls
 	}
-	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:")) {
 		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
 	}
 	if (starts(name, "page:")) {
@@ -456,6 +456,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
+	if (starts(name, "tables:")) {
+		return "reference tab"; // (Stage 1712) the tables tab's buttons, with its handle
 	}
 	if (name == "booknote:help") {
 		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
@@ -881,7 +884,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.value = page_now().pred_said;
 			}
 		}
-		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+		if (starts(name, "page:goto:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
 			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
@@ -1485,6 +1488,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
 			d = drawer_in(fx);
 		}
+		if (name == "booknote:tables") {
+			d = right_notes.hover == Drawer::Tables ? Drawer::Tables : Drawer::None; // (Stage 1712) the handle's own focus opens nothing: Enter pins the panel; the ring runs on
+		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
@@ -1526,6 +1532,8 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		kb_pressing = true;
 		ui.pointer(r.cx(), r.cy(), false, 0); // (the pointer there: what it carries follows, the readout shows what is under it)
 		kb_pressing = false;
+		kb_still_px = note_px; // (Stage 1712) the keys put it there: its rest on a handle opens no panel (the focus opens what it should)
+		kb_still_py = note_py;
 	}
 	// what is said: an element's label, role, value and state; a square's place, and what stands on it
 	if (square) {

@@ -228,6 +228,26 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 	return out;
 }
 
+auto Ui::Impl::panel_list_top() const -> float {
+	float foot = 176.0f + CHIP_H;
+	for (const auto &[name, r] : comp_label_layout(comp().labels)) {
+		foot = std::max(foot, r.y + r.h - NOTEBOOK.y);
+	}
+	const float target = std::min(reflayout::LIST_TOP, foot + 12.0f);
+	const auto shown = [&]() {
+		const double t = std::clamp((a11y_clock - ptop_since) / FOCUS_FADE_S, 0.0, 1.0), e = t * t * (3.0 - 2.0 * t);
+		return ptop_from + (ptop_to - ptop_from) * static_cast<float>(e);
+	};
+	if (ptop_to < 0.0f) {
+		ptop_from = ptop_to = target;
+	} else if (target != ptop_to) {
+		ptop_from = shown();
+		ptop_to = target;
+		ptop_since = a11y_clock;
+	}
+	return shown();
+}
+
 auto Ui::Impl::comp_scroll() const -> float {
 	return eased_scroll(comp_from, comp_to, comp_since, a11y_clock, comp_most(), COMP_ROW, FOCUS_FADE_S);
 }
@@ -376,7 +396,7 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 	if (comp_focus) {
 		return true;
 	}
-	if (ptable_door() && comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
+	if (ptable_door() && !doors_dropped() && comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
 		comp_choose(true, true);
 		return true;
 	}
@@ -549,7 +569,7 @@ auto Ui::Impl::paint_compendium() -> void {
 			}
 		}
 	}
-	if (ptable_door()) {
+	if (ptable_door() && !doors_dropped()) {
 		button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
 	}
 	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581, SM1) a change of rows eases: a row

@@ -13,7 +13,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				10,
+				22,
 				22
 			],
 			"label": "cup A",
@@ -50,7 +50,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				20,
+				26,
 				22
 			],
 			"label": "cup B",
