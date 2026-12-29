@@ -848,7 +848,7 @@ shares-smoke: core
 # (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
 # review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
-.PHONY: review review-show review-check review-audit review-card review-shadow
+.PHONY: review review-show review-finals review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
 # (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
@@ -861,7 +861,10 @@ review-again:
 fail-first:
 	@python3 -I tools/fail_first.py $(if $(filter 1,$(SHOW)),show)
 review-show:
-	@python3 -I tools/review_gate.py show $(SHA)
+	@python3 -I tools/review_gate.py show $(SHA) $(if $(filter 1,$(FINAL)),--final)
+# (Stage 1734, docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md) what Fable's read of each science stage's final version found (FINAL=1 above: one's)
+review-finals:
+	@python3 -I tools/review_gate.py finals
 review-check:
 	@python3 -I tools/review_gate.py check $(B)
 # (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md) the reviews' audit by Fable, its request put in the inbox (in the background, some
