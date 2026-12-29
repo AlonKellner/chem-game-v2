@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
+
+- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
+  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
+  came in. It is now. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
