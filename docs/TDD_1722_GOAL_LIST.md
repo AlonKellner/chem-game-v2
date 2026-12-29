@@ -41,3 +41,5 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 - A row's element carries its label with the goal's name (a screen reader hears "0.3 g rust, no zinc white" too); `GOALS_PILL_AT` and GAME_SPEC's "goals' pill" are gone.
 
 
+
+- Stage 1750 (main merged): the goals' labels are part of a bench's mark, so 57 of the written puzzles asked to be compared again; the only change to any bench is a `label` on its goals, so each was stamped again as it stood (`says` and its allowance kept), by `written_puzzles.stamp`.
