@@ -239,7 +239,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top 
 	held("acid", "cup_a", [&] { return p.item("acid")->liquid_ml < 0.5; }); // all of it
 	p.frames(60 * 5);
 	// the oil, to the line: let go while a little is left, since the beaker pours on as it turns back upright
-	held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < 5.0; }); // (Stage 1739: the middle of the window of 4.5 to 5.5 g that the way back leaves, below)
+	held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < 3.75; }); // (Stage 1739: the middle of the window common to 60 and 45 fps, 3.5 to 4.0 g, that the half-second way back leaves, below)
 	held("layers", "cup_b", [&] { return p.item("layers")->liquid_ml < 0.5; }); // the water after
 	p.frames(60 * 5);
 	CHECK(all_met(p.ui->lab()));
@@ -790,12 +790,12 @@ TEST_CASE("puzzles: 15, water three ways: the cup boils empty waiting at 100 C, 
 	CHECK(item_of(l->view(), "tube").celsius < -5.0);
 }
 
-// (Stage 1739, Judge 2026-12-29) the oil of puzzle 1 let go with 4.5, 5 or 5.5 g left in the beaker wins the step at 60 and at 45 frames a second: the oil in C (20 g or more), the water
-// in B with 1.5 g of oil or less, nothing carried along. With the way back as quick as it is, the beaker pours on about 4.6 g after the let-go, where it poured on all that was
-// left (7.5 g or more) before; the window (main: 7.5 to 8.5 g, A: 4.5 to 6 g) is as wide in seconds, 0.033 s at 60 and 0.022 s at 45
+// (Stage 1739, Judge 2026-12-29) the oil of puzzle 1 let go with 3.5, 3.75 or 4.0 g left in the beaker wins the step at 60 and at 45 frames a second: the oil in C (20 g or more), the water
+// in B with 1.5 g of oil or less, nothing carried along. With the way back as quick as it is (half a second, the user's 2026-12-29T20:38:42Z), the beaker pours on about 4 g after the let-go, where it poured on all that was
+// left (7.5 g or more) before; the window (main: 7.5 to 8.5 g, now 3.0 to 4.0 g at 60 and 3.5 to 5.0 g at 45) is as wide in grams, 1 g, about 0.025 s of the pour
 TEST_CASE("puzzles: the oil of the first puzzle let go at either end of its window and at its middle wins the step, at 60 and 45 frames a second (Stage 1739)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
-	for (const double left : { 5.5, 5.0, 4.5 }) {
+	for (const double left : { 4.0, 3.75, 3.5 }) {
 		std::string why;
 		lab::Pupil p;
 		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);

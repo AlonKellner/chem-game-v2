@@ -2282,12 +2282,12 @@ struct Ui::Impl {
 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
-	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 2.95 is
-	// about 350 deg/s^2, the 100 deg upright in 1.07 s (the user's word, q1954: "1.1 s"; every frame under 10 at 60 and 45 fps); a press inside it
-	// takes the same (it slows, stops, goes forward again)
-	static constexpr double LETGO_TURN_ACCEL = 2.95;
-	static constexpr double LETGO_HAND_ACCEL = 3.3;
-	static constexpr double POUR_AGAIN_SECONDS = 0.75; // (Stage 1739, Judge) the longest a press again takes the let-go's own ease back to the pouring place // (Stage 1739: the way to the hand, a share of the way a second squared: 4 / T^2, T 1.1 s, begun beside the turn)
+	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 13 is
+	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 25 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
+	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
+	static constexpr double LETGO_TURN_ACCEL = 13.0;
+	static constexpr double LETGO_HAND_ACCEL = 25.0;
+	static constexpr double POUR_AGAIN_SECONDS = 0.72; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
