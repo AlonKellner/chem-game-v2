@@ -4,13 +4,19 @@
 // in k shelves (a shelf as tall as the tallest stack, a square between neighbours), the best k. A puzzle that is not yet laid out is named
 // in UNMOVED below: the list may only get shorter (a name that passes is an error until it is taken out; one more is never added).
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "lab/a11y.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
+#include <iostream>
+#include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -156,4 +162,127 @@ TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's rati
 	}
 	CHECK(seen >= 60);
 	CHECK(over == UNMOVED.size());
+}
+
+namespace {
+std::unique_ptr<lab::Ui> screen_of_puzzles() {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto data_file = [](const std::string &path) { return pupil::read("data/" + path); };
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	ui->frame(1.0 / 60.0);
+	return ui;
+}
+bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
+	return a.x < e.x + e.w && e.x < a.x + a.w && a.y < e.y + e.h && e.y < a.y + a.h;
+}
+} // namespace
+
+// What the user's wish is worth: the first view (GAME_SPEC §13.1, Stage 290) is the rectangle round the things plus a quarter, no closer than 4x.
+// LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
+// other things (LAB_ZOOM_PRINT also names what they overlap).
+TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.1f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f } };
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
+	std::set<std::string> names;
+	for (const auto &f : std::filesystem::directory_iterator("data/puzzles")) {
+		names.insert(f.path().stem().string());
+	}
+	for (const std::string &n : names) {
+		std::string why;
+		if (!ui->choose(n, why)) {
+			continue;
+		}
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const float z = ui->view().scale;
+		if (print) {
+			std::cout << "ZOOM " << n << " " << z << "\n";
+		}
+		const auto fl = FLOOR.find(n);
+		if (fl == FLOOR.end()) {
+			continue;
+		}
+		CHECK_MESSAGE(z >= fl->second, n << " opens at " << z << "x, under its floor " << fl->second);
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		for (const lab::a11y::Element &a : tree) {
+			if (a.name.rfind("label:", 0) != 0) {
+				continue;
+			}
+			for (const lab::a11y::Element &e : tree) {
+				const bool other = e.name.rfind("label:", 0) == 0 || e.name.rfind("item:", 0) == 0;
+				if (other && e.name != a.name && overlap(a, e)) {
+					if (print) {
+						std::cout << "OVERLAP " << n << " " << a.name << " / " << e.name << "\n";
+					}
+					CHECK_MESSAGE(false, n << ": " << a.name << " overlaps " << e.name);
+				}
+			}
+		}
+	}
+}
+
+// A pour from one shelf to another, at a person's pace, with both vessels' bars inside the window (the screen is 1920 x 1080): a cup of the
+// lower shelf carried up over the jug of the upper shelf and poured into it, then the jug over the cup of the middle shelf below it.
+TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and the jug back, with the bars inside the window (Stage 1725)") {
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	std::string why;
+	REQUIRE_MESSAGE(ui->choose("four_clear_cups", why), why);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto grams = [&](const char *id) {
+		const lab::ItemView *it = lab::item_of(ui->lab().view(), id);
+		REQUIRE_MESSAGE(it != nullptr, id);
+		return it->liquid_ml;
+	};
+	const auto bars_inside = [&](const char *when) {
+		int seen = 0;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("bar:", 0) == 0) {
+				++seen;
+				const bool in = e.x >= 0.0f && e.y >= 0.0f && e.x + e.w <= 1920.0f && e.y + e.h <= 1080.0f;
+				CHECK_MESSAGE(in, when << ": " << e.name << " at " << e.x << "," << e.y << " " << e.w << "x" << e.h);
+			}
+		}
+		return seen;
+	};
+	const double cup_before = grams("cup_a");
+	REQUIRE(cup_before > 1.0);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": "item:jug_acid", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
+	int seen = 0;
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	seen = bars_inside("cup over the jug above it");
+	CHECK_MESSAGE(seen > 0, "the pour's bars are on the screen");
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(0.0f, 0.0f, false);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(grams("jug_acid") > 0.5, "the jug on the upper shelf took the cup's water: " << grams("jug_acid") << " g, the cup " << grams("cup_a") << " g (was " << cup_before << ")");
+	// and the jug, held, over the cup of the shelf below it
+	const double cup_b_before = grams("cup_b");
+	lab::Play back;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:jug_acid", "frames": 40, "button": "click"}, {"to": "item:cup_b", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", back, why), why);
+	while (back.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(back.missed().empty(), back.missed());
+	}
+	CHECK_MESSAGE(bars_inside("jug over the cup below it") > 0, "the pour's bars are on the screen");
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(grams("cup_b") > cup_b_before + 0.5, "cup B on the shelf below took the jug's water: " << grams("cup_b") << " mL (was " << cup_b_before << ")");
 }

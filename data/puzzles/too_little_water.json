@@ -18,7 +18,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				4,
+				22,
 				23
 			],
 			"label": "saltpetre",
@@ -43,7 +43,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				8,
+				26,
 				22
 			],
 			"label": "water",
@@ -65,7 +65,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				12,
+				30,
 				22
 			]
 		}
