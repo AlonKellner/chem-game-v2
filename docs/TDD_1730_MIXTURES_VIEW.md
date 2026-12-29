@@ -104,8 +104,10 @@ The second review (549531dd9: PASS, one minor): the new sentence gave the wrong 
 
 - **Limewater's page said it had no sources** and then named one: its only number is the game's own choice and is left off. The list of sources takes the row's works with the numbers' now, and says "none" where
   both are empty. No case had opened that page on the screen; one does.
-- **The busy bench's case** was said to fail on main where nothing on its path had changed: that verdict was the first run's, kept (its main had not Stage 1714 yet). Its waits on the thread's steps are longer now
-  (4000 frames, not 240 and 480); what it claims, that no frame of the slide is kept, does not depend on the machine's pace.
+- **The busy bench's case** was said to fail on main where nothing on its path had changed: that verdict was the first run's, kept (its main had not Stage 1714 yet). Its waits for a busy
+  thread are longer now: main's thirty frames stand as they were, and after them the case plays until a frame is kept short, 4000 frames at most (`until_kept`); after the slide this stage's own bound
+  went from 480 to the same 4000. That is openly wider: it waits for the case's precondition, which comes at the machine's pace, and limits nothing of the game. Both are followed by a check that a frame
+  was kept, and what the case claims, that none of the slide's frames is kept, is as it was (the inbox's ruling, request 1957).
 - **Words that fitted today's rows alone** are the row's own: what a molality is counted in, whose air (or other gas) a constituent is not in.
 - **A trackpad's two fingers, and the wheel, over the mixtures' list** moved the bench behind the panel: they do nothing there now. In the panel alone: over the same list in the old
   notebook two fingers still move the bench, as over its reactions; that tab is to be taken out (the backlog's next compendium stage).
