@@ -153,8 +153,8 @@ water; three empty cups, A, B and C.*
 **Then:** the oil lies on top, so it reaches the lip first. To keep the water back, the pour has to stop at the line.
 **Solved:**
 1. The acid all at once into A.
-2. Hold the pour on the oil-and-water cup. The pour bars show how much is leaving, and the pour is stopped when the line between the layers
-   reaches the lip: the oil is in C.
+2. Hold the pour on the oil-and-water cup over C, aim the pointer at the layers' line on the pour bars and hold until it stops:
+   the oil is in C. (Too much in C: pour C back into its cup and aim again.)
 3. The water, all at once, into B.
 
 *A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first.*
