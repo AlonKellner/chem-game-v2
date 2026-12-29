@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
-
-- `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1741.0 (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
+
+- `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
 
 ## 0.1740.3 (2026-12-29, Stage 1736; the pour bars' coloured rails)
 - Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines take the region's colour (the words stay white, red only past the brim). The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
