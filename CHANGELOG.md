@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
-
-- `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
-  wait_pour, wrong_kept, two_small_cups and water_three_ways have their things close together (positions only: no goal, amount or limit
-  moves); each now fits 1.0 times the least its sizes allow, opens at 3.0x to 4x, and holds its floor in `test_puzzle_fit_1725.cpp`.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1727.0 (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
+
+- `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
+  wait_pour, wrong_kept, two_small_cups and water_three_ways have their things close together (positions only: no goal, amount or limit
+  moves); each now fits 1.0 times the least its sizes allow, opens at 3.0x to 4x, and holds its floor in `test_puzzle_fit_1725.cpp`.
 
 ## 0.1726.1 (2026-12-29, Stage 1725; puzzles in shelves)
 
