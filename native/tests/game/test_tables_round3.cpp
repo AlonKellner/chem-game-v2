@@ -492,7 +492,7 @@ TEST_CASE("tables round 3: a rest on the handle opens nothing (Stage 1712)") {
 TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712)") {
 	using lab::right_panel::Event;
 	using lab::right_panel::State;
-	const Event all[] = { Event::HandlePressed, Event::PageOpened, Event::NoticesPressed, Event::Escape };
+	const Event all[] = { Event::HandlePressed, Event::PageOpened, Event::NoticesPressed, Event::Escape, Event::CoverOpened, Event::CoverClosed };
 	uint64_t seed = 12345;
 	const auto rnd = [&seed](int n) {
 		seed = seed * 6364136223846793005ull + 1442695040888963407ull;
@@ -501,26 +501,29 @@ TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one 
 	for (int run = 0; run < 3000; ++run) {
 		State s;
 		for (int k = 0; k < 12; ++k) {
-			const Event e = all[rnd(4)];
+			const Event e = all[rnd(6)];
 			const State was = s;
 			s = lab::right_panel::next(s, e);
 			INFO("run ", run, " step ", k, " event ", static_cast<int>(e));
-			REQUIRE_FALSE((s.tables && s.notices));
+			REQUIRE_FALSE((s.shown() && s.notices)); // at most one panel open
+			REQUIRE_FALSE((s.covered && !s.tables));
 			if (e == Event::PageOpened) {
-				REQUIRE(s.tables);
+				REQUIRE(s.shown());
 			}
 			if (e == Event::NoticesPressed && !was.notices) {
 				REQUIRE(s.notices);
+				REQUIRE_FALSE(s.tables); // (the last asked for: the pin under it is gone)
 			}
-			if (e == Event::HandlePressed && !was.tables) {
-				REQUIRE(s.tables);
+			if (e == Event::HandlePressed) { // acts on what is SHOWN: in sight it shuts, not in sight it opens, whatever is pinned
+				REQUIRE(s.shown() == !was.shown());
 			}
 			if (e == Event::Escape) {
-				REQUIRE_FALSE(s.tables);
+				REQUIRE((s.shown() == false));
 				REQUIRE(s.notices == was.notices);
+				REQUIRE(s.tables == (was.tables && !was.shown())); // (a pin hidden under the details is not Escape's to drop)
 			}
 			// nothing opens unasked
-			REQUIRE((!s.tables || was.tables || e == Event::HandlePressed || e == Event::PageOpened));
+			REQUIRE((!s.shown() || was.shown() || e == Event::HandlePressed || e == Event::PageOpened || e == Event::CoverClosed));
 			REQUIRE((!s.notices || was.notices || e == Event::NoticesPressed));
 		}
 	}
@@ -538,7 +541,7 @@ TEST_CASE("tables round 3: seeded random presses at a person's pace: at most one
 		hand.pause(0.5);
 		int last = 0; // 0 none, 1 tables, 2 notices
 		for (int k = 0; k < 8; ++k) {
-			const int e = rnd(5);
+			const int e = rnd(6);
 			INFO("run ", run, " step ", k, " event ", e);
 			if (e == 0) {
 				hand.press("booknote:tables");
@@ -564,6 +567,17 @@ TEST_CASE("tables round 3: seeded random presses at a person's pace: at most one
 				const bool page = !hand.ui->compendium_page().empty();
 				hand.ui->key(lab::Ui::KeyEscape); // (a page open: Escape goes back first, the panel stays)
 				last = last == 1 && !page ? 0 : last;
+			} else if (e == 5) {
+				float dx = 0.0f, dy = 0.0f; // (the details by a rest: over what is pinned, asked for nothing of the panels at the right)
+				REQUIRE(hand.seen("booknote:details", dx, dy));
+				hand.glide(dx, dy, 0.4);
+				hand.pause(1.2);
+				hand.glide(900.0f, 700.0f, 0.4);
+				hand.pause(0.8);
+				if (last == 1) {
+					hand.press("booknote:tables"); // (the pinned tables, under the details no more: one press shuts them, they are in sight)
+					last = 0;
+				}
 			} else {
 				float hx = 0.0f, hy = 0.0f;
 				REQUIRE(hand.seen("booknote:tables", hx, hy));
@@ -633,6 +647,20 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 				hand.press("booknote:tables");
 			}
 		}
+		for (const auto &[tx, ty] : tools) { // (a drag from another tool, released over a tool under the panel: no lead reaches it)
+			if (others.empty()) {
+				break;
+			}
+			hand.ui->pointer(others.front().first, others.front().second, false);
+			hand.ui->pointer(others.front().first, others.front().second, true);
+			hand.ui->pointer(0.5f * (others.front().first + tx), 0.5f * (others.front().second + ty), true);
+			hand.ui->pointer(tx, ty, true);
+			hand.ui->pointer(tx, ty, false);
+			++presses;
+			if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
+				hand.press("booknote:tables");
+			}
+		}
 		CHECK(presses > 100);
 		INFO("zoom ", zoom);
 		CHECK(lab_of() == before);
@@ -658,4 +686,39 @@ TEST_CASE("tables round 3: a row pressed in the NOTEBOOK's own densities table t
 	CHECK(hand.ui->compendium_page() != "");
 	CHECK(hand.seen("notebook:tab:reference")); // (the notebook still open, on the page)
 	CHECK_FALSE(hand.seen("tables:compounds")); // (the same page not shown twice, side by side)
+}
+
+TEST_CASE("tables round 3: the tables' play (data/plays/tables_tab.json) reaches every step: its panel opens by the press it makes (Stage 1712)") {
+	Hand hand("data/benches/lab.json");
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/tables_tab.json"), play, why), why);
+	bool opened = false;
+	for (int i = 0; i < 4000 && play.next(*hand.ui); ++i) {
+		hand.frame();
+		opened = opened || (play.mark() == "open" && hand.seen("tables:elements"));
+	}
+	CHECK_MESSAGE(opened, "the panel is open during the play's 'open' step");
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
+}
+
+TEST_CASE("tables round 3: the tables pinned and the details over them: ONE press on the handle brings them, one more shuts them (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:elements"));
+	float dx = 0.0f, dy = 0.0f;
+	REQUIRE(hand.seen("booknote:details", dx, dy));
+	hand.glide(dx, dy, 0.5);
+	hand.pause(1.5); // (the details by their rest: over the pinned tables)
+	REQUIRE_FALSE(hand.seen("tables:elements"));
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	CHECK(hand.seen("tables:elements")); // (what is asked for is in sight after one press)
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("tables:elements")); // (and shut after the next)
 }

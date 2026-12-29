@@ -953,6 +953,19 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.storage_scrolling = false;
 				return;
 			}
+			if (m.hit_open(Impl::Drawer::Tables).has(m.screen_px, m.screen_py) && !m.pouring && m.tap_fill < 0 &&
+					(m.drag >= 0 || m.framing >= 0 || m.probing >= 0 || m.making >= 0 || m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0)) {
+				// (Stage 1712, the Judge's rule) a release over the open panel never reaches the bench under it: what was held goes back where it was taken
+				// from (a supply is simply let go), no menu opens; decided here, in screen positions, before any tool of the bench sees the release
+				if (m.carrying) {
+					m.lands();
+				}
+				m.carrying = m.putting_down = false;
+				m.drag = m.framing = m.probing = m.making = m.wiring = m.sensing = m.draining = -1;
+				m.frame_in_hand = m.probe_in_hand = m.making_carried = m.line_in_hand = false;
+				m.message = "the tables' panel is no place to set a thing down: it is back where it was";
+				return;
+			}
 			if (m.cabinet_scrolling) {
 				m.cabinet_scrolling = false;
 			} else if (m.pressing_button >= 0) {

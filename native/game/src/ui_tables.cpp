@@ -148,7 +148,7 @@ std::vector<std::pair<std::string, bool>> Ui::Impl::escape_takers() {
 }
 
 bool Ui::Impl::tables_escape() {
-	const bool mine = right_notes.pinned == Drawer::Tables || (right_notes.hover == Drawer::Tables && (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0));
+	const bool mine = drawer_shown(Drawer::Tables) && (right_notes.pinned == Drawer::Tables || (right_notes.hover == Drawer::Tables && (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0))); // (shown: a pin hidden under the details is not Escape's to drop)
 	if (!mine) {
 		return false;
 	}
@@ -168,14 +168,15 @@ bool Ui::Impl::tables_escape() {
 // the ONE place that writes which panel the right holds on the place the notices and the tables share (lab/right_panel.hpp): every press that
 // asks for one comes here, and nothing else writes the tables' pin or the notices' flag
 void Ui::Impl::right_event(right_panel::Event e) {
-	const right_panel::State was{ right_notes.pinned == Drawer::Tables, notices_open }, now = right_panel::next(was, e);
+	const bool pinned = right_notes.pinned == Drawer::Tables, shown = drawer_shown(Drawer::Tables);
+	const right_panel::State was{ pinned || shown, pinned && !shown, notices_open }, now = right_panel::next(was, e);
 	notices_open = now.notices;
-	if (now.tables) {
+	if (now.shown()) {
 		right_notes.pinned = right_notes.hover = Drawer::Tables;
-	} else {
+	} else if (!now.tables) {
 		right_notes.pinned = right_notes.pinned == Drawer::Tables ? Drawer::None : right_notes.pinned;
 		right_notes.hover = right_notes.hover == Drawer::Tables ? Drawer::None : right_notes.hover;
-	}
+	} // (pinned and covered, and asked for nothing: left as it is, under the details)
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {

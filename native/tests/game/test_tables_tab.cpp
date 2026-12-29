@@ -173,16 +173,14 @@ TEST_CASE("tables tab: at a person's pace the panel slides in from the right edg
 	}
 }
 
-// what is carried to a square under the panel's place is not covered by it: the panel is shut by the time the hand is there
-TEST_CASE("tables tab: a vessel carried to a square under the panel's place finds the panel gone, opened or opening as the hand took it (Stage 1712)") {
+// a vessel carried onto the OPEN panel and let go: the panel is no place to set a thing down; it goes back where it was taken from
+TEST_CASE("tables tab: a vessel carried onto the open panel and let go goes back where it was, no menu opens, nothing is set down out of sight (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
-	float hx = 0.0f, hy = 0.0f;
-	REQUIRE(hand.seen("booknote:tables", hx, hy));
-	hand.glide(hx, hy, 0.5);
-	hand.pause(0.8); // (rested on the handle: nothing opens; the panel is a press's)
-	CHECK_FALSE(hand.seen("tables:elements"));
+	hand.press("booknote:tables"); // (the panel opens by a press)
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:elements"));
 	float ix = 0.0f, iy = 0.0f;
 	std::string vessel;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -190,20 +188,22 @@ TEST_CASE("tables tab: a vessel carried to a square under the panel's place find
 	}
 	REQUIRE(!vessel.empty());
 	REQUIRE(hand.seen(vessel, ix, iy));
-	hand.glide(ix, iy, 0.6); // (the hand leaves the panel for the vessel: it shuts)
+	hand.glide(ix, iy, 0.6);
 	hand.held = true;
 	hand.frame();
-	float tx = 0.0f, ty = 0.0f;
-	tx = 1460.0f; // (the bench's last columns: the panel's place, open)
-	ty = 700.0f;
-	hand.glide(tx, ty, 0.8);
+	hand.glide(1500.0f, 700.0f, 0.8); // (onto the panel, over the bench's last columns under it)
 	hand.pause(0.3);
-	CHECK_FALSE(hand.seen("tables:elements")); // (nothing of the panel under what is carried)
-	CHECK(hand.count_text("reference tables") == 0);
+	CHECK(hand.seen("tables:elements")); // (the panel stays open under what is carried)
 	hand.held = false;
 	hand.frame();
-	hand.pause(0.3);
-	CHECK(hand.seen(vessel)); // (set down in view where it was let go)
+	hand.pause(0.5);
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE(hand.seen(vessel, jx, jy));
+	CHECK(jx == doctest::Approx(ix).epsilon(0.02)); // (back where it was taken from)
+	CHECK(jy == doctest::Approx(iy).epsilon(0.02));
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		CHECK_MESSAGE(e.name.rfind("panel:", 0) != 0, "a pour menu opened: " << e.name);
+	}
 }
 
 TEST_CASE("tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)") {
