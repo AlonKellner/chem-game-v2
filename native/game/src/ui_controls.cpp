@@ -1521,6 +1521,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	soft_move = soft;
 	move_long = MOVE_SECONDS * std::sqrt(way);
+	soft_skip = soft && goal == Hand::Return;
 	if (soft) {
 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
 	}
@@ -1839,7 +1840,8 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
 		return;
 	}
-	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	// (Stage 1739; Judge: the state's meaning changed) the let-go's ease is Hand::Return from its first frame: stopped only once what runs is at most STILL_ML_S
+	const bool stopped = (hand == Hand::Return && (!soft_move || runs_ml_s <= STILL_ML_S)) || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
 	if (!stopped) {
 		return;
 	}
@@ -2022,7 +2024,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since += lab_seconds; // (the five seconds are the lab's from the press)
 		}
 		move_s += seconds;
-		if (soft_move) {
+		if (soft_move && soft_skip) {
+			soft_skip = false; // (the let-go's own frame: the bottle only stops; the ease begins, from rest, in the next)
+			move_ev = 0.0;
+		} else if (soft_move) {
 			// (Stage 1739, the user: "A, then C"; Judge: one law with one number) the turn at a held acceleration, the quickest way to rest at the
 			// target (the same acceleration to it and the same slowing after, a press inside it taking the same: slows, stops, goes forward again)
 			const double target = toward ? go_tilt : 0.0;

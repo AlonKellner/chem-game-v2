@@ -1838,10 +1838,10 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 // the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than LET_GO_SLACK times the turning speed of
 // the frame before the cut (the bottle stops, it is not thrown back; both frames of the cut are held to the speed before it: the second frame's own
 // speed before is already the stopped bottle's, near 0, where a ratio says nothing), the same for the middle's speed; every other frame from there on by the limit, the change of the
-// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers; waits for the user's word (the
-// bottle stops at once as before, twice as sudden by the pace, or eases to a stop)
+// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers. (Stage 1739; the user, 2026-12-29, q1954 "1.1 s": the word
+// was given: the bottle stops in the let-go's own frame and eases from rest upright in about 1.09 s, one law at a held acceleration)
 // (Judge, 2026-12-28, after these numbers: 1.02: the dying-away begins in the let-go's own frame, the bottle turning back at up to 0.8 % of its speed and the middle
-// moving on by up to 1.45 %; the number is his, part of answer A, and waits for the user's word with it)
+// moving on by up to 1.45 %; the number is his, kept in Stage 1739)
 constexpr double LET_GO_SLACK = 1.02;
 struct LetGoJudged {
 	int cut_fails = 0, other_turn_fails = 0, other_move_fails = 0;
@@ -2042,8 +2042,10 @@ TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never bet
 
 // (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
 // with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
-// does not make every frame one round). The counts are those of d0a881b09 (the two-batch path); two frames of slack
-constexpr int BACK60 = 47, BACK45 = 35, WAIT60 = 40, WAIT45 = 30;
+// does not make every frame one round). The wait's counts are those of d0a881b09 (the two-batch path); two frames of slack. (Stage 1739; the user, 2026-12-29, q1954
+// "1.1 s"; Judge: the way back's limit moved to 68 / 51 frames, the table the user saw) the bottle's way back after a let-go is one ease upright at a held
+// acceleration (about 1.09 s), no longer the pace's: 66 / 49 and two frames of slack
+constexpr int BACK60 = 66, BACK45 = 49, WAIT60 = 40, WAIT45 = 30;
 TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
 	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
 	int which = 0;
