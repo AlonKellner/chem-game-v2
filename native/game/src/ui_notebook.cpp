@@ -215,6 +215,15 @@ auto Ui::Impl::refresh_face() -> void {
 		message = held;
 		held_back_said = held;
 	}
+	// (Stage 1713) the words about the person's gear at a hazardous hold, told once by the notice line, whole: the Warning is
+	// in the notices panel, which is shut in play. A bench's first view only sets the count (what was said before is not news).
+	if (lab_view.person_said_n != person_said_seen) {
+		if (lab_view.person_said_n > person_said_seen && person_said_seen_set) {
+			message = lab_view.person_said;
+		}
+		person_said_seen = lab_view.person_said_n;
+	}
+	person_said_seen_set = true;
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
 	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);
@@ -275,7 +284,7 @@ auto Ui::Impl::circuit_press(float x, float y) -> bool {
 
 auto Ui::Impl::notices_press(float x, float y) -> bool {
 	if (notices_button().has(x, y)) {
-		notices_open = !notices_open;
+		right_event(right_panel::Event::NoticesPressed);
 		debug_open = debug_open && !notices_open;
 		return true;
 	}
@@ -283,7 +292,7 @@ auto Ui::Impl::notices_press(float x, float y) -> bool {
 		return false;
 	}
 	if (notices_close().has(x, y)) {
-		notices_open = false;
+		right_event(right_panel::Event::NoticesPressed); // (open: this shuts them)
 		return true;
 	}
 	for (int k = 0; k < 4; ++k) {

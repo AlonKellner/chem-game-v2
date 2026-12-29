@@ -1301,6 +1301,8 @@ struct Lab::Impl {
 	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
 	std::vector<Notice> notices;
 	size_t notices_read = 0; // what the notice parts have read
+	std::string person_said; // (Stage 1713) the last words about the person's gear (a lift's, a put-down's), and how many were said: the screen tells each once
+	uint64_t person_said_n = 0;
 	std::vector<uint8_t> present; // item * species: a solid, liquid or dissolved species is there
 	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item

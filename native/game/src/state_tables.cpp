@@ -2175,6 +2175,7 @@ Record<Lab::Impl> make_bench_record() {
 			return m.shadow.lab != nullptr && m.shadow.lab->ideal() == nullptr;
 		}).since(300).refused_as("the save holds an ideal lab that cannot be read"));
 	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
+	f.push_back(derived<M>({ "person_said", "person_said_n" }, "(Stage 1713) the last words about the person's gear at a hazardous hold, and how many were said: for the screen's notice line to tell each once, not state (the notice itself is saved)"));
 	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
 		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g", "untested" }, schema::OBJECT | schema::ARRAY, nullptr,

@@ -171,7 +171,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving() || bars_easing()); // (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -913,6 +913,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
 			const std::array<bool, 3> was{ m.notices_open, m.notebook_open, m.debug_open }; // (the experiments' list: the menu's own)
 			m.held_in_menu = m.drawer_in(x) == Impl::Drawer::Menu;
+			m.press_on_chip = false;
 			m.press(x, y);
 			if (m.lights_drag) {
 				m.lights_from_x = unpanelled_x; // (Stage 779: the dimmer's drag measured on the screen, in its menu or out of it)
@@ -951,6 +952,20 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 			if (m.storage_scrolling) {
 				m.storage_scrolling = false;
+				return;
+			}
+			if (m.hit_open(Impl::Drawer::Tables).has(m.screen_px, m.screen_py) && !m.press_on_chip && !m.pouring && m.tap_fill < 0 &&
+					(m.drag >= 0 || m.framing >= 0 || m.probing >= 0 || m.making >= 0 || m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0)) {
+				// (Stage 1712, the Judge's rule) a release over the open panel never reaches the bench under it: what was held goes back where it was taken
+				// from (a supply is simply let go), no menu opens; decided here, in screen positions, before any tool of the bench sees the release
+				if (m.carrying) {
+					m.lands();
+				}
+				m.carrying = m.putting_down = false;
+				m.drag = m.framing = m.probing = m.making = m.wiring = m.sensing = m.draining = -1;
+				m.frame_in_hand = m.probe_in_hand = m.making_carried = m.line_in_hand = false;
+				m.message = "the tables' panel is no place to set a thing down: it is back where it was";
+				m.follow(); // (a supply's copy taken in at the press goes now, as the normal drop's)
 				return;
 			}
 			if (m.cabinet_scrolling) {
@@ -1303,6 +1318,7 @@ void Ui::frame(double seconds) {
 	m.ease_lists(seconds); // (Stage 1173) the notebook's log and chart scrolled, eased
 	m.ease_next(seconds); // (Stage 1670) a solved puzzle's "next puzzle", faded in
 	m.ease_goal_strip(seconds); // (Stage 1513) the goal strip's chips to their goals, eased
+	m.ease_gear_hint(seconds); // (Stage 1713) the ring on a piece of gear a goal asks worn
 	m.ease_held_back(seconds); // (Stage 1663) the line of what the lab held back of a command it took, eased
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
@@ -2188,6 +2204,9 @@ std::string Ui::progress() const {
 	if (!mem.met.empty()) {
 		out["met"] = mem.met;
 	}
+	if (!mem.met_mixtures.empty()) { // (Stage 1704, additive: an older file has none, and an older game reads this one's, its "met" unchanged)
+		out["met_mixtures"] = mem.met_mixtures;
+	}
 	if (!mem.looked.empty()) {
 		nlohmann::json looked = nlohmann::json::array(), fresh = nlohmann::json::array();
 		for (const auto &[symbol, is_new] : mem.looked) {
@@ -2240,6 +2259,15 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 			} else {
 				memory.looked[v.get<std::string>()] = std::string_view(key) == "looked_new" || memory.looked[v.get<std::string>()];
 			}
+		}
+	}
+	if (j.contains("met_mixtures")) { // (Stage 1704) ids of data/mixtures.json's rows; one the file lacks is kept, as a species' the table lacks is (another build may)
+		if (!j.at("met_mixtures").is_array() || !std::all_of(j.at("met_mixtures").begin(), j.at("met_mixtures").end(), [](const nlohmann::json &v) { return v.is_string(); })) {
+			why = "progress's \"met_mixtures\" holds mixtures' ids";
+			return false;
+		}
+		for (const nlohmann::json &v : j.at("met_mixtures")) {
+			memory.met_mixtures.insert(v.get<std::string>());
 		}
 	}
 	// (Stage 1435) the puzzles in sequence, and a puzzle the player was let in up to (an id the catalogue has not: none)
@@ -2343,6 +2371,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
+	}
+	if (key == KeyEscape && impl_->tables_escape()) {
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 1712) the tables' panel shut: kept in the journal, as a pinned card's let go is
+		return;
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	if (impl_->tutor_rec) {

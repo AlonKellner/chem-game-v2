@@ -352,7 +352,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 		out.emplace_back("notebook", NOTEBOOK);
 	}
 	if (tab_live()) {
-		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
+		out.emplace_back("reference tab", tab_rect()); // (Stage 1649) the screen's right-edge tab, over the room
 	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
@@ -933,7 +933,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (k >= 0) {
 				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
 				e.label = WORDS[k];
-				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
 			}
 		}
 		if (starts(name, "speed:")) {
@@ -1649,11 +1649,6 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			kb_move_to(ui, elements_now(drawn_now(ui)), kb_square);
 			return true;
 		}
-	}
-	if (key == Ui::KeyEscape && !panel && !line_in_hand && !carrying && (right_notes.pinned == Drawer::Tables || (right_notes.hover == Drawer::Tables && (kb_focus == "booknote:tables" || starts(kb_focus, "tables:"))))) {
-		right_notes.hover = right_notes.pinned = Drawer::None; // (Stage 1712) Escape shuts the tables' panel, the focus back on its handle
-		kb_focus = "booknote:tables";
-		return true;
 	}
 	if (key == Ui::KeyText && (codepoint == '.' || codepoint == ',') && kb_shown && starts(kb_focus, "square:") && kb_tip(ui, codepoint == '.' ? 1 : -1)) {
 		return true; // (Stage 508) an empty pipette held over a liquid: its tip a millimetre up, or down

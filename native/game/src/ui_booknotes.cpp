@@ -10,6 +10,7 @@
 // panel's. Where it is open it is shown that far to the left: a point of the screen over it moved into its space
 // (to_panel), a point of its space onto the screen (from_panel), the draw list's commands on their way to the host
 // (onto_screen)
+#include "lab/mixtures.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -160,6 +161,9 @@ auto Ui::Impl::hit_shift(Drawer d) const -> float {
 }
 
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
+	if (hit_open(Drawer::Tables).has(x, y) && !hit_open(Drawer::Menu).has(x, y)) {
+		return false; // (Stage 1712) the tables' panel is the screen's own, painted over the details the debug view keeps open: a point of it is its own
+	}
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
 		// (Stage 1326) sliding in, it passes over the booknotes at its edge: they stay theirs (on_booknote), so a press on the
@@ -296,7 +300,7 @@ auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
-	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
+	for (const Drawer d : { Drawer::Menu, Drawer::Tables, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (Stage 1712: the tables' over the details, under the clock's menu)
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
 		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (Stage 1326: as drawn, sliding)
@@ -368,8 +372,8 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 		if (side->resting == Drawer::None) {
 			continue;
 		}
-		if (!booknote_rect(side->resting).has(note_px, note_py)) {
-			side->resting = Drawer::None;
+		if (!booknote_rect(side->resting).has(note_px, note_py) || side->resting == Drawer::Tables) {
+			side->resting = Drawer::None; // (the tables' panel opens by a press, never by a rest: Stage 1712)
 		} else if (kb_shown && note_px == kb_still_px && note_py == kb_still_py) {
 			side->rest_since = notes_clock; // (Stage 1712) the keys have the focus and the pointer has not moved since: its rest opens nothing
 		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
@@ -390,6 +394,8 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 	tables_sync(); // (Stage 1712) the tables' body follows its panel
 }
 
+std::vector<std::pair<std::string, bool>> Ui::escape_takers() const { return impl_->escape_takers(); }
+
 std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
 
 void Ui::set_booknotes_open(const std::array<int, 4> &open) { // (Stage 1326) settled where it stands, no rest begun
@@ -404,7 +410,7 @@ Ui::Booknotes Ui::booknotes_state() const {
 	const Impl &m = *impl_;
 	Booknotes out;
 	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
-	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] };
 	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
 	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
 	return out;
@@ -419,6 +425,7 @@ void Ui::set_booknotes_state(const Booknotes &notes) {
 	// draws the panel where the one it stands for drew it, and opens it when that one would
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] = notes.drawn[2];
 	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
 	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
 	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];
@@ -430,9 +437,13 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 		for (const Drawer d : booknotes(left)) {
 			if (booknote_rect(d).has(x, y)) {
 				Side &side = side_of(d);
-				side.pinned = side.pinned == d ? Drawer::None : d;
-				side.hover = d;
-				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
+				if (d == Drawer::Tables) {
+					right_event(right_panel::Event::HandlePressed); // (the tables' pin is the one function's)
+				} else {
+					side.pinned = side.pinned == d ? Drawer::None : d;
+					side.hover = d;
+				}
+				panels_slide(d == Drawer::Tables ? 0.0 : 1e300); // (the tables' panel eases in and out as a press asks, SM1: Stage 1712) (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}
@@ -484,6 +495,11 @@ auto Ui::Impl::paint_goals_pill() -> void {
 	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
 	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.
 	std::vector<std::tuple<std::string, bool, float>> goals;
+	for (const Goal &g : view.goals) { // (Stage 1713) a goal of the person (no slot, no item) comes first, with the others
+		if (g.game && g.item.empty() && g.slot <= 0) {
+			goals.emplace_back(g.name, g.met, lost_eased(g));
+		}
+	}
 	for (int k = 1; k <= storage_count(); ++k) {
 		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
 			goals.emplace_back(g->name, g->met, lost_eased(*g)); // (Stage 1644, found in review) the EASED share, 0 to 1
@@ -741,7 +757,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				std::vector<SubstanceView> in;
 				if (!measured) {
 					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
-						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < 0.00005)) {
+						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
 							in.push_back(c);
 						}
 					}

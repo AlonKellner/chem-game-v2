@@ -20,6 +20,7 @@ then failed every gate on the machine that has the record's): a stage that adds 
                                      # --with: ordered by a function with all it calls; --top N)
   pass_compile.py --callers F        # in each pass that reaches F: who calls it, in how many copies, how often in each
   pass_compile.py --write            # the budget set to what is counted now
+  pass_compile.py --recorded         # exit 1 where the counts are not the record's to the instruction (77: other tools than the record's)
   pass_compile.py --dump DIR         # each pass's source and SPIR-V left in DIR (pass<N>.comp, .spv, .folded.spv)
   pass_compile.py --against DIR      # each pass's source the same text as the host wrote (LAB_DUMP_SOURCE=DIR, on a GPU)
   pass_compile.py --define NAME[=V]  # a define more in every pass (what a piece of the source costs: not checked)
@@ -352,6 +353,12 @@ def failures(now, budget):
 	return found
 
 
+def off_record(now, budget):
+	"""The passes whose two counts are not BUDGET's, those of one of the two alone among them."""
+	held = budget.get("passes", {})
+	return sorted(n for n in {*now, *held} if any(now.get(n, {}).get(k) != held.get(n, {}).get(k) for k in ("instructions", "written_out")))
+
+
 def self_test():
 	# a module of three functions: main calls a twice, a calls b three times
 	def instruction(op, *words):
@@ -394,6 +401,8 @@ def self_test():
 	assert failures({"A": {"instructions": 50, "written_out": 500}}, budget) == []
 	assert "has no numbers" in failures({"A": {"instructions": 1, "written_out": 1}, "B": {"instructions": 1, "written_out": 1}}, budget)[0]
 	assert "the host has not" in failures({}, budget)[0]
+	assert off_record({"A": {"instructions": 100, "written_out": 1000, "bytes": 9}}, budget) == [] and off_record({"A": {"instructions": 100, "written_out": 1001}}, budget) == ["A"]
+	assert off_record({"B": {"instructions": 1, "written_out": 1}}, budget) == ["A", "B"]
 	# a made-up host: two passes, a define asked for, one with a value when not asked
 	cpp = '''const char *const WRAPPER_HEAD = R"(#version 450
 void head();
@@ -531,6 +540,13 @@ def main():
 		print("pass_compile: written (%d passes; %s)" % (len(now), version))
 		return 0
 	budget = json.load(open(BUDGET)) if os.path.exists(BUDGET) else {}
+	if "--recorded" in args: # (Stage 1726: asked of a stage that changes what the passes are made of, tools/ask_gate.py)
+		if version != budget.get("tools"):
+			print("pass_compile: the record is of other tools (%s; here %s): not compared" % (budget.get("tools"), version))
+			return SKIPPED
+		moved = off_record(now, budget)
+		print("pass_compile: %s" % ("not the record's counts: %s" % ", ".join(moved) if moved else "every pass is at the record's counts"))
+		return 1 if moved else 0
 	if "--print" in args or more or without:
 		more = more + ["%s stubbed" % f for f in without]
 		print("%s%s; a pass, its SPIR-V's bytes, functions, instructions, the functions its main reaches and its main written out once constants are carried through (the budget's)"

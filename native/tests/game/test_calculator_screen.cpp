@@ -369,6 +369,48 @@ TEST_CASE("calculator screen: at a person's pace, a prediction running when anot
 	CHECK(hand.ui->compendium_page().empty());
 }
 
+TEST_CASE("calculator screen: a prediction running when the tables' panel's compounds or elements button is pressed is never waited for: the press returns while the job is still held (Stage 1712)") {
+	for (const char *button : { "tables:compounds", "tables:elements" }) {
+		Hand hand;
+		hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
+		hand.ui->show_text(lab::typeset::markup("Some {name:sodium_hydroxide_aq|lye} dissolves.", lab::builtin_table()), 100.0f, 300.0f, 18.0f, 400.0f);
+		hand.press("booknote:tables"); // (the panel, pinned, where the page opens)
+		hand.pause(0.6);
+		hand.press("tables:compounds");
+		float px = 0.0f, py = 0.0f;
+		for (int notch = 0; notch < 60 && !hand.seen("compendium:open:copper_sulfate_pentahydrate", px, py); ++notch) {
+			hand.ui->zoom(1650.0f, 600.0f, 1.0f / 1.1f);
+			hand.pause(0.12);
+		}
+		hand.pause(0.3);
+		hand.press("compendium:open:copper_sulfate_pentahydrate");
+		REQUIRE(hand.ui->compendium_page() == "copper_sulfate_pentahydrate");
+		for (int notch = 0; notch < 80 && !(hand.seen("page:predict:with", px, py) && py < 700.0f); ++notch) {
+			hand.ui->zoom(1650.0f, 600.0f, 1.0f / 1.1f);
+			hand.pause(0.12);
+		}
+		hand.pause(0.4);
+		REQUIRE(hand.seen("page:predict:with"));
+		hand.choose("sodium_hydroxide_aq");
+		hand.ui->hold_predictions(true);
+		hand.press("page:predict:run");
+		hand.pause(0.5);
+		hand.press("name:sodium_hydroxide_aq"); // (the job goes with the page left, on the trail)
+		hand.pause(0.4);
+		REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
+		std::promise<void> pressed;
+		std::future<void> returned = pressed.get_future();
+		std::thread presser([&] {
+			hand.press(button);
+			pressed.set_value();
+		});
+		const bool in_time = returned.wait_for(std::chrono::seconds(10)) == std::future_status::ready;
+		hand.ui->hold_predictions(false);
+		presser.join();
+		CHECK_MESSAGE(in_time, button << ": the press waited for the running job (the trail's clear joined its thread)");
+	}
+}
+
 TEST_CASE("calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes, and does not wait for a job that cannot end (Stage 1712, the teardown mend left by Stage 1699's review)") {
 	Hand hand;
 	hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });

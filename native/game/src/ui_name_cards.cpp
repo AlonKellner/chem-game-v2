@@ -212,7 +212,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	// beside its word, on the side away from what it is read in: the panel it is in (level 0), or its card (1)
 	Rect away = word.box;
 	if (word.level == 0) {
-		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 			if (card.drawer == Drawer::None && drawer_shown(d) && panel_open(d).has(word.box.cx(), word.box.cy())) {
 				card.drawer = d;
 				away = panel_open(d);
@@ -278,12 +278,17 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	name_cards.push_back(std::move(card));
 }
 
+// (Stage 1712) a word of the tables' panel where a chip, a ring, a field or a bar is painted over it: what lies in front has the pointer there
+auto Ui::Impl::word_behind(const NameSpot &s, float x, float y) const -> bool {
+	return s.level == 0 && hit_open(Drawer::Tables).has(x, y) && over_tables(x, y);
+}
+
 auto Ui::Impl::names_follow() -> void {
 	const double now = a11y_clock;
 	const std::vector<NameSpot> words = names_shown();
 	const NameSpot *under = nullptr;
 	for (auto it = words.rbegin(); it != words.rend() && under == nullptr; ++it) { // (a card's over the text under it)
-		under = it->box.has(name_px, name_py) ? &*it : nullptr;
+		under = it->box.has(name_px, name_py) && !word_behind(*it, name_px, name_py) ? &*it : nullptr;
 	}
 	const std::string on = under == nullptr ? std::string() : under->name + "#" + std::to_string(under->level);
 	if (on != name_resting) {
@@ -340,7 +345,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 	if (may_take) {
 		const std::vector<NameSpot> words = names_shown();
 		for (auto it = words.rbegin(); it != words.rend(); ++it) {
-			if (!it->box.has(x, y)) {
+			if (!it->box.has(x, y) || word_behind(*it, x, y)) {
 				continue;
 			}
 			if (kb_pressing && it->name != kb_focus) {

@@ -359,7 +359,7 @@ const Object &goal() {
 		.keys = {
 			K("id", STRING).req().d("its name, unique among goals and items"),
 			K("name", STRING).req().d("what it is called"),
-			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
+			K("slot", INTEGER).in(1, 6).d("its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
@@ -1499,6 +1499,7 @@ const Object &mixtures() {
 			K("fractions", ARRAY).el(OBJECT).of_(fraction).d("a gas's components' mole fractions"),
 			K("omitted", ARRAY).el(OBJECT).of_(omitted).d("the source's other constituents, left out of the components"),
 			K("ignore", ARRAY).el(STRING).d("a gas's species not counted (the dry basis)"),
+			K("ignored_at_most", NUMBER).d("the most of a gas's moles the ignored species may be: above it the gas is that species' (mostly steam is steam, not air), a stated choice"),
 			K("foreign", NUMBER).d("the most of a gas, or of a solution's dissolved mass, that is none of the row's (a stated choice)"),
 			K("total", NUMBER).d("a gas's, required of a gas row: the source's own sum of its fractions and the omitted, which they add to within 1e-6 (a row that does not is refused when the game starts)"),
 		} };

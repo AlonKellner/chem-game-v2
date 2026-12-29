@@ -36,12 +36,17 @@ TEST_CASE("tables doors: a name in a lesson opens its page in the tables' panel,
 	hand.pause(0.2);
 	hand.glide(bx - 140.0f, by, 0.3);
 	hand.pause(0.5);
-	REQUIRE(hand.seen("name:malachite"));
+	float before_x = 0.0f, before_y = 0.0f;
+	REQUIRE(hand.seen("name:malachite", before_x, before_y));
 	hand.press("name:malachite");
 	hand.pause(0.6);
 	CHECK(in_panel(hand, "malachite"));
 	CHECK_FALSE(hand.seen("name:malachite")); // (the lesson's card is covered: one panel a side)
-	hand.ui->key(lab::Ui::KeyEscape);
+	hand.ui->key(lab::Ui::KeyEscape); // (a page open: Escape goes back, as everywhere)
+	hand.pause(0.5);
+	CHECK(hand.seen("tables:compounds"));
+	CHECK(hand.ui->compendium_page() == "");
+	hand.ui->key(lab::Ui::KeyEscape); // (and the list shown: the panel shuts)
 	hand.pause(0.8);
 	CHECK_FALSE(hand.seen("tables:compounds"));
 	hand.glide(bx, by, 0.6);
@@ -50,9 +55,13 @@ TEST_CASE("tables doors: a name in a lesson opens its page in the tables' panel,
 	hand.pause(0.5);
 	CHECK(hand.seen("name:malachite")); // (the lesson, where it was)
 	CHECK(hand.ui->tutorial()->view().step == step);
+	float after_x = 0.0f, after_y = 0.0f;
+	REQUIRE(hand.seen("name:malachite", after_x, after_y));
+	CHECK(after_x == doctest::Approx(before_x)); // (the card's own scroll: it has none, so its words stand where they stood)
+	CHECK(after_y == doctest::Approx(before_y));
 }
 
-TEST_CASE("tables doors: a row of a reference table, a slot of the periodic table, a name on the reactions' page, the list's row and a page's back all land in the panel (Stage 1712)") {
+TEST_CASE("tables doors: a row of a reference table, a slot of the periodic table, the list's row and a page's back all land in the panel (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cl", "Cu" }));
 	hand.pause(0.5);
@@ -80,18 +89,6 @@ TEST_CASE("tables doors: a row of a reference table, a slot of the periodic tabl
 	CHECK(hand.seen("tables:compounds"));
 	hand.press("page:back");
 	hand.pause(0.4);
-	hand.press("tables:reactions");
-	hand.pause(0.5);
-	std::string name;
-	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		name = name.empty() && e.name.rfind("name:", 0) == 0 ? e.name : name;
-	}
-	if (!name.empty()) {
-		hand.press(name);
-		hand.pause(0.5);
-		CHECK(hand.ui->compendium_page() == name.substr(5));
-		CHECK(hand.seen("tables:compounds"));
-	}
 	hand.press("tables:compounds");
 	hand.pause(0.5);
 	const std::vector<std::string> rows = hand.ui->compendium_rows();

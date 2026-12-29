@@ -146,11 +146,12 @@ auto Ui::Impl::press_reference_body(const Rect &host, float x, float y) -> bool 
 }
 
 auto Ui::Impl::ref_tab_press(float x, float y) -> bool {
-	return ref_tab_open && (!tables_hosting || reference_page == 1) && press_reference_body(ref_tab_rect, x, y);
+	// (Stage 1712) the pour and tip chips are painted over the body, in front of it: a press on one is theirs
+	return ref_tab_open && (!tables_hosting || reference_page == 1) && !press_on_chip && press_reference_body(ref_tab_rect, x, y);
 }
 
 auto Ui::Impl::paint_reference_tab() -> void {
-	if (ref_tab_open && (!tables_hosting || reference_page == 1)) {
+	if (ref_tab_open && !tables_hosting) { // (the tables' panel paints it with the others, each by its share: paint_tables_pages)
 		paint_reference_body(ref_tab_rect);
 	}
 }

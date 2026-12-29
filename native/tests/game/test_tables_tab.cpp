@@ -84,8 +84,10 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 	CHECK(hand.count_text("tables") >= 1);
 	CHECK(hand.count_text("details") >= 1);
 	hand.glide(x, y, 0.5);
-	hand.pause(0.6); // (rested on the handle: its panel opens, eased)
-	hand.pause(0.4);
+	hand.pause(1.0); // (rested on the handle: nothing opens by a rest; the panel opens by a press)
+	CHECK_FALSE(hand.seen("tables:elements"));
+	hand.press("booknote:tables");
+	hand.pause(0.8);
 	look(hand, "b-open");
 	CHECK(hand.count_text("compendium") >= 1);
 	CHECK(hand.count_text("periodic table") == 0); // (two rows: the elements are a button of the compendium's; no door button repeats it)
@@ -120,13 +122,17 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 }
 
 // (SM1) the panel comes and goes over frames: its buttons' x moves by no more than a fifth of its travel in a frame
-TEST_CASE("tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as the hand leaves, no frame jumping it (SM1) (Stage 1712)") {
+TEST_CASE("tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as it is shut, no frame jumping it (SM1) (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
 	float hx = 0.0f, hy = 0.0f;
 	REQUIRE(hand.seen("booknote:tables", hx, hy));
 	hand.glide(hx, hy, 0.5);
+	hand.pause(0.5);
+	hand.held = true; // (the press on the handle: the panel slides in from this frame)
+	hand.frame();
+	hand.held = false;
 	std::vector<float> xs;
 	for (int k = 0; k < 90; ++k) {
 		hand.frame();
@@ -150,9 +156,8 @@ TEST_CASE("tables tab: at a person's pace the panel slides in from the right edg
 		float bx = 0.0f, by = 0.0f;
 		back.push_back(hand.seen("tables:elements", bx, by) ? bx : 1920.0f);
 	};
-	for (int k = 1; k <= 30; ++k) { // (the hand goes to the bench)
-		hand.x = hx + (900.0f - hx) * static_cast<float>(k) / 30.0f;
-		hand.y = hy + (700.0f - hy) * static_cast<float>(k) / 30.0f;
+	hand.ui->key(lab::Ui::KeyEscape); // (shut: it slides back)
+	for (int k = 1; k <= 30; ++k) {
 		hand.frame();
 		note();
 	}
@@ -168,15 +173,14 @@ TEST_CASE("tables tab: at a person's pace the panel slides in from the right edg
 	}
 }
 
-// what is carried to a square under the panel's place is not covered by it: the panel is shut by the time the hand is there
-TEST_CASE("tables tab: a vessel carried to a square under the panel's place finds the panel gone, opened or opening as the hand took it (Stage 1712)") {
+// a vessel carried onto the OPEN panel and let go: the panel is no place to set a thing down; it goes back where it was taken from
+TEST_CASE("tables tab: a vessel carried onto the open panel and let go goes back where it was, no menu opens, nothing is set down out of sight (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
-	float hx = 0.0f, hy = 0.0f;
-	REQUIRE(hand.seen("booknote:tables", hx, hy));
-	hand.glide(hx, hy, 0.5);
-	hand.pause(0.3); // (opening: not yet settled)
+	hand.press("booknote:tables"); // (the panel opens by a press)
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:elements"));
 	float ix = 0.0f, iy = 0.0f;
 	std::string vessel;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -184,20 +188,22 @@ TEST_CASE("tables tab: a vessel carried to a square under the panel's place find
 	}
 	REQUIRE(!vessel.empty());
 	REQUIRE(hand.seen(vessel, ix, iy));
-	hand.glide(ix, iy, 0.6); // (the hand leaves the panel for the vessel: it shuts)
+	hand.glide(ix, iy, 0.6);
 	hand.held = true;
 	hand.frame();
-	float tx = 0.0f, ty = 0.0f;
-	tx = 1460.0f; // (the bench's last columns: the panel's place, open)
-	ty = 700.0f;
-	hand.glide(tx, ty, 0.8);
+	hand.glide(1500.0f, 700.0f, 0.8); // (onto the panel, over the bench's last columns under it)
 	hand.pause(0.3);
-	CHECK_FALSE(hand.seen("tables:elements")); // (nothing of the panel under what is carried)
-	CHECK(hand.count_text("reference tables") == 0);
+	CHECK(hand.seen("tables:elements")); // (the panel stays open under what is carried)
 	hand.held = false;
 	hand.frame();
-	hand.pause(0.3);
-	CHECK(hand.seen(vessel)); // (set down in view where it was let go)
+	hand.pause(0.5);
+	float jx = 0.0f, jy = 0.0f;
+	REQUIRE(hand.seen(vessel, jx, jy));
+	CHECK(jx == doctest::Approx(ix).epsilon(0.02)); // (back where it was taken from)
+	CHECK(jy == doctest::Approx(iy).epsilon(0.02));
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		CHECK_MESSAGE(e.name.rfind("panel:", 0) != 0, "a pour menu opened: " << e.name);
+	}
 }
 
 TEST_CASE("tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)") {
@@ -246,14 +252,26 @@ TEST_CASE("tables tab: a press that opens a page lands in the tab, the notebook 
 	CHECK_FALSE(notebook);
 	hand.press("tables:densities");
 	hand.pause(0.6);
-	CHECK(hand.count_prefix("reference:densities") + hand.count_text("densities") >= 1);
+	bool density_row = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		density_row = density_row || e.name.rfind("reference:densities:", 0) == 0; // (a row only that page has)
+	}
+	CHECK(density_row);
 	hand.press("tables:reactions");
 	hand.pause(0.6);
-	bool rows_seen = false;
-	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		rows_seen = rows_seen || e.name.rfind("reference:reactions", 0) == 0;
+	int equations = 0;
+	{
+		const lab::DrawList &list = hand.ui->draw();
+		for (const lab::DrawCommand &c : list.commands) {
+			equations += c.type == lab::DrawCommand::Text && std::string(list.text.c_str() + c.first).find(" -> ") != std::string::npos ? 1 : 0; // (a reaction's equation: only that page draws one)
+		}
 	}
-	CHECK((rows_seen || hand.count_text("reactions") >= 1));
+	CHECK(equations >= 3);
+	density_row = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		density_row = density_row || e.name.rfind("reference:densities:", 0) == 0;
+	}
+	CHECK_FALSE(density_row); // (the densities' rows are gone from the page now shown)
 }
 
 // (the verify's keys mode found it: the focus moved the pointer onto the handle, its rest opened the panel, and the ring ran round the panel and
@@ -272,4 +290,55 @@ TEST_CASE("tables tab: Tab round the ring comes to the bench's squares and the o
 	CHECK(handle);
 	CHECK(outbox);
 	CHECK_FALSE(hand.seen("tables:elements"));
+}
+
+// (the Stage 1712 review) each table's foot, notes and low rows' sources stay inside the panel and the screen (RB1): the notebook's 1010 px height
+// had placed them below the panel, off the screen
+TEST_CASE("tables tab: each reference table's foot and notes are drawn within the panel, none below it or off the screen (RB1) (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	int marked = 0;
+	for (const char *table : { "densities", "solubility", "dyes", "metals" }) {
+		hand.press(std::string("tables:") + table);
+		hand.pause(0.8);
+		const lab::DrawList &list = hand.ui->draw();
+		bool foot = false;
+		float lowest = 0.0f;
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type != lab::DrawCommand::Text || c.x < 1400.0f || c.x >= 1870.0f) {
+				continue;
+			}
+			const std::string s = list.text.c_str() + c.first;
+			if (s == "whole" || s == "fit" || s.back() == 'x') {
+				continue; // (the view's own buttons, in the room's corner)
+			}
+			lowest = std::max(lowest, c.y + 0.25f * c.h);
+			foot = foot || s.find("each number's source") != std::string::npos;
+			CHECK_MESSAGE(c.y + 0.25f * c.h <= 1012.75f, table << ": \"" << s << "\" at y " << c.y << " is below the panel");
+		}
+		CHECK_MESSAGE(foot, table << ": the foot (where a number's source is) is drawn");
+		CHECK_MESSAGE(lowest > 900.0f, table << ": the panel's foot lies low in it");
+		// a row's source box (its i pressed) opens within the panel
+		std::string cite;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			cite = cite.empty() && e.name.rfind(std::string("reference:") + table + ":cite:", 0) == 0 ? e.name : cite;
+		}
+		marked += cite.empty() ? 0 : 1;
+		if (!cite.empty()) {
+			hand.press(cite);
+			hand.pause(0.5);
+			const lab::DrawList &open = hand.ui->draw();
+			for (const lab::DrawCommand &c : open.commands) {
+				const std::string word = c.type == lab::DrawCommand::Text ? std::string(open.text.c_str() + c.first) : std::string();
+				if (c.type == lab::DrawCommand::Text && c.x >= 1400.0f && c.x < 1870.0f && word != "whole" && word != "fit" && word.back() != 'x') {
+					CHECK_MESSAGE(c.y + 0.25f * c.h <= 1012.75f, table << ": a source box's \"" << word << "\" is below the panel");
+				}
+			}
+			hand.press(cite);
+		}
+	}
+	REQUIRE_MESSAGE(marked >= 2, "source markers found on the tables' rows: " << marked); // (the source-box step is no longer silent)
 }

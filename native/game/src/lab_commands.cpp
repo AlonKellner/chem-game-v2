@@ -517,6 +517,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 				track_hold(x, true);
 				x.in_hand = false;
 				track_hold(x, false);
+				read_view.valid = false; // (the pretend set-down may have said a notice and opened a record)
 			}
 		}
 	}

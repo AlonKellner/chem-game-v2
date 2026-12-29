@@ -885,6 +885,11 @@ struct LabView {
 	// the screen, since an Event notice is read only in the notebook's notices panel, which is shut. A refusal has
 	// `message` and this is its other half: taken, but not in full. The screen shows it where a refusal's reason goes.
 	std::string held_back;
+	// (Stage 1713, GAME_SPEC §13) the last words said of the gear the person wore at a hazardous hold (a lift without it, a put-down
+	// after), and how many such words the lab has said: the screen tells each once, by its notice line, where a Warning in the
+	// notices panel is read by nobody. Not state.
+	std::string person_said;
+	uint64_t person_said_n = 0;
 	double mass_g = 0.0;
 	double energy_j = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is
