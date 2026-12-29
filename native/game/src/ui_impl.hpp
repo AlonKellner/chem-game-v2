@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/bar_monotone.hpp"
+#include "lab/pour_range.hpp"
 #include "lab/right_panel.hpp"
 
 #include "lab/sound.hpp"
@@ -2281,6 +2282,15 @@ struct Ui::Impl {
 	// (`into_expected`: what it held at the press and what the pour moves, added). (Stage 1685) The two bars stand as pairs stacked about
 	// the press, the pouring vessel's above it and the target vessel's below it. The pointer's height says which it drives
 	// (`bar_target`), once it has left the press's height by more than SNAP_PX (`bar_armed`: a hand's shake is no choice).
+	// (Stage 1736) a bar's rails: the pour's regions, each volume where the bar's liquid stands for the amount poured p: `pours` the vessel in hand's
+	// (its level falls from `base` as p), the target's (rises from `base`)
+	struct RailSpec {
+		lab::PourRange range;
+		double base = 0.0;
+		bool pours = true;
+	};
+	static constexpr double RAIL_DROP_ML = 0.05; // (the least poured where the lab gives no drop: Stage 1709's BAR_NEAR_ML, the bar's own resolution)
+	static constexpr float RAIL_W = 4.0f, RAIL_PAD = 8.0f, RAIL_STUB = 10.0f;
 	struct Bar {
 		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
 		int out = 1; // the side it is written on, away from its vessel: 1 its right, -1 its left
@@ -2444,7 +2454,7 @@ struct Ui::Impl {
 		}
 		return false;
 	}
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
