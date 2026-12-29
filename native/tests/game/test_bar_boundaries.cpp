@@ -1551,7 +1551,7 @@ TEST_CASE("bar target monotone: seeded random hands (the first six) that go one 
 			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
 			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
 			MESSAGE("hand ", hand, " leg ", leg, ": BM1 judged ", judged_frames, " of ", part.size(), " frames (the 0.25 s after each crossing are not)");
-			CHECK_MESSAGE(part.size() < 30 || judged_frames * 3 >= part.size(), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
+			CHECK_MESSAGE((part.size() < 30 || judged_frames * 3 >= part.size()), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
 			y = to;
 			x = p.x;
 		}
@@ -1573,7 +1573,7 @@ TEST_CASE("bar target monotone: seeded random hands (six more) that go one way f
 			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
 			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
 			MESSAGE("hand ", hand, " leg ", leg, ": BM1 judged ", judged_frames, " of ", part.size(), " frames (the 0.25 s after each crossing are not)");
-			CHECK_MESSAGE(part.size() < 30 || judged_frames * 3 >= part.size(), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
+			CHECK_MESSAGE((part.size() < 30 || judged_frames * 3 >= part.size()), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
 			y = to;
 			x = p.x;
 		}
