@@ -66,6 +66,9 @@ turn as above and its pour begins from the weakened flow, never above it.
 - `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20, 30, 45 and 60 frames after the let-go, it pours
   again within 45 frames. It fails on the first design (55, 86, 83, 68 frames).
 - The pace test counts BACK over the whole way (angle 0 and the place unchanged), as main did.
-- `make fail-first`: the cases that fail on main hold the ease itself; two pass there and say why: the pace test (Stage 1673; BACK 47 / 35 to 33 / 25 frames is stricter, so main
-  fails it, see the run) and the stream case (Stage 174; `ran >= 15` to `>= 3` is looser, so main passes). (Filled in from the run.)
+- `make fail-first` (run on main 52fac10ad): 5 of the 9 cases fail on main and hold the ease itself; four pass there, each for the reason after its line:
+passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673): fail-first runs the base with the case's old counts in the file, which main meets; the whole-way count of this case is held by the aims case (WHOLE, 33 / 25 + 2), which fails on main
+passes on base: ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed change by under ten a frame at 60 a second, printed at 45 (Stage 1673): a press anew after the let-go; its limits (10 a frame) are main's own and the stage keeps them for every move but the way back
+passes on base: ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over a quarter of a second and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174): its limit `ran >= 3` is looser than main's 15, so main passes it
+passes on base: ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739): its bar (a tenth over the press's own peak) is one main's quick stop also meets; the ease is held by the sweep case, which fails on main
 - Records: none moved by the digests.
