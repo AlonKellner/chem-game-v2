@@ -269,8 +269,8 @@ public:
 	// the clock's speed the lab has kept to over the last frames (the speed chosen, or less where the budget
 	// held it back); 0 while paused
 	double achieved() const;
-	// (Stage 1673) what the steps of the last frame's rounds took of the budget (ms, summed over the rounds: a round gets what the one before left), and the rounds made so far (a hand's
-	// pour frame is HAND_POUR_PACE of them): both for tests
+	// (Stage 1673) what the steps of the last frame took of the budget (ms), and the frames made so far (a hand's
+	// pour frame is one, its HAND_POUR_PACE rounds one batch): both for tests
 	double budget_used_ms() const;
 	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself

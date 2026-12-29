@@ -1897,18 +1897,13 @@ TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown ba
 	CHECK(step.other_turn_fails == 1);
 }
 
-// (Stage 1673; the review, 2026-12-29) a hand's pour frame is its rounds, whatever a round does: the next frame is split again after a round threw (the host catches it
-// and goes on), and the frame's budget is the frame's: the steps of its rounds took no more of it than the one budget (a clock that costs half a ms a read, a
-// budget of 4 ms: a round's share is what is left of it; the minimum of one step a round may pass it by a piece)
-TEST_CASE("ui: a hand's pour frame is its rounds and shares one budget; a round that threw leaves the next frame split (Stage 1673)") {
+// (Stage 1673; the review, 2026-12-29; Judge, 2026-12-29) a hand's pour frame is ONE frame and one batch: the frame's budget is the frame's (a clock that costs
+// half a ms a read, a budget of 4 ms): the steps of its rounds took no more of it than the one budget and a piece (the minimum of one step, which the budget
+// cannot go under)
+TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece (Stage 1673)") {
 	BarPour b;
 	double fake = 0.0;
-	bool boom = false;
 	b.p.ui->set_clock([&] {
-		if (boom) {
-			boom = false;
-			throw std::runtime_error("a round threw");
-		}
 		fake += 0.5;
 		return fake;
 	});
@@ -1918,11 +1913,9 @@ TEST_CASE("ui: a hand's pour frame is its rounds and shares one budget; a round 
 		const uint64_t was = b.p.ui->frames_made();
 		b.p.ui->pointer(b.fx, b.fy, true);
 		b.p.ui->frame(1.0 / 60.0);
-		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE)); // (its rounds)
+		CHECK(b.p.ui->frames_made() - was == 1);
 		most_used = std::max(most_used, b.p.ui->budget_used_ms());
 	}
-	// a piece: what a frame's one round of steps takes under the same clock when no pour is held (a round runs at least one step: the minimum
-	// of a frame, which the budget cannot go under); the pour's frame takes no more than its budget and a piece
 	Player idle;
 	double fake_idle = 0.0;
 	idle.ui->set_clock([&] {
@@ -1933,21 +1926,9 @@ TEST_CASE("ui: a hand's pour frame is its rounds and shares one budget; a round 
 	idle.ui->frame(1.0 / 60.0);
 	idle.ui->frame(1.0 / 60.0);
 	const double piece = idle.ui->budget_used_ms();
-	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most; a piece (one round's steps when nothing is held) " << piece);
+	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most; a piece (a frame's steps when nothing is held) " << piece);
 	REQUIRE(piece > 0.0);
 	CHECK(most_used <= 4.0 + piece);
-	boom = true;
-	try {
-		b.p.ui->pointer(b.fx, b.fy, true);
-		b.p.ui->frame(1.0 / 60.0);
-	} catch (const std::exception &) {
-	}
-	for (int k = 0; k < 10; ++k) {
-		const uint64_t was = b.p.ui->frames_made();
-		b.p.ui->pointer(b.fx, b.fy, true);
-		b.p.ui->frame(1.0 / 60.0);
-		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE)); // (split again after the throw)
-	}
 }
 
 // (Stage 1673; the review, 2026-12-29) the clock's menu does not say "keeping 1x" at every pour: the speed the frame kept to is rescaled with the clock
@@ -1962,28 +1943,22 @@ TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\"
 	}
 }
 
-// (Stage 1673; the third review, 2026-12-29) with the steps on their own thread, round two's share is worked out after round one's batch is collected
-// (what it took counts). What this holds is that a threaded pour's frame is its rounds, each collected before the next, under a budget, without a hang or a
-// throw; the time a thread's batch took is not in budget_used_ms (the thread's own clock reads), so the share itself is timed on the heavy bench, owed
-TEST_CASE("ui: a threaded hand's pour frame: its rounds, each collected before the next, under a budget (Stage 1673)") {
+// (Stage 1673; Judge, 2026-12-29) with the steps on their own thread a hand's pour frame is one batch: the screen's thread waits for the last frame's batch once a
+// frame, never between rounds (the host's frames showed hitches of 20 to 70 ms where a round waited for the one before)
+TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never between its rounds (Stage 1673)") {
 	BarPour b;
-	double fake = 0.0;
-	b.p.ui->set_clock([&] {
-		fake += 0.5;
-		return fake;
-	});
 	b.p.ui->set_threaded(true);
 	b.p.ui->set_budget(4.0);
-	double most_used = 0.0;
-	for (int k = 0; k < 60; ++k) {
-		const uint64_t was = b.p.ui->frames_made();
+	int64_t most = 0;
+	for (int k = 0; k < 90; ++k) {
+		const int64_t was = b.p.ui->waits();
 		b.p.ui->pointer(b.fx, b.fy, true);
 		b.p.ui->frame(1.0 / 60.0);
-		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE));
-		most_used = std::max(most_used, b.p.ui->budget_used_ms());
+		most = std::max<int64_t>(most, b.p.ui->waits() - was);
 	}
-	MESSAGE("the steps of a threaded pour's frame took " << most_used << " ms of the budget of 4 at the most");
-	CHECK(b.p.ui->frames_made() >= 60 * static_cast<uint64_t>(lab::HAND_POUR_PACE));
+	MESSAGE("the most collections that found the thread at work in a frame: " << most);
+	CHECK(most <= 1);
+	CHECK(b.p.ui->frames_made() >= 90);
 }
 
 // (Stage 1673; the third review, 2026-12-29) the speed kept to is rescaled with the pour's pace alone: a slider moved from a held-back 600x to 1x says no "keeping 1/10x"

@@ -1348,8 +1348,8 @@ void Ui::frame(double seconds) {
 			if (r > 0) {
 				const double flow_ml = m.turn_flow * m.turn_lab_s;
 				const ItemView *held = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
-				if (held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml) {
-					m.steps_share = static_cast<double>(r) / rounds; // (less to pour than two rounds mean to: one at a time, as exact as ever)
+				if (!m.down || (held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml)) {
+					m.steps_share = static_cast<double>(r) / rounds; // (a let-go, or less to pour than two rounds mean to: one at a time, as exact as ever)
 					break;
 				}
 				m.carry_ml += flow_ml;
@@ -1487,7 +1487,7 @@ void Ui::frame(double seconds) {
 		}
 		fire(true); // (what the frame's budget did not reach: the lab has it still, for the next frame's steps)
 		if (m.budget_ms > 0.0) {
-			m.budget_used_ms += m.clock_ms() - start; // (Stage 1673: what the steps of a round took of the frame's budget, summed over the rounds)
+			m.budget_used_ms += m.clock_ms() - start; // (Stage 1673: what the frame's steps took of its budget)
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
@@ -2645,7 +2645,7 @@ double Ui::budget_used_ms() const {
 }
 
 uint64_t Ui::frames_made() const {
-	return impl_->frames_made; // (Stage 244, Stage 1673: a hand's pour frame is its rounds)
+	return impl_->frames_made; // (Stage 244; Stage 1673: a hand's pour frame is one frame, its rounds one batch)
 }
 
 double Ui::achieved() const {
