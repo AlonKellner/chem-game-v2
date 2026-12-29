@@ -139,3 +139,5 @@ One: `test_reactions_seen.cpp` ("a secret bench's process is on no page ...", St
 
 The real pictures of the optical pass (`make pass-cost PLAY=data/plays/tables_tab.json`) wait for a machine on which nobody plays; the screen-layer SVGs
 (`wip/s1712pics`) are what was looked at.
+
+passes on base: tables round 3: a new place that takes Escape in the screen's sources is not in the list until it is put there (Stage 1712): it pins the count of KeyEscape per ui_*.cpp file, and main's counts are as pinned, so it passes there by design; it fails when a file gains one more KeyEscape (shown with one more in ui_menu.cpp: test_tables_round3.cpp:409)
