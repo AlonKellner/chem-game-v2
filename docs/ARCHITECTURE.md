@@ -1720,13 +1720,14 @@ header. The clauses stage by stage follow, a section a layer.
   `release_fonts` as the extension is), a Text command drawn in the font its `w` names; `chem_lab.cpp`: `text_width`
   (`cg_text_width`) and `drawn_width` (bound for GUT: `engines/godot/tests/test_text_widths.gd`, the 1 px gate).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
+- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `ChemLab`'s `authored_folder` and `pictures_path`: settable, "" for none.
 
 ## `engines/godot/`
 
 - The Godot project.
   `make native` builds the extension into `engines/godot/bin` and copies `data/` into `engines/godot/data` and the pixel shader source into `engines/godot/shaders`.
 
-- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `tools/play.gd`, `tools/screenshot.gd`: their labs keep no progress and read no packs of the player's; held by `tools/check_tool_scripts.py` (ctest `tool_scripts`).
+- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `tools/play.gd`, `tools/screenshot.gd`: their labs neither read nor write the player's own files; held by `tools/check_tool_scripts.py` (ctest `tool_scripts`).
 
 ## `data/`
 

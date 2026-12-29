@@ -3,7 +3,8 @@
 ## Unreleased (2026-12-29, Stage 1731; a tool's play leaves the player's progress alone)
 
 - `docs/TDD_1731_THE_PLAYERS_FILES.md`. The measured plays (`make pass-cost`, `pass-times`, `compile-cost`, `carry-gpu`, the
-  glare's) and `make screenshots` no longer read or write the player's own progress, nor read their packs.
+  glare's) and `make screenshots` no longer read or write the player's own progress and kept pictures, nor read their
+  authored benches and packs.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

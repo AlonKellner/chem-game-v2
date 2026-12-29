@@ -1252,7 +1252,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
-| `tool_scripts` | (Stage 1731) a script of `engines/godot/tools` that makes a lab turns off the player's own files (progress, packs) before the lab opens (`tools/check_tool_scripts.py`) |
+| `tool_scripts` | (Stage 1731) a script of `engines/godot/tools` that makes a lab turns off the player's own files (progress, pictures, authored benches, packs) before the lab opens (`tools/check_tool_scripts.py`) |
 | `chem_tool_run_every_bench` | (Stage 1469) every bench in data/benches run 2 s by `chem_tool run` to its closing report, its totals unchanged; every failure named; fewer than 100 benches fails |
 | `make_passes_words` | (Stage 1481) a person's words given to make (RE=, TC=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from `make -n` |
 | `data_source_changes_self_test` | (Stage 1450) the check that a branch's changes in data/ are said in data/sources.json fires on a row no entry speaks for (the check itself: the commit gate's verdict job, `make source-changes`) |
