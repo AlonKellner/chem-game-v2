@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "engines" / "godot" / "tools"
-NODE = ("progress_path", "packs_folder")  # chem_lab.hpp's defaults under user:// that have a setter
+NODE = ("progress_path", "packs_folder", "authored_folder", "pictures_path")  # chem_lab.hpp's defaults under user://
 SCENE = NODE + ("journals_folder", "resume_path", "settings_path")  # and what scenes/main.tscn sets
 MADE = re.compile(r"(?:\bvar\s+)?\b(\w+)\s*(?::\s*\w*\s*)?=\s*ChemLab\.new\(\)")
 LOADED = re.compile(r"(?:\bvar\s+)?\b(\w+)\s*(?::\s*\w*\s*)?=[^\n]*main\.tscn[^\n]*instantiate\(\)")
@@ -44,19 +44,19 @@ def faults(name, text):
 
 
 def self_test():
-    off = 'lab.progress_path = ""; lab.packs_folder = ""'
+    off = "; ".join(f'lab.{n} = ""' for n in NODE)
     good = f"var lab := ChemLab.new(); {off}\nview.add_child(lab)\n"
     assert faults("a", good) == [], faults("a", good)
     assert faults("a", "extends SceneTree\n") == []
     assert faults("a", "# ChemLab.new() and main.tscn, in a comment\n") == []
-    for bad, said in (("var lab := ChemLab.new()\nview.add_child(lab)\n", 2),                        # as play.gd was
+    for bad, said in (("var lab := ChemLab.new()\nview.add_child(lab)\n", len(NODE)),                        # as play.gd was
                       (good.replace('lab.progress_path = ""; ', ""), 1),
                       (good.replace('progress_path = ""', 'progress_path = "user://progress.json"'), 1),
-                      (f"var lab := ChemLab.new()\nview.add_child(lab)\n{off}\n", 2),                # set after _ready has read
-                      (f"var lab := ChemLab.new()\n# {off}\nview.add_child(lab)\n", 2),              # in a comment
-                      (good + "lab = ChemLab.new()\nview.add_child(lab)\n", 2),                      # a second lab, as screenshot.gd's
+                      (f"var lab := ChemLab.new()\nview.add_child(lab)\n{off}\n", len(NODE)),                # set after _ready has read
+                      (f"var lab := ChemLab.new()\n# {off}\nview.add_child(lab)\n", len(NODE)),              # in a comment
+                      (good + "lab = ChemLab.new()\nview.add_child(lab)\n", len(NODE)),                      # a second lab, as screenshot.gd's
                       ("view.add_child(ChemLab.new())\n", 1),                                        # a form not read
-                      ('var g: Node = load("res://scenes/main.tscn").instantiate()\nroot.add_child(g)\n', 5),
+                      ('var g: Node = load("res://scenes/main.tscn").instantiate()\nroot.add_child(g)\n', len(SCENE)),
                       ('change_scene_to_file("res://scenes/main.tscn")\n', 1)):
         assert len(faults("a", bad)) == said, (bad, faults("a", bad))
     typed = f"var lab: ChemLab = ChemLab.new(); {off}\nview.add_child(lab)\n"

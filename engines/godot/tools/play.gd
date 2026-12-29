@@ -7,7 +7,7 @@ func _initialize() -> void:
 	view.size = Vector2i(1920, 1080)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
-	var lab := ChemLab.new(); lab.progress_path = ""; lab.packs_folder = "" # (Stage 1731) the player's own files are not a tool's
+	var lab := ChemLab.new(); lab.progress_path = ""; lab.packs_folder = ""; lab.authored_folder = ""; lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	lab.tutorial_path = "" # no tutorial: every gesture is taken
 	view.add_child(lab)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
