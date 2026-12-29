@@ -2622,8 +2622,8 @@ void optics_pixel(const OpticsScene &scene, int x, int y, double rgba[4]) {
 // its outline at the pixel's height, all of it liquid where the room's level along its up lies over the place, else gas
 // (one liquid, no heap, nothing layered); its glass by its two surfaces' reflection (Schlick's, n = 1.5) of what is behind them all (the wall: a white room's light read brighter, 3.89 to 2.76 mean eye on the upright pour).
 // `chord` bit 1: the chord its mean over the vessel's width at that height (pi/4 of it), the same across it; bit 2 (the
-// Judge, 18:20Z): its glass outlined as the flat frame outlines it, a line 1.25 pixels wide at its outline's sides and its base
-// below its floor, of the glass's light grey (a stand-in, not a law: what shows a straight read's glass is the bending it lacks)
+// Judge, 18:20Z): its glass outlined as the flat frame outlines it (FLAT_GLASS, 0x6f8aa3, 2 pixels), inside its outline's sides
+// and its bottom edge (a stand-in, not a law: what shows a straight read's glass is the bending it lacks)
 void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chord, double rgba[4]) {
 	rgba[0] = rgba[1] = rgba[2] = 0.0;
 	rgba[3] = 1.0;
@@ -2670,8 +2670,8 @@ void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chor
 			}
 			const double across = (chord & 1) != 0 ? 0.7853981633974483 * 2.0 * reach : 2.0 * std::sqrt(r2);
 			const double floor_cm = shader::scene_vec(at + 5).z;
-			if ((chord & 2) != 0 && (reach - std::abs(along) < 1.25 * cm || height < floor_cm)) {
-				edge = edge + (1.0 - edge) * 0.6 * l.cover;
+			if ((chord & 2) != 0 && (reach - std::abs(along) < 2.0 * cm || height - shape.z < 2.0 * cm)) {
+				edge = edge + (1.0 - edge) * l.cover;
 			}
 			const double level = b3.x * along + b3.y * height;
 			const bool wet = height >= floor_cm && b3.z > 0.5 && level <= b3.w;
@@ -2703,7 +2703,7 @@ void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chor
 			seen = seen * (1.0 - reflect) + behind * reflect;
 		}
 		if (edge > 0.0) {
-			seen = seen * (1.0 - edge) + shader::vec3(0.75) * edge;
+			seen = seen * (1.0 - edge) + shader::vec3(0.159, 0.254, 0.366) * edge; // (0x6f8aa3 in linear sRGB)
 		}
 		rgb[0] = seen.x;
 		rgb[1] = seen.y;
