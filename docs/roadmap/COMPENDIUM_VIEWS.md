@@ -177,8 +177,8 @@ compound-to-element link and the element-to-compound ("compounds with it") link 
 | compound page -> its elements' slots | yes (`SubstancePage::elements`, the page's element words, hover and press open `page:element`) | none; "looks" at the element by the table's rule |
 | element page -> compounds met with it | yes (`ElementPage::met`) | grouped by substance (A) |
 | compound page -> its other states | no | A: the substance page's states section |
-| compound page -> mixtures it is in | no | D: `mixtures_with(species)` (a reverse index of the table) |
-| mixture page -> components' pages | no | D: each component a name (`name:<id>`) opening its card and page, the card's nested hover of §13.26 |
+| compound page -> mixtures it is in | yes (Stage 1730) | D: `mixtures_with(species)` (a reverse index of the table) |
+| mixture page -> components' pages | yes (Stage 1730) | D: each component a name (`name:<id>`) opening its card and page, the card's nested hover of §13.26 |
 | mixture page -> element (steel -> iron, carbon) | no | the component is a compound or an element's simple substance; its name opens the element's page (A's "as a substance") |
 | element page -> mixtures it is in | no | D, through components |
 | any name in text -> page | yes for species; mixtures need the marker | `{name:id}` read against the species and mixture ids (one id space, gated) |
@@ -272,7 +272,7 @@ solution's range makeable by the model), the id space unique over species and mi
 component the table lacks refused, the CV2 self-test. **Needs first**: nothing of A (the file reads species only);
 Critic may check the brine reading later (the Inbox's rejection of request 1755, 2026-12-27: "Critic may check it later"); the air and limewater sources' owed read is made by stage D's own science review (see D's "Needs first"); Critic was not reachable when stage C was asked.
 
-**D. (first part built: Stage 1704, `docs/TDD_1704_MIXTURES_MEMORY.md`: `Memory::met_mixtures`, `meet_mixture`, `mixtures_met`, the progress round trip, the three recognizer mends and the one trace; the tab, the list, the page, the names, the hover and the person-paced pointer tests are not built)** **Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
+**D. (first part built: Stage 1704, `docs/TDD_1704_MIXTURES_MEMORY.md`: `Memory::met_mixtures`, `meet_mixture`, `mixtures_met`, the progress round trip, the three recognizer mends and the one trace; second part built: Stage 1730, `docs/TDD_1730_MIXTURES_VIEW.md`: the page of the tables' tab, the list, a mixture's page, its card, a compound's page's mixtures, CV3 on what is drawn; NOT built: `{name:<id>}` of a mixture in a text, an element's page's mixtures, the filters)** **Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests
 `test_mixtures_screen.cpp`: **person-paced**: pour salt into water in a beaker the hand holds, a rest on the brine's name,
 the mixtures list shows brine only after, the page's component names open the cards, a press goes to sodium chloride's

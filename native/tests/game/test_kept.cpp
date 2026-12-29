@@ -36,6 +36,23 @@ double eye_between(const double a[3], const double b[3]) {
 	return lab::eye_difference(lab::shown(xyz(a)), lab::shown(xyz(b)));
 }
 
+// (Stage 1737, the user's "A", 2026-12-29T16:48:13Z: "yes to both, and A", asked 16:00) a sample of the corners shared and
+// one of each pixel's own, with as many points, may differ by this much on the eye metric (EYE_VISIBLE 8): a pixel's second
+// colour is read exactly where its beam is traced and by ratio where it is held, and Stage 518 lets a shared corner hold what
+// a pixel's own traces again (docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md). The number was chosen after the results were seen:
+// 3 of 1 564 800 samples differed, 0.025 the worst. The metric as those figures were read: the colours themselves (linear sRGB),
+// not as a display's 8-bit codes show them (one code apart reads 0.44 there)
+constexpr double CORNER_APART = 0.08;
+double eye_unshown(const double a[3], const double b[3]) {
+	const auto lab_of = [](const double c[3]) {
+		return lab::to_lab(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2], 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(lab_of(a), lab_of(b));
+}
+bool corner_differs(const double a[3], const double b[3]) {
+	return eye_unshown(a, b) > CORNER_APART;
+}
+
 constexpr int STEP = 8;
 
 // (Stage 779; inbox q507 A) the bench's glass seen closer: the room from 1x zoomed 2x about the square the play puts the
@@ -101,7 +118,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					own->state(x, y, h2, p2, a2);
 					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
 					if (h1[3] == h2[3]) {
-						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
+						block_differing += corner_differs(a, b) ? 1 : 0;
 					} else {
 						++block_apart;
 					}
@@ -171,8 +188,26 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	// what is in hand, not where: a vessel carried by may then have the one's beam traced again, its corrections begun again,
 	// where the other's stands)
 	REQUIRE(placed);
-	MESSAGE("corners shared and each pixel's own: " << block_differing << " of " << block_samples << " samples not the same bits, " << block_apart << " with other histories");
+	MESSAGE("corners shared and each pixel's own: " << block_differing << " of " << block_samples << " samples apart (their estimates not the same bits, or their colours over CORNER_APART), " << block_apart << " with other histories");
 	CHECK(block_differing == 0);
+	{
+		// and the allowance still finds a fault: one of the 3 samples (947, 988) pushed just past it is counted, held at it is not
+		const double was[3] = { 0.599201, 0.834821, 0.871101 };
+		const auto pushed = [&](double eye) {
+			double lo = 0.0, hi = 0.1;
+			for (int k = 0; k < 60; ++k) {
+				const double mid = 0.5 * (lo + hi), c[3] = { was[0] - mid, was[1], was[2] };
+				(eye_unshown(was, c) < eye ? lo : hi) = mid;
+			}
+			return hi;
+		};
+		const double seen[3] = { 0.598390, 0.834580, 0.871105 };
+		const double past[3] = { was[0] - pushed(CORNER_APART * 1.01), was[1], was[2] }, at[3] = { was[0] - pushed(CORNER_APART * 0.99), was[1], was[2] };
+		CHECK(corner_differs(was, past));
+		CHECK_FALSE(corner_differs(was, at));
+		MESSAGE("the shared corner at (947, 988) against its own, as seen on Linux: " << eye_unshown(was, seen) << " on the eye metric");
+		CHECK_FALSE(corner_differs(was, seen));
+	}
 	CHECK(block_apart * 1000 < block_samples);
 	MESSAGE("rays followed over the flask's shoulder: " << rays_block << " with corners shared, " << rays_block_own << " with each pixel's own");
 	CHECK(rays_block * 10 < rays_block_own * 8);

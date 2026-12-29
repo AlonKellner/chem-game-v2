@@ -127,6 +127,19 @@ static std::vector<SubstanceView> mixed(const std::vector<SubstanceView> &from, 
 	}
 	return out;
 }
+// (Stage 1738) and what its liquids and solutes take beyond their own volumes (under nought: ethanol and water mixed), the
+// same share of the way: left whole over a liquid just begun, its volume came to nothing and its index to no number
+template <typename Of>
+static std::array<double, 2> mixing_of(const Of &v) { return { v.solutes_mixing_ml, v.liquids_mixing_ml }; }
+static std::array<double, 2> mixed(const std::array<double, 2> &from, const std::array<double, 2> &to, double s) {
+	return { from[0] + (to[0] - from[0]) * s, from[1] + (to[1] - from[1]) * s };
+}
+template <typename Of>
+static void mix_from(Of &v, const std::array<double, 2> &from, double s) {
+	const std::array<double, 2> m = mixed(from, mixing_of(v), s);
+	v.solutes_mixing_ml = m[0];
+	v.liquids_mixing_ml = m[1];
+}
 
 // (Stage 1710) what is up in a vessel's liquid and what lies, and its vortex, `left` of the way back to what they were in
 // `from`: of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
@@ -269,6 +282,14 @@ auto Ui::Impl::note_flows() -> void {
 		f.framed = frames_made > 0;
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
+		{ // (Stage 1743) its tip beginning to drip: within a jump of the lab's clock, or a command with no step, what it drips is
+			// there at once; begun as the lab runs, what hangs grows from next to nothing by the lab's own account
+			const bool drips = v.hangs_ml > 0.0 || std::any_of(v.aloft.begin(), v.aloft.end(), [](const ItemView::Aloft &a) { return a.drop && !a.solid; });
+			if (drips && !f.drips) {
+				f.drip = shown && f.ticks >= 0 && (stood || seconds_of_ticks(view.ticks - f.ticks) > DRIP_JUMP_S) ? eased_now() : Flowing::Eased{};
+			}
+			f.drips = drips;
+		}
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
@@ -376,13 +397,18 @@ auto Ui::Impl::note_flows() -> void {
 			const bool tinting = u < 1.0;
 			const double s = tinting ? smooth_share(u) : 1.0;
 			f.tint.from = tinting ? mixed(f.tint.from, f.last.contents, s) : f.last.contents;
+			f.tint.mixing = tinting ? mixed(f.tint.mixing, mixing_of(f.last), s) : mixing_of(f.last);
 			std::vector<std::vector<SubstanceView>> layers;
+			std::vector<std::array<double, 2>> layers_mixing;
 			if (f.last.layers.size() == v.layers.size()) {
 				for (size_t k = 0; k < v.layers.size(); ++k) {
-					layers.push_back(tinting && f.tint.layers.size() == v.layers.size() ? mixed(f.tint.layers[k], f.last.layers[k].contents, s) : f.last.layers[k].contents);
+					const bool goes_on = tinting && f.tint.layers.size() == v.layers.size(); // (from what is drawn now)
+					layers.push_back(goes_on ? mixed(f.tint.layers[k], f.last.layers[k].contents, s) : f.last.layers[k].contents);
+					layers_mixing.push_back(goes_on ? mixed(f.tint.layers_mixing[k], mixing_of(f.last.layers[k]), s) : mixing_of(f.last.layers[k]));
 				}
 			}
 			f.tint.layers = std::move(layers);
+			f.tint.layers_mixing = std::move(layers_mixing);
 			f.tint.at = eased_now();
 		}
 		// (Stage 1710) poured off at once: what it held up of its solids, and its vortex, go from as they are drawn to what
@@ -946,6 +972,17 @@ static void take_solids(ItemView &a, const ItemView &from, double k) {
 	scale_solids(a, k);
 }
 
+// (Stage 1738) the volume of a vessel's liquid with all it has dissolved (as LayerView::solution_ml has a layer's): what a share
+// of it takes away or brings. By its liquid alone, a first liquid stood from its first moment as deep as its solutes take
+template <typename Of>
+static double solution_of(const Of &v) {
+	double ml = v.liquid_ml + v.solutes_mixing_ml;
+	for (const SubstanceView &c : v.contents) {
+		ml += c.phase == 'a' && !c.wall ? c.ml : 0.0;
+	}
+	return ml;
+}
+
 // (Stage 764) the liquid a vessel no longer has (emptied at once), drawn from what it last held, at k of it
 static void take_liquid(ItemView &a, const ItemView &from, double k) {
 	const auto grow = [k](std::vector<SubstanceView> &contents) {
@@ -982,7 +1019,7 @@ static void take_liquid(ItemView &a, const ItemView &from, double k) {
 	grow(liquid);
 	a.contents.insert(a.contents.end(), liquid.begin(), liquid.end());
 	a.liquid_ml = from.liquid_ml * k;
-	a.condensed_ml += a.liquid_ml;
+	a.condensed_ml += k * solution_of(from); // (Stage 1738: with what it had dissolved)
 }
 
 auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
@@ -1038,9 +1075,10 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
 		if (at.layers.empty()) { // (its first liquid, all one)
-			const double was = at.liquid_ml;
+			at.condensed_ml -= (1.0 - e) * solution_of(at); // (Stage 1738: with what it has dissolved; first: it reads the whole)
 			at.liquid_ml *= e;
-			at.condensed_ml -= was - at.liquid_ml;
+			at.solutes_mixing_ml *= e; // (Stage 1738: as a layer's, below)
+			at.liquids_mixing_ml *= e;
 			grow(at.contents, e);
 			continue;
 		}
@@ -1322,9 +1360,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const Flowing::Tint &t = f->second.tint;
 		const double s = smooth_share(eased_u(t.at));
 		at.contents = mixed(t.from, at.contents, s);
+		mix_from(at, t.mixing, s);
 		if (t.layers.size() == at.layers.size()) {
 			for (size_t k = 0; k < at.layers.size(); ++k) {
 				at.layers[k].contents = mixed(t.layers[k], at.layers[k].contents, s);
+				mix_from(at.layers[k], t.layers_mixing[k], s);
 			}
 		}
 	}
@@ -1364,6 +1404,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					c.ml *= took;
 				}
 			}
+			l.solutes_mixing_ml = took * l.solutes_mixing_ml + of_own * theirs.solutes_mixing_ml; // (Stage 1738: as its contents)
+			l.liquids_mixing_ml = took * l.liquids_mixing_ml + of_own * theirs.liquids_mixing_ml;
 			for (const SubstanceView &c : theirs.contents) {
 				if (c.wall || c.phase == 's' || c.phase == 'g') {
 					continue;
@@ -3160,7 +3202,11 @@ auto Ui::Impl::compose() -> void {
 		stream.liquid_ml = powder ? 0.0 : own ? made->liquid_ml : v.liquid_ml;
 		const double share = own && v.liquid_ml > 0.0 ? made->liquid_ml / v.liquid_ml : 1.0; // (of the vessel's solids)
 		// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
-		const bool hazy = !powder && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
+		// (Stage 1743) out of an outlet (a funnel's stem, a burette's tip) the lab lets the liquid alone (Outflow::carried): a
+		// drop under a filter's stem is its filtrate, clear, though a slurry has just been poured onto the paper over it
+		const bool over_brim = id.find("~coat") != std::string::npos || id.find("~foot") != std::string::npos || id.find("~hangs") != std::string::npos; // (its overflow down its outside carries them)
+		const bool by_outlet = has_outlet(v) && v.pours_into < 0 && !v.inverted && !over_brim;
+		const bool hazy = !powder && !by_outlet && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
 		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml * share : 0.0;
 		stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
 		for (const SubstanceView &c : v.contents) {
@@ -3742,6 +3788,9 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
 		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;
 		const auto made_of = [](const ItemView::Aloft &a) -> const LayerView * { return a.made.liquid_ml > 0.0 && !a.made.contents.empty() ? &a.made : nullptr; };
+		// (Stage 1743, SM1) what a tip drips, by volume: from nothing as it begins to
+		const auto drips_from = flowing.find(v.id);
+		const double swelled = drips_from != flowing.end() ? smooth_share(eased_u(drips_from->second.drip)) : 1.0;
 		// --- what stands out over a lip toward its next drop, and the drop that hangs at a tip
 		if (v.hangs_ml > 0.0 && v.drop_ml > 0.0 && v.liquid_ml > 0.0 && (at_lip || at_tip)) {
 			if (at_lip) {
@@ -3752,7 +3801,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
 			} else {
-				const double radius = chem::portable::cbrt(0.75 * v.hangs_ml / STREAM_PI);
+				const double radius = chem::portable::cbrt(0.75 * swelled * v.hangs_ml / STREAM_PI);
 				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
 			}
 		}
@@ -3786,7 +3835,7 @@ auto Ui::Impl::compose() -> void {
 					continue;
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
-				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
+				const double whole = chem::portable::cbrt(0.75 * (lip ? 1.0 : swelled) * a.ml / STREAM_PI);
 				// (Stage 1190, GAME_SPEC §11 A falling drop seen; SM1: the user, "a sudden shift in colour, shape and size")
 				// the body that hung, of the pass as it was: its liquid's own colour through its own thickness, its own
 				// volume, from where it hung; drawn long by what it fell in the frame's lab time (Stage 1087's smear, so that

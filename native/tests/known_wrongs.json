@@ -15,6 +15,138 @@
    "decided": "the user, 2026-12-26 (q1699, via the Inbox): \"Approved, mark frame 308 known-wrong with Screen as owner.\""
   },
   {
+   "id": "carry_upright_1231_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_1231",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1231, 13 of 57 (22.81 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 14 of 57). Let be there alone: frame 1231, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_1232_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_1232",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1232, 14 of 62 (22.58 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 15 of 62). Let be there alone: frame 1232, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_1233_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_1233",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1233, 16 of 63 (25.4 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 17 of 63). Let be there alone: frame 1233, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_1237_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_1237",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1237, 18 of 82 (21.95 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 19 of 82). Let be there alone: frame 1237, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_held_far_457_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: held_far_457",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/poured.json, mark held far): O50's share clause fails on frame 457, 22 of 89 (24.72 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 24 of 89). Let be there alone: frame 457, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_far_522_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_far_522",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/poured.json, mark upright far): O50's share clause fails on frame 522, 9 of 25 (36 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 9 of 25). Let be there alone: frame 522, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_far_523_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_far_523",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/poured.json, mark upright far): O50's share clause fails on frame 523, 9 of 25 (36 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 9 of 25). Let be there alone: frame 523, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_gpu_1231_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_gpu_1231",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright, on the GPU): O50's share clause fails on frame 1231, 13 of 57 (22.81 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 14 of 57). Let be there alone: frame 1231, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_gpu_1233_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_gpu_1233",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright, on the GPU): O50's share clause fails on frame 1233, 15 of 59 (25.42 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 16 of 59). Let be there alone: frame 1233, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_gpu_1234_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_gpu_1234",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright, on the GPU): O50's share clause fails on frame 1234, 17 of 65 (26.15 %; 16 in one run of four) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 18 of 65). Let be there alone: frame 1234, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "carry_upright_gpu_1235_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_gpu_1235",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright, on the GPU): O50's share clause fails on frame 1235, 19 of 72 (26.39 %; 18 in one run of four) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 20 of 72). Let be there alone: frame 1235, the share clause alone, at most its measured share; every figure of the row held as before",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
    "id": "gentle_pour_copper_on_top",
    "file": "native/tests/game/test_column_lab.cpp",
    "case": "column: a gentle pour lays a lighter liquid on a denser one; a fast one's stream mixes them as far as its energy pays (Stage 47, Stage 51)",
