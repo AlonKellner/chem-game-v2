@@ -31,12 +31,16 @@ struct Fit {
 	int cols = 0, rows = 0;
 };
 
-// the rectangle round the footprints, and the least by shelves
-Fit fit_of(const lab::LabView &v) {
+// the rectangle round the footprints, and the least by shelves; visible: leaving out what the setup stands under a vessel (its square is the vessel's:
+// the rectangle a player sees, Stage 1729), else every thing counted
+Fit fit_of(const lab::LabView &v, bool visible = false) {
 	struct Box { int c, r, w, h; };
 	std::vector<Box> b;
 	for (const auto &i : v.items) {
-		if (i.col >= 0 && i.under < 0) { // not what the setup stands under a vessel: its square is the vessel's (Stage 1729)
+		if (visible && i.under >= 0) {
+			continue;
+		}
+		if (i.col >= 0) {
 			b.push_back({ i.col, i.row, i.w, i.h });
 		}
 	}
@@ -55,7 +59,10 @@ Fit fit_of(const lab::LabView &v) {
 	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
 	std::vector<bool> funnel;
 	for (const auto &i : v.items) {
-		if (i.col >= 0 && i.under < 0) {
+		if (visible && i.under >= 0) {
+			continue;
+		}
+		if (i.col >= 0) {
 			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
 		}
 	}
@@ -157,6 +164,10 @@ TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's rati
 		++seen;
 		const bool fits = f.area <= LIMIT * f.least;
 		const bool listed = UNMOVED.count(n) > 0;
+		if (!listed) { // and the rectangle a player sees, without what stands under a vessel, is held to the same limit (Stage 1729)
+			const Fit s = fit_of(l->view(), true);
+			CHECK_MESSAGE(s.area <= LIMIT * s.least, n << ": as a player sees it " << s.cols << " x " << s.rows << " squares, " << s.area / s.least << " times the least");
+		}
 		over += fits ? 0 : 1;
 		if (listed) {
 			CHECK_MESSAGE(!fits, n << " now fits (" << f.cols << " x " << f.rows << " squares): take it out of UNMOVED");

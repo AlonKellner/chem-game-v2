@@ -12,7 +12,7 @@ positions only (`tools/relayout.py`); the fit check's `UNMOVED` list loses six n
 | 19a heavier_water | 44 x 7, 2.47 | 28 x 7, 1.0 | 2.20 |
 | 22 one_burner | 27 x 7, 3.24 | 11 x 7, 1.0 | 4.0 |
 
-**The width a player sees** is the rectangle round what stands on the bench at the start: the fit check (`fit_of`) leaves out a balance or burner the setup puts under a vessel (it is the vessel's square then), which first counted its old square (17a, 17b, 18, 22 were told wider: 28, 28, 34 and 15 squares). No limit moved.
+**Two rectangles, both held to the same limit (1.2):** the old one, every thing counted as on main (so a balance or burner the setup puts under a vessel counts at its old square: 17a, 17b, 18, 22 are 28, 28, 34 and 15 squares wide by it, all within the limit), and beside it the one a player sees (`fit_of(v, true)`), leaving out what stands under a vessel, since its square is the vessel's (the widths in the table). `UNMOVED` reads the old one only. No limit moved; no check was replaced.
 
 Each keeps its things' left-to-right order; nothing stands over a burner. The floors in the fit test's second case are the zooms above, rounded down.
 
