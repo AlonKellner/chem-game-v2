@@ -4097,3 +4097,48 @@ TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, a
 	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
 	(void)flask_went;
 }
+
+// SCRATCH (Judge, 2026-12-29): what runs out after a let-go. Not for the stage.
+TEST_CASE("scratch: letgo table") {
+	const struct { const char *name; float dy; } aims[] = { { "slow", 150.0f }, { "middle", 60.0f }, { "full", -60.0f } };
+	for (const auto &aim : aims) {
+		for (int m = 0; m < 9; ++m) {
+			BarPour c;
+			c.p.ui->set_budget(1000.0);
+			const float y = c.fy + aim.dy;
+			int k = 0;
+			for (; k < 600 && c.p.item("acid").pours_ml_s + c.p.item("acid").drips_ml_s <= 0.0; ++k) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(1.0 / 60.0);
+			}
+			for (int j = 0; j < 30 + 2 * m; ++j) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(1.0 / 60.0);
+			}
+			const ItemView v0 = c.p.item("acid");
+			const double into_0 = c.p.item(c.into).liquid_ml;
+			const double flow0 = v0.pours_ml_s + v0.drips_ml_s;
+			double turned = -1.0; // (the bottle's mL when it first stands upright)
+			int stop = -1, upright = -1, quiet = 0;
+			for (int f = 1; f <= 900; ++f) {
+				c.p.ui->pointer(c.fx, y, false);
+				c.p.ui->frame(1.0 / 60.0);
+				const ItemView v = c.p.item("acid");
+				if (upright < 0 && v.tilt <= 1e-3) {
+					upright = f;
+					turned = v.liquid_ml;
+				}
+				quiet = (v.pours_ml_s + v.drips_ml_s <= 1e-9 && v.tilt <= 1e-3) ? quiet + 1 : 0;
+				if (quiet == 1) {
+					stop = f;
+				}
+				if (quiet >= 30) {
+					break;
+				}
+			}
+			const ItemView v1 = c.p.item("acid");
+			std::printf("LG %s m=%d letgo_after=%d flow0=%.2f tilt0=%.3f out_ml=%.3f into_gain=%.3f frames_to_stop=%d frames_to_upright=%d ml_while_turning=%.3f ml_after_upright=%.3f hangs=%.4f\n", aim.name, m, k + 30 + 2 * m, flow0,
+				v0.tilt, v0.liquid_ml - v1.liquid_ml, c.p.item(c.into).liquid_ml - into_0, stop, upright, v0.liquid_ml - turned, turned - v1.liquid_ml, v1.hangs_ml);
+		}
+	}
+}
