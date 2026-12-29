@@ -491,6 +491,7 @@ auto Ui::Impl::paint_clock_pill() -> void {
 
 // (Stage 779, the mockup) the goals at a glance, at the top left: each its name, ticked once met, a ring while open
 auto Ui::Impl::paint_goals_pill() -> void {
+	return; // (Stage 1722) every game goal is a row of the goal list now (ui_goal_strip.cpp), its #n on its target: the pill told the same goals twice
 	// (Stage 1644, found in review) its mark says LOST as well as met: a goal that cannot be met again kept the ring
 	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
 	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.

@@ -711,7 +711,8 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	MESSAGE("the strongest each was drawn: the word " << most_word << ", the reason " << most_reason << "; jumps " << jumps);
 	// and a run where neither was ever drawn would pass every check above it
 	CHECK_MESSAGE(most_word > 0.9f, "the chip's word was never drawn at full strength: this run proves nothing");
-	CHECK_MESSAGE(most_open > 0.9f, "the chip's state word was never drawn at full strength: the factor it holds is unheld");
+	// (Stage 1722: a row of the goal list tells its state by its bar and its box, not by a word: "open" is the hover card's)
+	(void)most_open;
 	CHECK_MESSAGE(most_reason > 0.9f, "the reason was never drawn at full strength: this run proves nothing");
 	CHECK_MESSAGE(jumps == 0, jumps << " things appeared or vanished in a single frame (SM1: nothing on the bench changes at once)");
 	// and the hand really did take it up again at the end: both are gone from the screen. Without this a pick-up that
@@ -891,8 +892,8 @@ TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never cro
 		float red = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			// the pill sits at GOALS_PILL_AT (y 16, 40 tall) and its mark is drawn at the row's middle, 3 px wide
-			if (c.type != lab::DrawCommand::Line || c.y < 20.0f || c.y > 56.0f || c.width < 2.5f) {
+			// (Stage 1722) the row's own box, 14 px square, where a met goal's tick box stands: BAD, its alpha the lost share
+			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 13.0f || c.w > 15.0f || c.h < 13.0f || c.h > 15.0f) {
 				continue;
 			}
 			const float r = static_cast<float>((c.color >> 24) & 0xffu), g = static_cast<float>((c.color >> 16) & 0xffu);
@@ -1214,12 +1215,12 @@ std::string readable(lab::Ui &ui) {
 TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person draws no chip (Stage 1713)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
-	const size_t gear = all.find("gloves, coat and goggles on"), beaker = all.find("the empty beaker on A");
+	const size_t gear = all.find("gloves, coat, goggles on"), beaker = all.find("| empty beaker on A, bars full"); // (Stage 1722: the row's label)
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
-	CHECK_MESSAGE(all.find("gloves, coat and goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a chip besides the bar");
-	CHECK_FALSE(element(*ui, "goals:gear_on"));
+	CHECK_MESSAGE(all.find("gloves, coat, goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a row besides the old bar");
+	CHECK(element(*ui, "goals:gear_on")); // (Stage 1722: a goal of the person is a row of the goal list, with no slot to open)
 }
 
 // (Stage 1713, Judge) the words about the person's gear are read with every panel shut: lift the acid bare-handed, then the
@@ -1384,7 +1385,7 @@ TEST_CASE("puzzle 2a: the coat put on alone meets coat_on and not gear_on, and a
 		}
 	}
 	const std::string all = readable(*ui);
-	for (const char *name : { "gloves, coat and goggles on", "coat_on", "gloves_off" }) {
+	for (const char *name : { "gloves, coat, goggles on", "coat_on", "gloves_off" }) {
 		CHECK_MESSAGE(all.find(name) != std::string::npos, name << " is not drawn: " << all.substr(0, 400));
 	}
 }
