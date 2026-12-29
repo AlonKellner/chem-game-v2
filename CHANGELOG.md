@@ -280,6 +280,28 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1750.0 (2026-12-29, Stage 1750; every written puzzle is shipped as written, or it is said why not)
+
+- `docs/TDD_1750_WRITTEN_AND_SHIPPED.md` (the user, 2026-12-29). Tooling only: no behaviour of the lab and no record moves. A gate holds each
+  puzzle's bench to the text it was compared with; one that differs or is not built has a reason, an owner and a date.
+
+## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
+
+- `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
+  afresh (O12, lab_tests kept.1 and kept.2 red). The cause: the start a ray's last turn at a liquid's edge left for its next edge search
+  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now. kept.2 is green. kept.1 is not:
+  past O12 it meets 3 of 1 564 800 shared-corner samples whose second colour is read in one and taken by ratio in the other (eye
+  metric at most 0.025): main's known failure, owned by Artifact.
+
+## 0.1744.1 (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
+
+- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
+  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
+  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once). The drops of an
+  amount poured in one step swell from nothing over 0.3 s (they were there whole at once).
+- The debug infrared view shows its bodies' temperatures again: the eye's glare (Stage 1332) was drawn over them, near white.
+- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
+
 ## 0.1744.0 (2026-12-29, Stage 1744; puzzle 2's way back after too much is poured)
 
 Puzzle 2's third hint, its card's pouring step and its explain now say that if too much goes into cup C it can be poured back into the cup it came from and tried again (it wins by hand even after all 79 mL went in). The walk-through's step reads "aim at the layers' line".
