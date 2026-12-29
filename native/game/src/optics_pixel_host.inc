@@ -1306,19 +1306,6 @@ struct Frames final : OpticsFramesCore {
 		}
 	}
 
-	void second(int x, int y, double anim[4], double tap[4]) const override {
-		const int col = std::clamp((x - x_) / step_, 0, std::max(w_ - 1, 0)), row = std::clamp((y - y_) / step_, 0, std::max(h_ - 1, 0));
-		const PixelState &s = states_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)].s;
-		const vec4 *from[2] = { &s.anim, &s.tap };
-		double *to[2] = { anim, tap };
-		for (int k = 0; k < 2; ++k) {
-			to[k][0] = to_double(from[k]->x);
-			to[k][1] = to_double(from[k]->y);
-			to[k][2] = to_double(from[k]->z);
-			to[k][3] = to_double(from[k]->w);
-		}
-	}
-
 	void bounds(double out[4]) const override {
 		out[0] = x_;
 		out[1] = y_;

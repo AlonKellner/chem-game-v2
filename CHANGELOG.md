@@ -4,7 +4,9 @@
 
 - `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
   afresh (O12, lab_tests kept.1 and kept.2 red). The cause: the start a ray's last turn at a liquid's edge left for its next edge search
-  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now.
+  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now. kept.2 is green. kept.1 is not:
+  past O12 it meets 3 of 1 564 800 shared-corner samples whose second colour is read in one and taken by ratio in the other (eye
+  metric at most 0.025): main's known failure, owned by Artifact.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

@@ -1122,9 +1122,6 @@ public:
 	int64_t lean() const { return lean_; } // (Stage 201) of the pixels read, those the lean pass's step stepped
 	// (Stage 201) a pixel's state as it stands (the nearest of the sample's to x, y): its history, estimate and aux
 	void state(int x, int y, double hist[4], double prox[4], double aux[4]) const;
-	// (Stage 1742) and its second colour's (GAME_SPEC §12.2): what none of its bubbly body's bubbles changes, that body and
-	// its changes since an exact read (anim), and where its rays meet the body (tap)
-	void second(int x, int y, double anim[4], double tap[4]) const;
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
 	// `from`, to this one's at the view `now` (each (scale, x, y): a point l of the layout at l * scale + (x, y) on the
 	// screen), as the GPU's pass carries it when the view comes to rest; `full_key`: each given the scene's whole

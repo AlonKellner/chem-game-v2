@@ -37,11 +37,27 @@ Stage 1673 (the quicker pour). They fail in `cost.json`'s pour, at frame 600, pi
   shared-corners frames it was read exactly (anim.w 1). A ratio is taken only where the beam is held (`beam_held`).
 - Stage 518 lets shared corners hold a beam where a pixel's own corners trace it again: "other histories". The test already counted those as apart, but only by
   point count.
-- The test now counts a pixel as apart when its points differ **or its second colour's history (anim.w) differs**. The colour is compared bit for bit
-  wherever both histories are the same.
-- The new `OpticsFrames::second(x, y, anim, tap)` reads the second colour's state (beside `state`).
-- After the mend: 0 of 1 564 800 not the same bits, 228 with other histories (under the test's limit of one in a thousand). Rays kept: 907 996 against 3 489 567
-  afresh, as before.
+- **kept.1 still fails, on these 3 samples, and no longer on O12.** It stays main's known failure, owned by Artifact.
+  - The first ask (request 1962) changed the test so that a different second-colour history counted as apart. The inbox refused it: that changes how a test
+    is judged after the numbers are seen, and O12 is held exact. The test is main's again, and the reader added for it (`OpticsFrames::second`) is gone.
+- The 3 samples, frame 636 (the pour), the colour before the display (linear sRGB), shared corners | each pixel's own:
+
+  | pixel | shared | own | eye metric | anim.w shared / own |
+  |---|---|---|---|---|
+  | (947, 988) | 0.599201, 0.834821, 0.871101 | 0.598390, 0.834580, 0.871105 | 0.025 | 1 / 1.015625 |
+  | (948, 990) | 0.500370, 0.713808, 0.774322 | 0.500293, 0.713777, 0.774322 | 0.003 | 1 / 1.015625 |
+  | (948, 991) | 0.372051, 0.593400, 0.615069 | 0.372300, 0.593517, 0.615068 | 0.012 | 1 / 1.015625 |
+
+  Every difference is under 1/300 of `EYE_VISIBLE` (8). The tap (place, body, phase) is the same in both.
+- **Can the code make them equal?** Not cheaply.
+  - A second colour is read exactly when its beam is traced and taken by ratio when the beam is held (Stage 622). Stage 518 lets a shared corner hold what a
+    pixel's own corner traces again, so the two frames meet different points in the second colour's history by design.
+  - Equal would need one of three things:
+    - every held second colour read exactly. That is a second-colour trace for every held pixel every frame, the cost Stage 622 removed.
+    - a shared corner that keeps each pixel's ratio history. Corners serve several pixels with different histories, so it would hold one per pixel, and the
+      sharing would be gone.
+    - the shared frame taking a ratio where the own did. That makes the shared frame read worse than it can.
+  - None is a small stage. The rule for these samples is the user's.
 
 ## Other inputs of the same kind checked
 - **Every member of the scene** (probe 2): each `OpticsScene` member was grafted from earlier frames into the failing frame. None moved a kept beam untold:
@@ -62,5 +78,6 @@ Stage 1673 (the quicker pour). They fail in `cost.json`'s pour, at frame 600, pi
 - `tools/shader_budget.json`: code_lines +2, and the written-out counts of `corner_step`, `relay_step` and `step_pixel` by what the two lines inline.
 
 ## Tests
-- `kept.1` and `kept.2`: red on main, green here. The other eight `kept` cases pass.
+- `kept.2`: red on main, green here. `kept.1`: no longer fails on O12; it fails on the 3 samples above, main's known failure, owned by Artifact.
+  The other eight `kept` cases pass.
 - The whole lab on the runners (`make remote-check AREA=lab`).
