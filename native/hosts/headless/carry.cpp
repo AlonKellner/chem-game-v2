@@ -359,7 +359,14 @@ int carry_study(int argc, char **argv) {
 		stepped += static_cast<int64_t>(w) * h;
 		std::printf("carry %s %s: its moves cross (%d, %d) to (%d, %d): %d by %d pixels stepped, the truth on every %d%s pixel\n", id.c_str(), win.name.c_str(), box[0], box[1], box[2], box[3], w, h, step,
 				step == 1 ? "st" : step == 2 ? "nd" : step == 3 ? "rd" : "th");
-		win.frames = std::make_unique<lab::OpticsFrames>(box[0], box[1], w, h, 16.0, 1, true);
+		if (!film.empty() && film_box[2] > film_box[0] && film_box[3] > film_box[1]) {
+			// (the film) the pass stepped over its window too, the judged box as it was: what lies outside the box shows
+			const int fx0 = std::min(box[0], std::max(film_box[0], 0)), fy0 = std::min(box[1], std::max(film_box[1], 0));
+			const int fx1 = std::max(box[2], std::min(film_box[2], 1920)), fy1 = std::max(box[3], std::min(film_box[3], 1080));
+			win.frames = std::make_unique<lab::OpticsFrames>(fx0, fy0, fx1 - fx0, fy1 - fy0, 16.0, 1, true);
+		} else {
+			win.frames = std::make_unique<lab::OpticsFrames>(box[0], box[1], w, h, 16.0, 1, true);
+		}
 		win.frames->split(true); // (the lean pass's step first, as the GPU's: O36)
 		win.frames->apart(true); // (its kept beams' parts put apart, as the GPU's: O37)
 		win.frames->fresh(true); // (each invocation begun with the source's globals as declared, as a GPU's)
