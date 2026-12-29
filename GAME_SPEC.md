@@ -4143,6 +4143,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   liquid fills them to (its capillary fringe within it: a vessel does not drain), dry over it. Crushed ice
   in its meltwater all but vanishes, a faint haze; out of it, white. Every bed past it (every precipitate's) is
   opaque, as before.
+  (Stage 1753, `docs/TDD_1753_SAND_HAS_A_COLOUR.md`) Sand's grains reflect as a measured sand does (the USGS library's
+  Grand Isle dune sand, 0.13 at 380 nm rising to 0.29 at 780: quartz stained by a little iron, tan), not a white powder's
+  0.85; its name says so. A solid's reflectance in a seen-through bed under its liquid is darker, as wet sand is: its
+  Kubelka-Munk K/S, (1 − R)²/2R, grows by the bed's own dry over wet transport scattering (its grains' Mie in air and in
+  the liquid), R = 1 + K/S − √(K/S (K/S + 2)); a bed opaque either way keeps its reflectance, as before.
 - **A thin sediment covers its floor by its depth** (Stage 891, `docs/TDD_891_THIN_SEDIMENT.md`). An opaque sediment
   lying level covers the share of its floor its grains' shadows do over its flat section's depth h, 1 − e^−(φ S/V h)
   (S/V 1.5/D for grains of one size), in 20 µm cells on its level plane each covered or not by a hash against the share

@@ -1,5 +1,8 @@
 // Colour as seen and the first measurement's fixed bands (GAME_SPEC §12.2).
+#include "chem/optics.hpp"
+#include "chem/species.hpp"
 #include "lab/colour.hpp"
+#include "lab/names.hpp"
 
 #include <doctest/doctest.h>
 
@@ -69,4 +72,32 @@ TEST_CASE("colour: the first measurement fires on too few bands (Stage 10)") {
 	CHECK(e.mean > lab::BAND_ERROR_MEAN);
 	// and more bands are better, in the end
 	CHECK(lab::band_error(chem::optics::bands_equal_weight(32), lab::BandModel::Mean).worst < lab::band_error(chem::optics::game_bands(), lab::BandModel::Mean).worst);
+}
+
+TEST_CASE("colour: nothing named sand is grey, its spectrum rises from the blue as a stained grain's (Stage 1753)") {
+	// the user (2026-12-29T18:45:49Z): "At least when we call it sand, it should have some color to it": every substance
+	// data/names.json calls sand (its everyday or scientific name) reflects, and is no flat grey (its 400-700 nm spread)
+	const chem::SpeciesTable &table = chem::builtin_species();
+	int named = 0;
+	for (const lab::SubstanceName &name : lab::substance_names()) {
+		if (name.everyday.find("sand") == std::string::npos && name.scientific.find("sand") == std::string::npos) {
+			continue;
+		}
+		for (const std::string &id : name.species) {
+			CAPTURE(id);
+			const chem::SpeciesId species = table.find(id);
+			REQUIRE(species.index >= 0);
+			REQUIRE(chem::optics::kind(species) == chem::optics::Kind::Reflect);
+			const chem::optics::Spectrum &s = chem::optics::spectrum(species);
+			double least = 1.0, most = 0.0;
+			for (size_t nm = 20; nm <= 320; ++nm) {
+				least = std::min(least, s[nm]);
+				most = std::max(most, s[nm]);
+			}
+			CHECK(most - least > 0.05);
+			CHECK(s[320] > s[20]);
+			++named;
+		}
+	}
+	CHECK(named >= 1);
 }

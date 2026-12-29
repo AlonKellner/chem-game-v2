@@ -581,6 +581,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
 - `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
 - `optics/malachite.csv`: USGS splib07a, Malachite GDS801
+- `optics/quartz_sand.csv`: USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana)
 - `optics/copper_sulfate_aq.csv`: NBS Circular 484, Table 4; 760-780 nm to Davenet et al.'s 790 nm
 - `glassware.json`: (Stage 780) Buckingham and Edwards' orifices No. 28 and 31 (NBS Scientific Paper 359, 1920, Table 5): holes of 0.069 and 0.087 mm through platinum-iridium plates 0.10 mm thick, measured under a micrometer microscope and by a micrometer caliper
 - `species.json`: (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341-358, nvlpubs.nist.gov/nistpubs/jres/090/jresv90n5p341_a1b.pdf, a scan read page by page), Table 10, at 298.15 K and 1 bar: S(cr, rhombic) 0, S 32.054, Cp 22.686; SO2(g) -296.81, 248.223, 39.842 (CODATA's selections); SO2(aq) -323.78, 159.48, 195; HSO3- -627.41, 134.17; SO3 2- -631.06, -15.40 (the ions on the convention H+ = 0)
@@ -880,6 +881,8 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [king1998carbonate] King, D. W. (1998). Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems. Environmental Science & Technology 32(19), 2997-3003. https://doi.org/10.1021/es980206o
 - [kingbright2026wp7113id] Kingbright (2026). WP7113ID datasheet (DSAF0012 Rev V.14A). https://kingbrightusa.com
 - [kohler1964nickel] Köhler; Zäske (1964). [Steam pressures over nickel sulfate's hydrates]. Zeitschrift für anorganische und allgemeine Chemie 331, 1.
+- [kokaly2013oil] Kokaly; et al. (2013). Spectroscopic remote sensing of the distribution and persistence of oil from the Deepwater Horizon spill in Barataria Bay marshes. Remote Sensing of Environment 129, 210-230. https://doi.org/10.1016/j.rse.2012.10.028
+- [kokaly2017splib07] Kokaly; et al. (2017). USGS Spectral Library Version 7. U.S. Geological Survey. https://doi.org/10.3133/ds1035 (accessed 2026-12-29)
 - [korad2026ka3000] Korad (2026). Korad KA3000 series datasheet.
 - [koutian2017cyclohexane] Koutian; et al. (2017). Reference Correlation of the Thermal Conductivity of Cyclohexane from the Triple Point to 640 K and up to 175 MPa. Journal of Physical and Chemical Reference Data 46, 013102. https://doi.org/10.1063/1.4974325
 - [krumgalz1996volumetric] Krumgalz; Pogorelsky; Pitzer (1996). Volumetric properties of single aqueous electrolytes from zero to saturation concentration at 298.15 K represented by Pitzer's ion-interaction equations. Journal of Physical and Chemical Reference Data 25, 663-689. https://doi.org/10.1063/1.555981

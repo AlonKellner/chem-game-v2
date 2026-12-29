@@ -116,3 +116,23 @@ TEST_CASE("wet powders: a little water in crushed ice wets it as high as it fill
 	CHECK(some < 0.8);
 	CHECK(trace < 0.05);
 }
+
+TEST_CASE("wet powders: sand under water is darker than dry, by its grains' own scattering; tan both ways (Stage 1753)") {
+	// sand (quartz, 113 um grains) on a beaker's floor, dry and under 100 g of water: the grains' measured
+	// dry reflectance (data/optics/quartz_sand.csv), and under water Kubelka and Munk's K/S grown by the bed's own dry over
+	// wet transport scattering (lab::mie::grain_transport: n 1.547 against air and water)
+	const double dry_t = lab::mie::grain_transport(1.547, 113.0, 1.0, 0.0), wet_t = lab::mie::grain_transport(1.547, 113.0, 1.333, 0.0);
+	MESSAGE("transport efficiency dry " << dry_t << ", wet " << wet_t);
+	CHECK(dry_t > 2.5 * wet_t);
+	const Seen dry = seen(R"({"quartz": {"g": 20, "particles": 10000000}})");
+	const Seen wet = seen(R"({"quartz": {"g": 20, "particles": 10000000}, "water": {"g": 100}})");
+	MESSAGE("sand dry L " << dry.low.l << " a " << dry.low.a << " b " << dry.low.b << " (code " << dry.bed << "); under water L " << wet.low.l << " a " << wet.low.a << " b " << wet.low.b);
+	CHECK(dry.bed > 0.0);
+	CHECK(wet.bed > 0.0);
+	// darker wet, as wet sand is (Twomey, Bohren and Mergenthaler 1986: a wet soil's darkening, its grains' contrast lost)
+	CHECK(wet.low.l < dry.low.l - 3.0);
+	// and tan both ways: yellow over blue, a little red
+	CHECK(dry.low.b > 6.0); // (the sample under D65 alone: L* 56.4, a* 0.6, b* 11.2)
+	CHECK(dry.low.a > 0.0);
+	CHECK(wet.low.b > 3.0);
+}

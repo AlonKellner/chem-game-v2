@@ -36,7 +36,7 @@ PROPERTIES = "Title,IUPACName,MolecularFormula,Charge,ConnectivitySMILES"
 # no molecule to draw: each by its scientific name (data/names.json), with why
 LEFT_OUT = {
 	"silica glass": "a network solid (an amorphous one): no molecule",
-	"silicon dioxide": "a network solid (quartz): PubChem's O=Si=O is the gas's molecule, not the solid",
+	"silicon dioxide, quartz grains stained by a little iron": "a network solid (quartz): PubChem's O=Si=O is the gas's molecule, not the solid",
 	"mullite": "a mineral of no molecular unit (an aluminosilicate network)",
 	"kaolinite": "a layered mineral of no molecular unit",
 	"sodium chloride with a trace of iron(III) oxide": "a mixture: its formula is a stand-in",
