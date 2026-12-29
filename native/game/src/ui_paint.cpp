@@ -1072,13 +1072,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			c.side = right;
 			c.since = a11y_clock - CROSS_EASE_S;
 			c.shown = target_ml;
-			c.easing = false;
+			c.ease = BarEase{};
 		} else if (c.side != right) {
 			crossed = true;
 			c.side = right;
 			c.since = a11y_clock;
-			c.easing = std::fabs(c.shown - target_ml) > 1e-9;
-			c.gap = 0.0; // (set on the first frame of the ease: the gap in the new column's height)
+			c.ease = BarEase{ std::fabs(c.shown - target_ml) > 1e-9, 0.0, 0.0 }; // (a new crossing, a fresh ease)
 		}
 		const double t = std::clamp((a11y_clock - c.since) / CROSS_EASE_S, 0.0, 1.0), u = t * t * (3.0 - 2.0 * t);
 		// (Stage 1709; the user, 2026-12-28: "full monotonicity guaranteed") the line eased from where it was drawn goes toward the pointer's height
@@ -1093,30 +1092,17 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		const double away = std::fabs(pointer_screen_y - centre_y) - std::fabs(c.last_ptr - centre_y);
 		const double gap = ty_now - shown_y, ptr_move = fresh_bar ? 0.0 : static_cast<double>(pointer_screen_y) - c.last_ptr;
 		const bool away_ok = away == 0.0 || (away > 0.0) == ((bar.item == drag ? -1.0 : 1.0) * gap > 0.0);
-		if (c.easing) {
-			if (c.gap == 0.0) {
-				c.gap = gap;
-			}
-			if (gap * c.gap <= 0.0 || std::fabs(gap) < 1e-3) { // (the pointer has reached the line, or the line the pointer)
-				c.easing = false;
+		{
+			const bool may_close = ptr_move == 0.0 || (pour_pair ? away_ok : ptr_move * gap > 0.0); // (it closes while the pointer stands still or goes the way the target lies; else it holds)
+			const double follow = fresh_bar || crossed ? 0.0 : std::clamp(ty_now - c.last_ty, -std::fabs(ptr_move), std::fabs(ptr_move)); // (what the target moved: no more than the pointer's own step)
+			const bool was_on = c.ease.on;
+			const BarEaseOut out = ease_bar(shown_y, ty_now, follow, may_close, std::min(dt, CROSS_EASE_S), c.ease, CROSS_EASE_S);
+			c.ease = out.state;
+			if (!was_on || !out.state.on) {
 				c.shown = target_ml;
-			} else if (ptr_move == 0.0 || (pour_pair ? away_ok : ptr_move * gap > 0.0)) { // (it closes while the pointer stands still or goes the way the target lies; else it holds)
-				// (Judge) main's time: from the frame it may begin to close, its gap then (g0) is closed in CROSS_EASE_S, g0 x dt / CROSS_EASE_S a
-				// frame plus what the target itself moved, never past the target; after a hold the gap it then has is the new g0
-				if (c.g0 <= 0.0) {
-					c.g0 = std::fabs(gap);
-				}
-				const double step = c.g0 * std::min(dt, CROSS_EASE_S) / CROSS_EASE_S, ty_moved = fresh_bar || crossed ? 0.0 : std::clamp(ty_now - c.last_ty, -std::fabs(ptr_move), std::fabs(ptr_move)); // (what the target moved: no more than the pointer's own step)
-				const double y = std::fabs(gap) <= step ? ty_now : shown_y + (gap > 0.0 ? step : -step) + ty_moved;
-				c.shown = y == ty_now ? target_ml : (right ? layers_ml_at(bar, static_cast<float>(y), false) : bar.ml_at(static_cast<float>(y)));
-				if (y == ty_now) {
-					c.easing = false;
-				}
-			} else {
-				c.g0 = 0.0; // (held: the count stands, and the gap it then has is the next g0)
+			} else if (out.shown != shown_y) {
+				c.shown = right ? layers_ml_at(bar, static_cast<float>(out.shown), false) : bar.ml_at(static_cast<float>(out.shown));
 			}
-		} else {
-			c.shown = target_ml;
 		}
 		c.last_ty = ty_now;
 		c.last_ptr = pointer_screen_y;

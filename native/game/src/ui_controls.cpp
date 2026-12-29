@@ -1,4 +1,5 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/bar_stops.hpp"
 #include "ui_kinds.hpp"
 #include "lab/actions.hpp"
 #include "lab/play.hpp"
@@ -1719,58 +1720,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// rounding to the stop inside its window cannot go back; outside every window the line is the pointer's height exactly
 	const std::vector<double> layers = bar_layers();
 	const std::vector<double> all = bar_stops();
-	struct Stop {
-		double ml;
-		float y;
-		float own, reach; // (its own window, and what the gaps to its neighbours leave of it)
-		bool layer; // a boundary between layers: the others, a mark or an end of the bar, have a mark's window
-	};
-	std::vector<Stop> column;
-	const auto is_end = [&](double at) { return at <= 1e-9 || at >= most - 1e-9; };
-	const auto is_layer = [&](double at) { return !is_end(at) && std::any_of(layers.begin(), layers.end(), [&](double b) { return std::fabs(b - at) <= 1e-9; }); };
-	for (const double at : all) {
-		const float at_y = y_on(at);
-		bool drop = false;
-		for (const Stop &o : column) {
-			drop = drop || std::fabs(o.y - at_y) < 1.0f; // (within a pixel of another: one with it)
-		}
-		if (!is_layer(at) && !is_end(at)) {
-			for (const double b : layers) {
-				drop = drop || (b > 0.0 && b < most && std::fabs(y_on(b) - at_y) <= SNAP_PX);
-			}
-		}
-		if (drop && (is_layer(at) || is_end(at))) { // (a boundary replaces a mark it fell within a pixel of, an end a mark or a boundary: an end is never dropped)
-			column.erase(std::remove_if(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f && !is_end(o.ml) && (is_end(at) || !is_layer(o.ml)); }), column.end());
-			drop = std::any_of(column.begin(), column.end(), [&](const Stop &o) { return std::fabs(o.y - at_y) < 1.0f; });
-		}
-		if (!drop) {
-			const float own = is_layer(at) ? LAYER_SNAP_PX : SNAP_PX;
-			column.push_back(Stop{ at, at_y, own, own, is_layer(at) });
-		}
-	}
-	// a window is its stop's own but for the gap to each neighbour: against a boundary it takes its share of the gap in proportion to their own
-	// windows (a boundary's 15 px to a mark's 6), against another mark or an end a third of the way, as ever, so no window overlaps another and
-	// rounding to the stop inside its window cannot go back
-	for (Stop &k : column) {
-		for (const Stop &o : column) {
-			if (&o == &k) {
-				continue;
-			}
-			const float gap = std::fabs(o.y - k.y);
-			k.reach = std::min(k.reach, k.layer || o.layer ? gap * k.own / (k.own + o.own) : gap / 3.0f);
-		}
-	}
-	// the pointer's height is held to the bar's ends first (past the foot or the top it is the foot's or the top's), then read against the stops
-	const float yh = std::clamp(y, std::min(y_on(0.0), y_on(most)), std::max(y_on(0.0), y_on(most)));
-	float nearest = 1.0e9f;
-	for (const Stop &k : column) {
-		const float off = std::fabs(yh - k.y);
-		if (off <= k.reach && off < nearest) {
-			nearest = off;
-			ml = k.ml;
-		}
-	}
-	return ml;
+	return read_bar_stops(ml, all, layers, most, y_on, y, SNAP_PX, LAYER_SNAP_PX);
 }
 
 auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {

@@ -37,8 +37,10 @@ the range stage, which moves every bar onto one function, and said so here, not 
   within the window it has. The loss of room between close marks is said in GAME_SPEC §13 (two marks under 18 px apart leave a third of the gap each).
 - A side crossing's ease runs in the height of the column the pointer is on, toward the pointer and never past it or away; the line behind the
   pointer closes its gap in main's time: from the frame it may begin to close it notes the gap in px (g0) and each frame closes g0 x dt / 0.25 s plus what the target
-  itself moved that frame (no more than the pointer's step), never past the target; a hold keeps the count, and after a hold the gap it then has is the new g0
-  (0.25 s, 15 px a frame at most on a 300 px bar).
+  itself moved that frame (no more than the pointer's step), never past the target; a hold clears the count, and after a hold the gap it then has is the new g0
+  (0.25 s: 20 px a frame at most on a 300 px bar at 60 frames a second); a hold clears the count, an ease's end and each crossing too.
+  The ease is now one pure function, `lab::ease_bar` (`lab/bar_ease.hpp`; `paint_bar` only calls it), and the stops one, `lab::read_bar_stops`
+  (`lab/bar_stops.hpp`: the two ends are pushed first and never dropped, whatever the vessel holds), each under a seeded property (3000 runs).
 
 Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 
@@ -52,6 +54,10 @@ Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 | 7 | (sweeps begin after the hand has taken its aim, a move of more than a shake from where it pressed: the first aim from the press's "all" is Stage 381's, not a turn) a full bottle over the 50 mL beaker (it overflows, required), both bars swept down and up, no leap allowed: BM1 holds | "ui: the pour bar's target line never turns back ... overflows too (Stage 1709)" | no |
 | 9 | a 1 mL film on top of the 250 mL beaker, the pointer above the liquid on either side: nothing pours, the end is not dropped | "... a film of 1 mL on top ..." | no |
 | 10 | a hand crosses sides and keeps moving: the passive pair's line reaches its target | "... passive pair's line reach its target ..." | no |
+| 11 | the ease, 3000 seeded runs (targets moving either way, holds, crossings in a row and in mid-ease, dt 1/144 to 0.1 s, gaps 0.5 to 300 px): never past the target, never away on its own, no faster than g0 x dt / 0.25 s plus the target's move, no g0 from an earlier crossing | "bar ease: a few thousand seeded runs ..." | no (new) |
+| 12 | a still target the pointer goes toward: arrived within 0.25 s of closing, from every gap and frame time | "bar ease: a still target ..." | no (new) |
+| 13 | the self-check: the crossing's state kept (round 1's fault) or the step let pass the target (round 3's) fails the property | "bar ease: the self-check ..." | no (new) |
+| 14 | the stops over random holdings (empty to full, films from 0.01 mL, bars under a pixel tall): both ends and the top of what is held reachable, the line monotone over the bar and 28 px beyond each end | "bar stops: over random holdings ..." | no (new) |
 | 8 | a press held in the gap pours all after the bar's wait; the pouring pair's foot itself pours (main's check kept) | the Stage 1685 case, in place | no |
 
 What a frame is judged by: every sweep and every hand's leg runs with the lab's clock held (`Pouring p(true, true)`, asserted paused): nothing
@@ -86,3 +92,10 @@ Left over from the review (ffc04516a), said not hidden:
   the pouring pair's own foot by the room, ends the leap and paints it red.
 - The tap's fill and a standing vessel's bar are not through `bar_target`: left for the range stage; they read the layers' lock's 15 px (it was 24)
   through `layers_ml_at`, the one function, which this stage narrows (said, not hidden).
+
+**Each mend of review rounds 1 to 3, taken out and its test seen to fail**: (3d, an end dropped by the other end) with the exemption taken out of
+`lab/bar_stops.hpp` "bar stops" fails ("the top is not reachable", seed 3), with it passes; (3a, g0 kept across crossings; 3c, the step let pass the target)
+"bar ease: the self-check" runs the property on the ease with each fault put back and it fires ("closes a gap it never had", "passed its target"): the
+property is on the function as a model of the fault, the real function passes it; (3b, the passive pair) the drawn case REQUIRE-s that the into_*
+lines move from where the crossing found them and settle. Rounds 1 and 2 (the thin top layer's end; the overflow case's target) were taken out in the
+round they were mended (the film case and the overflow case's REQUIRE fail without them); **not re-run in this round**.

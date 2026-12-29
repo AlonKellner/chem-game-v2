@@ -1457,7 +1457,7 @@ TEST_CASE("bar target monotone: at a person's pace, a hand that crosses sides an
 		// (above the surface the vessel holds, so nothing pours: 500 to 590 a pixel a frame, 90 frames, the side crossed on the way, then 90 frames at rest)
 		const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, 500.0f, 590.0f, 1.0f, static_cast<int>(cross_at), 90, 200);
 		CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (", frames.size(), " frames)");
-		// (the line moves by no more than a fifth of its gap or half a pixel a frame, so the whole of the rest is not one frame's: the biggest frame's move of the active line)
+		// (the line moves by no more than its gap at the frame it may begin to close, in the ease's 0.25 s, so the whole of the rest is not one frame's: the biggest frame's move of the active line)
 		float biggest = 0.0f;
 		for (size_t k = 1; k < frames.size(); ++k) {
 			if (frames[k].active >= 0 && frames[k - 1].line[frames[k].active] >= 0.0f && frames[k].line[frames[k].active] >= 0.0f) {
@@ -1602,21 +1602,28 @@ TEST_CASE("bar target monotone: at a person's pace, a film of 1 mL on top, the p
 
 TEST_CASE("bar target monotone: at a person's pace, a hand that crosses to the other side of the press and keeps moving sees the passive pair's line reach its target and agree with its words (Stage 1709)") {
 	Pouring p(true, true);
-	p.reach(810.0f, 520.0f, 0.5, 0.3);
+	p.reach(810.0f, 640.0f, 0.5, 0.3); // (inside the liquid, on the mL column: a crossing here starts an ease)
+	const Lines before = lines_of(*p.ui);
 	for (int k = 0; k < 30; ++k) { // (the side crossed, the pointer going on up a pixel a frame)
 		p.x = 850.0f;
 		p.y -= 1.0f;
 		p.frame();
 	}
+	const Lines mid = lines_of(*p.ui);
 	for (int k = 0; k < 90; ++k) { // (then standing: the passive pair's line closes on its target)
 		p.frame();
 	}
 	const Lines now = lines_of(*p.ui);
+	for (int k = 0; k < 30; ++k) {
+		p.frame();
+	}
+	const Lines later = lines_of(*p.ui);
 	REQUIRE(now.into_ly >= 0.0f);
 	REQUIRE(now.into_ml >= 0.0f);
-	const float want = std::clamp(p.y, 550.0f, 750.0f); // (the pointer above the pair: its line at the bar's top end)
-	CHECK_MESSAGE((std::fabs(now.pour_ly - want) < 16.0f || std::fabs(now.pour_ml - want) < 16.0f), "the pouring pair's line is at the pointer, held to the bar, or a stop within a window of it: ", now.pour_ml, ", ", now.pour_ly, " against ", p.y);
-	CHECK_MESSAGE((says(*p.ui, "%") || says(*p.ui, "mL") || says(*p.ui, "none")), "its words stand");
+	CHECK_MESSAGE(std::fabs(now.into_ly - later.into_ly) < 0.5f, "the passive pair's layers' line has settled on its target, not stopped part way: ", now.into_ly, " then ", later.into_ly);
+	CHECK_MESSAGE(std::fabs(now.into_ml - later.into_ml) < 0.5f, "its mL line too: ", now.into_ml, " then ", later.into_ml);
+	CHECK_MESSAGE((std::fabs(now.into_ly - mid.into_ly) > 0.0f || std::fabs(now.into_ml - mid.into_ml) > 0.0f || std::fabs(mid.into_ml - before.into_ml) > 0.0f), "the passive pair's line was not left where the crossing found it");
+	CHECK_MESSAGE((says(*p.ui, "%") || says(*p.ui, "mL")), "its words stand");
 }
 
 TEST_CASE("bar target monotone: BM1 fires on a line that turns back and on a crossing's line that goes away, and holds a steady sweep (Stage 1709)") {
