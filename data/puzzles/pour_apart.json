@@ -13,7 +13,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				6,
+				19,
 				22
 			],
 			"label": "hydrochloric acid (bromothymol blue)",
@@ -43,7 +43,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				14,
+				23,
 				22
 			],
 			"label": "oil (iodine) on water (bromothymol blue)",
@@ -82,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				22,
+				27,
 				22
 			],
 			"label": "cup A",
@@ -101,7 +101,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				30,
+				31,
 				22
 			],
 			"label": "cup B",
@@ -120,7 +120,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				38,
+				35,
 				22
 			],
 			"label": "cup C",
