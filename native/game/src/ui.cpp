@@ -1342,14 +1342,15 @@ void Ui::frame(double seconds) {
 		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
 		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
 		m.mid_rounds = rounds;
+		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
 		m.carry_ml = 0.0;
 		m.carry_flow = -1.0;
 		for (int r = 0; r < rounds && m.pouring && m.drag >= 0; ++r) {
 			if (r > 0) {
 				const double flow_ml = m.turn_flow * m.turn_lab_s;
 				const ItemView *held = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
-				if (!m.down || (held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml)) {
-					m.steps_share = static_cast<double>(r) / rounds; // (a let-go, or less to pour than two rounds mean to: one at a time, as exact as ever)
+				if (let_go_frame || (m.hand == Impl::Hand::Pours && held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml)) {
+					m.steps_share = static_cast<double>(r) / rounds; // (the let-go's own frame, or a pour with less to pour than two rounds mean to: one at a time, as exact as ever; every other frame runs both)
 					break;
 				}
 				m.carry_ml += flow_ml;
@@ -1381,6 +1382,8 @@ void Ui::frame(double seconds) {
 		m.carry_ml = 0.0;
 		m.carry_flow = -1.0;
 	}
+	m.prev_down = m.down;
+	m.prev_next = m.pour_next;
 	m.tap_fill_frame(seconds); // (Stage 1398)
 	m.tap_stand_frame(seconds); // (Stage 1400)
 	m.shake_frame(seconds); // (Stage 560)

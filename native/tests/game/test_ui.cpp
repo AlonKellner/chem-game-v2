@@ -1961,6 +1961,69 @@ TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never bet
 	CHECK(b.p.ui->frames_made() >= 90);
 }
 
+// (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
+// with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
+// does not make every frame one round). The counts are those of d0a881b09 (the two-batch path); two frames of slack
+constexpr int BACK60 = 47, BACK45 = 35, WAIT60 = 40, WAIT45 = 30;
+TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
+	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
+	int which = 0;
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		{
+			BarPour b;
+			std::vector<HandFrame> frames;
+			const int64_t ticks0 = b.p.ui->lab().view().ticks;
+			const auto frame = [&](bool down) {
+				b.p.ui->pointer(b.fx, b.fy, down);
+				b.p.ui->frame(dt);
+				frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+			};
+			const double start = b.p.item("acid").liquid_ml;
+			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+				frame(true);
+			}
+			int back = 0;
+			for (; back < 600; ++back) {
+				frame(false);
+				if (frames.back().angle == 0.0) {
+					break;
+				}
+			}
+			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
+			CHECK(back <= back_base[which] + 2);
+		}
+		{
+			BarPour b;
+			const float first = b.foot - 60.0f;
+			for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+			}
+			int quiet = 0; // (the mark reached: the pour is over and the bar waits)
+			for (int k = 0; k < 1500 && quiet < 30; ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+				quiet = b.flow() < 0.05 ? quiet + 1 : 0;
+			}
+			const float up = b.foot + 60.0f;
+			const double at_mark = b.p.item("acid").liquid_ml;
+			MESSAGE("MARK " << quiet << " quiet frames, " << at_mark << " mL held");
+			int wait = 0;
+			for (; wait < 900; ++wait) {
+				b.p.ui->pointer(b.fx, up, true);
+				b.p.ui->frame(dt);
+				if (b.p.item("acid").liquid_ml < at_mark - 1.0) {
+					break;
+				}
+			}
+			MESSAGE("WAIT " << (1.0 / dt) << " fps: the next pour flows " << wait << " frames after the bar was moved");
+			CHECK(wait <= wait_base[which] + 2);
+		}
+		++which;
+	}
+}
+
 // (Stage 1673; the third review, 2026-12-29) the speed kept to is rescaled with the pour's pace alone: a slider moved from a held-back 600x to 1x says no "keeping 1/10x"
 TEST_CASE("ui: from a held-back 600x to 1x by the slider, the budget's warning does not say keeping a tenth (Stage 1673)") {
 	Player p;

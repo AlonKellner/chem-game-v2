@@ -2202,7 +2202,9 @@ struct Ui::Impl {
 	std::vector<Mid> mids;
 	int mid_rounds = 1;
 	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
-	double steps_share = 1.0; // (a pour's frame near its mark runs one round: the share of its ticks)
+	double steps_share = 1.0;
+	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
+	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
