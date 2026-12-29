@@ -31,6 +31,8 @@ bool write_png(const std::string &path, int w, int h, const std::vector<uint8_t>
 namespace lab {
 extern bool (*probe_traced)(int, int);
 extern long long probe_jumps[4];
+extern long long probe_where[2][6];
+extern long long probe_age[2][2][6];
 }
 namespace {
 
@@ -248,6 +250,29 @@ int carry_study(int argc, char **argv) {
 				const long long j0 = lab::probe_jumps[0], j1 = lab::probe_jumps[1], c0 = lab::probe_jumps[2], c1 = lab::probe_jumps[3];
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				std::fprintf(stderr, "PJ %s %d jumps traced %lld kept %lld; changed traced %lld kept %lld; carried %lld\n", mark.c_str(), i, lab::probe_jumps[0] - j0, lab::probe_jumps[1] - j1, lab::probe_jumps[2] - c0, lab::probe_jumps[3] - c1, static_cast<long long>(fr->carried()));
+				{
+					static std::string probe_mark;
+					if (probe_mark != mark) {
+						probe_mark = mark;
+						std::fill(&lab::probe_where[0][0], &lab::probe_where[0][0] + 12, 0LL);
+						std::fill(&lab::probe_age[0][0][0], &lab::probe_age[0][0][0] + 24, 0LL);
+					}
+					std::fprintf(stderr, "PW %s", mark.c_str());
+					for (int j = 0; j < 2; ++j) {
+						for (int w = 0; w < 6; ++w) {
+							std::fprintf(stderr, " %lld", lab::probe_where[j][w]);
+						}
+					}
+					std::fprintf(stderr, "\nPA %s", mark.c_str());
+					for (int a = 0; a < 2; ++a) {
+						for (int j = 0; j < 2; ++j) {
+							for (int b = 0; b < 6; ++b) {
+								std::fprintf(stderr, " %lld", lab::probe_age[a][j][b]);
+							}
+						}
+					}
+					std::fprintf(stderr, "\n");
+				}
 				rows.add(mark, i, t);
 				if (!shots.empty() && t.judged && static_cast<double>(std::getenv("PROBE_JUMPS") != nullptr ? t.jumps : t.torn()) > win.worst_torn) {
 					win.worst_torn = static_cast<double>(std::getenv("PROBE_JUMPS") != nullptr ? t.jumps : t.torn());
