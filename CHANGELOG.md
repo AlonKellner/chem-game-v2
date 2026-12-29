@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
-- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
-
-- `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
-  the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1732.2 (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
+- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
+
+- `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
+  the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
 
 ## 0.1732.1 (2026-12-29, Stage 1731; a tool's play leaves the player's progress alone)
 
