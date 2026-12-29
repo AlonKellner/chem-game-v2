@@ -908,8 +908,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.putting_down = true;
 			}
 		}
-		m.px = x;
-		m.py = y;
+		m.ptr_x = x;
+		m.ptr_y = y;
+		m.px = x + m.hold_ox; // (Stage 1745: the cup stays over its target while the pointer is on the faint pair)
+		m.py = y + m.hold_oy;
 		m.down = down;
 		if (!down) {
 			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
@@ -3845,6 +3847,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
 	const bool pours = source.kind != "burner" && !m.has_chip("drop") && source.liquid_ml > 0.0; /* (Stage 1664: nor a dropper's, which lets drops go: no slider) */ // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
+	if (what == "panel:zone:tl" || what == "panel:zone:br" || what == "panel:joined:tl" || what == "panel:joined:br") { // (Stage 1745: the hover zone's corners, as main holds the chips by it, and joined with the faint pair)
+		const Rect z = what.rfind("panel:zone", 0) == 0 ? m.chip_ring().zone : m.panel_rect();
+		x = what.back() == 'l' ? z.x : z.x + z.w;
+		y = what.back() == 'l' ? z.y : z.y + z.h;
+		return true;
+	}
+	if (what == "panel:head") { // (Stage 1745: where the grey card stands or stood: while the faint pair stands, a press there is the pair's)
+		return centre(m.chip_ring().head);
+	}
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());
 	}

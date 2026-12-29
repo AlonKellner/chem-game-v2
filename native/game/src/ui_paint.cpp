@@ -642,11 +642,31 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		const float step = static_cast<float>(dt / VEIL_EASE_S);
 		faint_level = faint ? std::min(1.0f, faint_level + step) : std::max(0.0f, faint_level - step);
 		if (faint) {
+			faint_last = faint;
+		} else if (faint_level <= 0.0f || pour) {
+			faint_last.reset(); // (gone; or the press has the full pair in its place)
+			faint_level = pour ? 0.0f : faint_level;
+		}
+		if (faint_last && !pour) { // (the last pair stands while it eases out)
 			faint_paint = true;
-			paint_bar(*faint, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
+			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
 			faint_paint = false;
 		}
+		// (the press that kept it: its pair 62 % to whole, the target's in, over VEIL_EASE_S)
+		const double pdt = std::clamp(a11y_clock - press_ease_at, 0.0, 0.1);
+		press_ease_at = a11y_clock;
+		press_ease = std::min(1.0f, press_ease + static_cast<float>(pdt / VEIL_EASE_S));
 	}
+	const auto press_scale = [&](size_t begin, float lo) { // (commands from `begin`: alpha lo to whole as the press's ease runs)
+		const float f = lo + (1.0f - lo) * press_ease;
+		if (f >= 1.0f) {
+			return;
+		}
+		for (size_t k = begin; k < list.commands.size(); ++k) {
+			DrawCommand &c = list.commands[k];
+			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * f));
+		}
+	};
 	if (!pour) {
 		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
 		// it holds
@@ -689,7 +709,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		const lab::Region r = ranged ? pour_rail.range.at(p) : lab::Region::None;
 		return r == lab::Region::Green ? RAIL_GREEN : r == lab::Region::Yellow ? RAIL_YELLOW : r == lab::Region::Red ? RAIL_RED : otherwise;
 	};
+	const size_t pour_from = list.commands.size();
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
+	press_scale(pour_from, FAINT_ALPHA);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
@@ -704,7 +726,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const double top_mark = top_mark_ml(*into);
 	const bool unmarked = !spills && top_mark > 0.0 && expected > top_mark + 1e-9;
 	const uint32_t line = ranged ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
+	const size_t into_from = list.commands.size();
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
+	press_scale(into_from, 0.0f);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();

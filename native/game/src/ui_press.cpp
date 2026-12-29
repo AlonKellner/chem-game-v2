@@ -772,7 +772,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (carrying && drag >= 0) {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
-		const int target = item_at(x, y, drag, true);
+		int target = item_at(x, y, drag, true);
+		// (Stage 1745) the faint pair stands: a press in its zone is on the vessel it stands for, bare bench or the pair itself (over a neighbour, the pair's rectangle wins; elsewhere in the zone a neighbour is its own)
+		if (faint_bars() && hover_to >= 0 && panel_rect().has(screen_px, screen_py) && (target < 0 || faint_rect().has(screen_px, screen_py))) {
+			target = hover_to;
+		}
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);

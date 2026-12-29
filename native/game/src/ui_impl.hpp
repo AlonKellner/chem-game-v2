@@ -2400,6 +2400,12 @@ struct Ui::Impl {
 	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
 	double faint_at = 0.0;
 	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
+	std::optional<Bar> faint_last; // (the last pair it stood as: drawn while it eases out)
+	float press_ease = 1.0f; // (from the press that kept the pair: the pouring pair 62 % to whole, the target's pair in, over VEIL_EASE_S)
+	double press_ease_at = 0.0;
+	float rest_x = 0, rest_y = 0, ptr_x = 0, ptr_y = 0, hold_ox = 0, hold_oy = 0; // (the pointer's room point; the cup's offset from it while the pointer is on the bars: it stays over its target)
+	double hold_at = 0.0;
+	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)

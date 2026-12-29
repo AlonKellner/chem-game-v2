@@ -933,7 +933,7 @@ auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
 // what the chips cover: their header, and each of them (not the element they ring, nor the ways between)
 auto Ui::Impl::chip_at(float x, float y) const -> bool {
 	const ChipRing ring = chip_ring();
-	if (ring.head.has(x, y)) {
+	if (ring.head.has(x, y) && !faint_bars()) { // (Stage 1745: the card is not drawn while the pair stands: a press there is the pair's)
 		return true;
 	}
 	for (const auto &[n, r] : ring.chips) {
@@ -944,8 +944,24 @@ auto Ui::Impl::chip_at(float x, float y) const -> bool {
 	return false;
 }
 
+auto Ui::Impl::faint_rect() const -> Rect {
+	const std::optional<Bar> bar = faint_bar();
+	if (!bar) {
+		return Rect{ 0, 0, 0, 0 };
+	}
+	constexpr float PAD = 8.0f;
+	return Rect{ bar->left - BAR_WRITE - PAD, bar->top() - PAD, BAR_WRITE + BAR_FULL + RAIL_PAD + 2 * PAD, bar->px + 2 * PAD };
+}
+
+// (Stage 1745) the chips' zone joined with the faint pair's rectangle, one box with no gap between: the hover is held anywhere in it
 auto Ui::Impl::panel_rect() const -> Rect {
-	return chip_ring().zone;
+	const Rect zone = chip_ring().zone;
+	const Rect pair = faint_rect();
+	if (!(pair.w > 0.0f)) {
+		return zone;
+	}
+	const float l = std::min(zone.x, pair.x), t = std::min(zone.y, pair.y), r = std::max(zone.x + zone.w, pair.x + pair.w), b = std::max(zone.y + zone.h, pair.y + pair.h);
+	return Rect{ l, t, r - l, b - t };
 }
 
 auto Ui::Impl::pour_slider() const -> Rect {
@@ -992,7 +1008,24 @@ auto Ui::Impl::chips_rest_frame() -> void {
 		hover_to = hover_at;
 		bar_x = sx(px); // (Stage 1745: where the faint pair stands, and the press keeps it: the pointer's place at the rest)
 		bar_y = sy(py);
+		rest_x = ptr_x;
+		rest_y = ptr_y;
 	}
+	// (Stage 1745) the cup stays over its target while the pointer is on the pair or on the way to it, eased (SM1) there and back to the hand
+	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
+	hold_at = a11y_clock;
+	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
+	const float want_x = on ? rest_x - ptr_x : 0.0f, want_y = on ? rest_y - ptr_y : 0.0f;
+	const float k = static_cast<float>(std::min(1.0, dt / 0.15));
+	const float was_x = hold_ox, was_y = hold_oy;
+	hold_ox += (want_x - hold_ox) * k;
+	hold_oy += (want_y - hold_oy) * k;
+	if (std::fabs(want_x - hold_ox) < 0.05f && std::fabs(want_y - hold_oy) < 0.05f) {
+		hold_ox = want_x;
+		hold_oy = want_y;
+	}
+	px += hold_ox - was_x;
+	py += hold_oy - was_y;
 }
 
 auto Ui::Impl::pin_chips() -> void {
@@ -1915,6 +1948,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 			bar_y = sy(py);
 		} // (Stage 1745: after the faint pair, where it stood)
+		press_ease = faint_kept ? 0.0f : 1.0f; // (Stage 1745: from the faint pair: its ease to whole)
+		press_ease_at = a11y_clock;
 		faint_kept = false;
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
