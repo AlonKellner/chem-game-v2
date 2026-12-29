@@ -17,3 +17,9 @@ vessels stand on` (`test_puzzle_fit_1725.cpp`) over every puzzle's start: failed
 with a vessel over it is exempt (held). The goal strip under the air bar (nothing_takes, two_small_cups) is 1722's.
 
 Records: none moved by the words; the burners' positions only.
+
+## Debts of 1729 (Judge's)
+- **Why puzzle 18's jar cannot stand at row 21** (measured: set `cylinder` to [26, 21], the Stage 1402 walk-through fails at "the glass tells no level"): the hand's
+  right-click goes to the jar's centre, (940, 900) on the opening view, and there stands `label:tray_al:goal`, the first tray's goal label (937..1082 x 889..919)
+  hanging over the jar. In 17a and 17b the trays stand further right, clear of the jar. At row 22 the jar's centre is below the label.
+- **A right-click on the jar in 17a, 17b and 18 opens its details**: test `the density jar of 17a, 17b and 18 opens its details to a right-click at its centre` (passes on all three).
