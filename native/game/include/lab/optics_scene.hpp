@@ -178,8 +178,8 @@ inline constexpr double CARRY_TURNED = 8.0;
 inline constexpr double TURN_CARRIED = 0.5;
 static_assert(TURN_CARRIED < 1.0 && CARRY_TURNED - TURN_CARRIED > 1.5); // (a turn back, its sine less than naught, is still more than CARRY_TURNED - 1 and never read as reshaped)
 // (Stage 1737, "What moves is shown where it is": reshaped, small) a carry whose w is CARRY_FRESH is of a body that bends the
-// view, not carried, whose rectangle changed its size since the scene before and holds at most FRESH_MOST_PX (a stream as it
-// narrows): each pixel that looks through it is traced afresh in that frame, its history started again
+// view, not carried, whose rectangle changed its size since the scene before (a stream as it narrows), the frame's such bodies together at most
+// FRESH_MOST_PX (one that would pass it waits its tile's turn): each pixel that looks through it is traced afresh in that frame, its history started again
 inline constexpr double CARRY_FRESH = 2.0;
 inline constexpr double FRESH_MOST_PX = 4096.0;
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;

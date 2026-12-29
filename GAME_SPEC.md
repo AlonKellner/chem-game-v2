@@ -5415,8 +5415,9 @@ of every ray through its area, and its colour is their average (a box filter).
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the
     screen's edge, a vessel growing as it is lifted), has its pixels traced afresh that frame, their history begun again,
-    as a pixel nothing held is: up to 4096 pixels more traced in a frame, the frame's fresh bodies together (3954 the most
-    measured over the carry plays; the strip such a body leaves waits its tile's turn, 7 frames at most, O42),
+    as a pixel nothing held is: up to 4096 pixels more traced in a frame, the frame's fresh bodies together (3954 the
+    most in one body measured over the carry plays, the frame's sum not measured; the strip such a body leaves waits its
+    tile's turn, 7 frames at most, O42),
     for a picture where it is in place of one where it was. Not carried: a larger body that changes size (on its way out of
     the cabinet while zoomed), which waits its turn as before; and what is seen *through* a carried glass goes with it until
     its tile's turn. **Over another** (Stage 583, `docs/TDD_583_IN_FRONT_OF_ANOTHER.md`): over a vessel that stood,
