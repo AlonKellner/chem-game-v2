@@ -1,0 +1,9 @@
+# Stage 1673, choice C as tried (scratch; not applied): the way back while liquid still runs takes half the time.
+# It passes the let-go's own frame (1.004 of the speed before, limit 1.02) and fails two cases of the hand's pour
+# ("the mark moved mid-pour" and "pressed anew after it was let go") on frames 13 to 15 after a late let-go:
+# 27 deg/s at 60 fps, 112 at 45, limit 10. A number alone does not do it; the next stage needs a law.
+--- a/native/game/src/ui_impl.hpp
++++ b/native/game/src/ui_impl.hpp
+@@ -2487 +2487 @@
+-	static constexpr double BACK_SECONDS = 0.6;
++	static constexpr double BACK_SECONDS = 0.3;

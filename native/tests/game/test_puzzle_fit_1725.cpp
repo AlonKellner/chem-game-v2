@@ -267,6 +267,14 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		}
 		return seen;
 	};
+	float home_x = 0.0f, home_y = 0.0f; // (cup A's own place: put back at the end of the first pour, so that the jug is what the second takes up)
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name == "item:cup_a") {
+			home_x = e.x + e.w / 2.0f;
+			home_y = e.y + e.h / 2.0f;
+		}
+	}
+	REQUIRE(home_x > 0.0f);
 	const double cup_before = grams("cup_a");
 	REQUIRE(cup_before > 1.0);
 	lab::Play play;
@@ -287,6 +295,18 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_MESSAGE(grams("jug_acid") > 0.5, "the jug on the upper shelf took the cup's water: " << grams("jug_acid") << " g, the cup " << grams("cup_a") << " g (was " << cup_before << ")");
+	// cup A, still in the hand, is put down where it came from (a pointer sent off with the button up drops nothing)
+	ui->pointer(home_x, home_y, false);
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(home_x, home_y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(home_x, home_y, false);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double cup_a_back = grams("cup_a"), jug_back = grams("jug_acid");
 	// and the jug, held, over the cup of the shelf below it
 	const double cup_b_before = grams("cup_b");
 	lab::Play back;
@@ -301,4 +321,9 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_MESSAGE(grams("cup_b") > cup_b_before + 0.5, "cup B on the shelf below took the jug's water: " << grams("cup_b") << " mL (was " << cup_b_before << ")");
+	// the jug lost what cup B gained, and cup A, put down, changed by nothing: the jug is what poured
+	const double gained = grams("cup_b") - cup_b_before, lost = jug_back - grams("jug_acid");
+	CHECK_MESSAGE((lost > 0.5 && std::abs(lost - gained) < 0.05 * lost), // (within a twentieth: the water a pour carries of its own, 0.5 mL in 25)
+				   "the jug lost " << lost << " mL, cup B gained " << gained << " mL");
+	CHECK_MESSAGE(std::abs(grams("cup_a") - cup_a_back) < 0.05, "cup A, put down, changed by " << grams("cup_a") - cup_a_back << " mL");
 }

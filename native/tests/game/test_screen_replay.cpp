@@ -59,6 +59,7 @@ void catalogue(lab::Ui &ui) {
 struct Recorded {
 	std::string journal, digest;
 	int frames = 0;
+	int pour_frames = 0; // (Stage 1673) the frames begun with a hand pouring: each recorded once, its rounds one batch
 };
 
 // a play through a screen that records, its frames at `seconds` (or, varied, as a host's are), its steps on a thread
@@ -78,6 +79,12 @@ Recorded record_play(const std::string &play_file, bool threaded, double budget_
 	REQUIRE_MESSAGE(lab::Play::read(read(play_file), play, why), why);
 	Recorded out;
 	for (int i = 0; i < 6000 && play.next(*ui); ++i, ++out.frames) {
+		for (const lab::ItemView &v : ui->lab().view().items) { // (a vessel held and pouring: the screen's hand pours)
+			if (v.pours_into >= 0) {
+				++out.pour_frames;
+				break;
+			}
+		}
 		ui->frame(varied ? (i % 7 == 0 ? 0.010417 : 0.008333) : 1.0 / 120.0);
 	}
 	CHECK(play.over());
@@ -97,23 +104,33 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
 	std::string why;
 	// every line of its formats, the screen's layer with them (GAME_SPEC §13.8)
-	size_t inputs = 0, frames = 0;
+	size_t inputs = 0, frames = 0, journal_frames = 0;
 	for (const json &l : lines_of(r.journal)) {
 		if (l.contains("r")) {
 			CHECK_MESSAGE(lab::schema::check(l.dump(), "chem-journal-record", why), why);
 			inputs += l.at("r") == "in" ? 1 : 0;
 			frames += l.at("r") == "f" ? 1 : 0;
+			if (l.at("r") == "f" && l.at("s").is_array()) { // (runs of frames: each a triple, the seconds of a frame, how many such frames, the cut)
+				const json &runs = l.at("s");
+				for (size_t k = 0; k + 2 < runs.size(); k += 3) {
+					journal_frames += static_cast<size_t>(runs[k + 1].get<double>());
+				}
+			}
 		}
 	}
 	CHECK(inputs > 10);
 	CHECK(frames > 1);
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
-	CHECK(replay->frames() == r.frames);
+	// (Stage 1673: a hand's pour frame is one frame, its rounds one batch: the frames the journal holds are those played, each once)
+	CHECK(static_cast<size_t>(replay->frames()) == journal_frames);
+	// (Stage 1673) exactly: a frame played is a frame recorded, a hand's pour's too (its rounds are the replay's own)
+	CHECK(r.pour_frames > 0);
+	CHECK(journal_frames == static_cast<size_t>(r.frames));
 	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
 	CHECK(replay->over());
 	CHECK(replay->ui().lab().digest() == r.digest);
-	CHECK(replay->frame() == r.frames);
+	CHECK(static_cast<size_t>(replay->frame()) == journal_frames);
 	// and the lab's layer alone, headless, as before (D5)
 	std::unique_ptr<lab::Replay> lab_only = lab::Replay::open(r.journal, why);
 	REQUIRE(lab_only != nullptr);

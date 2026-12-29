@@ -245,7 +245,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 	int over = -1;
 	const bool empty = drag < 0 && !carrying && !panel && tap_fill < 0;
 	if (empty && !kb_shown) {
-		over = hit_open(Drawer::Tables).has(pointer_screen_x, pointer_screen_y) ? -1 : item_at(px, py, -1, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
+		over = on_tables(pointer_screen_x, pointer_screen_y) ? -1 : item_at(px, py, -1, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
 	} else if (empty && kb_shown) {
 		float x = 0.0f, y = 0.0f;
 		if (kb_focus.rfind("square:", 0) == 0) {
