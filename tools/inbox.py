@@ -1030,6 +1030,11 @@ def main(argv):
                       "for what it did reach, RUNS_SAID=1 (what each reached is written into the ask)", file=sys.stderr)
                 return 1
             args.summary += " Cited runs (checked): " + "; ".join(what for _, what in runs) + "."
+        if args.kind == "signoff":  # (Stage 1750) a puzzle other than it is written: the user is told by name
+            import written_puzzles
+            if other := written_puzzles.differing(os.getcwd()):
+                print(f"inbox: {other}", file=sys.stderr)
+                args.summary += f" {other}"
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:
