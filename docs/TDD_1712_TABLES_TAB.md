@@ -111,7 +111,8 @@ Year1 and the Judge settled it after the first look).
 11. **Round 5, the leftovers of the cut** (`make review` of 945e8a143f, BLOCK; the Judge's rules):
    - **A release over the open panel never reaches the bench** (the hollow case of the pour clear is rewritten to open the panel by a press first, and to REQUIRE it open): the release
      branch of `Ui::pointer` is asked first whether the pointer is on the open panel (screen positions); what was held (a vessel, supply, tool, lead, frame, probe, part) is let go back
-     where it was taken from and no menu opens. The property test has a DRAG and a RELEASE added: a lead dragged from another tool and released over a jack under the panel.
+     where it was taken from and no menu opens. The property test has a DRAG and a RELEASE added in round 6 as real drags (below); a lead has no release (it begins and ends on presses), so no lead
+     drag is claimed.
    - **The toggle acts on what is SHOWN** (`lab/right_panel.hpp`: `covered`, events `CoverOpened`, `CoverClosed`): the tables pinned and the details over them, one press on the handle brings them
      into sight, the next shuts them; Escape does not drop a pin hidden under the details. The seeded sequences carry the two cover events; the seeded random presses have a rest on the details.
    - **The play** `data/plays/tables_tab.json` clicks the handle (a rest opens nothing); a test runs it and requires the panel open at its "open" step and `missed()` empty.
@@ -147,14 +148,28 @@ Each mend of review 1 and 2 was taken out by hand, its test run locally (`make c
 | a name's card belongs to the panel (review 2 no. 6) | `Drawer::Tables` out of `open_card`'s list | `tables round 3: a name in the panel's page has its card ...` | `test_tables_round3.cpp:258`, `:259`, `:260` |
 | the page going out still hosted (review 2 no. 7) | `paint_page_one` not set | `tables round 3: from an open compound's page to a table ...` | `test_tables_round3.cpp:66`, `:67`, `:128` (the list's heading drawn while the page went out) |
 
+| round 6 no. 1: a chip over the panel is in front of it (press) | `!press_on_chip` out of `tables_press` | `tables round 3: a pour chip lying over the open panel ...` | `test_tables_round3.cpp:783` `with == without` (pinned or not, a chip that acts and `cancel`) |
+| round 6 no. 1: the body's press (`ref_tab_press`) leaves a chip | `!press_on_chip` out of `ref_tab_press` | same | `test_tables_round3.cpp:783` (the pinned menu's press fell to the body) |
+| round 6 no. 1: the release guard leaves a press that began on a chip (`cancel` keeps the vessel in the hand) | the `press_on_chip` and chip-point terms out of the release guard (`ui.cpp`) | same | `test_tables_round3.cpp:782` (the message) and `:783` |
+| round 6 no. 2: the release guard over the open panel | the guard's condition made false | `tables round 3: things CARRIED ...` | `test_tables_round3.cpp:859` `lab_of() == before`, for `frame:camera` only (1x and zoomed) |
+| round 6 no. 3: a supply's copy goes with the release | `m.follow()` out of the guard | same | `test_tables_round3.cpp:854` `count() == items`, for `item:chalk` (1x and zoomed) |
+| round 6 no. 4: pinned turns on only by the handle or a page | none (a property of the one function) | `tables round 3: thousands of seeded sequences ...` | `test_tables_round3.cpp:528`, `:529` (the exemption for `CoverClosed` is gone) |
+
+Round 6 says plainly what cannot fail: with the release guard taken out the drags of `port:`, `sense:`, `drawer:` (a cabinet's part), `item:` (a supply) and `outlet:` still end with the lab as it
+was, because let go on the panel's place (off the bench) their own release branches place nothing; they are asserted in hand before the release (`hand_busy`) and the lab's save the same
+after, at 1x and zoomed 2.5, and only the camera's frame (let go on the room it is set there) fails the guard. A lead has no release: it begins and ends on presses, so `a lead dragged onto
+a jack under the panel` is removed from the claims; a press on a jack or a clip under the panel is the press test's (`a press on every place of it changes nothing`). `CoverOpened` and
+`CoverClosed` are sent by no screen code (`right_event` computes `covered` from `drawer_shown`): only the seeded sequences send them, as the comment in `lab/right_panel.hpp` says. The release
+guard now carries `press_on_chip` (set at the press, `ui_impl.hpp`), because a press on `cancel` closes the chips and leaves the vessel in the hand: the release is then no chip's by position.
+
 No test to take a mend out of: `TABLES_BUTTONS` removed (the compiler), the lesson's card place asserted after the return (an assertion added; the code did not change),
 the rows' content asserted by the buttons' test (the last line of its row above).
 
 ## Claims
 
 - **SM1**: the panel's buttons move by at most a fifth of their travel in a frame, opening and shutting (test 1 below), as the other panels (Stage 1326).
-- **No drop on the panel**: a vessel, supply, tool or lead carried onto the OPEN panel and let go never reaches the bench under it: the release is decided first, in screen
-  positions (`Ui::pointer`, the release), what was held goes back where it was taken from, no menu opens (test 2; `the panel open over the lab ...` for tools and leads, at 1x and
+- **No drop on the panel**: a vessel, supply, tool, frame or part carried onto the OPEN panel and let go never reaches the bench under it: the release is decided first, in screen
+  positions (`Ui::pointer`, the release), what was held goes back where it was taken from, no menu opens (test 2; `the panel open over the lab ...` for presses on tools, a lead's jack and clip included, and `things CARRIED ...` for the drags, at 1x and
   zoomed). Main's own details and notices panels were not tried on a build of main: the details' points lie in their own space (`to_panel`), so a drop there cannot reach
   the bench by the same road; that is read, not run.
 - **Smallest size**: the screen is laid in 1920 x 1080 and scaled by the host; the tab is in that layout, and its body in a rectangle holds RB1 (Stage 1649's

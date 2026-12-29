@@ -274,8 +274,9 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
 	// (Stage 1712) the tables' panel is over the room: where the pointer lies on it, in SCREEN positions, no tool of the bench gets the press (a lead's
-	// jack, a clip, a pour, the lift): it is decided first, here
-	if (draft.edit == Draft::None && tables_press(screen_px, screen_py)) {
+	// jack, a clip, a pour, the lift): it is decided first, here; the pour and tip chips are painted over it, in front, so a press on one is theirs
+	press_on_chip = chips_shown() && chip_at(screen_px, screen_py);
+	if (draft.edit == Draft::None && !press_on_chip && tables_press(screen_px, screen_py)) {
 		return;
 	}
 	put_down.reset(); // (Stage 1409: a gesture of its own)

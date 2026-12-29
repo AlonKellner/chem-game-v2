@@ -20,8 +20,8 @@ enum class Event {
 	PageOpened,     // a page opened from anywhere (a name, a link, a row, a slot)
 	NoticesPressed, // the notices' button or their close pressed: opens them, or shuts them
 	Escape,         // Escape with nothing else open to take it
-	CoverOpened,    // another panel (the details) comes over the tables
-	CoverClosed,    // and goes
+	CoverOpened,    // another panel (the details) comes over the tables; sent by no screen code: the screen computes `covered` from drawer_shown (right_event), only the seeded test sends it
+	CoverClosed,    // and goes (likewise: only the seeded test sends it)
 };
 
 inline State next(State s, Event e) {

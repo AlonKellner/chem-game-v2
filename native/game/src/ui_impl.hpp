@@ -2690,6 +2690,7 @@ struct Ui::Impl {
 	static constexpr double CHIPS_REST_S = 0.3;
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
+	bool press_on_chip = false; // (Stage 1712) the press now held began on a chip (chips are in front of the tables' panel: its release is not the guard's, whatever the press did to them)
 	double chip_since = 0.0, chip_from_ml = -1.0;
 	static constexpr double CHIP_HOLD_S = 0.35;
 	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)

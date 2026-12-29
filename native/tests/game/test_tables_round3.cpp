@@ -4,6 +4,7 @@
 #include "reference_hand.hpp"
 
 #include "lab/play.hpp"
+#include "lab/verify.hpp"
 #include "lab/right_panel.hpp"
 #include "lab/tutorial.hpp"
 
@@ -523,7 +524,9 @@ TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one 
 				REQUIRE(s.tables == (was.tables && !was.shown())); // (a pin hidden under the details is not Escape's to drop)
 			}
 			// nothing opens unasked
-			REQUIRE((!s.shown() || was.shown() || e == Event::HandlePressed || e == Event::PageOpened || e == Event::CoverClosed));
+			// (the inbox's ruling) pinned turns on only by the handle or a page, also under a cover; shown only by those two, or by a cover's going where it was pinned before
+			REQUIRE((!s.tables || was.tables || e == Event::HandlePressed || e == Event::PageOpened));
+			REQUIRE((!s.shown() || was.shown() || e == Event::HandlePressed || e == Event::PageOpened || (e == Event::CoverClosed && was.tables)));
 			REQUIRE((!s.notices || was.notices || e == Event::NoticesPressed));
 		}
 	}
@@ -647,20 +650,6 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 				hand.press("booknote:tables");
 			}
 		}
-		for (const auto &[tx, ty] : tools) { // (a drag from another tool, released over a tool under the panel: no lead reaches it)
-			if (others.empty()) {
-				break;
-			}
-			hand.ui->pointer(others.front().first, others.front().second, false);
-			hand.ui->pointer(others.front().first, others.front().second, true);
-			hand.ui->pointer(0.5f * (others.front().first + tx), 0.5f * (others.front().second + ty), true);
-			hand.ui->pointer(tx, ty, true);
-			hand.ui->pointer(tx, ty, false);
-			++presses;
-			if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
-				hand.press("booknote:tables");
-			}
-		}
 		CHECK(presses > 100);
 		INFO("zoom ", zoom);
 		CHECK(lab_of() == before);
@@ -721,4 +710,153 @@ TEST_CASE("tables round 3: the tables pinned and the details over them: ONE pres
 	hand.press("booknote:tables");
 	hand.pause(0.8);
 	CHECK_FALSE(hand.seen("tables:elements")); // (and shut after the next)
+}
+
+TEST_CASE("tables round 3: a pour chip lying over the open panel is in front of it: a press on it pours, the vessel stays in the hand, the pinned menu closes (Stage 1712)") {
+	nlohmann::json b = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 } } } };
+	b["items"] = nlohmann::json::array({
+			{ { "id", "mix" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 8, 12 } },
+				{ "contents", { { "water", { { "g", 20 } } } } } },
+			{ { "id", "flask" }, { "kind", "vessel" }, { "glassware", "conical_flask" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 80 }, { "at", { 42, 12 } } },
+	});
+	// the chip over the panel's place, pressed with the vessel in the hand, with the panel open and without it: what the screen shows after is the same
+	const auto run = [&](const bool panel_open, const bool pinned, const bool cancel, std::string &chip_out) {
+		Hand hand;
+		std::string why;
+		hand.ui = lab::Ui::open(b.dump(), why);
+		REQUIRE_MESSAGE(hand.ui != nullptr, why);
+		hand.ui->whole_view();
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		if (panel_open) {
+			hand.press("booknote:tables");
+			hand.pause(0.8);
+			REQUIRE(hand.seen("tables:elements"));
+		}
+		float mx = 0.0f, my = 0.0f, fx = 0.0f, fy = 0.0f;
+		REQUIRE(hand.seen("item:mix", mx, my));
+		REQUIRE(hand.seen("item:flask", fx, fy));
+		hand.glide(mx, my, 0.5);
+		hand.click(); // (taken up by a click: in the hand, carried over the other)
+		hand.glide(fx, fy, 0.8);
+		hand.pause(0.8);
+		if (pinned) { // (the menu pinned by the right button, as a person opens it)
+			hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight);
+			hand.ui->pointer(hand.x, hand.y, true, lab::Ui::ModRight);
+			hand.ui->frame(1.0 / 60.0);
+			hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight);
+			hand.pause(0.5);
+		}
+		std::string chip;
+		float cx = 0.0f, cy = 0.0f;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if (chip.empty() && e.name.rfind("panel:", 0) == 0 && (e.name == "panel:cancel") == cancel && e.name.rfind("panel:slider", 0) != 0 && e.x + 0.5f * e.w > 1340.0f) {
+				chip = e.name;
+				cx = e.x + 0.5f * e.w;
+				cy = e.y + 0.5f * e.h;
+			}
+		}
+		REQUIRE_MESSAGE(!chip.empty(), "a chip lying over the panel's place");
+		chip_out = chip;
+		hand.glide(cx, cy, 0.4);
+		REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == chip, hand.ui->name_at(hand.x, hand.y));
+		hand.click();
+		hand.pause(0.5);
+		std::ostringstream o;
+		o << "busy " << hand.ui->hand_busy() << " msg [" << hand.ui->message() << "]";
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			o << (e.name.rfind("panel:", 0) == 0 ? " " + e.name : std::string());
+		}
+		for (const lab::ItemView &v : hand.ui->lab().view().items) {
+			o << " " << v.id << " " << std::lround(v.liquid_ml * 10.0); // (a tenth of a mL: the clock differs by the panel's own presses)
+		}
+		return o.str();
+	};
+	for (const bool cancel : { false, true }) { // (a chip that acts, and "cancel": the vessel is still in the hand after it)
+	for (const bool pinned : { false, true }) {
+		INFO("pinned menu: ", pinned, " cancel: ", cancel);
+		std::string chip, chip_without;
+		const std::string with = run(true, pinned, cancel, chip), without = run(false, pinned, cancel, chip_without);
+		INFO("chip ", chip, " / ", chip_without);
+		CHECK(chip == chip_without);
+		CHECK(with.find("no place to set a thing down") == std::string::npos);
+		CHECK(with == without);
+	}
+	}
+}
+TEST_CASE("tables round 3: things CARRIED and let go over the open panel: a line from a port or a sense, a camera's frame, a cabinet's part, a supply, a condenser's outlet: each was in the hand, and the lab is as it was, at 1x and zoomed (Stage 1712)") {
+	// (a lead has no release: it begins and ends on presses, so a lead onto a jack under the panel is the press test above's, not a drag's)
+	struct Take {
+		std::string bench, what;
+		bool supplies; // taken from the cabinet's drawer
+		std::string tab;
+	};
+	const std::vector<Take> takes = {
+		{ "data/benches/lab.json", "port:monitor1", false, "" },
+		{ "data/benches/lab.json", "sense:monitor1", false, "" },
+		{ "data/benches/lab.json", "frame:camera", false, "" },
+		{ "data/benches/lab.json", "drawer:alarm", true, "tab:parts" },
+		{ "data/benches/lab.json", "item:chalk", true, "" },
+		{ "data/benches/demo.json", "outlet:condenser", false, "" },
+	};
+	for (const Take &t : takes) {
+		for (const float zoom : { 1.0f, 2.5f }) {
+			INFO(t.what, " at zoom ", zoom);
+			lab::Pupil p;
+			std::string why;
+			p.ui = lab::Ui::open(pupil::read(t.bench), why);
+			REQUIRE_MESSAGE(p.ui != nullptr, why);
+			p.frames(2);
+			REQUIRE_MESSAGE(p.click("pause", why), why);
+			p.frames(2);
+			if (t.bench.find("lab.json") != std::string::npos) {
+				REQUIRE_MESSAGE(p.drag("item:flask", "square:25,27", why), why);
+				REQUIRE_MESSAGE(p.drag("drawer:monitor", "square:15,16", why), why);
+				REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"camera","at":[17,1]})", why), why);
+			}
+			p.ui->whole_view();
+			p.frames(3);
+			Hand hand;
+			hand.ui = std::move(p.ui);
+			hand.remember(progress_of(many(), {}));
+			hand.pause(0.5);
+			hand.press("booknote:tables");
+			hand.pause(0.8);
+			REQUIRE(hand.seen("tables:elements"));
+			if (t.supplies) {
+				hand.press("booknote:supplies");
+				hand.pause(0.8);
+				if (!t.tab.empty()) {
+					hand.press(t.tab);
+				}
+			}
+			float px = 0.0f, py = 0.0f;
+			REQUIRE_MESSAGE(hand.seen(t.what, px, py), "not on the screen");
+			if (zoom != 1.0f) {
+				hand.ui->zoom(px, py, zoom);
+				hand.pause(0.5);
+				REQUIRE_MESSAGE(hand.seen(t.what, px, py), "not on the screen, zoomed");
+			}
+			const auto lab_of = [&] { return nlohmann::json::parse(hand.ui->resume_point()).at("save").dump(); };
+			const auto count = [&] { return hand.ui->lab().view().items.size(); };
+			const std::string before = lab_of();
+			const size_t items = count();
+			hand.glide(px, py, 0.6);
+			hand.pause(0.1);
+			hand.held = true;
+			hand.frame();
+			hand.glide(1600.0f, 600.0f, 0.9); // (carried onto the open panel)
+			hand.pause(0.2);
+			REQUIRE_MESSAGE(hand.ui->hand_busy(), "in the hand before the release");
+			REQUIRE_MESSAGE(hand.seen("tables:elements"), "the panel open under what is carried");
+			hand.held = false;
+			hand.ui->pointer(hand.x, hand.y, false); // (the release, no frame after it)
+			CHECK_MESSAGE(count() == items, "a supply's copy is gone with the release itself, not at the frame's end");
+			hand.frame();
+			hand.pause(0.5);
+			CHECK_FALSE(hand.ui->hand_busy());
+			CHECK(hand.seen("tables:elements"));
+			CHECK_MESSAGE(lab_of() == before, "the lab as it was");
+		}
+	}
 }
