@@ -54,6 +54,11 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	// (Stage 1731) where the author's own benches, and the supplies' pictures captured since, are read and kept; "" none
+	void set_authored_folder(const godot::String &folder);
+	godot::String get_authored_folder() const;
+	void set_pictures_path(const godot::String &path);
+	godot::String get_pictures_path() const;
 	void set_packs_folder(const godot::String &folder); // (Stage 245) where level packs are read and written (user://packs)
 	godot::String get_packs_folder() const;
 	// (Stage 205) the player's choices kept between runs (the export panel's formats, the folder last saved to); "" none

@@ -77,7 +77,7 @@ func _initialize() -> void:
 	_view.size = Vector2i(1920, 1080)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_view)
-	_lab = ChemLab.new()
+	_lab = ChemLab.new(); _lab.progress_path = ""; _lab.packs_folder = ""; _lab.authored_folder = ""; _lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	_view.add_child(_lab)
 	var shown := TextureRect.new()
 	shown.texture = _view.get_texture()
@@ -176,7 +176,7 @@ func _play(dir: String) -> void:
 	# Stage 14: signals and a circuit, on a bench of its own, without the tutorial
 	_lab.queue_free()
 	await process_frame
-	_lab = ChemLab.new()
+	_lab = ChemLab.new(); _lab.progress_path = ""; _lab.packs_folder = ""; _lab.authored_folder = ""; _lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	_lab.tutorial_path = ""
 	_view.add_child(_lab)
 	await process_frame
