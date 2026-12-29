@@ -1825,6 +1825,66 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 	}
 }
 
+// (Stage 1673; Judge, 2026-12-28) the frames from a let-go on, judged: the let-go's own frames (the frame the cut of the turning speed falls in and the one after,
+// the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than the turning speed of
+// the frame before (the bottle stops, it is not thrown back), the same for the middle's speed; every other frame from there on by the limit, the change of the
+// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers; waits for the user's word (the
+// bottle stops at once as before, twice as sudden by the pace, or eases to a stop)
+struct LetGoJudged {
+	int cut_fails = 0, other_fails = 0;
+	double cut_turn = 0.0, cut_turn_before = 0.0, cut_move = 0.0, cut_move_before = 0.0, other_turn = 0.0, other_move = 0.0;
+	size_t other_at = 0;
+};
+LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit) {
+	LetGoJudged j;
+	for (size_t k = std::max<size_t>(let_go, 2); k < f.size(); ++k) {
+		const HandFrame &a = f[k - 2], &b = f[k - 1], &c = f[k];
+		if (a.angle == 0.0 || b.angle == 0.0 || c.angle == 0.0) {
+			continue;
+		}
+		const double turn = std::fabs((c.angle - b.angle) - (b.angle - a.angle)) * 60.0, before = std::fabs(b.angle - a.angle) * 60.0;
+		const double move = std::hypot((c.x - b.x) - (b.x - a.x), (c.y - b.y) - (b.y - a.y)) * 60.0, move_before = std::hypot(b.x - a.x, b.y - a.y) * 60.0;
+		if (k <= let_go + 1) {
+			j.cut_turn = std::max(j.cut_turn, turn);
+			j.cut_turn_before = std::max(j.cut_turn_before, before);
+			j.cut_move = std::max(j.cut_move, move);
+			j.cut_move_before = std::max(j.cut_move_before, move_before);
+			j.cut_fails += (turn > before + 1.0e-9 ? 1 : 0) + (move > move_before + 1.0e-9 ? 1 : 0);
+		} else {
+			if (turn >= limit || move >= limit) {
+				++j.other_fails;
+			}
+			if (std::max(turn, move) > std::max(j.other_turn, j.other_move)) {
+				j.other_at = k - let_go;
+			}
+			j.other_turn = std::max(j.other_turn, turn);
+			j.other_move = std::max(j.other_move, move);
+		}
+	}
+	return j;
+}
+
+TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown back by more than its speed fires the first rule, a step of 12 two frames later the second (Stage 1673)") {
+	const auto line = [](int back_at, double after, int step_at) { // (an angle turning 0.2 degree a frame, until frame 20, then `after` degrees a frame; a step of 0.2 more from `step_at`)
+		std::vector<HandFrame> f(40);
+		double angle = 40.0;
+		for (int k = 0; k < 40; ++k) {
+			angle += k < back_at ? 0.2 : after + (step_at >= 0 && k >= step_at ? 0.2 : 0.0);
+			f[static_cast<size_t>(k)].angle = angle;
+			f[static_cast<size_t>(k)].x = 100.0;
+			f[static_cast<size_t>(k)].y = 100.0;
+		}
+		return f;
+	};
+	const LetGoJudged stops = judge_let_go(line(20, 0.0, -1), 20, 10.0), thrown = judge_let_go(line(20, -0.1, -1), 20, 10.0), step = judge_let_go(line(20, 0.0, 22), 20, 10.0);
+	CHECK(stops.cut_fails == 0);
+	CHECK(stops.other_fails == 0);
+	CHECK(thrown.cut_fails == 1);
+	CHECK(thrown.other_fails == 0);
+	CHECK(step.cut_fails == 0);
+	CHECK(step.other_fails == 1);
+}
+
 // (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
 // two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
@@ -1881,9 +1941,12 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
-				if (dt < 1.0 / 50.0) { // (60 a second: held to 10; at 45 the readings are printed beside main's, 9.0 and 8.2 mid-pour, 5.4 and 4.9 near its end, none held: Judge, 2026-12-28)
-					CHECK(anew.turning < 10.0);
-					CHECK(anew.moving < 10.0);
+				const LetGoJudged judged = judge_let_go(frames, let_go, 10.0);
+				MESSAGE("LETGO " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: the let-go's own frames: the turning's speed changes by " << judged.cut_turn << " deg/s (it turned at " << judged.cut_turn_before << " the frame before), the middle's by " << judged.cut_move
+					<< " px/s (" << judged.cut_move_before << "); every other frame from there on: the worst turning " << judged.other_turn << ", the worst moving " << judged.other_move << ", at frame " << judged.other_at << " from the let-go (main reads 6.8 and 9.0 mid-pour, 4.0 and 5.4 near the end, at 60 and 45, for the whole window)");
+				CHECK(judged.cut_fails == 0); // (the bottle only stops: both rates)
+				if (dt < 1.0 / 50.0) { // (60 a second: every other frame under 10; at 45 printed until its readings are known: Judge, 2026-12-28)
+					CHECK(judged.other_fails == 0);
 				}
 			}
 		}
