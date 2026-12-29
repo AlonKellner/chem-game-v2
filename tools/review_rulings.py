@@ -101,6 +101,11 @@ def standing(places, against_main, text_of, judges):
             seen.add(p["hunk"])
             out.append((p, holds))
     kept = {p["hunk"]: p for p in places}
+
+    def before(p):
+        """(Stage 1748) The ruling P had, and the text it was on, kept beside the place as it is now: shown, and ruled anew."""
+        got = {k: p[k] for k in ("ruling", "ruled_why", "ruled_at", "request", "words", "now") if k in p}
+        return {"earlier": [*p.get("earlier", []), {**got, "place": p.get("n")}]} if p["ruling"] in ("refused", "allowed", "no_less") else {}
     for p in places:
         if p["basis"] == "main":
             if any(h["hunk"] == p["hunk"] for h in against_main):
@@ -108,7 +113,7 @@ def standing(places, against_main, text_of, judges):
                 continue
             for h in against_main:
                 if shared(p, h, judges):
-                    put(kept.get(h["hunk"]) or {**{k: h[k] for k in ("file", "line", "hunk", "was", "now")}, "basis": "main"}, h["hunk"] in kept)
+                    put(kept.get(h["hunk"]) or {**{k: h[k] for k in ("file", "line", "hunk", "was", "now")}, "basis": "main", **before(p)}, h["hunk"] in kept)
             continue
         now = text_of(p["file"])
         if all(line in now for line in p["was"] if judges(p["file"], line)) and any(judges(p["file"], line) for line in p["was"]):
@@ -117,7 +122,7 @@ def standing(places, against_main, text_of, judges):
             put(p, True)
         else:
             h = key(p["file"], p["was"], [])
-            put(kept.get(h) or {**{k: p[k] for k in ("file", "line", "was")}, "now": [], "hunk": h, "basis": "own"}, h in kept)
+            put(kept.get(h) or {**{k: p[k] for k in ("file", "line", "was")}, "now": [], "hunk": h, "basis": "own", **before(p)}, h in kept)
     return out
 
 
@@ -174,7 +179,8 @@ def told(p, most=12):
     short = lambda lines: "\n".join(f"      {line[:200]}" for line in lines[:most]) + (f"\n      (and {len(lines) - most} more)" if len(lines) > most else "")
     return (f"PLACE {p['n']}: {p['file']}:{p['line']}{' (of the stage own lines, never on main)' if p['basis'] == 'own' else ''}\n    was:\n{short(p['was']) or '      (nothing)'}\n"
             f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}"
-            + "".join(f"\n    REFUSED before (request {e.get('request')}): {e['ruled_why']}" for e in p.get("earlier", []))
+            + "".join(f"\n    {e.get('ruling', 'refused').upper()} before (request {e.get('request')}{', as place ' + str(e['place']) if e.get('place') else ''}): {e.get('ruled_why') or e.get('words') or ''}"
+                      + (f"\n    it stood then as:\n{short(e['now']) or '      (nothing)'}" if "now" in e else "") for e in p.get("earlier", []))
             + (f"\n    ASKED AGAIN, the mend said to be at {p['mend']['file']}:{p['mend']['line']}, of {p['mend']['commit'][:9]}: {p['mend']['text'][:200]}\n    the author: {p['mend']['why']}" if "mend" in p else ""))
 
 
@@ -325,6 +331,17 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
     p.update(ruling=ruling, ruled_why=why.strip(), ruled_at=time.time())
     save(branch, places)
     return p
+
+
+def numbers(text):
+    """(Stage 1748) The places of "7,11-13", in order, each once."""
+    out = []
+    for part in str(text).split(","):
+        m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", part)
+        if not m or int(m[2] or m[1]) < int(m[1]):
+            raise ValueError(f"PLACE is a number, or numbers as 7,11-13: not {text!r}")
+        out += range(int(m[1]), int(m[2] or m[1]) + 1)
+    return list(dict.fromkeys(out))
 
 
 def weekly(now=None):

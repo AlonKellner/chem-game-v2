@@ -263,6 +263,22 @@ def rule(n, place, ruling, words="", why=""):
     return p, True
 
 
+def rule_each(n, places, ruling, words="", why=""):
+    """(Stage 1748; the Judge, 2026-12-29) One ruling given on each of PLACES ("7,11-13") of request N: every one is held to all that
+    a ruling on it alone is, and none is touched where one of them waits for no ruling here."""
+    import review_rulings
+    each, left = review_rulings.numbers(places), unruled_of(load(n))
+    if gone := [p for p in each if p not in left]:
+        raise ValueError(f"nothing ruled: place {', '.join(map(str, gone))} waits for no ruling in request {n} (waiting: {', '.join(map(str, left)) or 'none'})")
+    for i, k in enumerate(each):
+        try:
+            p, done = rule(n, k, ruling, words, why)
+        except ValueError as e:
+            raise ValueError(f"place {k}: {e}" + (f" (ruled before it: {', '.join(map(str, each[:i]))}; not yet: {', '.join(map(str, each[i:]))})" if len(each) > 1 else ""))
+        print(f"inbox: place {k} of request {n} {p['ruling']}" + (f" ({p['words_in']})" if p.get("words_in") else "") + ("; the request is answered" if done else ""))
+    return 0
+
+
 def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
     """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl. (Stage
     737) An escalation with PROVISIONAL: what the session goes on with until the user answers. (Stage 1591) A sign-off that
@@ -942,7 +958,7 @@ def main(argv):
     ru = sub.add_parser("rule")
     ru.add_argument("id", type=int)
     ru.add_argument("ruling", choices=("allowed", "no_less", "refused"))
-    ru.add_argument("--place", type=int, required=True)
+    ru.add_argument("--place", required=True, help="a number, or several under one ruling: 7,11-13 (Stage 1748)")
     ru.add_argument("--words", default="", help="the user's own, as they are recorded")
     ru.add_argument("--why", default="")
     u = sub.add_parser("user")
@@ -1092,12 +1108,10 @@ def main(argv):
             print(f"inbox: no ruling from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
             return 1
         try:
-            p, done = rule(args.id, args.place, args.ruling, args.words, args.why)
+            return rule_each(args.id, args.place, args.ruling, args.words, args.why)
         except ValueError as err:
             print(f"inbox: {err}", file=sys.stderr)
             return 1
-        print(f"inbox: place {args.place} of request {args.id} {p['ruling']}" + (f" ({p['words_in']})" if p.get("words_in") else "") + ("; the request is answered" if done else ""))
-        return 0
     if args.cmd == "user":
         if args.verdict == "note":
             e = load(args.id)

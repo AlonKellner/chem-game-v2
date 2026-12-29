@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1748; what a gate leaves out is said, six walks in parts)
+
+- `docs/TDD_1748_WHAT_A_GATE_LEAVES_OUT.md`. Tooling alone. `make ask` warns where a stage changes the hand's, the pour's or the frame's
+  rounds and its gate left tests out for their time; the gate's line says that main alone runs those. ksp, triiodide, precipitate,
+  copper_ore, vinegar and buffer, each cut by its limit in main's daily walk, are walked in parts. The walk names pour_apart as
+  not walked. One ruling may cover several places (`make inbox-rule PLACE=7,11-13`), and a place changed after a ruling is shown with it.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

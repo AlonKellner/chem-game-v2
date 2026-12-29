@@ -1,0 +1,51 @@
+# TDD 1748: what a gate leaves out is said, and six more walks are walked in parts
+
+Tooling only: no behaviour of the lab, no digest and no row of `bench/smooth/` moves. The Judge's decision, 2026-12-29.
+
+A branch's gate leaves out the tests over its time limit, and so does the train that lands it. Stage 1673 changed the hand's rounds and
+landed with three such tests broken (`puzzle_help.8`, `kept.1`, `kept.2`), found on main within hours.
+
+## What is built
+
+| Phase | What | Test |
+|---|---|---|
+| 1 | `make ask` warns, and never refuses, where a stage changes the hand's, the pour's or the frame's rounds (`ask_gate.HAND`: `ui.cpp`, `ui_controls.cpp`, `hand.cpp`, `hand_player.cpp`, `lab_pouring.cpp`): how many tests over the limit its gate left out, to run on purpose and name | `ask_gate.py --self-test` |
+| 2 | A gate's line on what it left out said "a train or main runs them". A train leaves them out too: it says main alone does | `test_gate_cache.py` (the line's other words) |
+| 3 | ksp, triiodide, precipitate, copper_ore, vinegar and buffer are walked in parts (Stage 1688's `PARTS`): each was cut by its limit in main's walk 52483729929. The shard `long`, with two hand-set limits, is gone | `smooth_record.py --self-test`: every item once, four at most in a long shard |
+| 4 | The walk names the tutorials it does not see since no experiment has them: pour_apart, puzzle 1's guidance (`reported:1798416443`) | the same |
+| 5 | `make inbox-rule PLACE=7,11-13`: one ruling on several places, each held to all it is held to alone; nothing is ruled where one of them waits for none | `review_gate.py --self-test` (`grouped`) |
+| 6 | A place whose text changed after a ruling is shown with that ruling, and with the text it was given on; it is pending all the same | the same (`ruled_once`) |
+
+## Why Stage 1722 needed five ruling requests
+
+Requests 1969 to 1973, 13 places. The first five were found in one round. All the others followed from a mend: 6, 7, 9 and 10 are 3, 2, 4 and 5 with
+their text changed, 8 is 6 changed again, and 11 to 13 are the rest of place 2's reading, deleted as its refusal ordered. They were not missed in the first round: they stood then
+(place 2 read `(void)most_open;`). So the first round is left as it was, and what is built is phases 5 and 6.
+
+## Two ways not taken, measured
+
+**A pick by the map.** The rule, written before any number: of the tests left out, the 20 that run the rarest of the lines a stage changes. The
+bar, set by the Judge before the numbers: 1673's three among them, then the reds that earlier stages left on main.
+
+| Stage | Red on main after it | Rank |
+|---|---|---|
+| 1673 | puzzle_help.8, kept.2, kept.1 | 1, 5, 6 |
+| 1345 | alum_lab.4 | 8 |
+| 890 | layers_boil_user.3, layers_boil.1 | 49, 51 |
+| 1575 | verify_golden.flames | 64 |
+| 779 | drop_body.3, plume_bugs.2 | 104, 113 |
+| 1393 | puzzles_1301.2 | 209 |
+| 1412 | recorder.1 | not in the map |
+
+It names 1673's three and 1 of the 8 others, for 33 to 72 runner minutes a stage. It was not tuned. It is flattered: the map is of 2026-12-29
+(289667b99), not of each stage's day, and tests with no measured time were ranked only where they were one of the reds. That each of the older eight was
+left out at its own gate was not checked.
+
+**A sister of `make kernel-check`**, every long lab test where the hand's files change: 268 tests, 518 runner minutes for the 226 with a measured
+time (not run; the longest alone is 11 minutes). By its files it would have run 6 of the 11. Main finds them within hours and the owner mends
+forward, so it is not built. What would change that: three more lands within a week whose reds on main were tests left out so, counted in the
+error ledger.
+
+## The parts, measured
+
+WALKTABLE
