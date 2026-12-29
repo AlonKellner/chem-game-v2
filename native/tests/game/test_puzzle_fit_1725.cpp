@@ -1,0 +1,299 @@
+// (Stage 1725, the user's play note 5, 2026-12-27: "Most levels arrange their vessels horizontally. I want to use the vertical space. Try to
+// make all puzzles fit their vessels on the smallest possible screen ratio rectangle on the grid.") The measure: the area of the smallest
+// rectangle of the screen's ratio (the bench's, 28:15) that holds every thing on the bench, against the smallest area these things' sizes allow
+// in k shelves (a shelf as tall as the tallest stack, a square between neighbours), the best k. A puzzle that is not yet laid out is named
+// in UNMOVED below: the list may only get shorter (a name that passes is an error until it is taken out; one more is never added).
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "lab/a11y.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace {
+
+constexpr double RATIO = 28.0 / 15.0;
+constexpr double LIMIT = 1.2; // set before the first relayout (Stage 1725): the area against the least these sizes allow
+
+struct Fit {
+	double area = 0.0, least = 0.0;
+	int cols = 0, rows = 0;
+};
+
+// the rectangle round the footprints, and the least by shelves
+Fit fit_of(const lab::LabView &v) {
+	struct Box { int c, r, w, h; };
+	std::vector<Box> b;
+	for (const auto &i : v.items) {
+		if (i.col >= 0) {
+			b.push_back({ i.col, i.row, i.w, i.h });
+		}
+	}
+	Fit f;
+	if (b.empty()) {
+		return f;
+	}
+	int x0 = 1 << 20, x1 = -1, y0 = 1 << 20, y1 = -1, total_w = 0, stack = 1;
+	for (const Box &a : b) {
+		x0 = std::min(x0, a.c);
+		x1 = std::max(x1, a.c + a.w);
+		y0 = std::min(y0, a.r);
+		y1 = std::max(y1, a.r + a.h);
+		total_w += a.w;
+	}
+	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
+	std::vector<bool> funnel;
+	for (const auto &i : v.items) {
+		if (i.col >= 0) {
+			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
+		}
+	}
+	for (size_t ai = 0; ai < b.size(); ++ai) {
+		const Box &a = b[ai];
+		int top = a.r;
+		for (bool more = true; more;) {
+			more = false;
+			for (size_t oi = 0; oi < b.size(); ++oi) {
+				const Box &o = b[oi];
+				if (oi != ai && funnel[oi] && o.c < a.c + a.w && a.c < o.c + o.w && o.r + o.h == top) {
+					top = o.r;
+					more = true;
+				}
+			}
+		}
+		stack = std::max(stack, a.r + a.h - top);
+	}
+	f.cols = x1 - x0;
+	f.rows = y1 - y0;
+	const double w = std::max<double>(f.cols, f.rows * RATIO);
+	f.area = w * w / RATIO;
+	const int n = static_cast<int>(b.size());
+	f.least = 1e18;
+	for (int k = 1; k <= 5; ++k) {
+		const double wk = (total_w + n - k) / static_cast<double>(k);
+		const double hk = k * stack + (k - 1);
+		const double wr = std::max(wk, hk * RATIO);
+		f.least = std::min(f.least, wr * wr / RATIO);
+	}
+	return f;
+}
+
+// the puzzles whose things are not yet laid out (the list may only get shorter)
+const std::set<std::string> UNMOVED = {
+	"acid_or_water",
+	"acid_water_base",
+	"base_leaves",
+	"bead_hangs",
+	"blue_no_acid",
+	"blue_no_base",
+	"blue_yellow_blue",
+	"both_alone",
+	"carry_safely",
+	"chalk_off_rust",
+	"chalk_with_acid",
+	"clean_chalk",
+	"cold_without_ice",
+	"copper_from_blue",
+	"copper_from_dust",
+	"copper_round",
+	"count_the_acid",
+	"first_crystal",
+	"four_salts",
+	"full_or_not",
+	"green",
+	"heavier_for_size",
+	"heavier_water",
+	"hold_salt",
+	"hot_without_fire",
+	"lighter",
+	"no_cold_bath",
+	"no_room",
+	"not_that_one",
+	"nothing_takes",
+	"one_burner",
+	"one_cup_short",
+	"one_dye_a_little_base",
+	"pour_apart",
+	"red_out_of_black",
+	"rust_clean",
+	"salt_fire",
+	"salt_from_two",
+	"same_room",
+	"same_weight",
+	"sharp_or_deep",
+	"spend_the_acid",
+	"too_much_salt",
+	"two_dyes",
+	"two_in_one",
+	"two_small_cups",
+	"wait_pour",
+	"water_three_ways",
+	"without_a_bubble",
+	"wrong_kept",
+};
+
+} // namespace
+
+TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's ratio, within a fifth of the least their sizes allow; the puzzles not yet laid out are listed and the list only shrinks (Stage 1725, note 5)") {
+	std::set<std::string> names;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		names.insert(f.path().stem().string());
+	}
+	size_t seen = 0, over = 0;
+	for (const std::string &n : names) {
+		std::string why;
+		auto l = lab::Lab::open(pupil::read("data/puzzles/" + n + ".json"), why);
+		if (!l) {
+			continue;
+		}
+		const Fit f = fit_of(l->view());
+		if (f.least <= 0.0) {
+			continue;
+		}
+		++seen;
+		const bool fits = f.area <= LIMIT * f.least;
+		const bool listed = UNMOVED.count(n) > 0;
+		over += fits ? 0 : 1;
+		if (listed) {
+			CHECK_MESSAGE(!fits, n << " now fits (" << f.cols << " x " << f.rows << " squares): take it out of UNMOVED");
+		} else {
+			CHECK_MESSAGE(fits, n << ": " << f.cols << " x " << f.rows << " squares, a rectangle of " << f.area << " against the least " << f.least << " (" << f.area / f.least << " times): lay it out by meaning, in shelves");
+		}
+	}
+	CHECK(seen >= 60);
+	CHECK(over == UNMOVED.size());
+}
+
+namespace {
+std::unique_ptr<lab::Ui> screen_of_puzzles() {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto data_file = [](const std::string &path) { return pupil::read("data/" + path); };
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	ui->frame(1.0 / 60.0);
+	return ui;
+}
+bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
+	return a.x < e.x + e.w && e.x < a.x + a.w && a.y < e.y + e.h && e.y < a.y + a.h;
+}
+} // namespace
+
+// What the user's wish is worth: the first view (GAME_SPEC §13.1, Stage 290) is the rectangle round the things plus a quarter, no closer than 4x.
+// LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
+// other things (LAB_ZOOM_PRINT also names what they overlap).
+TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f } };
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
+	std::set<std::string> names;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		names.insert(f.path().stem().string());
+	}
+	for (const std::string &n : names) {
+		std::string why;
+		if (!ui->choose(n, why)) {
+			continue;
+		}
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const float z = ui->view().scale;
+		if (print) {
+			std::cout << "ZOOM " << n << " " << z << "\n";
+		}
+		const auto fl = FLOOR.find(n);
+		if (fl == FLOOR.end()) {
+			continue;
+		}
+		CHECK_MESSAGE(z >= fl->second, n << " opens at " << z << "x, under its floor " << fl->second);
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		for (const lab::a11y::Element &a : tree) {
+			if (a.name.rfind("label:", 0) != 0) {
+				continue;
+			}
+			for (const lab::a11y::Element &e : tree) {
+				const bool other = e.name.rfind("label:", 0) == 0 || e.name.rfind("item:", 0) == 0;
+				if (other && e.name != a.name && overlap(a, e)) {
+					if (print) {
+						std::cout << "OVERLAP " << n << " " << a.name << " / " << e.name << "\n";
+					}
+					CHECK_MESSAGE(false, n << ": " << a.name << " overlaps " << e.name);
+				}
+			}
+		}
+	}
+}
+
+// A pour from one shelf to another, at a person's pace, with both vessels' bars inside the window (the screen is 1920 x 1080): a cup of the
+// lower shelf carried up over the jug of the upper shelf and poured into it, then the jug over the cup of the middle shelf below it.
+TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and the jug back, with the bars inside the window (Stage 1725)") {
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	std::string why;
+	REQUIRE_MESSAGE(ui->choose("four_clear_cups", why), why);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const auto grams = [&](const char *id) {
+		const lab::ItemView *it = lab::item_of(ui->lab().view(), id);
+		REQUIRE_MESSAGE(it != nullptr, id);
+		return it->liquid_ml;
+	};
+	const auto bars_inside = [&](const char *when) {
+		int seen = 0;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("bar:", 0) == 0) {
+				++seen;
+				const bool in = e.x >= 0.0f && e.y >= 0.0f && e.x + e.w <= 1920.0f && e.y + e.h <= 1080.0f;
+				CHECK_MESSAGE(in, when << ": " << e.name << " at " << e.x << "," << e.y << " " << e.w << "x" << e.h);
+			}
+		}
+		return seen;
+	};
+	const double cup_before = grams("cup_a");
+	REQUIRE(cup_before > 1.0);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": "item:jug_acid", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
+	int seen = 0;
+	while (play.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+	}
+	seen = bars_inside("cup over the jug above it");
+	CHECK_MESSAGE(seen > 0, "the pour's bars are on the screen");
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(0.0f, 0.0f, false);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(grams("jug_acid") > 0.5, "the jug on the upper shelf took the cup's water: " << grams("jug_acid") << " g, the cup " << grams("cup_a") << " g (was " << cup_before << ")");
+	// and the jug, held, over the cup of the shelf below it
+	const double cup_b_before = grams("cup_b");
+	lab::Play back;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:jug_acid", "frames": 40, "button": "click"}, {"to": "item:cup_b", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", back, why), why);
+	while (back.next(*ui)) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+		REQUIRE_MESSAGE(back.missed().empty(), back.missed());
+	}
+	CHECK_MESSAGE(bars_inside("jug over the cup below it") > 0, "the pour's bars are on the screen");
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(grams("cup_b") > cup_b_before + 0.5, "cup B on the shelf below took the jug's water: " << grams("cup_b") << " mL (was " << cup_b_before << ")");
+}
