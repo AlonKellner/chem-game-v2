@@ -269,6 +269,9 @@ auto Ui::Impl::ref_share(int page) const -> float {
 }
 
 auto Ui::Impl::ref_settle() -> void {
+	if (page_leaving && (reference_page == 1 || (ref_target == reference_page && ref_share(1) <= 0.0f))) {
+		page_shut(); // (Stage 1730: its fade is over, or the compendium is asked for again)
+	}
 	const bool continued = a11y_clock - ref_last < 0.25;
 	ref_last = a11y_clock;
 	const int now = reference_page;

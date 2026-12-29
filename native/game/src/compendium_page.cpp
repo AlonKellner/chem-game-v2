@@ -323,14 +323,14 @@ bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	std::string of;
 	for (const mixtures::Omitted &o : p.omitted) {
 		if (o.x >= 1.0e-3) {
-			keep(fact("omitted_" + o.constituent, o.constituent + " (not in this lab)", percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
+			keep(fact("omitted_" + o.constituent, o.constituent + " (not in the lab's air)", percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
 		} else {
 			rest += o.x;
 			of += (of.empty() ? "" : ", ") + o.constituent;
 		}
 	}
 	if (rest > 0.0) {
-		keep(fact("omitted", "traces (not in this lab)", percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
+		keep(fact("omitted", "traces (not in the lab's air)", percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
 	}
 	for (const std::string &s : m->source) {
 		if (const std::string *w = works.of(s)) {

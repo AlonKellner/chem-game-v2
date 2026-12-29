@@ -35,7 +35,7 @@
 				"total": 0.9999971
 			},
 			"source": ["picard2008cipm"],
-			"rule": "dry air: nitrogen, oxygen and a little carbon dioxide, in the shares the CIPM-2007 formula states for a laboratory's air. Real air has argon and traces of other gases too, which this lab has not, so the shares of the three do not sum to 100 %"
+			"rule": "dry air: nitrogen, oxygen and a little carbon dioxide, in the shares the CIPM-2007 formula states for a laboratory's air. Real air has argon and traces of other gases too; the lab's air is made without them, so the shares of the three do not sum to 100 %"
 		},
 		{
 			"id": "brine",

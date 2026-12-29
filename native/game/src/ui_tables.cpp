@@ -122,17 +122,14 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 			}
 			if (k <= 1) { // (as the notebook's strip: "elements" and "compounds" are the compendium's table and list, one state with its switch)
 				const bool table = k == 0, gently = comp_views_shown();
-				if (!page_open.empty() && (reference_page == 1 || table)) {
-					trail_clear(); // (Stage 1699: every clear goes through it: a Job on the trail is ended off the UI thread)
-					page_back_to();
+				if (reference_page == 1 || table || from_mixture()) { // (else a compounds' page kept behind another of the panel's: "compounds" comes back to it)
+					page_shut();
 				}
 				comp_choose(table, gently);
 				reference_page = 1;
+			} else if (k == MIXTURES_PAGE) {
+				to_mixtures(); // (Stage 1730: from a mixture's page too, its list)
 			} else {
-				if (k == MIXTURES_PAGE && mixture_page_open()) { // (Stage 1730: from a mixture's page, its list)
-					trail_clear();
-					page_back_to();
-				}
 				reference_page = k;
 			}
 			comp_focus = false;

@@ -665,6 +665,9 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	} else {
 		meet(which); // (a page read is a card read: §13.27)
 	}
+	if (page_leaving) {
+		page_shut();
+	}
 	if (page_shown() && page_open == which) {
 		return; // (Stage 1699: a press on the page's own substance, as its answer's equation names it, leaves the page and its calculator as they are)
 	}
@@ -693,24 +696,42 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	page_since = a11y_clock;
 }
 
-auto Ui::Impl::page_back_to() -> void {
+auto Ui::Impl::page_shut() -> void {
+	page_leaving = false;
 	page_focus.clear();
 	page_cite_open = false;
 	page_cite.clear();
 	page_fields.clear();
 	pred_reset();
-	if (!page_trail.empty()) {
-		page_open = page_trail.back().page;
-		pred_restore(std::move(page_trail.back().pred));
-		page_trail.pop_back();
-		page_from = page_to = 0.0f;
-		page_since = a11y_clock;
+	trail_clear(); // (Stage 1699: every clear goes through it: a Job on the trail is ended off the UI thread)
+	page_open.clear(); // (the list, its scroll as it was left)
+}
+
+auto Ui::Impl::to_mixtures() -> void {
+	page_leaving = from_mixture(); // (a compounds' page kept behind the panel's others stays, as behind the reactions)
+	page_focus.clear();
+	reference_page = MIXTURES_PAGE; // (a mixture's list is its own page of the panel, and of the notebook opened on it)
+}
+
+auto Ui::Impl::page_back_to() -> void {
+	if (page_trail.empty()) {
+		if (from_mixture()) {
+			to_mixtures();
+		} else {
+			page_shut();
+		}
 		return;
 	}
-	if (tables_hosting && mixture_page_open()) {
-		reference_page = MIXTURES_PAGE; // (Stage 1730: a mixture's list is its own page of the panel)
-	}
-	page_open.clear(); // (the list, its scroll as it was left)
+	page_focus.clear();
+	page_cite_open = false;
+	page_cite.clear();
+	page_fields.clear();
+	pred_reset();
+	page_open = page_trail.back().page;
+	pred_restore(std::move(page_trail.back().pred));
+	page_trail.pop_back();
+	page_from = page_to = 0.0f;
+	page_since = a11y_clock;
 }
 
 auto Ui::Impl::page_cite_text(const std::string &fact) const -> std::string {
@@ -858,8 +879,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 				return true;
 			}
 			const bool gently = comp_views_shown(); // (review: from a page over the list, the table at once, as the strip's "elements" does)
-			trail_clear();
-			page_back_to();
+			page_shut();
 			comp_choose(true, gently);
 			return true;
 		}
@@ -867,8 +887,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 			// (review) the list holds no elements, and ions only with their chip: an element's label goes to the periodic table, an ion's turns the ions on
 			const compendium::Kind kind = compendium::kind_of(table_of(view.table), k.sub.species);
 			const bool gently = comp_views_shown();
-			trail_clear();
-			page_back_to();
+			page_shut();
 			if (kind == compendium::Kind::Element && ptable_door()) {
 				comp_choose(true, gently);
 				return true;

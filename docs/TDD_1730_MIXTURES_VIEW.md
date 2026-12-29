@@ -76,3 +76,24 @@ met (n)". So an element's page opened from a name on the bench says the list its
 - `test_compendium_compounds.cpp`: the count is read on the page opened from the list; on the one opened from copper's page the line names copper.
 - Moved, three pins of `test_reference_body_pins.cpp` (the notebook's own body: copper the metal's page, come to from the element's): the line's words alone. The commands are as many as they were
   (100, 128, 84), and with the old line the old pins hold.
+
+## The first review's round (652e6acb8: PASS, four majors, one minor; all mended)
+
+- **Air's page said what is not so.** "argon and traces of other gases too, which this lab has not": the lab has helium, hydrogen and methane. The rule says now that the lab's air is made without them,
+  and the two rows are "argon (not in the lab's air)" and "traces (not in the lab's air)".
+- **A mixture's page left by "reactions" or a reference table was kept**, and "compounds" showed it. `from_mixture()` (the page open began at a mixture, whatever the panel shows): "compounds", "elements" and
+  "mixtures" shut such a page, in the panel and in the notebook's strip. A compounds' page is kept behind the others as before.
+- **"Back" in the notebook** went to the compounds' list where its line said the mixtures'. `to_mixtures()` is the one way there, for both hosts.
+- **A list nobody asked for flashed** as a mixture's page went to the mixtures' list: the page was shut while its share was whole. It is `page_leaving` now: painted as it was, trail and all, until its fade is
+  over (`ref_settle`), then shut. The notebook paints the page that goes too (`paint_page_one`), for any page: before, it drew the list in its place.
+- **The calculator's "compounds"** went back from the page, so to the mixtures. It shuts it (`page_shut`, the one place that clears a page).
+
+Each taken out in turn (`test_mixtures_view.cpp`, this machine): each of these fails a case.
+
+| taken out | the failing case |
+|---|---|
+| "compounds" shuts a mixture's page, in the panel; in the strip | the panel's buttons; the notebook's |
+| "back" to the mixtures' list in the notebook | the notebook's; the fade's |
+| the page kept until its fade ends | the fade's (a step of the heading, another list's words) |
+| the notebook paints the page that goes | the fade's |
+| the calculator's link shuts the page | the panel's buttons |

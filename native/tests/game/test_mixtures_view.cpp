@@ -335,6 +335,112 @@ TEST_CASE("mixtures view: at a person's pace, the notebook opened on its referen
 	hand.pause(0.6);
 	CHECK(hand.ui->compendium_page() == "mixture:brine");
 	CHECK(hand.alpha_of("WHAT IS IN IT") > 200);
+	CHECK(hand.alpha_of("Compendium: mixtures you have met (1)") > 200);
+	hand.press("page:back"); // (where its line says)
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(hand.alpha_of("Mixtures you have met (1)") > 200);
+	CHECK(hand.seen("mixtures:brine"));
+	hand.press("mixtures:brine");
+	hand.pause(0.6);
+	hand.press("notebook:ref:reactions");
+	hand.pause(0.6);
+	hand.press("notebook:ref:compendium"); // (its strip's list: the compounds', not the mixture kept behind)
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(hand.seen("compendium:search"));
+}
+
+TEST_CASE("mixtures view: at a person's pace, a mixture's page left by another of the panel's buttons is shut: \"compounds\" and \"mixtures\" show their lists after it, and the calculator's \"compounds\" too (Stage 1730)") {
+	for (const std::string from : { "mixtures:brine", "page:goto:sodium_chloride" }) {
+		for (const std::string by : { "tables:reactions", "tables:densities" }) {
+			for (const std::string to : { "tables:compounds", "tables:mixtures" }) {
+				INFO(from, ", ", by, ", ", to);
+				Hand hand;
+				with_met(hand, { "brine" });
+				open_mixtures(hand);
+				hand.press("mixtures:brine");
+				hand.pause(0.6);
+				if (from != "mixtures:brine") {
+					hand.press(from);
+					hand.pause(0.6);
+				}
+				REQUIRE_FALSE(hand.ui->compendium_page().empty());
+				hand.press(by);
+				hand.pause(0.6);
+				hand.press(to);
+				hand.pause(0.6);
+				CHECK(hand.ui->compendium_page().empty());
+				CHECK(chosen(hand, to));
+				CHECK(hand.seen(to == "tables:compounds" ? "compendium:search" : "mixtures:brine"));
+				hand.press("tables:compounds"); // (nor is it kept for later)
+				hand.pause(0.6);
+				CHECK(hand.ui->compendium_page().empty());
+				CHECK(hand.seen("compendium:search"));
+			}
+		}
+	}
+	Hand hand;
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	hand.press("mixtures:brine");
+	hand.pause(0.6);
+	hand.press("booknote:clock");
+	hand.press("notebook");
+	hand.pause(0.8);
+	hand.press("notebook:tab:calculator");
+	hand.pause(0.6);
+	hand.press("notebook:calc:compendium");
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(chosen(hand, "tables:compounds"));
+}
+
+TEST_CASE("mixtures view: a mixture's page going to the mixtures' list fades as it was, and no other list shows in its place in any frame, in the panel and in the notebook (SM1) (Stage 1730)") {
+	for (const bool notebook : { false, true }) {
+		for (const std::string by : { "page:back", "tables:mixtures" }) {
+			if (notebook && by != "page:back") {
+				continue; // (the notebook's strip has no entry for it)
+			}
+			INFO("notebook ", notebook, ", ", by);
+			Hand hand;
+			with_met(hand, { "brine" });
+			open_mixtures(hand);
+			if (notebook) {
+				hand.press("booknote:clock");
+				hand.press("notebook");
+				hand.pause(0.8);
+				hand.press("notebook:tab:reference");
+				hand.pause(0.8);
+				hand.press("booknote:tables"); // (shut: the notebook alone)
+				hand.pause(0.8);
+			}
+			hand.press("mixtures:brine");
+			hand.pause(0.8);
+			float x = 0.0f, y = 0.0f;
+			REQUIRE(hand.seen(by, x, y));
+			hand.glide(x, y, 0.4);
+			int was = hand.alpha_of("WHAT IS IN IT"), between = 0;
+			REQUIRE(was > 200);
+			hand.held = true;
+			hand.frame();
+			hand.held = false;
+			for (int k = 0; k < 40; ++k) {
+				hand.frame();
+				const int now = std::max(0, hand.alpha_of("WHAT IS IN IT"));
+				CHECK_MESSAGE(std::abs(now - was) <= 64, "frame " << k << ": " << was << " to " << now);
+				between += now > 0 && now < 200 ? 1 : 0;
+				was = now;
+				const std::string text = hand.ui->draw().text;
+				for (const char *other : { "Compounds you have met", "Compendium: periodic table", "Compendium: compounds" }) {
+					CHECK_MESSAGE(text.find(other) == std::string::npos, "frame " << k << ": " << other);
+				}
+			}
+			CHECK(was == 0);
+			CHECK(between >= 4);
+			CHECK(hand.seen("mixtures:brine"));
+		}
+	}
 }
 
 TEST_CASE("mixtures view: Tab's way: a row is told in words, and Enter on it opens its page; an unmet one is not in the tree and opens nothing (CV3) (Stage 1730)") {
@@ -415,6 +521,11 @@ TEST_CASE("mixtures view: every row's page has each of its numbers sourced (PG1)
 	REQUIRE(air.facts.size() == 5); // nitrogen, oxygen, carbon dioxide; argon; the traces' sum
 	CHECK(air.facts[0].value == "78.1 % of its molecules");
 	CHECK(air.facts[3].label.find("argon") != std::string::npos);
+	for (const size_t k : { size_t{ 3 }, size_t{ 4 } }) { // (what is said to be left out is left out of the lab's air, not of the lab: it has helium, hydrogen and methane)
+		CHECK_MESSAGE(air.facts[k].label.find("(not in the lab's air)") != std::string::npos, air.facts[k].label);
+	}
+	CHECK(table.has(table.find("helium")));
+	CHECK(lab::mixtures::find("air")->rule.find("this lab has not") == std::string::npos);
 	lab::page::MixturePage none;
 	CHECK_FALSE(lab::page::mixture_page(table, sources.get(), works, "sodium_chloride", none));
 	const auto in = [&](const char *species) {

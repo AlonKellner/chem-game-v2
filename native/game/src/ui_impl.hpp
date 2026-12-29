@@ -1439,7 +1439,7 @@ struct Ui::Impl {
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && tab_rect().has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1 || paint_page_one)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	bool body_hosted() const { return nb_body() || paint_page_one || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
 	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
 	struct RefScope { // (works in a host's coordinates while it lives; nests)
@@ -1607,7 +1607,9 @@ struct Ui::Impl {
 	std::string page_open; // "" the list; else "<species>", "element:<symbol>" or (Stage 1730) "mixture:<id>"
 	// ---- (Stage 1730, §13.27, §18 CV3) the named mixtures met: a page of the tables' panel, a row each (src/ui_mixtures.cpp)
 	// a page of the mixtures' view: a mixture's, or one a person came to from one (a component's), however far: the view's button stays the chosen one, as back leads there
-	bool mixture_page_open() const { return reference_page == 1 && !page_open.empty() && (page_trail.empty() ? page_open : page_trail.front().page).starts_with("mixture:"); }
+	bool from_mixture() const { return !page_open.empty() && (page_trail.empty() ? page_open : page_trail.front().page).starts_with("mixture:"); } // (the page open, shown or kept behind another of the panel's)
+	bool mixture_page_open() const { return reference_page == 1 && from_mixture(); }
+	bool page_leaving = false; // the page open goes as the mixtures' list comes: painted until its fade ends, then shut (ref_settle; SM1)
 	bool mixtures_shown() const; // the list, wholly the page shown
 	const std::vector<std::string> &mixture_rows() const; // the ids listed, in the order drawn: the file's as the list opens, one met while it is open after them (SM1: no row moves)
 	mutable std::vector<std::string> mix_rows;
@@ -1735,6 +1737,8 @@ struct Ui::Impl {
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
 	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
+	void page_shut(); // no page open, its trail let go: the list behind it, at once
+	void to_mixtures(); // (Stage 1730) the mixtures' list; a page of theirs open goes as it fades
 	void page_back_to(); // back: the page before, or the list where it was
 	bool page_press(float x, float y);
 	bool type_page(Ui::Key key, uint32_t codepoint);
