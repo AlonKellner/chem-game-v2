@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1748; what a gate leaves out is said, six walks in parts)
-
-- `docs/TDD_1748_WHAT_A_GATE_LEAVES_OUT.md`. Tooling alone. `make ask` warns where a stage changes the hand's, the pour's or the frame's
-  rounds and its gate left tests out for their time; the gate's line says that main alone runs those. ksp, triiodide, precipitate,
-  copper_ore, vinegar and buffer, each cut by its limit in main's daily walk, are walked in parts. The walk names pour_apart as
-  not walked. One ruling may cover several places (`make inbox-rule PLACE=7,11-13`), and a place changed after a ruling is shown with it.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1751.1 (2026-12-29, Stage 1748; what a gate leaves out is said, six walks in parts)
+
+- `docs/TDD_1748_WHAT_A_GATE_LEAVES_OUT.md`. Tooling alone. `make ask` warns where a stage changes the hand's, the pour's or the frame's
+  rounds and its gate left tests out for their time; the gate's line says that main alone runs those. ksp, triiodide, precipitate,
+  copper_ore, vinegar and buffer, each cut by its limit in main's daily walk, are walked in parts. The walk names pour_apart as
+  not walked. One ruling may cover several places (`make inbox-rule PLACE=7,11-13`), and a place changed after a ruling is shown with it.
 
 ## 0.1751.0 (2026-12-29, Stage 1751; a flame leaves no copy of itself when the view is zoomed)
 
