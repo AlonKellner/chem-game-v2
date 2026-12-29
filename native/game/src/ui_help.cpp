@@ -9,7 +9,13 @@ namespace {
 constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' panel and the details'
 constexpr float CARD_X = 660, CARD_Y = 140, CARD_W = 620; // a section's summary's
 constexpr float HELP_LINE = 20, HELP_PAD = 12;
+constexpr float HELP_TAB_W = 120, HELP_TAB_H = 32; // (Stage 1382) the card's tab, folded
 constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
+
+uint32_t faded(uint32_t colour, float share) {
+	const float a = static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f);
+	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(a));
+}
 
 } // namespace
 
@@ -33,19 +39,41 @@ auto Ui::Impl::section_solved(const std::string &section) const -> bool {
 
 // the help's parts as they stand now: none while something else is over the lab
 auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
+	return help_layout_as(help_fold.shown());
+}
+
+// (Stage 1382) a puzzle's card folded to its tab (`open` false: the tab alone) or open under it; a section's summary is
+// never folded (it comes once, as its last puzzle is solved, and is shut by its own button)
+auto Ui::Impl::help_layout_as(bool open) const -> std::vector<HelpPart> {
 	std::vector<HelpPart> out;
 	if (menu || shown_scene || replaying || side_by || notebook_open || debug_shown() || panel || draft.edit != Draft::None || scanning() >= 0 || !keep_question.empty() || mini_asking) {
 		return out;
 	}
 	const SectionView *section = summary_of.empty() ? nullptr : section_of(summary_of);
 	const Experiment *e = puzzle_shown() ? &catalogue[static_cast<size_t>(shown_k)] : nullptr;
-	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty()))) {
+	const bool sequence = e != nullptr && puzzles_in_order; // (Stage 1435) next and previous, on the puzzle's card
+	const std::string given = section == nullptr && e != nullptr ? ref_given_words() : std::string(); // (Stage 1486) "given: a table of densities"
+	if (section == nullptr && (e == nullptr || (e->hints.empty() && e->explain.empty() && !sequence && given.empty()))) {
 		return out;
 	}
 	const float x = section != nullptr ? CARD_X : HELP_X, w = section != nullptr ? CARD_W : HELP_W;
 	const float top = section != nullptr ? CARD_Y : HELP_Y;
 	float y = top + HELP_PAD;
 	out.push_back(HelpPart{}); // the card itself, sized at the end
+	if (section == nullptr) { // (Stage 1382) its tab, first: the card hangs under it
+		HelpPart tab;
+		tab.name = "booknote:help";
+		tab.label = "help";
+		tab.value = help_fold.told();
+		tab.button = true;
+		tab.at = Rect{ x, top, HELP_TAB_W, HELP_TAB_H };
+		out.push_back(tab);
+		if (!open) {
+			out.front().at = tab.at;
+			return out;
+		}
+		y = top + HELP_TAB_H + HELP_PAD;
+	}
 	const auto words = [&](std::string name, std::string label, const std::vector<std::string> &paragraphs, uint32_t color) {
 		HelpPart p;
 		p.name = std::move(name);
@@ -90,7 +118,21 @@ auto Ui::Impl::help_layout() const -> std::vector<HelpPart> {
 		button_at("summary:close", "close", 80, "");
 		row_end();
 	} else {
-		words("", "", { e->title }, GUIDE); // (Stage 1365) its number and title: "48. Green"
+		words("", "", { e->title }, GUIDE); // (Stage 1365) its place and title: "45. Green"
+		if (sequence) { // (Stage 1435, §13.7 "In sequence") where each goes, or why it is locked
+			const int before = puzzle_beside(shown_k, -1), after = puzzle_beside(shown_k, 1);
+			const std::string lock_before = puzzle_lock(before);
+			button_at("puzzle:previous", "previous", 100,
+					before < 0 ? "the first puzzle" : lock_before.empty() ? "open: " + catalogue[static_cast<size_t>(before)].title : lock_before);
+			button_at("puzzle:next", "next", 80,
+					after < 0 ? "the last puzzle" : done.count(e->id) == 0 ? "locked: solve this one first" : "open: " + catalogue[static_cast<size_t>(after)].title);
+			row_end();
+		}
+		if (!given.empty()) { // (Stage 1486, Screen) what the puzzle gives, where its givens are told, and a link that opens the page
+			words("given:text", "given", { given }, INK);
+			button_at("given:open", "open the tables", 160, "opens the reference's page of the first table given");
+			row_end();
+		}
 		const auto seen = hints_seen.find(e->id);
 		const int shown = std::min(seen == hints_seen.end() ? 0 : seen->second, static_cast<int>(e->hints.size()));
 		const auto asked = walk_seen.find(e->id);
@@ -129,12 +171,15 @@ auto Ui::Impl::help_at(float x, float y) const -> bool {
 
 // a press on the card (the screen's own point) is the card's
 auto Ui::Impl::help_press(float x, float y) -> bool {
-	if (carrying || drag >= 0 || making >= 0) {
+	if (carrying || drag >= 0 || making >= 0) { // (its own guard, not hand_busy's: it leaves `laying` out, so while a tube is laid a press on the card is the card's and the tube goes on being laid, as before Stage 1670)
 		return false; // with something in hand, a press is where it goes
 	}
 	const std::vector<HelpPart> parts = help_layout();
 	if (parts.empty() || !parts.front().at.has(x, y)) {
 		return false;
+	}
+	if (parts.size() > 1 && parts[1].name == "booknote:help" && help_fold.press(parts[1].at, x, y, a11y_clock)) {
+		return true; // (Stage 1382) its tab: pinned, or let go
 	}
 	const std::string id = puzzle_shown() ? catalogue[static_cast<size_t>(shown_k)].id : std::string();
 	for (const HelpPart &p : parts) {
@@ -149,10 +194,24 @@ auto Ui::Impl::help_press(float x, float y) -> bool {
 			walk_seen[id] = Walk::Shown;
 		} else if (p.name == "walkthrough:no") {
 			walk_seen[id] = Walk::Shut;
+		} else if (p.name == "given:open") { // (Stage 1486) the reference's first table given
+			ref_open_given();
+			return true;
 		} else if (p.name == "summary:more") {
 			summary_more = true;
 		} else if (p.name == "summary:close") {
 			summary_of.clear();
+		} else if (p.name == "puzzle:previous" || p.name == "puzzle:next") { // (Stage 1435)
+			const int other = puzzle_beside(shown_k, p.name == "puzzle:next" ? 1 : -1);
+			std::string why;
+			if (other < 0) {
+				message = p.name == "puzzle:next" ? "this is the last puzzle" : "this is the first puzzle";
+			} else if (p.name == "puzzle:next" && done.count(id) == 0) {
+				message = "next is locked: solve this one first";
+			} else if (!open_in_order(other, why)) {
+				message = why;
+			}
+			return true; // (the card is another puzzle's now)
 		}
 		break;
 	}
@@ -209,24 +268,199 @@ auto Ui::Impl::help_names() const -> std::vector<std::string> {
 	return out;
 }
 
-auto Ui::Impl::paint_help() -> void {
-	const std::vector<HelpPart> parts = help_layout();
-	if (parts.empty()) {
+// (Stage 1382) the pointer over its tab opens the card; gone from the card's reach, it folds
+auto Ui::Impl::help_follow(float x, float y) -> void {
+	const std::vector<HelpPart> open = help_layout_as(true);
+	if (open.size() < 2 || open[1].name != "booknote:help") {
 		return;
 	}
-	rect_fill(parts.front().at, PANEL_FILL);
-	outline(parts.front().at, GRID, 1);
-	for (const HelpPart &p : parts) {
-		if (p.button) {
-			button(p.at, p.label, false, 16);
-			continue;
-		}
-		float y = p.at.y + 15;
-		for (const auto &[line, color] : p.lines) {
-			text(p.at.x, y, line, color, 16);
-			y += HELP_LINE;
+	help_fold.follow(open[1].at, open.front().at, x, y, a11y_clock, notes_clock);
+}
+
+auto Ui::Impl::help_rest() -> void {
+	if (!help_fold.resting) {
+		return;
+	}
+	const std::vector<HelpPart> open = help_layout_as(true);
+	if (open.size() < 2 || open[1].name != "booknote:help") {
+		help_fold.resting = false;
+		return;
+	}
+	help_fold.rest(open[1].at, note_px, note_py, a11y_clock, notes_clock);
+}
+
+auto Ui::Impl::paint_help() -> void {
+	const std::vector<HelpPart> help_now = help_layout();
+	if (help_now.empty()) {
+		return;
+	}
+	const bool folds = help_now.size() > 1 && help_now[1].name == "booknote:help";
+	// (Stage 1382, SM1) a puzzle's card comes in and goes over Fold::FADE_S, its tab always there
+	const double fade = folds ? help_fold.fade(a11y_clock) : 1.0;
+	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
+	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
+	const size_t card_from = list.commands.size();
+	if (!folds || card_seen > 0.0) {
+		rect_fill(parts.front().at, PANEL_FILL);
+		outline(parts.front().at, GRID, 1);
+		for (const HelpPart &p : parts) {
+			if (p.name == "booknote:help") {
+				continue;
+			}
+			if (p.button) {
+				button(p.at, p.label, false, 16);
+				continue;
+			}
+			float y = p.at.y + 15;
+			for (const auto &[line, color] : p.lines) {
+				text(p.at.x, y, line, color, 16);
+				y += HELP_LINE;
+			}
 		}
 	}
+	for (size_t k = card_from; k < list.commands.size() && card_seen < 1.0; ++k) {
+		uint32_t &c = list.commands[k].color;
+		c = (c & ~0xffu) | static_cast<uint32_t>(std::lround(static_cast<double>(c & 0xffu) * card_seen));
+	}
+	if (folds) {
+		button(help_now[1].at, help_now[1].label, help_fold.shown(), 16);
+		if (help_fold.pinned) {
+			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
+		}
+	}
+}
+
+} // namespace lab
+
+namespace lab {
+
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13: "After I complete a puzzle successfully, I want the
+// 'next' button to appear on screen somewhere") a solved puzzle shows its way on: a button in the room's top strip, out of
+// the help card (folded to its tab, shown only to a hand that rests on it). One rule, order on or off: it stands while the
+// puzzle shown is solved (`done`: its goals held once; reopened, it stands again from the start) and nothing covers the
+// strip. The order switch only locks: with it off the next is open, with it on it is open because this is solved.
+
+// the screens that are another's while they stand: no button is shown over them
+auto Ui::Impl::next_modal() const -> bool {
+	return menu || shown_scene || replaying || side_by || notebook_open || scanning() >= 0 || !keep_question.empty() || mini_asking || spoil_shown() != nullptr;
+}
+
+// its place: its home, or 16 px right of the goal strip's chips as they stand (their eased x, their columns), so no chip
+// lies under it (Supplies open moves the strip right, over the home)
+auto Ui::Impl::next_rect() const -> Rect {
+	Rect r = NEXT_SOLVED;
+	if (!goal_chips.empty()) {
+		const float columns = static_cast<float>((goal_chips.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN);
+		r.x = std::max(r.x, goal_strip_shown_x + (columns - 1.0f) * (GOAL_CHIP_W + 12.0f) + GOAL_CHIP_W + 16.0f);
+	}
+	return r;
+}
+
+// what really lies over its place: a panel, the debug view, the editor, the chip ring: by the rects, one rule for all
+auto Ui::Impl::next_under() const -> bool {
+	const Rect r = next_rect();
+	const auto over = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Tables }) {
+		if (drawer_shown(d) && over(panel_open(d))) {
+			return true;
+		}
+	}
+	if (debug_shown() && over(DEBUG)) {
+		return true;
+	}
+	if (notices_open && over(NOTICES)) {
+		return true;
+	}
+	if (draft.edit != Draft::None && over(EDITOR)) {
+		return true;
+	}
+	if (panel) {
+		const ChipRing ring = chip_ring();
+		if (over(ring.head)) {
+			return true;
+		}
+		for (const auto &[name, at] : ring.chips) {
+			if (over(at)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::next_at(float x, float y) const -> bool {
+	return next_told() && next_rect().has(x, y);
+}
+
+auto Ui::Impl::next_wanted() const -> bool {
+	return puzzle_shown() && done.count(catalogue[static_cast<size_t>(shown_k)].id) != 0 && !next_modal() && !next_under();
+}
+
+auto Ui::Impl::next_told() const -> bool {
+	return next_wanted() && next_alpha > 0.5f;
+}
+
+auto Ui::Impl::next_is_last() const -> bool {
+	return puzzle_beside(shown_k, 1) < 0;
+}
+
+auto Ui::Impl::next_label() const -> std::string {
+	return next_is_last() ? "back to the puzzles" : "next puzzle";
+}
+
+// each frame: its share toward 1 over 0.25 s while it is wanted, toward 0 over 0.15 s while a panel comes over its place
+// (as the goal strip fades; SM1: nothing at once; another puzzle opened starts it from nothing)
+auto Ui::Impl::ease_next(double seconds) -> void {
+	const float dt = static_cast<float>(std::clamp(seconds, 0.0, 0.05));
+	if (next_of != shown_k) {
+		next_of = shown_k;
+		next_alpha = 0.0f;
+	}
+	const float goal = next_wanted() ? 1.0f : 0.0f;
+	next_alpha = goal > next_alpha ? std::min(goal, next_alpha + dt / 0.25f) : std::max(goal, next_alpha - dt / 0.15f);
+}
+
+auto Ui::Impl::next_moving() const -> bool {
+	return next_alpha != (next_wanted() ? 1.0f : 0.0f) || next_of != shown_k;
+}
+
+auto Ui::Impl::paint_next() -> void {
+	if (next_alpha <= 0.0f || next_modal() || !puzzle_shown()) {
+		return;
+	}
+	const Rect r = next_rect();
+	floating_card(r, next_alpha);
+	const std::string label = next_label();
+	text(r.x + (r.w - 9.0f * static_cast<float>(label.size())) / 2.0f, r.y + r.h / 2.0f + 5.0f, label, faded(INK, next_alpha), 16);
+}
+
+// said once, as a puzzle opens: its number and title, and its goals
+auto Ui::Impl::speak_puzzle(int k) -> void {
+	std::string goals;
+	for (const Goal &g : view.goals) {
+		goals += g.game ? (goals.empty() ? "" : "; ") + g.name : std::string();
+	}
+	spoken += (spoken.empty() ? "" : ". ") + catalogue[static_cast<size_t>(k)].title + (goals.empty() ? std::string() : ". Goals: " + goals);
+}
+
+// a press on it: the next puzzle in the catalogue's order opened (nothing locks it: this one is solved); on the last, the
+// puzzles' list
+auto Ui::Impl::next_press(float x, float y) -> bool {
+	if (hand_busy() || !next_told() || !next_rect().has(x, y)) {
+		return false;
+	}
+	const int after = puzzle_beside(shown_k, 1);
+	if (after < 0) {
+		set_menu(true); // (it opens on the list of the puzzle shown: the puzzles')
+		return true;
+	}
+	std::string why;
+	if (!open_in_order(after, why)) {
+		message = why;
+	} else if (!puzzles_in_order) {
+		speak_puzzle(after); // (order on, open_in_order has said it)
+	}
+	return true;
 }
 
 } // namespace lab

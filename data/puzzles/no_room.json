@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 4 (Stage 1281; PUZZLE_WALKTHROUGHS.md, iteration 3, as Puzzle reworked it 2026-12-24): no room for water. 1 g of chalk lying in cup A filled to the brim (70 g of water; the 50 mL cup holds 74.5 mL), a cup of 20 mL of acid (0.021 mol of hydrochloric acid, the chalk's 0.02 and hardly more), an empty cup B: the chalk gone and all of the water kept clean. Acid poured into the full cup sinks and pushes plain water over; acid into B first makes the water acid; poured off the chalk into B, then the acid onto the chalk, both hold.",
+	"note": "Puzzle 4 (Stage 1281; PUZZLE_WALKTHROUGHS.md, iteration 3, as Puzzle reworked it 2026-12-24): no room for water. 1 g of chalk lying in cup A filled to the brim (70 g of water; the 50 mL cup holds 74.5 mL), a cup of 20 mL of acid (0.021 mol of hydrochloric acid, the chalk's 0.02 and hardly more), an empty cup B: the chalk gone and all of the water kept clean. Acid poured into the full cup sinks and pushes some of the solution over (a tenth of its calcium); acid into B first makes the water acid; poured off the chalk into B, then the acid onto the chalk, both hold.",
 	"grid": [
 		56,
 		30
@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				23,
 				23
 			],
 			"label": "A: chalk under water",
@@ -39,7 +39,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				26,
 				23
 			],
 			"label": "acid",
@@ -60,7 +60,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				29,
 				22
 			],
 			"label": "B"
@@ -87,7 +87,7 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.0098
+					"value": 0.0085
 				}
 			]
 		},
@@ -112,6 +112,14 @@
 					},
 					"compare": "at_most",
 					"value": 0.0005
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
 				}
 			]
 		}

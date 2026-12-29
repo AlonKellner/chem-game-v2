@@ -4154,7 +4154,7 @@
 		{"id": "(R)-carvone", "smiles": "CC1=CC[C@H](CC1=O)C(=C)C", "words": "spearmint, minty, sweet, fresh, herbal", "by": "hand"},
 		{"id": "(S)-carvone", "smiles": "CC1=CC[C@@H](CC1=O)C(=C)C", "words": "caraway, spicy, fresh, herbal", "by": "hand"},
 		{"id": "sulfur dioxide", "smiles": "O=S=O", "species": ["sulfur_dioxide"], "words": "burnt matches, suffocating, pungent, irritating, acrid", "by": "hand"},
-		{"id": "hydrogen chloride", "smiles": "Cl", "words": "pungent, irritating, sharp, sour, acrid", "by": "hand"},
+		{"id": "hydrogen chloride", "smiles": "Cl", "species": ["hydrogen_chloride"], "words": "pungent, irritating, sharp, sour, acrid", "by": "hand"},
 		{"id": "nitrogen dioxide", "smiles": "[O]N=O", "words": "acrid, pungent, sweetish, irritating, harsh", "by": "hand"},
 		{"id": "ozone", "smiles": "O=[O+][O-]", "words": "ozone, pungent, sharp, clean, fresh", "by": "hand"},
 		{"id": "phosphine", "smiles": "P", "words": "garlic, decaying fish, fishy, alliaceous, foul, disagreeable", "by": "hand"},

@@ -230,6 +230,7 @@ TEST_CASE("flat: every bench painted flat is what a host can draw: its points on
 	}
 	std::sort(benches.begin(), benches.end());
 	REQUIRE(benches.size() > 10);
+	int painted = 0; // (Stage 1508) a part where no bench opens passes empty without it
 	for (size_t b = 0; b < benches.size(); ++b) {
 		if (static_cast<int>(b) % part().count != part().index) { // (as ctest runs it, a quarter of them an entry)
 			continue;
@@ -240,12 +241,14 @@ TEST_CASE("flat: every bench painted flat is what a host can draw: its points on
 		if (ui == nullptr) { // (a bench the screen does not open alone: a tutorial's or a level's part)
 			continue;
 		}
+		++painted;
 		ui->set_budget(3.0);
 		ui->set_flat(true);
 		frames(*ui, 3);
 		const lab::DrawList list = ui->draw();
 		CHECK(badly_painted(list, 0, list.above) == 0);
 	}
+	CHECK(painted > 10);
 }
 
 TEST_CASE("flat: the probe reads at OFF as it reads with the pass, nanometre for nanometre (Stage 244, R-GPU-3)") {

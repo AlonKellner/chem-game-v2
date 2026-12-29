@@ -36,7 +36,7 @@
 		{
 			"part": "A little at a time",
 			"title": "The oil off the water, into C",
-			"text": "Click the cup of oil and water to pick it up, carry it over cup C, then press and hold to pour. Let go when the line between the layers reaches the lip.",
+			"text": "Click the cup of oil and water to pick it up, carry it over cup C, then press and hold to pour, with the pointer on the pour bars at the line between the layers. Keep holding until the pour has stopped: it stops at the line. If too much goes into C, pour C back and try again.",
 			"why": "The oil lies on top, so it reaches the lip first.",
 			"checks": [
 				{

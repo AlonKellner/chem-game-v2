@@ -48,6 +48,8 @@ std::string check_NC1(std::span<const float> shares, double frame_s);
 
 // the inks of a card: its names the accent (lab::typeset::Inks' name ink), its text and the dimmer lines'
 inline constexpr uint32_t INK = 0xe6e6e6ffu, DIM = 0x9a9a9affu, ACCENT = 0x38bcd8ffu, FORMULA = 0x9aa2abffu;
+// (Stage 1691) a name not yet met, as the predictor's calculator draws it: grey and plain, in place of the accent's bold
+inline constexpr uint32_t UNMET = 0xa8aeb5ffu;
 
 // a card's line: its runs at its size
 struct Line {
@@ -64,7 +66,9 @@ struct Content {
 	std::vector<typeset::Run> formula; // a substance's picture: its formula, at level 0
 	const ElementFacts *element = nullptr; // an element's tile
 	std::string label; // the name in words, as the tree says it
+	std::string scientific; // (Stage 1423) its scientific name: "acetic acid" (an element's: its name)
 	std::string said; // its facts in words, as the tree tells them ("chalk; calcium carbonate; CaCO3; made of calcium, carbon and oxygen")
+	bool head = false; // (Stage 1699) a compound's: the card's head (names, formula, picture) is the page's, laid and drawn by the page's own code (Ui), over `under`
 	std::string page; // (Stage 1295, §13.28) the compendium's page it leads to: "<species>" or "element:<symbol>"
 };
 // NAME "name:<species>" (a species the table has, with a row in data/names.json, else its id's words) or

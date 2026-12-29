@@ -23,7 +23,10 @@ class Reaction;
 
 namespace lab {
 struct ElementFacts;
+namespace mixtures {
+struct Mixture;
 }
+} // namespace lab
 
 namespace lab::page {
 
@@ -55,6 +58,18 @@ struct Fact {
 	std::string how; // how it was worked out, "" where it is the value as given
 	std::vector<Source> sources; // the values it is, or is worked out from
 };
+// a fact standing on the values of PATHS (each with its entry in SOURCES, null: none). `how` "" where it is the value as
+// given (Stage 1433: the reference tables make their facts by it too)
+Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how = {});
+// F kept in FACTS where every value it stands on is sourced (true); else "<id>: why" in LEFT_OFF (false)
+bool keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off);
+// a species' value as data/sources.json names it: "species.json/species/<species>/<key>"
+std::string species_path(std::string_view species, std::string_view key);
+// what the model's solubility through REACTION (a solid's way into water) stands on: each term's given log K where its
+// entry has one; (Stage 1433) a salt given by its measured solubility, those rows and its heat (and heat capacity) of
+// dissolving; else its enthalpy and entropy of formation
+std::vector<std::string> dissolving_paths(const chem::SpeciesTable &table, const chem::Reaction &reaction, const chemdata::Sources *sources);
+
 // PG1 (§18): every fact shown has its source: each value it stands on sourced; "" where it holds, else what fails
 // (starting "PG1")
 std::string check_PG1(std::span<const Fact> facts, const Works &works);
@@ -62,7 +77,8 @@ std::string check_PG1(std::span<const Fact> facts, const Works &works);
 // ---- a substance's page
 struct SubstancePage {
 	std::string species, first, scientific, formula; // its names as the list has them (data/names.json), its formula
-	char phase = 's'; // s, l, g; a dissolved
+	char phase = 's'; // its own species': s, l, g; a dissolved
+	char state = 's'; // (Stage 1581) its substance's state at 25 C (lab/compendium.hpp): s, l, g; a only in solution; n none told
 	std::vector<std::string> labels; // its category labels (lab/compendium.hpp, LB1)
 	std::vector<std::string> elements; // the symbols of its formula, in order
 	std::vector<Fact> facts; // only the sourced
@@ -78,10 +94,22 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 struct ElementPage {
 	const ElementFacts *element = nullptr;
 	std::vector<Fact> facts;
-	std::vector<std::string> met; // the substances met whose formula has it, in the list's order
+	std::vector<std::string> simple; // (Stage 1581) its own simple substances met (iron; O2 and O3 together), each once: "as a substance"
+	std::vector<std::string> met; // the compounds and ions met whose formula has it, each substance once (water, ice and steam one), in the list's order
 };
 // an element's page (data/elements.json), with the substances of MET that have it; false for a symbol it has not
 bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view symbol, const std::set<std::string> &met, ElementPage &out);
+
+// ---- a named mixture's page (Stage 1730, GAME_SPEC §13.28): a row of data/mixtures.json
+struct MixturePage {
+	const mixtures::Mixture *mixture = nullptr;
+	std::vector<Fact> facts; // its proportions as its source states them, only the sourced (PG1): a solution's named solute at least, or at most; a gas's shares, then what
+	// the source counts that the lab's air has not (each of a thousandth or more by itself, the rest summed)
+	std::vector<std::string> left_off; // "<id>: why" (a limit that is the game's own choice is no claim of a source: the row's rule says it in words)
+	std::vector<std::string> works; // the short form of each work the row cites, in its order
+};
+// false for an id data/mixtures.json has not
+bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out);
 
 // the works a page's facts cite, each once, in the order first cited; then the entries' own words where they cite none yet
 std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works);

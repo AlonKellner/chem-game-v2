@@ -1,5 +1,6 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/names.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
@@ -31,7 +32,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
 		// (Stage 679) a panel's: from its own space onto the screen where it is open (shut, it stays past the screen's edge)
 		const Drawer in = b.carried || by_view ? Drawer::None : stock ? Drawer::Supplies : drawer_in(bar ? 0.5f * (b.x0 + b.x1) : b.x + b.w / 2.0f);
-		const float shift = drawer_shown(in) ? space_of(in) : 0.0f;
+		const float shift = drawn_shown(in) ? drawn_shift(in) : 0.0f; // (Stage 1326: where it is drawn, sliding)
 		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - hx) * held : by_view ? sx(x) : x - shift); };
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - hy) * held : by_view ? sy(y) : y); };
 		// (Stage 721) its shimmer's own box (a tipped vessel's lip) as its body is; where its gas lands, on the bench's
@@ -113,8 +114,9 @@ auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 			out.push_back({ l, t, right, b });
 		}
 	};
-	hides(drawer_shown(Drawer::Details), panel_open(Drawer::Details)); // (Stage 679: the details open over the room)
+	hides(drawn_shown(Drawer::Details), drawn_open(Drawer::Details)); // (Stage 679: the details open over the room; Stage 1326: as drawn)
 	hides(notebook_open, NOTEBOOK);
+	hides(tab_live(), tab_rect()); // (Stage 1649)
 	hides(notices_open, NOTICES);
 	hides(debug_shown(), DEBUG);
 	hides(draft.edit != Draft::None, EDITOR);
@@ -410,7 +412,7 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 std::vector<std::string> Ui::Impl::held_lines(const std::vector<SubstanceView> &contents) {
 	std::vector<std::string> out;
 	for (const SubstanceView &s : contents) {
-		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
+		if (s.wall || (s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
 			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 		}
 		for (std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
@@ -533,14 +535,14 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 		}
 		// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
 		if (v.scale_ml) {
-			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
+			told(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml))
 									  : text_of("%.3f mL from its zero line", *v.scale_ml),
 					INK, 16);
 		}
 		if (v.mark_ml) {
 			const double off = v.condensed_ml - *v.mark_ml;
 			const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
+			std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : !v.classed ? text_of(" (+-%.2f)", v.tolerance_ml) : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
 					: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
 								: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
 			if (!(v.condensed_ml > 0.0)) {
@@ -624,7 +626,10 @@ auto Ui::Impl::paint_readout() -> void {
 	row(view.conserved ? "every element, mass and energy: unchanged" : "THE TOTALS MOVED", view.conserved ? rgba(120, 200, 140) : rgba(240, 90, 90));
 	row(text_of("world: %.3f g, %.3f kJ", view.mass_g, view.energy_j / 1000.0), DIM, 15);
 	y += 10;
-	const int showing = drag >= 0 ? drag : selected >= 0 ? selected : hover;
+	const int pointed = drag >= 0 ? drag : selected >= 0 ? selected : hover;
+	const bool there = pointed < static_cast<int>(view.items.size());
+	CHEM_ASSERT(there, "the details read a thing the screen has"); // (Stage 1438)
+	const int showing = there ? pointed : -1; // (a release build reports and goes on: nothing is read)
 	const KindReadout::Row row_of = row; // (Stage 183) what a kind's entry writes its readout with
 	// (Stage 246, GAME_SPEC §13.1 Supplies) what a cabinet's entry chosen with the right button is, and how it is used
 	const auto described = [&](std::string_view says) {
@@ -915,7 +920,7 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			int told = 0;
 			for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
-				if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
+				if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < lab::mixtures::TRACE_G) || told >= 3) {
 					continue;
 				}
 				const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
@@ -1138,7 +1143,7 @@ auto Ui::Impl::paint_panel() -> void {
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0 && source.kind != "burner") { // (Stage 783: a burner's fuel is not poured)
+	if (source.liquid_ml > 0.0 && source.kind != "burner" && !has_chip("drop")) { // (Stage 783: a burner's fuel is not poured; Stage 1664: nor a dropper's, which lets drops go)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);
@@ -1151,7 +1156,7 @@ auto Ui::Impl::paint_panel() -> void {
 			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) + text_of(" of %.1f mL", source.liquid_ml) : text_of("%.1f mL of %.1f mL", source.liquid_ml * pour_fraction, source.liquid_ml), DIM, 14);
 		}
 	}
-	if (panel && source.kind != "burner") { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none)
+	if (panel && source.kind != "burner" && !has_chip("drop")) { // (hovered: an amount is typed once they are pinned; Stage 783: a burner has none, Stage 1664: nor a dropper)
 		rect_fill(field, rgba(24, 24, 24));
 		outline(field, amount.empty() ? GRID : GUIDE, amount.empty() ? 1.0f : 2.0f);
 		text(field.x + 8, field.y + 21, amount.empty() ? (amount_in_ml() ? "type mL" : "type g") : amount + (amount_in_ml() ? " mL" : " g") + "_", amount.empty() ? DIM : INK, 15);

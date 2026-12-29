@@ -25,6 +25,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 20
@@ -43,6 +50,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 25
@@ -64,6 +78,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30
@@ -82,6 +103,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 35
@@ -103,6 +131,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 15
@@ -124,6 +159,13 @@
 				23
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 28

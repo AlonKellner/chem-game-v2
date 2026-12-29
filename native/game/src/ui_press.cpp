@@ -17,6 +17,20 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	--dropping;
 }
 
+// (Stage 1559, GAME_SPEC §13.24) a thing let go with the pointer on a mark's tape stands on the mark: its foot row the
+// mark's, its columns over it. However it was held (by its middle, its rim), the tape under the pointer is where it goes
+auto Ui::Impl::snap_to_mark(float x, float y, const ItemView &v, int &col, int &row) const -> void {
+	for (size_t m = 0; m < view.items.size(); ++m) {
+		const ItemView &k = view.items[m];
+		if (k.kind != "mark" || k.place != "bench" || k.col < 0 || !rect(static_cast<int>(m)).has(x, y) || v.kind == "mark") {
+			continue;
+		}
+		row = std::clamp(k.row - v.h + 1, 0, std::max(0, view.rows - v.h));
+		col = std::clamp(std::clamp(col, k.col - v.w + 1, k.col), 0, std::max(0, view.cols - v.w));
+		return;
+	}
+}
+
 auto Ui::Impl::said_back() -> void {
 	if (!put_down || message.empty()) {
 		return;
@@ -170,10 +184,10 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
-			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
+			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
-			const glass::Vessel *made = v.glassware == "pipette" ? glass::find(v.glassware, v.nominal_ml) : nullptr;
-			if (made != nullptr && !(v.condensed_ml > made->tolerance_ml)) {
+			const glass::Vessel *made = glass::drawing(v.glassware, v.nominal_ml);
+			if (made != nullptr && !(v.condensed_ml > made->empty_ml)) {
 				// (Stage 474) its tip in the liquid: drawn where it stands
 				const std::optional<double> at = tip_mm(index, target, y - grab_y + rect(index).h); // (its rect's size; it is let go)
 				act(at ? json{ { "do", "fill" }, { "item", v.id }, { "from", t.id }, { "at_mm", *at } } : json{ { "do", "fill" }, { "item", v.id }, { "from", t.id } });
@@ -251,13 +265,21 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 	if (BENCH.has(x, y)) {
 		// the square under the pointer takes the square of the footprint it was held by, the whole of it on the bench
 		const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
-		const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
-		act({ { "do", "place" }, { "item", v.id }, { "at", { col, row } } });
+		int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+		int at_col = col;
+		snap_to_mark(x, y, v, at_col, row); // (Stage 1559) let go on a mark's tape: stood on it, by its foot
+		act({ { "do", "place" }, { "item", v.id }, { "at", { at_col, row } } });
 	}
 }
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	// (Stage 1712) the tables' panel is over the room: where the pointer lies on it, in SCREEN positions, no tool of the bench gets the press (a lead's
+	// jack, a clip, a pour, the lift): it is decided first, here, but where something painted in front of it lies (over_tables: its press)
+	press_on_chip = chips_shown() && chip_at(screen_px, screen_py);
+	if (!over_tables(screen_px, screen_py) && tables_press(screen_px, screen_py)) {
+		return;
+	}
 	put_down.reset(); // (Stage 1409: a gesture of its own)
 	if (details_by_right) {
 		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
@@ -271,7 +293,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
 	if (!relabel_of.empty()) {
 		// (Stage 1170) a press in the label's field leaves it; any other leaves the label as it was
-		if (Rect r; relabel_rect(selected, r) && r.has(x, y)) {
+		if (Rect r; relabel_rect(selected, r) && (relabel_at.empty() ? r.has(x, y) : r.has(screen_px, screen_py))) { // (Stage 1712: at its label it is the screen's, zoomed or not)
 			return;
 		}
 		relabel_of.clear();
@@ -281,6 +303,14 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (chips_press(x, y)) {
 		return; // (Stage 738) a press on the hovered pair's chips, over everything: pinned, and theirs
+	}
+	// (Stage 779, inbox request 673, the user: "the burner controls still can't be used") a burner's card is drawn over the
+	// bench and what stands on it: a press on its knob or on it is the card's, before anything the card covers takes it
+	if (draft.edit == Draft::None && knob_press(screen_px, screen_py)) {
+		return;
+	}
+	if (!(mods & Ui::ModRight) && press_stand_bar()) {
+		return; // (Stage 1400) a press on a standing vessel's fill bar: filled to it
 	}
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
@@ -351,7 +381,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
+	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || ref_tab_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}
 	if (strict_shown() && strict_rect().has(x, y)) {
@@ -369,7 +399,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
-		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].kind != "burner" && !has_chip("drop") && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
 				return;
@@ -422,7 +452,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
 				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
-				if (species != "solid" || !(view.instruments || lab_view.secret)) { // (Stage 1170)
+				if (species != "solid") { // (Stage 1170; Stage 1511: "the solid", a mix's or by instruments, all its solids in proportion)
 					command["species"] = species;
 				}
 				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
@@ -456,6 +486,16 @@ auto Ui::Impl::press(float x, float y) -> void {
 			if (allowed_click("panel:bridge") && act({ { "do", "bridge" }, { "item", name }, { "from", id(from) }, { "to", id(to) } })) {
 				panel = false;
 				put_back();
+			}
+			return;
+		}
+		if (has_chip("drop") && chip_rect("drop").has(x, y)) { // (Stage 1664) one press of a dropper's bulb: one drop; the chips stay for the next press
+			if (allowed_click("panel:drop")) {
+				act({ { "do", "drop" }, { "from", id(from) }, { "to", id(to) } });
+				if (!has_chip("drop")) { // (the last drop went: nothing to press, nothing to type; it is put back as the heat chip's is)
+					panel = false;
+					put_back();
+				}
 			}
 			return;
 		}
@@ -515,6 +555,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (fit_button_shown() && fit_rect().has(x, y)) {
 		set_view(default_view());
+		return;
+	}
+	if (!author.on && gear_press(x, y)) { // (Stage 1570) a piece of gear in the person's pill: worn or taken off
 		return;
 	}
 	if (pause_rect().has(x, y)) {
@@ -738,6 +781,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		// (Stage 1398) pressed over a water tap with a vessel in hand: held under its nozzle, filled to its bar's line
+		if (!pouring && tap_fill < 0 && !(mods & Ui::ModRight) && target >= 0 && target < supply_base && view.items[static_cast<size_t>(target)].kind == "water_tap" && begin_tap_fill(target)) {
+			return;
+		}
 		if (pouring) {
 			// let go and pressed again before it was back in the hand: over the vessel it poured into, it tilts again; (Stage
 			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on

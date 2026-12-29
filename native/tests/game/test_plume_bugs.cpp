@@ -85,7 +85,7 @@ TEST_CASE("plume bench, person-paced: iron(III) chloride's first drops into wate
 	CHECK(seen > 0.03); // (the plume, seen against it)
 }
 
-TEST_CASE("plume bench, person-paced: reset after every tap was opened, each vessel is drawn as the bench opened, not the pink it had turned (Stage 1162)") {
+TEST_CASE("plume bench, person-paced: reset after every tap was opened, each vessel is drawn as the bench opened, frame for frame, not the pink it had turned (Stage 1162, Stage 1560)") {
 	const double frame = 1.0 / 60.0;
 	const char *vessels[] = { "stirred", "still", "tall", "big", "for_iron", "indicator", "for_ethanol", "for_cyclohexane" };
 	const char *taps[] = { "burette_cu_strong", "burette_cu_weak", "burette_permanganate", "burette_permanganate_weak", "burette_iron", "burette_base", "burette_ethanol", "burette_cyclohexane" };
@@ -116,10 +116,18 @@ TEST_CASE("plume bench, person-paced: reset after every tap was opened, each ves
 		}
 		return most;
 	};
-	run(60);
-	std::array<Seen, 8> fresh;
-	for (size_t i = 0; i < 8; ++i) {
-		fresh[i] = seen(vessels[i]);
+	// (Stage 1560, the user's q1642: A) the bench as it opened, at the frames the reset's are read at: a stirred liquid
+	// spins up from rest after either, so its frame 1 is compared with the opened bench's frame 1, not with its 60th
+	std::array<std::array<Seen, 8>, 3> fresh;
+	const auto at = [](int k) { return k == 1 ? 0 : k == 30 ? 1 : 2; };
+	for (int k = 1; k <= 120; ++k) {
+		run(1);
+		if (k != 1 && k != 30 && k != 120) {
+			continue;
+		}
+		for (size_t i = 0; i < 8; ++i) {
+			fresh[static_cast<size_t>(at(k))][i] = seen(vessels[i]);
+		}
 	}
 	for (const char *t : taps) {
 		p.click(std::string("item:") + t);
@@ -128,7 +136,7 @@ TEST_CASE("plume bench, person-paced: reset after every tap was opened, each ves
 		run(10);
 	}
 	run(60 * 20);
-	CHECK(apart(seen("indicator"), fresh[5]) > 0.05); // (turned pink: something to leave behind)
+	CHECK(apart(seen("indicator"), fresh[2][5]) > 0.05); // (turned pink: something to leave behind)
 	p.click("reset");
 	for (int k = 1; k <= 120; ++k) {
 		run(1);
@@ -137,8 +145,8 @@ TEST_CASE("plume bench, person-paced: reset after every tap was opened, each ves
 		}
 		for (size_t i = 0; i < 8; ++i) {
 			CAPTURE(k);
-			CAPTURE(vessels[i]);
-			CHECK(apart(seen(vessels[i]), fresh[i]) < 0.02);
+			CAPTURE(std::string(vessels[i]));
+			CHECK(apart(seen(vessels[i]), fresh[static_cast<size_t>(at(k))][i]) < 0.02);
 		}
 	}
 }

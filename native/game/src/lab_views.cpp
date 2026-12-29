@@ -494,6 +494,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.suspended = item.suspended;
 	}
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
+	v.pores_ml = item.kind == Kind::Vessel && item.cell.index >= 0 ? solids_keep_m3(item) * 1e6 : 0.0; // (Stage 773; Stage 1167's bed_keeps_m3 where no filter)
+	v.loose_ml = item.kind == Kind::Vessel && item.cell.index >= 0 ? free_liquid_m3(item) * 1e6 : 0.0; // (Stage 1689)
+	v.slurry = item.kind == Kind::Vessel && item.cell.index >= 0 && slurry_of(item);
 	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
 	// solid in them less the share of it that left the floor as far as it has risen
 	const bool lifting = item.afloat.m3 > 0.0 && item.lift.running();
@@ -609,6 +612,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.clamped = item.clamped; // (Stage 1199)
+	v.in_hand = item.in_hand; // (Stage 1559)
+	v.hazard_hold = item.hazard_hold; // (Stage 1708) its last hazardous hold, and what was not worn through it
+	v.hold_unguarded.assign(item.unguarded.begin(), item.unguarded.end());
+	if (item.kind == Kind::Mark) {
+		v.label = item.label; // (Stage 1559) a mark's letter
+	}
 	v.burst = item.burst;
 	v.strain = item.strain;
 	v.cracked = item.cracked;
@@ -668,6 +677,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.gas_shut = !item.safety.open();
 	v.tip_c = item.safety.fitted ? item.safety.tip_k - 273.15 : 0.0;
 	v.flame_load = item.flame_load; // (Stage 82)
+	v.flame_bead = item.flame_bead.metals; // (Stage 1575)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {
@@ -1033,6 +1043,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// how far along it the reading is, to a tenth of a division (one digit past the scale, as it is read)
 			if (g != nullptr && g->tolerance_ml > 0.0) {
 				v.tolerance_ml = g->tolerance_ml;
+				v.classed = g->classed;
 				v.graduation_ml = g->graduation_ml;
 				if (g->mark) {
 					v.mark_ml = m.mark_ml(item);

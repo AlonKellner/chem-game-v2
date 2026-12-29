@@ -635,7 +635,12 @@ auto Ui::Impl::follow() -> void {
 		const bool any = std::any_of(goals.begin(), goals.end(), [](const Goal &g) { return g.game; });
 		if (any && std::all_of(goals.begin(), goals.end(), [](const Goal &g) { return !g.game || g.met; })) {
 			const Experiment &e = catalogue[static_cast<size_t>(shown_k)];
-			if (done.insert(e.id).second && section_solved(e.section)) {
+			const bool first_time = done.insert(e.id).second;
+			if (first_time) { // (Stage 1435; Stage 1670: order on or off, the button is shown in both) said once, as it happens: solved, and where next goes
+				const int after = puzzle_beside(shown_k, 1);
+				spoken += (spoken.empty() ? "" : ". ") + (after < 0 ? std::string("Solved: the last puzzle. Back to the puzzles opens the list") : "Solved. Next is open: " + catalogue[static_cast<size_t>(after)].title);
+			}
+			if (first_time && section_solved(e.section)) {
 				summary_of = e.section; // (Stage 1171) its section finished: its summary's card
 				summary_more = false;
 			}
@@ -676,6 +681,12 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
+	if (std::string_view(why) != "author") { // (author_settle reopens the same file after each gesture: the line stands)
+	held_back_shown.clear(); // (Stage 1698: another bench: the last one's notice stands for nothing here. Not on a rollback, which is the same bench)
+	held_back_next.clear();
+	held_back_for_s = 0.0;
+	held_back_alpha = 0.0f;
+	}
 	// (Stage 1162) another lab: nothing the screen noted of the last one's vessels (the same ids) is this one's
 	flowing.clear();
 	other_face.flowing.clear();

@@ -1518,7 +1518,7 @@ TEST_CASE("sound: a dense fizz as the clock's speed goes from 1x to 10x and back
 	CHECK(windows[59] < 0.1 * windows[79]);
 }
 
-TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys go from 1x to 10x and back, and to 0.1x: heard at every frame, quieter at 10x and at 0.1x, as loud again at 1x (the user, 2026-12-25; Stage 1359)") {
+TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys step 1x, 2x, 5x, 10x and back, and to 0.1x: heard at every frame, quieter at 10x and at 0.1x, as loud again at 1x (the user, 2026-12-25; Stages 1359, 1421)") {
 	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
 		"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "malachite": {"g": 2, "particles": 1000000}}}]})";
@@ -1526,12 +1526,14 @@ TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys go fr
 	auto ui = lab::Ui::open(bench, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	std::vector<float> out(2 * 800);
-	std::vector<double> power(5, 0.0);
-	// a key a second: 1x, then 10x, then back to 1x, then 0.1x, then 1x again
-	const char *keys = " ][[]";
-	for (int k = 0; k < 300; ++k) {
-		if (k % 60 == 0 && keys[k / 60] != ' ') {
-			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(keys[k / 60]));
+	// a second at each: 1x; a key a second up to 2x, 5x and 10x (Stage 1421: 1, 2, 5 a decade); back to 1x (three
+	// keys, a sixth of a second apart); to 0.1x; to 1x again
+	const std::vector<std::string> keys = { "", "]", "]", "]", "[[[", "[[[", "]]]" };
+	std::vector<double> power(keys.size(), 0.0);
+	for (int k = 0; k < 60 * static_cast<int>(keys.size()); ++k) {
+		const std::string &now = keys[static_cast<size_t>(k / 60)];
+		if (k % 10 == 0 && static_cast<size_t>(k % 60 / 10) < now.size()) {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(now[static_cast<size_t>(k % 60 / 10)]));
 		}
 		ui->frame(1.0 / 60.0);
 		ui->sound(out.data(), 800, RATE);
@@ -1544,11 +1546,16 @@ TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys go fr
 			power[static_cast<size_t>(k / 60)] += r * r;
 		}
 	}
-	CAPTURE(power[0]);
-	CAPTURE(power[1]);
-	CAPTURE(power[3]);
-	CHECK(power[1] < 0.25 * power[0]);
-	CHECK(power[3] < 0.25 * power[2]);
-	CHECK(power[2] > 0.25 * power[0]);
-	CHECK(power[4] > 0.25 * power[0]);
+	for (size_t k = 0; k < power.size(); ++k) {
+		MESSAGE("second " << k << " (" << keys[k] << "): " << 10.0 * std::log10(power[k] / power[0]) << " dB of 1x's");
+	}
+	// (Stage 1421) each stop on the way up heard, and softer than the one before (2x 3 dB under 1x, 5x 10 dB, 10x 14)
+	CHECK(power[1] < power[0]);
+	CHECK(power[2] < power[1]);
+	CHECK(power[3] < power[2]);
+	CHECK(power[1] > 0.25 * power[0]); // 2x: still the lab's own sound
+	CHECK(power[3] < 0.25 * power[0]); // 10x
+	CHECK(power[5] < 0.25 * power[4]); // 0.1x
+	CHECK(power[4] > 0.25 * power[0]); // 1x again
+	CHECK(power[6] > 0.25 * power[0]);
 }

@@ -82,6 +82,10 @@ struct Hand {
 	// to a thing where the screen shows it, and a click on it (a person's reach, a moment's rest)
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what, px, py) && seen("booknote:clock", px, py)) { // (Stage 779) the notebook's button in the clock's menu: the hand by its pill first
+			glide(px, py, 0.4);
+			pause(0.2);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -286,6 +290,24 @@ TEST_CASE("compendium: LB1 fires on a label no rule gives and on one a rule give
 	}
 	CHECK(rows.size() == met.size());
 	CHECK(lab::compendium::check_LB1(table, rows).empty());
+	// (Stage 1581, review) and the compounds' list's rows, as it shows them: a row has the labels of any species of its substance
+	std::set<std::string> more = met;
+	for (const char *s : { "ammonia", "ammonia_aq", "hydrogen_chloride", "hydrochloric_acid_aq", "water", "ice", "steam", "copper_ion" }) {
+		more.insert(s);
+	}
+	std::vector<lab::compendium::Row> shown = lab::compendium::compound_rows(table, more, {}, 0, {}, true);
+	CHECK(shown.size() > 8);
+	CHECK(lab::compendium::check_LB1_rows(table, shown).empty());
+	// it fires on a label no rule gives any of the substance's species, and on one they give that is missing
+	const auto ammonia = std::find_if(shown.begin(), shown.end(), [](const lab::compendium::Row &r) { return r.species == "ammonia"; });
+	REQUIRE(ammonia != shown.end());
+	CHECK(std::find(ammonia->labels.begin(), ammonia->labels.end(), "base") != ammonia->labels.end()); // (the gas, a base for its solution's sake)
+	std::vector<lab::compendium::Row> bad = shown;
+	bad[0].labels.push_back("no such label");
+	CHECK(lab::compendium::check_LB1_rows(table, bad).rfind("LB1", 0) == 0);
+	bad = shown;
+	bad[static_cast<size_t>(ammonia - shown.begin())].labels.clear();
+	CHECK(lab::compendium::check_LB1_rows(table, bad).rfind("LB1", 0) == 0);
 }
 
 TEST_CASE("compendium: progress keeps what was met and looked at, and an older file, without them, still loads as nothing met (Stage 1277)") {
@@ -310,18 +332,19 @@ TEST_CASE("compendium: progress keeps what was met and looked at, and an older f
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "met": [3]})", why));
 	CHECK_FALSE(hand.ui->set_progress(R"({"format": "chem-progress/1", "done": [], "looked": "Cu"})", why));
 	CHECK(hand.ui->progress() == kept);
-	// the elements' table seen: its new slots seen, kept so
+	// (Stage 1411, §13.33) a slot is new until it is seen in the periodic table (test_periodic_table.cpp): (Stage 1487) the
+	// reference's elements entry shows the table, and opening it sees no slot: a slot is seen by a rest on it
 	hand.open_compendium();
 	hand.press("notebook:ref:elements");
 	hand.pause(0.2);
-	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", false } });
-	CHECK(nlohmann::json::parse(hand.ui->progress()).count("looked_new") == 0);
+	CHECK(hand.ui->looked_elements() == std::vector<std::pair<std::string, bool>>{ { "Cl", false }, { "Cu", true } });
+	CHECK(hand.ui->progress() == kept);
 }
 
 TEST_CASE("compendium: at a person's pace, a substance is met by handling its vessel on the bench and appears in the list; one not met stays hidden (Stage 1277)") {
 	Hand hand;
 	hand.open_compendium();
-	CHECK(hand.drawn("Compendium: substances you have met (0)"));
+	CHECK(hand.drawn("Compounds you have met (0)"));
 	CHECK(hand.drawn("substances not yet met stay hidden"));
 	CHECK(hand.ui->compendium_rows().empty());
 	float px = 0.0f, py = 0.0f;
@@ -338,8 +361,16 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	REQUIRE_MESSAGE(hand.seen("compendium:malachite", px, py), "malachite's row in the list");
 	// (the jar's air is met with it, as its readout tells it: its gases' rows too)
 	MESSAGE("met by the jar: " << nlohmann::json(met).dump());
-	CHECK(hand.drawn("Compendium: substances you have met (" + std::to_string(hand.ui->compendium_rows().size()) + ")"));
-	CHECK(hand.ui->compendium_rows().size() == met.size());
+	CHECK(hand.drawn("Compounds you have met (" + std::to_string(hand.ui->compendium_rows().size()) + ")"));
+	// (Stage 1581: the list is over substances: an element's simple substance (the jar's air) and an ion are none of its rows)
+	CHECK(hand.ui->compendium_rows() == [&] {
+		std::vector<std::string> rows;
+		for (const lab::compendium::Row &r : lab::compendium::compound_rows(lab::builtin_table(), { met.begin(), met.end() })) {
+			rows.push_back(r.species);
+		}
+		return rows;
+	}());
+	CHECK(hand.ui->compendium_rows().size() <= met.size());
 	CHECK(hand.drawn("malachite"));
 	CHECK(hand.drawn("copper(II) carbonate hydroxide"));
 	const std::vector<std::string> rows = hand.rows_seen();
@@ -353,7 +384,7 @@ TEST_CASE("compendium: at a person's pace, a substance is met by handling its ve
 	const lab::Ui::NameCardView *c = hand.card("name:malachite");
 	REQUIRE(c != nullptr);
 	CHECK(c->share == doctest::Approx(1.0f));
-	CHECK(c->x + c->w <= 736.0f + 1.0f); // (the notebook's left edge: the card beside it)
+	CHECK(c->x + c->w <= 800.0f + 1.0f); // (the notebook's left edge: the card beside it; Stage 779: the booknotes narrower, the notebook at 800)
 	// the elements of its formula looked at by that: new
 	const std::vector<std::pair<std::string, bool>> looked = hand.ui->looked_elements();
 	CHECK(looked == std::vector<std::pair<std::string, bool>>{ { "C", true }, { "Cu", true }, { "H", true }, { "O", true } });
@@ -375,10 +406,12 @@ TEST_CASE("compendium: at a person's pace, a name shown on a card opens its card
 
 TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows, by name, formula or label, and a chip filters them (Stage 1277)") {
 	Hand hand;
-	hand.remember(many());
+	const std::vector<std::string> met = many(); // (one vector: its two iterators are of the same)
+	hand.remember(met);
 	hand.open_compendium();
 	const size_t all = hand.ui->compendium_rows().size();
-	CHECK(all == many().size());
+	CHECK(all == lab::compendium::compound_rows(lab::builtin_table(), { met.begin(), met.end() }).size()); // (Stage 1581: substances; no element's, no ion)
+	CHECK(all < met.size());
 	hand.press("compendium:search");
 	hand.type("salt");
 	std::vector<std::string> rows = hand.ui->compendium_rows();
@@ -401,7 +434,7 @@ TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows
 	hand.pause(0.2);
 	CHECK(hand.ui->compendium_rows().size() == all);
 	// a chip: the dissolved alone; then a label's chip with it
-	hand.press("compendium:filter:dissolved");
+	hand.press("compendium:filter:in solution");
 	rows = hand.ui->compendium_rows();
 	CHECK_FALSE(rows.empty());
 	const chem::SpeciesTable &table = lab::builtin_table();
@@ -414,11 +447,15 @@ TEST_CASE("compendium: at a person's pace, typing in the search narrows the rows
 		CHECK_MESSAGE(std::find(l.begin(), l.end(), "acid") != l.end(), s);
 	}
 	CHECK(hand.ui->compendium_rows().size() < rows.size());
-	hand.press("compendium:filter:elements");
 	hand.press("compendium:label:acid"); // (let go)
-	rows = hand.ui->compendium_rows();
-	CHECK(rows == std::vector<std::string>{ "chlorine", "copper", "helium", "hydrogen", "iodine", "iron", "magnesium", "nitrogen", "oxygen", "zinc" });
 	hand.press("compendium:filter:all");
+	CHECK(hand.ui->compendium_rows().size() == all);
+	// (Stage 1581) the "elements" chip is gone (an element's simple substance is the table's); ions are hidden until their chip
+	float cx = 0.0f, cy = 0.0f;
+	CHECK_FALSE(hand.seen("compendium:filter:elements", cx, cy));
+	hand.press("compendium:filter:ions");
+	CHECK(hand.ui->compendium_rows().size() > all);
+	hand.press("compendium:filter:ions"); // (pressed again, let go)
 	CHECK(hand.ui->compendium_rows().size() == all);
 }
 
@@ -481,32 +518,23 @@ TEST_CASE("compendium: at a person's pace, the wheel scrolls the rows from where
 	CHECK_FALSE(hand.drawn("more below"));
 }
 
-TEST_CASE("compendium: at a person's pace, a press on a row pins its substance's card, faded in (Stage 1277)") {
+TEST_CASE("compendium: at a person's pace, a press on a row opens its substance's page at once and pins no card (Stage 1277, Stage 1699)") {
+	// (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") it pinned the substance's card, faded in, before
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
 	const std::vector<std::string> seen = hand.rows_seen();
 	REQUIRE(seen.size() > 3);
 	const std::string pick = seen[2];
-	hand.watched = "name:" + pick; // (its share from before the hand comes to the row)
 	hand.press("compendium:" + pick);
 	hand.pause(0.25);
-	const std::vector<float> shares = hand.shares;
-	hand.watched.clear();
-	const lab::Ui::NameCardView *c = hand.card("name:" + pick);
-	REQUIRE_MESSAGE(c != nullptr, "no card for " << pick);
-	CHECK(c->pinned);
-	CHECK(c->share == doctest::Approx(1.0f));
-	const std::string nc1 = lab::cards::check_NC1(shares, 1.0 / 60.0);
-	CHECK_MESSAGE(nc1.empty(), nc1);
-	// the pointer away to the bench: pinned, it stays
-	hand.glide(500.0f, 900.0f, 0.5);
-	hand.pause(0.4);
-	REQUIRE(hand.card("name:" + pick) != nullptr);
-	CHECK(hand.card("name:" + pick)->open);
+	CHECK(hand.ui->compendium_page() == pick);
+	for (const lab::Ui::NameCardView &c : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }
 
-TEST_CASE("compendium: at a person's pace, the page is in the element tree: its search a field, its chips buttons, its rows one stop of Tab whose arrows go row to row and scroll, and Enter pins a row's card (Stage 1277)") {
+TEST_CASE("compendium: at a person's pace, the page is in the element tree: its search a field, its chips buttons, its rows one stop of Tab whose arrows go row to row and scroll, and Enter opens a row's page (Stage 1277, Stage 1699)") {
 	Hand hand;
 	hand.remember(many());
 	hand.open_compendium();
@@ -554,7 +582,8 @@ TEST_CASE("compendium: at a person's pace, the page is in the element tree: its 
 	REQUIRE(on.rfind("compendium:", 0) == 0);
 	hand.ui->key(lab::Ui::KeyEnter);
 	hand.pause(0.4);
-	const std::string name = "name:" + on.substr(11);
-	REQUIRE_MESSAGE(hand.card(name) != nullptr, "no card for " << name);
-	CHECK(hand.card(name)->pinned);
+	CHECK(hand.ui->compendium_page() == on.substr(11)); // (Stage 1699: Enter on a row is a press on it: its page opens, no card pinned)
+	for (const lab::Ui::NameCardView &c : hand.ui->name_cards()) {
+		CHECK_FALSE_MESSAGE(c.pinned, c.name);
+	}
 }

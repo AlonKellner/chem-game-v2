@@ -73,7 +73,8 @@ inline constexpr double GUIDE_GAS = 0.06;
 inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // (Stage 256) the part of a cell's matter under which a liquid is held by the cell's measure, not its own: a trace no
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
-// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
+// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on, (Stage
+// 773) where a solution is there for a surface law to grow it from (a cell no such law could run in holds it as a trace)
 inline constexpr double GUIDE_TRACE = 0.01;
 // (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
 // trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
@@ -152,6 +153,15 @@ double penetrative_power(double heat_w, double alpha, double height, double spec
 double split_offset(double share);
 double split_chord(double area, double share);
 
+// (Stage 1364, GAME_SPEC §7 Surface law) Gases a solid gives off, or that make it, carried between a grain d across (m) and the
+// still gas round it (Sh 2), each by its own diffusion: at a rate J of the reaction, mol/(m^2 s), a gas stands at the surface at
+// c + nu J d / (2 D), and J is where all of them there are at the equilibrium. `drive` is A / RT with the gases at `from`
+// (their `c`, or a trace where there is none), mol/m^3. |J|, its way the drive's
+struct SpreadingGas {
+	int32_t nu = 0;
+	double diffusion = 0.0, c = 0.0, from = 0.0;
+};
+double spreading_rate(std::span<const SpreadingGas> gases, double d, double drive);
 // (Stage 57) `dissipation`: the power stirring dissipates in the cell's liquid, W/kg: transport to a grain is Sano,
 // Yamaguchi and Adachi's (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3), 2 at rest
 // (Stage 71) A surface reaction that carries no dissolved species (a pure liquid freezing, a solid melting) is
@@ -387,6 +397,21 @@ public:
 	std::vector<double> speciation(const CellState &state, const CellMeta &meta) const;
 	uint64_t solved() const { return solved_; }
 	uint64_t unsolved() const { return unsolved_; }
+	// (Stage 1600) the joint solves tried of project()'s rounds (solve_together), and how many of those settled
+	uint64_t joint_tried() const { return joint_tried_; }
+	uint64_t joint_settled() const { return joint_settled_; } // (those that settled and moved something: not a call that left nothing to do)
+	// (Stage 1600) a test's look at the matrix: probe_joint(true) keeps, of each joint solve, its first iteration's slopes
+	// (row i, column j of n * n) beside central differences of the same reactions' affinities (one reaction's extent
+	// moved by about a thousandth of its scarcest species, the others' held, Richardson's of two steps), and each row's reaction as
+	// its species
+	struct JointProbe {
+		std::vector<std::string> reaction;
+		std::vector<double> slope, central;
+		std::vector<char> defined; // (1 where the difference could be taken: the affinities defined at every step, none below a quantum)
+		std::vector<double> bound; // (each column's relative error of its difference, the step's own: 0.8 (h / scarcest species)^4)
+	};
+	void probe_joint(bool on) { probe_joint_ = on; }
+	const std::vector<JointProbe> &joint_probes() const { return joint_probes_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
 	// (Stage 561) how often two sealed cells were brought to one pressure, and the pressures measured for it
@@ -567,6 +592,9 @@ private:
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
 	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
+	// (Stage 830) and of those the ones no other reaction names (oxygen's): the gas each follows, -1 for every other species
+	std::vector<int32_t> guide_follows_;
+	std::vector<std::vector<std::vector<int32_t>>> guide_needs_; // (Stage 890) and what each side of each other reaction of it needs beside it
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
@@ -603,6 +631,8 @@ private:
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
 	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
+	std::vector<std::vector<int32_t>> guide_grain_laws_; // (Stage 773) by species: the surface laws that read its grains
+	std::vector<int32_t> guide_solvents_; // (Stage 773) the liquids a solution is made in (a surface law's, guide_after)
 	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
 	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
 	struct MouthBurned {
@@ -647,6 +677,8 @@ public:
 	void clear_counts() {
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
 		solved_ = unsolved_ = reach_rounds_ = equalized_ = gaps_measured_ = 0;
+		joint_tried_ = joint_settled_ = 0;
+		joint_probes_.clear();
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
@@ -1224,6 +1256,7 @@ private:
 	// is. `dry_slot_`: each of its reactions' place among the flows' (the rated, then the equilibria)
 	mutable EquilibriumSolver dry_solver_;
 	std::vector<size_t> dry_rated_, dry_slot_;
+	std::vector<std::pair<size_t, size_t>> dry_gases_; // (Stage 830) the dissolved gases no crystal takes: each's place in dry_slot_, its equilibrium
 	// (Stage 563) the equilibria by which a solvent leaves as its own gas, for boiled_out; a cell at the range's edge whose
 	// solvent would boil and whose salt does not come out by itself gives both up together: what it takes, its extents each at
 	// its place among the flows. solved false: nothing to take
@@ -1231,6 +1264,9 @@ private:
 	Settling boiled_out(CellId cell, const CellState &state) const;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
+	uint64_t joint_tried_ = 0, joint_settled_ = 0; // (Stage 1600)
+	bool probe_joint_ = false;
+	std::vector<JointProbe> joint_probes_;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
 
@@ -1244,7 +1280,7 @@ struct DropsIn {
 // (Stage 785, GAME_SPEC §6 A membrane) what drives water across a membrane, Pa: Kedem and Katchalsky's dP - sigma dPi as
 // its chemical potential's difference over its molar volume, dp + (RT / V_w) driving (ln a_from - ln a_to), `driving`
 // the share of the solutes' osmotic pressure that drives it (1: every solute held back). Times L_p: its flux, m/s
-double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving);
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving_from, double driving_to);
 // (Stage 882) a species' reflection at a membrane: 1 held back by its cut-off, its own where listed, else the membrane's
 double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider, int32_t species);
 bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)

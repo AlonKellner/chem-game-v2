@@ -607,6 +607,16 @@ struct ExactGroup {
 	bool out = true, solid = false;
 };
 
+// (Stage 1690, 1743) the pass's stands_apart: how much a flat thing is met by its depth against the bodies the ray met
+double stands_apart_of(int k, const ExactGroup &g) {
+	double off = 0.0, from_k = shader::APART_PX;
+	for (size_t j = 0; j < g.bodies.size() && j < 4; ++j) {
+		off = std::max(off, std::abs(depth_of(g.bodies[j])));
+		from_k = std::min(from_k, std::abs(depth_of(k) - depth_of(g.bodies[j])));
+	}
+	return std::clamp((std::min(off, from_k) - 1.0e-3) / shader::APART_PX, 0.0, 1.0);
+}
+
 ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0, const Branch *start = nullptr) {
 	ExactGroup out;
 	const double gap = shader::scene_vec(3).x;
@@ -739,6 +749,9 @@ struct Met {
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
+inline bool stands_off(int body) {
+	return shader::trace_bends(body) && std::abs(depth_of(body)) > 1.0e-3;
+}
 struct MirrorStart {
 	Line line;
 	int first = 0, hi = 0;
@@ -746,6 +759,7 @@ struct MirrorStart {
 	// (Stage 133) a later surface's branch: its state in the complex it starts in (none: the first surface's mirror,
 	// which starts outside every body)
 	const Branch *branch = nullptr;
+	bool apart = false; // (Stage 1690) the body it started from is glassware standing off its layer's plane (shader::stands_off)
 };
 struct ExactRay {
 	double x = 0.0, y = 0.0;
@@ -846,10 +860,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	// each body of a complex the ray met, where the line `from` crosses its plane
 	int spans_met = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	// (Stage 109) the first clear surface's mirror (a mirror's own ray has none of its own)
-	const auto note_mirror = [&](const Exact &e, int first, int hi) {
+	const auto note_mirror = [&](const Exact &e, int first, int hi, int body) {
 		if (from == nullptr && out.m_index < 0 && e.m_share > 0.0) {
 			out.m_index = static_cast<int>(out.met.size());
 			out.mirror = MirrorStart{ e.m_line, first, hi, through_hand };
+			out.mirror.apart = stands_off(body);
 		}
 	};
 	const auto put_group = [&](const ExactGroup &g, bool gone, const Line &arrive, int first, int hi) {
@@ -858,7 +873,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			const int b = g.bodies[i];
 			spans_met |= span_bit(b);
 			const double zb = z_of(b), cx = arrive.x + (zb - arrive.z) * arrive.ux / arrive.uz, cy = arrive.y + (zb - arrive.z) * arrive.uy / arrive.uz;
-			note_mirror(e, first, hi);
+			note_mirror(e, first, hi, b);
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 			out.met.back().gas = e.gas;
 			out.met.back().stratum = e.stratum;
@@ -868,7 +883,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	// meets first and the layer's flat things where the line as it arrives crosses their planes, then the layers behind;
 	// turned back toward the eye or sideways, the layers in front of the one that turned it, the nearest thing of each,
 	// while it comes on toward the eye; then the room. Nothing meets another thing of its own layer.
-	bool back = false, done = false;
+	bool back = false, done = false, own_flats = false;
 	int last = count - 1, next_up = count;
 	if (from != nullptr) {
 		// (Stage 109) a mirror's own ray: from its surface, to the layers in front of its body's (turned back toward the eye
@@ -879,6 +894,12 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		through_hand = from->through_hand;
 		spans_met = 0;
 		last = from->first - 1;
+		// (Stage 1616, inbox q1736: a layer only a depth) heading away, its own layer's flat things behind where it starts
+		// first, by their depth (the pass's own_flats)
+		own_flats = from->branch == nullptr && line.uz > 0.05 && from->apart;
+		if (own_flats) {
+			last = from->hi;
+		}
 		next_up = from->hi + 1;
 		if (from->branch != nullptr) {
 			// (Stage 133) a later surface's branch: out of its own complex first, from its state there, its bodies met
@@ -893,6 +914,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				out.met.back().stratum = e.stratum;
 			}
 			done = !g.out;
+			// (Stage 1616) leaving heading away: its own layer's flat things behind where it left first (the pass's own_flats)
+			own_flats = !done && !g.solid && line.uz > 0.05 && from->apart;
+			if (own_flats) {
+				last = from->hi;
+			}
 		}
 		back = line.uz <= 0.05;
 		if (back || done) {
@@ -985,7 +1011,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				for (size_t i = 0; i < g_best.met.size(); ++i) {
 					const Exact &e = g_best.met[i];
 					spans_met |= span_bit(g_best.bodies[i]);
-					note_mirror(e, first, hi);
+					note_mirror(e, first, hi, g_best.bodies[i]);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 					out.met.back().gas = e.gas;
 					out.met.back().stratum = e.stratum;
@@ -1005,7 +1031,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		const Line arrive = line;
 		int hit = -1;
 		double nearest = 1e30;
-		for (int k = first; k <= last; ++k) {
+		for (int k = first; k <= last && !own_flats; ++k) {
 			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && !past(k) && reaches(k, line)) {
 				Line trial = line;
 				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
@@ -1017,16 +1043,53 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		}
 		const bool hand_layer = layer > 0.5;
 		bool gone = false;
+		// (Stage 1616, inbox q1736: a layer only a depth) the complex met, ahead of the layer's flat things: each is met by
+		// its depth against it (the pass's own: in front of where the ray went in, on the line as it arrives; within it, on
+		// the line inside it; behind where it came out, on the line it left by, or not at all where it did not come out so)
+		Line hit_line = arrive;
+		ExactGroup hit_group;
+		double in_x = 0.0, in_y = 0.0, in_z = 0.0;
+		if (hit >= 0) {
+			hit_group = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, hit_line, false, spans_met);
+			const double entry = hit_group.met.empty() ? 0.0 : hit_group.met[0].entry;
+			in_x = arrive.x + entry * arrive.ux;
+			in_y = arrive.y + entry * arrive.uy;
+			in_z = arrive.z + entry * arrive.uz;
+		}
 		for (int k = last; k >= first && !gone; --k) {
 			if ((through_hand && panel(k)) || past(k)) {
 				continue;
 			}
-			const double zk = z + depth_of(k), cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			const double zk = z + depth_of(k);
+			if (own_flats && (bends(k) || !(zk > arrive.z + 1.0e-3))) {
+				continue;
+			}
+			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			if (const double apart_k = hit >= 0 && k != hit && !bends(k) ? stands_apart_of(k, hit_group) : 0.0; apart_k > 0.0) { // (the pass's own)
+				const double rests_x = cross_k, rests_y = cross_ky;
+				if (zk > in_z && zk < hit_line.z) {
+					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
+					cross_k = in_x + (hit_line.x - in_x) * along_it;
+					cross_ky = in_y + (hit_line.y - in_y) * along_it;
+				} else if (zk >= hit_line.z && zk > in_z) {
+					if (!hit_group.out || hit_group.solid || hit_line.uz <= 0.05) {
+						if (apart_k > 0.5) {
+							continue;
+						}
+					} else {
+						cross_k = hit_line.x + (zk - hit_line.z) * hit_line.ux / hit_line.uz;
+						cross_ky = hit_line.y + (zk - hit_line.z) * hit_line.uy / hit_line.uz;
+					}
+				}
+				cross_k = rests_x + (cross_k - rests_x) * apart_k;
+				cross_ky = rests_y + (cross_ky - rests_y) * apart_k;
+			}
 			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3).cover > 0.5))) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line, false, spans_met);
+				const ExactGroup &g = hit_group;
+				line = hit_line;
 				gone = !g.out || line.uz <= 0.05;
 				put_group(g, gone, arrive, first, last);
 				if (gone) {
@@ -1074,13 +1137,14 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 							Met &m = out.met.back();
 							m.m_share = l.solid * chem::optics::fresnel_reflectance(1.0, 0.0, shader::row_at(faces + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm), k_face, cos_face);
 							const Line turned{ cross_k, cross_ky, zk, arrive.ux + 2.0 * cos_face * face.x, arrive.uy + 2.0 * cos_face * face.y, arrive.uz + 2.0 * cos_face * face.z };
-							out.faces.emplace_back(static_cast<int>(out.met.size()) - 1, MirrorStart{ turned, first, last, through_hand });
+							out.faces.emplace_back(static_cast<int>(out.met.size()) - 1, MirrorStart{ turned, first, last, through_hand, nullptr, std::abs(depth_of(k)) > 1.0e-3 });
 						}
 					}
 				}
 			}
 		}
 		last = first - 1;
+		own_flats = false;
 	}
 	if (const double side = shader::scene_vec(3).z; side > 0.0 && !cut_off) {
 		// in a room (Stage 33): to whichever face it comes to, as the pass's own ray does
@@ -1406,7 +1470,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			// times its light, to the body whose surface it was, with the mirror's
 			double share = m.m_share, lit = m.m_share * m.m_light;
 			for (const Branch &b : m.branches) {
-				MirrorStart start{ b.line, m.first, m.hi, m.through_hand, b.first ? nullptr : &b }; // (a later complex's first surface starts outside it: walked from there)
+				MirrorStart start{ b.line, m.first, m.hi, m.through_hand, b.first ? nullptr : &b, stands_off(m.body) }; // (a later complex's first surface starts outside it: walked from there)
 				const ExactRay branch = exact_ray(p.x, p.y, nm, way, &start);
 				share += b.share;
 				lit += b.share * shade(branch);

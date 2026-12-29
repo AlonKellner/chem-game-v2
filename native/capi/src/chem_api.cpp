@@ -663,6 +663,29 @@ void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	}
 }
 
+void cg_ui_frame_note(cg_ui *ui, double ms, int32_t width, int32_t height, double scale, double load, double cpu_s) {
+	if (ui != nullptr) {
+		ui->ui->frame_note(lab::FrameSample{ ms, width, height, scale, load, cpu_s });
+	}
+}
+
+void cg_ui_frame_log_dir(cg_ui *ui, const char *dir, const char *stamp) {
+	if (ui != nullptr && dir != nullptr && stamp != nullptr) {
+		ui->ui->set_frame_log_dir(dir, stamp);
+	}
+}
+
+cg_status cg_ui_frame_log_write(cg_ui *ui, int32_t always) {
+	if (ui == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_frame_log_write: null ui");
+	}
+	std::string path, why;
+	if (!ui->ui->write_frame_log(path, why, always == 0)) {
+		return always == 0 && (why == "no file asked for" || why == "nothing new to write") ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	}
+	return CG_OK;
+}
+
 double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	if (ui == nullptr) {
 		return lab::optics_layout::RAY_POINTS;

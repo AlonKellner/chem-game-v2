@@ -2,6 +2,10 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/bar_monotone.hpp"
+#include "lab/pour_range.hpp"
+#include "lab/right_panel.hpp"
+
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
@@ -31,14 +35,21 @@
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
+#include "lab/metal_chart.hpp"
+#include "lab/acid_chart.hpp"
+#include "lab/reaction_log.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 #include "chemdata/model.hpp"
 
 #include "lab/calculator.hpp"
+#include "lab/reference_tables.hpp"
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
+#include "lab/structures.hpp"
+#include "lab/periodic_table.hpp"
 #include "lab/predict.hpp"
+#include "lab/sign_cards.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
@@ -69,7 +80,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <deque>
 #include <cstring>
 #include <future>
@@ -79,6 +89,11 @@
 #include <utility>
 
 namespace lab {
+
+// (Stage 779) a reagent's own colour as the optics give it (ui_paint.cpp): its liquid through 2 cm, or its solids
+std::optional<uint32_t> contents_rgb(const chem::SpeciesTable &table, const ItemView &v);
+// (Stage 1517, GAME_SPEC §13.10; ui_paint.cpp) which of a secret's classes a goal term reads ("": what is told freely)
+std::string secret_class(const Quantity &q);
 
 using json = nlohmann::json;
 
@@ -100,6 +115,77 @@ struct Rect {
 	float cy() const { return y + h / 2; }
 };
 
+// (Stage 1382, GAME_SPEC §13.1) a folding panel's one rule, the booknotes' and the puzzle help's: open, it is kept while the
+// pointer is in its reach, or on its tab, or between the two (the few pixels a hand crosses from one to the other)
+inline bool fold_keeps(const Rect &tab, const Rect &open, const Rect &reach, float x, float y) {
+	const float hx = std::min(open.x, tab.x), hy = std::min(open.y, tab.y);
+	const Rect between{ hx, hy, std::max(open.x + open.w, tab.x + tab.w) - hx, std::max(open.y + open.h, tab.y + tab.h) - hy };
+	return reach.has(x, y) || between.has(x, y);
+}
+
+// (Stage 1382) a panel folded to its tab: resting on the tab (or the keys' focus on it) opens it, a press on the tab pins
+// it or lets it go, the pointer gone from its reach folds it unless pinned. It comes and goes over FADE_S (SM1): `since` is
+// set so that how far it had got is kept when it turns back midway
+struct Fold {
+	static constexpr double FADE_S = 0.2;
+	bool hover = false, pinned = false;
+	double since = -1.0e9;
+	bool shown() const { return hover || pinned; }
+	// how far it has come (shown) or gone (shut), 0 to 1
+	double fade(double now) const { return std::clamp((now - since) / FADE_S, 0.0, 1.0); }
+	void turned(bool was, double now) {
+		if (shown() != was) {
+			since = now - (1.0 - fade(now)) * FADE_S;
+		}
+	}
+	void set_hover(bool on, double now) {
+		const bool was = shown();
+		hover = on;
+		turned(was, now);
+	}
+	// (Stage 1326's rest, on the booknotes' clock) the tab opens the card once the pointer has rested on it
+	// BOOKNOTE_REST_S: a hand that brushes it opens nothing
+	bool resting = false;
+	double rest_since = 0.0;
+	void follow(const Rect &tab, const Rect &open, float x, float y, double now, double notes_now) {
+		if (tab.has(x, y)) {
+			if (!hover && !resting) {
+				resting = true;
+				rest_since = notes_now;
+			}
+			return;
+		}
+		resting = false;
+		if (hover && !fold_keeps(tab, open, open, x, y)) {
+			set_hover(false, now);
+		}
+	}
+	void rest(const Rect &tab, float x, float y, double now, double notes_now) {
+		if (!resting) {
+			return;
+		}
+		if (!tab.has(x, y)) {
+			resting = false;
+		} else if (notes_now - rest_since >= BOOKNOTE_REST_S - 1e-9) {
+			resting = false;
+			set_hover(true, now);
+		}
+	}
+	bool press(const Rect &tab, float x, float y, double now) {
+		if (!tab.has(x, y)) {
+			return false;
+		}
+		const bool was = shown();
+		pinned = !pinned;
+		hover = true;
+		resting = false; // (a press opens it at once, as a booknote's does)
+		turned(was, now);
+		return true;
+	}
+	// what the element tree says of its tab (as Stage 1349 says of a booknote's)
+	const char *told() const { return pinned ? "pinned open: a press unpins it" : hover ? "open, not pinned" : "shut, not pinned"; }
+};
+
 // (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
 // where, and whether it is red. (Stage 183) A kind's are its screen entry's (ui_kinds.cpp), named as its lab entry's ports
 struct Jack {
@@ -118,23 +204,85 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 // commands moved on their way out), a shut one not at all
 constexpr Rect ROOM{ 0, 64, 1920, 1016 }; // the lit wall
 constexpr Rect BENCH{ 400, 440, static_cast<float>(glass::BENCH_W_PX), static_cast<float>(glass::BENCH_H_PX) }; // (glassware.hpp: the scale's)
-constexpr float BOOKNOTE_W = 112, BOOKNOTE_H = 47, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 12; // a booknote, its column's top, the gap to its panel
+// (Stage 779, the mockup) a narrow tab on the screen's edge, its name upright
+constexpr float BOOKNOTE_W = 40, BOOKNOTE_H = 112, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 20; // a booknote, its column's top, the gap to its panel
+constexpr float CARD_RADIUS = 12, CARD_SHADOW = 14; // (Stage 779) a panel's card: its corners, its shadow's reach
+// (Stage 1652, GAME_SPEC §13.26, the user's play of 2026-12-27: "many style mismatches") the look of a card that floats over the
+// room (a vessel's hover card, a name card, a page's preview, a layer's card): its surface and its edge; and of a box inset in
+// one (a goal's chip, a page's boxes): its fill and its edge. Every such card is drawn by `floating_card`, every box by `inset_box`
+constexpr uint32_t CARD_SURFACE = 0x2b2f36ff, CARD_BORDER = 0x5a6270ff, INSET_FILL = 0x30353cff, INSET_EDGE = 0x4a5260ff;
+constexpr float INSET_RADIUS = 6;
+// (Stage 779, the mockup; inbox q335 a) the clock's pill at the screen's top right, a booknote: under it the menu, a card
+// of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
+// notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
+constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
+constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
+// (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
+// puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
+// Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
+// goal strip stands further right (Supplies open: from x 584, two columns to 1248) it stands 16 px right of the strip's real
+// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
+// it is painted over the card, as a floating card is
+constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
+constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
+constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
 constexpr float PANEL_SPACE = 4000; // Supplies' space from 1 of it, Storage's from 2, the details' from 3, an opened circuit's from 4
 constexpr float DETAILS_X = RIGHT_OPEN - 520; // the details' left edge on the screen, open
-constexpr Rect CABINET{ PANEL_SPACE + LEFT_OPEN, 64, 240, 1016 };
-constexpr Rect TRASH{ CABINET.x + 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
+// (Stage 779, the mockup) a floating card: its title and search, a row of chips, four columns of tiles, the trash at its foot
+constexpr Rect CABINET{ PANEL_SPACE + LEFT_OPEN, 92, 512, 920 };
+constexpr Rect TRASH{ CABINET.x + 16, CABINET.y + CABINET.h - 108, CABINET.w - 32, 92 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
 constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
-constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 64, 520, 1016 };
-constexpr Rect TUTOR{ READOUT.x, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
+constexpr float BENCH_SHOWN = 44; // (Stage 779) the bench's front at the screen's foot in an experiment's first view
+constexpr float PLACED_CLEAR = 24; // (Stage 779) and what is placed no nearer the screen's foot than this
+constexpr Rect TABLES{ DETAILS_X, 92, 520, 920 }; // (Stage 1712) the tables' panel, open: the details' place, in the screen's own coordinates (no space of its own)
+constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 92, 520, 920 }; // (Stage 779: a floating card, a margin from the edges)
+constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
 // slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
 // within a few pixels of it (each power of ten, 60x and 600x)
 constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
-constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
+constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 312, 36 }; // (Stage 779: in the clock's menu)
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
+// (Stage 1421, the user's yes to q1415) The keys step the clock 1, 2, 5 a decade (1x, 2x, 5x, 10x, 20x ...; 0.5x,
+// 0.2x, 0.1x ...), so the sound's tape is heard between 1x and 10x without the slider: the next of them above
+// `speed` (`way` 1) or below it (-1), within the slider's ends
+inline double speed_key_stop(double speed, int way) {
+	constexpr double STEPS[] = { 1.0, 2.0, 5.0 };
+	const double decade = std::floor(chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)));
+	double next = way > 0 ? SPEED_MOST : SPEED_LEAST;
+	for (double d = decade - 1.0; d <= decade + 1.0; d += 1.0) {
+		for (const double m : STEPS) {
+			const double stop = m * chem::portable::pow(10.0, d);
+			if (way > 0 && stop > speed * (1.0 + 1.0e-9)) {
+				next = std::min(next, stop);
+			} else if (way < 0 && stop < speed * (1.0 - 1.0e-9)) {
+				next = std::max(next, stop);
+			}
+		}
+	}
+	return std::clamp(next, SPEED_LEAST, SPEED_MOST);
+}
+// (Stage 174) the slider's own next stop above `speed` (`way` 1) or below it (-1): its arrow's, the slider's stops as
+// a pointer has them (Stage 1421: the keys' are speed_key_stop's)
+inline double speed_slider_stop(double speed, int way) {
+	double next = speed;
+	if (way > 0) {
+		for (const double stop : SPEED_STOPS) {
+			if (stop > speed * (1.0 + 1.0e-9)) {
+				next = stop;
+				break;
+			}
+		}
+	} else {
+		for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
+			next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
+		}
+	}
+	return next;
+}
 inline double speed_place(double speed) {
 	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
 }
@@ -185,6 +333,20 @@ constexpr float SENSE_DASH = 10.0f; // a sensing line's dash and gap, together: 
 // on the lit wall: what is in the glass is seen by the light that comes through it (§12)
 constexpr uint32_t WALL = 0xdededeff, WALL_GRID = 0xc4c4c4ff, WALL_INK = 0x505050ff;
 constexpr double WALL_RADIANCE = 0.7305, DARK_RADIANCE = 0.0232; // the linear values of WALL and BACKGROUND
+
+// (Stage 1486) a list's scroll shown now, the one scroller of the compendium's list and the reference's tables (and the
+// calculators' later): eased (SM1) from `from` toward `to` since `since`, FADE_S a row's pitch ROW at least, three at most
+inline float eased_scroll(float from, float to, double since, double clock, float most, float row, float fade_s) {
+	const float dur = fade_s * std::clamp(std::fabs(to - from) / row, 1.0f, 3.0f);
+	const float t = static_cast<float>(std::clamp((clock - since) / dur, 0.0, 1.0));
+	return std::clamp(from + (to - from) * t, 0.0f, most);
+}
+// where it is going after a push of BY px from where it was going
+inline float scrolled_to(float to, float by, float most) {
+	return std::clamp(std::clamp(to, 0.0f, most) + by, 0.0f, most);
+}
+// a value written with a power ("1.1 × 10^−10", what follows '^' raised) as runs
+std::vector<typeset::Run> value_runs(const std::string &value, uint32_t color);
 
 inline uint32_t rgba(int r, int g, int b, int a = 255) {
 	return static_cast<uint32_t>(r) << 24 | static_cast<uint32_t>(g) << 16 | static_cast<uint32_t>(b) << 8 | static_cast<uint32_t>(a);
@@ -364,6 +526,60 @@ constexpr Rect NOTICES{ DETAILS_X, 64, 520, 700 }; // the notices, over the read
 constexpr Rect DEBUG{ LEFT_OPEN, 64, 520, 1016 }; // the debug panel (§13.6; Stage 679: the debug view, on the left, the lab's middle clear between it and the details it keeps open; under Supplies or Storage open, it is not shown: Ui::Impl::debug_shown)
 constexpr Rect SCAN{ DETAILS_X - 540, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ DETAILS_X - 540, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
+
+// (Stage 1649, GAME_SPEC §13.27, §13.28, §13.33) the compendium's body (the list, a page, the periodic table) is laid out ONCE, in
+// the notebook's own coordinates (its DESIGN body: 530 px across, from NOTEBOOK.y + 100 down by `dh` - 100), and shown in any
+// rectangle by a uniform scale: x' = host.x + ox + (x - DESIGN.x) * s, y' = host.y + (y - DESIGN.y) * s. The notebook's
+// own is the identity (s 1, no offset, dh = NOTEBOOK.h): nothing of it moves. A host wider than the design keeps s 1 and
+// is centred; one narrower scales (s = width / 530) down to REF_MIN_S, past which it is `usable` no more (a note is drawn in
+// its place, nothing answers a press); a taller host lengthens the design (dh = 100 + height / s: the list's window and
+// the page's view grow, nothing else), a shorter one is usable down to REF_MIN_H design px of body (computed below).
+//
+// The least a body needs is COMPUTED, from the layout's own constants (reflayout::), so that a later layout change moves the floor: each
+// body's design height is the offset of its foot line from the body's top, and the floor is the largest of them. The periodic table is
+// the tallest: its last row ends at PT_Y + 8 rows + the f-block's gap + a tile, and its foot line stands under it. The list needs its
+// header and chips (LIST_TOP) and three rows in its window; a page needs its view to hold its title and a row of fields. A part of a page
+// taller than its view (a calculator's answer) is held to the view by its own rule (page_part_shown, painted clamped to the view).
+namespace reflayout {
+constexpr float BODY_TOP = 100.0f; // the design body's top, from the notebook's (the reference page's strip above it)
+constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f, PT_FOOT_ROOM = 24.0f; // the table's tiles; the foot line's room under the last row
+constexpr float PT_Y_OFF = 196.0f; // the first row's top, from the notebook's
+constexpr int PT_LAST_ROW = ptable::BLOCKS[std::size(ptable::BLOCKS) - 1].row + 2; // (the f-block's second row)
+constexpr float COMP_ROW = 44.0f;
+constexpr float LIST_TOP = 280.0f, LIST_FOOT = 38.0f; // the list's window: its top from the notebook's, and the foot under it (dh - LIST_TOP - LIST_FOOT)
+constexpr float LIST_MIN_ROWS = 3.0f;
+constexpr float PAGE_TOP = 142.0f, PAGE_FOOT = 36.0f, PAGE_MIN_VIEW = 160.0f; // the page's view
+constexpr float table_body() { return PT_Y_OFF + static_cast<float>(PT_LAST_ROW) * PT_PITCH_Y + PT_F_GAP + PT_H + PT_FOOT_ROOM - BODY_TOP; }
+constexpr float list_body() { return LIST_TOP + LIST_MIN_ROWS * COMP_ROW + LIST_FOOT - BODY_TOP; }
+constexpr float page_body() { return PAGE_TOP + PAGE_MIN_VIEW + PAGE_FOOT - BODY_TOP; }
+constexpr float most(float a, float b) { return a > b ? a : b; }
+constexpr float least_body() { return most(table_body(), most(list_body(), page_body())); } // the design body's least height
+} // namespace reflayout
+constexpr float REF_DESIGN_W = NOTEBOOK.w, REF_MIN_S = 0.6f, REF_MIN_H = reflayout::least_body();
+constexpr Rect REF_DESIGN{ NOTEBOOK.x, NOTEBOOK.y + 100, NOTEBOOK.w, NOTEBOOK.h - 100 };
+struct RefMap {
+	Rect host; // where the body is shown on the screen
+	float s = 1.0f, ox = 0.0f, dh = NOTEBOOK.h; // its scale, its centring's offset, its design's height (the notebook's)
+	bool notebook = false; // (Stage 1649) the notebook's own host, set by the notebook's own paint and press path alone: not a tab that stands where the notebook's body would
+	bool usable = true; // large enough to show: s at least REF_MIN_S, its design body at least REF_MIN_H tall
+	bool identity() const { return s == 1.0f && ox == 0.0f && host.x == REF_DESIGN.x && host.y == REF_DESIGN.y; }
+	float fx(float x) const { return identity() ? x : host.x + ox + (x - REF_DESIGN.x) * s; }
+	float fy(float y) const { return identity() ? y : host.y + (y - REF_DESIGN.y) * s; }
+	float ux(float x) const { return identity() ? x : REF_DESIGN.x + (x - host.x - ox) / s; }
+	float uy(float y) const { return identity() ? y : REF_DESIGN.y + (y - host.y) / s; }
+	Rect to_host(const Rect &r) const { return identity() ? r : Rect{ fx(r.x), fy(r.y), r.w * s, r.h * s }; }
+};
+inline RefMap ref_map_of(const Rect &host, bool notebook = false) {
+	RefMap m;
+	m.host = host;
+	m.notebook = notebook;
+	m.s = host.w >= REF_DESIGN_W ? 1.0f : host.w / REF_DESIGN_W;
+	m.ox = host.w > REF_DESIGN_W ? (host.w - REF_DESIGN_W) / 2.0f : 0.0f;
+	m.dh = 100.0f + host.h / m.s;
+	constexpr float SLACK = 1.0f - 1.0e-5f; // (a rectangle the API returns as the least is not refused by a rounding in the last bit of a float)
+	m.usable = m.s >= REF_MIN_S * SLACK && host.h > 0.0f && host.h / m.s >= REF_MIN_H * SLACK;
+	return m;
+}
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
 constexpr const char *SIDES[] = { "on", "off", "change" };
@@ -374,6 +590,31 @@ inline bool is_part_kind(const std::string &kind) {
 }
 
 } // namespace
+
+// (Stage 1698, GAME_SPEC §13) THE WORDS OF A REFUSAL, each setting stamped: the notice line tells what is set AFTER the
+// last it read, so the same words set again are told again, and a face swapped in does not make an old reason new
+// (a stamp only ever rises, and the line takes only a higher one). Every `message = ...` of the screen stamps; clearing does not.
+struct ReasonWords : std::string {
+	using std::string::string;
+	ReasonWords() = default;
+	uint64_t stamp = 0;
+	ReasonWords &operator=(const std::string &words) {
+		std::string::operator=(words);
+		stamp = words.empty() ? stamp : ++latest();
+		return *this;
+	}
+	ReasonWords &operator=(std::string &&words) {
+		const bool any = !words.empty();
+		std::string::operator=(std::move(words));
+		stamp = any ? ++latest() : stamp;
+		return *this;
+	}
+	ReasonWords &operator=(const char *words) { return *this = std::string(words); }
+	static std::atomic<uint64_t> &latest() { // (atomic: the author's test and the recorder run a screen of their own on another thread)
+		static std::atomic<uint64_t> n{0};
+		return n;
+	}
+};
 
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
@@ -491,6 +732,14 @@ struct Ui::Impl {
 	bool menu_puzzles = false;
 	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
+	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
+	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
+	bool puzzles_in_order = false;
+	std::string sequence_reached;
+	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
+	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
+	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not
+	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 38, 180, 30 }; }
 	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
@@ -599,6 +848,16 @@ struct Ui::Impl {
 	static Rect mini_box() { return Rect{ mini_card().x + 140, mini_card().y + 196, 30, 30 }; }
 	bool mini_press(float x, float y, bool pressed);
 	void paint_minimised();
+	// (Stage 1653) the frame-time overlay: the ring of the host's frames, its corner, its file's place
+	FrameLog frame_log;
+	bool frame_log_on = false, frame_log_used = false;
+	std::string frame_log_dir, frame_log_stamp, frame_log_said; // said: where the file went, or why not, for frame_log_said_s seconds more
+	double frame_log_said_s = 0.0;
+	int frame_log_saves = 0;
+	uint64_t frame_log_saved_total = 0; // the frames recorded when the last file was written
+	static Rect frame_log_card() { return Rect{ 1490, 910, 426, 164 }; }
+	void paint_frame_log();
+	std::string said_line() const;
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench") a declared mistake met: its card, the mistake named and its hint, and
 	// "start again" (the bench fresh, as the clock's reset opens it) or "go on" (the card away, the bench as it is); the
 	// spoils told (gone on from), the press that answered it
@@ -618,6 +877,9 @@ struct Ui::Impl {
 	};
 	ShownText shown_text;
 	void paint_shown_text();
+	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
+	// Polygon; each colour's alpha times `fade` (0 to 1)
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -724,8 +986,10 @@ struct Ui::Impl {
 		std::string query, only; // (the view's cabinet: Impl::composed)
 		int tab = 0;
 		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
-		std::string why;
+		std::string why, mid_why;
 		int64_t done = 0, steps = 0;
+		std::vector<std::pair<int64_t, std::string>> mids; // (Stage 1673) a turn's command, at the tick of its round
+		size_t next_mid = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
 		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
 		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
@@ -828,12 +1092,42 @@ struct Ui::Impl {
 	// (Stage 362: the model's the lab runs on, what the study aids answer by)
 	const chem::SpeciesTable &lab_table() const { return *lab.held->model_tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->model_tables().reactions; }
-	std::string bench; // to open it again
+	// (Stage 1546) the bench's text, with an identity of its own: each set takes the next number, so a bench set again
+	// into the same buffer at the same length is another bench (the pages and tables kept by it are made again)
+	struct BenchText : std::string {
+		uint64_t rev = next();
+		BenchText &operator=(std::string s) {
+			std::string::operator=(std::move(s));
+			rev = next();
+			return *this;
+		}
+		BenchText &operator=(const char *s) { return *this = std::string(s); }
+		static uint64_t next() {
+			static std::atomic<uint64_t> n{ 0 }; // (Stage 1676: a screen on another thread counts on it too)
+			return ++n;
+		}
+	};
+	BenchText bench; // to open it again
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
-	std::string message;
+	ReasonWords message;
+	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
+	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
+	std::string held_back_said;
+	uint64_t person_said_seen = 0; // (Stage 1713) the lab's count of words about the person's gear that the notice line has told
+	bool person_said_seen_set = false;
+	uint64_t message_stamp_seen = 0; // (Stage 1698) the highest stamp of `message` the notice line has read: a higher one is a telling
+	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
+	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
+	std::string held_back_shown, held_back_next; // (Stage 1698: a telling that came while another stood, waiting for it to ease out)
+	float held_back_alpha = 0.0f;
+	double held_back_for_s = 0.0; // (Stage 1663) how long it still stands at full strength, a time of its own
+	// (The line is let go with its bench: begin() and author_open() clear the four above, as Stage 1663 found it must.)
+	static constexpr double HELD_BACK_S = 3.0; // long enough for eight words, from the last telling
+	void ease_held_back(double seconds);
+	void paint_held_back();
 	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab
 	// not shown last refused is its face's message (other_face), said when it is shown
 	bool ideal_shown = false;
@@ -924,6 +1218,8 @@ struct Ui::Impl {
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 	double achieved = 0.0; // the clock's speed kept to, over the last frames
+	double achieved_for = 1.0; // (Stage 1673) the pour's pace `achieved` was last kept to, to rescale it by when the speed changes
+	double budget_used_ms = 0.0; // (Stage 1673) what the steps of a frame took of the budget (its test)
 	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
 	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on
 	// its screen; the scene the probes read (the pass's own, without their heads and cables), and when it was made
@@ -973,20 +1269,40 @@ struct Ui::Impl {
 	// (Stage 679, GAME_SPEC §13.1) the booknotes, small tabs on the screen's edges, each a panel's: the panel opens while the
 	// pointer is over its booknote or over it, and shuts once the pointer has left both (a carried thing opens it alike); a
 	// press on a booknote pins its panel open, or lets it go; the debug view keeps the details open
-	enum class Drawer { None, Supplies, Storage, Details, Circuit }; // (a circuit opened: no booknote's, shown while it is open)
+	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu, Tables }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu; Stage 1712: the tables' tab, below the details')
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
+		Drawer resting = Drawer::None; // (Stage 1326) the booknote the pointer rests on, its panel not yet open
+		double rest_since = 0.0; // (notes_clock when it came there)
 	};
+	float note_px = -1.0f, note_py = -1.0f; // (Stage 1326) the pointer where booknotes_hover last saw it
+	float kb_still_px = -2.0f, kb_still_py = -2.0f; // (Stage 1712) the pointer where the keys last moved the focus: resting there it opens no panel (a pointer parked on a handle took the ring)
+	double notes_clock = 0.0; // (Stage 1326) the screen's seconds, every frame's (a frame kept for the lab's batch too)
+	void booknotes_rest(double seconds); // (Stage 1326) with each frame: a booknote rested on BOOKNOTE_REST_S opens its panel
 	Side left_notes, right_notes;
+	bool held_in_menu = false; // (Stage 779) the pointer pressed in the clock's menu and still held: it stays open
+	Rect menu_opened{}; // (Stage 779) the panel a choice in the clock's menu opened: the hand moved onto it shuts the menu
 	static bool on_left(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; }
 	const Side &side_of(Drawer d) const { return on_left(d) ? left_notes : right_notes; }
 	Side &side_of(Drawer d) { return on_left(d) ? left_notes : right_notes; }
 	static std::vector<Drawer> booknotes(bool left); // a side's booknotes, top down
 	bool drawer_shown(Drawer d) const;
-	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4)
+	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4, 5)
 	static Drawer drawer_in(float x); // the panel whose space a point of x is in; None: the screen's
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
+	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
+	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
+	std::array<double, 7> drawn_share{};
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage || d == Drawer::Tables; } // (the details open for a thing chosen, its readout: as before)
+	bool drawn_shown(Drawer d) const; // any of it on the screen
+	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
+	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
+	// (Stage 1326, Screen's review) where a press goes: where it is drawn while it slides, where the hand has it once settled
+	Rect hit_open(Drawer d) const;
+	float hit_shift(Drawer d) const;
+	bool sliding(Drawer d) const { return slides(d) && drawn_share[static_cast<size_t>(d)] > 0.0 && drawn_share[static_cast<size_t>(d)] < 1.0; }
+	void panels_slide(double seconds); // (Stage 1326) each toward where the hand has it, by seconds (1e300: there)
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
 	// screen where the panel is open (true), left as it is where it is shut (false)
 	bool to_panel(float &x, float &y, bool through_right = false) const;
@@ -997,12 +1313,60 @@ struct Ui::Impl {
 	void booknotes_hover(float x, float y); // with every point the pointer is at, on the screen
 	bool booknote_press(float x, float y);
 	static bool booknote_at(float x, float y);
+	static bool on_booknote(float x, float y); // (Stage 1326) within a booknote's own rect: a panel sliding over it does not take it
 	bool under_panel(float x, float y, bool held = true) const; // a point of the screen within an open panel, or on a booknote
 	Drawer panel_over(float x, float y, bool held) const; // (Stage 1230) the open panel a point of the screen is within
 	bool under_details_by_right(Drawer d) const; // (Stage 1191) the details the right button opened, not yet gone to
 	bool at_right_press(float x, float y) const; // (Stage 1191) where the right button opened them, within a press's wobble
 	bool right_holds(float x, float y) const; // (Stage 1191) the details the right button opened hold something at this point of the screen
 	void paint_booknotes();
+	void paint_clock_pill(); // (Stage 779) the clock's pill, the menu's booknote
+	void paint_reagent(const Rect &box, uint32_t rgb, bool solid); // (Stage 779) a reagent's tile in Supplies
+	// (Stage 779, the mockup; inbox q335 c) what is chosen, told on a card beside it, a leader line to it (its level, its
+	// readings: told_of's), and a burner's gas and air as two knobs on a card of their own; the details' panel in full
+	// stays behind its booknote and in the debug view
+	void paint_focus_card();
+	static constexpr size_t CARD_LINES = 8; // (Stage 779) the focus card's lines under its reading
+	void paint_knob(float cx, float cy, double share, const std::string &name, bool lit);
+	struct BurnerCard { // (Stage 779) where the burner card stands, and its knobs
+		int burner = -1;
+		bool left = false;
+		Rect card;
+		float gas_x = 0.0f, air_x = 0.0f, knob_y = 0.0f;
+	};
+	bool burner_card(int item, BurnerCard &out) const; // (the card of the burner `item` is, or stands under it)
+	std::vector<int> hud_items() const;
+	void hud_hover_follow(float sx, float sy, float x, float y); // (the pointer on the screen, and in the room's layout)
+	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
+	void paint_item_card(int i);
+	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
+	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
+	// (Stage 1714) a card whose place beside its thing changes at once (the side it stands on, as a panel opens) slides to the new one (SM1); as the thing moves it keeps with it
+	struct CardSlide {
+		float rx = 0.0f, ry = 0.0f; // its place from its thing's corner, as last asked
+		float dx = 0.0f, dy = 0.0f; // what it had still to go as its slide began
+		double since = -1.0e9, last = -1.0e9;
+	};
+	mutable std::map<int, CardSlide> card_slides; // by item; a burner's card by -1 - its item
+	Rect card_slid(int key, const Rect &of, Rect to) const;
+	bool cards_sliding() const; // one drawn a moment ago is still on its way (at_rest)
+	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
+	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
+	int hud_layer_of = -1, hud_layer = -1;
+	// (Stage 779, inbox request 673) what the pointer is with now, when that is not what the card shows: since when, and
+	// the layer it points at there; it is shown once the pointer has stayed with it HOVER_SWITCH_S
+	static constexpr int HUD_NONE = -2;
+	static constexpr double HOVER_SWITCH_S = 0.2;
+	int hud_pending = HUD_NONE, hud_pending_layer = -1;
+	double hud_pending_since = 0.0;
+	void hud_hover_settle();
+	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
+	static double knob_share(float cx, float cy, float x, float y);
+	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
+	bool knob_press(float x, float y);
+	void turn_knob(float x, float y);
+	bool knob_turning = false; // (Stage 779) valve_drag's by its knob on the burner card: it follows the pointer about the knob
+	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
@@ -1024,6 +1388,7 @@ struct Ui::Impl {
 		float from = 0.0f; // its share when it last turned, at `since`
 		double since = 0.0;
 		Drawer drawer = Drawer::None; // the panel its word is in (level 0)
+		bool entered = false; // (Stage 1367) a sign's: the pointer has been in its badge, its panel or the gap since it opened
 		float share(double now) const { return cards::share(from, open, since, now); }
 	};
 	std::vector<NameCard> name_cards;
@@ -1033,19 +1398,32 @@ struct Ui::Impl {
 	std::vector<std::string> tutor_plain; // the card's lines painted as runs, in words as `wrapped` gives them (the tree's rows)
 	static constexpr float NAME_CARD_W = 300.0f, ELEMENT_CARD_W = 250.0f, CARD_GAP = 12.0f, CARD_PAD = 14.0f;
 	void paint_lesson(const std::string &marked, const std::string &plain, size_t chars, float x, float &y, float width, uint32_t color, float size, float gap);
+	struct PageKept; // (laid below)
 	struct CardLaid { // a card's content where it is drawn: each run, its picture's box, its height
 		std::vector<typeset::Laid> runs;
 		Rect picture;
 		float h = 0.0f;
+		const structures::Picture *structure = nullptr; // (Stage 1423) its structure, drawn in `picture`; none: its formula there
+		const PageKept *head = nullptr; // (Stage 1699) a compound's card: the head laid at (head_at), drawn by paint_page_part; else null
+		Rect head_at;
 	};
+	// (Stage 1423, §13.26) a structure picture drawn in `box`, centred, its bonds structures::bond_px long, faded by `a`
+	void paint_structure(const structures::Picture &p, const Rect &box, float a);
+	// (Stage 1423) the structure a card shows: its species' picture where its bonds are MIN_CARD_BOND_PX or more in the
+	// card's box (a big dye's is its page's)
+	static const structures::Picture *card_structure(const cards::Content &c);
+	// (Stage 1423) the open card of a substance's name that shows its structure ("card:structure:<species>"), or none
+	const NameCard *card_of_structure(std::string_view species) const;
 	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
 	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
 	void names_pointer(float x, float y); // the pointer on the screen
+	bool word_behind(const NameSpot &s, float x, float y) const; // a word of the tables' panel under something painted in front of it
 	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
 	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
 	bool names_unpin(); // (Esc) false where none was pinned
 	bool names_moving() const; // a rest on a name counting to its card, or a card fading: the screen's clock is wanted each frame
 	bool card_covers(float x, float y) const; // a point of the screen under an open card (one fading out covers nothing)
+	bool badge_covers(float x, float y) const; // (Stage 1525) a point of the screen a reaction sign's badge takes a press at
 	// the nearest part of a name's area (`area`, the layout's; x, y its point on the screen, moved there) that `covered`
 	// leaves seen and name_at names; false for none
 	bool part_seen(std::string_view what, const Rect &area, float &x, float &y, const std::function<bool(float, float)> &covered) const;
@@ -1054,22 +1432,122 @@ struct Ui::Impl {
 	bool name_card_at(float x, float y, std::string &name) const; // a point of the screen on a card: its name, or a name in it
 	void open_card(const NameSpot &word);
 	void paint_name_cards();
+	// what a card says: a name's or an element's (cards::content_of), or (Stage 1367) a reaction sign's panel
+	bool card_content(std::string_view name, cards::Content &out) const;
+	// ---- (Stage 1367, GAME_SPEC §13.24) reaction signs (ui_signs.cpp): each running net process of a vessel on the bench a
+	// badge beside its top-right corner, in the screen's pixels at every zoom, a row of SHOWN_MOST and a "+n"; faded in and
+	// out over signs::FADE_S as it starts or stops running, over HAND_FADE_S as its vessel is carried or leaves the view.
+	// Its slot is kept while it is lit or fading: a badge never moves along its row. Its panel is a card (level 0)
+	struct SignBadge {
+		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
+		int slot = 0;
+		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		bool lit = false; // running now
+		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
+		float lit_share = 0.0f, hand_share = 0.0f;
+		Rect box, vessel_at; // its badge and its vessel, on the screen
+		float share() const { return lit_share * hand_share; }
+		bool takes() const { return lit && up && slot < signs::SHOWN_MOST && share() > 0.0f; } // the pointer's and the tree's
+	};
+	struct SignMore { // a vessel's "+n": its signs lit past the row's
+		std::string vessel;
+		int n = 0;
+		Rect box;
+		float share = 0.0f;
+	};
+	std::vector<SignBadge> sign_badges;
+	std::vector<SignMore> sign_more;
+	double signs_at = -1.0; // the screen's clock as they were last followed (under nought: never)
+	const Lab *signs_of = nullptr; // the lab they were followed for
+	void follow_signs(); // with each frame: each vessel's signs to its badges, their places and their fades
+	void paint_signs();
+	const SignBadge *sign_badge(std::string_view name) const; // a badge by its name; none
+	bool signs_moving() const; // a badge fading: the screen's clock wanted each frame
+	Rect sign_card_place(const SignBadge &b, float w, float h) const; // its panel: over its badge, else beside its row, else under; never over its vessel
 	// ---- (Stage 1277, §13.27) the compendium: what the player has met, kept with progress, and the reference's list of it
 	compendium::Memory memory;
 	uint64_t memory_stamp = 0; // moved whenever the memory, the search or a filter changes (the list's rows are kept by it)
 	void meet(std::string_view species); // a species met, its elements not (a look is a card's)
 	void meet_frame(); // each frame: what a vessel the player handles holds on the bench, met; the elements' table seen
 	void meet_card(const std::string &name); // a card opened (read): its substance met, its elements looked at
+	// ---- (Stage 1649, GAME_SPEC §13.27-§13.33, docs/TDD_1649_REFERENCE_BODY_IN_A_RECT.md) the body in a rectangle: the notebook's reference page
+	// (notebook_open, the reference tab, its "compounds" or "elements" entry) is one host, a rectangle the screen gives (Screen's right-edge tab:
+	// set_reference_tab) another; both show the ONE state (reference's page_open and trail, comp_table, comp_query, the scrolls). The body is
+	// painted by paint_reference_body(host), pressed by press_reference_body(host, x, y); each works in the notebook's coordinates under a RefScope
+	bool nb_body() const { return notebook_open && notebook_tab == 2 && reference_page == 1; } // (the notebook shows the compendium's body)
+	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
+	bool ref_tab_open = false;
+	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
+	bool tab_covers(float x, float y) const { return tab_live() && tab_rect().has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
+	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
+	bool body_hosted() const { return nb_body() || paint_page_one || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
+	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
+	struct RefScope { // (works in a host's coordinates while it lives; nests)
+		const Impl &m;
+		const RefMap *was;
+		RefScope(const Impl &impl, const RefMap *host) : m(impl), was(impl.ref_cur) { impl.ref_cur = host; }
+		~RefScope() { m.ref_cur = was; }
+		RefScope(const RefScope &) = delete;
+		RefScope &operator=(const RefScope &) = delete;
+	};
+	void paint_ref_body(); // the compendium's body in the notebook's coordinates: a page, else the list or the table
+	void paint_reference_body(const Rect &host, int page = 1); // ... in `host` (to the draw list), its names laid there
+	bool press_reference_body(const Rect &host, float x, float y); // a press at a point of the screen: the body's own presses; true where it fell on `host`
+	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
+	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
+	void paint_reference_tab(); // where the screen paints it
+	// ---- (Stage 1712, GAME_SPEC §13.1) the tables' tab: a booknote on the right edge below the details', its panel (screen coordinates:
+	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
+	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
+	bool tables_hosting = false;
+	bool paint_page_one = false; // (Stage 1712: the compendium's body painted going out, the panel on another page: it is still the one hosted, as it was drawn, so its page fades and no list is drawn in its place)
+	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
+	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
+	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
+	Rect tables_body() const; // the body's rectangle in the panel as drawn
+	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
+	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
+	bool tables_escape();
+	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool on_tables(float x, float y) const; // (Stage 1714) a point of the screen on the open tables' panel: what lies under it is not under the pointer
+	float card_room(float edge) const; // (Stage 1714) how far right a thing's card may reach: `edge`, or the tables' open panel
+	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
+	void leave_fields(); // the fields typed into, let go by a press on the panel
+	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
+	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
+	void paint_tables_panel();
+	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
+	void paint_reactions(); // the reactions page, in the notebook's design (the notebook's and the panel's)
+	void open_tables(int page); // (Stage 1712) the tables' panel opened and pinned, at a page: where every press that opens a page lands
+	bool in_notebook_host() const { return ref_cur != nullptr ? ref_cur->notebook : nb_body(); } // (the host in hand is the notebook's: where the base's places are kept as they were)
+	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->notebook : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
+	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
+	Rect ref_panel_at(float x, float y) const; // the panel (the notebook's, the tab's) the body is shown in at a point; empty where none
 	std::string comp_query;
 	bool comp_focus = false; // the search field typed into
-	int comp_filter = 0; // compendium::FILTERS'
+	int comp_filter = 0; // compendium::STATE_FILTERS' (Stage 1581)
 	std::string comp_label; // a label chip chosen; "" none
 	float comp_from = 0.0f, comp_to = 0.0f; // the list's scroll, px: shown from `from` toward `to` since `comp_since` (SM1)
 	double comp_since = 0.0;
-	static constexpr float COMP_ROW = 44.0f, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
-	static constexpr Rect COMP_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 280, NOTEBOOK.w - 40, 692 };
-	static Rect comp_search() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 132, NOTEBOOK.w - 40, 32 }; }
-	bool compendium_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && page_open.empty(); } // (the list: no page over it, Stage 1295)
+	static constexpr float COMP_ROW = reflayout::COMP_ROW, COMP_HEAD = 26.0f, COMP_FADE_PX = 14.0f;
+	// (Stage 1649) the body's design height of the host in hand (ref_cur), the notebook's where none is: the list's window, the page's
+	// view and the foot stand on it (the notebook's 1010: COMP_LIST 692 tall, PAGE_VIEW NOTEBOOK.h - 178)
+	float ref_dh() const;
+	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
+	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
+	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
+	Rect comp_list() const {
+		const float top = doors_dropped() ? panel_list_top() : reflayout::LIST_TOP; // (Stage 1712: the panel's list starts under the chips it has)
+		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + top, NOTEBOOK.w - 40, ref_dh() - top - reflayout::LIST_FOOT };
+	}
+	// (Stage 1712) the list's top in the panel host: the notebook leaves room for two rows of label chips (LIST_TOP 280); the panel's list starts
+	// 12 px under the rows there are, eased (SM1) when a row comes or goes
+	float panel_list_top() const;
+	mutable float ptop_from = -1.0f, ptop_to = -1.0f;
+	mutable double ptop_since = 0.0;
+	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
+	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
 		bool head = false;
 		size_t row = 0; // (a row's) its index in comp_rows()
@@ -1078,19 +1556,32 @@ struct Ui::Impl {
 	};
 	struct CompKept {
 		uint64_t stamp = ~0ull, serial = 0;
+		bool door = true; // (mend) the periodic table's door when it was made: the hint names it
 		std::vector<compendium::Row> rows;
 		std::vector<CompEntry> entries;
 		std::vector<std::string> labels; // the labels any met substance has, in the rules' order: their chips
-		size_t met = 0; // the substances met that a row may show
+		size_t met = 0; // the compounds met (ions not counted, whatever the chip: the title's number)
+		std::string empty_hint; // (and under it, where what matches is an element or an ion: where it is)
+		std::string empty_line; // what an empty list says (Stage 1581, review): of compounds, and where the met elements and ions are
 		float height = 0.0f;
 	};
 	mutable CompKept comp_kept;
 	const CompKept &comp() const; // the list as it stands (kept by memory_stamp and the table)
-	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>"
+	std::vector<std::pair<std::string, Rect>> comp_chips() const; // "compendium:filter:<chip>", "compendium:label:<label>" (a label chip where it is shown now: eased from where it stood, Stage 1613)
+	// (Stage 1613, SM1) the label chips ease by key as the rows do: each keeps its place and strength when the rows last changed (comp_chip_prev, the ones
+	// still leaving included), a new one fades in, a leaving one out, the others glide
+	struct CompChip {
+		Rect r;
+		float a = 1.0f;
+	};
+	std::map<std::string, CompChip> comp_chip_prev;
+	static std::vector<std::pair<std::string, Rect>> comp_label_layout(const std::vector<std::string> &labels); // where each label chip lies (the target)
+	std::vector<std::string> comp_label_keys(const std::set<std::string> &met) const; // the label chips the substances MET give, ions counted, the held label always
+	float comp_chip_alpha(const std::string &name) const; // a label chip's strength now
 	float comp_scroll() const; // the scroll shown now
-	float comp_most() const { return std::max(0.0f, comp().height - COMP_LIST.h); }
+	float comp_most() const { return std::max(0.0f, comp().height - comp_list().h); }
 	void comp_scroll_by(float by);
-	void comp_changed(); // the rows changed (a search, a chip): back to the top
+	void comp_changed(bool to_top = true); // the rows changed (a search, a chip: back to the top; a species met: TO_TOP false, the scroll kept)
 	Rect comp_entry_rect(const CompEntry &e) const; // where it is drawn now
 	float comp_shown(const Rect &r) const; // how much of it shows: 1 within the list, fading to 0 COMP_FADE_PX past its edge
 	bool comp_row_rect(std::string_view species, Rect &r) const; // a row all within the list: where; false otherwise
@@ -1098,9 +1589,98 @@ struct Ui::Impl {
 	bool comp_press(float x, float y);
 	bool type_compendium(Ui::Key key, uint32_t codepoint);
 	void paint_compendium();
+	// ---- (Stage 1581, §13.27, docs/TDD_1581_COMPENDIUM_COMPOUNDS.md) the compounds view: the list over substances; the state at 25 C a facet
+	// (comp_filter indexes compendium::STATE_FILTERS), ions a chip ("compendium:filter:ions", off), the periodic table a button
+	// atop the list ("compendium:ptable": the table, eased as the reference's "elements" entry eases it); a change of rows
+	// (a search, a chip) is a crossfade of the list that was into the list that is (SM1: nothing changes at once)
+	bool comp_ions = false;
+	CompKept comp_prev; // the list as it stood when its rows last changed, painted fading out while the new one fades in
+	std::map<std::string, float> comp_prev_y; // each entry of the list that was (a row's species, a letter's "#L"): its top on the screen then
+	std::map<std::string, float> comp_prev_a; // (SM1, review) and the alpha it was shown at then (a half-faded row eases on from there)
+	// (SM1, mend) the empty list's lines, each by its own words: what the list that was showed (its message, slot 0, and hint, slot 1), at the alpha
+	// each had when the rows last changed. A line the list now says too eases on from that alpha, one it no longer says eases out from it, a new one in from 0
+	struct CompLine {
+		std::string text;
+		int slot = 0;
+		float a0 = 0.0f;
+	};
+	std::vector<CompLine> comp_lines;
+	double comp_swap_since = -1.0e9;
+	float comp_swap_t() const; // the new list's share shown now (1 when no change is easing)
+	static Rect comp_ptable_rect(); // the "periodic table" button, atop the list, right of its title
+	void paint_comp_entry(const CompKept &k, const CompEntry &e, const Rect &r, float a, bool spots); // one entry of a list, at R, its alpha A
+	static std::string comp_key(const CompKept &k, const CompEntry &e); // a row's species, a letter's head "#L": what an easing list matches
+	static const char *page_word(int page) { return page == 1 ? "compounds" : PAGES[page]; } // the strip's word (the id of the compendium's tab stays "compendium")
+	// ---- (Stage 1411, §13.33) the periodic table: the compendium's other view, chosen by the reference's entries (Stage 1487: no switch)
+	bool comp_table = false; // the entry's choice: "elements" the table, "compendium" the list
+	float comp_view_from = 0.0f; // the table's share shown (0 the list, 1 the table) at comp_view_since, eased toward comp_table (SM1)
+	double comp_view_since = -1.0e9;
+	bool comp_views_shown() const { return body_hosted() && page_open.empty(); } // (the list or the table: no page over them)
+	bool ptable_door() const { return ref_given(0); } // (review) the doors to the periodic table (its button, an element's slot link, an element's label chip) are the strip's "elements" entry's: not given in a puzzle
+	bool ptable_shown() const { return comp_views_shown() && comp_table; }
+	float comp_view_share() const; // the table's share shown now
+	// (Stage 1487) the list or the table chosen, by the reference's "compendium" and "elements" entries: eased
+	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
+	void comp_choose(bool table, bool gently);
+	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
+	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && comp_table == (k == 0) : reference_page == k; }
+	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
+	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
+	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
+	std::map<int, double> pt_dot_since; // a slot's "new" dot seen: when (its fade out)
+	int pt_rest_z = 0; // the slot the pointer (or the keys' focus) rests on, since pt_rest_since; 0 none
+	double pt_rest_since = 0.0;
+	static constexpr float PT_PITCH_X = reflayout::PT_PITCH_X, PT_PITCH_Y = reflayout::PT_PITCH_Y, PT_W = reflayout::PT_W, PT_H = reflayout::PT_H, PT_F_GAP = reflayout::PT_F_GAP;
+	static constexpr float PT_X = NOTEBOOK.x + 23, PT_Y = NOTEBOOK.y + reflayout::PT_Y_OFF;
+	static Rect pt_cell(int column, int row); // a place of the table on the screen (column 1 to 18, row 0 to 8)
+	std::vector<ptable::Slot> pt_slots() const; // the 118, as the memory and the sources have them
+	int pt_at(float x, float y) const; // the slot at a point of the design while the table is shown; 0 none
+	int pt_at_screen(float x, float y) const; // (Stage 1649) the slot at a point of the screen, in whichever host shows the table there; 0 none
+	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
+	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
+	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out
+	void pt_open(int z); // its element's page (an open slot's): seen
+	bool pt_press(float x, float y);
+	bool pt_locate(std::string_view what, Rect &r) const; // "ptable:<z>", "ptable:lanthanides", "ptable:actinides"
+	void pt_said(std::string_view name, std::string &label, std::string &value) const; // the tree's words for one
+	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
-	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
-	std::vector<std::string> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	std::string page_open; // "" the list; else "<species>", "element:<symbol>" or (Stage 1730) "mixture:<id>"
+	// ---- (Stage 1730, §13.27, §18 CV3) the named mixtures met: a page of the tables' panel, a row each (src/ui_mixtures.cpp)
+	// a page of the mixtures' view: a mixture's, or one a person came to from one (a component's), however far: the view's button stays the chosen one, as back leads there
+	bool from_mixture() const { return !page_open.empty() && (page_trail.empty() ? page_open : page_trail.front().page).starts_with("mixture:"); } // (the page open, shown or kept behind another of the panel's)
+	bool mixture_page_open() const { return reference_page == 1 && from_mixture(); }
+	bool page_leaving = false; // the page open goes as the mixtures' list comes: painted until its fade ends, then shut (ref_settle; SM1)
+	bool mixtures_shown() const; // the list, wholly the page shown
+	const std::vector<std::string> &mixture_rows() const; // the ids listed, in the order drawn: the file's as the list opens, one met while it is open after them (SM1: no row moves)
+	mutable std::vector<std::string> mix_rows;
+	mutable std::map<std::string, double> mix_since; // when each came into the list while it was open (its fade in); before all, where it stood there as it opened
+	mutable double mix_last = -1.0e9; // when the list was last drawn
+	static Rect mixture_row(size_t k);
+	bool mixtures_locate(std::string_view what, Rect &r) const; // "mixtures:<id>"
+	bool mixtures_press(float x, float y); // in the host's design
+	void mixtures_said(std::string_view name, std::string &label, std::string &value) const;
+	void paint_mixtures();
+	// (Stage 1699) a page stood on while another was opened from it keeps its calculator as it was (what is typed, the second substance, the answer, a job
+	// running): going back costs no work
+	struct PredKept {
+		std::map<std::string, std::string> fields;
+		std::string with, query, add, asked_for;
+		bool picking = false;
+		float pick_from = 0.0f, h_from = 0.0f, h_to = 0.0f;
+		double h_since = 0.0, started = -1.0e9, done = -1.0e9;
+		std::unique_ptr<predict::Job> job;
+		std::optional<predict::Result> result;
+		predict::Ask asked;
+	};
+	struct TrailStop {
+		std::string page;
+		PredKept pred;
+	};
+	std::vector<TrailStop> page_trail; // the pages it was opened from, back's way (empty: back is to the list)
+	void trail_clear(); // the trail let go: a job kept on it goes where a dropped one goes, never waited for (a ~Job joins)
+	PredKept pred_keep(); // the calculator's state taken (the page's fields too), the calculator left as a new page's
+	void pred_restore(PredKept &&kept);
 	float page_from = 0.0f, page_to = 0.0f; // its scroll, px, shown from `from` toward `to` since `page_since` (SM1)
 	double page_since = 0.0;
 	std::string page_cite; // the fact whose source is open ("" none), its share as a card's (it fades)
@@ -1114,13 +1694,14 @@ struct Ui::Impl {
 	mutable std::shared_ptr<const page::Works> works_read;
 	const page::Works &works() const;
 	const chemdata::Sources *sources_now() const; // trust_data.sources, read once
-	static constexpr Rect PAGE_VIEW{ NOTEBOOK.x + 20, NOTEBOOK.y + 142, NOTEBOOK.w - 40, NOTEBOOK.h - 178 };
-	static Rect page_back() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 104, 84, 28 }; }
-	bool page_shown() const { return notebook_open && notebook_tab == 2 && reference_page == 1 && !page_open.empty(); }
+	Rect page_view() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::PAGE_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::PAGE_TOP - reflayout::PAGE_FOOT }; }
+	static Rect page_back() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 110, 84, 28 }; } // (Stage 1486: under the strip's second row)
+	bool page_shown() const { return body_hosted() && !page_open.empty(); }
 	struct PagePart { // a part of the page, its rectangle on the page (x the screen's, y from the page's top)
 		// (Stage 1404) Runs: words in runs (a name's hover among them); a prediction's: Pred (its box, the result's
 		// state: working, the verdict), a toggle chip, a button, a line of its result
-		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working };
+		// (Stage 1488) Seen: a reaction seen with the substance, its box (its words the part's text; its runs over it)
+		enum Kind { Title, Formula, Chip, MadeOf, Picture, Heading, FactRow, Marker, Box, Field, Note, Words, Met, Goto, Runs, Toggle, Button, Working, Seen };
 		Kind kind = Words;
 		std::string name; // what locate finds it by ("" none)
 		Rect r;
@@ -1129,13 +1710,15 @@ struct Ui::Impl {
 		uint32_t color = 0;
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
-		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases)
+		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
 	};
 	struct PageKept {
 		std::string key;
 		bool element = false;
+		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
+		page::MixturePage mix; // (Stage 1730) a named mixture's: `mixture` null on any other page
 		std::vector<page::Fact> facts; // the page's, either kind
 		std::vector<std::string> sources;
 		std::vector<PagePart> parts;
@@ -1146,23 +1729,66 @@ struct Ui::Impl {
 		std::vector<page::Fact> pred_facts;
 		std::string pred_said;
 		bool pred_offered = false;
+		std::vector<size_t> seen; // (Stage 1488, §13.28) the reactions it lists, by their index in the log, newest first
 	};
 	mutable PageKept page_kept;
+	// (Stage 1691, §13.28 A page's preview) the page's head alone, drawn by the page's own code (paint_page_part), in a card. Each
+	// card is an entry of its own, as a name's card is: one shown, one fading out (a species changed, or shut), each by its own share
+	struct Preview {
+		std::string species;
+		Rect at; // where it was asked (its top-left corner)
+		float from = 0.0f; // the share it turned from at `since`
+		double since = 0.0;
+		bool on = true; // shown (false: fading out)
+		mutable PageKept kept; // its parts, laid from x 0, y 0 (kept by `key`)
+		mutable std::string key;
+	};
+	mutable std::vector<Preview> previews; // oldest first
+	// (Stage 1699) the head a hover shows, for a species: its names, formula and picture, laid from (0, 0) at PREVIEW_W - 2 PREVIEW_PAD wide, kept by
+	// its species, the memory and the table. A page's preview (`previews`) and a compound name's card (`name_cards`) both draw it, by one function
+	struct HeadKept {
+		PageKept kept;
+		std::string key;
+	};
+	static constexpr float PREVIEW_W = 320.0f, PREVIEW_PAD = 12.0f, PREVIEW_PICTURE_H = 120.0f;
+	mutable std::map<std::string, HeadKept> head_cache;
+	const PageKept &head_of(const std::string &species, bool card = false) const; // (`card`: the name card's sizes, Stage 1699)
+	const PageKept &preview_now(const Preview &p) const; // its parts, kept by its species, the memory and the table
+	Rect preview_card(const Preview &p) const; // its card on the screen, whole within it
+	float preview_share(const Preview &p) const; // the share it is shown at now (a name's card fades as it does)
+	bool preview_moving() const; // some card not yet at the end of its fade (at_rest's: the clock does not advance on a frame kept short)
+	void paint_preview(); // over the name cards
+	void paint_page_part(const PageKept &k, const PagePart &p, const Rect &r, float a); // one part, as the page draws it (a preview's alike)
+	std::string seen_key() const; // (Stage 1488) what the page's reactions stand on: the log's rows, what each hides, what was solved
 	const PageKept &page_now() const; // the page as it stands (kept by its name, the memory and the sources)
 	float page_scroll() const;
-	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - PAGE_VIEW.h); }
+	float page_most() const { return std::max(0.0f, page_now().height + pred_shift() - page_view().h); }
 	void page_scroll_by(float by);
-	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, PAGE_VIEW.y + p.r.y - page_scroll() + (p.layer == 2 ? pred_shift() : 0.0f), p.r.w, p.r.h }; }
+	Rect page_rect(const PagePart &p) const { return Rect{ p.r.x, page_view().y + p.r.y - page_scroll() + (p.layer >= 2 ? pred_shift() : 0.0f) + seen_dy(p), p.r.w, p.r.h }; }
+	// (Stage 1488, §13.28) the reactions seen, as the log grows with the page open (SM1): a part's layer 3 a seen row's (its
+	// index the row's), 4 a row new since the page was last laid (faded in), 5 what is under the rows. Each row's top and the
+	// rows' foot as last laid; what each row and what is under them still has to move, eased to nought from `seen_since`
+	mutable std::string seen_page;
+	mutable std::map<size_t, float> seen_row_y, seen_from_dy;
+	mutable float seen_end = 0.0f, seen_below_dy = 0.0f, seen_dur = 0.0f;
+	mutable double seen_since = -1.0e9;
+	float seen_t() const; // 0 as the rows began to move, 1 once they are where they were laid
+	float seen_dy(const PagePart &p) const;
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
 	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
+	void page_shut(); // no page open, its trail let go: the list behind it, at once
+	void mixtures_forgotten(); // another progress loaded: a page of a mixture it has not met, open or on the trail, is shut
+	void to_mixtures(); // (Stage 1730) the mixtures' list; a page of theirs open goes as it fades
 	void page_back_to(); // back: the page before, or the list where it was
 	bool page_press(float x, float y);
 	bool type_page(Ui::Key key, uint32_t codepoint);
 	void page_compute(); // the calculator's other fields, from what is typed
 	std::string page_cite_text(const std::string &fact) const; // a fact's sources, in words
 	Rect page_cite_rect() const; // where the open source's box is drawn
+	bool page_cite_marker(Rect &m) const; // the open source's marker, where the page puts it
+	float page_cite_share() const; // how much of its box shows: in the notebook always (as it was); in a tab as much as its marker is in the view
 	void paint_page();
 	// ---- (Stage 1404, §13.32; ui_predict.cpp) the calculator on a substance's page: what it does with another met,
 	// in conditions, run as a Job off the frame, its result eased in
@@ -1172,8 +1798,13 @@ struct Ui::Impl {
 	float pred_pick_from = 0.0f; // the search's share when it last turned (it fades as a card)
 	double pred_pick_since = 0.0;
 	std::string pred_add; // "", "acid", "base"
+	std::atomic<bool> pred_held{ false }; // (Stage 1456, Ui::hold_predictions) a test's hold: a job asked for does not begin
 	std::unique_ptr<predict::Job> pred_job; // the one running
 	std::vector<std::unique_ptr<predict::Job>> pred_dropped; // asked again before done: let finish, never waited for
+	struct PredRelease { // (after the jobs, so ended before them: a job is never waited for while held)
+		std::atomic<bool> &held;
+		~PredRelease() { held.store(false, std::memory_order_release); }
+	} pred_release{ pred_held };
 	double pred_started = -1.0e9, pred_done = -1.0e9; // the screen's clock as it was asked, and as its answer came
 	std::optional<predict::Result> pred_result;
 	predict::Ask pred_asked; // what the job or the result was asked
@@ -1204,7 +1835,7 @@ struct Ui::Impl {
 	bool pred_type(Ui::Key key, uint32_t codepoint); // the search typed into
 	void pred_lay(PageKept &k, float x0, float W, float &y) const; // its box and result, on the page
 	void pred_paint(const PageKept &k);
-	void pred_unmet_press(const std::string &species, const Rect &at); // a grey name: its card, opened and pinned; met
+	void pred_unmet_press(const std::string &species); // a grey name: its page, opened; met
 	void pred_write(); // the result to the notebook
 	bool pred_moving() const; // a job running, or the height or the search easing
 	std::string pred_key() const; // what its layout stands on (page_now's key)
@@ -1212,7 +1843,64 @@ struct Ui::Impl {
 	bool pred_whole(const Rect &r) const; // a part of the answer (on the screen) shown whole: faded in, above the foot
 	mutable std::string pred_offer_key; // (pred_offered's, kept by the bench and whether a puzzle is shown)
 	mutable bool pred_offer = true;
-	std::map<std::string, Rect> pred_unmet_boxes; // each grey name's box as painted: its card's word once met
+	// (Stage 1486, §13.35; RT-B) the reference tab's pages as the bench gives them (lab::reftab::given, the one rule for
+	// every aid): every page in the free lab and the tutorials; in a puzzle the compendium and the tables given. Kept by
+	// what decides it, as pred_offered is
+	std::vector<std::string> ref_pages() const;
+	mutable std::string ref_pages_key;
+	mutable std::vector<std::string> ref_pages_kept;
+	bool ref_given(int page) const; // the strip lists PAGES[page] (the compendium always, the elements and reactions where the bench gives every aid)
+	bool ref_button(int page, Rect &r) const; // its button in the strip (two rows: what has been met, the tables); false where it is not given
+	// the tables as pages: the table of a page, as the bench gives it (made once from the model; its rows the bench names)
+	const reftab::RefTable *ref_table(int page) const;
+	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_made;
+	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_kept; // (as the bench gives it)
+	mutable std::string ref_kept_key;
+	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 64.0f; // (Stage 1546: two swatches 24 px high, stacked)
+	Rect ref_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, ref_dh() - 266.0f }; } // (Stage 1712: the notebook's 744 at its 1010; a host's design is as tall as the host)
+	//  // (the rows' room; the dyes' note under it)
+	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
+	std::array<float, 8> ref_from{ 0, 1 }; // (a share a page of PAGES: held to its count below it)
+	int ref_target = 1;
+	std::string ref_bench_seen;
+	double ref_since = -1.0e9, ref_last = -1.0e9;
+	float ref_share(int page) const;
+	void ref_settle(); // each frame the reference is painted: a page change noticed, the fade begun from where it was
+	// a table's list scrolled as the compendium's is (one scroller: lab's `eased_scroll`)
+	float ref_scroll_from = 0.0f, ref_scroll_to = 0.0f;
+	double ref_scroll_since = 0.0;
+	float ref_scroll() const;
+	float ref_most() const;
+	void ref_scroll_by(float by);
+	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && reference_page != MIXTURES_PAGE && ref_given(reference_page); }
+	float ref_gone_scroll = 0.0f; // the scroll of the page going while it fades
+	static float ref_row_h(const reftab::RefTable &t);
+	Rect ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const;
+	bool ref_row_whole(const reftab::RefTable &t, size_t k, Rect &r) const; // all of it within the list: where
+	void ref_keep_in_sight(const std::string &name); // the keys' focus on a row: the list eased so that the next row comes too
+	bool ref_marked(const reftab::RefTable &t, size_t k) const; // the row has a number or colour shown, so a source marker
+	// the metals' "why": a press opens the columns past `Why::from`, eased
+	bool ref_why = false;
+	float ref_why_from = 0.0f;
+	double ref_why_since = -1.0e9;
+	float ref_why_share() const;
+	static Rect ref_why_button() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 150, 220, 26 }; }
+	// one row's source box open: "<k>" ("" none), eased as a card is
+	std::string ref_cite;
+	bool ref_cite_open = false;
+	float ref_cite_from = 0.0f;
+	double ref_cite_since = 0.0;
+	std::vector<std::string> ref_cite_lines(const reftab::RefTable &t, size_t k) const; // the source box's lines: each cell's column, value and works
+	Rect ref_cite_rect(const reftab::RefTable &t, size_t k) const;
+	static Rect ref_marker(const Rect &row) { return Rect{ row.x + row.w - 24.0f, row.y, 24.0f, row.h }; }
+	bool ref_locate(std::string_view what, Rect &r) const; // "reference:<table>:<k>", ":cite:<k>", "reference:cite", "reference:<table>:why"
+	std::vector<std::string> ref_names() const;
+	bool ref_press(float x, float y);
+	void ref_said(std::string_view name, std::string &label, std::string &value, uint32_t &state) const;
+	bool type_reference(Ui::Key key); // Esc shuts the source box
+	void paint_ref_page(int page);
+	std::string ref_given_words() const; // "given: a table of densities and ..." where a puzzle's bench gives tables; else ""
+	void ref_open_given(); // the help card's link: the first table the puzzle gives
 	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
 	// the view's alone: a point of the bench where the view shows it
@@ -1353,12 +2041,22 @@ struct Ui::Impl {
 			int64_t ticks = 0; // the lab's, then
 			double speed = 1.0; // the clock's speed, then
 		};
+		// (Stage 1743, SM1) what drips from its tip, since nothing hung from it nor fell: where it began at once (an amount
+		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
+		bool drips = false;
+		Eased drip;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
 		std::vector<Change> changes;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
-		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; };
 		Tint tint;
+		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
+		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
+		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
+		Held held;
 		struct Heaped {
 			double since = 0.0; // (the screen's clock when it was seen: which heaps were seen together)
 			Eased at; // (its ease's time)
@@ -1392,6 +2090,7 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
 	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
@@ -1418,6 +2117,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
@@ -1534,6 +2234,9 @@ struct Ui::Impl {
 	// carried (§13.1, Stage 27; asked for by the user, 2026-11-22): a click picks an item up, and it follows the
 	// pointer, no button held; the next click puts it down, or, over a vessel it can pour into, pours while held
 	bool carrying = false;
+	void snap_to_mark(float x, float y, const ItemView &v, int &col, int &row) const; // (Stage 1559) a drop on a tape
+	bool hand_carry_on = false; // (Stage 1559) whether the last frame carried: a new carry clears hand_refused
+	std::set<std::string> hand_refused; // (Stage 1559) what the lab refused to lift or set down in this carry: asked once
 	std::unique_ptr<TutorialRecorder> tutor_rec; // (Stage 234) a tutorial being recorded: every press and key, named
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) a shut vessel in hand, moved quickly up and down: where the hand was of late (s,
 	// cm), what power its motion was last given the lab as, W/kg (0: not shaken), and a key's steady shake, how long it has
@@ -1541,18 +2244,29 @@ struct Ui::Impl {
 	struct Shaking {
 		std::string who, next; // what is shaken; what a key was last pressed for
 		std::vector<std::array<double, 3>> seen;
+	double m_s2 = 0.0; // (Stage 1637) the carry's acceleration as the lab was last told it, m/s^2
 		double at_s = 0.0, w_kg = 0.0;
 		double key_since = 0.0, key_left = 0.0;
+		// (Stage 1637) which motion the key's clock is running for: an OPEN vessel is carried hard and spills, a shut one
+		// is stirred. A stopper put in, or taken out, under a running shake ends it -- the clock belongs to the motion
+		bool key_open = false;
 		bool standing = false; // a key's shake of what stands, not of what is in hand (that ends as it is put down)
 		bool asked = false; // a tutorial's step asked for it since it was picked up: it may be put down where the hand likes
 	} shaking;
 	static constexpr double KEY_M_S = 1.6, KEY_PER_S = 4.0; // (the command's own)
+	// (Stage 1637) the most acceleration the lab is told of, m/s^2: the `shake` command's own bound, about 2 g. A hand's
+	// hardest shake is nearer 4 g (2 pi KEY_PER_S KEY_M_S), and is cut to this, which makes the spill smaller and not the
+	// same: a 50 mL beaker holds 21.4 mL at 2 g and 7.0 at 4 g. A named simplification; the bound stands as written
+	// (Stage 1637) the most a hand is taken to accelerate a vessel it carries; the key uses it, the pointer no longer does
+	static constexpr double MOST_M_S2 = 20.0;
 	bool shakes_by_hand() const; // whether what is in hand could be shaken (shut or not)
 	int key_shakes() const; // what S shakes: what is in hand, or with nothing in hand the one vessel chosen (-1: nothing)
 	bool shake_asked() const; // whether a tutorial's step, if one leads, asks for a shake
 	bool shake_key(); // S pressed: a second more of it; false: nothing to shake
 	void shake_frame(double seconds);
 	void shake_give(double m_s, double per_s);
+	void carry_give(double m_s2, double for_s);
+	void carry_ends(); // (Stage 1637) the carry over: the lab told, not a gesture made // (Stage 1637) an OPEN vessel in hand: how hard it is being accelerated
 	float shake_offset(int index) const; // how far a key's shake has it from the hand, or from where it stands (over it), px down
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
@@ -1584,6 +2298,26 @@ struct Ui::Impl {
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
 	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
+	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
+	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
+	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
+	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
+	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
+	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
+	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
+	struct Mid {
+		int round;
+		std::string text;
+	};
+	std::vector<Mid> mids;
+	int mid_rounds = 1;
+	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
+	double steps_share = 1.0;
+	int64_t mid_ticks = 0; // the ticks the frame owed when its turns were placed (a cut frame's replay places them as it did)
+	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
+	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
@@ -1595,6 +2329,13 @@ struct Ui::Impl {
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
 	double reach_cm = 0.0, reach_v = 0.0;
+	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
+	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
+	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's
+	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
+	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
+	double ramp_s = 0.0, ramp_tilt = 0.0;
+	bool ramp_due = false; // a pour is eased in once where it begins: at the approach's end, and where the bar's wait ends and it goes on (Waits to Pours)
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
@@ -1632,40 +2373,67 @@ struct Ui::Impl {
 	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
-	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0;
+	static constexpr double STILL_S = 1.0 / POUR_PACE;
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
 	std::vector<uint32_t> bar_colours;
 	// (Stage 381, GAME_SPEC §13, To a mark; the user, 2026-12-09) The target bar, the pour bar's companion: the vessel
 	// poured into, as the pour bar is the vessel in hand, its target line what it will hold after the pour
-	// (`into_expected`: what it held at the press and what the pour moves, added). The pour bar stands beside the vessel
-	// in hand, its foot at the pivot it turns about, on its side away from what it pours into, clear of it at any turn
-	// (`bar_turn_r`: its farthest corner from the pivot); the target bar beside what it pours into, its top at that
-	// vessel's top, on its other side. Their heights never overlap: the pointer's height says which it drives
+	// (`into_expected`: what it held at the press and what the pour moves, added). (Stage 1685) The two bars stand as pairs stacked about
+	// the press, the pouring vessel's above it and the target vessel's below it. The pointer's height says which it drives
 	// (`bar_target`), once it has left the press's height by more than SNAP_PX (`bar_armed`: a hand's shake is no choice).
+	// (Stage 1736) a bar's rails: the pour's regions, each volume where the bar's liquid stands for the amount poured p: `pours` the vessel in hand's
+	// (its level falls from `base` as p), the target's (rises from `base`)
+	struct RailSpec {
+		lab::PourRange range;
+		double base = 0.0;
+		bool pours = true;
+	};
+	static constexpr double RAIL_DROP_ML = 0.05; // (the least poured where the lab gives no drop: Stage 1709's BAR_NEAR_ML, the bar's own resolution)
+	static constexpr uint32_t RAIL_GREEN = 0x3cc060ffu, RAIL_YELLOW = 0xf0d428ffu, RAIL_RED = 0xf05a5aff;
+	static constexpr float RAIL_W = 6.0f, RAIL_PAD = 40.0f, RAIL_STUB = 10.0f;
 	struct Bar {
 		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
 		int out = 1; // the side it is written on, away from its vessel: 1 its right, -1 its left
 		int item = -1; // the vessel it is a view of
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
-		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * BAR_PX : foot; }
-		double ml_at(float y) const { return static_cast<double>(foot - y) / BAR_PX * capacity; }
-		float top() const { return foot - BAR_PX; }
-		Rect box() const { return Rect{ left, foot - BAR_PX, BAR_W, BAR_PX }; }
+		float px = BAR_PX; // (Stage 779) its height: a pour's BAR_PX, a card's what the card holds
+		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * px : foot; }
+		double ml_at(float y) const { return static_cast<double>(foot - y) / px * capacity; }
+		float top() const { return foot - px; }
+		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; } // (the mL column)
+		// (Stage 1665) the writing's room left of the mL column: BAR_WRITE (a note's 40 px in, its 75 px of words)
+		Rect pair() const { return Rect{ left, foot - px, BAR_FULL, px }; } // (Stage 1665) both columns
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
+	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
+	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
 	bool bar_armed = false;
-	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
+	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
+	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant
+	float bar_dwell_y = 0.0f;
+	double bar_dwell_s = 0.0; // (Stage 1693: how long the pointer has stood inside the band, off the aim)
+	static constexpr double BAR_DWELL_S = 0.25;
+	float bar_aim_y = 0.0f;
+	bool bar_aim_held = false;
+	static constexpr float BAR_BAND_PX = 1.1f, BAR_LAG_PX = 0.5f; // (out of the band the aim comes to half a pixel behind the pointer: the line under it to 1.5 px, as Stage 1678's tests hold it)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
+	std::map<std::string, std::pair<std::vector<uint32_t>, uint32_t>> card_colours; // (Stage 779) each card's bar's, and its bed's, by its vessel
 	// (Stage 475) each bar's bed, its settled solids' colour as the flat picture's sediment (none known: a sand's)
 	static constexpr uint32_t BED_COLOUR = 0xb8b0a0ffu;
 	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
-	void bar_anchor(); // (at the press) the pivot and the turn's reach
+	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
+	bool pour_layers = false; // (Stage 1685) the pointer on the layers' side of a pour's centre line: kept until it is SIDE_PLAY_PX past the line the other way (`side_follow`)
+	static constexpr float SIDE_PLAY_PX = 5.0f; // (more than a hand's 3 px of shake)
+	float bar_veil = 1.0f;
+	double bar_veil_at = 0.0;
+	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
+	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
@@ -1676,7 +2444,7 @@ struct Ui::Impl {
 	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
 	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
-	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_follow(float y, bool crossed = false); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	// (Stage 1232; the user, 2026-12-24: "pouring exactly to the line should be trivial, not a precision job") what would be
@@ -1684,9 +2452,46 @@ struct Ui::Impl {
 	std::vector<double> bar_layers() const;
 	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
 	// the line between two layers stops there (Stage 1232)
-	static constexpr float LAYER_SNAP_PX = 24;
+	static constexpr float LAYER_SNAP_PX = 15; // (Stage 1709: was 24; Stage 1232 aims 14 px off the line, one to spare)
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
+	// (Stage 1398, GAME_SPEC §13 water tap, held under it; ui_tap.cpp) a vessel in hand held under a water tap's spout and
+	// filled to its bar's line, the pour bar's gesture with the tap the target: pressed over the tap, the vessel goes
+	// under its nozzle (over HAND_S) and stands still there (hand_held); its bar beside it, the line what it is to hold;
+	// held still STILL_S, the tap fills it to the line; moved, the tap shut until it holds again; let go, the tap shut and
+	// the vessel back to the hand over HAND_S. Its own state, not the pour's hand (a fill has no tilt)
+	int tap_fill = -1; // the tap, while a hand holds a vessel under it
+	bool tap_running = false, tap_seen_open = false;
+	double tap_run_to = 0.0, tap_held_at = -1.0e9, tap_left_at = -1.0e9;
+	Rect tap_from{}, tap_left_rect{}; // where it was drawn as it went to the nozzle, and as it was let go
+	int tap_left_item = -1;
+	static constexpr float NOZZLE_GAP = 6.0f; // the vessel's mouth under the nozzle, pixels
+	bool begin_tap_fill(int tap);
+	void tap_fill_frame(double seconds);
+	void end_tap_fill(bool tell = true); // (tell: its tap shut, if it was filling)
+	std::optional<Bar> tap_bar() const;
+	double tap_bar_target(float y) const;
+	std::vector<double> tap_bar_stops() const;
+	Rect under_nozzle(const Rect &r) const; // where a vessel drawn at r stands held under the nozzle
+	// (Stage 1400, the tap track's T5, hands-free) a vessel standing under a tap, nothing in hand: its bar shown once the
+	// pointer has rested on it CHIPS_REST_S (at once for the keys' focus on its square), the line where the pointer is over
+	// the bar; a press there fills it to that line (`fill {tap, to_ml}`); by the keys its stop `fill:<id>` (a slider of
+	// its square, after the vessel by Tab), Up and Down its line a mark (bar_step), Enter fills
+	int stand_tap = -1, stand_vessel = -1, stand_hover = -1;
+	double stand_hover_since = -1.0e9, stand_to = -1.0;
+	bool stand_running = false, stand_seen_open = false;
+	float stand_preview_y = -1.0f; // the pointer's height over its bar, the screen's (none: under nought)
+	int bar_vessel() const { return tap_fill >= 0 ? drag : stand_vessel; }
+	int bar_tap() const { return tap_fill >= 0 ? tap_fill : stand_tap; }
+	bool stand_keyed() const { return tap_fill < 0 && stand_vessel >= 0 && kb_focus == "fill:" + id(stand_vessel); }
+	int tap_over(int vessel) const; // the tap that runs into it now (-1: none)
+	std::optional<Bar> bar_beside(int vessel, int tap) const;
+	double bar_line(const Bar &bar, double has, float y) const; // a height on the bar, as a line locked onto its stops
+	void tap_stand_frame(double seconds);
+	bool stand_bar_at(float x, float y) const; // the screen's point: on its bar, where a press fills it
+	bool press_stand_bar(); // a press on its bar: filled to it
+	void stand_fill(double ml); // filled to ml (at or under what it holds: the tap shut)
+	void tap_drawn(int index, Rect &r) const; // (in drawn) on its way to the nozzle, held there, or back to the hand
 	// (Stage 1231, GAME_SPEC §13.18, D28) the bars told: each as it was last painted, a region where it stands; and once a
 	// pour by hand stops, what went over and what is left, said
 	struct BarSaid {
@@ -1699,7 +2504,61 @@ struct Ui::Impl {
 	std::string plain_name(int index) const; // an item's id as it is said: "cup c"
 	double segment_ml = -1.0; // what was in it as it began to run; under nought: nothing has run since the last was said
 	void say_poured(double held, double runs_ml_s);
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed);
+	int layer_at_slot(int item, const Bar &bar, float y) const; // (Stage 1665) the layers' column's
+	// (Stage 1678, S2c) the layers' column read by its own scale: its slots' edges, the pointer's side, the volume at a height on it
+	void bar_volumes(const Bar &bar, std::vector<double> &layers, double &bed_ml) const;
+	std::vector<double> bar_edges(const Bar &bar, bool *bed = nullptr, bool *air = nullptr) const;
+	// (Stage 1678) the scale a pointer reads by: bar_edges as they were when a pour or a tap's fill began, held while it runs, so the
+	// volume a pointer chose does not move as the contents change under it
+	mutable std::map<int, std::pair<std::vector<double>, std::pair<bool, bool>>> frozen_scale;
+	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
+	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
+	bool pointer_on_layers(const Bar &bar) const;
+	bool side_follow(); // (Stage 1685) the pour's side from the pointer's x: kept with SIDE_PLAY_PX of play either way; true if it changed
+	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
+	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
+	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = lab::CROSSING_S;
+	struct SlotEase {
+		std::vector<float> from, to;
+		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)
+		size_t n = 0; // (the slots it eases to; the vectors are longer while a slot collapses)
+		double since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, SlotEase> slot_ease;
+	struct BarCross {
+		bool side = false, wright = false; // (wright, wsince: the words' own side, a pour's pairs)
+		double wsince = -1.0e9;
+		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
+	};
+	std::map<int, BarCross> bar_cross;
+	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
+	float veil_goal() const {
+		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
+		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
+		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
+	}
+	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
+	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
+	bool bars_easing() const {
+		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
+			return true; // (Stage 1685: the veil still easing)
+		}
+		for (const auto &[item, e] : slot_ease) {
+			(void)item;
+			if (a11y_clock - e.seen <= 0.5 && a11y_clock >= e.seen && a11y_clock - e.since < SLOT_EASE_S) {
+				return true;
+			}
+		}
+		for (const auto &[item, c] : bar_cross) {
+			(void)item;
+			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && a11y_clock - c.since < CROSS_EASE_S) {
+				return true;
+			}
+		}
+		return false;
+	}
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -1712,22 +2571,10 @@ struct Ui::Impl {
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
 	static constexpr double BACK_SECONDS = 0.6;
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
-	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
+	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {
 		speed = speed_now(); // (Stage 214: from where the clock runs)
-		double next = speed;
-		if (way > 0) {
-			for (const double stop : SPEED_STOPS) {
-				if (stop > speed * (1.0 + 1.0e-9)) {
-					next = stop;
-					break;
-				}
-			}
-		} else {
-			for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
-				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
-			}
-		}
+		const double next = speed_key_stop(speed, way);
 		speed = std::min(next, lab_view.limits.speed_most);
 	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
@@ -1891,6 +2738,16 @@ struct Ui::Impl {
 		double share(double now) const;
 	};
 	std::map<std::string, Cap> caps;
+	// (Stage 1623, GAME_SPEC §13 A balloon's shape, SM1) a balloon's neck as drawn: put on a mouth or taken off it over
+	// NECK_S of the screen's clock, rolled from the radius it was drawn at to the one it is held at (the lab's is on or
+	// off at once), as a screw cap is put on; by the item
+	static constexpr double NECK_S = 0.3;
+	struct Neck {
+		double to_cm = 0.0, since = -1.0e9, from_cm = 0.0; // the radius it is held at, the clock as that changed, and the one drawn then
+		double at(double now) const;
+	};
+	std::map<std::string, Neck> necks;
+	void necks_follow();
 	// (Stage 644, GAME_SPEC §12.8 SM1, §13 centrifuge) a tube going into a centrifuge's rotor or out of it (the lab's is
 	// in or out at once): in, from where it was seen to over the rotor's mouth over HAND_S, in front as a hand has it,
 	// then down into its bucket over INTO_S, behind the housing's front; out, the other way. It changes layer only clear
@@ -1922,6 +2779,8 @@ struct Ui::Impl {
 	bool rotored(int index, Rect &at, bool &in_hand, float *off = nullptr) const;
 	void caps_follow();
 	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
+	// (Stage 1473) whether its cap is on as the lab has it: a screw cap, or a spirit burner's
+	static bool cap_on(const ItemView &v) { return v.screwed || (v.spirit && v.capped); }
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
@@ -1951,6 +2810,7 @@ struct Ui::Impl {
 	static constexpr double CHIPS_REST_S = 0.3;
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
+	bool press_on_chip = false; // (Stage 1712) the press now held began on a chip (chips are in front of the tables' panel: its release is not the guard's, whatever the press did to them)
 	double chip_since = 0.0, chip_from_ml = -1.0;
 	static constexpr double CHIP_HOLD_S = 0.35;
 	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)
@@ -1962,6 +2822,7 @@ struct Ui::Impl {
 	void pin_chips();
 	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
 	void chip_let_go();
+	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
@@ -2017,6 +2878,10 @@ struct Ui::Impl {
 	bool puzzle_shown() const;
 	bool section_solved(const std::string &section) const;
 	std::vector<HelpPart> help_layout() const;
+	std::vector<HelpPart> help_layout_as(bool open) const; // (Stage 1382) as it is folded (its tab alone) or open
+	Fold help_fold; // (Stage 1382) the puzzle's help card, folded to its tab
+	void help_follow(float x, float y);
+	void help_rest(); // (Stage 1382) with booknotes_rest: the tab rested on opens the card
 	bool help_at(float x, float y) const;
 	bool help_press(float x, float y);
 	std::optional<Rect> summary_row_button(int j) const;
@@ -2150,7 +3015,9 @@ struct Ui::Impl {
 	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
 	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
 	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
-		return k == 0 ? Rect{ 1120, 14, 120, 36 } : k == 1 ? Rect{ 1246, 14, 84, 36 } : Rect{ 1336, 14, 96, 36 };
+		// (Stage 1570) left of the room's pill, so a step may record a piece of gear worn (the pills stay the player's)
+		const float x = ROOM_PILL.x - 12 - (120 + 6 + 84 + 6 + 96);
+		return k == 0 ? Rect{ x, 14, 120, 36 } : k == 1 ? Rect{ x + 126, 14, 84, 36 } : Rect{ x + 216, 14, 96, 36 };
 	}
 	bool recorder_locate(std::string_view what, Rect &r) const;
 	std::unique_ptr<TutorialRecorder> make_recorder(); // (its names and its drops the screen's)
@@ -2297,6 +3164,14 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
+		// word on its second line, and the lab's own sentence heard with it in the tree
+		bool lost = false;
+		// (Stage 1644, SM1) how much of the lost mark is shown, 0 to 1, eased as `tick` is: the gate on the empty hand
+		// turns `lost` off at a pick-up and on again at a set-down, and neither the cross nor the word may appear or
+		// vanish in a single frame (the stage's own review, second round)
+		float lost_share = 0.0f;
+		std::string lost_says;
 		Rect rect() const { return Rect{ ax + dx - w / 2, ay + dy - h, w, h }; }
 	};
 	std::vector<HudLabel> hud_labels;
@@ -2324,6 +3199,7 @@ struct Ui::Impl {
 	std::vector<std::string> ring_lines(const HudLabel &l, const std::string &read) const; // the box over the ring
 	std::optional<Rect> ring_chip(std::string_view name) const; // one of the open ring's
 	bool label_at(float x, float y) const; // on the open ring
+	bool labels_take() const; // whether a press on a label or its ring is theirs now (nothing in hand, no editor)
 	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
 	void label_leave(float x, float y); // the pointer out of both: closed
 	void paint_label_ring();
@@ -2347,6 +3223,7 @@ struct Ui::Impl {
 	// (Stage 288) the point a square stands for: its middle, or, where nothing is drawn there and the hand is empty, the
 	// body of the item whose footprint holds it (a burette 3 px wide at its square's edge); -1 its item, if any
 	bool kb_square_point(const std::string &square, float &x, float &y, int &item) const;
+	void nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const; // (Stage 779) a body's own point
 	std::string kb_took; // (Stage 288) the square a key took up what is in hand from, and where: Enter there puts it back
 	// (Stage 288) glass tubing laid by keys: on the bench, the arrows move a point a quarter of a square at a time (the
 	// room's layout, px), the focus the square it is in, and Enter lays the tubing's next point there
@@ -2463,8 +3340,7 @@ struct Ui::Impl {
 	bool calc_fresh = false;
 	std::array<std::string, 8> calc_fields{};
 	// the reference: its page; the model's solubility, worked out once it is shown
-	int reference_page = 0;
-	std::vector<std::pair<double, double>> solubility_rows; // C, mol/kg
+	int reference_page = 1; // (Stage 1487) 1 the compendium (its list, or its table: the "elements" entry's), 2 reactions; (Stage 1486) 3 to 6 the tables (PAGES' order)
 	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
 	std::string plan_target, plan_grams, plan_purity = "99";
 	std::vector<int> plan_reactions;
@@ -2495,7 +3371,7 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
-	static Rect notices_button() { return Rect{ 1790, 14, 120, 36 }; }
+	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
 	static uint32_t level_colour(lab::Notice::Level level) {
@@ -2509,14 +3385,18 @@ struct Ui::Impl {
 	void paint_notices();
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
-	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
-	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
-	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "solubility" }; // (Stage 1277: the species' table became the compendium)
+	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
+	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
+	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
+	static constexpr int PAGE_COUNT = static_cast<int>(std::size(PAGES)), FIRST_TABLE_PAGE = 3;
+	static_assert(std::tuple_size_v<decltype(ref_from)> == static_cast<size_t>(std::size(PAGES)));
+	static constexpr int MIXTURES_PAGE = 7; // (Stage 1730) the named mixtures met: in the tables' panel alone (the notebook's strip has no entry for it)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *CALC_TO_PAGE = "what one substance does with another: on its page (the "; // (Stage 1404)
 	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
-	static Rect notebook_rect(const std::string &what);
+	static Rect notebook_rect(const std::string &what); // (the reference's strip: `ref_button`, which pages the bench gives)
 	static Rect plot_area() { return Rect{ NOTEBOOK.x + 60, NOTEBOOK.y + 370, NOTEBOOK.w - 90, 330 }; }
 	// the notebook's columns: its labels, in the order first written
 	std::vector<std::string> note_labels() const;
@@ -2542,7 +3422,7 @@ struct Ui::Impl {
 	// screen's, both faces'
 	struct Face {
 		bool ideal_shown = false;
-		std::string message;
+		ReasonWords message;
 		uint64_t viewed = 0;
 		LabView lab_view, view;
 		int supply_base = 0, cabinet_count = 0;
@@ -2617,7 +3497,7 @@ struct Ui::Impl {
 	// at a frame: a picture captured apart taken in; the next supply with none, begun
 	void follow_pictures();
 	// ---- the searches (Stage 61): a field over Supplies and one over Storage
-	static Rect search_rect(int which) { return which == 1 ? Rect{ CABINET.x + 104, CABINET.y + 6, 126, 26 } : Rect{ OUTBOX.x + OUTBOX.w - 230, OUTBOX.y + 5, 222, 26 }; }
+	static Rect search_rect(int which) { return which == 1 ? Rect{ CABINET.x + CABINET.w - 16 - 200, CABINET.y + 14, 200, 30 } : Rect{ OUTBOX.x + OUTBOX.w - 230, OUTBOX.y + 5, 222, 26 }; }
 	bool search_press(float x, float y);
 	bool type_search(Ui::Key key, uint32_t codepoint);
 	void paint_search(int which);
@@ -2655,6 +3535,57 @@ struct Ui::Impl {
 	bool type_plan(Ui::Key key, uint32_t codepoint);
 	void paint_planner();
 	void paint_notebook();
+	// ---- (Stage 1173, GAME_SPEC §13.29) the notebook's reaction log and metal chart, its tabs 4 and 5: each process seen
+	// running, once (kept with progress); a row a metal met, from the chart the engine made at build
+	static constexpr int LOG_TAB = 4, CHART_TAB = 5;
+	static constexpr int ACID_TAB = 6; // (Stage 1368, §13.30) the acid chart: a row an acid or a base met
+	static bool list_tab(int tab) { return tab == LOG_TAB || tab == CHART_TAB || tab == ACID_TAB; }
+	ReactionLog reaction_log;
+	// a list's scroll: where it goes (px down from its top) and where it is drawn, eased there by the screen's clock (no
+	// frame's jump: SM1's rule on the screen's own panels); a row logged above what is shown moves both, so nothing moves
+	struct Scrolled {
+		double to = 0.0, at = 0.0;
+	};
+	Scrolled log_scroll, chart_scroll, acid_scroll;
+	static constexpr double SCROLL_EASE_S = 0.12; // the easing's time constant
+	static constexpr double SCROLL_NOTCH_PX = 60.0; // a wheel's notch
+	static constexpr float LOG_SIZE = 15.0f, LOG_NOTE_SIZE = 13.0f, LIST_GAP = 12.0f;
+	static constexpr float CHART_ROW_H = 92.0f;
+	// (Stage 1368) an acid row: its name, the pKa's numbers, the plot of its forms' shares, the axis, a line a colour change
+	static constexpr float ACID_HEAD_H = 36.0f, ACID_PLOT_H = 60.0f, ACID_AXIS_H = 16.0f, ACID_CHANGE_H = 15.0f;
+	float acid_row_height(size_t changes) const {
+		return ACID_HEAD_H + ACID_PLOT_H + ACID_AXIS_H + static_cast<float>(changes) * ACID_CHANGE_H + LIST_GAP;
+	}
+	static Rect list_area() { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 56, NOTEBOOK.w - 40, NOTEBOOK.h - 76 }; }
+	// a row as laid: the log's (its index in the log, newest first on the screen) or the chart's (its row), its box at the
+	// scroll drawn, its runs, its words for who reads the screen
+	struct ListRow {
+		std::string name; // "reaction:K" (K from 0, the newest), "metal:<ion>"
+		Rect box;
+		std::vector<typeset::Laid> laid;
+		std::string said;
+		const MetalRow *metal = nullptr;
+		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
+	};
+	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
+	float log_row_height(const LoggedReaction &r) const;
+	// (Stage 1488, SM1) each row's height as shown, oldest first: a row's height changes with what its words say (its bench
+	// solved), and eases from where it stood to there, the rows under it moving with it, the scroll limit with the total;
+	// none while the log's tab is shut (every row then shown at its height)
+	std::vector<double> log_h;
+	float log_shown_h(size_t row) const;
+	std::vector<typeset::Run> log_row_runs(const LoggedReaction &r) const;
+	std::string log_row_words(const LoggedReaction &r) const; // (Stage 1514) its equation in words, as it may be told (shown_as)
+	double list_height(int tab) const; // all its rows, px
+	bool list_rect(const std::string &name, Rect &r) const;
+	std::string bench_id() const;
+	void see_reactions(); // as each view of the real lab is taken
+	void ease_lists(double seconds);
+	bool lists_moving() const { return log_scroll.at != log_scroll.to || chart_scroll.at != chart_scroll.to || acid_scroll.at != acid_scroll.to; }
+	bool lists_wheel(float x, float y, double notches); // the wheel over the log or the chart: true where it took it
+	void paint_lists();
+	void paint_acid_row(const ListRow &row); // (Stage 1368) its plot, its pKa, the colour changes met
 	// ---- the report (GAME_SPEC §13.2, Stage 54): once a tutorial is complete, under its card in place of the readout
 	bool report_active() const { return tutorial && tutorial->view().state == TutorialView::Complete && !tutorial->report().empty(); }
 	void clear_report();
@@ -2719,9 +3650,9 @@ struct Ui::Impl {
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
-	static Rect debug_button() { return Rect{ 1670, 14, 110, 36 }; }
+	static Rect debug_button() { return Rect{ MENU_X + 174, 304, 154, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 90) the room's lights: a click dims them a step, from the last back to full
-	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
+	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 154, 36 }; } // (Stage 779: the clock's menu)
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
 	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
@@ -2770,7 +3701,7 @@ struct Ui::Impl {
 	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
-	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
+	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 312, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
 	// time (the wheel or a trackpad's two fingers anywhere while it is open, or its bar held), as Supplies' cabinet is;
 	// a row the search leaves, or out of sight, is not drawn and takes no press
@@ -2815,12 +3746,17 @@ struct Ui::Impl {
 	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
 	bool guided() const { return running() && strictly(); }
 	// its clock stands while the step asks for a gesture; free, the clock is the player's
-	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
-	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }
+	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time; Stage 1412:
+	// nor while a tap fills to the height its bar was pressed at)
+	// (Stage 1575) as a tap's fill runs it (Stage 1412), a dipped loop held in a flame runs the clock: its drop dries and its
+	// salt goes into the flame
+	bool loop_in_flame() const {
+		return std::any_of(view.items.begin(), view.items.end(), [](const ItemView &v) { return !v.flame_bead.empty(); });
+	}
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0 && !stand_running && tap_fill < 0 && !loop_in_flame(); }
 	bool asks_click(const std::string &what) const;
 	bool asks_drag(int index) const;
 	// refused, with what the step asks for instead
-	float screen_px = 0.0f, screen_py = 0.0f; // (Stage 779) the pointer on the screen, unzoomed: where the cards are
 	bool details_by_right = false; // (Stage 1028) the details opened by the right button on an item, held until visited
 	float right_x = -1.0f, right_y = -1.0f; // (Stage 1191) where the right button opened them: the pointer there has not yet gone to them
 	// (Stage 1363, Playtest: "Not now" said the whole step with its crucible already weighed, and a player weighed it again
@@ -2858,6 +3794,7 @@ struct Ui::Impl {
 	};
 	std::vector<InTheWay> in_the_way;
 	std::string last_take; // the last supply taken out, as its command
+	std::optional<std::set<std::string>> commands_seen; // (Stage 1438) Ui::take_commands: none until it is asked
 	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
 	bool cleared = false; // it did: the rest of the gesture is its own
 	static constexpr size_t MOST_IN_THE_WAY = 4;
@@ -2933,6 +3870,26 @@ struct Ui::Impl {
 
 	// how large an item is drawn
 	void size_of(const ItemView &v, float &w, float &h) const;
+	// (Stage 1429, GAME_SPEC §13 A balloon's shape) a balloon's neck: held at the outside of the mouth it is on (its own
+	// radius on none), cm; its rubber, g (its cell's wall); its rubber as a vessel's glass, upside down (none: burst)
+	double balloon_mouth_cm(const ItemView &v) const;
+	static double rubber_g(const ItemView &v);
+	std::shared_ptr<const glass::Vessel> balloon_shape(const ItemView &v) const;
+	// (Stage 1429) each balloon's shape as last drawn: held while no point of its drawn outline has moved by more than a
+	// quarter of the screen's pixel at the view since (what its rays were traced through is kept the while)
+	// (Stage 1647) what each balloon was last asked at and the answer
+	struct BalloonDrawn {
+		double gas = -1.0, mouth = -1.0, rubber = -1.0, quarter = -1.0;
+		std::shared_ptr<const glass::Vessel> held, shape;
+	};
+	mutable std::map<std::string, BalloonDrawn> balloon_drawn;
+	mutable int64_t balloon_asks = 0, item_asks = 0; // (Stage 1647) balloon_shape's calls; item_at's (Ui::balloon_asks, item_asks)
+	bool balloon_hold_legacy = false; // (Stage 1647) a test's switch: the hold as Stage 1429 made it (one entry for an id, no memory)
+	mutable int64_t balloon_solves = 0; // (Stage 1647) the shapes solved anew (Ui::balloon_solves)
+	bool balloon_log = false;
+	mutable std::set<std::string> balloon_states; // (Stage 1647) each state a balloon was asked at, when balloon_log
+	mutable int64_t balloon_compares = 0; // (Stage 1647) balloon_moved_cm's calls (Ui::balloon_compares)
+	static double balloon_moved_cm(const glass::Vessel &a, const glass::Vessel &b);
 
 	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42; Stage 185 its parts' rectangles: ui_kinds.hpp)
 	// A place of an item in its own frame (0 to 1 across and down its rectangle, upright) on the screen, as it is
@@ -3036,7 +3993,9 @@ struct Ui::Impl {
 
 	// ---- the cabinet (Stage 48): every item in a square box of one size, two to a row, its name under it; as many rows
 	// as fit over the trash on the screen, scrolled a whole row at a time (by the wheel over it, or its bar)
-	static constexpr float CAB_BOX = 100, CAB_ROW = 124, CAB_TOP = 160, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 12;
+	static constexpr float CAB_BOX = 104, CAB_ROW = 114, CAB_TOP = CABINET.y + 100, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 14;
+	static constexpr int CAB_COLS = 4; // (Stage 779, the mockup: four columns)
+	static constexpr float CAB_GAP = 10;
 	static int cabinet_shown_rows() { return static_cast<int>((CAB_BOTTOM - CAB_TOP) / CAB_ROW); }
 	int cabinet_rows() const;
 	int cabinet_most_from() const { return std::max(cabinet_rows() - cabinet_shown_rows(), 0); }
@@ -3065,9 +4024,12 @@ struct Ui::Impl {
 	}
 	// (Stage 241) its tabs: two rows of four under its title, each as wide as the longer label of its column
 	static Rect tab_rect(int theme) {
-		static constexpr float X[] = { 10, 54, 98, 190 }, W[] = { 40, 40, 88, 40 };
-		const int col = theme % 4, row = theme / 4;
-		return Rect{ CABINET.x + X[col], CABINET.y + 38 + static_cast<float>(row) * 26, W[col], 22 };
+		// (Stage 779, the mockup) one row of rounded chips under the title, each as wide as its word
+		float x = CABINET.x + 16;
+		for (int k = 0; k < theme; ++k) {
+			x += 14 + 6.6f * static_cast<float>(std::char_traits<char>::length(themes::KEYS[k])) + 5;
+		}
+		return Rect{ x, CABINET.y + 56, 14 + 6.6f * static_cast<float>(std::char_traits<char>::length(themes::KEYS[theme])), 28 };
 	}
 	bool tab_shown(int theme) const { return theme == 0 || (cabinet_tabs & (1u << theme)) != 0; }
 	bool tab_press(float x, float y);
@@ -3092,6 +4054,9 @@ struct Ui::Impl {
 
 	// where an item is drawn (not counting a drag)
 	Rect rect(int index) const;
+	// (Stage 779, the mockup) a Supplies tile's picture: inside its light tile, over its name; a supply drawn live by the pass
+	// stands in it, and its picture is captured of it and painted there, so the two are one
+	static Rect tile_picture(const Rect &b) { return Rect{ b.x + 12, b.y + 6, b.w - 24, b.h - 30 }; }
 
 	// a vessel's mouth across, in pixels as it is drawn (its glassware's inside at the mouth, or a third of it)
 	float mouth_px(int index) const;
@@ -3147,7 +4112,7 @@ struct Ui::Impl {
 	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
 	// stood on it
-	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); } // (a drained paper holds a drop or two)
+	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); } // (a drained paper holds its pores' water and its residue's, Stage 773, and a drop or two)
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;
@@ -3210,13 +4175,16 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
+	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
+	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
-	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
-	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
-	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 96, 36 }; } // (Stage 779: the clock's menu)
+	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect reset_rect() { return Rect{ MENU_X + 118, 122, 84, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
 	// health and what the room's air is worth, each full at 1 and empty at 0
 	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
@@ -3225,17 +4193,49 @@ struct Ui::Impl {
 	// 1550 (the clock's text and "keeping" stand at 1120 and 1220, the notebook's button to 1110). Interim, by the
 	// inbox's q1260 and Screen's word: their labelled pair goes in a pill left of the clock once Stage 779 takes the top
 	// bar away, by giving this rect the pill's place (220 px wide and the words fit beside the bars).
-	static Rect safety_rect() { return Rect{ 1436, 6, 110, 52 }; }
-	static Rect safety_bar(bool room) {
-		const Rect r = safety_rect();
-		return Rect{ r.x, r.y + (room ? 26.0f : 4.0f), r.w, 18 };
+	// (Stage 779, q1260) the pill left of the clock's: the bars 200 px wide, their words beside them
+	// (Stage 1570, the user's q1664 A) one pill of the person: each of their four bars beside the gear that guards it,
+	// two by two (goggles and eyes, the lab coat and body; gloves and hands, the gas mask and lungs), a click on a piece
+	// wears or takes it off; the room's air apart, in a pill of its own left of it (a mask spares the person, not the room)
+	struct GearPair {
+		const char *piece, *part, *word, *said; // the gear's name (the lab's), its bar's name, the bar's word, the tree's
+	};
+	static constexpr GearPair GEAR[4] = { { "goggles", "eyes", "eyes", "your eyes' health" }, { "lab_coat", "body", "body", "your body's health" },
+		{ "gloves", "hands", "hands", "your hands' health" }, { "gas_mask", "lungs", "lungs", "your lungs' health" } };
+	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 128;
+	static constexpr Rect SAFETY_PILL{ CLOCK_PILL.x - 12 - (16 + 2 * PERSON_CELL + 8), 10, 16 + 2 * PERSON_CELL + 8, 52 };
+	static constexpr Rect ROOM_PILL{ SAFETY_PILL.x - 12 - 186, 10, 186, 52 };
+	static Rect safety_rect() { return Rect{ SAFETY_PILL.x + 12, SAFETY_PILL.y, SAFETY_PILL.w - 20, 52 }; }
+	static Rect gear_rect(int k) { // the piece's icon: its column, its row
+		return Rect{ SAFETY_PILL.x + 12 + static_cast<float>(k / 2) * PERSON_CELL, SAFETY_PILL.y + 4 + static_cast<float>(k % 2) * 24, GEAR_ICON, GEAR_ICON };
 	}
-	static bool safety_wide() { return safety_rect().w >= 200.0f; } // room for the words beside the bars, not in them
+	static Rect person_bar(int k) { // the part's bar, beside its piece
+		const Rect g = gear_rect(k);
+		return Rect{ g.x + GEAR_ICON + 6, g.y + 3, PERSON_BAR, 14 };
+	}
+	static Rect safety_bar(bool room) { // the lungs' (beside the mask), or the room's air
+		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 19, 128, 14 } : person_bar(3);
+	}
+	static bool safety_wide() { return true; } // room for the words beside the bars, not in them
+	static int gear_of(std::string_view piece) {
+		for (int k = 0; k < 4; ++k) {
+			if (piece == GEAR[k].piece) {
+				return k;
+			}
+		}
+		return -1;
+	}
+	bool gear_offered(int k) const;
+	bool gear_worn(int k) const;
+	double part_left(int k) const;
 	void paint_safety();
+	void paint_gear(int k);
+	bool gear_press(float x, float y);
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
-	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
-	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128, VIEWED.y + 6, 52, 28 }; }
+	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
+	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
+	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
 	bool fit_button_shown() const { return vw != default_view(); }
 	bool view_buttons_at(float x, float y) const {
@@ -3304,6 +4304,10 @@ struct Ui::Impl {
 	void type_amount(Ui::Key key, uint32_t codepoint);
 
 	bool act(const json &command);
+	void tell_hand(); // (Stage 1559)
+	void paint_marks(); // (Stage 1559) a mark's letter
+	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
+	static constexpr float MARK_CHIP_H = 24.0f;
 
 	const std::string &id(int index) const { return view.items[static_cast<size_t>(index)].id; }
 	// (Stage 61) a fresh copy's carry over: put where it stays (on the bench, on or under equipment, handed in to
@@ -3478,6 +4482,79 @@ struct Ui::Impl {
 	int slot_at(float x, float y) const;
 	Rect goal_button(int k) const { return Rect{ slot_rect(k).x + 20, slot_rect(k).y + 4, 58, 22 }; }
 	const Goal *goal_of(int k) const;
+	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
+	// the room's top-left corner (ui_goal_strip.cpp)
+	static constexpr float GOAL_CHIP_W = 320.0f, GOAL_CHIP_H = 52.0f;
+	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 4;
+	struct GoalChip {
+		std::string id;
+		float fill = 0.0f; // its way as drawn, eased toward the goal's
+		float met = 0.0f; // 0 to 1: met, crossfaded
+	};
+	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
+	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
+	// lived in GoalChip, which only the strip's own goals have, so the pill's ring turned to a red cross in one frame
+	// (SM1). Keyed by goal id; a goal not in it reads 0.
+	std::map<std::string, float> goal_lost_eased;
+	float lost_eased(const Goal &g) const {
+		const auto it = goal_lost_eased.find(g.id);
+		return it == goal_lost_eased.end() ? 0.0f : it->second;
+	}
+	std::vector<GoalChip> goal_chips;
+	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
+	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
+	std::vector<const Goal *> strip_goals() const;
+	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
+	std::string goal_lost_line() const;
+	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
+	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
+	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
+	// is not read a verdict they are still acting on. The one reckoning for all three places that show it -- the label's
+	// cross and word, the strip chip's state, and both of their values in the accessibility tree. It was in only one of
+	// them at first, and the labels went on saying "lost" mid-carry with no reason anywhere (the stage's own review)
+	bool lost_shown() const { return !hand_carry_on; }
+	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
+	float goal_strip_x() const;
+	float goal_strip_y() const; // (Stage 1574)
+	Rect goal_chip_rect(std::size_t k) const;
+	bool goal_counted(const Goal &g, const std::string &held) const;
+	std::string held_in_slot(int slot) const;
+	float goal_way(const Goal &g, int &met_terms) const;
+	std::string goal_state(const Goal &g, bool with_loss = true) const;
+	void ease_goal_strip(double seconds);
+	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
+	std::array<float, 4> gear_hint{};
+	bool gear_pointed(int k) const;
+	void ease_gear_hint(double seconds);
+	bool gear_hint_moving() const;
+	bool goal_strip_moving() const;
+	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
+	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
+	// line came up in jumps and stood past its three seconds.
+	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
+	bool goal_strip_on() const;
+	bool goal_strip_told() const;
+	void paint_goal_strip();
+	bool goal_strip_press(float x, float y);
+	void open_goal_slot(int slot);
+	// ---- (Stage 1670, GAME_SPEC §13.7 "In sequence") the button a solved puzzle shows (ui_help.cpp)
+	float next_alpha = 0.0f; // its share, eased: it fades in as the goals first hold, out as a panel really over its rect covers it (the open help card does not)
+	int next_of = -1; // the puzzle it stands for (another opened: it starts again from nothing)
+	Rect next_rect() const; // its place: home, or right of the goal strip's real extent
+	bool next_modal() const; // a menu, the notebook, a scene, a question: the screen is another's
+	bool next_under() const; // a panel really over its rect (rects intersect)
+	bool next_at(float x, float y) const; // (x, y) on the button, while it is told: what lies under it is covered
+	bool hand_busy() const { return hand_full() || drag >= 0 || making >= 0 || down; } // something in hand or being dragged, or the pointer already down (a press-and-hold drag of a plunger, a line, a probe, a frame, a marquee began elsewhere): the button's one guard, so the pointer's point stays the room's and a press goes where the thing goes (the help card keeps its own, older guard)
+	bool next_wanted() const; // the puzzle shown solved, and nothing over its place
+	bool next_told() const; // wanted and drawn: located, in the tree, pressed
+	bool next_is_last() const;
+	std::string next_label() const;
+	void ease_next(double seconds);
+	bool next_moving() const;
+	void paint_next();
+	bool next_press(float x, float y);
+	void speak_puzzle(int k); // its number and title, and its goals, said
+	const Goal *goal_chip_of(const std::string &name, Rect &r) const;
 	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
 	int free_slot() const;
 	bool goal_press(float x, float y);
@@ -3605,7 +4682,7 @@ struct Ui::Impl {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
 		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m;
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);
@@ -3711,8 +4788,44 @@ struct Ui::Impl {
 		}
 		list.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, s.x, s.y, s.w, s.h });
 	}
+	// (Stage 779, the mockup) a card: a rectangle with rounded corners and a soft shadow (`shadow` px), painted as it is
+	void card(const Rect &r, uint32_t color, float radius, int shadow = 0) {
+		const size_t at = list.commands.size();
+		rect_fill(r, color);
+		if (list.commands.size() > at) {
+			list.commands.back().width = std::max(2.0f, radius);
+			list.commands.back().count = shadow;
+		}
+	}
+	// (Stage 1652) a card floating over the room, in the one look: its surface, rounded corners and edge, all at `share` of
+	// their strength (a card fading in or out). No shadow: the host paints a shadow at a fixed strength, so one under a card
+	// fading in would stand at once (SM1); the edge sets the card off the room
+	void floating_card(const Rect &r, float share = 1.0f) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(CARD_SURFACE), CARD_RADIUS);
+		rounded_outline(r, weak(CARD_BORDER), CARD_RADIUS, 1.0f);
+	}
+	// (Stage 1652) a box inset in a card, in the one look: its fill and its edge, rounded alike, at `share`
+	void inset_box(const Rect &r, float share = 1.0f, uint32_t fill = INSET_FILL, uint32_t edge = INSET_EDGE) {
+		const auto weak = [share](uint32_t colour) {
+			return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+		};
+		card(r, weak(fill), INSET_RADIUS);
+		rounded_outline(r, weak(edge), INSET_RADIUS, 1.0f);
+	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
+	// (Stage 779, inbox request 587) an outline with its corners rounded by `radius`: an Outline whose `count` is its radius
+	// (a host rounds its corners; where the view clips it, its four sides square)
+	void rounded_outline(const Rect &r, uint32_t color, float radius, float width) {
+		const size_t before = list.commands.size();
+		outline(r, color, width);
+		if (list.commands.size() == before + 1 && list.commands.back().type == DrawCommand::Outline) {
+			list.commands.back().count = static_cast<int32_t>(std::lround(std::min(radius, 0.5f * std::min(r.w, r.h))));
+		}
+	}
 	void outline(const Rect &r, uint32_t color, float width = 2) {
 		if (clipped_at(r.cx(), r.cy())) { // (Stage 290: its four sides, each kept to the view's part of the screen)
 			line(r.x, r.y, r.x + r.w, r.y, color, width);
@@ -3729,8 +4842,16 @@ struct Ui::Impl {
 	void polygon(std::initializer_list<float> xy, uint32_t color) { polygon(xy.begin(), xy.size(), color); }
 	void polygon(const float *xy, size_t count, uint32_t color); // (`count` numbers: x, y pairs)
 	void text(float x, float y, const std::string &s, uint32_t color = INK, float size = 18);
+	// (Stage 779) the same, bold (`turned`: a quarter turn, reading upward from (x, y))
+	void bold(float x, float y, const std::string &s, uint32_t color = INK, float size = 18, bool turned = false) {
+		const size_t at = list.commands.size();
+		text(x, y, s, color, size);
+		if (list.commands.size() > at) {
+			list.commands.back().width = turned ? 4.0f : 2.0f;
+		}
+	}
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
-		rect_fill(r, on ? BUTTON_ON : BUTTON);
+		card(r, on ? BUTTON_ON : BUTTON, std::min(8.0f, r.h / 3.0f)); // (Stage 779, the mockup: rounded)
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
 		details_foot = std::max(details_foot, r.y + r.h);
 	}

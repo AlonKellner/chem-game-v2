@@ -8,7 +8,7 @@
 
 namespace chem {
 
-using rates::liquid_quanta;
+using rates::solvent_quanta;
 using rates::order_of;
 using rates::WATER_KG_PER_MOL;
 

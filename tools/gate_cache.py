@@ -28,8 +28,8 @@ written under a lock, so gates in several worktrees share what passed.
       covers that binary and the shared libraries it links from BUILD_DIR, its
       arguments and ENVIRONMENT property, the CHEM_*/LAB_* variables of this
       process, and DATA (the repo data the tests read). (Stage 119) A script entry
-      with `reads:PATH` labels is keyed by those paths' content and any binary
-      of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
+      with `reads:PATH` labels is keyed by those paths' content, the scripts it
+      runs and what they import (Stage 1520), and any binary of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
       (--local S, Stage 210: this machine's share, `make quick`'s: what fits S seconds of N cores runs here, the
       cheapest first; the rest is named in BUILD_DIR/Testing/local_rest.txt and its remote run said, or started with
       LOCAL_REST=remote: tools/remote.py)
@@ -66,6 +66,7 @@ written under a lock, so gates in several worktrees share what passed.
       line above GATE_STEPCOST_WARN percent (10). It fails only if the bench does.
   gate_cache.py clear
 """
+import ast
 import glob
 import hashlib
 import html
@@ -108,6 +109,9 @@ UNTOLD_MOST_S = float(os.environ.get("GATE_UNTOLD_MOST_S", "300") or 0)
 # train of seven, 2026-12-25)
 SPECIES = ("data/species.json", "data/reactions.json")
 SPECIES_ENTRIES = re.compile(r"chemsim_")
+# (Stage 1543, docs/TDD_1543_EVERY_LESSON.md) a train plays every lesson its change reaches, at a person's pace, whatever
+# it costs: ammine's, 94 s, was left out by three trains, and main could not be played from 2026-12-26 00:01
+LESSONS = re.compile(r"^verify_golden\.\w+\.person$")
 MUST_LINE = "Gate-Must:"
 MUST_CHARS = re.compile(r"[A-Za-z0-9_.|()^$\\]+")
 
@@ -134,6 +138,15 @@ def species_must(listing, changed):
     if not set(changed or ()) & set(SPECIES):
         return set()
     return must_names(listing, SPECIES_ENTRIES)
+
+
+def lessons_must(listing, message, changed):
+    """(Stage 1543) The lessons of LISTING (ctest's), each played whole at a person's pace, that no limit leaves out of a
+    train: a gate given its last merge's MESSAGE (preland.yml; a branch's gate has none). None where CHANGED
+    (changed_since's; None: not known) has no file of GAME's: what the game plays is as it was."""
+    if not message or (changed is not None and not any(f.startswith(GAME) for f in changed)):
+        return set()
+    return must_names(listing, LESSONS)
 
 
 def left_said(left, run=None):
@@ -570,6 +583,8 @@ def tooling_changed(root=None, only=TOOLING):
 
 
 COVER_OWN_S = float(os.environ.get("GATE_COVER_OWN_S", "300") or 0)  # (Stage 1340) of a branch's gate, over its shards
+# (Stage 1672) a test case of this many seconds or fewer runs whatever the cover holds; 0: the cover chooses among all
+COVER_QUICK_S = float(os.environ.get("GATE_COVER_QUICK_S", "1") or 0)
 OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
 
 
@@ -687,16 +702,18 @@ def reached_by(reached, changed, reads):
 def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
     """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
     map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None; (Stage 1299) "" where it runs a binary
-    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's."""
+    of the tree and nothing tells what it reaches: a script with no reads: label, or no row of the map's. (Stage 1543) A
+    script that runs no binary of the tree: by what it reads, as it is keyed where no limit holds it (reads_key)."""
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
     also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
         # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
-        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        also = reads_of(cmd, props)  # (Stage 1520: its own scripts too)
         if not cmd or not tree_binaries(cmd[1:], build):
-            return None
+            key = reads_key(cmd, props, env, also, []) if also else None
+            return None if key and use_cache and passed(cache, entry_of(build, name), key) else key
         if not also:
             return ""
         also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
@@ -771,6 +788,15 @@ def cover_pool(run, held, build, failing=()):
     return [n for n in run if n in held and (n not in failing if asan else n.startswith(CASES))]
 
 
+def quick_first(pool, held, cost_of, most_s):
+    """(Stage 1672) Of POOL, the entries of MOST_S seconds or fewer, which the cover never leaves out: (those, the rest, what
+    those run of HELD). The cover counts the lines a test runs, not what it judges of them: lab_tests.schema.4 (0.02 s) holds
+    data/schema/ to the formats' own words, was left out where a stage changed a word, and failed on its train (2026-12-27)."""
+    quick = [n for n in pool if cost_of(n) <= most_s] if most_s > 0 else []
+    mine = set(quick)
+    return quick, [n for n in pool if n not in mine], set().union(*(held[n] for n in quick)) if quick else set()
+
+
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -821,6 +847,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     if species:
         print(f"gate_cache: the species or the reactions changed: {len(species)} headless sessions no limit leaves out", flush=True)
         must |= species
+    lessons = lessons_must(listing, os.environ.get("GATE_MESSAGE"), changed_since(os.environ.get("GATE_BASE"))) if measured else set()
+    if lessons:
+        print(f"gate_cache: a train: {len(lessons)} lessons at a person's pace no limit leaves out (each one its pass holds is a hit)", flush=True)
+        must |= lessons
     left_out = {"limit": [], "cover": []}  # (Stage 1458)
     too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
@@ -888,10 +918,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         elif cmd and any(l.startswith("reads:") for l in (props.get("LABELS") or [])):
             # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
             # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
-            reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
+            # (Stage 1520) and the scripts it runs, whether a label names them or not
+            reads = reads_of(cmd, props)
             given = tree_binaries(cmd[1:], build)
-            key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
-                                             fingerprint(reads), given]).encode()).hexdigest()
+            key = reads_key(cmd, props, env, reads, given)
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
@@ -913,10 +943,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
               f"the impact map): {len(chosen)} run" + (f" ({', '.join(chosen)})" if chosen else "")
               + (f"; left to main's gate: {', '.join(over)}" if over else ""), flush=True)
     if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
-        labels = {t["name"]: next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
-                  for t in listing["tests"]}
+        reads = {t["name"]: reads_of(t.get("command") or [], {p["name"]: p["value"] for p in t.get("properties", [])})
+                 for t in listing["tests"]}
         reached, before = reached_by(reached, changed_since(os.environ.get("GATE_BASE")), lambda n: list(impact_map.get(n, {}).get("data", []))
-                                     + list(impact_map.get(n, {}).get("sources", [])) + [l[6:] for l in labels[n] if l.startswith("reads:")])
+                                     + list(impact_map.get(n, {}).get("sources", [])) + reads[n])
         left += before
         if before:
             print(f"gate_cache: nothing of the game differs from main's: {len(before)} long entries that wait for a pass since "
@@ -963,6 +993,12 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 print(f"gate_cache: {len(mine)} entries that read the data the branch changed run whatever the cover holds "
                       f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)"
                       + (f"; {over} more of them past {COVER_OWN_S:g} s" if over else ""), flush=True)
+            # (Stage 1672) and the quick ones; what they run the others need not
+            quick, pool, ran = quick_first(pool, held, cost_of, COVER_QUICK_S)
+            done = done | ran
+            if quick:
+                print(f"gate_cache: {len(quick)} test cases of {COVER_QUICK_S:g} s or fewer run whatever the cover holds "
+                      f"({sum(map(cost_of, quick)):.0f} s of their quiet cost)", flush=True)
         chosen = set(impact.cover_select(pool, held, cost_of, done))
         spared = [n for n in pool if n not in chosen]
         if spared:
@@ -1050,6 +1086,74 @@ TREE_PATH = r"[^\s\"';|&()<>]+"
 LINKED = {}  # (a binary's libraries, read once a run: a hundred golden records name one chem_tool)
 
 
+SCRIPT_PATH = re.compile(r"(?:tools|native/(?:tools|tests|cmake))/[\w./-]+\.(?:py|sh|cmake)\b")
+_script_text = {}
+
+
+def script_uses(path, root):
+    """The scripts of the tree that PATH, one of them, uses: (the modules it imports, wherever in it; those it names by path)."""
+    if (path, root) not in _script_text:
+        there = lambda p: os.path.isfile(os.path.join(root, p))
+        try:
+            text = open(os.path.join(root, path), encoding="utf-8", errors="replace").read()
+        except OSError:
+            text = ""
+        named = {os.path.normpath(p) for p in SCRIPT_PATH.findall(text)}
+        found = set()
+        try:
+            nodes = list(ast.walk(ast.parse(text))) if path.endswith(".py") else []
+        except SyntaxError:
+            nodes = []
+        for n in nodes:
+            for m in [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []:
+                for d in dict.fromkeys((os.path.dirname(path), "tools", "tools/ci", "native/tools")):
+                    f = os.path.join(d, *m.split(".")) + ".py"
+                    if m and there(f):
+                        found.add(f)
+                        break
+        _script_text[(path, root)] = found, {p for p in named if there(p)} - {path}
+    return _script_text[(path, root)]
+
+
+def own_scripts(cmd, root=None):
+    """(Stage 1520, docs/TDD_1520_ITS_OWN_SCRIPT.md) The scripts of the tree that an entry's command runs: those it is given,
+    whole or inside a word of it, what those import, at any depth, and what those it is given name by path."""
+    root = root or ROOT
+    given = set()
+    for word in cmd:
+        for p in re.findall(re.escape(root + os.sep) + r"([^\s\"';]+\.(?:py|sh|cmake))(?![\w.])", word):
+            p = os.path.normpath(p)
+            if os.path.isfile(os.path.join(root, p)) and not p.startswith("native/build"):
+                given.add(p)
+    seen, todo = set(), list(given)
+    while todo:
+        p = todo.pop()
+        if p not in seen:
+            seen.add(p)
+            todo += script_uses(p, root)[0]
+    # (a script named by path, itself alone: it may be a word in a comment, and what gate_cache.py imports would have the
+    # 22 s of asan_frames run at every change of the tools)
+    return seen | {p for g in given for p in script_uses(g, root)[1]}
+
+
+def reads_of(cmd, props, root=None):
+    """What a script entry reads: its `reads:PATH` labels, and (Stage 1520) the scripts it runs that no label holds. A label
+    names what the script looks at, and the script itself was in no key: 1453 and 1481 changed tools/remote.py, and its
+    self-test, whose labels name two other files, was taken from main's pass before them. [] where it has no label."""
+    reads = {l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")}
+    if not reads:
+        return []
+    held = lambda p: any(p == r or p.startswith(r.rstrip("/") + "/") for r in reads)
+    return sorted(reads | {p for p in own_scripts(cmd, root) if not held(p)})
+
+
+def reads_key(cmd, props, env, reads, given):
+    """(Stage 119) A script entry's key: the content of READS (reads_of's), its command (the repo's root left out), its
+    environment, and GIVEN, the tree's binaries it is given."""
+    return hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
+                                      fingerprint(reads), given]).encode()).hexdigest()
+
+
 def tree_binaries(args, build):
     """The files of BUILD that ARGS name, whole or inside them, and the shared libraries of BUILD they link, with their
     binaries' hashes: [(path in BUILD, sha)]."""
@@ -1101,10 +1205,11 @@ def limit_of(seconds):
     return min(LIMIT_MAX_S, max(LIMIT_MIN_S, LIMIT_FACTOR * seconds))
 
 
-def write_limits(build, names, cost):
+def write_limits(build, names, cost, order=None):
     """(Stage 346) NAMES' time limits (COST: their seconds) written at the end of BUILD's CTestTestfile.cmake, where
     ctest reads them over the test's own properties (between LIMIT_MARK and the file's end: made again each run, and
-    by cmake at its next configure). An entry with a TIMEOUT of its own keeps it. Returns {entry: limit}."""
+    by cmake at its next configure). An entry with a TIMEOUT of its own keeps it. Returns {entry: limit}.
+    (Stage 1728) ORDER, each entry's planned seconds: its COST, which ctest starts the longest of first."""
     path = os.path.join(build, "CTestTestfile.cmake")
     try:
         text = open(path).read()
@@ -1117,6 +1222,8 @@ def write_limits(build, names, cost):
     own = {a or b for a, b in re.findall(r"set_tests_properties\(" + name + r" PROPERTIES[^\n]*\bTIMEOUT\b", head)}
     limits = {n: limit_of((cost or {}).get(n)) for n in names if n in defined and n not in own}
     body = "".join(f"set_tests_properties([=[{n}]=] PROPERTIES TIMEOUT {t:.0f})\n" for n, t in sorted(limits.items()))
+    body += "".join(f"set_tests_properties([=[{n}]=] PROPERTIES COST {order[n]:.3f})\n" for n in sorted(names)
+                    if n in defined and (order or {}).get(n, 0.0) > 0.0)
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w") as f:
         f.write(head + "\n" + LIMIT_MARK + "\n" + body)
@@ -1332,7 +1439,7 @@ def timeouts_in(junit):
     return {m.group(1) for m in re.finditer(r'<testcase name="([^"]+)"(?:(?!</testcase>).)*?<failure message="Timeout"', text, re.S)}
 
 
-def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0):
+def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0, order=None):
     """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
     run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
     merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
@@ -1345,7 +1452,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
     limits = {}
     if run:
         if LIMITS_ON == "1":
-            limits = write_limits(build, run, cost)
+            limits = write_limits(build, run, cost, order)
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
@@ -1392,7 +1499,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut, failing if run else ())
+        write_results(results_out, build, [n for n in run if n not in unended], keys, ident, ok, times, flaky, cut, failing if run else (), unended)
     return status
 
 
@@ -1406,6 +1513,37 @@ def seed_of(kind):
         return json.load(open(SEED)).get(kind, {})
     except (OSError, ValueError):
         return {}
+
+
+def seed_said(chosen, kind):
+    """(Stage 1728) Where a plan's seconds are the seed's: with no saved state of KIND's, or for the entries the state
+    never timed; the seed's date, run and commit (its "from"), "" where every entry was measured."""
+    try:
+        whence = json.load(open(SEED)).get("from", {}).get(kind, {})
+    except (OSError, ValueError):
+        whence = {}
+    known, seed = plan_costs(chosen, kind, known_only=True), seed_of(kind)
+    seeded = sum(1 for n in chosen.run if n not in known and chosen.ident.get(n, n) in seed)
+    guessed = sum(1 for n in chosen.run if n not in known and chosen.ident.get(n, n) not in seed)
+    if not seeded and not guessed:
+        return ""
+    return (("no saved state: " if not median_costs(kind) else "") + f"{seeded} of {len(chosen.run)} entries planned from "
+            f"the seeds of {whence.get('date', 'a date not kept')} (run {whence.get('run', 'not kept')}, commit "
+            f"{whence.get('commit', 'not kept')}), {guessed} guessed")
+
+
+# (Stage 1728) a shard is planned to end this share of its most (GATE_SHARD_MOST_S) before it: a runner's own spread
+SHARD_MARGIN = 0.2
+
+
+def past_most(shards, loads, cost, most_s):
+    """What a plan holds that a shard cannot surely end: its shards past MOST_S less SHARD_MARGIN, and each entry past
+    it alone, by name; [] where none, or with no most."""
+    most = most_s * (1.0 - SHARD_MARGIN)
+    if most <= 0:
+        return []
+    return [f"shard {i + 1} at {l:.0f} s" for i, l in enumerate(loads) if l > most] + [
+        f"{n} alone {cost[n]:.0f} s" for shard in shards for n in shard if cost[n] > most]
 
 
 def props_of(t):
@@ -1637,7 +1775,7 @@ def write_plan(path, chosen, shards, cores, quick=False):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "order": {n: round(c, 3) for n, c in cost.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -1645,6 +1783,11 @@ def write_plan(path, chosen, shards, cores, quick=False):
         print(f"gate_cache: {len(first)} quick checks before a shard starts ({sum(known[n] for n in first):.0f} s of their measured cost)", flush=True)
     print(f"gate_cache: a plan of {len(chosen.run) - len(first)} entries in {shards} shards of {cores} cores, their loads "
           + ", ".join(f"{l:.0f} s" for l in loads) + f" ({path})", flush=True)
+    said, long = seed_said(chosen, kind), past_most(parts, loads, cost, SHARD_MOST_S)
+    if said:
+        print(f"gate_cache: {said}", flush=True)
+    if long:
+        print(f"!! gate_cache: past {SHARD_MOST_S * (1.0 - SHARD_MARGIN):.0f} s, may be cut at {SHARD_MOST_S:.0f} s: " + ", ".join(long), flush=True)
     return 0
 
 
@@ -1708,7 +1851,8 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S,
+                 order=plan.get("order"))
     if index == 0 and results_out and os.path.isfile(results_out) and any((plan.get("left") or {}).values()):
         with open(results_out) as f:  # (Stage 1458) one shard's results say what the plan left: ci.py keeps them by run
             got = json.load(f)
@@ -1782,7 +1926,7 @@ def union(files):
     return len(added)
 
 
-def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, failing=()):
+def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, failing=(), unended=()):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
     seconds by case; the tree's measured costs of what ran. (Stage 346) FLAKY: failed, then passed when run once
     more: passed for the run's verdict (in "ok"), said apart ("flaky"), never cached as passed."""
@@ -1794,6 +1938,8 @@ def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None, 
            "timeouts": dict(cut or {})}  # (Stage 385) by case: the seconds each was cut at
     if failing:
         out["failing"] = list(failing)  # (Stage 1210) by case: those that failed
+    if unended:
+        out["unended"] = sorted(unended)  # (Stage 1659) asked for, and cut or never started when the shard ended itself
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(out, f, indent=0, sort_keys=True)

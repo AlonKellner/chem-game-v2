@@ -21,6 +21,7 @@ Kept on this Mac, in ~/Library/Caches/chem-game-v2/inbox/ (CHEM_INBOX: another):
 taste.md (the inbox session's notes on what the user cares about, kept by it).
 """
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -30,12 +31,18 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+
 FINAL = ("signed", "rejected", "withdrawn", "answered")
 VERDICTS = ("signed", "rejected", "escalated", "answered")
 # (Stage 609, the user, 2026-12-20: every question comes to the inbox before the user) a request is a sign-off or a
 # question: a sign-off is signed, rejected or escalated; a question answered (the inbox's answer, on the user's behalf)
 # or escalated (the inbox's opinion, which the session then puts to the user with its question)
-KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered", "escalated")}
+KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered", "escalated"),
+         "judge": ("answered", "escalated")}  # (Stage 1696) places that judge less, each ruled on once: inbox.py rule
+
+
+UNSAID = "the user's verdict"  # (kept as the why of a verdict the user gave with no word: the tool's, never theirs)
 
 
 def kind_of(e):
@@ -125,6 +132,8 @@ def context(cwd=None):
         "files": files[:200],
         "records_moved": [f for f in files if f.startswith(("bench/", "data/pace.json", "data/times.json"))][:60],
         "pictures_moved": [f for f in files if f.startswith(("bench/o4", "bench/carry", "bench/smooth"))][:40],
+        "lessons_longer": lessons_longer(git("show", f"{base}:data/times.json", cwd=cwd), git("show", "HEAD:data/times.json", cwd=cwd))
+        if "data/times.json" in files else [],
         "tdds": [f for f in files if re.match(r"docs/TDD_\d+", f)],
         "changelog": changelog[:60],
         "approvals": [{"what": e.get("what"), "lines": e.get("ranked") or e.get("lines", [])[:20]} for e in pending],
@@ -148,12 +157,21 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     if kind not in KINDS:
         raise ValueError(f"kind: one of {tuple(KINDS)}")
     ctx = context(cwd)
-    open_one = None if kind == "question" else next(
+    open_one = None if kind in ("question", "judge") else next(
         (e for e in requests() if e.get("branch") == ctx["branch"] and kind_of(e) == kind
          and e["status"] in ("open", "escalated")), None)
     entry = {"id": open_one["id"] if open_one else next_id(), "at": now or time.time(), "kind": kind,
              "summary": summary, "look": look, "question": question,
              "evidence": [p for p in re.split(r"[,\s]+", evidence or "") if p], "status": "open", "history": [], **ctx}
+    if kind == "signoff":  # (Stage 1591) which models wrote it, by the session's own record: the review gate's question
+        import review_gate
+        try:
+            entry["author"] = review_gate.author("HEAD", root())
+            entry["review"] = review_gate.brief(entry)
+        except (review_gate.Unknown, OSError) as e:
+            entry["review"] = f"its author is not known ({e})"
+        import kernel_run
+        entry["kernel"] = kernel_run.said(ctx.get("head") or "HEAD", cwd or os.getcwd())  # (Stage 1599)
     if open_one:
         entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
     save(entry)
@@ -216,9 +234,40 @@ NEVER_PROVISIONAL = ("money", "a test or a limit loosened or dropped", "a slower
                      "third-party content published")
 
 
-def decide(n, verdict, why, by="inbox", provisional=""):
+def unruled_of(e):
+    """(Stage 1696) The places request E asks of that no ruling was given on."""
+    import review_rulings
+    return [p["n"] for p in review_rulings.load(e.get("branch")) if p.get("request") == e["id"] and p["ruling"] == "pending"]
+
+
+def rule(n, place, ruling, words="", why=""):
+    """(Stage 1696) The inbox's ruling on a PLACE of request N; the last of them answers the request: (the place, whether it did)."""
+    import review_rulings
+    e = load(n)
+    if kind_of(e) != "judge":
+        raise ValueError(f"request {n} is a {kind_of(e)}: a ruling is on places that judge less")
+    def text_of(file):  # (Stage 1705) at the commit asked of
+        import review_gate
+        try:
+            return review_gate.git("show", f"{e['head']}:{file}").splitlines()
+        except (review_gate.Unknown, OSError, KeyError):
+            return []
+    p = review_rulings.rule(e["branch"], n, place, ruling, words, why, stage=e.get("stage"), text_of=text_of)
+    said = f"place {place} ({p['file']}:{p['line']}) {ruling}" + (f": \"{p['words']}\" ({p['words_in']})" if ruling == "allowed" else f": {p['ruled_why']}")
+    e["history"].append({"at": time.time(), "by": "inbox", "verdict": "ruled", "why": said})
+    save(e)
+    if left := unruled_of(e):
+        record(e, "inbox", "ruled", said)
+        return p, False
+    decide(n, "answered", "; ".join(h["why"] for h in e["history"] if h.get("verdict") == "ruled"))
+    return p, True
+
+
+def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
     """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl. (Stage
-    737) An escalation with PROVISIONAL: what the session goes on with until the user answers."""
+    737) An escalation with PROVISIONAL: what the session goes on with until the user answers. (Stage 1591) A sign-off that
+    lands, signed or provisional, needs the review its stage needs, at the commit asked (tools/review_gate.py), or
+    REVIEW_OVERRIDE, the inbox's reason to go without, kept with the verdict and told to the user."""
     e = load(n)
     if provisional and verdict != "escalated":
         raise ValueError("provisional goes with an escalation alone (signed or answered need none)")
@@ -229,6 +278,29 @@ def decide(n, verdict, why, by="inbox", provisional=""):
         raise ValueError("a verdict says why (the user reads it, and the inbox learns from it)")
     if e["status"] in FINAL and by == "inbox":
         raise ValueError(f"request {n} is {e['status']} already")
+    if kind_of(e) == "judge" and verdict == "answered" and (left := unruled_of(e)):
+        raise ValueError(f"places {left} wait for a ruling: inbox.py rule {n} --place N allowed --words '...', or no_less or refused --why '...'")
+    if kind_of(e) == "signoff" and (verdict == "signed" or provisional.strip()):
+        import review_gate
+        over = review_override.strip()
+        if over:
+            if len(over) < review_gate.OVERRIDE_LEAST:
+                raise ValueError(f"a review overridden says why ({review_gate.OVERRIDE_LEAST} letters or more: the user reads it)")
+            e["review_override"] = {"why": over, "by": by, "at": time.time(), "head": e.get("head")}
+        lacks = review_gate.lock(e, signing=by)
+        if lacks:
+            raise ValueError(f"not signed: {lacks}")
+        if over:
+            why = f"{why} REVIEW OVERRIDDEN: {over}"
+        if by != "user":  # (Stage 1627) looked for again here: an ask made with a branch's older tools said nothing of it
+            import ask_gate
+            e["gate"] = ask_gate.look(e.get("head") or "")
+            if not e["gate"]["ok"] and not re.search(r"\bgate", why, re.I):
+                raise ValueError(f"not signed: {e['gate']['said']}. Signed without it, the why names the gate and the reason")
+        import kernel_run
+        e["kernel"] = kernel_run.said(e.get("head") or "")  # (Stage 1599) looked at again: a run may have ended since the ask
+        if not e["kernel"][0]:
+            print(f"!! inbox: request {n}: {e['kernel'][1]}", file=sys.stderr)
     e["status"] = verdict
     e["by"] = by
     e["why"] = why
@@ -331,6 +403,27 @@ def commit_signoff(e, cwd=None):
 QUEUE_ON_SIGN = os.environ.get("INBOX_QUEUE_ON_SIGN", "1")
 
 
+def on_mains_tools(here=None, main="origin/main"):
+    """(Stage 1628; the inbox, 2026-12-27) Whether the worktree HERE has main's own tools: ("", False); ("", True) where it had
+    others and was moved to main (a clean, detached checkout of an older main: the inbox's), to be started again; (why, False)
+    where it was not. A signature by older tools asks less than main does: four stages of rules stood unasked that morning."""
+    here = here or ROOT
+    run = lambda *a: subprocess.run(["git", *a], cwd=here, capture_output=True, text=True)
+    run("fetch", "-q", "origin", "main")  # (GitHub not answering: held to the main last seen)
+    if run("diff", "--quiet", main, "--", "tools").returncode == 0:
+        return "", False
+    old = "its tools are not main's: "
+    if run("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        return old + "it has changes of its own, not committed", False
+    if run("symbolic-ref", "-q", "HEAD").returncode == 0:
+        return old + "it stands on a branch", False
+    if run("merge-base", "--is-ancestor", "HEAD", main).returncode != 0:
+        return old + "it stands on a commit that is not main's", False
+    if run("checkout", "-q", "--detach", main).returncode != 0 or run("diff", "--quiet", main, "--", "tools").returncode != 0:
+        return old + "it could not be moved to main", False
+    return "", True
+
+
 def queue_signed(e, start=None, resolve=None):
     """(Stage 1018) Signed (or provisionally signed) sign-off E's tip, the one asked, queued by the sign-off itself, no
     session's worktree touched (the inbox reads them, never changes them): tools/land.py queue-signed BRANCH TIP ID
@@ -391,7 +484,7 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     end, said = time.time() + most_h * 3600, ""
     while True:
         e = load(n)
-        if kind_of(e) == "question" and e["status"] in ("answered", "withdrawn"):
+        if kind_of(e) != "signoff" and e["status"] in ("answered", "withdrawn"):
             if e["status"] == "answered":
                 who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
                 print(f"inbox: question {n} answered by {who}: {e.get('why', '')}", file=out)
@@ -401,7 +494,7 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
                 return 1
         if e["status"] == "escalated" and e.get("provisional"):
             # (Stage 737) brought to the user, and gone on with meanwhile on the inbox's recommendation
-            if kind_of(e) == "question":
+            if kind_of(e) != "signoff":
                 print(f"inbox: question {n} brought to the user; go on PROVISIONALLY with the inbox's recommendation: "
                       f"{e['provisional']} (the user's answer comes after; one that differs is a fix-forward stage)", file=out)
             else:
@@ -431,9 +524,27 @@ def verdict_of(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
         time.sleep(poll_s)
 
 
+LONGER = 1.25
+
+
+def lessons_longer(before, now):
+    """(Stage 1646) Lessons a branch makes more than a quarter longer (data/times.json's text, on main and on the branch), each with both
+    figures: said, never refused. Stage 1345 took copper_ore from 11 to 42 min, and nothing showed it to who signed."""
+    try:
+        was, is_ = (json.loads(t)["experiments"] for t in (before, now))
+    except (ValueError, KeyError, TypeError):
+        return []
+
+    def whole(t):
+        return t.get("screen_s", 0) + t.get("reading_s", 0)
+    longer = [(whole(t) / whole(was[i]), i) for i, t in is_.items() if i in was and whole(was[i]) > 0 and whole(t) > LONGER * whole(was[i])]
+    return [f"{i}: {was[i].get('minutes')} to {is_[i].get('minutes')} min (on the screen {was[i].get('screen_s', 0):.0f} to {is_[i].get('screen_s', 0):.0f} s, "
+            f"reading {was[i].get('reading_s', 0):.0f} to {is_[i].get('reading_s', 0):.0f} s)" for _, i in sorted(longer, reverse=True)]
+
+
 def brief(e, whole=False):
     when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
-    lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{' QUESTION' if kind_of(e) == 'question' else ''} "
+    lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{ {'question': ' QUESTION', 'judge': ' RULING'}.get(kind_of(e), '')} "
              f"({e.get('branch')} at {e.get('head')}) {e['status']}"
              + (f" by {e.get('by')}: {e.get('why')}" if e["status"] != "open" else "")]
     lines.append(f"    asks: {e.get('summary')}")
@@ -441,9 +552,14 @@ def brief(e, whole=False):
         lines.append(f"    question: {e['question']}")
     if e.get("look"):
         lines.append(f"    to look: {e['look']}")
+    if e.get("review"):
+        lines.append(f"    review: {e['review']}")
+    if (e.get("kernel") or [1, ""])[1]:
+        lines.append(f"    {'kernel' if e['kernel'][0] else '!! kernel'}: {e['kernel'][1]}")
     lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "
                  f"{len(e.get('pictures_moved', []))}; approvals listed: {len(e.get('approvals', []))}"
                  + ("; UNCOMMITTED changes in its worktree" if e.get("dirty") else ""))
+    lines += [f"    !! lesson longer: {x}" for x in e.get("lessons_longer") or []]
     if whole:
         for k in ("tdds", "evidence", "commits", "changelog", "records_moved", "pictures_moved", "approvals", "history", "files"):
             if e.get(k):
@@ -516,7 +632,105 @@ def self_test_1018():
                 os.environ["CHEM_INBOX"] = saved
 
 
+def self_test_1627():
+    """make ask and the signature look for the gate themselves."""
+    import io
+    import ask_gate
+    was, here, saved, found = ask_gate.look, os.getcwd(), os.environ.get("CHEM_INBOX"), {"ok": False, "said": "its gate still runs on abc (run 5)"}
+    ask_gate.look = lambda *a, **k: dict(found)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            os.chdir(repo)
+            for a in (("init", "-q", "-b", "stage-5"), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")):
+                subprocess.run(["git", *a], check=True, capture_output=True)
+
+            def asks(summary, *more):
+                with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                    return main(["ask", "--summary", summary, *more]) or 0, err.getvalue()
+            code, said = asks("Stage 5: y.")
+            assert code == 1 and "still runs" in said and not requests(), said
+            code, said = asks("Stage 5: y. Branch gate passed.", "--incomplete", "in a hurry")  # (request 1760's words)
+            assert code == 1 and "Branch gate passed" in said and "does not excuse" in said and not requests(), said
+            code, said = asks("Stage 5: y.", "--incomplete", "main is red, and this mends it")
+            assert code == 0 and "still runs on abc" in requests()[0]["summary"], said
+            n = requests()[0]["id"]
+            for provisional in ("", "go on"):
+                try:
+                    decide(n, "escalated" if provisional else "signed", "good", provisional=provisional)
+                    raise SystemExit("signed with no gate and no reason")
+                except ValueError as e:
+                    assert "still runs" in str(e), e
+            assert load(n)["status"] == "open"
+            decide(n, "signed", "main is red: without its gate, the train's own judges it")
+            found.update(ok=True, said="Gate found by the tool: passed on abc (run 5).")
+            assert asks("Stage 5: z. Branch gate passed.")[0] == 0
+            e = next(r for r in requests() if r["status"] == "open")
+            assert "found by the tool: passed on abc (run 5)" in e["summary"] and decide(e["id"], "signed", "good")["gate"]["ok"]
+        finally:
+            os.chdir(here)
+            ask_gate.look = was
+            os.environ.pop("CHEM_INBOX") if saved is None else os.environ.__setitem__("CHEM_INBOX", saved)
+
+
+def self_test_1628():
+    """A verdict from a worktree on an older main is given by main's tools; from any other tree nothing is signed."""
+    with tempfile.TemporaryDirectory() as d:
+        tree = os.path.join(d, "tree")
+        g = lambda *a, cwd=tree: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "main", tree, cwd=d)
+        os.makedirs(os.path.join(tree, "tools"))
+        write = lambda text: open(os.path.join(tree, "tools", "inbox.py"), "w").write(text)
+        body = open(os.path.abspath(__file__), encoding="utf-8").read()
+        write(body)
+        g("add", "-A"); g("commit", "-qm", "older")
+        older = g("rev-parse", "HEAD")
+        write("import sys\nprint('MAIN', sys.argv[1:])\n")
+        g("commit", "-qam", "newer")
+        g("update-ref", "refs/remotes/origin/main", "HEAD")
+        decides = lambda verdict: subprocess.run([sys.executable, "-I", os.path.join(tree, "tools", "inbox.py"), "decide", "5", verdict, "--why", "a b"],
+                                                 cwd=d, capture_output=True, text=True, env={**os.environ, "CHEM_INBOX": os.path.join(d, "inbox")})
+        assert on_mains_tools(tree) == ("", False)
+        g("checkout", "-q", "--detach", older)
+        r = decides("signed")
+        assert r.stdout.splitlines()[-1] == "MAIN ['decide', '5', 'signed', '--why', 'a b']" and "moved to main" in r.stdout, (r.stdout, r.stderr)
+        assert g("rev-parse", "HEAD") == g("rev-parse", "origin/main")
+        # a branch, changes of its own, a commit that is not main's: not moved, and not signed
+        g("checkout", "-q", "-b", "stage-1", older)
+        r = decides("signed")
+        assert r.returncode == 1 and "stands on a branch" in r.stderr and g("rev-parse", "HEAD") == older, (r.stdout, r.stderr)
+        g("checkout", "-q", "--detach", older)
+        write(body + "# mine\n")
+        r = decides("signed")
+        assert r.returncode == 1 and "changes of its own" in r.stderr and "# mine" in open(os.path.join(tree, "tools", "inbox.py")).read(), r.stderr
+        g("commit", "-qam", "mine")
+        assert "not main's" in on_mains_tools(tree)[0]
+
+
+def self_test_1646():
+    t = {"experiments": {"ore": {"screen_s": 337.2, "reading_s": 350.5, "minutes": 11}, "a": {"screen_s": 100, "reading_s": 100, "minutes": 3}}}
+    u = {"experiments": {"ore": {"screen_s": 2101.9, "reading_s": 432.5, "minutes": 42}, "a": {"screen_s": 125, "reading_s": 125, "minutes": 4},
+                         "new": {"screen_s": 900, "reading_s": 9, "minutes": 15}}}  # (a: a quarter exactly; new: no figure to be longer than)
+    said = lessons_longer(json.dumps(t), json.dumps(u))
+    assert said == ["ore: 11 to 42 min (on the screen 337 to 2102 s, reading 350 to 432 s)"], said
+    assert lessons_longer("", json.dumps(u)) == [] and lessons_longer(json.dumps(u), json.dumps(t)) == []
+    e = {"id": 1, "at": 0, "status": "open", "lessons_longer": said}
+    assert "!! lesson longer: ore: 11 to 42 min" in brief(e) and "longer" not in brief(dict(e, lessons_longer=[]))
+
+
 def self_test():
+    self_test_1646()
+    import review_gate
+    review_gate.off_for_tests()  # (Stage 1591)
+    import fail_first
+    fail_first.off_for_tests()  # (Stage 1697)
+    import kernel_run
+    kernel_words = [(True, "")]  # (Stage 1599) their commits are made up: what is found is the test's to say
+    kernel_run.said = lambda *a, **k: kernel_words[-1]
+    import ask_gate
+    self_test_1627()
+    self_test_1628()
+    ask_gate.off_for_tests()  # (Stage 1627)
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -557,7 +771,12 @@ def self_test():
         import io
         s = io.StringIO()
         assert wait(n, most_h=0, poll_s=0, out=s) == 3 and "brought to the user" in s.getvalue(), s.getvalue()
-        decide(n, "signed", "the user looked: fine", by="user")
+        kernel_words.append((False, "it changes the kernel and no run of every puzzle is found"))  # (Stage 1599)
+        with contextlib.redirect_stderr(io.StringIO()) as warned:
+            decide(n, "signed", "the user looked: fine", by="user")
+        assert "no run of every puzzle" in warned.getvalue() and load(n)["status"] == "signed", "warned, not refused"
+        assert "!! kernel: it changes the kernel" in brief(load(n)), brief(load(n))
+        kernel_words.pop()
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
         assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
@@ -702,7 +921,7 @@ def main(argv):
     a.add_argument("--look", default="")
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
-    a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
+    a.add_argument("--kind", default="signoff", choices=("signoff", "question"))
     a.add_argument("--incomplete", default="", help="(Stage 1001) asked though incomplete: why (said in the request)")
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
@@ -719,6 +938,13 @@ def main(argv):
     dd.add_argument("verdict", choices=VERDICTS)
     dd.add_argument("--why", required=True)
     dd.add_argument("--provisional", default="", help="(Stage 737) with escalated: what the session goes on with meanwhile")
+    dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
+    ru = sub.add_parser("rule")
+    ru.add_argument("id", type=int)
+    ru.add_argument("ruling", choices=("allowed", "no_less", "refused"))
+    ru.add_argument("--place", type=int, required=True)
+    ru.add_argument("--words", default="", help="the user's own, as they are recorded")
+    ru.add_argument("--why", default="")
     u = sub.add_parser("user")
     u.add_argument("id", type=int)
     u.add_argument("verdict", choices=("signed", "rejected", "answered", "note"))
@@ -738,6 +964,28 @@ def main(argv):
             import ask_complete
             by = []
             lacks = ask_complete.missing(os.getcwd(), by)
+            import review_gate
+            unreviewed = review_gate.refuses_ask()  # (Stage 1591)
+            if unreviewed:
+                lacks = [*lacks, f"not reviewed: {unreviewed}"]
+            import ask_gate  # (Stage 1627) the gate looked for, not taken from the author's words
+            if hand := ask_gate.heads_changed("HEAD", os.getcwd()):  # (Stage 1640) its land would be refused, hours later
+                print(f"!! ask: {hand}\ninbox: not asked: mend it and ask again (a document alone: no gate again)", file=sys.stderr)
+                return 1
+            if budget := ask_gate.budget_alone("HEAD", os.getcwd()):  # (Stage 1695)
+                lacks = [*lacks, budget]
+            if owed := ask_gate.budget_owed("HEAD", os.getcwd()):  # (Stage 1726)
+                lacks = [*lacks, owed]
+            import fail_first  # (Stage 1697)
+            lacks = [*lacks, *fail_first.lacks()]
+            gate = ask_gate.look("HEAD", os.getcwd())
+            if not gate["ok"]:
+                false = ask_gate.false_claim(" ".join([args.summary, args.question, args.evidence, args.incomplete]), os.getcwd())
+                if false:
+                    print(f"!! ask: it says {false!r}, and {gate['said']}. A gate that passed is named by its run or its commit\n"
+                          "inbox: not asked: INCOMPLETE does not excuse a claim that does not hold", file=sys.stderr)
+                    return 1
+                lacks = [*lacks, gate["said"]]
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -748,6 +996,8 @@ def main(argv):
                 args.summary += f" INCOMPLETE, asked anyway: {'; '.join(lacks)}. Why: {args.incomplete}"
             if by:
                 args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
+            if gate["ok"]:
+                args.summary += f" {gate['said']}"
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -775,7 +1025,11 @@ def main(argv):
             verdict, why = auto_sign.consider(load(n), os.getcwd(), incomplete=bool(getattr(args, "incomplete", "")),
                                               runs_said=os.environ.get("RUNS_SAID") == "1")
             if verdict == "signed":
-                e = decide(n, "signed", why)
+                try:
+                    e = decide(n, "signed", why)
+                except ValueError as err:  # (Stage 1591)
+                    print(f"inbox: left for the inbox's hand: {err}")
+                    return 0
                 print(f"inbox: request {n} {why}")
                 said = queue_signed(e)  # (Stage 1018)
                 if said:
@@ -784,6 +1038,8 @@ def main(argv):
                 print(f"inbox: left for the inbox's hand: {why}")
         return 0
     if args.cmd == "wait":
+        import memory_cap  # (Stage 1586)
+        memory_cap.guard(f"inbox.py's wait for request {args.id}")
         return wait(args.id, args.most_h, commit=args.commit)
     if args.cmd == "withdraw":
         e = load(args.id)
@@ -806,14 +1062,39 @@ def main(argv):
         print(brief(load(args.id), whole=True))
         return 0
     if args.cmd == "decide":
+        why, moved = on_mains_tools()
+        if moved:
+            print("inbox: this worktree was moved to main: the verdict is given by main's own tools", flush=True)
+            os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__), *argv])
+        if why and (args.verdict == "signed" or args.provisional.strip()):
+            print(f"inbox: not signed from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
+            return 1
         for n, was in alarms_again(only=args.id):  # (Stage 817) answered already as the same alarm was: kept so
             print(f"inbox: request {n} answered as {was} was (the same alarm, asked again); this verdict not taken")
             return 0
-        e = decide(args.id, args.verdict, args.why, provisional=args.provisional)
+        try:
+            e = decide(args.id, args.verdict, args.why, provisional=args.provisional, review_override=args.review_override)
+        except ValueError as err:
+            print(f"inbox: {err}", file=sys.stderr)
+            return 1
         print(f"inbox: request {e['id']} {e['status']}" + (" (gone on with provisionally)" if e.get("provisional") else ""))
         said = queue_signed(e)  # (Stage 1018)
         if said:
             print(f"inbox: {said}")
+        return 0
+    if args.cmd == "rule":  # (Stage 1696)
+        why, moved = on_mains_tools()
+        if moved:
+            os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__), *argv])
+        if why:
+            print(f"inbox: no ruling from {ROOT}: {why}. In the inbox's worktree: git fetch && git switch --detach origin/main", file=sys.stderr)
+            return 1
+        try:
+            p, done = rule(args.id, args.place, args.ruling, args.words, args.why)
+        except ValueError as err:
+            print(f"inbox: {err}", file=sys.stderr)
+            return 1
+        print(f"inbox: place {args.place} of request {args.id} {p['ruling']}" + (f" ({p['words_in']})" if p.get("words_in") else "") + ("; the request is answered" if done else ""))
         return 0
     if args.cmd == "user":
         if args.verdict == "note":
@@ -821,7 +1102,15 @@ def main(argv):
             record(e, "user", "note", args.note)
             print(f"inbox: the user's note on request {args.id} kept")
             return 0
-        e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
+        if kind_of(e := load(args.id)) == "judge" and (left := unruled_of(e)):  # (Stage 1700) kept, not refused: the ruling is the inbox's
+            if not args.note.strip():
+                print(f"inbox: request {args.id}: the user's words in NOTE: a ruling on places {left} needs them", file=sys.stderr)
+                return 1
+            record(e, "user", "note", args.note)
+            print(f"inbox: the user's answer on request {args.id} kept as a note. The ruling on its places {left} is the Judge's (make inbox-rule), "
+                  f"with the words as they stand in user_words.md under [q{args.id}]: put them there too")
+            return 0
+        e = decide(args.id, args.verdict, args.note or UNSAID, by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")
         said = queue_signed(e)  # (Stage 1018)
         if said:

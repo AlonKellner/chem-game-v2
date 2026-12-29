@@ -12,6 +12,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -54,6 +55,7 @@ lab::ItemView blue(double molar, double ml) {
 // What a play made by hand shows at a time: the solution's strength, where the beaker stands, the room's lights
 struct Shown {
 	double molar = 0.0, x = 32.0, lights = 1.0;
+	bool lit = false; // (Stage 1466) a monitor's alarm lamp lit, where the play has one
 };
 
 // A play whose picture is a closed form of its time (and, for a fault, of how many frames it was given).
@@ -94,9 +96,11 @@ struct Made : lab::SmoothTimeline {
 	double lab_s() const override { return t; }
 	Shown was;
 	bool rod = false; // (Stage 579) a rod laid across the beaker
+	bool lamp = false; // (Stage 1466) a monitor's alarm lamp beside it, drawn as ui_compose draws a part's: "monitor1/lamp"
+	std::vector<std::string> things() override { return lamp ? std::vector<std::string>{ "beaker", "monitor1" } : std::vector<std::string>{ "beaker" }; }
 	const lab::OpticsScene &scene() override {
 		const Shown s = shown(t, frames);
-		if (composed > 0 && s.molar == was.molar && s.x == was.x && s.lights == was.lights) {
+		if (composed > 0 && s.molar == was.molar && s.x == was.x && s.lights == was.lights && s.lit == was.lit) {
 			return now; // (as a screen: what did not change is the scene it was, its revision with it)
 		}
 		was = s;
@@ -117,6 +121,19 @@ struct Made : lab::SmoothTimeline {
 			bar.size = 4.0f;
 			bar.surface = "wire";
 			bodies.push_back(bar);
+		}
+		if (lamp) {
+			lab::OpticsBody l;
+			l.shape = lab::OpticsBody::Slab;
+			l.x = 300.0f;
+			l.y = 60.0f;
+			l.w = 24.0f;
+			l.h = 24.0f;
+			l.size = 12.0f;
+			l.surface = "lamp_glass";
+			l.light = s.lit ? "lamp_green" : nullptr;
+			l.id = std::hash<std::string>{}("monitor1/lamp");
+			bodies.push_back(l);
 		}
 		lab::optics_compose(now, room, bodies);
 		++composed;
@@ -154,6 +171,46 @@ TEST_CASE("smooth: a line of pixels along the grid meets two samples of a tile, 
 		CHECK(in_row[static_cast<size_t>(k)] == cells / m.cell_px);
 	}
 	CHECK(cells / m.cell_px * 2 <= m.most); // (two lines' worth at once is no jump)
+}
+
+// (Stage 1738) A scene with a number that is none is said and not read (by the pass on an x86 it is read past the wall's
+// table), wherever in it the number is, and for the frames it is there alone
+TEST_CASE("smooth: a play whose scene holds no number for two frames is refused by SM1, which names the first; the same play without it passes (Stage 1738)") {
+	const auto none = std::numeric_limits<double>::quiet_NaN();
+	for (const int where : { 0, 1, 2, 3 }) { // (0: nowhere)
+		CAPTURE(where);
+		struct Faulty : Made {
+			int where = 0;
+			double none = 0.0;
+			lab::OpticsScene bad;
+			const lab::OpticsScene &scene() override {
+				const lab::OpticsScene &good = Made::scene();
+				if (where == 0 || t < 0.2 || t > 0.2 + 2.0 / 60.0) {
+					return good;
+				}
+				bad = good;
+				bad.revision = good.revision + 1000000;
+				(where == 1 ? bad.table[5] : bad.rows[static_cast<size_t>(3 * lab::optics_layout::ROW + 7)]) = static_cast<float>(where == 2 ? std::numeric_limits<double>::infinity() : none);
+				if (where == 3) {
+					bad = good;
+					bad.revision = good.revision + 1000000;
+					bad.shapes_exact[9] = none;
+				}
+				return bad;
+			}
+		} made;
+		made.where = where;
+		made.none = none;
+		made.shown = [](double, int) { return Shown{}; };
+		CHECK(lab::scene_no_number(made.scene()).empty());
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 30);
+		const std::string said = lab::check_SM1(r);
+		MESSAGE(where << ": " << r.no_numbers << " pictures; " << said);
+		CHECK((where == 0) == said.empty());
+		CHECK((r.no_numbers > 0) == (where != 0));
+		CHECK(r.no_numbers <= 3);
+		CHECK(r.found.empty());
+	}
 }
 
 TEST_CASE("smooth: SM1 fires on a colour shown at once and on a ramp counted in frames, and passes a ramp of a millisecond and a vessel swept across the screen (Stage 526)") {
@@ -288,7 +345,7 @@ TEST_CASE("smooth: what is declared to change at once is excluded by name, and a
 		CHECK(made.t == doctest::Approx(12.0 / 60.0));
 		CHECK(made.marks.empty());
 	}
-	CHECK(lab::smooth_known_causes() == std::vector<std::string>{ "room_lights", "displays" });
+	CHECK(lab::smooth_known_causes() == std::vector<std::string>{ "room_lights", "displays", "indicator_lamps" });
 	// the game's own list: every cause one the game knows, each with what it is and why; a cause it does not know is
 	// refused, so a name in the file cannot excuse nothing
 	{
@@ -305,6 +362,45 @@ TEST_CASE("smooth: what is declared to change at once is excluded by name, and a
 		CHECK(!lab::smooth_excluded(R"({"format":"chem-smooth/1","excluded":[{"id":"a_precipitate","what":"x","why":"y"}]})", excluded, refused));
 		CHECK(!refused.empty());
 		CHECK(excluded.empty());
+	}
+}
+
+// (Stage 1466; the user, 2026-12-25, through the inbox: "Recommendations approved", indicator lamps a named exception
+// beside their "a light switch turning on ... rare and explicitly excluded") an indicator lamp lit at once is not judged
+// where indicator lamps are declared, and nothing else is let through with it
+TEST_CASE("smooth: an indicator lamp lit at once is excluded by name, its pixels alone, and a change beside it is still found (Stage 1466)") {
+	const auto lamp_lit = [](double t, int) {
+		Shown s;
+		s.lit = t >= 0.1;
+		return s;
+	};
+	{
+		Made made;
+		made.lamp = true;
+		made.shown = lamp_lit;
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 12);
+		CHECK(r.violations() == 1); // (not declared: a violation as any)
+	}
+	{
+		Made made;
+		made.lamp = true;
+		made.shown = lamp_lit;
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 12, { "indicator_lamps" });
+		CHECK(r.violations() == 0);
+		CHECK(r.on_lamps > 0); // (counted, not judged)
+		CHECK(lab::check_SM1(r).empty());
+	}
+	{
+		Made made;
+		made.lamp = true;
+		made.shown = [](double t, int) {
+			Shown s;
+			s.lit = t >= 0.1;
+			s.molar = t < 0.1 ? 0.0 : 0.5; // (the beaker's colour at once with it: not a lamp's)
+			return s;
+		};
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 12, { "indicator_lamps" });
+		CHECK(r.violations() == 1);
 	}
 }
 

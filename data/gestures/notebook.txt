@@ -1,0 +1,6 @@
+move <booknote:clock>
+move <notebook>
+click
+move <notebook>
+click
+says button "calculator"

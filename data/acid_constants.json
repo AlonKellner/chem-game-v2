@@ -1,0 +1,23 @@
+{
+	"format": "chem-acid-constants/1",
+	"note": "Measured acid dissociation constants at 25 C and no ionic strength (Stage 1368, GAME_SPEC 13.30), each the step's whose acid is `id` (its base the acid less a hydrogen ion), as its source gives it: shown beside the acid chart's row with its reference (data/references.json), never fitted to. Each number is the one the tests of the tables already hold the engine to (docs/DATA_SOURCES.md, 'The acid chart'); a step with none here shows the engine's alone.",
+	"constants": [
+		{"id": "hydrogen_sulfate_ion", "pka": 1.988, "ref": "phreeqc2026pitzer", "note": "pitzer.dat: SO4-2 + H+ = HSO4-, log K 1.988"},
+		{"id": "acetic_acid_aq", "pka": 4.757, "ref": "nist2026srd46", "note": "minteq.v4.dat: H+ + Acetate- = H(Acetate), log K 4.757"},
+		{"id": "ammonium_ion", "pka": 9.252, "ref": "phreeqc2026pitzer", "note": "phreeqc.dat: NH4+ = NH3 + H+, log K -9.252"},
+		{"id": "carbon_dioxide_aq", "pka": 6.352, "ref": "phreeqc2026pitzer", "note": "phreeqc.dat: CO3-2 + 2 H+ = CO2 + H2O, log K 16.681, less CO3-2 + H+ = HCO3-, 10.329"},
+		{"id": "bicarbonate_ion", "pka": 10.329, "ref": "phreeqc2026pitzer", "note": "phreeqc.dat: CO3-2 + H+ = HCO3-, log K 10.329"},
+		{"id": "phosphoric_acid_aq", "pka": 2.148, "ref": "nist2026srd46", "note": "minteq.v4.dat: PO4-3 + 3 H+ = H3PO4, log K 21.721, less + 2 H+ = H2PO4-, 19.573"},
+		{"id": "dihydrogen_phosphate_ion", "pka": 7.198, "ref": "nist2026srd46", "note": "minteq.v4.dat: PO4-3 + 2 H+ = H2PO4-, log K 19.573, less + H+ = HPO4-2, 12.375"},
+		{"id": "hydrogen_phosphate_ion", "pka": 12.375, "ref": "nist2026srd46", "note": "minteq.v4.dat: PO4-3 + H+ = HPO4-2, log K 12.375 (phreeqc.dat 12.346, llnl.dat 12.322)"},
+		{"id": "hydrogen_chromate_ion", "pka": 6.51, "ref": "nist2026srd46", "note": "minteq.v4.dat (NIST 46.4, line 4984): CrO4-2 + H+ = HCrO4-, log K 6.51"},
+		{"id": "edta_h1", "pka": 10.948, "ref": "nist2026srd46", "note": "minteq.v4.dat (NIST 46.2): Y-4 + H+ = HY-3, log K 10.948"},
+		{"id": "edta_h2", "pka": 6.273, "ref": "nist2026srd46", "note": "minteq.v4.dat (NIST 46.2): Y-4 + 2 H+ = H2Y-2, log K 17.221, less 10.948"},
+		{"id": "edta_h3", "pka": 3.119, "ref": "nist2026srd46", "note": "minteq.v4.dat (NIST 46.2): Y-4 + 3 H+ = H3Y-, log K 20.34, less 17.221"},
+		{"id": "edta_h4", "pka": 2.16, "ref": "nist2026srd46", "note": "minteq.v4.dat (NIST 46.2): Y-4 + 4 H+ = H4Y, log K 22.5, less 20.34"},
+		{"id": "tartaric_acid_aq", "pka": 3.036, "ref": "goldberg2002thermodynamic", "note": "Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036"},
+		{"id": "hydrogen_tartrate_ion", "pka": 4.366, "ref": "goldberg2002thermodynamic", "note": "Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 4.366"},
+		{"id": "sulfur_dioxide_aq", "pka": 1.857, "ref": "goldberg1985thermodynamics", "note": "Table 9 (A), SO2(aq) + H2O(l) = H+ + HSO3-: dG 10.60 kJ/mol at 298.15 K, over RT ln 10"},
+		{"id": "bisulfite_ion", "pka": 7.172, "ref": "goldberg1985thermodynamics", "note": "Table 9 (B), HSO3- = H+ + SO3 2-: dG 40.94 kJ/mol at 298.15 K, over RT ln 10"}
+	]
+}

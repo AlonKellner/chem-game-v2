@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <string>
 #include <cstring>
+#include <ctime>
 
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/audio_stream_generator.hpp>
@@ -76,6 +77,9 @@ ChemLab::~ChemLab() {
 	keep_progress(); // (the last frame's: Stage 164)
 	keep_resume(); // (Stage 196: where the game stands, as it closes)
 	keep_journal(true); // (Stage 186: its mark, where it ends; Stage 200: still .part, unasked: asked about at the next launch)
+	if (ui_ != nullptr) {
+		cg_ui_frame_log_write(ui_, 0); // (Stage 1653) as it closes, once the overlay has been on
+	}
 	cg_ui_close(ui_);
 }
 
@@ -87,6 +91,7 @@ void ChemLab::_notification(int what) {
 		quit_after_ = true;
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE) {
+		looks_.clear(); // (Stage 779: the bold face's shaped texts and the cards' looks were left at exit, never let go)
 		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
 		if (sound_player_ != nullptr) {
 			sound_player_->stop();
@@ -297,6 +302,9 @@ const char *ChemLab::read_beside_catalogue(void *user, const char *path) {
 // (Stage 220) a file of the author's own catalogue, from user://authored/ (borrowed until the next)
 const char *ChemLab::read_authored(void *user, const char *path) {
 	ChemLab *self = static_cast<ChemLab *>(user);
+	if (self->authored_folder_.is_empty()) {
+		return nullptr; // (Stage 1731: "" is no folder, never the working one)
+	}
 	const godot::String text = godot::FileAccess::get_file_as_string(self->authored_folder_.path_join(godot::String::utf8(path)));
 	if (text.is_empty()) {
 		return nullptr;
@@ -363,7 +371,7 @@ void ChemLab::open_replay_text(const godot::CharString &text, const godot::Strin
 		return;
 	}
 	for (const godot::String &pictures : { pictures_built_, pictures_kept_ }) {
-		const godot::String kept = godot::FileAccess::file_exists(pictures) ? godot::FileAccess::get_file_as_string(pictures) : godot::String();
+		const godot::String kept = !pictures.is_empty() && godot::FileAccess::file_exists(pictures) ? godot::FileAccess::get_file_as_string(pictures) : godot::String();
 		if (!kept.is_empty()) {
 			cg_replay_add_pictures(opened, kept.utf8().get_data());
 		}
@@ -387,6 +395,7 @@ void ChemLab::close_replay() {
 	main_ui_ = nullptr;
 	cg_replay_close(replay_);
 	replay_ = nullptr;
+	last_usec_ = 0; // (Stage 1653) the replay's minutes are no frame of the lab's
 	down_ = false;
 }
 
@@ -450,6 +459,22 @@ godot::String ChemLab::get_progress_path() const {
 
 void ChemLab::set_journals_folder(const godot::String &folder) {
 	journals_folder_ = folder;
+}
+
+void ChemLab::set_authored_folder(const godot::String &folder) {
+	authored_folder_ = folder;
+}
+
+godot::String ChemLab::get_authored_folder() const {
+	return authored_folder_;
+}
+
+void ChemLab::set_pictures_path(const godot::String &path) {
+	pictures_kept_ = path;
+}
+
+godot::String ChemLab::get_pictures_path() const {
+	return pictures_kept_;
 }
 
 void ChemLab::set_packs_folder(const godot::String &folder) {
@@ -566,7 +591,7 @@ void ChemLab::keep_journal(bool last) {
 
 // progress through the experiments (Stage 55): written whenever it has changed
 void ChemLab::keep_pictures() {
-	if (ui_ == nullptr || !cg_ui_pictures_changed(ui_)) {
+	if (ui_ == nullptr || pictures_kept_.is_empty() || !cg_ui_pictures_changed(ui_)) {
 		return;
 	}
 	const char *now = cg_ui_pictures(ui_);
@@ -674,6 +699,16 @@ void ChemLab::_ready() {
 	if (godot::Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
+	// (Stage 1733, tools/own_user.py) a tool that opens the game names the folder user:// must be in, never the player's: where
+	// it is not, the game ends with nothing read
+	if (const godot::String under = godot::OS::get_singleton()->get_environment("LAB_USER_UNDER").simplify_path(); !under.is_empty()) {
+		const godot::String user = godot::OS::get_singleton()->get_user_data_dir().simplify_path();
+		if (!user.to_lower().begins_with(under.to_lower() + "/")) {
+			godot::UtilityFunctions::push_error("ChemLab: user:// is ", user, ", not in LAB_USER_UNDER (", under, "): nothing read, the game ends");
+			get_tree()->quit(3);
+			return;
+		}
+	}
 	const godot::String bench = godot::FileAccess::get_file_as_string(bench_path_);
 	if (bench.is_empty()) {
 		godot::UtilityFunctions::push_error("ChemLab: cannot read the bench ", bench_path_);
@@ -684,6 +719,7 @@ void ChemLab::_ready() {
 		godot::UtilityFunctions::push_error("ChemLab: ", godot::String::utf8(cg_last_error()));
 		return;
 	}
+	open_frame_log(); // (Stage 1653)
 	// A frame of the display (120 Hz: 8.3 ms) gives the lab's steps 3 ms of the CPU (Stage 36): the frame costs the
 	// same at any speed of the clock. (Stage 164) With a second core they run on a thread of their own while the
 	// scene, the draw list and the optical pass are made, and go on past the 3 ms while the screen does not wait for
@@ -707,7 +743,7 @@ void ChemLab::_ready() {
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
 	// apart, a supply at a time, and kept
 	for (const godot::String &path : { pictures_built_, pictures_kept_ }) {
-		const godot::String text = godot::FileAccess::file_exists(path) ? godot::FileAccess::get_file_as_string(path) : godot::String();
+		const godot::String text = !path.is_empty() && godot::FileAccess::file_exists(path) ? godot::FileAccess::get_file_as_string(path) : godot::String();
 		if (!text.is_empty() && cg_ui_add_pictures(ui_, text.utf8().get_data()) != CG_OK) {
 			godot::UtilityFunctions::push_warning("ChemLab: the pictures ", path, ": ", godot::String::utf8(cg_last_error()));
 		}
@@ -736,7 +772,7 @@ void ChemLab::_ready() {
 	}
 	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
 	const godot::String authored = authored_folder_.path_join("experiments.json");
-	if (godot::FileAccess::file_exists(authored)) {
+	if (!authored_folder_.is_empty() && godot::FileAccess::file_exists(authored)) {
 		const godot::String catalogue = godot::FileAccess::get_file_as_string(authored);
 		if (cg_ui_authored(ui_, catalogue.utf8().get_data(), &ChemLab::read_authored, this) != CG_OK) {
 			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
@@ -975,6 +1011,9 @@ void ChemLab::_process(double delta) {
 			}
 		}
 		paint_ms_ = 0.0;
+		if (last_usec_ != 0) {
+			note_frame(now, static_cast<double>(now - last_usec_) / 1000.0); // (Stage 1653)
+		}
 		last_usec_ = now;
 		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
 		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
@@ -1055,7 +1094,12 @@ void ChemLab::_process(double delta) {
 			return;
 		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
-		if (shot_wait_ > 0 && --shot_wait_ == 0 && get_viewport() != nullptr) {
+		for (std::pair<godot::String, int> &asked : shots_asked_) {
+			--asked.second;
+		}
+		if (!shots_asked_.empty() && shots_asked_.front().second <= 0 && get_viewport() != nullptr) {
+			shot_ = shots_asked_.front().first;
+			shots_asked_.pop_front();
 			const godot::String dir = godot::OS::get_singleton()->has_environment("LAB_SHOTS") ? godot::OS::get_singleton()->get_environment("LAB_SHOTS") : godot::String("user://");
 			const godot::Ref<godot::Image> image = get_viewport()->get_texture()->get_image();
 			if (image.is_valid()) {
@@ -1117,8 +1161,7 @@ void ChemLab::_process(double delta) {
 		}
 		const char *shot = cg_ui_play_shot(ui_);
 		if (shot != nullptr && shot[0] != '\0') {
-			shot_ = godot::String::utf8(shot);
-			shot_wait_ = 3;
+			shots_asked_.emplace_back(godot::String::utf8(shot), 3);
 			if (godot::OS::get_singleton()->has_environment("LAB_SHOT_PARITY")) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}
@@ -1196,6 +1239,8 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 			cg_ui_key(ui_, CG_KEY_REDO, 0); // (Stage 1436: Shift first; the action undone done again)
 		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && code == godot::KEY_Z) {
 			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 1436: the last action undone; Stage 34's trash among them)
+		} else if (code == godot::KEY_F3 || code == godot::KEY_F4) {
+			cg_ui_key(ui_, code == godot::KEY_F3 ? CG_KEY_FRAME_LOG : CG_KEY_FRAME_LOG_SAVE, 0); // (Stage 1653: the frame-time overlay, its file)
 		} else if (code == godot::KEY_TAB) {
 			cg_ui_key(ui_, key->is_shift_pressed() ? CG_KEY_BACKTAB : CG_KEY_TAB, 0); // (Stage 262: the keyboard's focus)
 		} else if (code == godot::KEY_UP || code == godot::KEY_DOWN || code == godot::KEY_LEFT || code == godot::KEY_RIGHT) {
@@ -1399,6 +1444,38 @@ static godot::String time_stamp() {
 	return godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + "." + godot::String::num_int64(ms).pad_zeros(3);
 }
 
+// (Stage 1653, docs/TDD_1653_FRAME_LOG.md) the frame log's file: <cache>/chem-game-v2/frame_log/<stamp>.json (the platform's
+// cache folder: ~/Library/Caches on a Mac), named once a launch; each frame given to the screen with the window's size, the
+// display's scale and the load average (read once a second; unknown where the platform has none)
+void ChemLab::open_frame_log() {
+	const godot::String dir = godot::OS::get_singleton()->get_cache_dir().path_join("chem-game-v2").path_join("frame_log");
+	cg_ui_frame_log_dir(ui_, dir.utf8().get_data(), time_stamp().utf8().get_data());
+}
+
+void ChemLab::note_frame(uint64_t now_usec, double frame_ms) {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	if (ds == nullptr || ui_ == nullptr) {
+		return;
+	}
+	if (load_usec_ == 0 || now_usec - load_usec_ >= 1'000'000) {
+#if defined(_WIN32)
+		load_ = -1.0; // (not known there)
+#else
+		double l[1];
+		load_ = ::getloadavg(l, 1) == 1 ? l[0] : -1.0;
+#endif
+		load_usec_ = now_usec;
+	}
+	// this process's CPU seconds, all threads (std::clock is that where the platform keeps it so; Windows: not known)
+#if defined(_WIN32)
+	const double cpu_s = -1.0;
+#else
+	const double cpu_s = static_cast<double>(std::clock()) / static_cast<double>(CLOCKS_PER_SEC);
+#endif
+	const godot::Vector2i size = ds->window_get_size();
+	cg_ui_frame_note(ui_, frame_ms, size.x, size.y, ds->screen_get_scale(), load_, cpu_s);
+}
+
 // (Stage 205) the platform's own dialogs, where it has them (none headless) and they are wanted
 bool ChemLab::dialogs_here() const {
 	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
@@ -1539,7 +1616,7 @@ void ChemLab::write_exports(const godot::String &folder) {
 void ChemLab::keep_authored() {
 	cg_exports set{};
 	set.size = sizeof set;
-	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0) {
+	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0 || authored_folder_.is_empty()) {
 		return;
 	}
 	for (int32_t i = 0; i < set.count; ++i) {
@@ -2143,7 +2220,7 @@ void ChemLab::paint_side(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), false, list)) {
-		paint_list(sides_[run], list, false, &textures_);
+		paint_list(sides_[run], list, false, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -2158,7 +2235,7 @@ void ChemLab::paint_side_over(int64_t run) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(screen, 1 + static_cast<int>(run), true, list)) {
-		paint_list(side_over_[run], list, true, &textures_);
+		paint_list(side_over_[run], list, true, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
@@ -2171,7 +2248,7 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (drawn(ui_, 0, above, list)) {
-		paint_list(on, list, above, &textures_);
+		paint_list(on, list, above, &textures_, &looks_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;
 }
@@ -2195,6 +2272,12 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_authored_folder", "folder"), &ChemLab::set_authored_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_authored_folder"), &ChemLab::get_authored_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "authored_folder"), "set_authored_folder", "get_authored_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_pictures_path", "path"), &ChemLab::set_pictures_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_pictures_path"), &ChemLab::get_pictures_path);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "pictures_path"), "set_pictures_path", "get_pictures_path");
 	godot::ClassDB::bind_method(godot::D_METHOD("set_packs_folder", "folder"), &ChemLab::set_packs_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_packs_folder"), &ChemLab::get_packs_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "packs_folder"), "set_packs_folder", "get_packs_folder");

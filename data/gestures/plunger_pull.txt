@@ -1,0 +1,4 @@
+move <plunger:water>
+press
+move <plunger:water@30>
+release

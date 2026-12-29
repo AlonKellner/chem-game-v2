@@ -1,0 +1,31 @@
+{
+	"format": "chem-burn/1",
+	"note": "What a hot thing does to the hands that hold it (GAME_SPEC §13.24 'Safety', Stage 1551, docs/TDD_1551_THE_BURN.md): the skin's own contact temperature against what it touches, and the damage that accumulates at it. Two laws, both measured, no third: a contact temperature from the two bodies' thermal inertia, and the Arrhenius damage integral at it. The hands' bar IS one less that damage, so it empties at necrosis and stands at half at about the reversible injury Henriques named.",
+	"skin_note": "The skin as the standard treats it: CENELEC Guide 29 (Edition 1 / April 2007, Annex C, 'Thermal properties of selected materials', row 'Skin (avg.)') gives its conductivity, specific thermal capacity and density; that guide's Annex A data is based on the measurement methods of EN ISO 13732-1:2006. Its 3.3 defines thermal inertia as the product of the three, which is the square of the thermal effusivity the contact temperature is weighted by. hand_celsius is the hand's own undisturbed skin, which is cooler than the trunk's 33.5-36.9 C: the mean of about 6000 readings of middle fingers, 29.1 +- 0.6 C.",
+	"skin": { "conductivity": 0.55, "specific_heat": 4600, "density": 900, "hand_celsius": 29.1, "depth_um": 80 },
+	"damage_note": "The Henriques-Moritz thermal damage integral, the Arrhenius form omega = integral of exp(ln_a - ea_over_r / T) dt with T the skin's temperature in kelvin: omega 1 is complete necrosis at the basal epidermal layer, omega 0.53 the reversible epidermal injury Henriques named. ln_a 226.78 is the natural log of the 3.1e98 per second frequency factor, and ea_over_r 75000 K is the activation energy over the gas constant (about 6.24e5 J/mol).",
+	"damage": { "ln_a": 226.78, "ea_over_r_kelvin": 75000, "necrosis_omega": 1.0, "reversible_omega": 0.53 },
+	"materials_note": "Thermal inertia by material, CENELEC Guide 29 Annex C: conductivity W/(m K), specific_heat J/(kg K), density kg/m3. Lab glassware is borosilicate, the guide's 'glass Pyrex' row. The others are here because the guide's own 4.5 places a material it does not name into one of four groups by its thermal inertia, and because they are what the gate test holds this law to.",
+	"materials": {
+		"glass": { "conductivity": 1.13, "specific_heat": 838, "density": 2250, "group": "ceramics_glass_stone" },
+		"steel": { "conductivity": 45.3, "specific_heat": 461, "density": 7800, "group": "uncoated_metal" },
+		"plastic": { "conductivity": 0.25, "specific_heat": 1550, "density": 1200, "group": "plastics" }
+	},
+	"wall_groups_note": "(Stage 1708) the group of CENELEC Guide 29 Table A.1 that each wall material of data/walls.json's shock table belongs to, for the one-minute heat threshold of a held vessel: porcelain, soda-lime and fused silica are 'ceramics, glass, stone' like the borosilicate glass; a test fails when a shock material is in neither this map nor the materials above",
+	"wall_groups": {"porcelain": "ceramics_glass_stone", "soda_lime": "ceramics_glass_stone", "fused_silica": "ceramics_glass_stone"},
+	"thresholds_note": "CENELEC Guide 29 Table A.1, 'Burn threshold for longer contact times': the SURFACE temperature of the thing touched, in C, at which a burn begins, for contact periods of 1 min, 10 min, and 8 h and longer. The guide says interpolation shall be made between them. These are not this law's own numbers: the gate test holds the law to them.",
+	"thresholds_s": [60, 600, 28800],
+	"thresholds_celsius": {
+		"uncoated_metal": [51, 48, 43],
+		"coated_metal": [51, 48, 43],
+		"ceramics_glass_stone": [56, 48, 43],
+		"plastics": [60, 48, 43],
+		"wood": [60, 48, 43]
+	},
+	"gloves_note": "A worn glove takes ALL of the burn, as a worn gas mask takes all of a gas it stops (Stage 1550): declared in simplifications.json, not read from a glove's own rating. No breakthrough time, no material, no thickness, and a glove that never wears out.",
+	"gloves": { "stops": true },
+	"corrosive_note": "(Stage 1708) What a held vessel's liquid does to skin besides heat: UN GHS Rev. 10 (ST/SG/AC.10/30/Rev.10) 3.2.2.5, 'A substance with pH <= 2 or >= 11.5 is therefore considered to cause skin corrosion (Category 1) ... if it has a significant acid/alkaline reserve or if no data for acid/alkaline reserve are available'. The lab takes the pH alone (the lab models no reserve), so a weakly buffered liquid of extreme pH is classed as the GHS would class one without data, never lower.",
+	"corrosive": { "ph_at_most": 2.0, "ph_at_least": 11.5 },
+	"guards_note": "(Stage 1708) Which worn pieces a hazard asks of the person who holds it: GHS Rev. 10 Annex 3 P280, 'Wear protective gloves/protective clothing/eye protection/face protection/hearing protection/...', which names no respiratory protection (that is P284, 'In case of inadequate ventilation wear respiratory protection'). A skin-corrosive liquid asks the lab's gloves, lab coat and goggles; a hot wall asks the gloves, the only piece the burn law (above) reads. The mask is asked by no hold hazard: the air's harm is the room's, not a held vessel's.",
+	"guards": { "heat": ["gloves"], "corrosive": ["gloves", "lab_coat", "goggles"] }
+}

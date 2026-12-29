@@ -1,0 +1,12 @@
+move <booknote:details>
+wait 1
+move <name:malachite>
+wait 1
+move <element:Cu>
+wait 1
+screen
+not on the periodic table
+click
+wait 1
+screen
+says on the periodic table

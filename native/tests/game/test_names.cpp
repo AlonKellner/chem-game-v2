@@ -155,3 +155,40 @@ TEST_CASE("names: a content's rows hold its names, formula, grams and grains, no
 		CHECK(all.find("1000000 particles, 1234 um") != std::string::npos);
 	}
 }
+
+// (Stage 1581, the third pass) a gas must not carry the everyday name of its solution: a row with an everyday name holds no gas species beside a
+// dissolved one ("hydrochloric acid" is the solution; the gas is hydrogen chloride): "" where it holds, else the row that fails
+static std::string check_names_phase(const chem::SpeciesTable &table, const std::vector<SubstanceName> &names) {
+	for (const SubstanceName &n : names) {
+		bool gas = false, wet = false;
+		for (const std::string &id : n.species) {
+			if (const chem::SpeciesId s = table.find(id); table.has(s)) {
+				gas = gas || table.species(s).phase == chem::Phase::Gas;
+				wet = wet || table.species(s).phase == chem::Phase::Aqueous;
+			}
+		}
+		if (!n.everyday.empty() && gas && wet) {
+			return "NM: \"" + n.everyday + "\" names a gas and a dissolved species";
+		}
+	}
+	return {};
+}
+
+TEST_CASE("names: no gas species shares an everyday name with a dissolved one, and the check fires on one that does (Stage 1581, the third pass)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	CHECK(check_names_phase(table, lab::substance_names()) == "");
+	std::vector<SubstanceName> bad = lab::substance_names();
+	bool made = false;
+	for (SubstanceName &n : bad) {
+		if (n.scientific == "ammonia" && n.species.size() == 2) {
+			n.everyday = "household ammonia";
+			made = true;
+		}
+	}
+	REQUIRE(made);
+	CHECK(check_names_phase(table, bad).rfind("NM", 0) == 0);
+	// and the acid's own rows: the solution is "hydrochloric acid", the gas "hydrogen chloride", one substance by its scientific name
+	REQUIRE(name_of("hydrogen_chloride") != nullptr);
+	CHECK(name_of("hydrogen_chloride")->first() == "hydrogen chloride");
+	CHECK(name_of("hydrochloric_acid_aq")->first() == "hydrochloric acid");
+}

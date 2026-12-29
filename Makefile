@@ -47,8 +47,11 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 # beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
 # request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
 # (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+# (Stage 1554) none before make claim: its first "Stage N" was the news's, and was taken for the number claimed
+ifneq ($(MAKECMDGOALS),claim)
 _banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
 	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
+endif
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -56,7 +59,7 @@ BUILD_ASAN := native/build-asan
 # (Stage 1355) DEBUG_INFO=full: a debugger's variables too (-g); without it functions, files and lines alone, a third of the bytes
 DEBUG_SET = -DCHEM_DEBUG_INFO=$(or $(DEBUG_INFO),lines)
 
-.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals known-wrongs ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool chemsim land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost glare-check prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -240,10 +243,18 @@ endif
 #   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
 remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
 # (Stage 417) with no filter, the branch's own commit gate waited for; THOROUGH=1: every entry at every sample, no cache
+# (Stage 1481) the filters as written: make read RE='^a$|^b$' as '^a^b' ($| and $) are its variables), and the run judged
+# something else; each by its raw value (text, Stage 1383)
 remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
-		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
+		$(if $(RE),--regex $(call text,RE),) $(if $(TC),--tc $(call text,TC),) $(if $(LTC),--ltc $(call text,LTC),) $(if $(LSF),--lsf $(call text,LSF),) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
+# (Stage 1599) a stage that changes native/core, before its ask: every puzzle's and experiment's test on the runners, the long
+# ones too (a branch's gate leaves those over 10 s out); make ask names the run. On the commit asked, nothing uncommitted
+.PHONY: kernel-check
+kernel-check:
+	@test -z "$$(git status --porcelain)" || { echo "kernel-check: commit first: the run counts for a commit"; exit 1; }
+	@python3 -I tools/remote.py check $(remote_os) --regex "$$(python3 -I tools/kernel_run.py re)"
 # (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
 	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) $(if $(AGAIN),--again $(call text,AGAIN),) -- '$(subst ','"'"',$(value CMD))'
@@ -420,12 +431,17 @@ cov-build:
 # on GitHub's runners (impact.yml) and fetched (tools/impact.py fetch, make quick): here only when asked
 impact-map: cov-build
 	$(SLOT) --slots $(CTEST_JOBS) --kind test --name impact-map --hint "gh workflow run impact.yml, then tools/impact.py fetch --force" -- \
-		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
+		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex $(call text,IMPACT_RE),) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 1479) the files a merge of any branch would leave in conflict, with main and with others merged before it; tried in
+# no worktree and leaving no mark (never a bare git merge-tree: the drivers mark the git directory it runs in)
+.PHONY: conflicts
+conflicts:
+	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
 # (Stage 1097) and data/CREDITS.md on its data
 .PHONY: budgets
@@ -451,8 +467,23 @@ alarms:
 # (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
 # WAIT=1: until one asks for something (in the background; MOST= seconds)
 .PHONY: errors
+# (Stage 1450) what this branch changes in data/ against its merge base with main, and whether its sources.json entries
+# say so (tools/check_source_changes.py; held in the commit gate's verdict job: BASE=rev to compare with another)
+source-changes:
+	@python3 -I tools/check_source_changes.py $(if $(BASE),--base $(BASE),)
+.PHONY: source-changes
 errors:
 	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
+# (Stage 1438) the screen's gestures a beginner has still to play (tools/gestures.py); PLAYED='a,b' RESULT=passed|failed
+# NOTE='the finding (Stage N)' MAIN=sha: what was played; WHY='...' OWED='a,b': why they are owed still
+.PHONY: gestures
+gestures:
+	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
+# (Stage 1706) what a player has still to play of what landed, and the weekly rounds (tools/plays.py); kept by: STAGE=n[,n] or
+# PUZZLE='a,b' [HAND=1] or RUN=1, with PLAYER='haiku 2' RESULT=passed|failed|unseen [NOTE='what was found'] [MAIN=sha: what was played]
+.PHONY: plays
+plays:
+	@python3 -I tools/plays.py $(if $(STAGE),stage $(call text,STAGE),$(if $(PUZZLE),puzzle $(call text,PUZZLE),$(if $(RUN),run))) $(if $(STAGE)$(PUZZLE)$(RUN),$(call text,PLAYER) $(call text,RESULT) $(if $(HAND),--hand) $(if $(MAIN),--main $(call text,MAIN)) $(if $(NOTE),--note $(call text,NOTE)))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -467,7 +498,7 @@ news:
 # (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
 	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c $(call text,RUN)
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
@@ -491,14 +522,15 @@ land-priority:
 # the train put out (a conflict, a failure): withdrawn, its alarm ended
 land-out:
 	@test -n "$(B)" -a -n "$(WHY)" || { echo "land-out: B=stage-N WHY='...' (WHO= your session)"; exit 2; }
-	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" "$(WHY)"
+	@python3 -I tools/train.py out $(B) "$(or $(WHO),$(USER))" $(call text,WHY)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
 
 # `schema` writes each format's JSON Schema into data/schema/ (Stage 143, GAME_SPEC §13.8) from lab/schema.hpp's
-# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables)
-schema: core
+# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables); (Stage 1675) chem_tool
+# alone is built, not the tests' binaries with it
+schema: chem-tool
 	$(BUILD_CORE)/chem_tool schema --write data/schema
 
 # ------------------------------------------------------------------ sessions
@@ -813,6 +845,45 @@ shares-pending: core
 	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
 shares-smoke: core
 	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
+# review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
+# [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
+.PHONY: review review-show review-finals review-check review-audit review-card review-shadow
+review:
+	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+# (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
+# PLACE=n[,n] MEND=file:line COMMIT=sha WHY='how it answers the refusal'
+.PHONY: review-again
+review-again:
+	@python3 -I tools/review_gate.py again $(call text,PLACE) $(call text,MEND) $(call text,COMMIT) $(call text,WHY)
+# (Stage 1697) the cases the branch adds or changes, run on the runners on main without it, before its review or its ask (some 15 min)
+.PHONY: fail-first
+fail-first:
+	@python3 -I tools/fail_first.py $(if $(filter 1,$(SHOW)),show)
+review-show:
+	@python3 -I tools/review_gate.py show $(SHA) $(if $(filter 1,$(FINAL)),--final)
+# (Stage 1734, docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md) what Fable's read of each science stage's final version found (FINAL=1 above: one's)
+review-finals:
+	@python3 -I tools/review_gate.py finals
+review-check:
+	@python3 -I tools/review_gate.py check $(B)
+# (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md) the reviews' audit by Fable, its request put in the inbox (in the background, some
+# minutes; IF_DUE=1: once a day at most); make review-card: what the reviews cost and what they were worth, no model asked
+review-audit:
+	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
+review-card:
+	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
+# (Stage 1711, docs/TDD_1711_THE_TREND.md) the efficiency by day and the strategies begun, each with its figure before and since;
+# make strategy WHAT='...' [BEGAN='2026-12-26 18:44' (UTC)] [FIGURE='asks a landing'] [BY='the user']; ENDED=1 or a time: it is over
+.PHONY: trend strategy
+trend:
+	@python3 -I tools/review_audit.py trend
+strategy:
+	@python3 -I tools/review_audit.py strategy $(call text,WHAT) $(if $(BEGAN),--began $(call text,BEGAN)) $(if $(FIGURE),--figure $(call text,FIGURE)) \
+		$(if $(BY),--by $(call text,BY)) $(if $(ENDED),--ended $(if $(filter 1,$(ENDED)),,$(call text,ENDED)))
+# (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
+review-shadow:
+	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
 # in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
 # make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).
@@ -842,7 +913,7 @@ efficiency:
 	@python3 -I tools/efficiency.py
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
-# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Judge to wake them
 sessions-stuck:
 	@python3 -I tools/stuck.py
 inbox:
@@ -850,18 +921,33 @@ inbox:
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL))
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
+# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
+# or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded
+.PHONY: inbox-rule
+inbox-rule:
+	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
+# (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;
+# OFF=1 ends it; with neither, whether one holds
+.PHONY: sign-pause
+sign-pause:
+	@python3 -I tools/auto_sign.py $(if $(OFF),resume,$(if $(MINUTES),pause '$(MINUTES)' $(call text,WHY),paused))
 inbox-user:
 	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
+# (Stage 1475, docs/TDD_1475_KNOWN_WRONGS.md) every known-wrong test with its id, owner, the user's word and what ends it
+# (native/tests/known_wrongs.json); CHECK=1 the lint (ctest known_wrongs)
+known-wrongs:
+	@python3 -I tools/known_wrongs.py $(if $(filter 1,$(CHECK)),--check,)
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
-# fix-forward stage)
+# fix-forward stage); (Stage 1474) one entry a move of main's record, a branch's lists from its land on (ALL=1: which
+# wait; DROP=N WHY='...': a stage given up)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(DROP),drop $(DROP) $(call text,WHY),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,) $(if $(filter 1,$(ALL)),--all,))))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
@@ -906,7 +992,7 @@ pace-hold: chem-tool
 		--hint "make pace-hold ONLY='hydrate fizz': some alone" -- python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name "pace-work$(ONLY_KEY)" --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(filter 1,$(WHOLE)),--whole) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED)) $(if $(PAID),--paid-on $(PAID))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

@@ -1,0 +1,384 @@
+"""A place that judges less than before is ruled on once (Stage 1696, docs/TDD_1696_RULED_ONCE.md; the inbox's order, request 1857).
+
+The user's rule (2026-12-26): a test or a limit is loosened by the user's own recorded word alone. A reviewer cannot see that
+record, so it blocked the same place at every round. Now make review puts such a place here as `pending` and asks the inbox once
+(a request of kind "judge"); the inbox rules with
+
+  inbox.py rule ID --place N allowed --words 'the user's words'     # (make inbox-rule ID= PLACE= RULING= WORDS= / WHY=)
+  inbox.py rule ID --place N refused --why '...'
+
+and nothing lands, by an override neither, while a place stands pending or refused (review_gate.lock). `allowed` needs words found
+letter for letter in what the user said: user_words.md, which the Front alone writes, or a verdict the user gave. (Not taste.md: those are the
+inbox's own notes. An older word that stands there alone is first put in user_words.md by the Front.) A ruling holds for the
+place's exact text: changed after it, the place is pending again. (Stage 1703) A place refused whose mend was made elsewhere has its text
+unchanged: its author asks once more, naming the commit and the line of the mend (make review-again); it is pending, the old refusal beside it.
+(Stage 1705) `no_less`: a test only moved or reworded, by the inbox's own word that it judges no less than before (the user, 2026-12-28: "The rule
+itself: Recommendation approved"), its reason kept and told to the user each week (weekly). Refused where a number was changed (loosens),
+and from any session but the Judge's own, or from the one that asked.
+
+reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
+"digest"}. `basis` "main": the hunk is of the branch against main; "own": of the stage's own earlier lines, which main never had."""
+import hashlib
+import json
+import os
+import re
+import time
+
+WORDS_LEAST = 12  # letters of a quoted word of the user's: a bare "yes" says nothing of what
+WHY_LEAST = 20
+RULER = "Judge"  # (Stage 1705) the session, by the inbox's own list (sessions.tsv), that alone may rule no_less
+NO_LESS_LEAST = 60  # (Stage 1705) letters of the reason a place judges no less: what it checked, what it checks now, why nothing is lost
+ELSEWHERE = "or, where the mend stands elsewhere, make review-again PLACE={} MEND=file:line COMMIT= WHY="  # (Stage 1703)
+
+
+def root():
+    import inbox
+    return inbox.root()
+
+
+def path(branch):
+    return os.path.join(root(), "reviews", "rulings", f"{branch}.json")
+
+
+def key(file, was, now):
+    """A place by its exact text: its file, what stood there, what stands there now."""
+    return hashlib.sha256(json.dumps([file, was, now]).encode()).hexdigest()
+
+
+def digest(rec):
+    return hashlib.sha256(json.dumps({k: v for k, v in rec.items() if k != "digest"}, sort_keys=True).encode()).hexdigest()
+
+
+def load(branch):
+    """BRANCH's places; [] where none was ever put. ValueError where the file is not as this tool left it: nothing lands on it."""
+    if not branch or not os.path.exists(path(branch)):
+        return []
+    try:
+        rec = json.load(open(path(branch), encoding="utf-8"))
+        whole = rec["digest"] == digest(rec) and rec["branch"] == branch and all(p["ruling"] in ("pending", "allowed", "no_less", "refused") for p in rec["places"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"the rulings of {branch} cannot be read ({type(e).__name__})")
+    if not whole:
+        raise ValueError(f"the rulings of {branch} were changed since tools/inbox.py wrote them")
+    return rec["places"]
+
+
+def save(branch, places):
+    rec = {"branch": branch, "places": places}
+    rec["digest"] = digest(rec)
+    os.makedirs(os.path.dirname(path(branch)), exist_ok=True)
+    with open(path(branch) + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(rec, f, indent=1, ensure_ascii=False)
+    os.replace(path(branch) + ".tmp", path(branch))
+
+
+# ---- where a place stands now
+
+def shared(a, b, judges):
+    """Whether the places A and B are one: a line that judges stands in both, as it was, or (nothing taken out) as it is now."""
+    lines = lambda x, side: {line for line in x[side] if judges(x["file"], line)}
+    return a["file"] == b["file"] and bool(lines(a, "was") & lines(b, "was") or (not lines(a, "was") and lines(a, "now") & lines(b, "now")))
+
+
+def place(item, against_main, judges):
+    """The place of ITEM, a hunk of any two commits, as it is kept: main's own hunk that holds it, else ITEM itself (its lines were
+    the stage's own)."""
+    exact = next((h for h in against_main if h["hunk"] == item["hunk"]), None)
+    judged = lambda x, side: {line for line in x[side] if judges(x["file"], line)}
+    near = lambda h: h["line"] <= item["line"] + len(item["now"]) and item["line"] <= h["line"] + len(h["now"])
+    held = exact or next((h for h in against_main if h["file"] == item["file"] and near(h)
+                          and (judged(item, "now") & judged(h, "now") or judged(item, "was") & judged(h, "was"))), None)
+    return {**{k: (held or item)[k] for k in ("file", "line", "hunk", "was", "now")}, "basis": "main" if held else "own"}
+
+
+def standing(places, against_main, text_of, judges):
+    """What of PLACES still stands: [(the place, whether a ruling on it holds)]; one mended (what judged is back) is left out. A place
+    whose text changed since comes as it is now, its old ruling not holding. TEXT_OF(file): its lines now, stripped."""
+    out, seen = [], set()
+
+    def put(p, holds):
+        if p["hunk"] not in seen:
+            seen.add(p["hunk"])
+            out.append((p, holds))
+    kept = {p["hunk"]: p for p in places}
+    for p in places:
+        if p["basis"] == "main":
+            if any(h["hunk"] == p["hunk"] for h in against_main):
+                put(p, True)
+                continue
+            for h in against_main:
+                if shared(p, h, judges):
+                    put(kept.get(h["hunk"]) or {**{k: h[k] for k in ("file", "line", "hunk", "was", "now")}, "basis": "main"}, h["hunk"] in kept)
+            continue
+        now = text_of(p["file"])
+        if all(line in now for line in p["was"] if judges(p["file"], line)) and any(judges(p["file"], line) for line in p["was"]):
+            continue  # (what it had is back)
+        if all(line in now for line in p["now"]):
+            put(p, True)
+        else:
+            h = key(p["file"], p["was"], [])
+            put(kept.get(h) or {**{k: p[k] for k in ("file", "line", "was")}, "now": [], "hunk": h, "basis": "own"}, h in kept)
+    return out
+
+
+# ---- asked, and ruled on
+
+def caller(env=None):
+    """Who runs this: {"session": its id, "name": by the inbox's own list, "worktree"}, "" where it is not known."""
+    import review_gate
+    session = (os.environ if env is None else env).get("CLAUDE_CODE_SESSION_ID", "")
+    return {"session": session, "name": review_gate.session_name(session, root()) if session else "", "worktree": os.getcwd()}
+
+
+def pend(branch, new, ask):
+    """The places NEW ([place with its why]) put as pending, each once, and the inbox asked of them by ASK(places) -> the request's
+    id: that id, or None where all were there."""
+    places = load(branch)
+    have = {p["hunk"] for p in places}
+    put = []
+    for p in new:
+        if p["hunk"] not in have:
+            have.add(p["hunk"])
+            put.append({**p, "n": len(places) + len(put) + 1, "ruling": "pending", "at": time.time(), "asked_by": caller()["session"]})
+    if not put:
+        return None
+    save(branch, places + put)  # (kept before it is asked: a place not asked of is still pending)
+    n = ask(put)
+    save(branch, places + [{**p, "request": n} for p in put])
+    return n
+
+
+def again(branch, numbers, mend, ask):
+    """(Stage 1703) The places NUMBERS of BRANCH, each refused, put as pending once more for the MEND ({commit, file, line, text, why, at}) made
+    since, the refusals kept beside them, and the inbox asked by ASK(places): the request's id. The caller has seen that they
+    stand and that the mend is there. ValueError where one may not be asked again."""
+    places = load(branch)
+    put = []
+    for n in dict.fromkeys(numbers):
+        p = next((p for p in places if p["n"] == n), None)
+        if p is None or p["ruling"] != "refused":
+            raise ValueError(f"place {n} of {branch} is {p['ruling'] if p else 'not there'}: only one refused is asked again")
+        if mend["at"] <= p["ruled_at"]:
+            raise ValueError(f"the commit {mend['commit'][:9]} is older than the refusal of place {n}: the inbox knew it")
+        old = {k: p[k] for k in ("ruling", "ruled_why", "ruled_at", "request") if k in p}
+        put.append({**{k: v for k, v in p.items() if k not in ("ruled_why", "ruled_at", "ruled_by")}, "ruling": "pending", "at": time.time(), "asked_by": caller()["session"],
+                    "earlier": [*p.get("earlier", []), {**old, **({"mend": p["mend"]} if "mend" in p else {})}], "mend": mend})
+    n = ask(put)  # (asked first: where that fails the places stay refused)
+    new = {p["n"]: {**p, "request": n} for p in put}
+    save(branch, [new.get(p["n"], p) for p in load(branch)])
+    return n
+
+
+def told(p, most=12):
+    """A place in words, for the inbox and the author."""
+    short = lambda lines: "\n".join(f"      {line[:200]}" for line in lines[:most]) + (f"\n      (and {len(lines) - most} more)" if len(lines) > most else "")
+    return (f"PLACE {p['n']}: {p['file']}:{p['line']}{' (of the stage own lines, never on main)' if p['basis'] == 'own' else ''}\n    was:\n{short(p['was']) or '      (nothing)'}\n"
+            f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}"
+            + "".join(f"\n    REFUSED before (request {e.get('request')}): {e['ruled_why']}" for e in p.get("earlier", []))
+            + (f"\n    ASKED AGAIN, the mend said to be at {p['mend']['file']}:{p['mend']['line']}, of {p['mend']['commit'][:9]}: {p['mend']['text'][:200]}\n    the author: {p['mend']['why']}" if "mend" in p else ""))
+
+
+def said(entry):
+    """The user's words in an ENTRY of user_words.md, not its topic nor the Front's remark beside them: what stands in the quotation marks after
+    the topic (to the mark that ends the entry or that a remark in brackets follows); where none opens there, its indented lines."""
+    head = re.match(r"- \S+ \[[^\]\n]*\] *", entry)
+    if not head:
+        return ""
+    rest = entry[head.end():].rstrip()
+    if rest.startswith('"'):
+        end = re.search(r'"(?=\s*(?:\(|$))', rest[1:])
+        return rest[1:end.start() + 1] if end else ""
+    return "\n".join(line for line in rest.split("\n") if re.match(r"\s{2,}\S", line))
+
+
+# (Stage 1700) words that name nothing themselves: a quote made of these alone ("Recommendation approved") is about whatever was asked
+BARE = frozenset("""a accept accepted again agree agreed ahead all allow allowed also alright an and answer approval approve approved approves as be both can
+change changes confirmed decision do does done fine first for from go going good great have i in is it its let limit limits looks may me my no now of ok okay
+on one ones option options please place places proceed recommend recommendation recommendations recommended request second sign signed so sounds sure take
+test tests thank thanks that the them then these they third this those to two three us want was we will with yep yes you your""".split())
+
+
+def bare(words):
+    """Whether WORDS name nothing themselves, so that only what they answered says what they allow. A number with a point (a limit) names."""
+    return all(w in BARE or re.fullmatch(r"\d|[a-z]", w) for w in re.findall(r"\d+(?:[.,]\d+)+|[^\W_]+", words.lower()))
+
+
+def names(topic, request, stage):
+    """Which TOPIC names, of what a ruling is on: 2 its REQUEST (q1868), 1 its STAGE (a number of its own: "Stage 1430", "Torch 1430"), else 0."""
+    topic = re.sub(r"(?i)\b(?:inbox )?request (?=\d)", "q", topic)
+    if request and re.search(rf"(?i)\bq{request}\b", topic):
+        return 2
+    return 1 if stage and re.search(rf"(?i)(?:(?<=\bstage-)|(?<![\w.-])){stage}(?![\w-]|\.\d)", topic) else 0
+
+
+def words_in(words, request=None, stage=None):
+    """Where the user said WORDS, letter for letter (white space aside): a place by name; "" where nowhere. (Stage 1700) What was said of REQUEST
+    comes first, then of its STAGE, the latest of each; words that name nothing themselves (bare) count from those alone."""
+    import inbox
+    flat = lambda s: re.sub(r"\s+", " ", s).strip()
+    want = flat(words)
+    if len(re.sub(r"\W", "", want)) < WORDS_LEAST:
+        return ""
+    found = []  # (how near it is to what is ruled on, where)
+    try:
+        text = open(os.path.join(root(), "user_words.md"), encoding="utf-8").read()
+    except OSError:
+        text = ""
+    for e in re.split(r"(?m)^(?=- \d{4}-\d\d-\d\dT[\d:]+Z |#)", text):
+        if want in flat(said(e)):
+            found.append((names(re.match(r"- \S+ \[([^\]\n]*)\]", e)[1], request, stage), f"user_words.md, {e.split()[1]}"))
+    try:
+        for row in open(os.path.join(root(), "verdicts.jsonl"), encoding="utf-8"):
+            try:
+                v = json.loads(row)
+            except ValueError:
+                continue
+            # (a note is no verdict: whoever answers the inbox can write one, so its words count once the Front has them in user_words.md)
+            if v.get("by") == "user" and v.get("verdict") != "note" and v.get("why") != inbox.UNSAID and want in flat(str(v.get("why") or "")):
+                near = 2 if request and v.get("id") == request else 1 if stage and v.get("stage") == stage else 0
+                found.append((near, f"verdicts.jsonl, the user on request {v.get('id')}"))
+    except OSError:
+        pass
+    best = max((near for near, _ in found), default=0)
+    if not best:
+        return found[0][1] if found and not bare(want) else ""
+    nearest = [at for near, at in found if near == best]
+    return ([at for at in nearest if at.startswith("user_words.md")] or nearest)[-1]
+
+
+NUMBER = r"(?:(?<![\w.])[-+]\s*)?(?<![\w.])(?:0[xX][0-9a-fA-F]+|(?:\d[\d']*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)[a-zA-Z_]*"
+COMPARED = r"<=>|[<>=!]=|(?<![<>-])[<>](?![<>])"
+CHECKS = re.compile(r"\b(?:CHECK|REQUIRE|WARN)\w*\s*\(|\bassert\w*\b|\bEXPECT_|\bASSERT_")
+SPANS = re.compile(r"\b(\w*(?:epsilon|toler|within|margin|frames?|wait|hold|settle|sleep|timeout|advance|alarm|seconds|least|most|budget|limit)\w*)\s*[({=:]\s*([^;]*)", re.I)
+
+
+def code(line):
+    """LINE without its comment, what its strings say left out."""
+    line = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+    return "" if re.match(r"\s*(?:#(?!\s*define)|\*)", line) else re.split(r"//|/\*|\s#\s", line)[0].strip()
+
+
+def limits(line):
+    """The limits LINE, code alone, holds something to: [(what kind, the text of it)], those with a number in them."""
+    parts = re.split(f"({COMPARED})", re.sub(r"<[\w:]+(?:\s*[*&])?>", "", line))
+    out = [("compared", op + re.split(r",\s*\"\"|&&|\|\||;", right)[0].strip().rstrip(") ")) for op, right in zip(parts[1::2], parts[2::2])]
+    for m in SPANS.finditer(line):
+        out += [(m[1].lower(), a.strip(" )")) for a in m[2].split(",")]
+    return [(kind, re.sub(r"\s+", "", text)) for kind, text in out if re.search(NUMBER, text)]
+
+
+def loosens(was, now, stands=lambda line: False):
+    """(Stage 1705) Why the lines NOW, for WAS, may be a limit made wider: a line whose number or comparison alone changed, or what a check, a
+    loop, a tolerance or a wait is held to, changed; or fewer checks than there were, of those that STANDS(line) does not find elsewhere in
+    the file; "" where none is. Which way a number went is not asked: it errs on refusing."""
+    old, new = [code(line) for line in was], [code(line) for line in now]
+    gone, come = [line for line in old if line and line not in new], [line for line in new if line and line not in old]
+    bones = lambda line: re.sub(COMPARED, "~", re.sub(NUMBER, "#", line)).replace(" ", "")
+    for a in gone:
+        for b in come:
+            if bones(a) == bones(b) and re.sub(r"\s", "", a) != re.sub(r"\s", "", b):
+                return f"a number or a comparison alone changed: {a[:120]} -> {b[:120]}"
+    out, put = [line for line in gone if CHECKS.search(line) and not stands(line)], [line for line in come if CHECKS.search(line)]
+    if len(out) > len(put):
+        return f"{len(out)} checks taken out and {len(put)} put in: {out[0][:160]}"
+    had, has = [x for line in gone for x in limits(line)], [x for line in come for x in limits(line)]
+    for kind in dict.fromkeys(k for k, _ in had):
+        a, b = (sorted(t for k, t in side if k == kind) for side in (had, has))
+        if b and a != b:
+            return f"what it is held to ({kind}) changed: {', '.join(a)[:120]} -> {', '.join(b)[:120]}"
+    return ""
+
+
+def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambda file: [], by=None):
+    """The inbox's ruling on place N of REQUEST (of STAGE), once: the place. ValueError where it may not be given. TEXT_OF(file): its lines at
+    the commit ruled on, by which a check only moved is told from one taken out. BY: caller()."""
+    places = load(branch)
+    p = next((p for p in places if p["n"] == n and p.get("request") == request), None)
+    if p is None:
+        raise ValueError(f"request {request} asks of no place {n} of {branch}: " + (", ".join(str(p["n"]) for p in places if p.get("request") == request) or "none"))
+    if p["ruling"] != "pending":
+        raise ValueError(f"place {n} is {p['ruling']} already")
+    if ruling == "allowed":
+        if not (at := words_in(words, request, stage)):
+            if bare(words) and len(re.sub(r"\W", "", words)) >= WORDS_LEAST:
+                raise ValueError(f"not allowed: these words name nothing themselves, and no entry of user_words.md with this request ([q{request}]) or its stage in its "
+                                 "topic has them, nor a verdict of the user's on either: they may be about another matter. The Front puts the user's answer there under that topic")
+            raise ValueError(f"not allowed: these words of the user's ({WORDS_LEAST} letters at least) stand in no entry of user_words.md and no verdict "
+                             "of theirs. Quote them as they stand there; an older word is first put there by the Front")
+        p.update(words=re.sub(r"\s+", " ", words).strip(), words_in=at)
+    elif ruling == "refused":
+        if len(why.strip()) < WHY_LEAST:
+            raise ValueError(f"a refusal says why ({WHY_LEAST} letters or more): the author reads it")
+    elif ruling == "no_less":
+        by = by or caller()
+        if by["name"] != RULER:
+            raise ValueError(f"no_less is the {RULER}'s alone to give: this is {by['name'] or 'a session not in the list'} (sessions.tsv), in {by['worktree']}")
+        if by["session"] == p.get("asked_by"):
+            raise ValueError("not no_less: the session that asked does not clear its own place")
+        if len(why.strip()) < NO_LESS_LEAST:
+            raise ValueError(f"no_less says what it checked before, what it checks now and why nothing is lost ({NO_LESS_LEAST} letters or more): the user reads it")
+        if less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__):
+            raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
+        p["ruled_by"] = by
+    else:
+        raise ValueError("a ruling is allowed, no_less or refused")
+    p.update(ruling=ruling, ruled_why=why.strip(), ruled_at=time.time())
+    save(branch, places)
+    return p
+
+
+def weekly(now=None):
+    """(Stage 1705) Every no_less ruling since the last list, put at the end of for_user.md from Saturday (UTC) on, once a week: how many; None
+    where the week's was made already. A week with none writes nothing there."""
+    now = now or time.time()
+    saturday = now - (time.gmtime(now).tm_wday - 5) % 7 * 86400 - now % 86400
+    told_at = os.path.join(root(), "reviews", "no_less_told")
+    os.makedirs(told_at, exist_ok=True)
+    mark = os.path.join(told_at, time.strftime("%Y-%m-%d", time.gmtime(saturday)))
+    earlier = [float(open(os.path.join(told_at, f)).read() or 0) for f in os.listdir(told_at) if f != os.path.basename(mark)]
+    try:
+        with open(mark, "x") as f:  # (made before the list: two at once write one)
+            f.write(str(now))
+    except FileExistsError:
+        return None
+    try:
+        rows = no_less(max(earlier, default=0), now)
+        if rows:
+            head = (f"\n## {time.strftime('%H:%M', time.gmtime(now))} Tests ruled to judge no less than before: this week's {len(rows)}\n"
+                    "Your rule of 2026-12-28 lets the Judge rule that a test only moved or reworded checks as much as before. These are all such rulings since the last list.\n"
+                    "**Nothing is needed.** If one looks wrong to you, name its stage and place: it is then put back or asked of you.\n")
+            with open(os.path.join(root(), "for_user.md"), "a", encoding="utf-8") as f:
+                f.write(head + "".join(rows))
+    except BaseException:
+        os.remove(mark)
+        raise
+    return len(rows)
+
+
+def no_less(since, until):
+    """The places ruled no_less in (SINCE, UNTIL], the oldest first, each in words."""
+    got = []
+    for name in sorted(os.listdir(os.path.dirname(path("x")))) if os.path.isdir(os.path.dirname(path("x"))) else []:
+        if name.endswith(".json"):
+            try:
+                got += [(p["ruled_at"], name[:-5], p) for p in load(name[:-5]) if p["ruling"] == "no_less" and since < p["ruled_at"] <= until]
+            except ValueError as e:
+                got.append((until, name[:-5], str(e)))  # (said, not passed over)
+    short = lambda lines: " / ".join(line[:160] for line in lines[:6]) + (f" / (and {len(lines) - 6} more lines)" if len(lines) > 6 else "") or "(nothing)"
+    return [f"- **{branch}: {p}**\n" if isinstance(p, str) else
+            f"- **{branch}, place {p['n']}**, {p['file']}:{p['line']}, ruled {time.strftime('%m-%d', time.gmtime(at))} by {p['ruled_by']['name']} in {os.path.basename(p['ruled_by']['worktree'])}\n  before: `{short(p['was'])}`\n  now: `{short(p['now'])}`\n"
+            f"  why nothing is lost: {' '.join(p['ruled_why'].split())}\n" for at, branch, p in sorted(got, key=lambda g: g[:2])]
+
+
+def in_the_way(found):
+    """Why the places FOUND (standing()'s) keep a stage from landing; "" where they do not."""
+    out = []
+    for p, holds in found:
+        at = f"{p['file']}:{p['line']}"
+        if not holds:
+            out.append(f"{at} judges less and changed since it was ruled on: make review, which asks again")
+        elif p["ruling"] == "pending":
+            out.append(f"{at} judges less and waits for the inbox's ruling" + (f" (request {p['request']})" if p.get("request") else " (not asked yet: make review)"))
+        elif p["ruling"] == "refused":
+            out.append(f"{at} judges less, refused by the inbox: {p['ruled_why']}: put back what judged, {ELSEWHERE.format(p['n'])}")
+    return "; ".join(out)

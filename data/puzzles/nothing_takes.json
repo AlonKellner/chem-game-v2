@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.029 g of salt: a pinch of 0.02 g to test passes, a gram does not). The salt's sodium floor is 0.016 mol (it was 0.0168, 98 % of the gram) and the chalk's calcium floor 0.0095 mol (it was 0.0098), so a pinch of 0.02 g tried in the other liquid leaves enough for the right one; the water also holds no solid chalk (at most 0.025 g). The sand's hand-in floor is 0.95 g (it was 0.99) so the 0.02 g pinch tried in each liquid still leaves enough to hand in.",
 	"room": {
 		"celsius": 20
 	},
@@ -13,7 +13,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				20,
 				23
 			],
 			"label": "table salt",
@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				16,
+				23,
 				23
 			],
 			"label": "chalk",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				26,
 				23
 			],
 			"label": "sand",
@@ -88,7 +88,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				30,
+				29,
 				22
 			],
 			"label": "water",
@@ -112,7 +112,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				38,
+				33,
 				22
 			],
 			"label": "acid",
@@ -135,7 +135,7 @@
 	"goals": [
 		{
 			"id": "salt_in",
-			"name": "the salt dissolved",
+			"name": "the salt dissolved in the water, no chalk in it",
 			"slot": 1,
 			"item": "water",
 			"terms": [
@@ -153,13 +153,29 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.0168
+					"value": 0.016
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0005
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.025
 				}
 			]
 		},
 		{
 			"id": "chalk_in",
-			"name": "the chalk dissolved",
+			"name": "the chalk dissolved in the acid, no salt in it",
 			"slot": 2,
 			"item": "acid",
 			"terms": [
@@ -177,7 +193,15 @@
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.0098
+					"value": 0.0095
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0005
 				}
 			]
 		},
@@ -185,6 +209,7 @@
 			"id": "sand_out",
 			"name": "all the sand handed in, and nothing else",
 			"slot": 3,
+			"shown": "box",
 			"terms": [
 				{
 					"quantity": {
@@ -192,7 +217,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.99
+					"value": 0.95
 				},
 				{
 					"quantity": {

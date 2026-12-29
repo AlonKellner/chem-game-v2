@@ -2,6 +2,7 @@
 #include "lab/name_cards.hpp"
 
 #include "lab/elements_data.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/names.hpp"
 
 #include "chem/species.hpp"
@@ -110,12 +111,43 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		}
 		out.element = e;
 		out.label = e->name;
+		out.scientific = e->name;
 		out.over.push_back(Line{ { run(e->name, ACCENT, typeset::Face::Bold) }, 20.0f });
 		out.under.push_back(Line{ { run("symbol " + e->symbol, INK) }, 15.0f });
 		out.under.push_back(Line{ { run("atomic number " + std::to_string(e->z), INK) }, 15.0f });
 		out.under.push_back(Line{ { run("standard atomic weight " + e->mass, INK) }, 15.0f });
 		out.page = "element:" + e->symbol;
 		out.said = e->name + "; symbol " + e->symbol + "; atomic number " + std::to_string(e->z) + "; standard atomic weight " + e->mass;
+		return true;
+	}
+	if (name.starts_with("mixture:")) { // (Stage 1730) a named mixture's: its names, its components, each a name
+		const mixtures::Mixture *m = mixtures::find(name.substr(8));
+		if (m == nullptr) {
+			return false;
+		}
+		out.label = m->everyday;
+		out.scientific = m->scientific;
+		out.over.push_back(Line{ { run(m->everyday, ACCENT, typeset::Face::Bold) }, 20.0f });
+		out.over.push_back(Line{ { run(m->scientific, INK) }, 15.0f });
+		Line mix{ { run("a mix", DIM), run("of", DIM, typeset::Face::Regular, 0.3f) }, 15.0f };
+		std::vector<std::string> words;
+		for (const mixtures::Component &c : m->components) {
+			if (!words.empty()) {
+				typeset::Run comma = run(",", DIM);
+				comma.glued = true;
+				mix.runs.push_back(std::move(comma));
+				mix.runs.push_back(run(" ", DIM));
+			}
+			Content of;
+			const bool known = content_of("name:" + c.species, table, of);
+			typeset::Run r = run(known ? of.label : c.species, ACCENT, typeset::Face::Bold, words.empty() ? 0.3f : 0.0f);
+			r.hover = "name:" + c.species;
+			words.push_back(known ? of.label : c.species);
+			mix.runs.push_back(std::move(r));
+		}
+		out.under.push_back(std::move(mix));
+		out.page = std::string(name);
+		out.said = m->everyday + "; " + m->scientific + "; " + m->kind + "; a mix of " + listed(words);
 		return true;
 	}
 	if (!name.starts_with("name:")) {
@@ -134,18 +166,32 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 	}
 	const std::string everyday = n != nullptr ? n->everyday : std::string();
 	out.label = everyday.empty() ? scientific : everyday;
+	out.scientific = scientific;
 	out.over.push_back(Line{ { run(out.label, ACCENT, typeset::Face::Bold) }, 20.0f });
 	if (!everyday.empty()) {
 		out.over.push_back(Line{ { run(scientific, INK) }, 15.0f });
 	}
 	out.formula = typeset::formula_runs(formula, INK, 0);
-	Line made{ { run("made of", DIM) }, 15.0f };
+	// (Stage 1699, HV1) the line wraps by the card's inner width at its units: "made", "of" and the first name have no space between them, so
+	// they are one unit; each name after its comma stands after a real space (a run), so the line breaks between names and never runs past
+	// the card (the names were joined by an em's gap alone, which the wrap takes for no break: the whole line was one unbreakable unit)
+	typeset::Run made_run = run("made", DIM);
+	typeset::Run of_run = run("of", DIM, typeset::Face::Regular, 0.3f);
+	// (a run with no space before it joins the unit before it: "of" stays with "made", the first name with "of")
+	Line made{ { std::move(made_run), std::move(of_run) }, 15.0f };
 	std::vector<std::string> names;
-	for (const std::string &symbol : elements_in(formula)) {
+	const std::vector<std::string> symbols = elements_in(formula);
+	for (const std::string &symbol : symbols) {
+		if (!names.empty()) { // (Stage 1423, Screen's find) a comma after the name before, on its line, no name's part
+			typeset::Run comma = run(",", DIM);
+			comma.glued = true;
+			made.runs.push_back(std::move(comma));
+			made.runs.push_back(run(" ", DIM)); // (the space after it: where the line may break)
+		}
 		const ElementFacts *e = element_of(symbol);
 		const std::string word = e != nullptr && !e->name.empty() ? e->name : symbol;
+		typeset::Run r = run(word, ACCENT, typeset::Face::Bold, names.empty() ? 0.3f : 0.0f); // (the first name, no space before it, stays with "made of")
 		names.push_back(word);
-		typeset::Run r = run(word, ACCENT, typeset::Face::Bold, 0.3f);
 		if (e != nullptr) {
 			r.hover = "element:" + symbol; // (the user, q1179: "each molecule may have atom names in it, and those should lead to atom pages")
 		}
@@ -155,6 +201,7 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		out.under.push_back(std::move(made));
 	}
 	out.page = id;
+	out.head = true;
 	out.said = (everyday.empty() ? std::string() : everyday + "; ") + scientific + "; " + chem::written(formula) + (names.empty() ? std::string() : "; made of " + listed(names));
 	return true;
 }

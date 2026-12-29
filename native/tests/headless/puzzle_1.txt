@@ -14,5 +14,6 @@ click item:layers
 right item:cup_b
 click panel:pour
 wait 20
+hover booknote:clock
 click menu:experiments
 read

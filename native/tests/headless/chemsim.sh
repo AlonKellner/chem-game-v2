@@ -97,10 +97,11 @@ folder)
 		exits 0 "$bin" -C "$out/$t/scripts" runs; grep -q "$run" "$out/stdout" || no "runs in $t (from scripts/): $run not listed"
 		exits 0 "$bin" -C "$out/$t" runs --json; grep -q '"format": "chemsim-runs/1"' "$out/stdout" || no "runs --json"
 	done
-	# (Stage 809) the distillation: the receiver holds the water, and none of the salt
+	# (Stage 809) the distillation: the receiver holds the water, and none of the salt. (Stage 1364) Boiling salt water gives off
+	# a trace of hydrogen chloride: at most 4e-7 g of chloride, from the law (docs/TDD_1364, 12; question 1494), no sodium
 	run=$(ls "$out/distillation/runs")
 	exits 0 "$bin" read "$out/distillation/runs/$run/final.save.json" receiver --json
-	python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1]))["readings"]; w=r.get("receiver water l g", {}).get("value", 0); salt=[k for k in r if "sodium" in k or "chloride" in k]; assert w > 50 and not salt, (w, salt)' "$out/stdout" || no "distillation: the receiver's water not salt-free"
+	python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1]))["readings"]; w=r.get("receiver water l g", {}).get("value", 0); salt=[k for k in r if "sodium" in k or ("chloride" in k and not (k.endswith(" g") and r[k].get("value", 1) <= 4e-7))]; assert w > 50 and not salt, (w, salt)' "$out/stdout" || no "distillation: the receiver's water not salt-free"
 	exits 0 "$bin" read "$out/distillation/runs/$run/final.save.json" flask --json; grep -q '"flask sodium' "$out/stdout" && grep -q '"flask chloride' "$out/stdout" || no "distillation: the salt not left in the flask"
 	# the demo's script in the folder is the data's own: the same digest as the repository's
 	exits 0 "$bin" -q run data/sessions/demo.json --digest; demo=$(cat "$out/stdout")

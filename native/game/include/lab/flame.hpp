@@ -55,6 +55,40 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 // 4 mm loop's 10 uL)
 double fade_s();
 double drop_ml();
+// (Stage 1575, GAME_SPEC §13 flame_test) a loop dipped in a solution and held in a gas burner's flame (data/flame.json
+// model "loop"): what it holds of its drop (each element's mol, in order), its temperature (K), its drop's water (mol)
+struct Bead {
+	std::vector<std::pair<std::string, double>> metals;
+	double kelvin = 0.0, water_mol = 0.0;
+};
+// the drop's water: where it boils (K), its heat capacity (J/mol K), its heat of boiling there (J/mol)
+struct DropWater {
+	double boil_k = 0.0, cp = 0.0, boils_j_mol = 0.0;
+};
+// an element's salt's vapour pressure over the loop at `kelvin`, Pa: its chloride's, NIST-JANAF's at the data's
+// temperatures, Clausius and Clapeyron's law between them and past them (`like`'s for an element with none)
+double salt_vapour_pa(const std::string &element, double kelvin);
+// what leaves its salt's crust, mol of its formula a second a square metre: Hertz and Knudsen's free evaporation
+double salt_leaves_mol_m2_s(const std::string &element, double kelvin);
+// (Stage 1575) a salt's vapour's diffusivity in air at a temperature, m2/s: Fuller, Schettler and Giddings's law (Stage 519's),
+// its diffusion volume declared (data/flame.json loop/film); what its vapour pressure at the wire's temperature drives
+// across the wire's film into a flame at `gas_k` (Sherwood by Churchill and Bernstein's, Churchill and Chu's), mol/m2 s;
+// and what leaves with the two in series, Hertz and Knudsen's and the film's (resistances add)
+// (Stage 1575) platinum's total emissivity at a temperature: Foote's Table 1, straight between its rows
+double loop_emissivity(double kelvin);
+double salt_diffusivity_m2_s(const std::string &element, double kelvin);
+double salt_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s);
+double salt_leaves_in_film_mol_m2_s(const std::string &element, double wire_k, double gas_k, double speed_m_s);
+// the loop's breadth (m) and its wire's heat capacity (J/K): the loop's length of its wire
+double loop_m();
+double loop_wire_j_k();
+// the JANAF rows the law is drawn through (for the gate): each temperature (K) and log10 p there (bar), the gas's log Kf
+// less the condensed salt's; none for an element with no salt of its own
+std::vector<std::pair<double, double>> salt_rows(const std::string &element);
+// the loop `seconds` on in a burnt gas at `gas_k` flowing past it at `speed_m_s`, the wire radiating to a room at `room_k`: its drop's water warms and boils off,
+// its wire heats, and its salt leaves it into the flame's `load` (each element's mol, in order), which fades by fade_s
+// (in steps of 1/`steps_per_s` s at most: 480). Spent, its metals are none
+void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, const DropWater &water, double gas_k, double speed_m_s, double seconds, double room_k, double steps_per_s = 480.0);
 // (Stage 1222) a line's optical depth at its centre (the line `nm` of an element's lines, its Doppler profile's) at the
 // flame's middle, `mol` of the element in the flame (negative: a loop's drop of 0.1 M): from a flame photometer's feed
 // (data/flame.json's "feed") through the bench burner's bore, no salt's colour fitted; and its Voigt damping there, its

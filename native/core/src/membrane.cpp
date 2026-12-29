@@ -20,13 +20,13 @@ double reflection_of(const SpeciesTable &table, const CellMeta::Divider &divider
 	return x != nullptr ? x->reflection : divider.reflection;
 }
 
-double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving) {
-	return dp + GAS_CONSTANT * kelvin / v_w * driving * (ln_a_from - ln_a_to);
+double membrane_drive(double dp, double ln_a_from, double ln_a_to, double kelvin, double v_w, double driving_from, double driving_to) {
+	return dp + GAS_CONSTANT * kelvin / v_w * (driving_from * ln_a_from - driving_to * ln_a_to);
 }
 
 namespace membrane {
 
-bool gather(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, SpeciesId water, double m3, int k, Sums &sums, double &ln_a) {
+bool gather(const SpeciesTable &table, const CellState &c, SpeciesId water, double m3, int k, Sums &sums, double &ln_a) {
 	const double a = activity(table, c, water);
 	if (!(a > 0.0)) {
 		return false;
@@ -40,36 +40,29 @@ bool gather(const SpeciesTable &table, const CellMeta::Divider &divider, const C
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(sp) });
 		if (d.phase == Phase::Aqueous && c.amount[sp] > 0) {
 			const double mol = static_cast<double>(c.amount[sp]) * MOL_PER_QUANTUM;
-			(divider.holds_above_g > 0.0 && static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(sp) })) * 1e-6 > divider.holds_above_g ? sums.solute_held : sums.solute_passing) += mol;
 			sums.solute_mol[k][sp] += mol;
 		}
 	}
 	return true;
 }
 
-double driving(const SpeciesTable &table, const CellMeta::Divider &divider, const Sums &sums) {
-	// a crossing solute drives water at its reflection's share (held ones whole): one share for the two sides
-	const double solutes = sums.solute_held + sums.solute_passing;
-	double out = solutes > 0.0 ? (sums.solute_held + divider.reflection * sums.solute_passing) / solutes : 1.0;
-	if (!divider.solutes.empty() && sums.liquid_m3[0] > 0.0 && sums.liquid_m3[1] > 0.0) {
-		// (Stage 882) each solute's at its own reflection, weighted by its share of the difference across (Kedem and
-		// Katchalsky's sum of sigma_i d pi_i): the solutes alike on both sides drive nothing (alike on both sides, each by
-		// its amount)
-		double weighted = 0.0, across_c = 0.0, by_mol = 0.0, mol = 0.0;
-		const size_t species_n = sums.solute_mol[0].size();
+Driving driving(const SpeciesTable &table, const CellMeta::Divider &divider, const Sums &sums) {
+	// (Stage 1463) Kedem and Katchalsky's sum of sigma_i d pi_i, each solute's own difference with its sign: a side's
+	// osmotic pressure is its solutes', each by its share of the moles dissolved there, and each drives at its own
+	// reflection (a held one's whole). One share a side, not one for the two: a leaky solute on one side takes nothing
+	// from a held one's draw on the other, and solutes alike on both sides cancel whatever else is there
+	Driving out;
+	for (int k = 0; k < 2; ++k) {
+		double weighted = 0.0, mol = 0.0;
+		const size_t species_n = sums.solute_mol[k].size();
 		for (size_t sp = 0; sp < species_n; ++sp) {
-			const double n = sums.solute_mol[0][sp] + sums.solute_mol[1][sp];
-			if (!(n > 0.0)) {
-				continue;
+			const double n = sums.solute_mol[k][sp];
+			if (n > 0.0) {
+				weighted += reflection_of(table, divider, static_cast<int32_t>(sp)) * n;
+				mol += n;
 			}
-			const double sigma = reflection_of(table, divider, static_cast<int32_t>(sp));
-			const double dc = std::fabs(sums.solute_mol[0][sp] / sums.liquid_m3[0] - sums.solute_mol[1][sp] / sums.liquid_m3[1]);
-			weighted += sigma * dc;
-			across_c += dc;
-			by_mol += sigma * n;
-			mol += n;
 		}
-		out = across_c > 0.0 ? weighted / across_c : mol > 0.0 ? by_mol / mol : out;
+		out.share[k] = mol > 0.0 ? weighted / mol : 1.0;
 	}
 	return out;
 }
@@ -98,16 +91,31 @@ int64_t water_quanta(const CellState &from, SpeciesId water, double m3, double v
 	return static_cast<int64_t>(mol / MOL_PER_QUANTUM);
 }
 
-void drag(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, const CellState &d, double v_from, double v_to, double carried_m3,
-		std::vector<SpeciesAmount> &amounts) {
-	for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0 && !divider.solutes.empty(); sp = c.amount.after(sp)) {
+double upstream_share(double pe) {
+	if (!(pe > 1e-4)) {
+		return 0.5 + std::max(pe, 0.0) / 12.0; // (its series: 1/2 + Pe/12 - Pe^3/720)
+	}
+	return 1.0 / -expm1(-pe) - 1.0 / pe; // (Pe without end, a permeability of nought: 1)
+}
+
+void drag(const SpeciesTable &table, const CellMeta::Divider &divider, const CellState &c, const CellState &d, double v_from, double v_to, double carried_m3, double area_s,
+		double kelvin, std::vector<SpeciesAmount> &amounts) {
+	// (Stage 1463: with or without a list of its own. A membrane of one reflection under 1 and a cut-off drove its water
+	// to what it held, up the water's own potential against a crossing salt, and carried none of the salt to pay for it)
+	for (size_t sp = c.amount.first(); sp < c.amount.size() && v_from > 0.0 && v_to > 0.0; sp = c.amount.after(sp)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(sp) });
 		const double free = 1.0 - reflection_of(table, divider, static_cast<int32_t>(sp));
 		if (def.phase != Phase::Aqueous || !(free > 0.0) || c.amount[sp] <= 0) {
 			continue;
 		}
-		const double mean = 0.5 * (static_cast<double>(c.amount[sp]) / v_from + static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to); // quanta/m^3
-		const auto n = static_cast<int64_t>(std::min(free * mean * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
+		// (Stage 1463) its own crossing, m/s: the list's, else its D over the slab (no slab: the two sides' mean)
+		const CellMeta::Divider::Solute *own = divider.solute(static_cast<int32_t>(sp));
+		const double slab = divider.thickness * divider.formation;
+		const double crossing = own != nullptr ? own->permeability : slab > 0.0 ? diffusion(table, SpeciesId{ static_cast<int32_t>(sp) }, kelvin) / slab : HUGE_VAL;
+		const double pe = crossing > 0.0 ? (area_s > 0.0 ? free * carried_m3 / (crossing * area_s) : 0.0) : HUGE_VAL;
+		const double w = upstream_share(pe);
+		const double carried = w * static_cast<double>(c.amount[sp]) / v_from + (1.0 - w) * static_cast<double>(sp < d.amount.size() ? d.amount[sp] : 0) / v_to; // quanta/m^3
+		const auto n = static_cast<int64_t>(std::min(free * carried * carried_m3, ACROSS_AT_MOST * static_cast<double>(c.amount[sp])));
 		if (n > 0) {
 			amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ n } });
 		}

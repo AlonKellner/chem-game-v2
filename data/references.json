@@ -629,6 +629,35 @@
 			"DOI": "10.1016/j.jcrysgro.2017.03.024"
 		},
 		{
+			"id": "bates1919vapor",
+			"type": "article-journal",
+			"title": "The vapor pressures and free energies of the hydrogen halides in aqueous solution; the free energy of formation of hydrogen chloride",
+			"author": [
+				{
+					"family": "Bates"
+				},
+				{
+					"family": "Kirschman"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1919
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "41",
+			"page": "1991-2001",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja02233a016"
+		},
+		{
 			"id": "baur1976rutile",
 			"type": "article-journal",
 			"title": "Rutile-type compounds. V. Refinement of MnO2 and MgF2",
@@ -1005,6 +1034,33 @@
 			}
 		},
 		{
+			"id": "brand2026waterjet",
+			"type": "webpage",
+			"title": "[Water jet pumps PP, listing]",
+			"publisher": "BRAND GMBH + CO KG",
+			"URL": "https://shop.brand.de",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						23
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "brown1998structural",
 			"type": "article-journal",
 			"title": "A structural model for binaural sound synthesis",
@@ -1064,18 +1120,22 @@
 		},
 		{
 			"id": "buckingham1920efflux",
-			"type": "article-journal",
+			"type": "report",
 			"title": "Efflux of gases through small orifices",
 			"author": [
 				{
 					"family": "Buckingham",
-					"given": "E."
+					"given": "Edgar"
 				},
 				{
 					"family": "Edwards",
-					"given": "J. D."
+					"given": "Junius David"
 				}
 			],
+			"container-title": "Scientific Papers of the Bureau of Standards",
+			"volume": "15",
+			"number": "359",
+			"publisher": "National Bureau of Standards",
 			"issued": {
 				"date-parts": [
 					[
@@ -1083,16 +1143,12 @@
 					]
 				]
 			},
-			"container-title": "Scientific Papers of the Bureau of Standards",
-			"volume": "15",
-			"number": "359",
-			"page": "573",
-			"DOI": "10.6028/nbsscipaper.023",
 			"custom": {
-				"access": "open copy",
-				"licence": "facts",
-				"checked": "Crossref"
-			}
+				"access": "open copy (nvlpubs.nist.gov)",
+				"licence": "us_gov"
+			},
+			"DOI": "10.6028/nbsscipaper.023",
+			"page": "573"
 		},
 		{
 			"id": "bugajski1986magnesium",
@@ -1143,6 +1199,45 @@
 			"custom": {
 				"access": "open copy",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "bustos2016latex",
+			"type": "article-journal",
+			"title": "Numerical simulation and experimental validation of the inflation test of latex balloons",
+			"author": [
+				{
+					"family": "Bustos"
+				},
+				{
+					"family": "García Herrera"
+				},
+				{
+					"family": "Celentano"
+				},
+				{
+					"family": "Chen"
+				},
+				{
+					"family": "Cruchaga"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2016
+					]
+				]
+			},
+			"container-title": "Latin American Journal of Solids and Structures",
+			"volume": "13",
+			"issue": "14",
+			"page": "2657-2678",
+			"DOI": "10.1590/1679-78252622",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
 			}
 		},
 		{
@@ -1231,6 +1326,54 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/je960178u"
+		},
+		{
+			"id": "cenelec2007hot",
+			"type": "standard",
+			"title": "CENELEC Guide 29: Temperatures of hot surfaces likely to be touched. Guidance document for technical committees and manufacturers",
+			"author": [
+				{
+					"literal": "CENELEC"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2007,
+						4
+					]
+				]
+			},
+			"edition": "1",
+			"URL": "https://boss.cenelec.eu/media/Guides/CLC/29_cenelecguide29.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source: Table A.1's five material rows and Annex C's thermal properties read from the PDF's own text layer (2026-12-27). Most of the guide is scanned images, and its short-contact burn thresholds (Figures A.2 to A.6) are drawings that were NOT read. It carries EN ISO 13732-1:2006's numbers, which is paywalled"
+			}
+		},
+		{
+			"id": "un2023ghs10",
+			"type": "report",
+			"title": "Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Tenth revised edition (ST/SG/AC.10/30/Rev.10)",
+			"author": [
+				{
+					"literal": "United Nations"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"URL": "https://digitallibrary.un.org/record/4030607/files/1391662_EN.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the source: chapter 3.2.2.5 and 3.2.3.1.3 (extreme pH, acid/alkaline reserve) and Annex 3's P280 and P284 read from the PDF's own text layer (2026-12-28), the UN Digital Library's copy of Rev. 10; UNECE's own page refused automated fetches"
+			}
 		},
 		{
 			"id": "chase1998janaf",
@@ -2167,6 +2310,38 @@
 			}
 		},
 		{
+			"id": "escalante1990corrosion",
+			"type": "report",
+			"title": "Effect of oxygen transport and resistivity of the environment on the corrosion of steel",
+			"author": [
+				{
+					"family": "Escalante",
+					"given": "E."
+				},
+				{
+					"family": "Oka",
+					"given": "T."
+				},
+				{
+					"family": "Bertocci",
+					"given": "U."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1990
+					]
+				]
+			},
+			"publisher": "National Institute of Standards and Technology, NISTIR 90-4266",
+			"DOI": "10.6028/nist.ir.90-4266",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "estradabaltazar2003acetone",
 			"type": "article-journal",
 			"title": "Experimental Densities and Excess Volumes for Binary Mixtures Containing Propionic Acid, Acetone, and Water from 283.15 K to 323.15 K at Atmospheric Pressure",
@@ -2568,6 +2743,34 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/acs.jpcc.9b04704"
+		},
+		{
+			"id": "foote1915emissivity",
+			"type": "article-journal",
+			"title": "The emissivity of metals and oxides. III. The total emissivity of platinum and the relation between total emissivity and resistivity",
+			"author": [
+				{
+					"family": "Foote",
+					"given": "Paul D."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1915
+					]
+				]
+			},
+			"container-title": "Bulletin of the Bureau of Standards",
+			"volume": "11",
+			"issue": "4",
+			"page": "607-612",
+			"URL": "https://nvlpubs.nist.gov/nistpubs/bulletin/11/nbsbulletinv11n4p607_A2b.pdf",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Table 1, total emissivity of platinum, 0 to 1700 C (2026-12-27, NIST's scan)"
+			}
 		},
 		{
 			"id": "fuller1966method",
@@ -3194,6 +3397,33 @@
 			"custom": {
 				"access": "second-hand: as quoted in the doc",
 				"licence": "facts"
+			}
+		},
+		{
+			"id": "henriques1947studies",
+			"type": "article-journal",
+			"title": "Studies of thermal injury: the predictability and the significance of thermally induced rate processes leading to irreversible epidermal injury",
+			"author": [
+				{
+					"family": "Henriques"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1947
+					]
+				]
+			},
+			"container-title": "Archives of Pathology",
+			"volume": "43",
+			"issue": "5",
+			"page": "489-502",
+			"PMID": "20243514",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "the citation only, through Europe PMC (2026-12-27): Arch Pathol 43(5):489-502, May 1947, PMID 20243514. The PAPER WAS NOT READ and its record carries no abstract, so nothing read here shows that IT reports the constants this lab uses: the Arrhenius form exp(226.78 - 75000/T), with omega 1 at necrosis of the basal epidermal layer and 0.53 at reversible injury, was taken from later works that quote it, and only checked for self-consistency (ln(3.1e98) = 226.8, and 75000 x 8.314 = 6.24e5 J/mol, about 1.5e5 cal/mol). This entry is owed a reading of the original, and docs/TDD_1551_THE_BURN.md says so"
 			}
 		},
 		{
@@ -4371,6 +4601,33 @@
 			"DOI": "10.1021/ja01356a010"
 		},
 		{
+			"id": "king1998carbonate",
+			"type": "article-journal",
+			"title": "Role of carbonate speciation on the oxidation rate of Fe(II) in aquatic systems",
+			"author": [
+				{
+					"family": "King",
+					"given": "D. Whitney"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1998
+					]
+				]
+			},
+			"container-title": "Environmental Science & Technology",
+			"volume": "32",
+			"issue": "19",
+			"page": "2997-3003",
+			"DOI": "10.1021/es980206o",
+			"custom": {
+				"access": "second-hand: as Pham and Waite (2008) give it",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "kingbright2026wp7113id",
 			"type": "report",
 			"title": "WP7113ID datasheet (DSAF0012 Rev V.14A)",
@@ -4727,6 +4984,30 @@
 			}
 		},
 		{
+			"id": "leroux2003dewatering",
+			"type": "thesis",
+			"title": "An investigation into an improved method of dewatering fine coal",
+			"author": [
+				{
+					"family": "le Roux",
+					"given": "M."
+				}
+			],
+			"genre": "MEng dissertation",
+			"publisher": "North-West University (Potchefstroom)",
+			"issued": {
+				"date-parts": [
+					[
+						2003
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (repository.nwu.ac.za)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "levanov2018peroxide",
 			"type": "book",
 			"title": "[Kinetics of hydrogen peroxide's decomposition: a teaching manual]",
@@ -5014,6 +5295,37 @@
 			"issue": "1"
 		},
 		{
+			"id": "mangan2015gent",
+			"type": "article-journal",
+			"title": "Gent models for the inflation of spherical balloons",
+			"author": [
+				{
+					"family": "Mangan",
+					"given": "Rodrigo"
+				},
+				{
+					"family": "Destrade",
+					"given": "Michel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2015
+					]
+				]
+			},
+			"container-title": "International Journal of Non-Linear Mechanics",
+			"volume": "68",
+			"page": "52-58",
+			"DOI": "10.1016/j.ijnonlinmec.2014.05.016",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "manomenova2016nickel",
 			"type": "article-journal",
 			"title": "Crystals of the simple and complex nickel and cobalt sulfates as optical filters for the solar-blind technology",
@@ -5252,6 +5564,38 @@
 			}
 		},
 		{
+			"id": "merritt1978balloon",
+			"type": "article-journal",
+			"title": "The pressure curve for a rubber balloon",
+			"author": [
+				{
+					"family": "Merritt",
+					"given": "D. R."
+				},
+				{
+					"family": "Weinhaus",
+					"given": "F."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1978
+					]
+				]
+			},
+			"container-title": "American Journal of Physics",
+			"volume": "46",
+			"issue": "10",
+			"page": "976-977",
+			"DOI": "10.1119/1.11486",
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "meyerriecks2003color",
 			"type": "article-journal",
 			"title": "Color values and spectra of the principal emitters in colored flames",
@@ -5345,6 +5689,41 @@
 				"access": "open copy (a course's posted scan of the full text), read for numbers: Table 4, Table 5, the runs' conditions",
 				"licence": "facts",
 				"checked": "Crossref"
+			}
+		},
+		{
+			"id": "millero1987oxidation",
+			"type": "article-journal",
+			"title": "The oxidation kinetics of Fe(II) in seawater",
+			"author": [
+				{
+					"family": "Millero",
+					"given": "Frank J."
+				},
+				{
+					"family": "Sotolongo",
+					"given": "Sara"
+				},
+				{
+					"family": "Izaguirre",
+					"given": "Miguel"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1987
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "51",
+			"issue": "4",
+			"page": "793-801",
+			"DOI": "10.1016/0016-7037(87)90093-7",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts"
 			}
 		},
 		{
@@ -5631,6 +6010,34 @@
 			}
 		},
 		{
+			"id": "naca1959report1300",
+			"type": "report",
+			"title": "Basic Considerations in the Combustion of Hydrocarbon Fuels with Air",
+			"editor": [
+				{
+					"family": "Barnett",
+					"given": "Henry C."
+				},
+				{
+					"family": "Hibbard",
+					"given": "Robert R."
+				}
+			],
+			"publisher": "National Advisory Committee for Aeronautics",
+			"number": "NACA Report 1300",
+			"issued": {
+				"date-parts": [
+					[
+						1959
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: its Table XXXII as Stage 565's entry quotes it",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "nagy2003robust",
 			"type": "article-journal",
 			"title": "Robust nonlinear model predictive control of batch processes",
@@ -5856,6 +6263,33 @@
 			}
 		},
 		{
+			"id": "niosh2007hydrogenchloride",
+			"type": "webpage",
+			"title": "NIOSH Pocket Guide to Chemical Hazards: Hydrogen chloride",
+			"publisher": "National Institute for Occupational Safety and Health (NIOSH), U.S. Centers for Disease Control and Prevention",
+			"issued": {
+				"date-parts": [
+					[
+						2007
+					]
+				]
+			},
+			"URL": "https://www.cdc.gov/niosh/npg/npgd0332.html",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov"
+			}
+		},
+		{
 			"id": "niosh2007sulfurdioxide",
 			"type": "webpage",
 			"title": "NIOSH Pocket Guide to Chemical Hazards: Sulfur dioxide",
@@ -5880,6 +6314,34 @@
 			"custom": {
 				"access": "open copy",
 				"licence": "us_gov"
+			}
+		},
+		{
+			"id": "nist2024srm2193b",
+			"type": "report",
+			"title": "Certificate of Analysis, Standard Reference Material 2193b, Calcium Carbonate (used as saturated calcium hydroxide solution) (pH Standard)",
+			"publisher": "National Institute of Standards and Technology",
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"URL": "https://tsapps.nist.gov/srmext/certificates/2193b.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the certificate of 23 December 2024, page 2: 'approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)' of Ca(OH)2 at 25 C (2026-12-27); fetched again 2026-12-28 (Stage 1720) from that URL, sha256 da4aef6b4faf3ecdbad35563ff7de7332429f2c9e659cd5eed063cf3e686bd45, kept in ~/Library/Caches/chem-game-v2/sources/mixtures_1720_srm2193b/ (docs/reads/MIXTURES_SOURCES_READ.md)"
 			}
 		},
 		{
@@ -6176,6 +6638,37 @@
 			}
 		},
 		{
+			"id": "pham2008oxygenation",
+			"type": "article-journal",
+			"title": "Oxygenation of Fe(II) in natural waters revisited: Kinetic modeling approaches, rate constant estimation and the importance of various reaction pathways",
+			"author": [
+				{
+					"family": "Pham",
+					"given": "A. Ninh"
+				},
+				{
+					"family": "Waite",
+					"given": "T. David"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Geochimica et Cosmochimica Acta",
+			"volume": "72",
+			"issue": "15",
+			"page": "3616-3630",
+			"DOI": "10.1016/j.gca.2008.05.032",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "phreeqc2026pitzer",
 			"type": "software",
 			"title": "PHREEQC version 3 databases (pitzer.dat, phreeqc.dat)",
@@ -6199,6 +6692,55 @@
 			},
 			"custom": {
 				"access": "database (github.com/usgs-coupled/phreeqc3)"
+			}
+		},
+		{
+			"id": "picard2008cipm",
+			"type": "article-journal",
+			"title": "Revised formula for the density of moist air (CIPM-2007)",
+			"author": [
+				{
+					"family": "Picard",
+					"given": "A."
+				},
+				{
+					"family": "Davis",
+					"given": "R. S."
+				},
+				{
+					"family": "Gläser",
+					"given": "M."
+				},
+				{
+					"family": "Fujii",
+					"given": "K."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "Metrologia",
+			"volume": "45",
+			"page": "149-155",
+			"DOI": "10.1088/0026-1394/45/2/004",
+			"URL": "https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the NIST-hosted copy, page 3, Table 1 (composition of dry air: N2 0.780 848, O2 0.209 390, Ar 0.009 332, CO2 0.000 40, and the minor constituents), and page 2: the sum of the fractions is 1 - 2.9e-6 (2026-12-27); fetched again 2026-12-28 (Stage 1720) from that URL, sha256 0266277b62e34253a36af817e70af4ffbe74f079ed7c35ce3770477c2ea822e3, kept in ~/Library/Caches/chem-game-v2/sources/mixtures_1720_cipm2007/ (docs/reads/MIXTURES_SOURCES_READ.md)"
 			}
 		},
 		{
@@ -6836,6 +7378,24 @@
 			}
 		},
 		{
+			"id": "robu2010vitrapor",
+			"type": "report",
+			"title": "VitraPOR Sinterfilter: Flowrate / Pressure Calculation (Durchflussraten 12/2010 Rev. A)",
+			"publisher": "ROBU Glasfilter-Geräte GmbH",
+			"issued": {
+				"date-parts": [
+					[
+						2010,
+						12
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "roelofsen1894solubility",
 			"type": "article-journal",
 			"title": "[Solubility of potassium hydrogen tartrate with temperature]",
@@ -7406,6 +7966,54 @@
 			}
 		},
 		{
+			"id": "shilco2019normative",
+			"type": "article-journal",
+			"title": "Normative surface skin temperature changes due to blood redistribution: A prospective study",
+			"author": [
+				{
+					"family": "Shilco"
+				},
+				{
+					"family": "Roitblat"
+				},
+				{
+					"family": "Buchris"
+				},
+				{
+					"family": "Hanai"
+				},
+				{
+					"family": "Cohensedgh"
+				},
+				{
+					"family": "Frig-Levinson"
+				},
+				{
+					"family": "Burger"
+				},
+				{
+					"family": "Shterenshis"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2019
+					]
+				]
+			},
+			"container-title": "Journal of Thermal Biology",
+			"volume": "80",
+			"page": "82-88",
+			"DOI": "10.1016/j.jtherbio.2019.01.009",
+			"PMID": "30784492",
+			"custom": {
+				"access": "abstract only",
+				"licence": "facts",
+				"checked": "the abstract, through Europe PMC (2026-12-27): 'The normal temperature was 29.1 +- 0.6 C for the middle fingers and 27.8 +- 0.7 C for the toes', from 500 volunteers and 6000 hand readings at normal room temperature. Not open access and the full text was NOT read, so no instrument or ambient temperature is attached to the figure"
+			}
+		},
+		{
 			"id": "shock1988calculation",
 			"type": "article-journal",
 			"title": "Calculation of the thermodynamic and transport properties of aqueous species at high pressures and temperatures: Correlation algorithms for ionic species and equation of state predictions to 5 kb and 1000°C",
@@ -7555,6 +8163,35 @@
 			"container-title": "Inorganic Chemistry",
 			"volume": "56",
 			"page": "7566-7573"
+		},
+		{
+			"id": "smith1914dissociation",
+			"type": "article-journal",
+			"title": "The dissociation pressures of ammonium- and tetramethylammonium halides and of phosphonium iodide and phosphorus pentachloride",
+			"author": [
+				{
+					"family": "Smith"
+				},
+				{
+					"family": "Calvert"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1914
+					]
+				]
+			},
+			"container-title": "Journal of the American Chemical Society",
+			"volume": "36",
+			"page": "1363-1382",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts",
+				"checked": "Crossref"
+			},
+			"DOI": "10.1021/ja02184a003"
 		},
 		{
 			"id": "sotiriadou2023ethanol",
@@ -7746,6 +8383,32 @@
 			"container-title": "Proc. Aust. IMM",
 			"custom": {
 				"access": "second-hand: via Sareyed-Dim 1971 and Agrawal and Kapoor 1982",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "sun2005true",
+			"type": "article-journal",
+			"title": "True density of microcrystalline cellulose",
+			"author": [
+				{
+					"family": "Sun",
+					"given": "Changquan Calvin"
+				}
+			],
+			"container-title": "Journal of Pharmaceutical Sciences",
+			"volume": "94",
+			"issue": "10",
+			"page": "2132-2134",
+			"issued": {
+				"date-parts": [
+					[
+						2005
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand: as its later papers cite it",
 				"licence": "facts"
 			}
 		},
@@ -8124,6 +8787,106 @@
 			"DOI": "10.1021/ed081p1341"
 		},
 		{
+			"id": "tiesinga2021codata",
+			"type": "article-journal",
+			"title": "CODATA recommended values of the fundamental physical constants: 2018",
+			"author": [
+				{
+					"family": "Tiesinga"
+				},
+				{
+					"family": "Mohr"
+				},
+				{
+					"family": "Newell"
+				},
+				{
+					"family": "Taylor"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2021
+					]
+				]
+			},
+			"container-title": "Reviews of Modern Physics",
+			"volume": "93",
+			"page": "025010",
+			"DOI": "10.1103/RevModPhys.93.025010",
+			"custom": {
+				"access": "unstated",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "skyr2024lithium",
+			"type": "webpage",
+			"title": "Flammenfärbung Lithium (Li)",
+			"author": [
+				{
+					"literal": "S k y r"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"publisher": "Wikimedia Commons",
+			"URL": "https://commons.wikimedia.org/wiki/File:Flammenf%C3%A4rbung_Lithium_(Li).jpg",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikimedia Commons)",
+				"licence": "cc_by",
+				"checked": "the original file (1097 x 1755; Canon EOS 6D, 50 mm, f/3.2, 1/50 s, ISO 200, its EXIF by the Commons API), CC BY 4.0; a salt-coated rod in a mesh-head burner's flame, its side's fall measured on linear luminance (docs/TDD_1332_GLARE.md §5, 2026-12-25)"
+			}
+		},
+		{
+			"id": "skyr2024sodium",
+			"type": "webpage",
+			"title": "Flammenfärbung Natrium (Na)",
+			"author": [
+				{
+					"literal": "S k y r"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"publisher": "Wikimedia Commons",
+			"URL": "https://commons.wikimedia.org/wiki/File:Flammenf%C3%A4rbung_Natrium_(Na).jpg",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikimedia Commons)",
+				"licence": "cc_by",
+				"checked": "the original file (1097 x 1755; Canon EOS 6D, 50 mm, f/3.2, 1/50 s, ISO 200, its EXIF by the Commons API), CC BY 4.0; a salt-coated rod in a mesh-head burner's flame, its side's fall measured on linear luminance (docs/TDD_1332_GLARE.md §5, 2026-12-25)"
+			}
+		},
+		{
 			"id": "toolbox2026airviscosity",
 			"type": "webpage",
 			"title": "Air - Dynamic and Kinematic Viscosity",
@@ -8236,6 +8999,36 @@
 			}
 		},
 		{
+			"id": "swenson2008iodic",
+			"type": "article-journal",
+			"title": "Apparent molar volumes and apparent molar heat capacities of aqueous KI, HIO3, NaIO3, and KIO3 at temperatures from 278.15 K to 393.15 K and at the pressure 0.35 MPa",
+			"author": [
+				{
+					"family": "Swenson",
+					"given": "D. M."
+				},
+				{
+					"family": "Woolley",
+					"given": "E. M."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"container-title": "The Journal of Chemical Thermodynamics",
+			"volume": "40",
+			"page": "54-66",
+			"custom": {
+				"access": "second-hand: the ThermoML record",
+				"licence": "facts"
+			},
+			"DOI": "10.1016/j.jct.2007.05.008"
+		},
+		{
 			"id": "urrejola2011copper",
 			"type": "article-journal",
 			"title": "Solubilities of Sodium, Potassium, and Copper(II) Sulfates in Ethanol−Water Solutions",
@@ -8266,6 +9059,86 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1021/je100979d"
+		},
+		{
+			"id": "urwin2023digital",
+			"type": "article-journal",
+			"title": "Digital process design to define and deliver pharmaceutical particle attributes",
+			"author": [
+				{
+					"family": "Urwin"
+				}
+			],
+			"container-title": "Chemical Engineering Research and Design",
+			"volume": "196",
+			"page": "726-749",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (open access); et al.",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "usgs2025brine",
+			"type": "webpage",
+			"title": "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater",
+			"publisher": "U.S. Geological Survey",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"URL": "https://www.usgs.gov/mission-areas/water-resources/science/national-brackish-groundwater-assessment-sources-dissolved",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "archive.org mirror",
+				"licence": "us_gov",
+				"checked": "the Wayback capture of 2025-02-02, the page's text: 'Brine is water that contains very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)' (2026-12-27)"
+			}
+		},
+		{
+			"id": "usgs2025saline",
+			"type": "webpage",
+			"title": "Saline Water and Salinity (Water Science School)",
+			"publisher": "U.S. Geological Survey",
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"URL": "https://www.usgs.gov/water-science-school/science/saline-water-and-salinity",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "archive.org mirror",
+				"licence": "us_gov",
+				"checked": "the Wayback capture of 2025-08-01: the concentration is the amount by weight of salt in water, in parts per million (10,000 ppm is one percent of the weight); highly saline water 10,000 to 35,000 ppm; ocean water about 35,000 ppm (2026-12-27)"
+			}
 		},
 		{
 			"id": "uspatent2019fowkes",
@@ -8619,6 +9492,24 @@
 			"page": "129-166"
 		},
 		{
+			"id": "vt2026filtration",
+			"type": "thesis",
+			"title": "Surface Chemistry in Filtration (chapter 5 of a dissertation)",
+			"publisher": "Virginia Tech",
+			"URL": "https://vtechworks.lib.vt.edu/handle/10919/26604",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (vtechworks.lib.vt.edu, handle 10919/26604); its author and year not given in what was read",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "wagman1982nbs",
 			"type": "article-journal",
 			"title": "The NBS tables of chemical thermodynamic properties: selected values for inorganic and C1 and C2 organic substances in SI units",
@@ -8840,6 +9731,33 @@
 			"publisher": "McGraw-Hill"
 		},
 		{
+			"id": "wikipedia2026platinum",
+			"type": "webpage",
+			"title": "Platinum",
+			"publisher": "Wikipedia",
+			"URL": "https://en.wikipedia.org/wiki/Platinum",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						27
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy (Wikipedia)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "wikipedia2026fusedquartz",
 			"type": "webpage",
 			"title": "Fused quartz",
@@ -9037,6 +9955,38 @@
 				"checked": "Crossref"
 			},
 			"DOI": "10.1016/j.marchem.2007.04.007"
+		},
+		{
+			"id": "wood1949rubber",
+			"type": "article-journal",
+			"title": "Refractive index of natural rubber for different wavelengths",
+			"author": [
+				{
+					"family": "Wood",
+					"given": "Lawrence A."
+				},
+				{
+					"family": "Tilton",
+					"given": "Leroy W."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1949
+					]
+				]
+			},
+			"container-title": "Journal of Research of the National Bureau of Standards",
+			"volume": "43",
+			"issue": "1",
+			"page": "57-64",
+			"DOI": "10.6028/jres.043.005",
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "wu2022magnesium",
@@ -9243,6 +10193,155 @@
 				"checked": "the source"
 			},
 			"URL": "http://jiangq.weebly.com/uploads/1/1/7/2/11725009/mmta061.pdf"
+		},
+		{
+			"id": "simonson1994vapor",
+			"type": "paper-conference",
+			"title": "Liquid-vapor partitioning of NaCl(aq) from concentrated brines at temperatures to 350 °C",
+			"author": [
+				{
+					"family": "Simonson"
+				},
+				{
+					"family": "Palmer"
+				},
+				{
+					"family": "Carter"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1994
+					]
+				]
+			},
+			"container-title": "Proceedings, Nineteenth Workshop on Geothermal Reservoir Engineering (Stanford), SGP-TR-147",
+			"page": "245-251",
+			"URL": "https://www.osti.gov/biblio/889220",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "OSTI's record and the report itself"
+			}
+		},
+		{
+			"id": "mesmer1991ph",
+			"type": "report",
+			"title": "pH, definition and measurement at high temperatures",
+			"author": [
+				{
+					"family": "Mesmer"
+				},
+				{
+					"family": "Holmes"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1991
+					]
+				]
+			},
+			"publisher": "Oak Ridge National Laboratory",
+			"number": "CONF-9108114-3",
+			"URL": "https://www.osti.gov/biblio/5388530",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the report itself"
+			}
+		},
+		{
+			"id": "pubchem2026compound",
+			"type": "dataset",
+			"title": "PubChem: compound records (structures, ConnectivitySMILES)",
+			"publisher": "National Center for Biotechnology Information",
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						25
+					]
+				]
+			},
+			"URL": "https://pubchem.ncbi.nlm.nih.gov",
+			"custom": {
+				"access": "database (PUG REST)",
+				"licence": "cc0"
+			}
+		},
+		{
+			"id": "colourscience2026sds",
+			"type": "software",
+			"title": "colour: colour/characterisation/datasets/colour_checkers/sds.py",
+			"author": [
+				{
+					"literal": "Colour Developers"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2026
+					]
+				]
+			},
+			"URL": "https://github.com/colour-science/colour",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						26
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "pascale2012colorchecker",
+			"type": "dataset",
+			"title": "ColorChecker 24 spectral data: the average of 30 ColorChecker Classic charts",
+			"author": [
+				{
+					"family": "Pascale"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2012
+					]
+				]
+			},
+			"publisher": "BabelColor",
+			"URL": "https://babelcolor.com/colorchecker-2.htm",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						26
+					]
+				]
+			},
+			"custom": {
+				"access": "second-hand",
+				"licence": "facts"
+			}
 		}
 	]
 }

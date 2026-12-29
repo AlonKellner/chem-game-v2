@@ -82,6 +82,7 @@ void frames(lab::Ui &ui, int n) {
 TEST_CASE("puddles: the floor's top is the top of the bench's grid line a square up, the wall white right over it, and what stands on the floor stands on that top (Stage 265)") {
 	namespace L = lab::optics_layout;
 	auto ui = open();
+	ui->whole_view(); // (Stage 779: an experiment's first view has the bench's front at the screen's foot, its last line under it)
 	frames(*ui, 2);
 	const lab::OpticsScene &scene = ui->optics();
 	// the plate: the slab across the bench
@@ -118,7 +119,7 @@ TEST_CASE("puddles: the floor's top is the top of the bench's grid line a square
 	const float bottom = lines.back() + line_h, up = bottom - square - line_h;
 	MESSAGE("plate from " << plate_y << ", " << plate_h << " px high; the line a square up from " << up << " to " << up + line_h << ", the bench's bottom " << bottom);
 	CHECK(plate_y == doctest::Approx(up).epsilon(1e-6));
-	CHECK(plate_y + plate_h == doctest::Approx(bottom).epsilon(1e-6));
+	CHECK(plate_y + plate_h >= bottom - 1e-3f); // (Stage 779, the mockup: under all of it, and on to the room's foot: no band under the bench)
 	// a beaker two squares up stands on its line's top, as the floor does (its glass's foot, the body's box's)
 	const int a = lab::optics_body(scene, "a");
 	REQUIRE(a >= 0);
@@ -369,7 +370,7 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << ", one body with the rivulet over it from its wall to the plate " << joined << "; the puddle " << pool.w << " by " << pool.h << " px");
 	CHECK(falls > 30);
 	CHECK(reaches > 30);
-	CHECK(joined > 120); // (two seconds of its three's pour and more)
+	CHECK(joined > 120 / lab::HAND_POUR_PACE); // (two seconds of its three's pour and more; Stage 1673, the user, 2026-12-27, play note 8, "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	// the puddle: on the plate, its height its thickness (no lens: its middle's height over its length's few rim pixels)
 	REQUIRE(pool.body >= 0);
 	const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);

@@ -1,0 +1,6 @@
+given {"do": "lid", "centrifuge": "centrifuge", "open": false}
+given {"do": "spin", "centrifuge": "centrifuge", "rpm": 1000, "seconds": 480}
+move <item:centrifuge>
+click right
+move <spin:centrifuge>
+click

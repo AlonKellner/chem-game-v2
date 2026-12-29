@@ -7,7 +7,7 @@ conservation laws enforced as invariants. Design: `GAME_SPEC.md`.
 
 - **Game**: engine-free native C++20 (`native/core`, `native/game`) behind a C API (`native/capi/include/chem_api.h`)
 - **Engine host**: Godot 4.7 (`engines/godot`; the host is one GDExtension node, `native/hosts/godot`)
-- **Testing**: doctest/ctest (`chem_tests`, `lab_tests`, a ctest entry a source file); GUT 9.6.0 for the Godot host only
+- **Testing**: doctest/ctest (`chem_tests`, `lab_tests`, a ctest entry a test case); GUT 9.6.0 for the Godot host only
 - **IDE**: VSCode
 
 ## Architecture
@@ -79,8 +79,8 @@ The rules in full, with the user's words and dates: `docs/SESSIONS.md` (read it 
    A train's failure is fixed on the branch and queued again; a failure on main is fixed forward, never reverted.
 7. Failing interactive tests become automated tests.
 
-**Sessions** (in full: `docs/SESSIONS.md`): the user reads only the Inbox session; everything for the user goes there
-(`make ask`, `make ask KIND=question`, or SendMessage to "Inbox"), and every question is waited for. Name what you wait
+**Sessions** (in full: `docs/SESSIONS.md`): the user reads only the Front session; everything for the user goes there
+(`make ask`, `make ask KIND=question`, or SendMessage to "Judge"), and every question is waited for. Name what you wait
 on. Always be working: while waiting, build the next backlog item in another worktree and check `make land-status`; an
 empty backlog is told to the inbox (`make ask KIND=question SUMMARY='no active work: ...'`). Keep `make status
 DOING= WAITING= WHO=` current. No stage is complete without its sign-off.

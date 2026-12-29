@@ -692,6 +692,28 @@
 		"band_gap_nm": 60.0,
 		"fade_s": 3.0,
 		"drop_ml": 0.01,
+		"loop": {
+			"note": "(Stage 1575) a loop dipped in a solution and held in a gas burner's flame (GAME_SPEC §13 flame_test): its drop dries, its wire heats, and its salt leaves it into the flame as its vapour, at its vapour pressure. The loop: `loop_mm` across (Albers and Fletcher's calibrated 4 mm loop, model/drop_ml's), of platinum wire `wire_mm` thick (an estimate: no measured diameter found), its density and specific heat platinum's at 20 C (`wire`). It takes heat from the burnt gas it stands in as the safety burner's thermocouple does (a cylinder in its stream, Churchill and Bernstein's, with Churchill and Chu's free convection): through its wire (the loop's length of it) and, wet, its drop's film across the loop too (its two faces, the loop's breadth across the stream). The hot wire radiates to the room (`emissivity`: platinum's total emissivity, Foote's Table 1). Its drop's water warms and boils at the table's own boiling point, its heat of boiling the table's water and steam. Each salt: its chloride's vapour pressure, NIST-JANAF's at each of `kelvin` (log10 p, bar, the gas's log Kf less the condensed salt's, `log_kf`: `gas`, `condensed`, the tables `janaf`), Clausius and Clapeyron's law between them and past them (log p straight in 1/T), leaving its crust (over the loop's wire) as Hertz and Knudsen's free evaporation in series with the film's diffusion (`film`: Fuller, Schettler and Giddings's law as estimators.json has it, the vapour's `vapour_volume` declared chlorine's, the Sherwood number the loop's Nusselt's with the Schmidt for the Prandtl number: resistances add), `g_mol` its formula's (CIAAW's weights); a metal with none leaves as `like`'s, a chloride's chlorine with its metals",
+			"loop_mm": 4.0,
+			"wire_mm": 0.5,
+			"emissivity": {"celsius": [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700], "value": [0.030, 0.040, 0.051, 0.061, 0.070, 0.080, 0.089, 0.099, 0.108, 0.116, 0.124, 0.132, 0.140, 0.148, 0.155, 0.162, 0.169, 0.175]},
+			"film": {"constant": 0.00143, "power": 1.75, "air_volume": 19.7, "air_mass": 28.96, "vapour_volume": 38.4},
+			"wire": {
+				"density_g_cm3": 21.452,
+				"cp_j_kg_k": 132.561
+			},
+			"kelvin": [1000, 1200, 1400],
+			"like": "Na",
+			"salts": {
+				"Na": {"formula": "NaCl", "g_mol": 58.443, "janaf": ["Cl-056", "Cl-055"], "log_kf": {"gas": [12.439, 10.658, 8.852], "condensed": [16.651, 13.157, 10.238]}},
+				"K": {"formula": "KCl", "g_mol": 74.551, "janaf": ["Cl-039", "Cl-038"], "log_kf": {"gas": [13.954, 11.459, 9.561], "condensed": [17.834, 13.727, 10.764]}},
+				"Li": {"formula": "LiCl", "g_mol": 42.393, "janaf": ["Cl-044", "Cl-043"], "log_kf": {"gas": [13.529, 11.725, 10.424], "condensed": [17.212, 13.877, 11.513]}},
+				"Ca": {"formula": "CaCl2", "g_mol": 110.984, "janaf": ["Ca-012", "Ca-011"], "log_kf": {"gas": [25.86, 21.665, 18.622], "condensed": [33.518, 26.82, 22.085]}},
+				"Sr": {"formula": "SrCl2", "g_mol": 158.526, "janaf": ["Cl-122", "Cl-121"], "log_kf": {"gas": [26.479, 22.241, 19.177], "condensed": [35.169, 28.152, 23.246]}},
+				"Ba": {"formula": "BaCl2", "g_mol": 208.233, "janaf": ["Ba-016", "Ba-015"], "log_kf": {"gas": [27.748, 23.208, 19.94], "condensed": [36.558, 29.063, 23.925]}},
+				"Cu": {"formula": "CuCl", "g_mol": 98.999, "janaf": ["Cl-012", "Cl-011"], "log_kf": {"gas": [-0.116, 0.62, 1.116], "condensed": [4.811, 3.819, 3.117]}}
+			}
+		},
 		"band_light": {
 			"Ca": 0.56,
 			"Sr": 6.2,
@@ -857,8 +879,7 @@
 			"kelvin": 300,
 			"molar_mass": 28.97,
 			"oxygen": 0.233,
-			"nu_m2_s": 1.6e-05,
-			"exponent": 1.7
+			"note": "(Stage 1293) its kinematic viscosity at its temperature and its power of T worked out at build from data/walls.json's air (chem_datagen)"
 		},
 		"courant": 1.5,
 		"sheet": 0.25,
@@ -963,8 +984,7 @@
 		},
 		"fuels": {
 			"methane": {
-				"molar_mass": 16.04,
-				"diffusivity_m2_s": 2.2e-05,
+				"species": "methane",
 				"oxygen_per_fuel": 3.99,
 				"air_mol_per_mol": 9.52,
 				"adiabatic_k": 2226,
@@ -985,16 +1005,14 @@
 				"cone_fade": 0.15
 			},
 			"ethanol": {
-				"molar_mass": 46.07,
-				"diffusivity_m2_s": 1.2e-05,
+				"species": "ethanol_vapour",
+				"liquid": "ethanol",
 				"oxygen_per_fuel": 2.084,
 				"adiabatic_k": 2196,
-				"soot_kg_m3_s": 0.048,
-				"boils_k": 351.4
+				"soot_kg_m3_s": 0.048
 			},
 			"propane": {
-				"molar_mass": 44.097,
-				"diffusivity_m2_s": 1.14e-05,
+				"species": "propane_vapour",
 				"oxygen_per_fuel": 3.628,
 				"air_mol_per_mol": 23.81,
 				"adiabatic_k": 2240,
@@ -1015,8 +1033,7 @@
 				"cone_fade": 0.15
 			},
 			"butane": {
-				"molar_mass": 58.123,
-				"diffusivity_m2_s": 9.9e-06,
+				"species": "butane_vapour",
 				"oxygen_per_fuel": 3.579,
 				"air_mol_per_mol": 30.95,
 				"adiabatic_k": 2246,
@@ -1037,20 +1054,18 @@
 				"cone_fade": 0.15
 			},
 			"methanol": {
-				"molar_mass": 32.042,
-				"diffusivity_m2_s": 1.66e-05,
+				"species": "methanol_vapour",
+				"liquid": "methanol",
 				"oxygen_per_fuel": 1.498,
 				"adiabatic_k": 2151,
-				"soot_kg_m3_s": 0,
-				"boils_k": 337.8
+				"soot_kg_m3_s": 0
 			},
 			"isopropanol": {
-				"molar_mass": 60.096,
-				"diffusivity_m2_s": 1.04e-05,
+				"species": "isopropanol_vapour",
+				"liquid": "isopropanol",
 				"oxygen_per_fuel": 2.396,
 				"adiabatic_k": 2210,
-				"soot_kg_m3_s": 0.048,
-				"boils_k": 355.5
+				"soot_kg_m3_s": 0.048
 			}
 		},
 		"cartridge": {

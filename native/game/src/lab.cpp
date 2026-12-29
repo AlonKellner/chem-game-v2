@@ -6,10 +6,22 @@
 
 #include "chem/builtin_ids.hpp"
 #include "chem/grades.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 
 namespace lab {
+
+namespace {
+
+// (Stage 830) the oxygen a kilogram of water holds under `pa` of it at `kelvin`, mol/kg: Henry's constant by the two species' own rows (GAME_SPEC §9)
+double air_oxygen(const SpeciesTable &table, SpeciesId gas, SpeciesId dissolved, double kelvin, double pa) {
+	const SpeciesDef &g = table.species(gas), &d = table.species(dissolved);
+	const double cp = d.cp - g.cp, h = d.hf - g.hf + cp * (kelvin - T0), s = d.s0 - g.s0 + cp * chem::portable::log(kelvin / T0);
+	return pa > 0.0 ? chem::portable::exp(-(h - kelvin * s) / (GAS_CONSTANT * kelvin)) * pa * 1e-5 : 0.0;
+}
+
+} // namespace
 
 inline namespace lab_impl {
 
@@ -363,6 +375,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->instruments = r.get<std::string>() == "instruments";
 		}
+		if (bench.contains("products_hidden")) { // (Stage 1367, §13.24) a puzzle's: its signs hide what forms
+			if (!bench.at("products_hidden").is_boolean()) {
+				why = "a bench's products_hidden is true or false";
+				return nullptr;
+			}
+			impl->products_hidden = bench.at("products_hidden").get<bool>();
+		}
 		if (bench.contains("seed")) {
 			if (!bench.at("seed").is_number_unsigned()) {
 				why = "a bench's seed is a whole number, 0 or more";
@@ -387,6 +406,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				return nullptr;
 			}
 			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
+		}
+		// (Stage 1550) the safety gear this bench offers. Nothing may be worn that the bench does not put out, so a
+		// puzzle that means you to go without goggles simply does not hang any on the wall.
+		if (bench.contains("gear")) {
+			for (const auto &g : bench.at("gear")) {
+				if (g.is_string()) {
+					impl->gear.insert(g.get<std::string>());
+				}
+			}
 		}
 		if (bench.contains("grid")) {
 			impl->cols = bench.at("grid").at(0).get<int>();
@@ -453,7 +481,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					item.col += j.value("hangs", false) ? 0 : Impl::tap_shift_squares();
 					item.hangs = true;
 				}
-				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
+				if (!impl->on_grid(item.col, item.row, item.w, item.h) || (kind != "mark" && impl->standing_in(item.col, item.row, item.w, item.h) >= 0)) { // (Stage 1559: anything may stand over a mark, listed before it or after)
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
 				}
@@ -914,6 +942,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				const size_t pick = rolled_pick(list.size(), impl->seed, item.id); // (Stage 230: the pick named, lab/unknowns.hpp)
 				holds.push_back({ item.cell, &list.at(pick) });
 			}
+			const bool boiled_out = j.value("boiled_out", false);
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
 			std::map<int32_t, int64_t> all; // (Stage 1292) what it holds in all its cells, as declared: no air
 			for (const auto &[into, what] : holds) {
@@ -952,9 +981,23 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						condensed += mol * molar_volume_at(table, def, item_kelvin); // at its temperature, as it is set (Stage 67)
 					}
 				}
+				// (Stage 830, GAME_SPEC §6 Gases dissolve) its water has stood in the room's air: it begins with the oxygen that air gives
+				// it, unless its item says `boiled_out`, or its own contents say how much
+				const SpeciesId o2 = table.find("oxygen"), o2_aq = table.find("oxygen_aq");
+				bool aired = false;
+				if (const auto wet = taken.find(builtin::water.index); wet != taken.end() && wet->second > 0 && table.has(o2) && table.has(o2_aq) && !taken.contains(o2_aq.index) && !boiled_out) {
+					const double mol = air_oxygen(table, o2, o2_aq, item_kelvin, 0.21 * (1.0 - co2) * (room_pa - bubbles::saturation_pressure(item_kelvin, &table))) * static_cast<double>(wet->second) *
+							MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(builtin::water)) * 1e-9;
+					if (mol > 0.0) {
+						taken[o2_aq.index] = amount(mol).quanta;
+						aired = true;
+					}
+				}
 				for (const auto &[index, quanta] : taken) {
 					b.set_amount(into, SpeciesId{ index }, Amount{ quanta });
-					all[index] += quanta;
+					if (!aired || index != o2_aq.index) { // (Stage 1292's answer: what the bench put in, not its air's oxygen)
+						all[index] += quanta;
+					}
 				}
 				if (!sized.grades.empty()) {
 					b.set_grades(into, sized.grades);
@@ -1142,7 +1185,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
-			if (!Impl::slot_of(j, g.slot, why) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			// (Stage 1713) a goal with no "slot" and no "item" is the person's own (what they wear): no home in the outbox
+			const bool of_person = !j.contains("slot") && !j.contains("item");
+			if (of_person) {
+				g.slot = 0;
+			}
+			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
@@ -1150,8 +1198,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag)) {
-					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel or a balloon of the bench";
+				if (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::Bag && impl->items[static_cast<size_t>(at)].kind != Kind::WaterTap)) { // (Stage 1682: or a water tap, by what its sink and drain hold)
+					why = "the bench's goal \"" + g.id + "\": its \"item\" is a vessel, a balloon or a water tap of the bench";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();
@@ -1163,7 +1211,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
-			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
+			if (j.contains("shown")) { // (Stage 1513) how the goal strip shows its way
+				if (!j.at("shown").is_string() || (j.at("shown") != "bar" && j.at("shown") != "box")) {
+					why = "the bench's goal \"" + g.id + "\": its \"shown\" is \"bar\" or \"box\"";
+					return nullptr;
+				}
+				g.shown = j.at("shown").get<std::string>();
+			}
+			if (impl->find_goal(g.id) >= 0 || (g.slot > 0 && impl->goal_in(g.slot) >= 0) || // (Stage 1713: goals of the person have no slot, and may be many)
+			     impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
 			}
@@ -1560,8 +1616,26 @@ LabView Lab::view() const {
 	}
 	const Totals now = totals(table, m.world().snapshot());
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
+	// (Stage 1663) and what it is holding back of a command it took: the first vessel whose tilt its own solids cap,
+	// in the player's words. It stands while the cap stands, so the screen can show it as a refusal's reason is shown.
+	out.person_said = m.person_said;
+	out.person_said_n = m.person_said_n;
+	out.held_back.clear();
+	for (const Item &x : m.items) {
+		if (x.swell_capped) {
+			// its GLASSWARE, not its id: the id is a bench's own word for it ("ice", "bath"), and "the solids stay
+			// packed in ice" reads as solids packed inside ice. Where a bench gives no glassware the id is all there
+			// is. With two beakers on a bench "the beaker" does not say which, and that is a real limit of this line:
+			// it is named in the TDD rather than papered over, and wants whatever the labels stage settles on.
+			std::string called = x.glassware.empty() ? x.id : x.glassware;
+			std::replace(called.begin(), called.end(), '_', ' '); // (a glassware id is "measuring_cylinder": spaced, as lab_save.cpp:436 and lab_step.cpp:234 do)
+			out.held_back = "the solids stay packed in the " + called;
+			break;
+		}
+	}
 	out.room_celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // GAME_SPEC §12.4 (Stage 46)
 	out.instruments = m.instruments; // (Stage 50)
+	out.products_hidden = m.products_hidden; // (Stage 1367)
 	out.notebook = m.notebook; // (Stage 54)
 	out.loggers = m.loggers;
 	out.seed = m.seed;
@@ -1594,6 +1668,12 @@ LabView Lab::view() const {
 	out.lungs = m.lungs; // (Stage 1220) the person at the bench
 	double breathed_harm = 0.0; // (its harm is the step's, not the view's)
 	out.room_air = m.breathed_air(breathed_harm);
+	// (Stage 1550) the person's other three bars and what they are wearing
+	out.eyes = m.eyes_bar;
+	out.body = m.body_bar;
+	out.hands = m.hands_bar;
+	out.worn.assign(m.worn.begin(), m.worn.end());
+	out.gear.assign(m.gear.begin(), m.gear.end());
 	out.unsafe = m.unsafe();
 	{
 		const chem::CellState &air = m.world().snapshot_cell(m.air);

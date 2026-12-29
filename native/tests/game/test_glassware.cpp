@@ -388,16 +388,17 @@ TEST_CASE("glassware: every shape made at build time is the one glass::make make
 			CHECK(built->kind == made.kind);
 			for (const auto &[a, b] : { std::pair{ built->nominal_ml, made.nominal_ml }, { built->diameter, made.diameter }, { built->height, made.height }, { built->wall, made.wall },
 						 { built->floor, made.floor }, { built->pour_ml_s, made.pour_ml_s }, { built->cap_bore, made.cap_bore }, { built->burst, made.burst },
-						 { built->marks_ml, made.marks_ml }, { built->marks_error, made.marks_error }, { built->tolerance_ml, made.tolerance_ml },
+						 { built->marks_ml, made.marks_ml }, { built->marks_error, made.marks_error }, { built->tolerance_ml, made.tolerance_ml }, { built->empty_ml, made.empty_ml },
 						 { built->graduation_ml, made.graduation_ml }, { built->delivery_s, made.delivery_s }, { built->tip_bore, made.tip_bore }, { built->zero, made.zero },
 						 { built->stem, made.stem }, { built->cone_half_angle, made.cone_half_angle }, { built->paper_herzberg_s, made.paper_herzberg_s },
 						 { built->paper_height, made.paper_height }, { built->capacity_cached, made.capacity_cached }, { built->frit_area, made.frit_area },
-						 { built->frit_ml_min_cm2_bar, made.frit_ml_min_cm2_bar }, { built->suction_bar, made.suction_bar }, { built->holds_ml, made.holds_ml },
+						 { built->frit_ml_min_cm2_bar, made.frit_ml_min_cm2_bar }, { built->suction_bar, made.suction_bar }, { built->frit_air_l_min_cm2_bar, made.frit_air_l_min_cm2_bar }, { built->pump_l_min, made.pump_l_min }, { built->holds_ml, made.holds_ml },
 						 { built->cake_porosity, made.cake_porosity } }) {
 				CHECK(std::memcmp(&a, &b, sizeof a) == 0);
 			}
 			CHECK(built->screw_cap == made.screw_cap);
 			CHECK(built->outlet == made.outlet);
+			CHECK(built->classed == made.classed);
 			CHECK(built->mark == made.mark);
 			CHECK(same_chain(built->outside, made.outside));
 			CHECK(same_chain(built->inside, made.inside));

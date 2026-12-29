@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:solubility"],
 	"note": "Puzzle 21 (Stage 1276; PUZZLE_WALKTHROUGHS.md, iteration 3): too little water. 20 g of saltpetre, 30 mL of water, a burner, no more water: 30 g of water at 20 C takes 9.5 g, warm to about 45 C it takes all.",
 	"grid": [
 		56,
@@ -17,7 +18,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				22,
 				23
 			],
 			"label": "saltpetre",
@@ -42,7 +43,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				18,
+				26,
 				22
 			],
 			"label": "water",
@@ -64,8 +65,8 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				42,
-				22
+				30,
+				26
 			]
 		}
 	],

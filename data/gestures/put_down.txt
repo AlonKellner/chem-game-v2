@@ -1,0 +1,4 @@
+move <item:jar>
+click
+move <square:12,24>
+click

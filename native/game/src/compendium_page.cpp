@@ -4,6 +4,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/name_cards.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/names.hpp"
 
 #include "chem/math.hpp"
@@ -44,7 +45,9 @@ std::string who(const nlohmann::json &item) {
 	return names.size() == 1 ? names[0] : names.size() == 2 ? names[0] + " and " + names[1] : names[0] + " et al.";
 }
 
-Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how = {}) {
+} // namespace
+
+Fact fact(std::string id, std::string label, std::string value, std::vector<std::string> paths, const chemdata::Sources *sources, std::string how) {
 	Fact f{ std::move(id), std::move(label), std::move(value), std::move(how), {} };
 	for (std::string &p : paths) {
 		const chemdata::SourceEntry *e = sources != nullptr ? sources->of(p) : nullptr;
@@ -53,23 +56,44 @@ Fact fact(std::string id, std::string label, std::string value, std::vector<std:
 	return f;
 }
 
-// a fact kept where every value it stands on is sourced; else its id and why, left off
-void keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off) {
+bool keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std::string> &left_off) {
 	for (const Source &s : f.sources) {
 		std::string why;
 		if (!sourced(s, works, &why)) {
 			left_off.push_back(f.id + ": " + why);
-			return;
+			return false;
 		}
 	}
 	facts.push_back(std::move(f));
+	return true;
 }
 
 std::string species_path(std::string_view species, std::string_view key) {
 	return "species.json/species/" + std::string(species) + "/" + std::string(key);
 }
 
-} // namespace
+std::vector<std::string> dissolving_paths(const chem::SpeciesTable &table, const chem::Reaction &reaction, const chemdata::Sources *sources) {
+	std::vector<std::string> paths;
+	for (const chem::Term &t : reaction.terms()) {
+		const std::string ts(table.species(t.species).id);
+		if (sources != nullptr && sources->of(species_path(ts, "dissolves/log_k")) != nullptr) {
+			paths.push_back(species_path(ts, "dissolves/log_k"));
+		} else if (sources != nullptr && sources->of(species_path(ts, "dissolves/molality/#")) != nullptr) {
+			// (Stage 1433) a salt given by its measured solubility at each temperature: its rows, and the heat and heat
+			// capacity of dissolving that carry them, where it has them (the build makes its enthalpy and entropy from them)
+			paths.push_back(species_path(ts, "dissolves/molality/#"));
+			for (const char *k : { "dissolves/kj", "dissolves/cp" }) {
+				if (sources->of(species_path(ts, k)) != nullptr) {
+					paths.push_back(species_path(ts, k));
+				}
+			}
+		} else {
+			paths.push_back(species_path(ts, "thermo/hf_kj"));
+			paths.push_back(species_path(ts, "thermo/s0"));
+		}
+	}
+	return paths;
+}
 
 const std::string *Works::of(std::string_view id) const {
 	const auto at = short_form.find(id);
@@ -185,10 +209,17 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 	out.species = std::string(species);
 	out.formula = std::string(d.formula);
 	out.phase = d.phase == chem::Phase::Solid ? 's' : d.phase == chem::Phase::Liquid ? 'l' : d.phase == chem::Phase::Gas ? 'g' : 'a';
+	out.state = out.phase;
+	if (const compendium::Substance *sub = compendium::substance_of(table, species)) {
+		out.state = sub->state; // (Stage 1581) the substance's, water's liquid on ice's page too
+	}
 	if (const std::vector<compendium::Row> rows = compendium::rows(table, { std::string(species) }); !rows.empty()) {
 		out.first = rows[0].first;
 		out.scientific = rows[0].scientific;
 		out.labels = rows[0].labels;
+		if (const compendium::Substance *sub = compendium::substance_of(table, species)) {
+			out.labels = compendium::substance_labels(table, *sub); // (Stage 1581, review) of any of its species
+		}
 	} else {
 		out.first = std::string(species);
 		std::replace(out.first.begin(), out.first.end(), '_', ' ');
@@ -224,18 +255,11 @@ bool substance_page(const chem::SpeciesTable &table, std::span<const chem::React
 	// solubility product, each standing on every term's enthalpy and entropy (a salt given by its log K: that)
 	if (const chem::Reaction *r = calc::crystallization_of(table, reactions, id)) {
 		out.solubility = calc::solubility_of(table, *r, id, 298.15);
-		std::vector<std::string> paths;
+		const std::vector<std::string> paths = dissolving_paths(table, *r, sources);
 		bool ions = true;
 		for (const chem::Term &t : r->terms()) {
 			const chem::SpeciesDef &td = table.species(t.species);
-			const std::string ts(td.id);
-			if (sources != nullptr && sources->of(species_path(ts, "dissolves/log_k")) != nullptr) {
-				paths.push_back(species_path(ts, "dissolves/log_k"));
-			} else {
-				paths.push_back(species_path(ts, "thermo/hf_kj"));
-				paths.push_back(species_path(ts, "thermo/s0"));
-			}
-			ions = ions && (t.species.index == id.index || td.charge != 0 || ts == "water");
+			ions = ions && (t.species.index == id.index || td.charge != 0 || td.id == "water");
 		}
 		if (out.solubility > 0.0) {
 			keep(fact("solubility", "dissolves at 25 \xC2\xB0" "C", figures(out.solubility) + " mol per kg of water", paths, sources, "the model's own: where its crystals neither grow nor dissolve"), works, out.facts, out.left_off);
@@ -258,10 +282,64 @@ bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	std::vector<std::string> left;
 	keep(fact("z", "atomic number", std::to_string(out.element->z), { at + "z" }, sources), works, out.facts, left);
 	keep(fact("mass", "standard atomic weight", out.element->mass, { at + "mass" }, sources), works, out.facts, left);
-	for (const compendium::Row &r : compendium::rows(table, met)) {
+	out.simple = compendium::simple_met(table, met, symbol);
+	for (const compendium::Row &r : compendium::compound_rows(table, met, {}, 0, {}, true)) { // (Stage 1581: a substance once; its simple substances apart)
 		const std::vector<std::string> in = elements_in(r.formula);
 		if (std::find(in.begin(), in.end(), symbol) != in.end()) {
 			out.met.push_back(r.species);
+		}
+	}
+	return true;
+}
+
+bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out) {
+	out = MixturePage{};
+	const mixtures::Mixture *m = mixtures::find(id);
+	if (m == nullptr) {
+		return false;
+	}
+	out.mixture = m;
+	const std::string at = "mixtures.json/mixtures/" + m->id + "/proportions/";
+	const auto name = [&](const std::string &species) {
+		const std::vector<compendium::Row> rows = compendium::rows(table, { species });
+		return rows.empty() ? species : rows[0].first;
+	};
+	const auto percent = [](double x) { return figures(100.0 * x) + " %"; };
+	const mixtures::Proportions &p = m->proportions;
+	std::string solvent; // (the row's own: what a molality is counted in)
+	for (const mixtures::Component &c : m->components) {
+		solvent = c.part == "solvent" ? name(c.species) : solvent;
+	}
+	const std::string without = " (not in the lab's " + m->everyday + ")";
+	const auto limit = [&](const char *key, const char *words, double v) { // (a solution's)
+		const bool mass = p.basis == "mass_fraction";
+		keep(fact(key, name(p.solute) + ", " + words, mass ? percent(v) + " by mass" : figures(v) + " mol per kg of " + solvent, { at + key }, sources), works, out.facts, out.left_off);
+	};
+	if (p.min) {
+		limit("min", "at least", *p.min);
+	}
+	if (p.max) {
+		limit("max", "at most", *p.max);
+	}
+	for (const mixtures::Fraction &f : p.fractions) {
+		keep(fact("fraction_" + f.species, name(f.species), percent(f.x) + " of its molecules", { at + "fractions/#/x" }, sources), works, out.facts, out.left_off);
+	}
+	double rest = 0.0;
+	std::string of;
+	for (const mixtures::Omitted &o : p.omitted) {
+		if (o.x >= 1.0e-3) {
+			keep(fact("omitted_" + o.constituent, o.constituent + without, percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
+		} else {
+			rest += o.x;
+			of += (of.empty() ? "" : ", ") + o.constituent;
+		}
+	}
+	if (rest > 0.0) {
+		keep(fact("omitted", "traces" + without, percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
+	}
+	for (const std::string &s : m->source) {
+		if (const std::string *w = works.of(s)) {
+			out.works.push_back(*w);
 		}
 	}
 	return true;

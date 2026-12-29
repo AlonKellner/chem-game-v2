@@ -144,7 +144,7 @@ pupil::Pupil limited(const std::string &name, const json &limits) {
 
 bool located(lab::Ui &ui, const std::string &what) {
 	float x = 0.0f, y = 0.0f;
-	return ui.locate(what, x, y);
+	return reach::locate(ui, what, x, y); // (Stage 779: the bar's controls in the clock's menu)
 }
 
 // D12: what a screen keeps of a limit that its open file does not declare (empty: none); `declared` the open files'

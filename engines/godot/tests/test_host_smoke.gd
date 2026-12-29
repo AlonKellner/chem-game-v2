@@ -486,7 +486,7 @@ func test_the_game_resumes_where_it_was_left() -> void:
 	var path := "user://resume-test/resume.json"
 	var lab := _resuming(path)
 	await wait_process_frames(2)
-	var at := lab.locate("notebook")
+	var at := lab.reveal("notebook") # (Stage 779: in the clock's menu)
 	lab.pointer(at.x, at.y, true)
 	lab.pointer(at.x, at.y, false)
 	lab.frame(1.0 / 60.0)
@@ -628,7 +628,7 @@ func test_frames_advance_the_clock_and_keep_every_total() -> void:
 	assert_gt(int(JSON.parse_string(_lab.report())["step"]), int(report["step"]))
 
 func test_the_engines_mouse_reaches_the_screen() -> void:
-	var at := _lab.locate("pause")
+	var at := _lab.reveal("pause") # (Stage 779: in the clock's menu, opened from its pill)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
@@ -733,6 +733,7 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	# the wheel over Supplies scrolls them: the room's view stays as it was (Stage 679: Supplies opened by its booknote)
 	var note := _lab.locate("booknote:supplies")
 	_lab.pointer(note.x, note.y, false)
+	_lab.frame(0.2) # (Stage 1326: rested on, as a hand rests, it opens)
 	var before: float = _lab.get_view_scale()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -760,7 +761,7 @@ func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 2
 
 func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (Stage 262, GAME_SPEC §13.18)
 	var tree: Array = _lab.elements()
-	assert_gt(tree.size(), 10, "the screen's elements")
+	assert_gt(tree.size(), 4, "the screen's elements") # (Stage 779: the bar's controls in the clock's menu, shut)
 	var tab := InputEventKey.new()
 	tab.pressed = true
 	tab.keycode = KEY_TAB
@@ -787,6 +788,20 @@ func test_what_a_frames_pixels_asked_comes_back_to_a_lab_freed_meanwhile() -> vo
 	lab.free()
 	assert_false(told.is_valid(), "and to nobody once it is freed")
 
+# (Stage 779; the user, 2026-12-23, inbox request 673: "21 Texture RIDs, 2112 ShapedTextDataAdvanced RIDs, 2 FontAdvanced
+# RIDs, 2176 ObjectDB instances leaked" at exit) a vessel hovered: its card painted, its bold texts and rounded looks with
+# it, a frame at a time; the suite's exit is held to leaving nothing (run_tests_parallel.sh)
+func test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit() -> void:
+	_done_something(_lab) # (a flask out of Supplies, on the bench: a supply's box has no card)
+	var at := _lab.reveal("item:flask") # (in sight first, as a hand brings it: Stage 290)
+	assert_ne(at, Vector2(-1, -1), "the flask on the screen")
+	for i in 12: # (the pointer brought over it, as a hand does, a frame a step)
+		_lab.pointer(960.0 + (at.x - 960.0) * i / 11.0, 140.0 + (at.y - 140.0) * i / 11.0, false)
+		await wait_process_frames(1)
+	await wait_seconds(0.5) # (a person's pause on it: the card shows once the pointer has stayed, by the clock, not frames)
+	await wait_process_frames(2)
+	assert_ne(_lab.locate("card-bar:flask@0.5"), Vector2(-1, -1), "its card painted, its bar on it")
+
 # (Stage 1079, GAME_SPEC §13.23) asleep: Z puts the screen to sleep; dozed, the host rests in Godot's low-processor
 # mode (nothing drawn new, input still taken at once); a key wakes it, and the host is as it was
 func test_asleep_the_host_rests_and_a_key_wakes_it() -> void:
@@ -799,3 +814,73 @@ func test_asleep_the_host_rests_and_a_key_wakes_it() -> void:
 	await wait_process_frames(2)
 	assert_false(_lab.asleep(), "awake")
 	assert_eq(OS.low_processor_usage_mode, was, "the host as it was")
+
+# (Stage 1731) the player's own files: at the defaults where the game has kept them since Stages 55, 61, 220 and 245; with
+# "" nothing is read or written, though a supply's picture is captured and an authored bench kept (a tool's run)
+func _keeping(folder: String, bench: String) -> ChemLab:
+	var lab := ChemLab.new()
+	lab.bench_path = bench
+	lab.tutorial_path = ""
+	lab.progress_path = ""
+	lab.packs_folder = ""
+	lab.authored_folder = folder
+	lab.pictures_path = folder.path_join("pictures.json") if folder != "" else ""
+	add_child(lab)
+	return lab
+
+func test_a_lab_with_no_folder_of_the_players_keeps_nothing_and_warns_of_nothing() -> void:
+	var usual := ChemLab.new()
+	assert_eq([usual.progress_path, usual.packs_folder, usual.authored_folder, usual.pictures_path],
+			["user://progress.json", "user://packs", "user://authored", "user://pictures.json"], "the game's own")
+	usual.free()
+	var own := "user://keeping-test"
+	_clear(own.path_join("mine"))
+	_clear(own)
+	DirAccess.make_dir_recursive_absolute(own)
+	# a bench whose one supply holds what no bench of the game's does: its picture is in no file built ahead
+	var bench := own.path_join("bench.json")
+	var made := FileAccess.open(bench, FileAccess.WRITE)
+	made.store_string(JSON.stringify({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 73.0 + 0.001 * (Time.get_ticks_usec() % 1000)}}}]}))
+	made.close()
+	var took := 0
+	for folder in [own, ""]: # (first with a folder: the same gestures do write, and how long the capture takes)
+		var before := DirAccess.get_files_at("user://")
+		var folders := DirAccess.get_directories_at("user://")
+		var began := Time.get_ticks_msec()
+		_lab = _keeping(folder, bench)
+		await wait_process_frames(2)
+		_click("menu:experiments")
+		await wait_process_frames(10)
+		_click("menu:author:new")
+		await wait_process_frames(3)
+		_click("author:keep")
+		await wait_process_frames(6)
+		for c in "mine":
+			_lab.key(0, c.unicode_at(0))
+			await wait_process_frames(4)
+		_lab.key(2, 0) # (CG_KEY_ENTER)
+		if folder != "":
+			await wait_until(func() -> bool: return FileAccess.file_exists(own.path_join("pictures.json")), 60.0)
+			took = Time.get_ticks_msec() - began
+			assert_true(FileAccess.file_exists(own.path_join("pictures.json")), "a picture captured is kept there")
+			assert_true(FileAccess.file_exists(own.path_join("mine/bench.json")), "and the bench")
+			remove_child(_lab) # (it goes on capturing, and keeping, until it is freed)
+			_lab.free()
+			_clear(own.path_join("mine"))
+			DirAccess.remove_absolute(own.path_join("pictures.json"))
+			DirAccess.remove_absolute(own.path_join("experiments.json"))
+		else:
+			await wait_seconds(maxf(0.5, 0.001 * (1.5 * took - (Time.get_ticks_msec() - began)))) # (half as long again as the capture took)
+			assert_eq(DirAccess.get_files_at("user://"), before, "no file")
+			assert_eq(DirAccess.get_directories_at("user://"), folders, "no folder")
+			assert_eq(Array(DirAccess.get_files_at(own)), ["bench.json"], "nor there")
+			assert_false(FileAccess.file_exists("experiments.json"), "nor in the working folder")
+			assert_false(FileAccess.file_exists("mine/bench.json"))
+			remove_child(_lab)
+			_lab.free()
+	assert_push_warning_count(0)
+	assert_push_error_count(0)
+	assert_engine_error_count(0)
+	_clear(own)

@@ -43,6 +43,15 @@ TEST_CASE("plume: its heat flux through every height is its source's heat, hot o
 	pl::Plume wrong = p;
 	wrong.heat_w = 900.0;
 	CHECK(std::abs(pl::flux_w(p, pl::at(wrong, 0.3)) - 876.0) > 10.0);
+	// (Stage 1508) and the check fires on it: the slice a tenth too deep at 0.3 m among good ones, named by its height
+	std::vector<std::pair<double, pl::Slice>> slices;
+	for (const double z : { 0.1, 0.3, 1.0 }) {
+		slices.emplace_back(z, pl::at(p, z));
+	}
+	CHECK(pl::check_heat(p, slices).empty());
+	slices[1].second = s;
+	const std::string said = pl::check_heat(p, slices);
+	CHECK_MESSAGE(said.find(" at 0.3 m") != std::string::npos, said);
 }
 
 TEST_CASE("plume: its centre is never as hot as nothing, nor colder than the absolute zero: its contrast falls as it rises, its width grows (Stage 319)") {

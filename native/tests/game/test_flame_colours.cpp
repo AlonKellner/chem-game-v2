@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "pupil.hpp"
+#include "reach.hpp"
 
 namespace {
 
@@ -159,9 +160,11 @@ Shot shoot(const std::string &from, bool burning) {
 	}
 	if (burning && from != "none") {
 		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": ")" + from + "\"}", why), why);
-	}
-	for (int i = 0; i < 30; ++i) {
-		ui->frame(1.0 / 60.0);
+		MESSAGE(from << ": at its light's most " << reach::to_dip_peak(*ui) << " s after the dip"); // (Stage 1575: half a second after it before)
+	} else {
+		for (int i = 0; i < 30; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
 	}
 	float bx = 0.0f, by = 0.0f;
 	REQUIRE(ui->locate("item:burner", bx, by));
@@ -169,6 +172,7 @@ Shot shoot(const std::string &from, bool burning) {
 	for (int i = 0; i < 30; ++i) {
 		ui->frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::flame_cut_off(*ui, "item:burner").empty(), reach::flame_cut_off(*ui, "item:burner")); // (Stage 1607)
 	REQUIRE(ui->locate("item:burner", bx, by));
 	const int x0 = static_cast<int>(bx) - W / 2, y0 = static_cast<int>(by) - 340;
 	Shot s;
@@ -288,7 +292,7 @@ TEST_CASE("measured: each molecule's bands, read as its spectrum at its peaks, h
 	};
 	const Row rows[] = { { "CaOH", "Ca", 0.0, 0.630, 0.369 }, { "SrOH", "Sr", 0.0, 0.679, 0.321 }, { "BaOH", "Ba", 0.0, 0.066, 0.606 }, { "CuOH", "Cu", 0.0, 0.290, 0.666 },
 		{ "CaCl", "Ca", 1.0, 0.661, 0.338 }, { "SrCl", "Sr", 1.0, 0.720, 0.280 }, { "BaCl", "Ba", 1.0, 0.094, 0.811 }, { "CuCl", "Cu", 1.0, 0.156, 0.073 } };
-	// known wrong, past the limit: CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
+	// known wrong, past the limit (flame_band_ratios): CaOH (its 555 nm band's light too much against its 625 nm one's, read so) and CuOH
 	// (too little between its green bands and its 605 nm one)
 	const std::map<std::string, double> known_wrong = { { "CaOH", 0.023 }, { "CuOH", 0.021 } };
 	for (const Row &r : rows) {
@@ -323,7 +327,7 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 		thin_deeper += std::abs(p.nm - 769.898) < 0.01 ? p.share : 0.0;
 	}
 	const double all = c[0] + c[1] + c[2];
-	// KNOWN WRONG (Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
+	// KNOWN WRONG (potassium_flame_feed_depth; Stage 1222, inbox request 1217, the user's (1)): with the depth a photometer's feed through the bore
 	// and no fit, both pairs read 0.074 off their colour (0.581, 0.194 in x, y; under 0.002 at Stage 1195's fitted depth);
 	// the limit kept
 	MESSAGE("both pairs: " << apart(uv_of_xy(c[0] / all, c[1] / all), uv_of_xy(0.676, 0.238)) << " in u'v' from their colour");
@@ -337,22 +341,17 @@ TEST_CASE("measured: potassium's lines, each taken back by its own atoms, have t
 
 TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured colour: its light within 0.02 in u'v', drawn on a dark ground within 0.03 (Stage 1195)") {
 	const auto refs = references();
-	// known wrong, past a limit: calcium (its CaOH's bands so read 0.022 off their colour) and copper (its CuOH's so
-	// read, 0.020 off theirs)
-	const std::map<std::string, double> known_wrong = { { "calcium", 0.023 }, { "copper", 0.021 } };
-	// KNOWN WRONG, awaiting the user (Stage 1222, docs/TDD_1222_FLAME_SHAPE.md): with the feed's depth and Voigt wings,
-	// calcium's light 0.0239 off (listed at 0.023; 0.0226 at Stage 1195) and strontium's 0.0239 (0.0163); their limits
-	// kept, warned
-	const std::set<std::string> awaiting = { "calcium", "strontium" };
+	// known wrong, past a limit (flame_band_ratios): copper (its CuOH's bands so read, 0.020 off their colour)
+	const std::map<std::string, double> known_wrong = { { "copper", 0.021 } }; // (Stage 1449: calcium off it, 0.0193 on main)
+	// (Stage 1449) calcium and strontium held again: known wrong from Stage 1222 (docs/TDD_1222_FLAME_SHAPE.md: 0.0239
+	// off each with the feed's depth and Voigt wings), their limits kept; they hold on main at 2d4ae6d7e
 	for (const char *salt : { "sodium", "lithium", "calcium", "strontium", "barium", "copper" }) {
 		const std::array<double, 3> light = salt_light(salt), whole = flame_light(salt);
 		const Uv own = uv_of_rgb(light.data()), drawn = drawn_on_dark(light), all = uv_of_rgb(whole.data());
 		const double off = from_reference(own, refs.at(salt)), drawn_off = drawn_from_reference(drawn, refs.at(salt));
 		MESSAGE(salt << ": its light u'v' " << own.u << ", " << own.v << " (" << off << " from its reference), drawn " << drawn.u << ", " << drawn.v << " (" << drawn_off << "); the whole flame's " << all.u << ", " << all.v << " (" << from_reference(all, refs.at(salt)) << ")");
 		const auto wrong = known_wrong.find(salt);
-		if (awaiting.count(salt) != 0) {
-			WARN_MESSAGE(off <= (wrong == known_wrong.end() ? LIGHT_LIMIT : wrong->second), salt << " (known wrong, awaiting the user)");
-		} else if (wrong == known_wrong.end()) {
+		if (wrong == known_wrong.end()) {
 			CHECK_MESSAGE(off <= LIGHT_LIMIT, salt);
 		} else {
 			CHECK_MESSAGE(off > LIGHT_LIMIT, salt << " is within its limit now: take it off the known-wrong list");
@@ -362,14 +361,15 @@ TEST_CASE("measured: each salt's flame, as the optics draws it, has its measured
 	}
 }
 
-TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light; its lilac, off the plain flame by more than the limit, known wrong (Stage 1195)") {
+TEST_CASE("measured: a potassium flame is on the line from the burner's own flame toward potassium's light, and its lilac shows beside the burner's blue (Stage 1195, 1491)") {
 	const std::array<double, 3> plain = flame_light("none"), with = flame_light("potassium");
 	const Uv blue = uv_of_rgb(plain.data()), lilac = uv_of_rgb(with.data()), k = uv_of_xy(0.676, 0.238);
 	MESSAGE("plain flame u'v' " << blue.u << ", " << blue.v << "; with potassium " << lilac.u << ", " << lilac.v);
 	CHECK(from_segment(lilac, blue, k) <= LIGHT_LIMIT);
-	// known wrong: off the plain flame by 0.008 alone (its light too faint beside the burner's blue to show its lilac)
+	// (Stage 1491, the user's q1552 on q1217's "K visible lilac", docs/TDD_1491_ROLLOFF_MARKS.md) its lilac shows: off the
+	// plain flame by more than the test's floor (Stage 1195's, which Stage 1222 read as showing)
 	const double shows = apart(lilac, blue);
-	CHECK_MESSAGE(!(shows > LIGHT_LIMIT), "potassium's lilac shows now: take it off the known-wrong list");
+	MESSAGE("potassium's flame off the plain flame by " << shows);
 	CHECK(shows > 0.005);
 }
 

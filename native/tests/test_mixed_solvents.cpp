@@ -104,6 +104,25 @@ TEST_CASE("measured: copper sulfate's pentahydrate saturates water-ethanol at Ur
 	CHECK(worst < 0.1);
 }
 
+TEST_CASE("measured: copper sulfate's pentahydrate dissolves hardly at all in strong ethanol: a quarter of a gram in 100 g of 40 % ethanol at 20 C, and no more than 1.1 g in 100 g of absolute ethanol at 3 C (Stage 773)") {
+	// (Kiper's handbook, chemister.ru's copper(II) sulfate pentahydrate, from Comey and Hahn 1921, A Dictionary of Chemical
+	// Solubilities: Inorganic, 2nd ed., 962-967: g of CuSO4.5H2O in 100 g of the solvent. Its crystals' five waters join
+	// the solvent: mol per kg of the mixed solvent against its ethanol mass fraction. Past Urrejola et al.'s 20 %, the
+	// model's own: held to within 0.25 in its saturation index at 40 %, as the chlorides past their fit; the absolute
+	// ethanol's, an old single point and above the 40 %'s, held one way: the model no more soluble than it)
+	const auto row = [](double g, double ethanol_g, double water_g) {
+		const double mol = g / 249.685, water = water_g + 5.0 * mol * 18.015;
+		return Row{ ethanol_g / (ethanol_g + water), mol / ((ethanol_g + water) * 1e-3) };
+	};
+	const Row forty = row(0.25, 40.0, 60.0), absolute = row(1.1, 100.0, 0.0);
+	const double si_forty = saturation_index(builtin::reaction::pentahydrate_crystallization, builtin::copper_sulfate_aq, forty.ethanol, forty.m, 293.15);
+	const double si_absolute = saturation_index(builtin::reaction::pentahydrate_crystallization, builtin::copper_sulfate_aq, absolute.ethanol, absolute.m, 276.15);
+	MESSAGE("CuSO4 at " << forty.ethanol << " ethanol, " << forty.m << " mol/kg, 20 C: saturation index " << si_forty << "; at " << absolute.ethanol << ", " << absolute.m
+						<< " mol/kg, 3 C: " << si_absolute);
+	CHECK(std::abs(si_forty) < 0.25);
+	CHECK(si_absolute > -0.25);
+}
+
 TEST_CASE("measured: the mixture's dielectric constant, read back from a trace ion's Born term, is Mohsen-Nia and Amiri's at their rows (Stage 130)") {
 	// (Mohsen-Nia and Amiri 2013, J. Chem. Thermodyn. 57, 67, ThermoML: ethanol + water at 293.15 K) a micromole of
 	// sodium chloride in a mole of the liquids: its sodium's activity against the same molality in water is Born's term
@@ -228,4 +247,31 @@ TEST_CASE("invariant: salt in three liquids keeps Gibbs and Duhem (Stage 1135)")
 			CHECK(std::abs(sum) < 1e-5 * scale);
 		}
 	}
+}
+
+TEST_CASE("liquids: water's dielectric constant in a mixture is the ethanol series' own end, and within half a percent of its table by temperature at 20 C (Stage 1452)") {
+	// (Stage 1452, docs/DATA_SOURCES.md "The mixture's dielectric constant") two values of water's by design: the Born
+	// term's (data/liquids.json, 79.99) is Mohsen-Nia and Amiri's x = 0 row, so a mixture's runs to its ends with no
+	// step; the solvent's by temperature (data/solutions.json, Malmberg and Maryott: 80.10 at 20 C) is the ions'
+	// atmosphere's. Held together, so neither moves alone
+	const SolutionDef &s = builtin_species().solution();
+	const LiquidPairDef *series = nullptr;
+	for (const LiquidPairDef &p : s.liquid_pairs) {
+		if (!p.dielectric.empty() && (p.a == builtin::ethanol.index || p.b == builtin::ethanol.index)) {
+			series = &p;
+		}
+	}
+	REQUIRE(series != nullptr);
+	// x is a's mole fraction among the two: pure water where a's is none (a ethanol) or all (b ethanol)
+	const double water_end = series->a == builtin::ethanol.index ? series->dielectric.front().second : series->dielectric.back().second;
+	CHECK(s.water_dielectric == water_end);
+	double at_20 = 0.0;
+	for (const DielectricPoint &d : s.dielectric) {
+		if (std::abs(d.kelvin - 293.15) < 1e-6) {
+			at_20 = d.epsilon;
+		}
+	}
+	REQUIRE(at_20 > 0.0);
+	MESSAGE("water's: " << s.water_dielectric << " in a mixture (the series' end " << water_end << "), " << at_20 << " by temperature at 20 C");
+	CHECK(std::abs(s.water_dielectric / at_20 - 1.0) < 0.005);
 }

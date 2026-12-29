@@ -3,6 +3,7 @@
 // wick and its highest, DIR/{made,highest}_{every7th,consecutive}.ppm, frames side by side
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
@@ -60,6 +61,7 @@ TEST_CASE("flame strip: a lit spirit burner's flame over 2 s of still air, as pi
 		for (int i = 0; i < 60; ++i) {
 			ui->frame(1.0 / 60.0);
 		}
+		REQUIRE_MESSAGE(reach::flame_cut_off(*ui, "item:burner").empty(), reach::flame_cut_off(*ui, "item:burner")); // (Stage 1607)
 		REQUIRE(ui->locate("item:burner", bx, by));
 		// (the crop, from the burner's point: its half width, how far over it, how far under)
 		const auto side = [](const char *name, int made) {

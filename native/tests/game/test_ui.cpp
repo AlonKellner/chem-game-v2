@@ -5,7 +5,9 @@
 #include "lab/conditions.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "pupil.hpp"
 #include "lab/ui.hpp"
+#include "lab/bar_monotone.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -360,12 +362,12 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 		parts += kind == 5.0f ? static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FLAME_CYCLE) * 4 + 2]) : 0;
 		vessels += kind == 0.0f ? 1 : 0;
 	}
-	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
+	CHECK(vessels == 1); // the flask (Stage 779, the mockup: the cabinet's vessels, its box of the flask's too, tiles the screen paints, no bodies)
 	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
 	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
 	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
-	CHECK(prints == 6); // (Stage 345) the graduated vessels' prints: the flask's and the cabinet's
-	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
+	CHECK(prints == 1); // (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
+	CHECK(bars == 3 + 2 + 6 + 6); // the wire and the rig; (Stage 779: the condenser's outlet, in the cabinet, a tile now); the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");
 	// and none of it is drawn over the pass: no polygon (a flame) anywhere, no circle (a lamp, a port, a knob) on
@@ -377,7 +379,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	const lab::DrawList &list = p.ui->draw();
 	for (size_t k = static_cast<size_t>(list.above); k < list.commands.size(); ++k) {
 		const lab::DrawCommand &c = list.commands[k];
-		CHECK(c.type != lab::DrawCommand::Polygon);
+		CHECK((c.type != lab::DrawCommand::Polygon || list.points[2 * static_cast<size_t>(c.first) + 1] < 92.0f)); // (Stage 779: but the clock pill's play mark, over the room)
 		if (c.type == lab::DrawCommand::Circle) {
 			for (const auto &[x, y] : { std::pair{ mx, my }, std::pair{ ax, ay }, std::pair{ bx, by } }) {
 				CHECK((std::fabs(c.x - x) > 45.0f || std::fabs(c.y - y) > 45.0f));
@@ -628,21 +630,55 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.ui->message().find("outlet") != std::string::npos);
 	p.drag("outlet:condenser", "item:beaker");
 	CHECK(p.item("condenser").drains_to >= 0);
+	// (Stage 773) the wash water chilled in an ice bath while the solution boils down and the crystals grow
+	p.drag("item:bath", "square:45,27");
+	p.drag("item:wash", "square:50,27");
+	p.drag("item:wash", "item:bath");
+	p.click("panel:stand");
+	CHECK(p.item("wash").place == "in");
 	p.click("valve:burner@1");
-	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
+	p.watch([&] { return p.grams("flask", "water") < 12.0; }, 1800); // (Stage 1345; question 1623, the user's, 2026-12-26: as the lesson, "boil it down, not dry": under 12 g)
 	p.click("valve:burner@0");
 	// (Stage 53: its glass cools by its own outside; Stage 441: its walls' dew, given back slowly, hydrates its copper
 	// sulfate, whose heat holds it some 1 K over the room for hours)
 	p.watch([&] { return p.item("flask").celsius < 21.5; }, 7200);
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
 	p.drag("item:condenser", "square:37,18");
-	p.drag("item:waste", "square:37,27");
-	p.drag("item:flask", "item:waste");
+	// (Stage 773) the crop filtered on a suction flask's filter crucible: the pump draws the liquor through and leaves the
+	// cake only its irreducible share of its pores (cake_saturation); washed three times with 3 mL of the ice-cold water,
+	// then dried by the room's air the pump draws through it
+	p.drag("item:suction", "square:37,27");
+	p.drag("item:crucible", "item:suction");
+	p.drag("item:flask", "item:crucible");
 	p.click("panel:slider@1");
 	p.click("panel:pour");
-	CHECK(p.item("flask").liquid_ml == 0.0);
+	p.drag("item:flask", "item:crucible");
+	// (Stage 1345) boiled down as the lesson, not on toward dryness, the flask holds the pentahydrate alone (Stage 1511's
+	// "the solid" is for a mixed heap), as the lesson's own play tips it
+	MESSAGE("the flask holds " << p.grams("flask", "copper_sulfate_pentahydrate") << " g of the pentahydrate, " << p.grams("flask", "copper_sulfate_trihydrate") << " g of the trihydrate, " << p.grams("flask", "copper_sulfate_monohydrate") << " g of the monohydrate");
+	p.click("panel:tip:copper_sulfate_pentahydrate");
+	const auto drained = [&] { return p.item("crucible").liquid_ml < p.item("crucible").pores_ml + 0.6 + 0.1; }; // (its frit's own 0.6 mL)
+	p.watch(drained, 600);
+	MESSAGE("the cake keeps " << p.item("crucible").liquid_ml << " mL, its pores " << p.item("crucible").pores_ml << " mL, under " << p.item("crucible").solid_ml << " mL of crystals");
+	CHECK(p.item("crucible").pores_ml < 0.5 * p.item("crucible").solid_ml); // (sucked: far less than its pores' whole)
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C");
+	CHECK(p.item("wash").celsius < 2.0);
+	p.drag("item:wash", "square:50,27"); // (out of its ice to be poured from: it stays cold the few minutes of the washing)
+	for (int wash = 0; wash < 3; ++wash) {
+		p.drag("item:wash", "item:crucible");
+		for (const char c : std::string("3")) {
+			p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		p.click("panel:pour");
+		p.watch(drained, 600);
+	}
+	CHECK(p.grams("wash", "water") < 32.0);
+	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
+	CHECK(p.item("wash").celsius < 5.0);
+	MESSAGE("the crucible keeps " << p.grams("crucible", "water") * 1000.0 << " mg of water before its drying");
+	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 6 * 3600.0); // (some 4 hours: its pump's air at the cake's wet bulb)
 	p.drag("item:beaker", "outbox");
-	p.drag("item:flask", "outbox");
+	p.drag("item:crucible", "outbox");
 	CHECK(p.ui->message().empty());
 
 	// ---- GAME_SPEC §17: done when
@@ -651,7 +687,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(view.events.empty());
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
-	CHECK(p.item("flask").submitted);
+	CHECK(p.item("crucible").submitted);
 	// (Stage 591, the user 2026-12-20: the demo's balloon over 0.75 g, as test_demo_record's and the tutorial's: the wall's
 	// profile reads the flask's neck colder, more of the malachite's steam lies there and more CO2 stays in the flask; 0.788 g)
 	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
@@ -663,20 +699,21 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 		// Stage 63: and water's own ions; Stage 64: and that carbon dioxide dissolved, by Henry's law, a weak acid)
 		INFO(s.species << " " << s.g << " g");
 		CHECK((s.species == "water" || s.species == "steam" || s.species == "nitrogen" || s.species == "oxygen" || s.species == "glass" ||
-				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" ||
+				s.species == "hydrogen_ion" || s.species == "hydroxide_ion" || s.species == "oxygen_aq" ||
 				((s.species == "carbon_dioxide" || s.species == "carbon_dioxide_aq" || s.species == "bicarbonate_ion" || s.species == "carbonate_ion") && s.g < 1e-3)));
 	}
-	const double crystals = p.grams("flask", "copper_sulfate_pentahydrate");
+	const double crystals = p.grams("crucible", "copper_sulfate_pentahydrate");
 	// (Stage 256) the copper sulfate in every hydrate, as the pentahydrate: this play heats the flask on toward dryness,
 	// where its last solution, dried out hot (GAME_SPEC §8, A solution dried out), leaves the monohydrate (2.1 g of it
 	// beside 7.4 g of the pentahydrate), and a lower hydrate takes no water back from the room's air (TDD 256, Open)
-	const double as_pentahydrate = crystals + p.grams("flask", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
-								   p.grams("flask", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("flask", "copper_sulfate") * (249.685 / 159.609);
+	const double as_pentahydrate = crystals + p.grams("crucible", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
+								   p.grams("crucible", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("crucible", "copper_sulfate") * (249.685 / 159.609);
 	CHECK(as_pentahydrate > 8.0);
 	CHECK(crystals > 0.5 * as_pentahydrate);
-	CHECK(p.grams("flask", "copper_sulfate") == 0.0);
-	CHECK(p.grams("flask", "sulfuric_acid_aq") == 0.0);
-	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);
+	CHECK(p.grams("crucible", "copper_sulfate") == 0.0);
+	MESSAGE("the acid the washed crystals keep: " << p.grams("crucible", "sulfuric_acid_aq") << " g");
+	CHECK(p.grams("crucible", "sulfuric_acid_aq") < 0.5); // (Stage 773: washed off all but a trace)
+	CHECK(crystals / (crystals + p.grams("crucible", "malachite") + p.grams("crucible", "copper_oxide")) > 0.999);
 	well_formed(p.ui->draw());
 	MESSAGE("played with the pointer: " << p.grams("balloon", "carbon_dioxide") << " g of CO2, " << p.grams("beaker", "water") << " g of water, " << crystals
 										<< " g of crystals, in " << view.step / 60 << " s");
@@ -1170,7 +1207,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	};
 	make("timer", "square:16,16");
 	make("alarm", "square:18,17");
-	make("monitor", "square:23,16");
+	make("monitor", "square:40,16"); // (Stage 779: right of the opened circuit, beside the cabinet card 512 px wide)
 	p.drag("port:timer1", "item:alarm1");
 	CHECK(p.seen("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
@@ -1197,7 +1234,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK_FALSE(p.ui->locate("edit:cancel", x, y)); // it senses nothing: its settings wait for that (Stage 26)
 	p.drag("port:timer1", "item:monitor1"); // a wire out of it, to the bench
 	CHECK(p.ui->lab().view().wires.size() == 2);
-	p.drag("item:alarm1", "square:26,16"); // out of the panel: it stays in
+	p.drag("item:alarm1", "square:44,18"); // out of the panel: it stays in (Stage 779: right of it, beside the cabinet card)
 	CHECK(p.ui->message().find("stays in it") != std::string::npos);
 	CHECK(p.item("alarm1").part.in == "circuit1");
 	p.click("circuit:close");
@@ -1349,7 +1386,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		CHECK(lie[5] < flask_y);
 		CHECK(lab::check_O1(scene) == "");
 	}
-	for (int k = 0; k < 149; ++k) {
+	for (int k = 0; k < 75; ++k) { // (Stage 1673: three seconds of the lab's clock, at twice its speed)
 		p.ui->frame(1.0 / 60.0);
 	}
 	// three seconds held (Stage 172, 174: a hand's pace): its liquid over the lip and running, toward the most a pour
@@ -1363,7 +1400,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	CHECK(running > 5.0);
 	const double held_at = p.item("acid").tilt;
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
-	for (int k = 0; k < 20; ++k) {
+	for (int k = 0; k < 10; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
 	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast)
@@ -1446,6 +1483,62 @@ Smooth smooth_of(const std::vector<HandFrame> &f) {
 	return s;
 }
 
+TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a jerk: the turn's and the move's speed change by under ten a frame, from the hand's place at its lip on, at 60 and 45 frames a second, the bottle as it stands and with 30 mL left (Stage 1673)") {
+	// (Judge, on the user's behalf, 2026-12-28: "the easing must not move the jerk to frames nobody checks": the largest change of how fast it turns
+	// and moves is read in each frame from the click, and the window from where the hand stands at its pouring place is held to the limit of main's
+	// own, 10; and the pour begins within a second)
+	for (const double keep : { 0.0, 30.0 }) {
+		for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+			CAPTURE(keep);
+			CAPTURE(dt);
+			Player p;
+			p.drag("item:flask", "square:25,23");
+			p.drag("item:acid", "square:18,23");
+			if (keep > 0.0) {
+				std::string why;
+				REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "flask", "ml": )" + std::to_string(p.item("acid").liquid_ml - keep) + "}", why), why);
+			}
+			float ax = 0, ay = 0, fx = 0, fy = 0;
+			p.at("item:acid", ax, ay);
+			p.at("item:flask", fx, fy);
+			p.ui->pointer(ax, ay, true);
+			p.ui->pointer(ax, ay, false);
+			for (int k = 1; k <= 20; ++k) {
+				p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+				p.ui->frame(1.0 / 60.0);
+			}
+			const int64_t pressed = p.ui->lab().view().ticks + 30000000;
+			p.ui->pointer(fx, fy, true);
+			std::vector<HandFrame> frames;
+			int out_at = -1, arrived = -1;
+			const int n = static_cast<int>(2.0 / dt);
+			for (int k = 0; k < n; ++k) {
+				p.ui->frame(dt);
+				frames.push_back(hand_frame(p, "acid", true, pressed));
+				const HandFrame &h = frames.back();
+				if (out_at < 0 && k > 0 && (h.flow > 0.0 || h.aloft)) {
+					out_at = k;
+				}
+			}
+			p.ui->pointer(fx, fy, false);
+			REQUIRE(out_at > 0);
+			for (int k = 1; k < n; ++k) {
+				if (arrived < 0 && frames[static_cast<size_t>(k)].angle > 45.0 && std::abs(frames[static_cast<size_t>(k)].angle - frames[static_cast<size_t>(k - 1)].angle) < 0.05 * dt * 60.0) {
+					arrived = k;
+				}
+			}
+			REQUIRE(arrived > 0);
+			const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + std::max(0, arrived - 2), frames.end())); // (from two frames before it: its own frame is judged)
+			const Smooth whole = smooth_of(std::vector<HandFrame>(frames.begin(), frames.end()));
+			MESSAGE("hand-over, " << keep << " mL kept, " << 1.0 / dt << " fps: at its place at frame " << arrived << ", the first liquid at frame " << out_at << " (" << static_cast<double>(out_at) * dt
+				<< " s of the screen's); from there its turning's speed changes by " << held.turning << " deg/s and its middle's by " << held.moving << " px/s a frame at the most; from the click " << whole.turning << " and " << whole.moving);
+			CHECK(held.turning < 10.0);
+			CHECK(held.moving < 10.0);
+			CHECK(static_cast<double>(out_at) * dt < 1.0);
+		}
+	}
+}
+
 TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, fast and then slowing as its liquid comes to the lip; then the stream grows smoothly for two and a half seconds, to what empties it in that time, and dies away for two and a half, until nothing comes out; the vessel turns and moves without a jump in its speed, and never back while held; held still, its pour bar's second first (Stage 172, 174, 345)") {
 	for (const double keep : { 0.0, 30.0 }) { // the bottle as it stands (some 240 mL), and with 30 mL left in it
 		CAPTURE(keep);
@@ -1472,10 +1565,20 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		p.ui->pointer(fx, fy, true);
 		std::vector<HandFrame> frames;
 		int arrived = -1; // the frame it stands at its pouring place, turned to where its liquid first leaves its lip
+		int out_at = -1; // (Stage 1673) the first frame with liquid out of its lip: where the approach hands over to the plan
 		for (int k = 0; k < 480; ++k) {
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
-			if (arrived < 0 && k > 0 && frames[static_cast<size_t>(k)].angle == frames[static_cast<size_t>(k - 1)].angle && frames[static_cast<size_t>(k)].angle > 0.0) {
+			if (out_at < 0 && k > 0 && (frames[static_cast<size_t>(k)].flow > 0.0 || frames[static_cast<size_t>(k)].aloft)) {
+				out_at = k;
+			}
+		}
+		// its arrival is the hand's own: the first frame it stands at its pouring place, turned to where its liquid leaves its lip: its angle
+		// changes by less than 0.05 degrees in a frame (as on main, where it rested; now the plan follows the approach with no rest between, and
+		// the hand comes to stand there in the half second, the frame the first liquid is out being the next)
+		REQUIRE(out_at > 0);
+		for (int k = 1; k < 480; ++k) {
+			if (arrived < 0 && frames[static_cast<size_t>(k)].angle > 45.0 && std::abs(frames[static_cast<size_t>(k)].angle - frames[static_cast<size_t>(k - 1)].angle) < 0.05) {
 				arrived = k;
 			}
 		}
@@ -1485,8 +1588,13 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 			frames.push_back(hand_frame(p, "acid", false, pressed));
 		}
 		// to the pouring place in half a second of the screen's, and nothing out before it is there
-		CHECK(arrived > 0);
-		CHECK(arrived <= 32);
+		REQUIRE(arrived > 0);
+		CHECK(arrived <= out_at); // (it stands there before the first of it is out)
+		for (int k = 0; k < arrived; ++k) { // (the hand's own: nothing out before it begins to tip)
+			CHECK(frames[static_cast<size_t>(k)].flow == 0.0);
+			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
+		}
+		CHECK(arrived <= 32); // (Stage 1673: the bar's wait is half a second now, the approach's own: no rest between, so its arrival is the first of it out)
 		double first = -1.0, most = 0.0, most_at = 0.0, early = 0.0, at_four_and_a_half = -1.0, out_by_five = -1.0, last_flow = 0.0, steepest = 0.0, flow_was = 0.0;
 		int rose_late = 0, fell_early = 0;
 		double left_was = all;
@@ -1520,7 +1628,7 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		const double peak = all / 2.5; // what a smooth step up and down again must come to, to empty it in five seconds
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
-					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s");
+					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
 		CHECK(first > 0.0);
 		CHECK(first < 0.8);
 		CHECK(most == doctest::Approx(peak).epsilon(0.08));
@@ -1579,7 +1687,10 @@ struct BarPour {
 	double from0 = 0.0, into0 = 0.0;
 	std::string into = "flask"; // (Stage 381) what it pours into
 	// (`press_dx`: pressed that far right of the target's middle; the bottle hung there pours from its left lip)
-	explicit BarPour(float zoom = 0.0f, int acid_col = 18, const std::string &target = "flask", float press_dx = 0.0f) : into(target) {
+	explicit BarPour(float zoom = 0.0f, int acid_col = 18, const std::string &target = "flask", float press_dx = 0.0f, bool lab_stands = false, const std::string &also = "") : into(target) {
+		if (!also.empty()) { // (a second vessel on the bench, put there before the bottle is taken up)
+			p.drag("item:" + also, "square:31,23");
+		}
 		p.drag("item:" + into, "square:25,23");
 		p.drag("item:acid", "square:" + std::to_string(acid_col) + ",23");
 		if (zoom > 0.0f) { // (the room seen closer, at the flask)
@@ -1600,6 +1711,11 @@ struct BarPour {
 		}
 		from0 = p.item("acid").liquid_ml;
 		into0 = p.item(into).liquid_ml;
+		if (lab_stands) { // (Stage 1709: the clock held, so the bars' height is read with no liquid on the move)
+			p.click("pause");
+			REQUIRE(p.ui->paused());
+			p.ui->pointer(fx, fy, false);
+		}
 		p.ui->pointer(fx, fy, true);
 		p.ui->frame(1.0 / 60.0);
 		float bx = 0, by = 0;
@@ -1607,6 +1723,8 @@ struct BarPour {
 			foot = by + 150.0f;
 		}
 	}
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);
@@ -1660,6 +1778,519 @@ struct BarPour {
 	double printed() { return p.item("acid").liquid_ml * p.item("acid").print_scale; }
 };
 
+TEST_CASE("ui: a hand's pour is twice as quick as it was: held still, all of it is out by two and three quarter seconds of the screen's clock from the press (Stage 1673; the user, 2026-12-27, play note 8)") {
+	Player p;
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true); // picked up
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	const double all = p.item("acid").liquid_ml;
+	p.ui->pointer(fx, fy, true);
+	int empty_frame = -1;
+	for (int k = 1; k <= 600; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		if (empty_frame < 0 && p.item("acid").liquid_ml < 0.005 * all) {
+			empty_frame = k;
+		}
+	}
+	MESSAGE(all << " mL: all but its lip's out at " << empty_frame / 60.0 << " s of the screen's clock from the press");
+	CHECK(empty_frame > 0);
+	CHECK(empty_frame < 165); // (was 5.2 s, 313 frames: half of it is 157; measured 158, 2.6 s: the half second's wait and the plan's five lab seconds at twice the speed; Judge, 2026-12-28)
+}
+
+// (Stage 1673; Judge, 2026-12-28: "a mark moved in mid-pour is what a player does all the time") the hand's pour begun again: a pour held
+// at the foot of the bar, its mark moved up mid-pour (the bottle stops at the lip, waits, and pours on to the new mark): how fast the bottle turns
+// and moves changes by under ten a frame, a full bottle at 60 and 45 frames a second
+TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: the turn's and the move's speed change by under ten a frame at 60 and 45 frames a second, a full bottle (Stage 1673)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		BarPour b;
+		const float x = b.fx;
+		std::vector<HandFrame> frames;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](float y, bool down) {
+			b.p.ui->pointer(x, y, down);
+			b.p.ui->frame(dt);
+			frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+			frame(b.fy, true);
+		}
+		REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
+		for (int j = 0; j < 20; ++j) {
+			frame(b.fy, true);
+		}
+		const size_t moved_at = frames.size();
+		// 120 px up the bar leaves a share of the bottle's brim; held there it waits, then pours on to it
+		const float up = b.foot - 120.0f;
+		const double before = b.p.item("acid").liquid_ml;
+		for (int j = 0; j < 900 && !(b.flow() > 5.0 && j > 5); ++j) {
+			frame(up, true);
+		}
+		for (int j = 0; j < 40; ++j) {
+			frame(up, true);
+		}
+		const Smooth moved = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(moved_at > 2 ? moved_at - 2 : 0), frames.end()));
+		MESSAGE((1.0 / dt) << " fps, the mark moved mid-pour at frame " << moved_at << " (" << before << " mL held then): its turning's speed changes by " << moved.turning << " deg/s and its middle's by " << moved.moving << " px/s a frame at the most");
+		CHECK(moved.turning < 10.0);
+		CHECK(moved.moving < 10.0);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-28) the frames from a let-go on, judged: the let-go's own frames (the frame the cut of the turning speed falls in and the one after,
+// the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than LET_GO_SLACK times the turning speed of
+// the frame before the cut (the bottle stops, it is not thrown back; both frames of the cut are held to the speed before it: the second frame's own
+// speed before is already the stopped bottle's, near 0, where a ratio says nothing), the same for the middle's speed; every other frame from there on by the limit, the change of the
+// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers; waits for the user's word (the
+// bottle stops at once as before, twice as sudden by the pace, or eases to a stop)
+// (Judge, 2026-12-28, after these numbers: 1.02: the dying-away begins in the let-go's own frame, the bottle turning back at up to 0.8 % of its speed and the middle
+// moving on by up to 1.45 %; the number is his, part of answer A, and waits for the user's word with it)
+constexpr double LET_GO_SLACK = 1.02;
+struct LetGoJudged {
+	int cut_fails = 0, other_turn_fails = 0, other_move_fails = 0;
+	double cut_turn = 0.0, cut_turn_before = 0.0, cut_move = 0.0, cut_move_before = 0.0, other_turn = 0.0, other_move = 0.0;
+	size_t other_at = 0;
+	double frame[2][4] = {}; // (the two frames of the let-go: the turning's change and its speed before, the middle's change and its speed before)
+};
+LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit) {
+	LetGoJudged j;
+	double base_turn = 0.0, base_move = 0.0; // (the speeds before the cut: what both of its frames are held to)
+	for (size_t k = std::max<size_t>(let_go, 2); k < f.size(); ++k) {
+		const HandFrame &a = f[k - 2], &b = f[k - 1], &c = f[k];
+		if (a.angle == 0.0 || b.angle == 0.0 || c.angle == 0.0) {
+			continue;
+		}
+		const double turn = std::fabs((c.angle - b.angle) - (b.angle - a.angle)) * 60.0, before = std::fabs(b.angle - a.angle) * 60.0;
+		const double move = std::hypot((c.x - b.x) - (b.x - a.x), (c.y - b.y) - (b.y - a.y)) * 60.0, move_before = std::hypot(b.x - a.x, b.y - a.y) * 60.0;
+		if (k <= let_go + 1) {
+			const double row[4] = { turn, before, move, move_before };
+			std::copy(row, row + 4, j.frame[k - let_go]);
+			if (k == let_go) {
+				base_turn = before;
+				base_move = move_before;
+			}
+			j.cut_turn = std::max(j.cut_turn, turn);
+			j.cut_turn_before = std::max(j.cut_turn_before, before);
+			j.cut_move = std::max(j.cut_move, move);
+			j.cut_move_before = std::max(j.cut_move_before, move_before);
+			j.cut_fails += (turn > base_turn * LET_GO_SLACK + 1.0e-9 ? 1 : 0) + (move > base_move * LET_GO_SLACK + 1.0e-9 ? 1 : 0);
+		} else {
+			j.other_turn_fails += turn >= limit ? 1 : 0;
+			j.other_move_fails += move >= limit ? 1 : 0;
+			if (std::max(turn, move) > std::max(j.other_turn, j.other_move)) {
+				j.other_at = k - let_go;
+			}
+			j.other_turn = std::max(j.other_turn, turn);
+			j.other_move = std::max(j.other_move, move);
+		}
+	}
+	return j;
+}
+
+TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown back by more than its speed fires the first rule (at 5 % of its speed too), a step of 12 two frames later the second (Stage 1673)") {
+	const auto line = [](int back_at, double after, int step_at) { // (an angle turning 0.2 degree a frame, until frame 20, then `after` degrees a frame; a step of 0.2 more from `step_at`)
+		std::vector<HandFrame> f(40);
+		double angle = 40.0;
+		for (int k = 0; k < 40; ++k) {
+			angle += k < back_at ? 0.2 : after + (step_at >= 0 && k >= step_at ? 0.2 : 0.0);
+			f[static_cast<size_t>(k)].angle = angle;
+			f[static_cast<size_t>(k)].x = 100.0;
+			f[static_cast<size_t>(k)].y = 100.0;
+		}
+		return f;
+	};
+	const LetGoJudged stops = judge_let_go(line(20, 0.0, -1), 20, 10.0), thrown = judge_let_go(line(20, -0.1, -1), 20, 10.0), slight = judge_let_go(line(20, -0.01, -1), 20, 10.0), step = judge_let_go(line(20, 0.0, 22), 20, 10.0);
+	CHECK(stops.cut_fails == 0);
+	CHECK(stops.other_turn_fails == 0);
+	CHECK(thrown.cut_fails == 1);
+	CHECK(thrown.other_turn_fails == 0);
+	CHECK(slight.cut_fails == 1);
+	CHECK(step.cut_fails == 0);
+	CHECK(step.other_turn_fails == 1);
+}
+
+// (Stage 1673; the review, 2026-12-29; Judge, 2026-12-29) a hand's pour frame is ONE frame and one batch: the frame's budget is the frame's (a clock that costs
+// half a ms a read, a budget of 4 ms): the steps of its rounds took no more of it than the one budget and a piece (the minimum of one step, which the budget
+// cannot go under); and a clock read that threw in a frame's steps (the host catches it and goes on) leaves the next frames as a twin's that never threw: the lab's clock
+// advances as the twin's (the first two frames after the throw repay what a lost read cost, up to 1.6 times the twin's; the sum is the twin's within a quarter step), and the tilt follows
+TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece; a clock read that threw leaves the next frames as a twin's that never threw (Stage 1673)") {
+	BarPour b;
+	double fake = 0.0;
+	b.p.ui->set_clock([&] {
+		fake += 0.5;
+		return fake;
+	});
+	b.p.ui->set_budget(4.0);
+	double most_used = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		const uint64_t was = b.p.ui->frames_made();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK(b.p.ui->frames_made() - was == 1);
+		most_used = std::max(most_used, b.p.ui->budget_used_ms());
+	}
+	Player idle;
+	double fake_idle = 0.0;
+	idle.ui->set_clock([&] {
+		fake_idle += 0.5;
+		return fake_idle;
+	});
+	idle.ui->set_budget(4.0);
+	idle.ui->frame(1.0 / 60.0);
+	idle.ui->frame(1.0 / 60.0);
+	const double piece = idle.ui->budget_used_ms();
+	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most; a piece (a frame's steps when nothing is held) " << piece);
+	REQUIRE(piece > 0.0);
+	CHECK(most_used <= 4.0 + piece);
+	// (a clock read that throws in a frame's steps: the host catches it and goes on; the thrower and a twin pressed alike, both with a clock that
+	// reads the same; at a known frame (the 100th, a pour flowing) the thrower's next clock read throws; the 10 frames from the first one after it
+	// go as the twin's: the time a lost read cost is repaid over the first two (each up to 1.6 times the twin's ticks), the rest advance as the twin's,
+	// the sum over all of them is the twin's within a quarter step, and the tilt follows; a read after steps ran (the 6th) must not have them run twice)
+	for (const int skip : { 0, 2, 5 }) { // (the read of the frame that throws: the first, or after some steps ran)
+		CAPTURE(skip);
+		BarPour thrower, twin;
+		double fake_a = 0.0, fake_b = 0.0;
+		int arm_in = -1; // (reads left before the throw: -1 none)
+		int threw_at = -1, frame_now = -1;
+		thrower.p.ui->set_budget(4.0);
+		twin.p.ui->set_budget(4.0);
+		thrower.p.ui->set_clock([&] {
+			if (arm_in == 0) {
+				arm_in = -1;
+				threw_at = frame_now;
+				throw std::runtime_error("a read threw");
+			}
+			arm_in -= arm_in > 0 ? 1 : 0;
+			fake_a += 0.5;
+			return fake_a;
+		});
+		twin.p.ui->set_clock([&] {
+			fake_b += 0.5;
+			return fake_b;
+		});
+		int64_t sum_a = 0, sum_b = 0; // (the lab's ticks run from the throw frame's start)
+		constexpr int THROW_FRAME = 100; // (a pour flowing: the hand's half second, the bar's second and some of the pour)
+		for (int k = 0; k <= THROW_FRAME; ++k) {
+			frame_now = k;
+			arm_in = k == THROW_FRAME ? skip : -1;
+			const int64_t ta0 = thrower.p.ui->lab().view().ticks, tb0 = twin.p.ui->lab().view().ticks;
+			twin.p.ui->pointer(twin.fx, twin.fy, true);
+			twin.p.ui->frame(1.0 / 60.0);
+			try {
+				thrower.p.ui->pointer(thrower.fx, thrower.fy, true);
+				thrower.p.ui->frame(1.0 / 60.0);
+			} catch (const std::exception &) {
+			}
+			if (k == THROW_FRAME) {
+				sum_a = thrower.p.ui->lab().view().ticks - ta0;
+				sum_b = twin.p.ui->lab().view().ticks - tb0;
+				MESSAGE("THROW at read " << skip << " of frame " << k << ": thrower " << sum_a << " ticks, twin " << sum_b);
+				CHECK(std::abs(thrower.p.item("acid").tilt - twin.p.item("acid").tilt) < 0.1);
+			}
+		}
+		REQUIRE_MESSAGE(threw_at == THROW_FRAME, "the clock read threw in frame " << threw_at << ", not " << THROW_FRAME);
+		REQUIRE(thrower.p.item("acid").liquid_ml < thrower.from0 - 1.0); // (a pour flowing at the throw)
+		for (int k = 0; k < 10; ++k) {
+			const int64_t ta = thrower.p.ui->lab().view().ticks, tb = twin.p.ui->lab().view().ticks;
+			thrower.p.ui->pointer(thrower.fx, thrower.fy, true);
+			twin.p.ui->pointer(twin.fx, twin.fy, true);
+			thrower.p.ui->frame(1.0 / 60.0);
+			twin.p.ui->frame(1.0 / 60.0);
+			const int64_t da = thrower.p.ui->lab().view().ticks - ta, db = twin.p.ui->lab().view().ticks - tb;
+			CAPTURE(k);
+			MESSAGE("THROW at read " << skip << ", frame " << k << " after: thrower " << da << " ticks, twin " << db << ", tilt " << thrower.p.item("acid").tilt << " / " << twin.p.item("acid").tilt);
+			sum_a += da;
+			sum_b += db;
+			CHECK(da > 0);
+			CHECK(da >= db - db / 10);
+			// (the frames right after the throw repay what the thrown frame did not run, a frame's worth at most carried, over two frames at most:
+			// up to 1.5 times the twin's and a tenth; from the third frame on, a tenth of the twin's)
+			CHECK(da <= (k < 2 ? db + db / 2 : db) + db / 10);
+			CHECK(std::abs(thrower.p.item("acid").tilt - twin.p.item("acid").tilt) < 0.1);
+		}
+		// (what the throw frame did not run is repaid, and what it did run is not run again: over the throw frame and the 10 after, a quarter of a lab step at most apart: a tick run twice is a step's worth, less the frames' rounding)
+		CHECK_MESSAGE(std::abs(sum_a - sum_b) <= lab::STEP_TICKS / 4, "thrower ran " << sum_a << " ticks, twin " << sum_b);
+	}
+}
+
+// (Stage 1673; the review, 2026-12-29) the clock's menu does not say "keeping 1x" at every pour: the speed the frame kept to is rescaled with the clock
+// when a pour doubles it
+TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\" warning (Stage 1673)") {
+	BarPour b;
+	b.p.ui->set_budget(8.0);
+	for (int k = 0; k < 60; ++k) {
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-29) with the steps on their own thread a hand's pour frame is one batch: the screen's thread waits for the last frame's batch once a
+// frame, never between rounds (the host's frames showed hitches of 20 to 70 ms where a round waited for the one before)
+TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never between its rounds (Stage 1673)") {
+	BarPour b;
+	b.p.ui->set_threaded(true);
+	b.p.ui->set_budget(4.0);
+	int64_t most = 0;
+	for (int k = 0; k < 90; ++k) {
+		const int64_t was = b.p.ui->waits();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		most = std::max<int64_t>(most, b.p.ui->waits() - was);
+	}
+	MESSAGE("the most collections that found the thread at work in a frame: " << most);
+	CHECK(most <= 1);
+	CHECK(b.p.ui->frames_made() >= 90);
+}
+
+// (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
+// with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
+// does not make every frame one round). The counts are those of d0a881b09 (the two-batch path); two frames of slack
+constexpr int BACK60 = 47, BACK45 = 35, WAIT60 = 40, WAIT45 = 30;
+TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
+	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
+	int which = 0;
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		{
+			BarPour b;
+			std::vector<HandFrame> frames;
+			const int64_t ticks0 = b.p.ui->lab().view().ticks;
+			const auto frame = [&](bool down) {
+				b.p.ui->pointer(b.fx, b.fy, down);
+				b.p.ui->frame(dt);
+				frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+			};
+			const double start = b.p.item("acid").liquid_ml;
+			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+				frame(true);
+			}
+			int back = 0;
+			for (; back < 600; ++back) {
+				frame(false);
+				if (frames.back().angle == 0.0) {
+					break;
+				}
+			}
+			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
+			CHECK(back <= back_base[which] + 2);
+		}
+		{
+			BarPour b;
+			const float first = b.foot - 60.0f;
+			for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+			}
+			int quiet = 0; // (the mark reached: the pour is over and the bar waits)
+			for (int k = 0; k < 1500 && quiet < 30; ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+				quiet = b.flow() < 0.05 ? quiet + 1 : 0;
+			}
+			const float up = b.foot + 60.0f;
+			const double at_mark = b.p.item("acid").liquid_ml;
+			MESSAGE("MARK " << quiet << " quiet frames, " << at_mark << " mL held");
+			int wait = 0;
+			for (; wait < 900; ++wait) {
+				b.p.ui->pointer(b.fx, up, true);
+				b.p.ui->frame(dt);
+				if (b.p.item("acid").liquid_ml < at_mark - 1.0) {
+					break;
+				}
+			}
+			MESSAGE("WAIT " << (1.0 / dt) << " fps: the next pour flows " << wait << " frames after the bar was moved");
+			CHECK(wait <= wait_base[which] + 2);
+		}
+		++which;
+	}
+}
+
+
+// (Stage 1673; the fourth review, 2026-12-29) the way back after a let-go says nothing (no refused turn), the emptied bottle held says its pour stopped once, and a pour
+// held at its mark keeps the clock's warning out (the hand-over: let go, pressed again over another vessel, pours there)
+TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says it stopped once, a pour held at its mark flashes no warning (Stage 1673)") {
+	for (const bool threaded : { false, true }) {
+		for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+			for (int late = 0; late < 6; ++late) { // (let go at 6 consecutive frames: both rounds end the way back)
+				// (0: let go where it was; 1: slid over another vessel with the button held, then let go; 2: let go, then pressed again over the other vessel
+				// while the pour came back: Stage 1338's pour_next, the other vessel's pour from the hand)
+				for (const int mode : { 0, 1, 2 }) {
+					const bool handover = mode == 1, again = mode == 2;
+					CAPTURE(threaded);
+					CAPTURE(dt);
+					CAPTURE(late);
+					CAPTURE(mode);
+					BarPour b(0.0f, 18, "flask", 0.0f, false, handover || again ? "beaker" : "");
+					b.p.ui->set_threaded(threaded);
+					b.p.ui->set_budget(8.0);
+					b.p.ui->record("test");
+					float ox = 0, oy = 0;
+					std::string other = handover || again ? "beaker" : ""; // (the second vessel, on the bench from the start)
+					if (!other.empty()) {
+						REQUIRE_MESSAGE(b.p.item(other).place == "bench", "the second vessel is not on the bench");
+						b.p.at("item:" + other, ox, oy);
+					}
+					const double other0 = !other.empty() ? b.p.item(other).liquid_ml : 0.0;
+					const double start = b.p.item("acid").liquid_ml;
+					for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+						b.p.ui->pointer(b.fx, b.fy, true);
+						b.p.ui->frame(dt);
+					}
+					for (int k = 0; k < late; ++k) {
+						b.p.ui->pointer(handover ? ox : b.fx, handover ? oy : b.fy, true);
+						b.p.ui->frame(dt);
+					}
+					for (int k = 0; k < (again ? 2 : 220); ++k) {
+						b.p.ui->pointer(handover ? ox : b.fx, handover ? oy : b.fy, false);
+						b.p.ui->frame(dt);
+						CHECK_MESSAGE(b.p.ui->message().empty(), "frame " << k << ": " << b.p.ui->message());
+					}
+					if (again) { // (pressed over the other vessel before the first pour was back: it comes back, then pours there; held 15 s)
+						for (int k = 0; k < static_cast<int>(15.0 / dt); ++k) {
+							b.p.ui->pointer(ox, oy, true);
+							b.p.ui->frame(dt);
+							CHECK_MESSAGE(b.p.ui->message().empty(), "frame " << k << ": " << b.p.ui->message());
+						}
+						CHECK_MESSAGE(b.p.item(other).liquid_ml > other0 + 1.0, "pour_next was not taken: " << other << " held " << other0 << ", now " << b.p.item(other).liquid_ml);
+					}
+					const std::string journal = b.p.ui->take_journal();
+					CHECK_MESSAGE(journal.find("\"ok\":false") == std::string::npos, "a refused command in the journal");
+				}
+			}
+		}
+	}
+	{
+		BarPour b;
+		b.p.ui->set_budget(8.0);
+		for (int k = 0; k < 900 && b.p.item("acid").liquid_ml > 0.5; ++k) { // (emptied, held on)
+			b.p.ui->pointer(b.fx, b.fy, true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		b.p.ui->take_spoken();
+		int stopped = 0;
+		for (int k = 0; k < 300; ++k) { // (5 s held)
+			b.p.ui->pointer(b.fx, b.fy, true);
+			b.p.ui->frame(1.0 / 60.0);
+			stopped += b.p.ui->take_spoken().find("The pour has stopped") != std::string::npos ? 1 : 0;
+		}
+		CHECK(stopped <= 1);
+	}
+	{
+		BarPour b; // (a mark reached, the button held there 3 s under a budget: both rounds, no "keeping")
+		b.p.ui->set_budget(8.0);
+		const float first = b.foot - 60.0f;
+		for (int k = 0; k < 600; ++k) {
+			b.p.ui->pointer(b.fx, first, true);
+			b.p.ui->frame(1.0 / 60.0);
+			if (k > 300) {
+				CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+			}
+		}
+		// (3 s more at the mark: the lab's clock runs at twice the screen's)
+		const int64_t t0 = b.p.ui->lab().view().ticks;
+		for (int k = 0; k < 180; ++k) {
+			b.p.ui->pointer(b.fx, first, true);
+			b.p.ui->frame(1.0 / 60.0);
+			CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+		}
+		const double lab_s = static_cast<double>(b.p.ui->lab().view().ticks - t0) / static_cast<double>(lab::TICKS_PER_SECOND);
+		MESSAGE("the lab's clock over 3 s held at the mark: " << lab_s << " s");
+		CHECK(lab_s >= 5.5);
+	}
+}
+
+// (Stage 1673; the third review, 2026-12-29) the speed kept to is rescaled with the pour's pace alone: a slider moved from a held-back 600x to 1x says no "keeping 1/10x"
+TEST_CASE("ui: from a held-back 600x to 1x by the slider, the budget's warning does not say keeping a tenth (Stage 1673)") {
+	Player p;
+	p.ui->set_budget(0.5);
+	p.click("speed:600");
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	p.click("speed:1");
+	for (int k = 0; k < 10; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(p.ui->draw().text.find("keeping 1/10") == std::string::npos, "frame " << k);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
+// near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
+// two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
+// deg/s, the strict side; main reads 9.0 and 8.2 mid-pour, 5.4 and 4.9 near the end at 45)
+TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed change by under ten a frame at 60 a second, printed at 45 (Stage 1673)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const double left : { 100.0, 25.0 }) {
+			for (const int base : { 1, 3, 6, 12 }) {
+				const int gone = static_cast<int>(std::lround(base * 2.0 / lab::HAND_POUR_PACE));
+				BarPour b;
+				const float x = b.fx;
+				std::vector<HandFrame> frames;
+				const int64_t ticks0 = b.p.ui->lab().view().ticks;
+				const auto frame = [&](bool down) {
+					b.p.ui->pointer(x, b.fy, down);
+					b.p.ui->frame(dt);
+					frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+				};
+				const double start = b.p.item("acid").liquid_ml;
+				const double until = left > 50.0 ? start - left : left; // (mid-pour: 100 mL poured; near its end: 25 mL left)
+				for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > until; ++k) {
+					frame(true);
+				}
+				const size_t let_go = frames.size();
+				const double flow0 = b.flow(), held0 = b.p.item("acid").liquid_ml, angle0 = frames.back().angle;
+				for (int j = 0; j < gone; ++j) {
+					frame(false);
+				}
+				const double flow1 = b.flow(), angle1 = frames.back().angle;
+				const double held1 = b.p.item("acid").liquid_ml;
+				for (int j = 0; j < 90; ++j) {
+					frame(true);
+				}
+				b.p.ui->pointer(x, b.fy, false);
+				const Smooth anew = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 2 ? let_go - 2 : 0), frames.end()));
+				const Smooth before = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go > 32 ? let_go - 32 : 0), frames.begin() + static_cast<std::ptrdiff_t>(let_go)));
+				const Smooth after = smooth_of(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(let_go + static_cast<size_t>(gone) + 2 < frames.size() ? let_go + static_cast<size_t>(gone) : frames.size() - 2), frames.end()));
+				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: the 30 frames before the let-go: " << before.turning << " deg/s " << before.moving << " px/s; after the press: " << after.turning << " " << after.moving);
+				{ // (the frame of the worst reading, from the let-go and from the press; the flow's steepest change a frame from the press on)
+					size_t worst = 0;
+					double w = 0.0, steepest = 0.0;
+					for (size_t k = let_go > 2 ? let_go - 2 : 2; k < frames.size(); ++k) {
+						const double d = std::fabs((frames[k].angle - frames[k - 1].angle) - (frames[k - 1].angle - frames[k - 2].angle)) * 60.0;
+						if (frames[k].angle != 0.0 && frames[k - 1].angle != 0.0 && frames[k - 2].angle != 0.0 && d > w) {
+							w = d;
+							worst = k;
+						}
+						if (k > let_go + static_cast<size_t>(gone)) {
+							steepest = std::max(steepest, std::fabs(frames[k].flow - frames[k - 1].flow));
+						}
+					}
+					MESSAGE("WORST " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: " << w << " deg/s at frame " << static_cast<long>(worst) - static_cast<long>(let_go) << " from the let-go, " << static_cast<long>(worst) - static_cast<long>(let_go) - gone
+						<< " from the press; flow then " << frames[worst].flow << " mL/s; the flow's steepest change from the press on " << steepest << " mL/s a frame");
+				}
+				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
+					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
+				const LetGoJudged judged = judge_let_go(frames, let_go, 10.0);
+				MESSAGE("LETGO " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: the let-go's own frames: the turning's speed changes by " << judged.cut_turn << " deg/s (it turned at " << judged.cut_turn_before << " the frame before), the middle's by " << judged.cut_move
+					<< " px/s (" << judged.cut_move_before << ") [the first frame: " << judged.frame[0][0] << " after " << judged.frame[0][1] << ", " << judged.frame[0][2] << " after " << judged.frame[0][3] << "; the second: " << judged.frame[1][0] << " after " << judged.frame[1][1] << ", " << judged.frame[1][2] << " after " << judged.frame[1][3] << "]; every other frame from there on: the worst turning " << judged.other_turn << ", the worst moving " << judged.other_move << ", at frame " << judged.other_at << " from the let-go (main reads 6.8 and 9.0 mid-pour, 4.0 and 5.4 near the end, at 60 and 45, for the whole window)");
+				CHECK(judged.cut_fails == 0); // (the bottle only stops: both rates)
+				CHECK(judged.other_turn_fails == 0); // (every other frame: the turning under 10 at both rates)
+				if (dt < 1.0 / 50.0) { // (the moving at 60 a second under 10; at 45 it is printed, 10.49 mid-pour beside main's 8.2: Judge, 2026-12-28)
+					CHECK(judged.other_move_fails == 0);
+				}
+			}
+		}
+	}
+}
+
 TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
@@ -1667,10 +2298,11 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 	float bx = 0, by = 0, ix = 0, iy = 0;
 	REQUIRE(reach::locate(*b.p.ui, "pourbar", bx, by));
 	REQUIRE(reach::locate(*b.p.ui, "intobar", ix, iy));
-	CHECK(b.foot == doctest::Approx(iy - 150.0f - 10.0f)); // (its foot the lip's, LIP_GAP over the flask's top: the target bar's)
-	CHECK(b.foot < b.fy); // (over the press, on the flask)
-	CHECK(bx < b.fx); // (the bottle came from the left: its bar on its far side, the flask's on its other)
-	CHECK(ix > b.fx);
+	// (Stage 1685; the user, 2026-12-27 23:53Z, 28 07:44Z "Pouring bars: 2, Stacked": the pouring pair above the press, the target pair under
+	// it, an equal margin each side, one height, the same columns; the pair's foot a margin over the press, the target pair's top a margin under it)
+	CHECK((iy - 150.0f) - b.foot == doctest::Approx(28.0f));
+	CHECK(b.foot < b.fy); // (over the press)
+	CHECK(bx == doctest::Approx(ix)); // (the same columns)
 	const double f = b.p.item("acid").print_scale;
 	MESSAGE("the bottle holds " << g->capacity() << " mL to its brim; its print's scale " << f);
 	// its marks: every 50 mL to 500, at their true volumes on a scale linear in mL; none past 500 (the brim's some 590)
@@ -1687,6 +2319,52 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 	b.frames(5, b.fx, b.fy, false);
 	CHECK_FALSE(b.p.ui->locate("pourbar", x, y));
 	CHECK_FALSE(b.p.ui->locate("intobar", x, y));
+}
+
+// (Stage 1709, BM1) a pointer sweeping down from the pour bar's top through the gap and the target bar to its foot, one pixel a frame, and back: the
+// pouring pair's target line never turns back, a pour that would overflow its target included (the line leaps where the gap meets the target
+// bar's top by what would be left over the brim, the pointer's own way)
+TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709)") {
+	for (const std::string &target : { std::string("flask"), std::string("phenolphthalein") }) {
+		CAPTURE(target);
+		BarPour b(0.0f, 18, target, 0.0f, true);
+		const ItemView into_v = b.p.item(b.into);
+		const lab::glass::Vessel *into_g = lab::glass::find(into_v.glassware, into_v.nominal_ml);
+		REQUIRE(into_g != nullptr);
+		if (target == "phenolphthalein") {
+			REQUIRE(b.into0 + b.from0 + b.p.item("phenolphthalein").solid_ml > into_g->capacity()); // (the 50 mL beaker: this pour overflows it)
+		}
+		const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
+		REQUIRE(g != nullptr);
+		MESSAGE(target << ": the bottle holds " << b.from0 << " mL, the target " << b.into0 << " mL");
+		for (const float dir : { 1.0f, -1.0f }) {
+			std::vector<lab::BarFrame> frames;
+			const float top = b.foot - 300.0f - 28.0f, bottom = b.foot + 28.0f + 300.0f + 28.0f; // (28 px beyond each bar's end: the pointer is read there too, held to the bar's end)
+			// (the hand arrives and takes its aim, a move of more than a shake from where it pressed (Stage 381): a sweep begins from a line at rest, not from the press's "all")
+			b.frames(2, b.fx, (dir > 0.0f ? top : bottom) - dir * 12.0f);
+			for (float y = (dir > 0.0f ? top : bottom) - dir * 12.0f; (dir > 0.0f ? y < top : y > bottom); y += dir) {
+				b.frames(1, b.fx, y);
+			}
+			b.frames(40, b.fx, dir > 0.0f ? top : bottom);
+			for (float y = dir > 0.0f ? top : bottom; (dir > 0.0f ? bottom - y : y - top) > 0.0f; y += dir) {
+				b.frames(1, b.fx, y);
+				lab::BarFrame f;
+				f.pointer_y = y;
+				f.centre = b.foot + 14.0f; // (the press's centre: the pair's foot and the target pair's top a margin each side)
+				f.line[0] = b.target_y();
+				f.liquid_moving = b.flow() > 0.0;
+				frames.push_back(f);
+			}
+			const std::vector<std::string> turns = lab::faults_BM1(frames);
+			CHECK_MESSAGE(turns.empty(), (turns.empty() ? std::string() : turns.front()) << " (" << target << ", " << (dir > 0.0f ? "down" : "up") << ", " << turns.size() << " turns)");
+			size_t judged = 0;
+			for (const lab::BarFrame &f : frames) {
+				judged += f.liquid_moving ? 0 : 1;
+			}
+			CHECK_MESSAGE(judged * 10 >= frames.size() * 9, "judged " << judged << " of " << frames.size());
+			b.frames(1, b.fx, b.fy, false);
+		}
+	}
 }
 
 TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 381)") {
@@ -1796,12 +2474,15 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
 		CAPTURE(x);
 		CAPTURE(y);
-		b.frames(2, x, y);
+		for (int f = 0; f < 20; ++f) { // (Stage 1685: a screen paints every frame; the ease of the line steps by the clock between paints, at most 0.1 s, so a look after 20 frames unpainted would see it part way)
+			b.frames(1, x, y);
+			b.p.ui->draw();
+		}
 		const lab::DrawList &d = b.p.ui->draw();
 		size_t from = d.commands.size();
 		for (size_t k = 0; k < d.commands.size(); ++k) {
 			const lab::DrawCommand &c = d.commands[k];
-			from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+			from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f && std::fabs(c.y - (foot - 300.0f)) < 0.5f ? k : from; // (Stage 1685: the pouring pair's, not the target pair's in the same columns)
 		}
 		REQUIRE(from < d.commands.size());
 		for (size_t k = from; k < d.commands.size(); ++k) {
@@ -1813,13 +2494,18 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 		const float liquid = foot - static_cast<float>(b.p.item("acid").liquid_ml / g->capacity() * 300.0);
 		CHECK(ty >= liquid - 0.01f); // (on its liquid, not over it)
 		CHECK(ty <= foot + 0.01f);
-		// its line: across the bar, inside its outline
-		bool level = false;
+		// its line: across the bar, inside its outline, at the told target's height on the mL column (Stage 1685: the pair's layers' column
+		// carries it too, at its own scale: at the pointer's height where the pointer is on that side and on the pair)
+		bool level = false, level_ly = false;
 		for (size_t k = from; k < d.commands.size(); ++k) {
 			const lab::DrawCommand &c = d.commands[k];
 			level = level || (c.type == lab::DrawCommand::Rect && std::fabs(c.y + 0.5f * c.h - ty) < 0.01f && c.x >= left - 0.01f && c.x + c.w <= left + 28.0f + 0.01f && c.w >= 26.0f - 0.01f);
+			level_ly = level_ly || (c.type == lab::DrawCommand::Rect && c.h == 1.0f && std::fabs(c.y + 0.5f * c.h - y) < 1.5f && c.x >= left + 36.0f - 0.01f && c.x + c.w <= left + 64.0f + 0.01f && c.w >= 26.0f - 0.01f);
 		}
 		CHECK(level);
+		if (x > left + 36.0f && y >= foot - 300.0f && y <= foot) { // (the pointer on the layers' side, on the pair)
+			CHECK_MESSAGE(level_ly, "the layers' column's line at the pointer's height");
+		}
 	}
 	b.frames(1, b.fx, b.fy, false);
 }
@@ -1835,7 +2521,7 @@ TEST_CASE("ui: the pour bar's own marks and numbers are drawn over its other not
 	size_t from = d.commands.size();
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f && std::fabs(c.y - (by - 150.0f)) < 0.5f ? k : from;
 	}
 	REQUIRE(from < d.commands.size());
 	int numbers = 0;
@@ -1876,7 +2562,7 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 	{
 		BarPour b;
 		double most = 0.0;
-		for (int k = 0; k < 50; ++k) { // (the approach, and the rest of the second: still)
+		for (int k = 0; k < 25; ++k) { // (the approach: still)
 			b.frames(1, b.fx, b.fy);
 			most = std::max(most, b.flow());
 		}
@@ -1904,18 +2590,18 @@ TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, noth
 TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the pointer holds still for the bar's second, then pours on to the new mark; above what is left, nothing runs (Stage 345)") {
 	BarPour b;
 	const double capacity = lab::glass::find("bottle", 500)->capacity();
-	b.frames(150, b.fx, b.fy); // pouring all of it (a second and a half into its five)
+	b.frames(75, b.fx, b.fy); // pouring all of it (a second and a half of the lab's into its five)
 	REQUIRE(b.flow() > 1.0);
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(50, b.fx, y); // what ran dies away (0.6 s), the bottle at the lip
+	b.frames(25, b.fx, y); // what ran dies away (0.6 s of the lab's), the bottle at the lip
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);
 	const double stopped = b.printed();
 	CHECK(stopped < moved_at);
-	b.frames(8, b.fx, y);
+	b.frames(3, b.fx, y); // (Stage 1673: the last look, 29 of the wait's 30 frames: a pour a frame early is seen)
 	CHECK(b.flow() == 0.0);
 	CHECK(std::fabs(b.printed() - stopped) < 0.05); // (nothing runs while it waits: its second is not yet over)
 	b.frames(450, b.fx, y); // its second held, then on to the mark
@@ -1946,7 +2632,7 @@ TEST_CASE("ui: the pour bar's target locks onto a mark of either bar within a fe
 	b.frames(1, b.fx, y + 3.0f); // back onto the mark
 	// a hand that shakes a pixel or two about the mark, and moves sideways: the second runs on
 	for (int k = 0; k < 90; ++k) {
-		b.frames(1, b.fx + static_cast<float>(k % 30), y + static_cast<float>(k % 3) - 1.0f);
+		b.frames(1, b.fx - static_cast<float>(k % 30), y + static_cast<float>(k % 3) - 1.0f);
 	}
 	CHECK(b.flow() > 0.0); // (it pours: its second held)
 }
@@ -1978,9 +2664,9 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[2])).epsilon(1e-4));
 	b.p.ui->key(lab::Ui::KeyDown);
 	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
-	b.frames(50, b.fx, b.fy);
-	CHECK(b.flow() == 0.0); // (its second, from the last key)
-	b.frames(150, b.fx, b.fy);
+	b.frames(25, b.fx, b.fy);
+	CHECK(b.flow() == 0.0); // (its half second, from the last key)
+	b.frames(75, b.fx, b.fy);
 	CHECK(b.flow() > 0.0);
 	CHECK(fill_top() > b.foot - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
 	b.frames(300, b.fx, b.fy);
@@ -2057,8 +2743,9 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			CHECK(gap < 30.0f);
 			CHECK(iy - 150.0f < b.fy); // (the press on the flask, under its top)
 			// sides: the target bar away from the bottle, the pour bar on the bottle's far side
-			CHECK((from_left ? ix > b.fx + 14.0f : ix < b.fx - 14.0f));
-			CHECK((from_left ? px < b.fx - 14.0f : px > b.fx + 14.0f));
+			// (Stage 1685; the user, "Pouring bars: 2, Stacked": from either side, the same columns about the press, not beside the vessels)
+			CHECK(ix == doctest::Approx(px));
+			CHECK(std::fabs(px - b.fx) < 40.0f);
 			// still as it pours
 			b.frames(150, b.fx, b.fy);
 			REQUIRE(b.flow() > 0.0);
@@ -2143,7 +2830,7 @@ TEST_CASE("ui: both bars lock onto both vessels' marks, whichever the pointer dr
 	}
 }
 
-TEST_CASE("ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, \"spills N mL\"; driven under its brim, none; the pour is not refused (Stage 381)") {
+TEST_CASE("ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, \"N mL over the brim\"; driven under its brim, none; the pour is not refused (Stage 381)") {
 	// (the user, 2026-12-09: "If the liquid will overflow, the target line should visually indicate so, perhaps with a
 	// change of color or a spill warning icon")
 	BarPour b(0.0f, 18, "phenolphthalein");
@@ -2157,7 +2844,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK(into.target() == doctest::Approx(into.foot - 300.0f).epsilon(1e-4)); // (at its brim)
 	const lab::DrawList &d = b.p.ui->draw();
 	char says[64];
-	std::snprintf(says, sizeof says, "spills %.0f mL", over);
+	std::snprintf(says, sizeof says, "%.0f mL over the brim", over); // (Stage 1736: reworded from "spills N mL": the liquid heaps some mL over the brim before it runs)
 	CHECK_FALSE(std::isnan(drawn_text(d, says, 0xf05a5affu)));
 	bool red = false;
 	for (const lab::DrawCommand &c : d.commands) {
@@ -2170,9 +2857,9 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK_FALSE(b.p.ui->locate("intobar:spill", x, y));
 	CHECK(into.target() == doctest::Approx(m50).epsilon(1e-4));
 	// to all of it, between the bars: the warning again, and the pour runs
-	b.frames(2, b.fx, into.foot - 305.0f);
+	b.frames(2, b.fx, into.foot - 331.0f); // (just over the pouring pair's foot: 28 px over the target pair's top)
 	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
-	b.frames(150, b.fx, into.foot - 305.0f);
+	b.frames(150, b.fx, into.foot - 331.0f);
 	CHECK(b.flow() > 0.0);
 	CHECK_FALSE(b.p.ui->lab().failed());
 }
@@ -2281,7 +2968,7 @@ TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not 
 	CHECK(back <= 16.0);
 }
 
-TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the same half second of the screen's time at any speed of the clock; ] and [ (or + and -) set the clock's speed a stop of the slider up and down (Stage 174)") {
+TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the same half second of the screen's time at any speed of the clock; ] and [ (or + and -) set the clock's speed a stop up and down (Stage 174; Stage 1421: 1, 2, 5 a decade)") {
 	for (const double speed : { 1.0, 0.01 }) {
 		CAPTURE(speed);
 		Player p;
@@ -2291,8 +2978,12 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const auto key = [&](char c) { p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c)); };
 		if (speed < 1.0) {
 			key('[');
-			CHECK(p.ui->draw().text.find("1/10x") != std::string::npos);
+			CHECK(p.ui->draw().text.find("1/2x") != std::string::npos);
 			key('-');
+			CHECK(p.ui->draw().text.find("1/5x") != std::string::npos);
+			for (int k = 0; k < 4; ++k) { // (1/10x, 1/20x, 1/50x, 1/100x)
+				key(k % 2 == 0 ? '[' : '-');
+			}
 			CHECK(p.ui->draw().text.find("1/100x") != std::string::npos);
 		}
 		float ax = 0, ay = 0, fx = 0, fy = 0;
@@ -2307,14 +2998,14 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const int64_t pressed = p.ui->lab().view().ticks;
 		p.ui->pointer(fx, fy, true);
 		std::vector<HandFrame> frames;
-		for (int k = 0; k < 31; ++k) {
+		for (int k = 0; k < 30; ++k) { // (Stage 1673: the pour starts at the bar's half second, 30 frames: let go before it)
 			p.ui->frame(1.0 / 60.0);
 			frames.push_back(hand_frame(p, "acid", true, pressed));
 		}
 		const lab::ItemView there = p.item("acid");
 		CHECK(there.head_cm > 0.0); // at its lip
 		CHECK(frames.back().angle == doctest::Approx(frames[frames.size() - 2].angle).epsilon(1.0e-3)); // and come to rest there
-		CHECK(frames.back().lab_s == doctest::Approx(31.0 / 60.0 * speed).epsilon(0.05)); // the lab's clock at its own speed meanwhile
+		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
 		p.ui->pointer(fx, fy, false); // let go before anything has run: straight back
 		for (int k = 0; k < 31; ++k) {
 			p.ui->frame(1.0 / 60.0);
@@ -2327,14 +3018,49 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		CHECK(s.turning < 75.0);
 		CHECK(s.moving < 120.0);
 		if (speed < 1.0) {
-			key(']');
-			key('+');
-			key('=');
+			for (int k = 0; k < 9; ++k) { // (1/50x ... 1x, 2x, 5x, 10x)
+				key(k % 3 == 0 ? ']' : k % 3 == 1 ? '+' : '=');
+			}
 			const std::string text = p.ui->draw().text;
 			CHECK(text.find("10x") != std::string::npos);
 			CHECK(text.find("1/10x") == std::string::npos);
 		}
 	}
+}
+
+TEST_CASE("ui: a person steps the clock by its keys at their own pace, 1, 2, 5 a decade, and the sound's tape follows each step (Stage 1421)") {
+	// the user's yes to q1415: the keys step through 2x and 5x (and 1/2x, 1/5x), so the tape is heard without the
+	// slider. A person presses a key, listens a second or so, presses again; the clock is each stop in turn, its label
+	// says so, and the mixer is told each speed (Stage 1359's tape)
+	Player p;
+	const auto key = [&](char c) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		for (int k = 0; k < 72; ++k) { // a person's 1.2 s between presses
+			p.ui->frame(1.0 / 60.0);
+		}
+	};
+	CHECK(p.ui->speed() == 1.0);
+	const double ups[] = { 2.0, 5.0, 10.0, 20.0, 50.0, 100.0 };
+	for (const double want : ups) {
+		key(']');
+		CAPTURE(want);
+		CHECK(p.ui->speed() == doctest::Approx(want));
+		CHECK(p.ui->draw().text.find(std::to_string(static_cast<int>(want)) + "x") != std::string::npos);
+	}
+	const double downs[] = { 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05 };
+	for (const double want : downs) {
+		key('-');
+		CAPTURE(want);
+		CHECK(p.ui->speed() == doctest::Approx(want));
+	}
+	CHECK(p.ui->draw().text.find("1/20x") != std::string::npos);
+	// from a slider's place between the stops (60x), the keys go to the stop beside it: 100x up, 50x down
+	p.click("speed:60");
+	key('=');
+	CHECK(p.ui->speed() == doctest::Approx(100.0));
+	p.click("speed:60");
+	key('[');
+	CHECK(p.ui->speed() == doctest::Approx(50.0));
 }
 
 TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over slowly, holds, lets go as the acid runs, presses again before it is back upright, and lets go for good; the stream is the acid's, from the lip into the flask, while it runs and not after (Stage 31)") {
@@ -2766,7 +3492,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(60 + 30 + 60, pour.fx, to50); // its second, the approach's end, then a second into the pour
+	hold(30 + 15 + 30, pour.fx, to50); // its half second (a second of the lab's), the approach's end (a half second of the lab's), then a second of the lab's into the pour: each over the pace (the lab's clock twice as fast)
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
@@ -2871,7 +3597,9 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+	// (Stage 1673: a frame of a hand's pour holds HAND_POUR_PACE frames of the lab, so the frames of the lab time a frame held at 45 and 60 a second are
+	// 1/90 and 1/120 s of the screen's: this case as it stands on main; the real 45 and 60 are the next case's)
+	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0 }) {
 		CAPTURE(seconds);
 		LayeredPour pour;
 		Player &p = pour.p;
@@ -2904,6 +3632,85 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			CHECK(now < 2.0 * was);
 			++checked;
 		}
+		CHECK(checked >= 3);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-28, places 3, 4, 5, 7, 12) the real 45 and 60 frames a second: a frame of a hand's pour holds two lab frames, so one fall
+// shows fewer fronts: four falls are read, their first frames a phase apart, their fronts and judged steps counted together against main's 5 and 3,
+// each step further than the one before and its growth the fall's own, within a quarter above and a quarter below of g dt^2 (g 981 cm/s^2, dt the lab
+// time a frame holds); a front moved 1.4 cm forward (Stage 353's fault) breaks the law at both rates. The ratio of 2 is broken in one step at 60 (2.09: 1.80
+// after 0.86) because a frame holds twice the lab time, which is what the user asked for. Tried and dropped: the fronts of the finer frames (1/90, 1/120)
+// at the same lab time within 0.2 cm: they differ by up to 0.86 cm at 45 a second, the rounds being half as long there too, the hand's and the first
+// liquid's start some milliseconds apart; not a comparison of the same thing
+TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour, 45 and 60 a second: each step further than the one before, its growth the fall's own (Stage 1673)") {
+	const auto fall = [](double seconds, double phase) {
+		std::vector<double> fronts; // where the blue's first is along the stream, cm, frame by frame
+		LayeredPour pour;
+		Player &p = pour.p;
+		for (int f = 0; f < static_cast<int>(6.0 / seconds) && fronts.size() < 40; ++f) {
+			p.ui->pointer(pour.fx, pour.fy, true);
+			p.ui->frame(f == 0 && phase > 0.0 ? seconds * phase : seconds);
+			const lab::OpticsScene &scene = p.ui->optics();
+			const int s = body_of(scene, "beaker~stream");
+			const float *b = s >= 0 ? LayeredPour::bands(scene, LayeredPour::set_of(scene, s)) : nullptr;
+			if (b != nullptr && b[0] >= 2.0f) {
+				fronts.push_back(static_cast<double>(b[3]));
+			} else if (!fronts.empty()) {
+				break; // (landed)
+			}
+		}
+		return fronts;
+	};
+	// the steps held to the law: how many broke it, and how many were judged (past its shoulder, a centimetre down)
+	const auto law = [](const std::vector<double> &fronts, double lab_dt, int &judged) {
+		int broke = 0;
+		const double gdt2 = 981.0 * lab_dt * lab_dt;
+		for (size_t k = 2; k < fronts.size(); ++k) {
+			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
+			if (fronts[k - 2] < 1.0) {
+				continue;
+			}
+			++judged;
+			broke += (now > was && now - was < 1.25 * gdt2 && now - was > 0.75 * gdt2) ? 0 : 1;
+		}
+		return broke;
+	};
+	// the law is seen to be tight: a synthetic free fall (a front at g t^2 / 2, every lab step of a frame, 14 frames) passes it, and the same with a front
+	// 1.4 cm forward (Stage 353's fault) breaks it, at both rates; REQUIREd to have been judged (the real falls show 3 or 4 fronts each at 45)
+	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		std::vector<double> free_fall;
+		for (int k = 0; k < 14; ++k) {
+			free_fall.push_back(0.5 * 981.0 * (k * lab_dt) * (k * lab_dt));
+		}
+		std::vector<double> faulty = free_fall;
+		faulty[6] += 1.4;
+		int judged = 0, again = 0;
+		CHECK(law(free_fall, lab_dt, judged) == 0);
+		REQUIRE(judged >= 3);
+		CHECK_MESSAGE(law(faulty, lab_dt, again) > 0, "a front 1.4 cm forward is found at " << (1.0 / seconds) << " a second");
+	}
+	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+		CAPTURE(seconds);
+		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		int total_fronts = 0, checked = 0;
+		for (const double phase : { 0.0, 0.25, 0.5, 0.75 }) {
+			CAPTURE(phase);
+			const std::vector<double> fronts = fall(seconds, phase);
+			total_fronts += static_cast<int>(fronts.size());
+			for (size_t k = 2; k < fronts.size(); ++k) {
+				const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
+				if (fronts[k - 2] >= 1.0) {
+					MESSAGE((1.0 / seconds) << " fps, phase " << phase << ": the front at " << fronts[k] << " cm, the step " << now << " after " << was << ", its growth " << now - was << " (" << (now - was) / (981.0 * lab_dt * lab_dt) << " of g dt^2)");
+				}
+			}
+			int judged = 0;
+			CHECK(law(fronts, lab_dt, judged) == 0);
+			checked += judged;
+		}
+		MESSAGE("real " << (1.0 / seconds) << " fps: fronts " << total_fronts << ", judged steps " << checked);
+		CHECK(total_fronts >= 5);
 		CHECK(checked >= 3);
 	}
 }
@@ -2950,7 +3757,7 @@ std::vector<std::pair<float, uint32_t>> bar_fills(lab::Ui &ui, const std::string
 		return fills;
 	}
 	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (bx - 14.0f + 1.0f)) < 0.01f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && c.h <= 300.0f) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (bx - 14.0f + 1.0f)) < 0.01f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && c.h <= 300.0f && c.y >= by - 150.0f - 0.01f && c.y + c.h <= by + 150.0f + 0.01f) { // (Stage 1685: the pair's own height, the other pair standing in the same columns)
 			fills.emplace_back(c.y + c.h, c.color);
 		}
 	}
@@ -3026,6 +3833,8 @@ struct SolidPour {
 			foot = by + 150.0f;
 		}
 	}
+	// (Stage 1685) the press's x is the pair's centre line, and the mL column's side until the pointer is 5 px past it:
+	// these cases read the bar's marks there, as the pair's mL column
 	void frames(int n, float x, float y, bool down = true) {
 		for (int k = 0; k < n; ++k) {
 			p.ui->pointer(x, y, down);
@@ -3074,7 +3883,7 @@ TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed 
 		const lab::ItemView v = s.p.item("dry");
 		most = std::max(most, v.pours_solid_ml_s);
 		streamed = streamed || (v.pours_solid_ml_s > 0.0 && s.streams_from_lip());
-		if (k < 50) {
+		if (k < 25) {
 			CHECK(v.pours_solid_ml_s == 0.0); // (the approach, and the bar's second: nothing runs)
 		}
 	}
@@ -3208,4 +4017,145 @@ TEST_CASE("ui: a second label typed on a secret vessel at a person's pace: the c
 	p.ui->frame(1.0 / 60.0);
 	CHECK(p.item("cup").second_label == "acid?");
 	CHECK(element("relabel:cup").role == lab::a11y::Role::Button);
+}
+
+// ---- (Stage 1698, GAME_SPEC §13) THE NOTICE LINE: a refusal's reason where the player sees it, Details shut
+TEST_CASE("at a person's pace: a refusal's reason is read on the screen with the Details panel shut (Stage 1698)") {
+	Player p;
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	// what a person can read: drawn text, inside the screen, at half strength or more
+	const auto says = [&](const std::string &words) {
+		const lab::DrawList &d = p.ui->draw();
+		std::string all;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 0x80u || c.x < 0.0f || c.y < 64.0f || c.y > 1080.0f || c.x + 0.5f * c.h * static_cast<float>(c.count) > 1920.0f) {
+				continue;
+			}
+			all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+			all += ' ';
+		}
+		return all.find(words) != std::string::npos;
+	};
+	p.ui->frame(1.0 / 60.0);
+	CHECK_FALSE_MESSAGE(says("stands there"), "said before anything was refused");
+	p.drag("item:beaker", "square:31,16"); // a footprint over the flask's: refused
+	REQUIRE(p.ui->message().find("stands there") != std::string::npos);
+	double first = -1.0, last = -1.0, t = 0.0;
+	bool at_two = false, at_five = true;
+	for (int f = 0; f < 60 * 8; ++f, t += 1.0 / 60.0) {
+		p.ui->frame(1.0 / 60.0);
+		const bool now = says("stands there");
+		if (now && first < 0.0) {
+			first = t;
+		}
+		if (now) {
+			last = t;
+		}
+		if (f == 120) {
+			at_two = now;
+		}
+		if (f == 300) {
+			at_five = now;
+		}
+	}
+	CHECK_MESSAGE(first > 0.1, "the line came at once (SM1): first readable at " << first << " s"); // eased in, not at once
+	CHECK_MESSAGE(first < 1.0, "the line took " << first << " s to come");
+	CHECK_MESSAGE(at_two, "the line was gone two seconds on, before it could be read");
+	CHECK_MESSAGE(!at_five, "the line was still up five seconds on");
+	CHECK(last < 5.0);
+}
+
+TEST_CASE("at a person's pace: a refusal made under the experiments' list is read when the list is shut, eased in (Stage 1698)") {
+	Player p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	p.drag("item:beaker", "square:31,16"); // refused, with the line up
+	p.click("menu:experiments");
+	for (int f = 0; f < 60 * 6; ++f) {
+		p.ui->frame(1.0 / 60.0); // six seconds under the list: longer than the line's own time
+	}
+	p.click("menu:experiments"); // shut
+	double worst = 0.0, prev = 0.0, best = 0.0;
+	for (int f = 0; f < 60 * 2; ++f) {
+		p.ui->frame(1.0 / 60.0);
+		double a = 0.0;
+		const lab::DrawList &d = p.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > 400.0f && c.y < 440.0f && c.x > 380.0f && std::string(d.text.data() + c.first, static_cast<size_t>(c.count)).find("stands there") != std::string::npos) {
+				a = static_cast<double>(c.color & 0xffu);
+			}
+		}
+		worst = std::max(worst, std::abs(a - prev));
+		prev = a;
+		best = std::max(best, a);
+	}
+	CHECK_MESSAGE(best >= 128.0, "the refusal made under the list was never read after it");
+	CHECK_MESSAGE(worst <= 14.0, "the line jumped in: " << worst << " of 255 in one frame");
+}
+
+TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, and the same one is told again (Stage 1698)") {
+	Player p;
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:flask", "square:33,19");
+	p.drag("item:beaker", "square:37,19");
+	// the notice line's drawn words and strength (0 where none): the text over the bench, at y 400 to 440
+	const auto line = [&](std::string &words) {
+		const lab::DrawList &d = p.ui->draw();
+		words.clear();
+		unsigned best = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.y > 400.0f && c.y < 440.0f && c.x > 380.0f) {
+				const std::string w(d.text.data() + c.first, static_cast<size_t>(c.count));
+				if (w.find("stands there") != std::string::npos || w.find("empty") != std::string::npos) {
+					words = w;
+					best = c.color & 0xffu;
+				}
+			}
+		}
+		return best;
+	};
+	std::string words;
+	const auto run = [&](double seconds) { // (frames, the line's strength each, the words)
+		std::vector<std::pair<unsigned, std::string>> out;
+		for (int f = 0; f < static_cast<int>(seconds * 60.0); ++f) {
+			p.ui->frame(1.0 / 60.0);
+			const unsigned a = line(words);
+			out.emplace_back(a, words);
+		}
+		return out;
+	};
+	p.drag("item:beaker", "square:31,16"); // refused: the flask stands there
+	REQUIRE(p.ui->message().find("flask") != std::string::npos);
+	std::vector<std::pair<unsigned, std::string>> a = run(1.5);
+	CHECK_MESSAGE(a.back().first >= 0xf0u, "the first line was not at full strength after 1.5 s: " << a.back().first);
+	CHECK(a.back().second.find("flask") != std::string::npos);
+	// another reason, while the first stands: the undo key, pressed until nothing is left to undo, says so
+	for (int k = 0; k < 12 && p.ui->message().find("empty") == std::string::npos; ++k) {
+		p.ui->key(lab::Ui::KeyUndo);
+	}
+	REQUIRE_MESSAGE(p.ui->message().find("empty") != std::string::npos, "message: " << p.ui->message());
+	std::vector<std::pair<unsigned, std::string>> b = run(3.0);
+	unsigned worst = 0;
+	bool beaker_came = false, flask_went = false;
+	for (size_t k = 1; k < b.size(); ++k) {
+		worst = std::max(worst, b[k].first > b[k - 1].first ? b[k].first - b[k - 1].first : b[k - 1].first - b[k].first);
+		beaker_came = beaker_came || b[k].second.find("empty") != std::string::npos;
+		flask_went = flask_went || (b[k].first < 0x80u);
+	}
+	CHECK_MESSAGE(worst <= 14u, "the line jumped by " << worst << " of 255 in one frame");
+	CHECK_MESSAGE(beaker_came, "the second reason never came");
+	CHECK_MESSAGE((b.back().first >= 0xf0u && b.back().second.find("empty") != std::string::npos), "the second reason was not standing, whole, after 3 s");
+	run(9.0); // gone
+	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
+	p.drag("item:beaker", "square:31,16"); // the first, after it has gone...
+	run(1.5);
+	run(9.0); // ...and gone again
+	CHECK_MESSAGE(run(0.1).back().first < 0x10u, "the line was still up 9 s on");
+	p.drag("item:beaker", "square:31,16"); // the very same refusal, with nothing between: told again (the review's blocker)
+	std::vector<std::pair<unsigned, std::string>> c = run(1.5);
+	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
+	(void)flask_went;
 }

@@ -104,6 +104,7 @@ TEST_CASE("glare: at 1 % of the room's lights the veil beside a salt's flame is 
 		ui->frame(1.0 / 60.0);
 	}
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "flame_test", "burner": "burner", "from": "barium"})", why), why);
+	MESSAGE("barium: at its light's most " << reach::to_dip_peak(*ui) << " s after the dip, then the lights dimmed as before"); // (Stage 1575)
 	// the lights down to 1 %: four clicks, each followed (Stage 1222)
 	for (int c = 0; c < 4; ++c) {
 		float x = 0, y = 0;
@@ -122,6 +123,7 @@ TEST_CASE("glare: at 1 % of the room's lights the veil beside a salt's flame is 
 	for (int i = 0; i < 30; ++i) {
 		ui->frame(1.0 / 60.0);
 	}
+	REQUIRE_MESSAGE(reach::flame_cut_off(*ui, "item:burner").empty(), reach::flame_cut_off(*ui, "item:burner")); // (Stage 1607)
 	REQUIRE(ui->locate("item:burner", bx, by));
 	// the flame's middle third of its height and the wall beside it: the light as the eye takes it (after its exposure)
 	const int w = 120, h = 90, x0 = static_cast<int>(bx) - w / 2, y0 = static_cast<int>(by) - 200 - h / 2;

@@ -5,7 +5,7 @@
 // plainly; "work it out" asks a lab::predict::Job, off the frame. Past PRED_WORKING_S with no answer, "working" fades in;
 // the answer fades in where it was and the parts under it move as its height eases (SM1). The answer: each net process
 // that joins the two as an equation of names (a met one a name of §13.26, whose card opens; one not met a plain grey name,
-// whose card a press opens, which meets it), how far it went, its heat, what falls out or leaves; or why not, in words,
+// whose page a press opens, which meets it), how far it went, its heat, what falls out or leaves; or why not, in words,
 // in one of three kinds; every number with its source's marker (§13.28's). Offered where predict::calculator_allowed is.
 #include "ui_impl.hpp"
 
@@ -22,7 +22,7 @@ namespace {
 constexpr uint32_t LIST_FILL = 0x262a30ffu, ROW_ON = 0x2c4a55ffu;
 // (Screen's review) a substance not yet met: a plain grey, at least 4.5 to 1 against the box (5.5: tested), the
 // formula's smaller subscript in the same grey
-constexpr uint32_t UNMET = 0xa8aeb5ffu;
+constexpr uint32_t UNMET = cards::UNMET; // (Stage 1691: the one grey of a name not yet met, lab/name_cards.hpp)
 constexpr float FIELD_H = 28.0f, ROW_H = 26.0f;
 constexpr const char *TITLE = "what it does with another substance";
 
@@ -104,6 +104,56 @@ auto Ui::Impl::pred_reset() -> void {
 	pred_h_since = a11y_clock;
 }
 
+auto Ui::Impl::pred_keep() -> PredKept {
+	PredKept k;
+	k.fields = page_fields;
+	k.with = pred_with;
+	k.query = pred_query;
+	k.add = pred_add;
+	k.asked_for = pred_for;
+	k.picking = pred_picking;
+	k.pick_from = pred_pick_from;
+	k.h_from = pred_h_from;
+	k.h_to = pred_h_to;
+	k.h_since = pred_h_since;
+	k.started = pred_started;
+	k.done = pred_done;
+	k.job = std::move(pred_job);
+	k.result = std::move(pred_result);
+	k.asked = pred_asked;
+	pred_job.reset();
+	pred_result.reset();
+	return k;
+}
+
+auto Ui::Impl::trail_clear() -> void {
+	for (TrailStop &stop : page_trail) {
+		if (stop.pred.job) {
+			pred_dropped.push_back(std::move(stop.pred.job)); // (let finish beside the frame: never waited for)
+		}
+	}
+	page_trail.clear();
+}
+
+auto Ui::Impl::pred_restore(PredKept &&k) -> void {
+	pred_reset(); // (drops what the page left, a job let finish beside the frame)
+	page_fields = std::move(k.fields);
+	pred_with = std::move(k.with);
+	pred_query = std::move(k.query);
+	pred_add = std::move(k.add);
+	pred_for = std::move(k.asked_for);
+	pred_picking = k.picking;
+	pred_pick_from = k.pick_from;
+	pred_h_from = k.h_from;
+	pred_h_to = k.h_to;
+	pred_h_since = k.h_since;
+	pred_started = k.started;
+	pred_done = k.done;
+	pred_job = std::move(k.job);
+	pred_result = std::move(k.result);
+	pred_asked = std::move(k.asked);
+}
+
 auto Ui::Impl::pred_phase() const -> int {
 	if (pred_for.empty() || pred_for != page_open) {
 		return 0;
@@ -157,7 +207,7 @@ auto Ui::Impl::pred_run() -> void {
 	// the tables the lab was opened on (the build's, or a set the screen keeps: tables_kept), which outlive any lab and any
 	// knob, so a job let finish after its lab is gone reads nothing freed
 	const Tables tables = lab ? lab.held->tables() : builtin_tables();
-	pred_job = std::make_unique<predict::Job>(ask, tables, std::optional<compendium::Memory>(memory), sources_now());
+	pred_job = std::make_unique<predict::Job>(ask, tables, std::optional<compendium::Memory>(memory), sources_now(), &pred_held);
 	spoken = "working it out: " + pred_name(ask.a) + " with " + pred_name(ask.b);
 }
 
@@ -199,7 +249,15 @@ auto Ui::Impl::pred_search_rect() const -> Rect {
 	for (const PagePart &p : page_now().parts) {
 		if (p.name == "page:predict:with") {
 			const Rect w = page_rect(p);
-			return Rect{ w.x, w.y + w.h + 4.0f, PRED_LIST_W, FIELD_H };
+			float top = w.y + w.h + 4.0f;
+			// (Stage 1649, RB1) in the reference tab (not the notebook: there the place is the base's, whatever it is) the list is held in the body's
+			// view: shifted up by what it takes below the view, its top not above the view's. The notebook's own place is unchanged
+			if (!in_notebook_host()) {
+				const Rect v = page_view();
+				const float h = FIELD_H + 10.0f + static_cast<float>(std::max<size_t>(1, pred_choices().size())) * PRED_ROW + 22.0f;
+				top = std::max(v.y + 6.0f, std::min(top, v.y + v.h - h + 6.0f));
+			}
+			return Rect{ w.x, top, PRED_LIST_W, FIELD_H };
 		}
 	}
 	return Rect{};
@@ -275,18 +333,11 @@ auto Ui::Impl::pred_type(Ui::Key key, uint32_t codepoint) -> bool {
 	return true;
 }
 
-auto Ui::Impl::pred_unmet_press(const std::string &species, const Rect &at) -> void {
+auto Ui::Impl::pred_unmet_press(const std::string &species) -> void {
 	// (Stage 1404; the inbox: "a product not yet met is named; say how it is drawn before its card is opened") its grey
-	// name pressed: its card opens, pinned, beside it, and so it is met (§13.27: a card opened is read); from the next
-	// frame it is drawn as a name of §13.26 where it stood, and its card follows that word
-	const std::string name = "name:" + species;
-	const auto box = pred_unmet_boxes.find(species);
-	const NameSpot word{ name, box != pred_unmet_boxes.end() ? box->second : at, 0 };
-	name_spots.push_back(word); // (this frame's: the card's word, until the name is painted there)
-	open_card(word);
-	for (NameCard &c : name_cards) {
-		c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
-	}
+	// name pressed: (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") its page
+	// opens, and so it is met (§13.27: a page read is a card read); from the next frame it is drawn as a name of §13.26 where it stood
+	open_page(species);
 	spoken = "met: " + pred_name(species);
 }
 
@@ -324,7 +375,7 @@ auto Ui::Impl::pred_part_press(const PagePart &p) -> bool {
 		return true;
 	}
 	if (starts(p.name, "page:predict:unmet:")) {
-		pred_unmet_press(p.name.substr(19), page_rect(p));
+		pred_unmet_press(p.name.substr(19));
 		return true;
 	}
 	return false;
@@ -458,7 +509,7 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 				f.glued = true;
 				piece.runs.push_back(f);
 			}
-			said += pred_name(species) + (is_met ? "" : " (not yet met: press to open its card)");
+			said += pred_name(species) + (is_met ? "" : " (not yet met: press to open its page)");
 			if (!is_met) {
 				any_grey = true;
 				if (named.insert(species).second) {
@@ -618,7 +669,7 @@ auto Ui::Impl::pred_lay(PageKept &k, float x0, float W, float &y) const -> void 
 			break;
 		}
 		if (any_grey) {
-			words("grey: not yet met; press one to open its card, and then it is met", DIM, 12.0f, at, 1);
+			words("grey: not yet met; press one to open its page, and then it is met", DIM, 12.0f, at, 1);
 		}
 		if (r.kind != predict::Kind::refused) {
 			at += 4.0f;
@@ -655,7 +706,7 @@ auto Ui::Impl::pred_paint(const PageKept &k) -> void {
 	const chem::SpeciesTable &table = table_of(view.table);
 	for (size_t i = 0; i < choices.size(); ++i) {
 		const Rect r = pred_choice_rect(i);
-		if (r.has(name_px, name_py)) {
+		if (r.has(ref_ux(name_px), ref_uy(name_py))) { // (Stage 1649: the pointer is of the screen, the row of the host's design)
 			rect_fill(r, faded(ROW_ON, share));
 		}
 		typeset::Run n;

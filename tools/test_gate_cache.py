@@ -4,7 +4,9 @@ the content's, however git holds it. In a repository of its own: a file edited, 
 committed are one fingerprint; a new file untracked, added and committed are one; a file deleted, and the deletion
 committed, are one; and any change of content, a new file or a file gone is another."""
 import contextlib
+import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -461,6 +463,16 @@ check("reached: an entry that sets up or needs a fixture is not run alone",
 check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
 
+# (Stage 1543) a train plays every lesson its change reaches; a branch's gate and a change of the tools alone: as before
+listing1543 = {"tests": [L815("verify_golden.ammine.person"), L815("verify_golden.alum.person"), L815("verify_golden.ammine.0"),
+                         L815("verify_keys.ammine"), L815("lab_tests.a.1")]}
+lessons1543 = {"verify_golden.ammine.person", "verify_golden.alum.person"}
+for what, message, changed, want in (
+        ("a train of the game", "Merge Stage 9: x", ["native/game/src/ui.cpp"], lessons1543), ("a train, its change not known", "Merge Stage 9: x", None, lessons1543),
+        ("a train of the tools", "Merge Stage 9: x", ["tools/train.py", "docs/x.md"], set()),
+        ("a branch's gate", "", ["native/game/src/ui.cpp"], set()), ("no message at all", None, ["data/species.json"], set())):
+    check(f"lessons: {what}: {len(want)}", gate_cache.lessons_must(listing1543, message, changed) == want)
+
 # (Stage 1299) chem_tool_play_puzzle: a script that runs the tree's own tool and names nothing it reads is told apart
 with tempfile.TemporaryDirectory() as d:
     d = os.path.realpath(d)
@@ -470,6 +482,100 @@ with tempfile.TemporaryDirectory() as d:
           gate_cache.reached_key("p.1", {}, {}, runs1299, d, None, {}, [], {}, True) == "")
     check("untold: a binary's entry the impact map has no row for",
           gate_cache.reached_key("p.2", {}, {}, [os.path.join(d, "chem_tool")], d, None, {}, [], {}, True) == "")
+
+# (Stage 1520) a script entry is keyed by the scripts it runs, whatever its labels name: a small repository and ctest's own
+# list of it, selected as a gate selects. 1453 and 1481 changed remote.py, and its self-test, whose labels name two
+# other files, was a hit both times
+with tempfile.TemporaryDirectory() as d:
+    d = os.path.realpath(d)
+    build = os.path.join(d, "native", "build-core")
+    os.makedirs(build)
+    os.makedirs(os.path.join(d, "tools"))
+    os.makedirs(os.path.join(d, "data"))
+
+    def put1520(path, text):
+        with open(os.path.join(d, path), "w") as f:
+            f.write(text)
+        for table in (gate_cache._script_text, gate_cache.sha_file.__defaults__[0]):
+            table.clear()  # (a gate is a process of its own)
+    put1520("tools/check.py", "def main():\n    import helper\n    return helper.x\n# runs tools/run_by_path.sh\n")
+    put1520("tools/helper.py", "from deeper import x\n")
+    put1520("tools/deeper.py", "x = 1\n")
+    put1520("tools/run_by_path.sh", "true\n")
+    put1520("tools/other.py", "y = 1\n")
+    put1520("data/told.json", "{}\n")
+    put1520("native/build-core/CTestTestfile.cmake",
+            f'add_test(own.1 "{sys.executable}" "-I" "{d}/tools/check.py" "--self-test")\n'
+            'set_tests_properties(own.1 PROPERTIES LABELS "reads:data/told.json")\n'
+            f'add_test(own.2 "/bin/sh" "-c" "python3 \\"{d}/tools/check.py\\" --x")\n'
+            'set_tests_properties(own.2 PROPERTIES LABELS "reads:data/told.json")\n')
+    for a in (["init", "-q"], ["add", "tools", "data"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", d, *a], check=True, capture_output=True)
+    was = gate_cache.ROOT, gate_cache.CACHE, os.environ.get("GATE_IMPACT")
+    gate_cache.ROOT, gate_cache.CACHE = d, os.path.join(d, "cache.json")
+    os.environ["GATE_IMPACT"] = "0"
+
+    def runs1520(passes=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = gate_cache.select(build, 1, None, True)
+        if passes:
+            kept = gate_cache.load()
+            for n in got.run:
+                gate_cache.record(kept, gate_cache.entry_of(build, n), got.keys[n], True)
+            with open(gate_cache.CACHE, "w") as f:
+                json.dump(kept, f)
+        return sorted(got.run)
+    try:
+        check("own script: never passed, both run", runs1520(passes=True) == ["own.1", "own.2"])
+        check("own script: nothing changed, both are hits", runs1520() == [])
+        put1520("tools/other.py", "y = 2\n")
+        check("own script: a script neither uses changed: hits", runs1520() == [])
+        for path, text in (("tools/check.py", "def main():\n    import helper\n    return 2\n# runs tools/run_by_path.sh\n"),
+                           ("tools/helper.py", "from deeper import x\nz = 1\n"), ("tools/deeper.py", "x = 2\n"),
+                           ("tools/run_by_path.sh", "false\n"), ("data/told.json", "[]\n")):
+            put1520(path, text)
+            check(f"own script: {path} changed is no hit, its labels on something else", runs1520(passes=True) == ["own.1", "own.2"])
+            check(f"own script: {path} as it is now passed: hits", runs1520() == [])
+        # (Stage 1543) over the limit: a script test runs where the change reaches it, and is a hit where it has passed; a
+        # train runs the lesson past every budget. own.1 is 52 s, the lesson 94 s, the budget 60 s
+        put1520("native/build-core/chem_tool", "x")
+        open(os.path.join(build, "CTestTestfile.cmake"), "a").write(
+            f'add_test(verify_golden.ammine.person "/bin/sh" "-c" "\\"{build}/chem_tool\\" verify ammine")\n'
+            'set_tests_properties(verify_golden.ammine.person PROPERTIES LABELS "reads:data/told.json")\n')
+        costs = os.path.join(d, "costs.txt")
+        open(costs, "w").write("own.1 1 52.0\nown.2 1 1.0\nverify_golden.ammine.person 1 94.0\n---\n")
+        most, gate_cache.REACHED_MOST_S = gate_cache.REACHED_MOST_S, 60.0
+        os.environ["GATE_IMPACT"], told = "1", os.environ.pop("GATE_MESSAGE", None)
+        # (a map of its own: a runner's shard has none, and with none nothing over the limit is told to be reached)
+        maps, base = os.environ.get("IMPACT_FILE"), os.environ.pop("GATE_BASE", None)
+        os.environ["IMPACT_FILE"] = os.path.join(d, "map.json")
+        open(os.environ["IMPACT_FILE"], "w").write(json.dumps({"verify_golden.ammine.person": {
+            "version": impact.VERSION, "sources": [], "data": ["data/told.json"], "test_file": None}}))
+        limited = lambda: sorted(gate_cache.select(build, 1, None, True, limits=[(costs, 11.0)]).run)
+        with contextlib.redirect_stdout(io.StringIO()):
+            as_it_was = limited()
+            put1520("tools/deeper.py", "x = 3\n")
+            changed = limited()
+            os.environ["GATE_MESSAGE"] = "Merge Stage 9: x"
+            train = limited()
+        gate_cache.REACHED_MOST_S = most
+        os.environ.pop("GATE_MESSAGE")
+        os.environ.pop("IMPACT_FILE")
+        for name, value in (("GATE_MESSAGE", told), ("IMPACT_FILE", maps), ("GATE_BASE", base)):
+            if value is not None:
+                os.environ[name] = value
+        check(f"long script test: passed as it is, no run: {as_it_was}", "own.1" not in as_it_was)
+        check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
+        check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
+        check(f"lesson: a train runs it: {train}", "verify_golden.ammine.person" in train)
+        check("own script: one a label names already adds nothing (its passes stay)",
+              gate_cache.reads_of([f"{d}/tools/deeper.py"], {"LABELS": ["reads:tools"]}, d) == ["tools"])
+        check("own script: no label, no key (it always runs)", gate_cache.reads_of([f"{d}/tools/check.py"], {}, d) == [])
+    finally:
+        gate_cache.ROOT, gate_cache.CACHE = was[:2]
+        os.environ.pop("GATE_IMPACT", None)
+        if was[2] is not None:
+            os.environ["GATE_IMPACT"] = was[2]
 
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 # (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200
@@ -493,6 +599,48 @@ with tempfile.TemporaryDirectory() as home:
     text = open(f).read()
     check("limit: written again, not added to", text.count(gate_cache.LIMIT_MARK) == 1 and "TIMEOUT 300" in text
           and "[=[b.1]=] PROPERTIES TIMEOUT" not in text and text.startswith('add_test([=[a.1]=]'))
+
+# (Stage 1728) a shard's ctest starts the longest first, by the plan's own seconds; a plan made without the saved state says so
+with tempfile.TemporaryDirectory() as home:
+    names = ["a.1", "b.1", "c.1", "d.1"]
+    open(os.path.join(home, "CTestTestfile.cmake"), "w").write("".join(f'add_test([=[{n}]=] "true")\n' for n in names))
+    gate_cache.write_limits(home, names, {}, {"a.1": 1.0, "b.1": 30.0, "c.1": 2000.0, "d.1": 0.0})
+    said = subprocess.run(["ctest", "--test-dir", home, "-j", "1"], capture_output=True, text=True).stdout
+    started = [l.split()[-1] for l in said.splitlines() if " Start " in l]
+    check(f"order: the longest planned first: {started}", started == ["c.1", "b.1", "a.1", "d.1"])
+check("past the most: a shard and an entry alone, by name; nothing at the margin", gate_cache.past_most(
+    [["a", "b"], ["c"]], [5041.0, 5040.0], {"a": 10.0, "b": 5050.0, "c": 5040.0}, 6300.0) ==
+      ["shard 1 at 5041 s", "b alone 5050 s"] and gate_cache.past_most([["a"]], [9e9], {"a": 9e9}, 0.0) == [])
+seeds_tool = importlib.util.spec_from_file_location("seed_costs", os.path.join(gate_cache.ROOT, "tools", "ci", "seed_costs.py"))
+seed_costs = importlib.util.module_from_spec(seeds_tool)
+seeds_tool.loader.exec_module(seed_costs)
+check("seeds: the first run's seconds, then the next's; one only cut is a floor, its most; one never started none",
+      seed_costs.seeds_of([[{"kind": "k", "times": {"x": 5.0}, "timeouts": {"cut": 90.0, "y": 7.0}}],
+                           [{"kind": "k", "times": {"x": 9.0, "y": 8.0}, "timeouts": {"cut": 60.0}}]]) ==
+      ("k", {"x": 5.0, "y": 8.0, "cut": 90.0}, ["cut"]))
+# main's sanitizers with their saved state gone (run 52420123036 planned 290 s a shard from this Mac's seeds, and two of its
+# ten were cut at 6300 s): from the runners' seeds, in the 24 parts they are dealt to, on their 3 cores
+with tempfile.TemporaryDirectory() as home:
+    saved, saved_most = (gate_cache.CACHE, gate_cache.COSTS), gate_cache.SHARD_MOST_S
+    gate_cache.CACHE, gate_cache.COSTS, gate_cache.SHARD_MOST_S = os.path.join(home, "c.json"), os.path.join(home, "costs"), 6300.0
+    try:
+        seeds = gate_cache.seed_of("build-asan")
+        names = sorted(seeds)
+        lost = types.SimpleNamespace(build=os.path.join(home, "build-asan"), listing={"tests": [{"name": n} for n in names]},
+                                     run=names, ident={}, keys={}, left={}, costs_for=lambda k, seeded=True: {})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gate_cache.write_plan(os.path.join(home, "plan.json"), lost, 24, 3)
+        plan, whence = json.load(open(os.path.join(home, "plan.json"))), json.load(open(gate_cache.SEED))["from"]["build-asan"]
+        check(f"state gone: no shard planned past 6300 s less a fifth (the longest {max(plan['loads']):.0f} s)",
+              len(plan["shards"]) == 24 and max(plan["loads"]) <= 5040.0)
+        long = [n for n in names if seeds[n] > 5040.0]
+        check(f"state gone: an entry too long is named: {long}", all(f"{n} alone" in out.getvalue() for n in long))
+        check("state gone: said, with the seeds' date and run", "no saved state: " in out.getvalue()
+              and f"the seeds of {whence['date']} (run {whence['run']}" in out.getvalue())
+        check("state gone: the plan's seconds order it, and set no limit", plan["cost"] == {} and len(plan["order"]) == len(names))
+    finally:
+        (gate_cache.CACHE, gate_cache.COSTS), gate_cache.SHARD_MOST_S = saved, saved_most
 
 # (Stage 346) a failed entry run once more: a flake passes the run, is said, and its pass is not cached
 with tempfile.TemporaryDirectory() as home:
@@ -558,6 +706,7 @@ with tempfile.TemporaryDirectory() as home:
         check("ends itself: the cut and the never started are not among those that ran", r["ran"] == ["good", "bad"])
         check("ends itself: the cut entry's floor, no other's",
               list(r["timeouts"]) == ["long"] and 1.0 < r["timeouts"]["long"] < 10.0)
+        check("ends itself: its results name what it did not end (Stage 1659)", r["unended"] == ["late", "long"])
         plan = os.path.join(home, "plan.json")
         json.dump({"shards": [run]}, open(plan, "w"))
         gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "merged.json"), os.path.join(home, "costs2")
@@ -569,7 +718,7 @@ with tempfile.TemporaryDirectory() as home:
               and "!! failed: long" not in said and "!! never ran: long, late" in said)
         check("ends itself: the next plan knows the floor", gate_cache.timeouts_of("build-asan").get("long", 0) > 1.0)
         gate_cache.execute(build, ["good", "late"], keys, {}, 1, out, cost={}, most_s=60.0)
-        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"])
+        check("ends itself: a run inside its time is as any", json.load(open(out))["ok"] == ["good", "late"] and "unended" not in json.load(open(out)))
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.RETRY, gate_cache.LIMITS_ON = saved
 
@@ -690,6 +839,20 @@ impact.walks = walked
 check("own: past the seconds given, said", gate_cache.own_first(run, reach, one, [
     "native/tests/game/test_beer.cpp", "native/tests/test_sim.cpp"], 3)[1:] == (
         [n for n in run if n != "chem_tests.sim"], 1))
+
+# (Stage 1672) a quick test case is never left out by the cover: it judges what the lines say, not that they ran
+quick_costs = {"lab_tests.schema.4": 0.02, "lab_tests.edge.1": 1.0, "lab_tests.slow.1": 1.01, "lab_tests.slow.2": 9.0}
+quick_held = {"lab_tests.schema.4": {1, 2}, "lab_tests.edge.1": {3}, "lab_tests.slow.1": {1, 2, 3}, "lab_tests.slow.2": {3, 4}}
+quick, others, ran = gate_cache.quick_first(list(quick_costs), quick_held, quick_costs.get, 1.0)
+check("quick: those of the seconds given or fewer, the rest left to the cover, and what they run",
+      (quick, others, ran) == (["lab_tests.schema.4", "lab_tests.edge.1"], ["lab_tests.slow.1", "lab_tests.slow.2"], {1, 2, 3}))
+check("quick: the cover alone leaves such a one out", "lab_tests.schema.4" not in impact.cover_select(
+    ["lab_tests.schema.4", "lab_tests.slow.1"], {"lab_tests.schema.4": {1}, "lab_tests.slow.1": {1, 2, 3}}, quick_costs.get))
+check("quick: a slow one whose every line the quick ones run is not chosen beside them",
+      impact.cover_select(others, quick_held, quick_costs.get, ran) == ["lab_tests.slow.2"])
+check("quick: 0 leaves all to the cover", gate_cache.quick_first(list(quick_costs), quick_held, quick_costs.get, 0) == (
+    [], list(quick_costs), set()))
+check("quick: one never measured is not taken for quick", gate_cache.UNMEASURED_S > gate_cache.COVER_QUICK_S > 0)
 
 # (Stage 678) the runners' costs: fetched from the newest full gate that has them, once a day, a failure tried again later
 def runners_gh(calls, has):

@@ -2,11 +2,13 @@
 // chemistry calculator, which given two molecules tells me their reaction"; the inbox's q1384; Screen's review of the
 // mock-up). On a substance's page, beside Stage 1295's three calculators: "with ..." a second substance met, the
 // conditions, how each goes in, "work it out" run as Stage 1391's Job off the frame, "working" past 0.3 s, the answer
-// eased in (SM1), its names cards, a grey name for one not yet met (a press opens its card and meets it), its numbers'
+// eased in (SM1), its names cards, a grey name for one not yet met (a press opens its page and meets it), its numbers'
 // sources, and the answer written to the notebook. Played at a person's pace: the pointer goes where a hand goes, a frame
 // at a time, and finds a thing only where the screen shows it.
 #include "lab/a11y.hpp"
 #include "lab/export.hpp"
+#include "lab/tables.hpp"
+#include "lab/text_spans.hpp"
 #include "lab/predict.hpp"
 #include "lab/ui.hpp"
 #include <doctest/doctest.h>
@@ -16,6 +18,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -78,6 +81,10 @@ struct Hand {
 	}
 	void press(const std::string &what) {
 		float px = 0.0f, py = 0.0f;
+		if (!seen(what) && seen("booknote:clock", px, py)) {
+			glide(px, py, 0.4); // (Stage 779) the notebook in the clock's menu: the hand rests on its pill, as a person's does
+			pause(0.4);
+		}
 		REQUIRE_MESSAGE(seen(what, px, py), what << " not on the screen");
 		glide(px, py, 0.4);
 		pause(0.1);
@@ -214,7 +221,7 @@ std::vector<std::pair<uint32_t, uint32_t>> painted(const lab::DrawList &list, co
 
 } // namespace
 
-TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks the second substance, sets a condition, works it out, opens a grey product's card and writes the answer to the notebook (Stage 1404)") {
+TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks the second substance, sets a condition, works it out, opens a grey product's page, comes back to the answer as it was and writes it to the notebook (Stage 1404)") {
 	Hand hand;
 	hand.remember({ "silver_nitrate_aq", "sodium_chloride_aq" });
 	hand.open_page("silver_nitrate_aq");
@@ -263,24 +270,66 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(said->value.find("silver chloride") != std::string::npos);
 	CHECK(hand.drawn("They react"));
 	CHECK(hand.drawn("how far"));
+	// the answer's last lines may stand under the view's foot: a person reads on with the wheel until the line is in view
+	// (not by a count of notches: Stage 1488 moved the page's end, and the count that was enough no longer was)
+	for (int notch = 0; notch < 20 && !hand.drawn("falls "); ++notch) {
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	hand.pause(0.3);
 	CHECK(hand.drawn("falls "));
 	// its numbers' sources: each a marker, read unopened by the tree (whether in view or not)
 	REQUIRE(hand.element("page:source:predict:share:0"));
 	CHECK_FALSE(hand.element("page:source:predict:share:0")->value.empty());
 	REQUIRE(hand.element("page:source:predict:heat:0"));
 	CHECK(hand.element("page:source:predict:heat:0")->value.find("enthalpies of formation") != std::string::npos);
-	// silver chloride not yet met: a grey name, no card on a rest; a press opens its card, and it is met
-	hand.down_to("page:predict:note");
-	REQUIRE(hand.seen("page:predict:unmet:silver_chloride"));
+	// silver chloride not yet met: a grey name; a press opens its page (Stage 1699, the user: "a click on a compound name should open the compendium page, always"),
+	// and it is met; BACK returns to the calculator as it was left (the answer, the second substance, the conditions typed), the product now a met name where it stood
+	// (Stage 1699) a press on the page's OWN substance, as the answer's equation names it, leaves the page and its calculator as they are
+	float ox = 0.0f, oy = 0.0f;
+	for (int notch = 0; notch < 40 && !hand.seen("name:silver_nitrate_aq", ox, oy); ++notch) {
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	REQUIRE_MESSAGE(hand.seen("name:silver_nitrate_aq", ox, oy), "the answer's equation names no silver nitrate");
+	REQUIRE_MESSAGE(hand.element("page:predict:result"), "the answer is not in the tree before the press");
+	const std::string result_before = hand.element("page:predict:result")->value, with_first = hand.element("page:predict:with")->value;
+	hand.press("name:silver_nitrate_aq");
+	hand.pause(0.5);
+	hand.frame();
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	REQUIRE(hand.element("page:predict:result"));
+	CHECK(hand.element("page:predict:result")->value == result_before);
+	CHECK(hand.element("page:predict:with")->value == with_first);
+	CHECK(hand.element("page:calc:minutes")->value == "5");
+	hand.down_to("page:predict:unmet:silver_chloride");
+	for (int notch = 0; notch < 20 && !hand.drawn("grey: not yet met"); ++notch) { // (the caption is under the names: read on with the wheel)
+		hand.ui->zoom(1100.0f, 600.0f, 1.0f / 1.1f);
+		hand.pause(0.12);
+	}
+	CHECK(hand.drawn("open its page")); // (the caption under the answer says what the press does: it said "card")
+	CHECK_FALSE(hand.drawn("open its card"));
 	const std::vector<std::string> before = hand.ui->met_substances();
 	CHECK(std::find(before.begin(), before.end(), "silver_chloride") == before.end());
+	const std::string with_before = hand.element("page:predict:with")->value;
+	const std::string minutes_before = hand.element("page:calc:minutes")->value;
 	hand.press("page:predict:unmet:silver_chloride");
 	hand.pause(0.4);
-	REQUIRE(hand.card("name:silver_chloride") != nullptr);
+	CHECK(hand.ui->compendium_page() == "silver_chloride");
 	const std::vector<std::string> after = hand.ui->met_substances();
 	CHECK(std::find(after.begin(), after.end(), "silver_chloride") != after.end());
-	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride")); // (met: drawn as a name of §13.26 where it stood)
-	CHECK(hand.card("name:silver_chloride") != nullptr); // (its card follows that word: still open)
+	hand.press("page:back");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "silver_nitrate_aq");
+	hand.down_to("page:predict:note"); // (the page from its top again: the answer is read on with the wheel)
+	REQUIRE(hand.element("page:predict:result"));
+	CHECK(hand.element("page:predict:result")->value.find("They react") != std::string::npos);
+	CHECK(hand.element("page:predict:with")->value == with_before);
+	CHECK(hand.element("page:calc:minutes")->value == minutes_before);
+	CHECK(minutes_before == "5");
+	float ux = 0.0f, uy = 0.0f;
+	CHECK_FALSE(hand.seen("page:predict:unmet:silver_chloride", ux, uy)); // (met: drawn as a name of §13.26 where it stood)
+	hand.down_to("page:predict:note");
 	// then to the notebook, told once to the tree's reader
 	hand.ui->take_spoken();
 	hand.press("page:predict:note");
@@ -289,6 +338,103 @@ TEST_CASE("calculator screen: at a person's pace, the hand opens a page, picks t
 	CHECK(told.rfind("written to the notebook: AgNO3 + NaCl", 0) == 0);
 	hand.pause(0.3);
 	CHECK(hand.ui->take_spoken().empty());
+}
+
+TEST_CASE("calculator screen: at a person's pace, a prediction running when another page is opened from its page is never waited for: the compendium strip pressed returns while the job is still running (Stage 1699)") {
+	Hand hand;
+	hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
+	hand.ui->show_text(lab::typeset::markup("Some {name:sodium_hydroxide_aq|lye} dissolves.", lab::builtin_table()), 100.0f, 300.0f, 18.0f, 400.0f);
+	hand.open_page("copper_sulfate_pentahydrate");
+	hand.down_to_calculator();
+	hand.choose("sodium_hydroxide_aq");
+	hand.ui->hold_predictions(true); // (the job is asked and does not begin: it runs until released)
+	hand.press("page:predict:run");
+	hand.pause(0.5);
+	REQUIRE(hand.ui->compendium_page() == "copper_sulfate_pentahydrate");
+	// another page opened from this one (a name's press): the job goes with the page left, on the trail
+	hand.press("name:sodium_hydroxide_aq");
+	hand.pause(0.4);
+	REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
+	// the compendium's strip pressed: the trail is let go. It must not wait for the job (which would wait for the hold: a hang)
+	std::promise<void> pressed;
+	std::future<void> returned = pressed.get_future();
+	std::thread presser([&] {
+		hand.press("notebook:ref:compendium");
+		pressed.set_value();
+	});
+	const bool in_time = returned.wait_for(std::chrono::seconds(10)) == std::future_status::ready;
+	hand.ui->hold_predictions(false); // (released at last: a joined job could end, the test not hang)
+	presser.join();
+	CHECK_MESSAGE(in_time, "the press waited for the running job (the trail's clear joined its thread)");
+	CHECK(hand.ui->compendium_page().empty());
+}
+
+TEST_CASE("calculator screen: a prediction running when the tables' panel's compounds or elements button is pressed is never waited for: the press returns while the job is still held (Stage 1712)") {
+	for (const char *button : { "tables:compounds", "tables:elements" }) {
+		Hand hand;
+		hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
+		hand.ui->show_text(lab::typeset::markup("Some {name:sodium_hydroxide_aq|lye} dissolves.", lab::builtin_table()), 100.0f, 300.0f, 18.0f, 400.0f);
+		hand.press("booknote:tables"); // (the panel, pinned, where the page opens)
+		hand.pause(0.6);
+		hand.press("tables:compounds");
+		float px = 0.0f, py = 0.0f;
+		for (int notch = 0; notch < 60 && !hand.seen("compendium:open:copper_sulfate_pentahydrate", px, py); ++notch) {
+			hand.ui->zoom(1650.0f, 600.0f, 1.0f / 1.1f);
+			hand.pause(0.12);
+		}
+		hand.pause(0.3);
+		hand.press("compendium:open:copper_sulfate_pentahydrate");
+		REQUIRE(hand.ui->compendium_page() == "copper_sulfate_pentahydrate");
+		for (int notch = 0; notch < 80 && !(hand.seen("page:predict:with", px, py) && py < 700.0f); ++notch) {
+			hand.ui->zoom(1650.0f, 600.0f, 1.0f / 1.1f);
+			hand.pause(0.12);
+		}
+		hand.pause(0.4);
+		REQUIRE(hand.seen("page:predict:with"));
+		hand.choose("sodium_hydroxide_aq");
+		hand.ui->hold_predictions(true);
+		hand.press("page:predict:run");
+		hand.pause(0.5);
+		hand.press("name:sodium_hydroxide_aq"); // (the job goes with the page left, on the trail)
+		hand.pause(0.4);
+		REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
+		std::promise<void> pressed;
+		std::future<void> returned = pressed.get_future();
+		std::thread presser([&] {
+			hand.press(button);
+			pressed.set_value();
+		});
+		const bool in_time = returned.wait_for(std::chrono::seconds(10)) == std::future_status::ready;
+		hand.ui->hold_predictions(false);
+		presser.join();
+		CHECK_MESSAGE(in_time, button << ": the press waited for the running job (the trail's clear joined its thread)");
+	}
+}
+
+TEST_CASE("calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes, and does not wait for a job that cannot end (Stage 1712, the teardown mend left by Stage 1699's review)") {
+	Hand hand;
+	hand.remember({ "copper_sulfate_pentahydrate", "sodium_hydroxide_aq" });
+	hand.ui->show_text(lab::typeset::markup("Some {name:sodium_hydroxide_aq|lye} dissolves.", lab::builtin_table()), 100.0f, 300.0f, 18.0f, 400.0f);
+	hand.open_page("copper_sulfate_pentahydrate");
+	hand.down_to_calculator();
+	hand.choose("sodium_hydroxide_aq");
+	hand.ui->hold_predictions(true); // (the job is asked and does not begin: a latch)
+	hand.press("page:predict:run");
+	hand.pause(0.5);
+	hand.press("name:sodium_hydroxide_aq"); // (the job goes with the page left, on the trail)
+	hand.pause(0.4);
+	REQUIRE(hand.ui->compendium_page() == "sodium_hydroxide_aq");
+	// the screen destroyed with the job still held: the destructor releases the hold (the job can end by itself), ends the trail's job
+	// while the sources and tables it reads are alive, and returns
+	std::promise<void> closed;
+	std::future<void> done = closed.get_future();
+	std::thread closer([&] {
+		hand.ui.reset();
+		closed.set_value();
+	});
+	const bool in_time = done.wait_for(std::chrono::seconds(60)) == std::future_status::ready;
+	closer.join();
+	CHECK_MESSAGE(in_time, "closing the screen did not return");
 }
 
 TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"working\" past 0.3 s, the bench goes on, and the answer comes in with no frame's jump (SM1) (Stage 1404)") {
@@ -300,9 +446,11 @@ TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"work
 	// a part under the calculator, watched each frame: the reactions' hook
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(hand.seen("page:reactions", rx, ry));
+	// (Stage 1456) the job held at its start, so what the screen shows while one runs hangs on no pair's cost (this one,
+	// a solid dissolving into a base, took 6.6 s as one lump and takes 0.2 s in Storage's grains): under 0.3 s of the
+	// screen's clock nothing is shown; past it, "working", faded in, and the bench goes on
+	hand.ui->hold_predictions(true);
 	hand.press("page:predict:run");
-	// (about 3 s of one core: a solid dissolving into a base, the longest of the data's pairs) frames at once, under 0.3
-	// s of the screen's clock: nothing shown yet; past it, "working", faded in
 	std::vector<float> ys;
 	bool working = false, answered = false;
 	double slowest_ms = 0.0;
@@ -317,6 +465,15 @@ TEST_CASE("calculator screen: at a person's pace, a long prediction shows \"work
 		watch();
 	}
 	CHECK_FALSE(hand.seen("page:predict:working")); // (under 0.3 s: nothing shown)
+	for (int k = 0; k < 90; ++k) { // (a second and a half of the screen's clock, the job still held)
+		const auto f0 = std::chrono::steady_clock::now();
+		hand.frame();
+		slowest_ms = std::max(slowest_ms, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - f0).count());
+		watch();
+		working = working || hand.seen("page:predict:working");
+		CHECK_FALSE(hand.seen("page:predict:result"));
+	}
+	hand.ui->hold_predictions(false);
 	const auto t0 = std::chrono::steady_clock::now();
 	while (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 60.0 && !answered) {
 		const auto f0 = std::chrono::steady_clock::now();
@@ -350,7 +507,8 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		std::vector<std::string> markers;
 	};
 	for (const Case &c : { Case{ "pet", "pmma", "Nothing the lab knows joins them", "not a claim about nature", { "page:source:predict:reach" } },
-		     Case{ "iron_ii_sulfate_aq", "zinc", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
+		     // (Stage 1456; Year1's word: it was zinc in iron(II) sulfate, slow only as one lump; iron in the acid is slow in grains too)
+		     Case{ "hydrochloric_acid_aq", "iron", "It would go, but slowly", "too little to see", { "page:source:predict:cold", "page:source:predict:hot" } },
 		     Case{ "sodium_chloride", "potassium_nitrate_aq", "It would go back", "Q is under K", { "page:source:predict:k", "page:source:predict:q" } } }) {
 		CAPTURE(c.page);
 		Hand hand;
@@ -365,6 +523,7 @@ TEST_CASE("calculator screen: at a person's pace, why not, in words: none the la
 		const std::string said = hand.element("page:predict:result")->value;
 		CHECK(said.find(c.title) != std::string::npos);
 		CHECK_MESSAGE(said.find(c.words) != std::string::npos, said);
+		MESSAGE(c.page << " with " << c.with << ": " << said);
 		hand.down_to("page:predict:note");
 		for (const std::string &m : c.markers) {
 			REQUIRE_MESSAGE(hand.seen(m), m);
@@ -402,7 +561,7 @@ TEST_CASE("calculator screen: at a person's pace, a product not yet met is a pla
 	CHECK(hand.ui->name_at(hand.x, hand.y) == "page:predict:unmet:silver_chloride");
 	const std::optional<lab::a11y::Element> e = hand.element("page:predict:unmet:silver_chloride");
 	REQUIRE(e);
-	CHECK(e->value == "not yet met: press to open its card");
+	CHECK(e->value == "not yet met: press to open its page");
 	// grey, not the accent, at least 4.5 to 1 against what it is painted on, the name and its formula's subscript both
 	const lab::DrawList &list = hand.ui->draw();
 	for (const std::string &words : { std::string("silver chloride"), std::string("AgCl") }) {
@@ -490,6 +649,19 @@ TEST_CASE("calculator screen: offered in the free lab, off in a puzzle unless it
 	hand.press("notebook");
 	hand.press("notebook:tab:calculator");
 	CHECK(hand.drawn("what one substance does with another: on its page (the "));
+	{ // (Stage 1613: the strip's own word for the entry it names, drawn as a text of its own; no tab of that name)
+		const lab::DrawList &list = hand.ui->draw();
+		int compounds = 0, compendium = 0;
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t = list.text.c_str() + c.first;
+				compounds += t == "compounds" ? 1 : 0;
+				compendium += t == "compendium" ? 1 : 0;
+			}
+		}
+		CHECK(compounds == 1);
+		CHECK(compendium == 0);
+	}
 	hand.press("notebook:calc:compendium");
 	CHECK(hand.seen("compendium:search"));
 }

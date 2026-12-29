@@ -13,22 +13,25 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				6,
+				19,
 				22
 			],
-			"label": "hydrochloric acid",
+			"label": "hydrochloric acid (bromothymol blue)",
 			"contents": {
 				"water": {
 					"g": 20
 				},
 				"hydrochloric_acid_aq": {
 					"mol": 0.02
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 4e-06
 				}
 			},
 			"labels": [
 				{
 					"type": "given",
-					"text": "hydrochloric acid"
+					"text": "hydrochloric acid (bromothymol blue)"
 				}
 			]
 		},
@@ -40,22 +43,34 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				14,
+				23,
 				22
 			],
-			"label": "oil on water",
+			"label": "oil (iodine) on water (bromothymol blue)",
 			"contents": {
 				"water": {
 					"g": 50
 				},
 				"cyclohexane": {
 					"g": 23
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 5e-07
+				},
+				"sodium_ion": {
+					"mol": 0.00025
+				},
+				"bicarbonate_ion": {
+					"mol": 0.00025
+				},
+				"iodine_l": {
+					"mol": 2.5e-05
 				}
 			},
 			"labels": [
 				{
 					"type": "given",
-					"text": "oil on water"
+					"text": "oil (iodine) on water (bromothymol blue)"
 				}
 			]
 		},
@@ -67,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				22,
+				27,
 				22
 			],
 			"label": "cup A",
@@ -86,7 +101,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				30,
+				31,
 				22
 			],
 			"label": "cup B",
@@ -105,7 +120,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				38,
+				35,
 				22
 			],
 			"label": "cup C",

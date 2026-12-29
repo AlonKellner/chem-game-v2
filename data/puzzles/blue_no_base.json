@@ -1,5 +1,6 @@
 {
 	"format": "chem-bench/2",
+	"tools": ["reference:dyes"],
 	"note": "Puzzle 61 (Stage 1312; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, with no base. A cup of 30 g of water with 0.03 mol of acetic acid and 5 umol of bromothymol blue; 2 g of chalk, 5 g each of table salt, saltpetre and washing soda: chalk stops at a greenish yellow, the strong acids' salts change nothing, washing soda (0.047 mol, more than half the acid) turns it blue.",
 	"grid": [
 		56,

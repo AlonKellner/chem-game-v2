@@ -1,6 +1,7 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 22 (Stage 1242; PUZZLE_WALKTHROUGHS.md, iteration 3): one burner, a little water. Two cups clamped to the bench (Stage 1199), 9 g of table salt in one and 14 g of saltpetre in the other, each in 20 mL of water; 10 mL of water more and one burner. The water is for the salt, the fire for the saltpetre (docs/roadmap/research R11, q1.py d).",
+	"tools": ["reference:solubility"],
+	"note": "Puzzle 22 (Stage 1242; PUZZLE_WALKTHROUGHS.md, iteration 3): one burner, a little water. Two cups clamped to the bench (Stage 1199), 9 g of table salt in one and 14 g of saltpetre in the other, each in 20 mL of water; 10 mL of water more and one burner. The water is for the salt, the fire for the saltpetre (docs/roadmap/research R11, q1.py d). (Stage 1471, round 3) It starts the wrong way round: the burner stands under the salt cup, unlit; the cups are clamped, so the burner is what moves.",
 	"room": {
 		"celsius": 20
 	},
@@ -13,7 +14,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				18,
+				21,
 				22
 			],
 			"clamped": true,
@@ -42,7 +43,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				25,
 				22
 			],
 			"clamped": true,
@@ -71,7 +72,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				34,
+				29,
 				22
 			],
 			"label": "water",
@@ -93,9 +94,16 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				42,
+				33,
 				22
 			]
+		}
+	],
+	"setup": [
+		{
+			"do": "heat",
+			"burner": "burner",
+			"vessel": "salt"
 		}
 	],
 	"goals": [

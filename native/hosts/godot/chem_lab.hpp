@@ -5,6 +5,7 @@
 // second part over that (another child).
 #pragma once
 
+#include <deque>
 #include <memory>
 #include <string>
 
@@ -53,6 +54,11 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	// (Stage 1731) where the author's own benches, and the supplies' pictures captured since, are read and kept; "" none
+	void set_authored_folder(const godot::String &folder);
+	godot::String get_authored_folder() const;
+	void set_pictures_path(const godot::String &path);
+	godot::String get_pictures_path() const;
 	void set_packs_folder(const godot::String &folder); // (Stage 245) where level packs are read and written (user://packs)
 	godot::String get_packs_folder() const;
 	// (Stage 205) the player's choices kept between runs (the export panel's formats, the folder last saved to); "" none
@@ -172,6 +178,7 @@ private:
 	// the supplies' pictures (Stage 61): those built ahead (make native), and those this host captured since
 	godot::String pictures_built_ = "res://pictures/supplies.json";
 	chem_godot::Textures textures_; // (Stage 61) the pictures' textures, freed with the node
+	chem_godot::Looks looks_; // (Stage 779) the cards' looks and the bold face, let go as the node leaves the tree
 	godot::String pictures_kept_ = "user://pictures.json";
 	bool capture_pictures_ = true;
 	void keep_pictures();
@@ -293,8 +300,9 @@ private:
 	bool down_ = false;
 	bool panning_ = false; // the middle button held: the room's view moves with the pointer (Stage 42)
 	bool anchored_ = false; // the view moves: the pass shows its pixels carried from the view `anchor_view_`
-	godot::String shot_; // a picture a play asked for, taken when shot_wait_ frames have passed (Stage 42)
-	int shot_wait_ = 0;
+	godot::String shot_; // a picture a play asked for, taken three frames after it asked (Stage 42)
+	// (Stage 779) every picture asked and not yet taken, with the frames left: a play that asks one each frame gets each
+	std::deque<std::pair<godot::String, int>> shots_asked_;
 	float anchor_view_[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
 	// (Stage 330) a play's pictures: the black pixels of the last taken at rest, and how many taken while the view moved
 	// showed more of them than it (what a moving view shows was black where it had nothing)
@@ -357,6 +365,11 @@ private:
 	godot::String mark_said_ = "?"; // (Stage 272) LAB_PASS_TIMES: the mark its last line named
 	bool tear_fed_ = false; // (Stage 578) LAB_TEAR: a play's frames were given to the measure, its rows not yet printed
 	uint64_t last_usec_ = 0;
+	// (Stage 1653) the frame log: the folder and name set once; the machine's load read once a second
+	void open_frame_log();
+	void note_frame(uint64_t now_usec, double frame_ms);
+	double load_ = -1.0;
+	uint64_t load_usec_ = 0;
 	uint64_t kept_usec_ = 0; // (Stage 586) when what the host keeps of the lab every frame was last kept
 	static constexpr uint64_t KEPT_LATE_USEC = 250'000;
 	bool flat_visible_ = true;

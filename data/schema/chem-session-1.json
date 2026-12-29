@@ -1483,7 +1483,7 @@
               "type": "string"
             },
             "vessel": {
-              "description": "(Stage 560) a stoppered or capped vessel, moved up and down by hand",
+              "description": "(Stage 560) a vessel moved by hand: shut, it is shaken; open, it is carried",
               "type": "string"
             },
             "on": {
@@ -1491,13 +1491,25 @@
               "type": "boolean"
             },
             "m_s": {
-              "description": "how fast it moves at its fastest (1.6) [m/s]",
+              "description": "how fast it moves at its fastest (1.6); a shut vessel's stirring [m/s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 5.0
             },
             "per_s": {
               "description": "how many times a second it goes up and down (4) [1/s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
+            },
+            "m_s2": {
+              "description": "(Stage 1637) how hard the hand accelerates it; an open one's liquid tilts by atan(a/g) and what rides over its lip is lost (0) [m/s2]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 20.0
+            },
+            "for_s": {
+              "description": "(Stage 1637) and for how long: the lab spends it a step at a time, so a bench saved in the middle of a shake ends it too (0) [s]",
               "type": "number",
               "minimum": 0.0,
               "maximum": 10.0
@@ -1579,6 +1591,106 @@
             },
             "item": {
               "description": "(Stage 900) the vessel its membrane is taken off, standing in nothing",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wear",
+          "properties": {
+            "do": {
+              "const": "wear"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece put on",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take_off",
+          "properties": {
+            "do": {
+              "const": "take_off"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "gear": {
+              "description": "(Stage 1550) the piece taken off",
+              "type": "string",
+              "enum": [
+                "goggles",
+                "lab_coat",
+                "gloves",
+                "gas_mask"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "gear"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lift",
+          "properties": {
+            "do": {
+              "const": "lift"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set_down",
+          "properties": {
+            "do": {
+              "const": "set_down"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 1559) the thing in the hand set down, where it now stands",
               "type": "string"
             }
           },
@@ -1770,6 +1882,32 @@
         },
         {
           "type": "object",
+          "description": "drop",
+          "properties": {
+            "do": {
+              "const": "drop"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "(Stage 1631) a dropper, a pipette or a burette: one press of its bulb",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel the drop falls into (none: the one it is held over)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "tip",
           "properties": {
             "do": {
@@ -1823,7 +1961,7 @@
               "type": "string"
             },
             "item": {
-              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`)",
+              "description": "(Stage 52) a vessel with a mark (with `from`; or `tap` and `to_ml`); (Stage 1398) with `tap`: a vessel held in hand under its spout, filled though its place on the bench is elsewhere",
               "type": "string"
             },
             "from": {
@@ -3149,7 +3287,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
         }
       },

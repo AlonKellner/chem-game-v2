@@ -12,7 +12,7 @@ fail() { echo "!! $1"; bad=1; }
 
 fresh() {  # a project, a folder beside it, a player's home and an empty temp dir, each with a file to miss
 	rm -rf "$D/repo" "$D/other" "$D/player" "$D/tmp" "$D/bin" "$D/ran"
-	mkdir -p "$D/repo/engines/godot/tests" "$D/other" "$D/player" "$D/tmp" "$D/bin"
+	mkdir -p "$D/repo/engines/godot/tests" "$D/repo/tools" "$D/other" "$D/player" "$D/tmp" "$D/bin"
 	touch "$D/repo/kept" "$D/repo/engines/godot/tests/a.gd" "$D/other/kept" "$D/player/kept"
 	cp "$SCRIPT" "$D/repo/run_tests_parallel.sh"
 	cat > "$D/godot" <<-'EOF'
@@ -23,6 +23,8 @@ fresh() {  # a project, a folder beside it, a player's home and an empty temp di
 		echo "Passing Tests 1"
 	EOF
 	chmod +x "$D/godot"
+	# (Stage 1733) a stand-in for the try of the game in a folder of its own: how it ends is TRY_ENDS
+	printf 'import os, sys\nsys.exit(int(os.environ.get("TRY_ENDS", "0")))\n' > "$D/repo/tools/own_user.py"
 }
 run() {  # TMPDIR, then what else its environment has
 	local t=$1; shift
@@ -59,5 +61,8 @@ for t in "$R/tmp" "$R/tmp/" "$R//tmp"; do for tidy in "" 1; do
 done; done
 fresh; run "$D/tmp" NO_WRITE=1; [ $? != 0 ] || fail "nothing written in its home: it exits 0"
 whole "nothing written in its home"
+fresh; run "$D/tmp" TRY_ENDS=1; [ $? != 0 ] || fail "the game not kept to its folder: it exits 0"
+! grep -q "Passing Tests" "$D/out" || fail "the game not kept to its folder: the suite was played"
+whole "the game not kept to its folder"
 [ $bad = 0 ] && echo "suite_home: ok"
 exit $bad

@@ -140,16 +140,21 @@ def work_kept(entry, base, branch, main):
     if not all(isinstance(e, dict) for e in (entry, base, branch, main)):
         return entry
     want = work_of(branch if measured_again(main, base) else main)
+    side = branch if main.get("owed") == base.get("owed") and main.get("paid") == base.get("paid") else main
     debt = (branch if main.get("owed") == base.get("owed") else main).get("owed")
+    paid = None if debt is not None else side.get("paid")  # (Stage 1501) who last owed it goes with its debt
     # (Stage 1263) steps accepted with a why, main's steps and why the base's still: the branch's. Any others: ENTRY's own
     said = branch.get("steps_why") != base.get("steps_why") and work_of(main, STEPS) == work_of(base, STEPS)
     steps = work_of(branch if said else entry, STEPS)
-    if work_of(entry) == want and entry.get("owed") == debt and work_of(entry, STEPS) == steps:
+    if work_of(entry) == want and entry.get("owed") == debt and entry.get("paid") == paid and work_of(entry, STEPS) == steps:
         return entry
     out = json.loads(json.dumps(entry))
     out.pop("owed", None)
+    out.pop("paid", None)
     if debt is not None:
         out["owed"] = json.loads(json.dumps(debt))
+    if paid is not None:
+        out["paid"] = json.loads(json.dumps(paid))
     for at, work, step in ((out, want[0], steps[0]), (out.get("x100"), want[1], steps[1])):
         if isinstance(at, dict):
             for k in WORK + STEPS:
@@ -273,7 +278,14 @@ def self_test():
             ("the branch's debt paid", dict(sep, owed=older), sep, dict(cheaper, owed=older), cheaper),
             ("main's debt alone", sep, dict(sep, n=1), dict(cheaper, owed=older), dict(cheaper, owed=older)),
             ("main's paid", dict(sep, owed=older), dict(sep, owed=older, n=1), cheaper, cheaper),
-            ("both sides'", sep, dict(sep, owed=debt), dict(cheaper, owed=older), dict(cheaper, owed=older))):
+            ("both sides'", sep, dict(sep, owed=debt), dict(cheaper, owed=older), dict(cheaper, owed=older)),
+            # (Stage 1501) who last owed it goes with the debt: kept where it was paid, dropped beside a debt
+            ("the branch's debt paid, its owner kept", dict(sep, owed=older), dict(sep, paid={"why": "older"}), dict(cheaper, owed=older),
+             dict(cheaper, paid={"why": "older"})),
+            ("main's paid, its owner kept", dict(sep, owed=older), dict(sep, owed=older, n=1), dict(cheaper, paid={"why": "older"}),
+             dict(cheaper, paid={"why": "older"})),
+            ("a debt again beside an owner", dict(sep, paid={"why": "older"}), dict(sep, owed=debt), dict(cheaper, paid={"why": "older"}),
+             dict(cheaper, owed=debt))):
         for way, args in (("a branch merges main", (branch_, mains_, False)), ("main merges a branch", (mains_, branch_, True))):
             text, ids = merge_experiments(doc({"separate": b_}), doc({"separate": args[0]}), doc({"separate": args[1]}), args[2])
             got = json.loads(text)["experiments"]["separate"] if text else None

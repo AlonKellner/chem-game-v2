@@ -77,7 +77,7 @@ TEST_CASE("puzzles: the game's catalogue opens: every puzzle of a kind in one of
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	const std::string text = pupil::read("data/puzzles.json");
+	const std::string text = pupil::puzzles_from_one();
 	REQUIRE_MESSAGE(ui->puzzles(text, why, data_file), why);
 	REQUIRE_FALSE(ui->sections().empty());
 	const std::vector<lab::PuzzleView> list = ui->puzzle_list();
@@ -147,9 +147,10 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
 	float x = 0.0f, y = 0.0f;
-	ui->press("menu:experiments");
+	REQUIRE(ui->press("booknote:clock")); // (Stage 779) the list's button in the clock's menu: the menu pinned open
+	REQUIRE(ui->press("menu:experiments"));
 	CHECK_FALSE(ui->locate("menu:puzzles", x, y)); // no puzzles, no button
-	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	REQUIRE_MESSAGE(ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
 	ui->frame(1.0 / 60.0);
 	if (!ui->locate("menu:puzzles", x, y)) {
 		ui->press("menu:experiments");
@@ -187,15 +188,15 @@ TEST_CASE("puzzles: their own list on the screen: the button where the list's ti
 // (Stage 1180; the inbox's 1113: new controls are played at a person's pace, frame by frame through Ui::locate) the
 // list's button, a puzzle opened from its row, its pours held by hand over each cup until what it asks is there, the
 // quiet mark and the next marked, and back to the experiments
-TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three liquids, three cups opened and played with held pours, solved in grey and the next outlined, back to the experiments (Stage 1180)") {
+TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top layer first opened and played with held pours, solved in grey and the next outlined, back to the experiments (Stage 1180)") {
 	std::string why;
 	lab::Pupil p;
 	p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(p.ui != nullptr, why);
 	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
-	REQUIRE_MESSAGE(p.ui->puzzles(pupil::read("data/puzzles.json"), why, data_file), why);
+	REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
 	// (Stage 1266) as many as the catalogue holds: a puzzle stage adds its own, and this line is no one's to change
-	const std::string n = std::to_string(nlohmann::json::parse(pupil::read("data/puzzles.json")).at("experiments").size());
+	const std::string n = std::to_string(nlohmann::json::parse(pupil::puzzles_from_one()).at("experiments").size());
 	p.frames(2);
 	const auto click = [&](const std::string &what) {
 		lab::TutorialGesture g;
@@ -206,7 +207,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, Three li
 	click("menu:experiments");
 	REQUIRE(p.drawn("puzzles (" + n + ")"));
 	click("menu:puzzles");
-	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. Three liquids, three cups")); // (Stage 1365: its number)
+	CHECK(p.drawn("Puzzles: 0 of " + n + " solved; next: 1. The top layer first")); // (Stage 1365: its number)
 	CHECK(p.drawn("introduction"));
 	CHECK(p.drawn("Pour it all, or a little at a time")); // its section's title
 	click("experiment:pour_apart");
@@ -303,8 +304,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
 					};
 					bool free = true;
-					for (int dr = -6; dr <= 6 && free; dr += 2) {
-						for (int dc = -6; dc <= 6 && free; dc += 2) {
+					for (int dr = -6; dr <= 6 && free; dr += 2) { // (a beaker's footprint is 3 wide: since Stage 1727 the opening view is close on the things)
+						for (int dc = -2; dc <= 2 && free; dc += 2) {
 							free = bare(c + dc, r + dr);
 						}
 					}
@@ -426,7 +427,7 @@ TEST_CASE("puzzles: the oil poured off the water by a hand pointed near the line
 		REQUIRE(v->layers.size() == 2);
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
 		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
-		go(at.x, line - aim);
+		go(bx - 20.0f, line - aim); // (on the mL column: the press stood near the screen's side, its pair shifted left of the press, so the press's x is right of the centre line: Stage 1685)
 		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
 			ui->pointer(at.x, at.y, true);
 			frames(1);
@@ -455,6 +456,7 @@ TEST_CASE("puzzles: 22, one burner and a little water: the water to the salt and
 		must(*l, pour("water", right ? "salt" : "saltpetre"));
 		must(*l, nlohmann::json{ { "do", "wait" }, { "seconds", 900 } });
 		const char *hot = right ? "saltpetre" : "salt";
+		must(*l, nlohmann::json{ { "do", "unheat" }, { "burner", "burner" } }); // (Stage 1471: it starts under the salt cup)
 		must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", hot } });
 		must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } });
 		must(*l, nlohmann::json{ { "do", "wait_until" }, { "item", hot }, { "above_c", right ? 60 : 80 }, { "timeout", 2000 } });

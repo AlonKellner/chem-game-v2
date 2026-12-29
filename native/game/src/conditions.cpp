@@ -49,7 +49,10 @@ const Display *display(const std::string &what) {
 }
 
 bool fixed(const std::string &what) {
-	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
+	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "free_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
+			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
+			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
+			what == "on_mark" || what == "in_hand" || what == "worn_throughout" || what == "worn" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
@@ -125,6 +128,17 @@ const chem::SpeciesTable &table_of_item(const LabView &view, const ItemView &v) 
 	return table_of(v.table != nullptr ? v.table : view.table);
 }
 
+// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) the liquid V's paper, its residue's pores or a settled bed keep
+// when drained: a frit's cake its pores as far as the pump leaves them full (pores_ml, cake_saturation); a paper's all of
+// them; a cup with no paper its bed's (pores_ml). `drained` and `free_ml` (Stage 1345) read this one figure
+double kept_ml(const ItemView &v) {
+	const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+	const double sucked = (g != nullptr ? g->holds_ml : 0.0) + v.pores_ml;
+	return g != nullptr && g->frit_area > 0.0 ? sucked : std::max(g != nullptr ? g->drained_ml(v.solid_ml) : 0.0, sucked);
+}
+// (Stage 773) a drop at a drained funnel's tip, over what it keeps
+constexpr double DRAINED_DROP_ML = 0.1;
+
 } // namespace
 
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table) {
@@ -161,6 +175,16 @@ double grams(const ItemView &v, const std::string &species) {
 	return g;
 }
 
+double grams_in(const ItemView &v, const std::string &part, const std::string &species) {
+	if (part.empty()) {
+		return grams(v, species);
+	}
+	ItemView of; // (a tap's sink or drain read as a vessel's contents are: its species by name, a dissolved one as a unit's)
+	of.table = v.table;
+	of.contents = part == "sink" ? v.sink_contents : v.drain_contents;
+	return grams(of, species);
+}
+
 double grams_on_walls(const ItemView &v, const std::string &species) {
 	double g = 0.0;
 	for (const SubstanceView &s : v.contents) {
@@ -192,6 +216,72 @@ double purity(const ItemView &v, const std::string &species) {
 }
 
 std::optional<double> measure(const LabView &view, const Quantity &q) {
+	// (Stage 1550, GAME_SPEC §13.24) the person's four bars. They are the PERSON's, not any item's, so the quantity
+	// names no item and whatever item a goal is judged on is ignored here. Each is 1 whole and 0 gone.
+	if (q.what == "lungs") {
+		return view.lungs;
+	}
+	if (q.what == "eyes") {
+		return view.eyes;
+	}
+	if (q.what == "body") {
+		return view.body;
+	}
+	if (q.what == "hands") {
+		return view.hands;
+	}
+	// (Stage 1550) where a vessel STANDS, so a goal can ask for it at a marked place. Nothing is read unless it stands
+	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, and not standing in one.
+	// (Stage 1559) nor in the hand: the screen tells the lab of a carry (`lift`, `set_down`), so a vessel carried reads
+	// nothing, never the square it is held over. A goal asking for a mark is therefore not met by carrying a cup across
+	// it, and is met once it is put down; a goal's for_s then times the standing.
+	if (q.what == "square_x" || q.what == "square_y") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				if (i.place != "bench" || i.col < 0 || i.row < 0 || i.in_hand) { // (Stage 1559: nor what is in the hand)
+					return std::nullopt;
+				}
+				return static_cast<double>(q.what == "square_x" ? i.col : i.row);
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559, GAME_SPEC §13.24) a thing in the person's hand, as the screen tells the lab (lift, set_down): 1 or 0
+	if (q.what == "in_hand") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				return i.in_hand ? 1.0 : 0.0;
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1713) the piece `measure` names is on the person now: 1 or 0 (a goal that reads what is worn)
+	if (q.what == "worn") {
+		return std::find(view.worn.begin(), view.worn.end(), q.measure) != view.worn.end() ? 1.0 : 0.0;
+	}
+	// (Stage 1708) the piece `measure` names worn through the item's last hazardous hold (lab_items.cpp's, from the view)
+	if (q.what == "worn_throughout") {
+		for (const ItemView &i : view.items) {
+			if (i.id == q.item) {
+				return i.hazard_hold && std::find(i.hold_unguarded.begin(), i.hold_unguarded.end(), q.measure) == i.hold_unguarded.end() ? 1.0 : 0.0;
+			}
+		}
+		return std::nullopt;
+	}
+	// (Stage 1559) 1 while the item STANDS on the bench (Stage 1550's square read) with its foot over the mark named by
+	// `measure`; 0 otherwise. Nothing is read of a mark the bench does not hold.
+	if (q.what == "on_mark") {
+		const ItemView *mark = nullptr, *thing = nullptr;
+		for (const ItemView &i : view.items) {
+			mark = i.id == q.measure && i.kind == "mark" ? &i : mark;
+			thing = i.id == q.item ? &i : thing;
+		}
+		if (mark == nullptr || thing == nullptr) {
+			return std::nullopt;
+		}
+		const bool stands = thing->place == "bench" && thing->col >= 0 && thing->row >= 0 && !thing->in_hand;
+		return stands && stands_on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
+	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
 		for (const Goal &g : view.goals) {
 			if (g.id == q.item) {
@@ -232,13 +322,18 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			return std::nullopt;
 		}
 		double all = 0.0;
-		for (const auto &[element, mol] : v->flame_load) {
-			// (Stage 90) with an element for its measure ({"what": "flame_umol", "measure": "Na"}), that element's alone
-			if ((q.measure == "g" && !flame::binds(element)) || q.measure == element) { // (Stage 498: the metals; a chloride by its name)
-				all += mol * 1e6;
+		for (const auto *held : { &v->flame_load, &v->flame_bead }) { // (Stage 1575: and what its dipped loop holds in it)
+			for (const auto &[element, mol] : *held) {
+				// (Stage 90) with an element for its measure ({"what": "flame_umol", "measure": "Na"}), that element's alone
+				if ((q.measure == "g" && !flame::binds(element)) || q.measure == element) { // (Stage 498: the metals; a chloride by its name)
+					all += mol * 1e6;
+				}
 			}
 		}
 		return all;
+	}
+	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
+		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
 	}
 	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
 	if (k != nullptr && k->measure != nullptr) {
@@ -288,6 +383,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.what == "liquid_ml") {
 		return v->liquid_ml;
+	}
+	if (q.what == "free_ml") { // (Stage 1345, GAME_SPEC §13.3) its liquid over what `drained` lets it keep: 0 once drained
+		return v->kind == "vessel" ? std::optional<double>(std::max(v->liquid_ml - kept_ml(*v) - DRAINED_DROP_ML, 0.0)) : std::nullopt;
 	}
 	if (q.what == "solid_ml") { // its solids, not its wall (§13.3, Stage 26)
 		return v->solid_ml;
@@ -630,6 +728,12 @@ const char *kind_name(QuantityKind kind) {
 	return kind == QuantityKind::Material ? "material" : kind == QuantityKind::Vessel ? "vessel" : "other";
 }
 
+// (Stage 1559) what stands over a square: the footprint's foot row (its body is drawn standing there; the rows above
+// are its height's room), in its columns
+bool stands_on_square(int col, int row, int w, int h, int c, int r) {
+	return c >= col && c < col + w && r == row + h - 1;
+}
+
 std::string unit(const Quantity &q) {
 	if (const Display *d = display(q.what)) {
 		return d->unit;
@@ -682,7 +786,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled") { // (Stage 288) numbers without a unit
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand" || q.what == "worn_throughout" || q.what == "worn") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -703,6 +807,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "solids and liquids";
 	} else if (q.what == "liquid_ml") {
 		what = "liquid";
+	} else if (q.what == "free_ml") {
+		what = "liquid a filter does not keep";
 	} else if (q.what == "solid_ml") {
 		what = "solids";
 	} else if (q.what == "mass_g") {
@@ -783,6 +889,18 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "colour";
 	} else if (q.what == "labelled") { // (Stage 1249)
 		what = "your label";
+	} else if (q.what == "on_mark") { // (Stage 1559) a mark by its id, as the author named it
+		what = "on mark " + q.measure;
+	} else if (q.what == "in_hand") {
+		what = "in the hand";
+	} else if (q.what == "worn") { // (Stage 1713)
+		std::string piece = q.measure;
+		std::replace(piece.begin(), piece.end(), '_', ' ');
+		what = piece + " on";
+	} else if (q.what == "worn_throughout") { // (Stage 1708)
+		std::string piece = q.measure;
+		std::replace(piece.begin(), piece.end(), '_', ' ');
+		what = piece + " worn while you carried it";
 	} else if (q.what == "absorbance_at") {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
@@ -794,7 +912,7 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : "");
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : ""); // (Stage 1682)
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -877,6 +995,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "bubbles_cm") {
 		return fmt("%.2f cm", value);
 	}
+	if (q.what == "worn" || q.what == "worn_throughout") { // (Stage 1708) worn through the hold, or not (Stage 1713: or on now)
+		return value >= 0.5 ? "worn" : "not worn";
+	}
 	if (q.what == "labelled") { // (Stage 1249) the label it asks for (the first of its words), or not it
 		const std::string first = q.measure.substr(0, q.measure.find('|'));
 		return (value >= 0.5 ? "labelled \"" : "not labelled \"") + first + "\"";
@@ -947,6 +1068,13 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "a flame's load is measured whole, or as one element's by its symbol (\"Na\")";
 		return false;
 	}
+	if (q.what == "worn" || q.what == "worn_throughout") { // (Stage 1708) a piece of the gear the lab knows
+		if (q.measure != "gloves" && q.measure != "lab_coat" && q.measure != "goggles" && q.measure != "gas_mask") {
+			why = "worn and worn_throughout name a piece of gear: gloves, lab_coat, goggles or gas_mask";
+			return false;
+		}
+		return true;
+	}
 	if (q.what == "labelled") { // (Stage 1249) the words a label may be, "|" between them: none empty
 		bool ok = !q.measure.empty();
 		for (size_t a = 0; ok && a <= q.measure.size();) {
@@ -985,8 +1113,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\" or \"rests_ml\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
 		return false;
 	}
 	return true;
@@ -1265,6 +1393,11 @@ bool holds(const Cond &c, const CondContext &x) {
 	}
 	if ((c.liquid_above_ml && !(v.liquid_ml > *c.liquid_above_ml)) || (c.liquid_below_ml && !(v.liquid_ml < *c.liquid_below_ml))) {
 		return false;
+	}
+	if (c.drained) { // (Stage 773) what its paper and its residue keep, and a drop at its tip
+		if (!(v.liquid_ml < kept_ml(v) + DRAINED_DROP_ML) != !*c.drained) {
+			return false;
+		}
 	}
 	if (!c.species.empty()) {
 		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);

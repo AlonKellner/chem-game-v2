@@ -97,7 +97,7 @@ int SmoothScreen::keep() {
 			base->lab = playing_.lab().copy();
 			base->screen = playing_.screen_work();
 			base->debt = playing_.frame_debt();
-			base->booknotes = playing_.booknotes_open();
+			base->booknotes = playing_.booknotes_state();
 			base->undo = playing_.undo_kept(); // (Stage 1436)
 			base->x = x_;
 			base->y = y_;
@@ -187,7 +187,7 @@ bool SmoothScreen::place(const Place &to) {
 			at_ = Place{};
 			return false;
 		}
-		again_->set_booknotes_open(base.booknotes); // (Stage 783: before its pointer, which keeps a panel open only if it is)
+		again_->set_booknotes_state(base.booknotes); // (Stage 783: before its pointer, which keeps a panel open only if it is)
 		again_->set_undo_kept(base.undo.get()); // (Stage 1436: after its resume, which empties the log)
 		adown_ = false;
 		amods_ = base.mods;
@@ -277,6 +277,25 @@ const OpticsScene &SmoothScreen::scene() {
 		return half->optics();
 	}
 	return now_->optics();
+}
+
+std::vector<std::string> SmoothScreen::things() {
+	// (Stage 1684) two replays side by side have a lab each; a pair's halves are faces of this screen and have none: the
+	// ideal lab is made from this one's items and given its every command, so this lab's items and the ideal's are both read
+	Ui *half = now_->side_by_side() != nullptr ? now_->side_screen(half_) : nullptr;
+	const LabView shown = (half != nullptr ? *half : *now_).lab().view();
+	std::vector<std::string> ids;
+	for (const ItemView &v : shown.items) {
+		ids.push_back(v.id);
+	}
+	if (shown.ideal) {
+		for (const ItemView &v : shown.ideal->items) {
+			if (std::find(ids.begin(), ids.end(), v.id) == ids.end()) {
+				ids.push_back(v.id);
+			}
+		}
+	}
+	return ids;
 }
 
 double SmoothScreen::lab_s() const {

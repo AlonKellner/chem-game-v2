@@ -144,6 +144,7 @@ TEST_CASE("measured: potassium chlorate alone gives a third of its oxygen at Fre
 
 TEST_CASE("potassium chlorate alone, the known wrong: past three quarters of its first stage the oxygen comes too slowly, the perchlorate standing (Stage 1037)") {
 	// Table 4's nine runs of the pure salt, the rate at a quarter of all the oxygen, mg/min: printed, and held to no limit
+	// (potassium_chlorate_alone_rate)
 	for (const auto &[celsius, measured] : { std::pair{ 631.0, 13.3 }, { 637.0, 16.0 }, { 573.0, 3.55 }, { 591.0, 5.25 }, { 553.0, 0.98 }, { 535.0, 0.52 }, { 581.0, 3.8 }, { 550.0, 0.93 }, { 557.0, 0.94 } }) {
 		Pan p = pan(celsius, 0.0, 0.0, 1.0);
 		double before = 0.0;

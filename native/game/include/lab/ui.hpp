@@ -3,6 +3,7 @@
 #include "lab/a11y.hpp"
 #include "lab/colour_names.hpp"
 #include "lab/export.hpp"
+#include "lab/frame_log.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/procedure.hpp"
@@ -32,13 +33,27 @@
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
 
+// (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
+// bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
+	inline constexpr double HAND_POUR_PACE = 2.0;
+
+
+// (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
+// it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
+inline constexpr double BOOKNOTE_REST_S = 0.15;
+// (Stage 1326, SM1) how long a booknote's panel takes to slide in from its edge of the screen, or back: what it covers of
+// the bench is covered over frames, as a hand slides a drawer, never at once (it is where it opens for the hand at once)
+inline constexpr double PANEL_SLIDE_S = 0.2;
+
 struct DrawCommand {
 	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
-	float width = 1.0f; // Outline, Line
+	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
+	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both
+	float width = 1.0f;
 	int32_t first = 0; // Polygon: its first point (a pair of floats). Text: the offset of its string
-	int32_t count = 0; // Polygon: how many points
+	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
 	// Rect, Outline: x, y, w, h. Line: x1, y1, x2, y2. Circle: centre and w = radius.
 	// Text: x, y of its baseline's start and h = its size. Image (Stage 61): x, y, w, h, the picture `first` of the
 	// list's images stretched over it.
@@ -59,6 +74,7 @@ struct DrawList {
 	std::vector<float> points; // x, y pairs
 	std::string text; // the strings, each ended by a NUL
 	std::vector<DrawImage> images; // (Stage 61) the pictures painted, borrowed until the next frame
+	int32_t panel_first = 0, panel_end = 0; // (Stage 1714) the tables' panel's commands: in the screen's own coordinates, wherever they lie
 };
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
@@ -90,6 +106,7 @@ struct PuzzleView {
 	std::vector<std::string> hints; // (session Puzzle's help layer)
 	std::string explain; // its optional walk-through
 	bool solved = false; // chem-progress/1 holds it
+	bool open = true; // (Stage 1435) in sequence: solved, the first, after a solved one, or let in so far
 	bool operator==(const PuzzleView &) const = default;
 };
 
@@ -112,6 +129,10 @@ public:
 	// keys held with the pointer, and its right button (Stage 27: the full menu over a vessel)
 	enum Mod : int32_t { ModShift = 1, ModCtrl = 2, ModMeta = 4, ModAny = 7, ModRight = 8 };
 	void pointer(float x, float y, bool down, int mods = 0);
+	// (Stage 1326) a jump's hand resting where it is for `seconds` of the screen's own time, the lab's standing: a booknote
+	// rested on opens its panel, and the panels are drawn where they settle (plays and tests that jump; a person-paced hand
+	// rests through frames)
+	void hand_rests(double seconds);
 	// A key for the part editor's focused field (GAME_SPEC §13.3): text (a
 	// character, by its code point), backspace, enter (set), escape (cancel; with
 	// no editor open, let go of the selection).
@@ -125,7 +146,8 @@ public:
 	// An action is a gesture that commanded the lab, a reset or a clock setting; 64 are kept, from when the bench opened;
 	// a new action drops what could be redone. Stage 34's trash undo is one of them (what was put there comes back)
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
-		KeyRight = 11, KeyMenu = 12, KeyRedo = 13 };
+		KeyRight = 11, KeyMenu = 12, KeyRedo = 15, // (Stage 1436: after 1653's two)
+		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */ };
 	void key(Key key, uint32_t codepoint = 0);
 	// (Stage 1436) the undo log, kept for a screen placed where this one stood (SmoothScreen: a walk that plays a Ctrl+Z
 	// again is exact); its labs shared, never changed. set_undo_kept(nullptr): the log empty
@@ -136,6 +158,15 @@ public:
 	// log's start (a seek to a checkpoint): the lab its journal placed, from its save, recorded as the key it was
 	bool can_undo(bool back) const;
 	bool undo_to(std::string_view save, bool back, std::string &why);
+	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
+	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
+	// corner and draws nothing while off. The file's folder and the name it goes by (<stamp>.json): set by the host; written as
+	// the overlay goes off, by KeyFrameLogSave and by write_frame_log (the host's exit: only once the overlay has been on).
+	void frame_note(const FrameSample &sample);
+	void set_frame_log_dir(const std::string &dir, const std::string &stamp);
+	bool frame_log_shown() const;
+	const FrameLog &frame_log() const;
+	bool write_frame_log(std::string &path, std::string &why, bool only_if_used = false);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
 	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of
 	// it) to 16x. Zoomed by `factor` about a point of the screen (what is under it stays under it), moved by a hand's
@@ -164,6 +195,7 @@ public:
 	float pass_scale() const;
 	// (Stage 1275) the angle a pass's pixel subtends at the eye of a person at the bench (optics_eye_deg_per_px at the
 	// view's scale: the bench's glassware's pixels a centimetre)
+	// (Stage 1743) 0, no glare, while the view is the infrared's
 	double eye_deg_per_px() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the
@@ -201,6 +233,16 @@ public:
 	bool command_running() const;
 	// (Stage 512) the lab's views made on the screen's own thread: none of a frame whose steps a thread ran
 	int64_t views_made() const;
+	// (Stage 1647) how many times a balloon's shape was compared with the one it holds (a test's counter)
+	int64_t balloon_compares() const;
+	// (Stage 1647) the calls that ask a balloon's shape and the hit tests' sweeps over the items; and a test's switch for the
+	// hold as Stage 1429 made it (one entry for an id, no memory), to count what it cost beside what it costs
+	int64_t balloon_asks() const;
+	int64_t item_asks() const;
+	void set_balloon_hold_legacy(bool on);
+	int64_t balloon_solves() const; // (Stage 1647) shapes solved anew
+	void set_balloon_log(bool on); // record each state a balloon's shape is asked at
+	std::vector<std::string> balloon_states() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
@@ -246,6 +288,10 @@ public:
 	// the clock's speed the lab has kept to over the last frames (the speed chosen, or less where the budget
 	// held it back); 0 while paused
 	double achieved() const;
+	// (Stage 1673) what the steps of the last frame took of the budget (ms), and the frames made so far (a hand's
+	// pour frame is one, its HAND_POUR_PACE rounds one batch): both for tests
+	double budget_used_ms() const;
+	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself
 	// (what is in the vessels and the balloons, from optics()), the commands over it.
 	const DrawList &draw();
@@ -322,6 +368,9 @@ public:
 	// invariant "every body is seen" reads; empty when nothing was painted flat
 	const std::vector<int32_t> &flat_painted() const;
 	bool strict() const;
+	// (Stage 1412) a strict tutorial's clock standing for a gesture owed (not while a hand's plunger or a tap's fill it set
+	// going takes the lab's time)
+	bool clock_held() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
 	// (with the reason). The top bar's "experiments" opens a list of them; one chosen opens its bench and its
@@ -390,6 +439,9 @@ public:
 	// (lab/verify.hpp) holds it at none
 	int64_t pointer_presses() const;
 	std::string take_spoken();
+	// (Stage 1456; a test's, never set in play) while held, a prediction asked of the calculator is made but does not
+	// begin; released, it runs. Nothing of its answer or of the frame changes
+	void hold_predictions(bool held);
 	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen
@@ -438,6 +490,18 @@ public:
 		int level = 0;
 	};
 	std::vector<NameCardView> name_cards() const;
+	// (Stage 1367, GAME_SPEC §13.24 Reaction signs) the reaction signs' badges now, lit or fading: its name
+	// ("sign:<vessel>:<n>", n its slot in its vessel's row), its vessel, its equation as written, its badge on the screen
+	// (its box: a press there is the sign's), the share of it shown (0 to 1: signs::FADE_S as its process starts and stops,
+	// HAND_FADE_S as its vessel is carried), whether its process runs, and whether it takes the pointer now. Its panel is a
+	// name card of that name (name_cards)
+	struct SignView {
+		std::string name, vessel, equation;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f;
+		bool running = false, takes = false;
+	};
+	std::vector<SignView> signs() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
@@ -461,7 +525,7 @@ public:
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
 	// (Stage 1277, GAME_SPEC §13.27) it keeps, too, the substances met ("met": species ids) and the elements looked at
-	// ("looked": symbols; "looked_new": those not yet seen in the elements' table), each written only once it has one, so
+	// ("looked": symbols; "looked_new": those whose slot in the periodic table is not yet seen, Stage 1411), each written only once it has one, so
 	// a file without them (an older one) reads as nothing met yet.
 	std::string progress() const;
 	bool set_progress(std::string_view progress_json, std::string &why);
@@ -469,11 +533,31 @@ public:
 	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
 	// as its search and chips have them now, in its order
 	std::vector<std::string> met_substances() const;
+	// (Stage 1704, COMPENDIUM_VIEWS.md stage D) the mixtures met (ids of data/mixtures.json's rows: a vessel the player handled held one; no other route is built yet), in the file's order
+	std::vector<std::string> met_mixtures() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
 	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
 	// (the list, or the compendium not shown)
 	std::string compendium_page() const;
+	// (Stage 1411, GAME_SPEC §13.33) the compendium's view the switch chose: "substances" (the list) or "periodic table";
+	// and the table's 118 slots as it was drawn last, by atomic number: each one's symbol ("" while it is hidden), whether
+	// it is open and new, where it is on the screen, the share of its element shown (0 its "?", to 1 as it fades open)
+	// and of its "new" dot (fading out once the slot is seen)
+	std::string compendium_view() const;
+	struct PtableSlotView {
+		int z = 0;
+		std::string symbol;
+		bool open = false, fresh = false;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		float share = 0.0f, dot = 0.0f;
+	};
+	std::vector<PtableSlotView> periodic_table() const;
+	// (Stage 1486, GAME_SPEC §13.35; RT-B) the notebook reference tab's pages as its strip lists them now, in order (each
+	// a button "notebook:ref:<page>": in the free lab and the tutorials every page; in a puzzle the compendium and the tables
+	// its bench's "tools" give, and no other), and the page shown ("" where the reference tab is not)
+	std::vector<std::string> reference_pages() const;
+	std::string reference_page() const;
 	// The item selected ("" for none): the last one chosen.
 	std::string selected() const;
 	// Everything selected, in the order it was chosen (§13.1).
@@ -513,8 +597,20 @@ public:
 	bool set_frame_debt(std::string_view text, std::string &why);
 	// (Stage 783, GAME_SPEC §13.1) which booknote panel each side holds open, by the pointer and by a pin: no save holds
 	// it (a resumed screen's panels are shut); a walk's screen placed where another stood is given it (lab/smooth_screen.hpp)
+	// (Stage 1326) and each slid panel's share of the way in (Supplies, Storage), and a rest on a booknote begun: the
+	// booknote (0: none) and how long since, a side each
+	struct Booknotes {
+		std::array<int, 4> open{};
+		std::array<double, 3> drawn{}; // (Stage 1712: Supplies', Storage' and the tables' share)
+		std::array<int, 2> resting{};
+		std::array<double, 2> rested_s{};
+	};
+	// (Stage 1712) what takes Escape before the tables' panel, innermost first, each with whether it is open: one list, data
+	std::vector<std::pair<std::string, bool>> escape_takers() const;
 	std::array<int, 4> booknotes_open() const;
 	void set_booknotes_open(const std::array<int, 4> &open);
+	Booknotes booknotes_state() const; // (Stage 1326) and where each panel stands in its slide and a rest begun
+	void set_booknotes_state(const Booknotes &notes);
 	void set_replaying(bool on);
 	bool replaying() const;
 	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
@@ -655,11 +751,39 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   held:<id> (Stage 1398: the item in hand, where it is drawn now: on its way, held under a tap)
 	//   supply:<id> (Stage 1206: a supply in the cabinet, where a copy on the bench bears its id, as item:<id> names it)
 	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 1649, GAME_SPEC §13.27, §13.28, §13.33) the compendium's body (its list, a substance's or an element's page, the
+	// periodic table) shown in a rectangle of the screen, over everything the notebook shows of it: the reference tab. The screen
+	// gives its rectangle (x, y, w, h: pixels) each frame it puts it, and whether it is open; the body is drawn into it, its
+	// presses answered there, its names found by `locate` there (the notebook's first where both show it). One state: a page
+	// opened in the tab is the page the notebook shows. The body scales to the width (530 px is its own; 60% the least), and
+	// needs the height its tallest body needs at that scale (the periodic table with its foot line, computed from the layout's own
+	// constants: `reference_least`): a smaller rectangle says "too small" and answers nothing
+	void set_reference_tab(float x, float y, float w, float h, bool open);
+	// (Stage 1691, GAME_SPEC §13.28 A page's preview) a preview card of SPECIES' page: the page's head only (its names, formula,
+	// picture and its first properties), drawn by the page's own code with the body left out, in the one card look (Stage 1652),
+	// its top-left corner at (x, y) (moved to lie within the screen), shown each frame until it is shut with "". Another species
+	// shut the one before and starts its own card from nothing; so does the same species asked for at another place (a card is a
+	// species at a place); one asked for again within its fade turns back from its share, the newest, over the cards shutting; each card fades as a name's card does. A species not yet met is
+	// drawn as the compendium draws an unmet name (grey, plain), and a glance meets nothing: only a page opened (or a card read)
+	// does. The place is the card's identity (Stage 1699): a caller gives the SAME (x, y) each frame it asks for the card, fixed while
+	// its word stays (the word's own rectangle, never the pointer); a place within 0.5 px of an entry of the species is that entry (the one
+	// shown, else the nearest), one that moves 0.5 px or more a frame starts a new card from nothing every frame, so the preview never
+	// becomes visible and leaves faint cards (a name's card allows its word FOLLOW_PX = 2 px). A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
+	// would tell what a secret vessel holds). Whoever hovers a name anywhere calls it; it names nothing of its own
+	void show_preview(std::string_view species, float x, float y);
+	// where the newest preview card lies now (its share above 0), false where none does
+	bool preview_rect(float &x, float &y, float &w, float &h) const;
+	// the share (0 to 1) the card of SPECIES is shown at now (the strongest, where it has cards at several places); 0 where it has none
+	float preview_share(std::string_view species) const;
+	// the least rectangle that shows the body for a given width: the width itself, not under 60% of 530 (least_w); the height
+	// the body needs at that width's scale (least_h)
+	static void reference_least(float width, float &least_w, float &least_h);
 	// (Stage 813, T-SMELL-6; GAME_SPEC §12.5 A mouth's gas at a point) the gases at a point of the screen (its pixels, as
 	// `locate`'s), their mean over a disc of `radius` pixels: each gas's mole fraction, by species name, the room's air's
 	// and every open mouth's share of its excess there (its plume, the room's dispersal, its pool) as the last frame
@@ -680,6 +804,9 @@ public:
 	// a tutorial's gesture names it; `from` where a drag began, "" for a press (a probe's: a place within an item, a
 	// plunger's: a volume; an item carried: what stands on the bench)
 	std::string name_at(float x, float y, std::string_view from = {}) const;
+	// (Stage 1438, GAME_SPEC §13.21) the lab's commands the screen gave and the lab took since it was last asked, each
+	// once, in their names' order: kept only once asked for (lab/gestures.hpp; a game played by a person keeps none)
+	std::vector<std::string> take_commands();
 
 	// (Stage 183) the screen's own, named by its kinds' entries (native/game/src/ui_kinds.hpp); complete only there
 	struct Impl;

@@ -39,6 +39,8 @@ std::vector<std::string> measures_of(const ItemView &item, const std::string &sp
 // "flask: temperature (C)", "flask: H2O(l) (g)"
 std::string label(const LabView &view, const Quantity &q);
 std::string unit(const Quantity &q);
+// (Stage 1559, GAME_SPEC §13.24) whether a footprint (top-left col, row; w by h squares) stands over a square: its foot row
+bool stands_on_square(int col, int row, int w, int h, int c, int r);
 // (Stage 288, GAME_SPEC §13.18) a liquid's colour as a quantity: "lightness" (L* of daylight through it) and
 // "absorbance_at" (at the whole nanometre its measure names, "510"); its wavelength (-1: none, or past 380 to 780)
 bool coloured(const Quantity &q);
@@ -74,6 +76,8 @@ bool meets(const Comparison &c, double now, std::optional<double> before);
 double grams(const ItemView &v, const std::string &species);
 // (Stage 441) what its walls hold of a species, g (its dew, its crystals: none of it in grams')
 double grams_on_walls(const ItemView &v, const std::string &species);
+// (Stage 1682) what a water tap's sink or drain (`part`: "sink", "drain", or "" for the item itself) holds of a species, g
+double grams_in(const ItemView &v, const std::string &part, const std::string &species);
 // the moles of a species in what an item (or a layer of it) holds, a retired formula unit's as above
 // (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);
@@ -137,6 +141,9 @@ struct Cond {
 	std::optional<bool> lit; // (Stage 124) a spirit burner: its flame lit (a match struck at it, or its zone burning)
 	std::optional<bool> capped, pumping; // (Stage 101) its cap on (a bell jar's stopcock shut); a bell jar's pump running
 	std::optional<bool> caught_up; // (Stage 111) a vessel's thermometer has caught up with it: within 0.05 K
+	// (Stage 773) it holds no more liquid than its paper and its solids' pores keep, and a drop: a filter drained, or
+	// crystals with their liquor poured off
+	std::optional<bool> drained;
 	std::optional<double> valve_at_least, valve_at_most, collar_at_least, collar_at_most, above_c, below_c, liquid_above_ml, liquid_below_ml, above_g, below_g, purity_above, speed_at_least;
 	std::string species;
 	// (Stage 441) above_g and below_g count what its walls hold too (dew, crystals): a vessel dry to its glass; else its

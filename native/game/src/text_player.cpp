@@ -149,6 +149,11 @@ bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &w
 		why = "\"" + std::string(name) + "\" is under the open " + over + ": a press there would meet the " + over + ". Shut or move away what lies over it first.";
 		return false;
 	}
+	if (!there && name.substr(0, 10) == "panel:tip:" && name != "panel:tip:solid" && find(tree, "panel:tip:solid") != nullptr) {
+		// (Stage 1511) one solid named out of a mixed heap
+		why = "\"" + std::string(name) + "\": tip the solid (panel:tip:solid): a mix goes as a mix, every solid in its share.";
+		return false;
+	}
 	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
 		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
 		return false;
@@ -167,6 +172,9 @@ bool TextPlayer::reach(std::string_view name, bool down) {
 	ui_->pointer(x_, y_, down);
 	for (size_t i = 0; i + 1 < way.size(); i += 2) {
 		move(way[i], way[i + 1], down);
+		if (i == 0 && way.size() >= 4) { // (Stage 1326) on the booknote, rested on until its panel opens, as a hand that means it
+			frames(static_cast<int>(std::ceil((BOOKNOTE_REST_S + PANEL_SLIDE_S) / FRAME_S - 1e-9))); // (and its slide)
+		}
 	}
 	return !way.empty();
 }
