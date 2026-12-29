@@ -8,13 +8,20 @@ ChemLab::_ready reads them.
 
 Read by their text: after each `X = ChemLab.new()` and before X is given to `add_child`, `X.NAME = ""` for each of NODE's
 names. A script that loads scenes/main.tscn sets the scene's names too (SCENE). A lab made in a form not read here is refused.
+
+(Stage 1733, docs/TDD_1733_THE_GAMES_OWN_FOLDER.md) And a tool of tools/ (Python) that opens the game itself, a command with no
+script of its own (`-s`), does it inside `with own_user() as X` (tools/own_user.py) and gives the command X's words or X.env.
 """
+import ast
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "engines" / "godot" / "tools"
+TOOLS = ROOT / "tools"
+OPENS = ("--path", "--smoke", "--sleep-probe", "--minimise-probe")  # a command that holds one starts Godot or the packaged game
+NOT_THE_GAME = ("-s", "--script", "--import", "--export-release", "--export-debug", "--export-pack")
 NODE = ("progress_path", "packs_folder", "authored_folder", "pictures_path")  # chem_lab.hpp's defaults under user://
 SCENE = NODE + ("journals_folder", "resume_path", "settings_path")  # and what scenes/main.tscn sets
 MADE = re.compile(r"(?:\bvar\s+)?\b(\w+)\s*(?::\s*\w*\s*)?=\s*ChemLab\.new\(\)")
@@ -43,6 +50,43 @@ def faults(name, text):
     return out
 
 
+def opens_the_game(name, text):
+    """The commands of the Python tool NAME (its TEXT) that open the game itself on the folder of who runs it: [] where none.
+    A command is a list written in the code; X's words are in it (`*X.words`) or its call has `env=X.env`, X own_user()'s: made by
+    a `with` in that function, or handed to it as a parameter by every call of it."""
+    tree, out = ast.parse(text), []
+    up = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+
+    def given(node, asked=()):  # the names own_user()'s folder has, at NODE
+        have, inside = set(), None
+        while node in up:
+            node = up[node]
+            if isinstance(node, ast.With):
+                have |= {i.optional_vars.id for i in node.items if isinstance(i.context_expr, ast.Call) and
+                         ast.unparse(i.context_expr.func).split(".")[-1] == "own_user" and isinstance(i.optional_vars, ast.Name)}
+            if isinstance(node, ast.FunctionDef) and inside is None:
+                inside = node
+        calls = [c for c in ast.walk(tree) if inside is not None and inside not in asked and isinstance(c, ast.Call) and ast.unparse(c.func) == inside.name]
+        for k, parameter in enumerate(inside.args.args if calls else []):
+            if all(k < len(c.args) and isinstance(c.args[k], ast.Name) and c.args[k].id in given(c, (*asked, inside)) for c in calls):
+                have.add(parameter.arg)  # (every call hands it one)
+        return have
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.List):
+            continue
+        said = {e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)}
+        if not said & set(OPENS) or said & set(NOT_THE_GAME):
+            continue
+        own = {f"*{x}.words" for x in given(node)} & {ast.unparse(e) for e in node.elts}
+        call = up.get(node)
+        if isinstance(call, ast.Call):
+            own |= {k.arg for k in call.keywords if k.arg == "env" and ast.unparse(k.value) in {f"{x}.env" for x in given(node)}}
+        if not own:
+            out.append(f"{name}:{node.lineno}: the game is opened on the folder of who runs it: with own_user() (tools/own_user.py)")
+    return out
+
+
 def self_test():
     off = "; ".join(f'lab.{n} = ""' for n in NODE)
     good = f"var lab := ChemLab.new(); {off}\nview.add_child(lab)\n"
@@ -61,6 +105,14 @@ def self_test():
         assert len(faults("a", bad)) == said, (bad, faults("a", bad))
     typed = f"var lab: ChemLab = ChemLab.new(); {off}\nview.add_child(lab)\n"
     assert faults("a", typed) == [], faults("a", typed)
+    words = 'def run():\n    with own_user() as own:\n        go([*own.words, godot, "--path", p, "--", "--sleep-probe"])\n'
+    apart = 'def run():\n    with own_user() as own:\n        return on(g, own)\ndef on(g, o):\n    go([*o.words, g, "--path", p])\n'
+    held = 'def smoke():\n    with own_user() as own:\n        run([binary, "--", "--smoke"], env=own.env)\n'
+    for fine in (words, apart, held, 'go([godot, "--path", p, "-s", "tools/play.gd"])\n', 'go([godot, "--headless", "--path", p, "--import"])\n'):
+        assert opens_the_game("a", fine) == [], (fine, opens_the_game("a", fine))
+    for bad in (words.replace("*own.words, ", ""), held.replace(", env=own.env", ""), held.replace("own.env", "os.environ"), apart.replace("on(g, own)", "on(g, None)"), apart + "on(g, None)\n",
+                words.replace("own_user()", "other()"), 'def f(o):\n    go([*o.words, g, "--path", p])\n    f(o)\n', 'def run():\n    go([godot, "--path", p, "--", "--minimise-probe"])\n'):
+        assert len(opens_the_game("a", bad)) == 1, (bad, opens_the_game("a", bad))
     print("check_tool_scripts: the self-test passes")
     return 0
 
@@ -73,7 +125,9 @@ def main(argv):
         print(f"check_tool_scripts: no script under {FOLDER}")
         return 1
     found = [f for p in files for f in faults(str(p.relative_to(ROOT)), p.read_text())]
-    print("\n".join(found) or f"check_tool_scripts: {len(files)} scripts leave the player's files alone")
+    tools = sorted(TOOLS.rglob("*.py"))
+    found += [f for p in tools for f in opens_the_game(str(p.relative_to(ROOT)), p.read_text())]
+    print("\n".join(found) or f"check_tool_scripts: {len(files)} scripts and {len(tools)} tools leave the player's files alone")
     return 1 if found else 0
 
 
