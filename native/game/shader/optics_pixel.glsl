@@ -13660,6 +13660,17 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
 				if (c.w > CARRY_TURNED - 1.0) {
+					bool wet = false;
+					for (int k2 = 0; k2 < MAX_LAYERS; k2++) {
+						if (k2 >= q.layers) {
+							break;
+						}
+						Layer l = k2 == 0 ? q.l0 : k2 == 1 ? q.l1 : k2 == 2 ? q.l2 : q.l3;
+						wet = wet || (body_of(l.body) == q.refractor && l.depth_cm > 0.0);
+					}
+					if (wet) {
+						return vec3(p.x + c.y, p.y + c.z, 1.0); // (probe: the liquid by the shift alone: its surface stays level)
+					}
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
