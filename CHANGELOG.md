@@ -277,6 +277,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1751.0 (2026-12-29, Stage 1751; a flame leaves no copy of itself when the view is zoomed)
+
+- `docs/TDD_1751_FLAME_GHOSTS.md`. Zoomed in at a lit burner and back out, the eye's glare drew a large orange copy of the
+  flame above it (the user, 2026-12-29). The cause was pixels past the flame's shimmer, which show the wall under a key of
+  their own. The meter and the glare took them for a body's pixels and read the light they last held, the near flame's,
+  and the anchor carried it into a moving view. Where the wall is drawn its pixels' light is now cleared, and the meter
+  takes the wall's. `make glare-zoom` holds it: zoomed 8 times and back, then panned, main had 9 914 pixels past the white
+  against 263 before the zoom; this stage has 265.
+
 ## 0.1750.1 (2026-12-29, Stage 1746; the first moments of a liquid poured in at once)
 
 - `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`. A liquid poured in at once was eased in by its volume, so in a funnel's point it shot up; its
