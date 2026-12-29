@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
+
+- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (2.95, 1.09 s; was 2.83 over a way back of 0.5 s that began after a stop), then goes to the hand in 1.3 s (was 0.5 s); a press inside the ease takes the same acceleration. Pace test limits BACK 47 / 35 -> 66 / 49 frames (limit 68 / 51); no smoothness limit and no limit of what leaves the bottle widened.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
