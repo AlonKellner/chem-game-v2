@@ -4597,7 +4597,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					};
 					const Frame now = frame_of(lie_is), then = frame_of(lie_was);
 					const double sine = then.s * now.c - then.c * now.s; // the turn from now back to then
-					if (std::abs(sine) > TURN_CARRIED || then.c * now.c + then.s * now.s <= 0.0) {
+					if (std::abs(sine) > TURN_CARRIED || then.c * now.c + then.s * now.s <= 0.0 || std::abs(now.s) < std::abs(then.s) - 1.0e-6) {
 						continue; // (turned too far in a frame to carry its picture)
 					}
 					const double mx = static_cast<double>(is[0]) + 0.5 * static_cast<double>(is[2]), my = static_cast<double>(is[1]) + 0.5 * static_cast<double>(is[3]);
