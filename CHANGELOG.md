@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
+
+- `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

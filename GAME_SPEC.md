@@ -8157,6 +8157,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card; a chosen, held, pour or stirred vessel is outlined in full.
 - **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
   complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
   elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
