@@ -592,9 +592,16 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 			hand.ui->zoom(900.0f, 540.0f, zoom);
 			hand.pause(0.5);
 		}
+		std::vector<std::pair<float, float>> tools; // (the jacks and clips where the bench shows them, before the panel covers them)
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if ((e.name.rfind("jack:", 0) == 0 || e.name.rfind("clip:", 0) == 0) && e.x > 1340.0f && e.x < 1860.0f && e.y > 92.0f && e.y < 1012.0f) {
+				tools.emplace_back(e.x + 0.5f * e.w, e.y + 0.5f * e.h);
+			}
+		}
 		hand.press("booknote:tables");
 		hand.pause(0.8);
 		REQUIRE(hand.seen("tables:compounds"));
+		REQUIRE_MESSAGE((zoom != 1.0f || !tools.empty()), "a jack or a clip under the panel's place at 1x");
 		const auto lab_of = [&] { return nlohmann::json::parse(hand.ui->resume_point()).at("save").dump(); };
 		const std::string before = lab_of();
 		int presses = 0;
@@ -607,6 +614,16 @@ TEST_CASE("tables round 3: the panel open over the lab, a press on every place o
 				if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
 					hand.press("booknote:tables"); // (a press on a button's row may have shut nothing; if it did, ask for it again)
 				}
+			}
+		}
+		for (const auto &[tx, ty] : tools) { // (a press, a drag and a release on each tool under the panel)
+			hand.ui->pointer(tx, ty, false);
+			hand.ui->pointer(tx, ty, true);
+			hand.ui->pointer(tx - 30.0f, ty - 30.0f, true);
+			hand.ui->pointer(tx - 30.0f, ty - 30.0f, false);
+			++presses;
+			if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
+				hand.press("booknote:tables");
 			}
 		}
 		CHECK(presses > 100);
