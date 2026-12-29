@@ -140,3 +140,9 @@ Hand_frame's other reads of the carried flow or holding (asked by the inbox): `b
 
 passes on base: the let-go case (its refused turn needs a later turn queued, which the base's two-batch path has not)
 passes on base: the emptied bottle held (the base's rounds said it once a frame as well, but the case is its own check)
+
+### The final tip's table (ARM run 52457963943, on ace4439856; three runs a bench, budget 3 ms, threaded)
+Press to last flowing frame: plain 2.98 s, layers 3.72 s, extraction 3.95 to 3.97 s (main 5.97, 7.08, 6.3 to 6.43). No frame over 8 ms (worst 3.07 ms), none over 16.7, mean 1.17 to 1.85 ms, the `collect()` wait 0 ms. Layers and extraction read about 0.5 s later than on 88b02e75c6 (3.18, 3.5): the `left > 0` rule runs both rounds past a mark, so the cause is looked at in the time to 99 % of what was poured (below).
+
+### Stage 1725's test mended on this branch
+`test_puzzle_fit_1725.cpp` (main's) took up cup A with a click and sent the pointer away with the button up, which drops nothing: the second play's click on the jug took nothing up and cup A, still in the hand, poured into cup B (it passed at pace 1 because cup A had water left; at pace 2 cup A was emptied by the first pour). Cup A is now put down where it came from, and the case holds that the jug lost what cup B gained (within a twentieth) and cup A changed by under 0.05 mL. passes on base: no (fails on this branch with main merged; the puzzle is untouched)
