@@ -122,6 +122,36 @@
 	],
 	"goals": [
 		{
+			"id": "gear_on",
+			"name": "gloves, coat and goggles on",
+			"terms": [
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "gloves"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "lab_coat"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "goggles"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		},
+		{
 			"id": "empty_on_a",
 			"name": "the empty beaker on A",
 			"slot": 1,

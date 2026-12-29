@@ -283,6 +283,15 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1721.0 (2026-12-29, Stage 1721; a mark is reported without a cell)
+
+- `docs/TDD_1721_REPORT_WITHOUT_A_CELL.md`. `Lab::report` no longer reads a cell for a thing that has none (a mark): it names its id, kind and place. 1713's review minor tested.
+
+## 0.1713.0 (2026-12-28, Stage 1713; puzzle 2a's first goal is to put the gear on)
+
+- `docs/TDD_1713_THE_GEAR_GOAL.md`. A goal quantity `worn` (a piece on the person now), a goal of the person (no slot, no item), and a
+  ring on each gear icon an unmet goal's `worn` term points at, eased in and out. 1708's review minors.
+
 ## 0.1711.4 (2026-12-28, Stage 1704; the mixtures remembered, stage C's mends)
 
 - `docs/TDD_1704_MIXTURES_MEMORY.md`. First part of stage D of the compendium's four views (GAME_SPEC §13.27, §18 CV3): a mixture of `data/mixtures.json` is met when a vessel the player

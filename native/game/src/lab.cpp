@@ -1185,7 +1185,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
-			if (!Impl::slot_of(j, g.slot, why) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			// (Stage 1713) a goal with no "slot" and no "item" is the person's own (what they wear): no home in the outbox
+			const bool of_person = !j.contains("slot") && !j.contains("item");
+			if (of_person) {
+				g.slot = 0;
+			}
+			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
@@ -1213,7 +1218,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.shown = j.at("shown").get<std::string>();
 			}
-			if (impl->find_goal(g.id) >= 0 || impl->goal_in(g.slot) >= 0 || impl->find(g.id) >= 0) {
+			if (impl->find_goal(g.id) >= 0 || (g.slot > 0 && impl->goal_in(g.slot) >= 0) || // (Stage 1713: goals of the person have no slot, and may be many)
+			     impl->find(g.id) >= 0) {
 				why = "the bench's goal \"" + g.id + "\" shares its id or its slot";
 				return nullptr;
 			}
@@ -1612,6 +1618,8 @@ LabView Lab::view() const {
 	out.conserved = check_C9(m.genesis, m.supplied, m.retired, now).empty(); // (Stage 61: across the boundary)
 	// (Stage 1663) and what it is holding back of a command it took: the first vessel whose tilt its own solids cap,
 	// in the player's words. It stands while the cap stands, so the screen can show it as a refusal's reason is shown.
+	out.person_said = m.person_said;
+	out.person_said_n = m.person_said_n;
 	out.held_back.clear();
 	for (const Item &x : m.items) {
 		if (x.swell_capped) {

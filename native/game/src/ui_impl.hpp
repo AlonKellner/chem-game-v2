@@ -1108,6 +1108,8 @@ struct Ui::Impl {
 	// (Stage 1663) the held-back line last put in `message`, so the same cap does not say it at every frame. Let go
 	// as soon as the lab holds nothing back, which is what makes the telling once a SHAKE and not once a bench.
 	std::string held_back_said;
+	uint64_t person_said_seen = 0; // (Stage 1713) the lab's count of words about the person's gear that the notice line has told
+	bool person_said_seen_set = false;
 	uint64_t message_stamp_seen = 0; // (Stage 1698) the highest stamp of `message` the notice line has read: a higher one is a telling
 	// and the line as the ROOM shows it (`message` alone is painted in the Details panel, which is shut: Watch's
 	// finding, and every refusal's reason on main has it too). Its own words, kept while the alpha eases out.
@@ -4362,6 +4364,11 @@ struct Ui::Impl {
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);
+	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
+	std::array<float, 4> gear_hint{};
+	bool gear_pointed(int k) const;
+	void ease_gear_hint(double seconds);
+	bool gear_hint_moving() const;
 	bool goal_strip_moving() const;
 	// (Stage 1663, found in review) the held-back line eases too, so a frame is kept while it does: without this
 	// `at_rest()` let `keep_frame` return before `ease_held_back`, and on a bench whose step outlasts a frame the
