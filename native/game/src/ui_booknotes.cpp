@@ -10,6 +10,7 @@
 // panel's. Where it is open it is shown that far to the left: a point of the screen over it moved into its space
 // (to_panel), a point of its space onto the screen (from_panel), the draw list's commands on their way to the host
 // (onto_screen)
+#include "lab/mixtures.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -733,7 +734,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				std::vector<SubstanceView> in;
 				if (!measured) {
 					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
-						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < 0.00005)) {
+						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
 							in.push_back(c);
 						}
 					}

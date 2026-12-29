@@ -2168,6 +2168,9 @@ std::string Ui::progress() const {
 	if (!mem.met.empty()) {
 		out["met"] = mem.met;
 	}
+	if (!mem.met_mixtures.empty()) { // (Stage 1704, additive: an older file has none, and an older game reads this one's, its "met" unchanged)
+		out["met_mixtures"] = mem.met_mixtures;
+	}
 	if (!mem.looked.empty()) {
 		nlohmann::json looked = nlohmann::json::array(), fresh = nlohmann::json::array();
 		for (const auto &[symbol, is_new] : mem.looked) {
@@ -2220,6 +2223,15 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 			} else {
 				memory.looked[v.get<std::string>()] = std::string_view(key) == "looked_new" || memory.looked[v.get<std::string>()];
 			}
+		}
+	}
+	if (j.contains("met_mixtures")) { // (Stage 1704) ids of data/mixtures.json's rows; one the file lacks is kept, as a species' the table lacks is (another build may)
+		if (!j.at("met_mixtures").is_array() || !std::all_of(j.at("met_mixtures").begin(), j.at("met_mixtures").end(), [](const nlohmann::json &v) { return v.is_string(); })) {
+			why = "progress's \"met_mixtures\" holds mixtures' ids";
+			return false;
+		}
+		for (const nlohmann::json &v : j.at("met_mixtures")) {
+			memory.met_mixtures.insert(v.get<std::string>());
 		}
 	}
 	// (Stage 1435) the puzzles in sequence, and a puzzle the player was let in up to (an id the catalogue has not: none)

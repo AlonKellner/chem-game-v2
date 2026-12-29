@@ -6,6 +6,7 @@
 // press on a row pinning its substance's card. The rows of what is not met are never made.
 #include "ui_impl.hpp"
 
+#include "lab/mixtures.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/names.hpp"
 
@@ -70,9 +71,16 @@ auto Ui::Impl::meet_frame() -> void {
 		if (lab_view.secret && lab_view.limits.hides(v.id, "contents")) { // (Stage 1691, §13.10) a secret vessel's contents are told to nobody: not met, so not listed
 			continue;
 		}
+		std::vector<SubstanceView> held; // (the same readout's test, kept for the mixtures' recognizers)
 		for (const SubstanceView &s : v.contents) {
-			if (!s.wall && !(s.phase == 'a' && s.g < 0.00005)) {
+			if (!s.wall && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
 				meet(s.species);
+				held.push_back(s);
+			}
+		}
+		for (const mixtures::Mixture *m : compendium::mixtures_in(held, table_of(view.table))) { // (Stage 1704) a blend of a row is met; one of no row adds none
+			if (memory.meet_mixture(m->id)) {
+				++memory_stamp;
 			}
 		}
 	}
@@ -604,6 +612,15 @@ auto Ui::Impl::paint_compendium() -> void {
 	const std::string foot = (below > 0 ? text_of("... %.0f more below \xC2\xB7 ", static_cast<double>(below)) : std::string()) + "substances not yet met stay hidden";
 	const float w = static_cast<float>(typeset::width(foot, 12.0f));
 	text_in(NOTEBOOK.x + (NOTEBOOK.w - w) / 2.0f, NOTEBOOK.y + ref_dh() - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
+}
+
+std::vector<std::string> Ui::met_mixtures() const {
+	impl_->collect();
+	std::vector<std::string> out;
+	for (const mixtures::Mixture *m : compendium::mixtures_met(impl_->memory)) {
+		out.push_back(m->id);
+	}
+	return out;
 }
 
 std::vector<std::string> Ui::met_substances() const {

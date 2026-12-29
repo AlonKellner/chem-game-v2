@@ -1,5 +1,6 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/names.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/actions.hpp"
 #include "lab/shock.hpp"
 #include "lab/scan.hpp"
@@ -411,7 +412,7 @@ auto Ui::Impl::colour_said(int index) const -> std::string {
 std::vector<std::string> Ui::Impl::held_lines(const std::vector<SubstanceView> &contents) {
 	std::vector<std::string> out;
 	for (const SubstanceView &s : contents) {
-		if (s.wall || (s.phase == 'a' && s.g < 0.00005)) {
+		if (s.wall || (s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
 			continue; // (Stage 63) a dissolved trace that reads nothing here: water's own ions, a hydrolysis's
 		}
 		for (std::string &line : content_rows(s)) { // (Stage 1163) its names for a reader, before its formula
@@ -919,7 +920,7 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			int told = 0;
 			for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
-				if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
+				if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < lab::mixtures::TRACE_G) || told >= 3) {
 					continue;
 				}
 				const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
