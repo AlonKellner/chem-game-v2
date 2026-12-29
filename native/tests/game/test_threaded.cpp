@@ -560,9 +560,7 @@ TEST_CASE("threaded: the pour panel's target keeps its full outline while the po
 		const int now = outline_below(*ui, fx, fy);
 		jump = std::max(jump, std::abs(now - was));
 		was = now;
-		if (frames > 30) { // (the pointer is away from it: only the pour holds it)
-			least = std::min(least, now);
-		}
+		least = std::min(least, now); // (the pointer is away from it: only the pour holds it)
 	}
 	for (int k = 0; k < 3; ++k) { // (the frame where the command ends, and the ones after)
 		ui->frame(1.0 / 120.0);
@@ -570,7 +568,7 @@ TEST_CASE("threaded: the pour panel's target keeps its full outline while the po
 		jump = std::max(jump, std::abs(now - was));
 		was = now;
 	}
-	CHECK(frames > 30);
+	CHECK(frames > 10); // (the vessel's way to the mouth alone is about 18 frames)
 	CHECK_MESSAGE(least > 200, "the pour's target lost its outline while the command ran: " << least);
 	CHECK_MESSAGE(jump < 100, "an outline changed in a frame by " << jump);
 }

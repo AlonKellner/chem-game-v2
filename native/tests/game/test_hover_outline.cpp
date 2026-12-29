@@ -361,23 +361,29 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	REQUIRE_MESSAGE(ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:jar", x, y));
-	// (frames are kept short meanwhile, as the bench is busy: the level moves with every one, kept or not)
+	// (none is kept short while an outline moves: at_rest() counts it; the level moves with every frame of the ease)
 	const auto ease = [&](int target, const char *what) {
-		const int64_t kept = ui->frames_kept();
-		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, still = 0;
-		for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
+		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, stuck = 0;
+		for (int f = 0; f < 100; ++f) { // (the hover's half second and the ease of 0.15 s, and more)
 			ui->frame(1.0 / 120.0);
 			ui->draw();
 			const int at = ring_near(*ui, x, y, 60.0f).alpha;
 			jump = std::max(jump, std::abs(at - was));
-			still += (at == was && f >= 1 && f < 8 && at != (target > 0 ? 140 : 0)) ? 1 : 0;
+			stuck += (at == was && at > 5 && at < 135) ? 1 : 0; // (part way, and it did not move)
 			was = at;
 		}
-		CHECK_MESSAGE(ui->frames_kept() > kept, what << ": no frame of the ease was kept short: the case did not reach what it holds");
-		CHECK_MESSAGE(still == 0, what << ": " << still << " of its first frames did not move the outline");
+		CHECK_MESSAGE(stuck == 0, what << ": " << stuck << " frames part way did not move the outline");
 		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
 		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
 	};
-	ui->focus("item:jar"); // (the keys on it count as hovered)
+	ui->pointer(x, y, false); // (the pointer rests on it)
 	ease(1, "in");
+	ui->pointer(5.0f, 5.0f, false); // (and away)
+	ease(0, "out");
+	const int64_t kept = ui->frames_kept(); // (the bench is busy all the same: once the outline stands, frames are kept short again)
+	for (int f = 0; f < 4000 && ui->frames_kept() == kept; ++f) {
+		ui->frame(1.0 / 120.0);
+		ui->draw();
+	}
+	CHECK_MESSAGE(ui->frames_kept() > kept, "no frame was kept once the outline stood: the case did not hold the busy bench it says");
 }
