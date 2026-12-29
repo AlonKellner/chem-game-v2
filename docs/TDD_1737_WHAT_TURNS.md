@@ -194,6 +194,19 @@ The GPU upright's over_share falls from main's 11.3 to 2.2. `bench/carry/poured.
 Frame 1200 (the pour, over another body, GPU): 19 changed pixels there, so one pixel more is 5 %; 50 % against main's
 43.8 %. Left as it is (the Judge): the rendering guard is aimed at it.
 
+## kept.1's shared corners (the user's "A")
+
+Stage 1742 left `lab_tests` kept.1 failing on main by 3 of 1 564 800 samples: a pixel's second colour read exactly where its
+beam is traced and by ratio where it is held, and Stage 518 lets a shared corner hold what a pixel's own traces again
+(`docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`). The user (inbox/user_words.md, 2026-12-29T16:48:13Z, asked 16:00): "yes to
+both, and A": a sample may differ by up to 0.08 on the eye metric, a number chosen after the results were seen (0.025 the
+worst, 8 visible). Only that comparison changes: the estimates are compared bit for bit as before, and O12, the point counts
+and every other check of the case are as they were. The metric is read on the colours themselves, as the 0.025 was: the
+test's `eye_between` reads a display's 8-bit codes, where one code apart is 0.44 (the Mac's run: one sample, (947, 988), one
+code apart there, 0.025 unshown). The case shows the allowance still finds a fault: that sample pushed to 1.01 times 0.08 is
+counted, to 0.99 times it is not. On this Mac kept.1 passes (0 of 1 564 800 apart, 225 with other histories); it comes off
+main's known failures when main's run passes it.
+
 ## The pass's cost on the GPU
 
 `make pass-cost` (data/plays/cost.json, this Mac, M3 Pro, Forward+), one run each, the pass's frame median (mean), main |
