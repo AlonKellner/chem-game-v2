@@ -151,16 +151,30 @@ Each mend of review 1 and 2 was taken out by hand, its test run locally (`make c
 | round 6 no. 1: a chip over the panel is in front of it (press) | `!press_on_chip` out of `tables_press` | `tables round 3: a pour chip lying over the open panel ...` | `test_tables_round3.cpp:783` `with == without` (pinned or not, a chip that acts and `cancel`) |
 | round 6 no. 1: the body's press (`ref_tab_press`) leaves a chip | `!press_on_chip` out of `ref_tab_press` | same | `test_tables_round3.cpp:783` (the pinned menu's press fell to the body) |
 | round 6 no. 1: the release guard leaves a press that began on a chip (`cancel` keeps the vessel in the hand) | the `press_on_chip` and chip-point terms out of the release guard (`ui.cpp`) | same | `test_tables_round3.cpp:782` (the message) and `:783` |
-| round 6 no. 2: the release guard over the open panel | the guard's condition made false | `tables round 3: things CARRIED ...` | `test_tables_round3.cpp:859` `lab_of() == before`, for `frame:camera` only (1x and zoomed) |
-| round 6 no. 3: a supply's copy goes with the release | `m.follow()` out of the guard | same | `test_tables_round3.cpp:854` `count() == items`, for `item:chalk` (1x and zoomed) |
+| round 6 no. 2: the release guard over the open panel | the guard's condition made false | `tables round 3: things CARRIED ...` (round 7: released over a real target of the bench under the panel) | `test_tables_round3.cpp:906`, `:910` `lab_of() == before` for all six (`port:`, `sense:`, `frame:`, `drawer:`, `item:`, `outlet:`, 1x and zoomed 2.5), with `:905` for the two cabinet drags |
+| round 6 no. 3: a supply's copy goes with the release | `m.follow()` out of the guard | same | `test_tables_round3.cpp:905` `count() == items`, for `item:chalk` and `drawer:alarm` (1x and zoomed) |
 | round 6 no. 4: pinned turns on only by the handle or a page | none (a property of the one function) | `tables round 3: thousands of seeded sequences ...` | `test_tables_round3.cpp:528`, `:529` (the exemption for `CoverClosed` is gone) |
 
-Round 6 says plainly what cannot fail: with the release guard taken out the drags of `port:`, `sense:`, `drawer:` (a cabinet's part), `item:` (a supply) and `outlet:` still end with the lab as it
-was, because let go on the panel's place (off the bench) their own release branches place nothing; they are asserted in hand before the release (`hand_busy`) and the lab's save the same
-after, at 1x and zoomed 2.5, and only the camera's frame (let go on the room it is set there) fails the guard. A lead has no release: it begins and ends on presses, so `a lead dragged onto
+Round 6 said that with the release guard out only the camera's frame failed: the drop point (1600, 600) was off the bench (x 400 to 1520), so port, sense, outlet and cabinet-part drags
+placed nothing, and the "in the hand" assertion was `hand_busy()`, true whenever the pointer is down. Round 7 mends the test (below): each of the six is let go at a point UNDER the panel and ON
+the bench, over a real target (an alarm part on a free square, a vessel for the sense line and for the outlet, the free square for the part and the supply, a far room point for the frame), and
+"in the hand" is what is DRAWN (the line, the ghost, the frame's place, the supply's copy). A lead has no release: it begins and ends on presses, so `a lead dragged onto
 a jack under the panel` is removed from the claims; a press on a jack or a clip under the panel is the press test's (`a press on every place of it changes nothing`). `CoverOpened` and
 `CoverClosed` are sent by no screen code (`right_event` computes `covered` from `drawer_shown`): only the seeded sequences send them, as the comment in `lab/right_panel.hpp` says. The release
-guard now carries `press_on_chip` (set at the press, `ui_impl.hpp`), because a press on `cancel` closes the chips and leaves the vessel in the hand: the release is then no chip's by position.
+guard carries `press_on_chip` alone (set at the press, `ui_impl.hpp`; round 7 dropped the release-point term): a press on `cancel` closes the chips and leaves the vessel in the hand.
+
+| mend (round 7, the Judge's last rulings) | taken out as | test | the failing line |
+|---|---|---|---|
+| M1: the release guard is decided by where the PRESS began (`press_on_chip`), not by a chip lying under the release | `&& !(m.chips_shown() && m.chip_at(m.screen_px, m.screen_py))` put back (`ui.cpp`) | `tables round 3: a vessel carried with the pour chips shown, pressed on the bench ... slid onto a chip ...` | `test_tables_round3.cpp:1043` (the save differs by more than `in_hand`: the vessel was set down at the chip), 1x and zoomed |
+| M2: ONE helper (`press_at_chip`) for the three synthetic presses on a chip (`chip_let_go`, both in `type_amount`): the pointer's place (screen and bench) is the chip's centre for the press, then put back | the two assignments out of `press_at_chip` | `tables round 3: an amount typed in the pinned menu, the pointer resting on the open panel ...` | `test_tables_round3.cpp:1073` (a tip's grams), `:1075` (a pour's mL), `:1077` (a row of the panel was pressed), 1x and zoomed |
+| M2: the same for `chip_let_go` | same | `tables round 3: a held chip pressed and let go at once somewhere else ...` | `test_tables_round3.cpp:1106`, let go on a tab of the panel (1x and zoomed) |
+| M3: the carried-things test could not fail | the guard's condition made false | `tables round 3: things CARRIED ...` | see the round 6 row above: all six fail at `:906`, `:910` |
+
+`chips_press` ignores its two arguments and reads the pointer's SCREEN place, so the helper sets `screen_px`, `screen_py`, `pointer_screen_x`, `pointer_screen_y`, `px`, `py` to the chip's
+centre: a chip's press by `chips_press` (a pinned menu's own press) and by the buttons of `press` further down are one and the same as the click's; the place is put back after, so a pointer resting on the open panel (a
+density being read) stays where it was and the panel as it was. Not shown failing: a pressed chip let go "just off the panel's edge" (x = 1335, the second variant of the `a held chip ...` test) passes with the helper's
+assignments out too, because `press` further down finds the chip's button by the position it is given; the variant stays as the edge's claim. No held chip (`pour`, `gentle`) lies over the panel in the
+tested layouts (the ring puts them on the side of the vessel carried), so the chip pressed over the panel is the `invert` chip of the guard test (M1), which is not held.
 
 No test to take a mend out of: `TABLES_BUTTONS` removed (the compiler), the lesson's card place asserted after the return (an assertion added; the code did not change),
 the rows' content asserted by the buttons' test (the last line of its row above).

@@ -954,7 +954,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.storage_scrolling = false;
 				return;
 			}
-			if (m.hit_open(Impl::Drawer::Tables).has(m.screen_px, m.screen_py) && !m.press_on_chip && !(m.chips_shown() && m.chip_at(m.screen_px, m.screen_py)) && !m.pouring && m.tap_fill < 0 &&
+			if (m.hit_open(Impl::Drawer::Tables).has(m.screen_px, m.screen_py) && !m.press_on_chip && !m.pouring && m.tap_fill < 0 &&
 					(m.drag >= 0 || m.framing >= 0 || m.probing >= 0 || m.making >= 0 || m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0)) {
 				// (Stage 1712, the Judge's rule) a release over the open panel never reaches the bench under it: what was held goes back where it was taken
 				// from (a supply is simply let go), no menu opens; decided here, in screen positions, before any tool of the bench sees the release

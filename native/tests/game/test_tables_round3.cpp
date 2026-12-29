@@ -8,6 +8,7 @@
 #include "lab/right_panel.hpp"
 #include "lab/tutorial.hpp"
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <fstream>
@@ -784,20 +785,46 @@ TEST_CASE("tables round 3: a pour chip lying over the open panel is in front of 
 	}
 	}
 }
-TEST_CASE("tables round 3: things CARRIED and let go over the open panel: a line from a port or a sense, a camera's frame, a cabinet's part, a supply, a condenser's outlet: each was in the hand, and the lab is as it was, at 1x and zoomed (Stage 1712)") {
-	// (a lead has no release: it begins and ends on presses, so a lead onto a jack under the panel is the press test above's, not a drag's)
+namespace {
+
+// what is DRAWN about a point of the screen: every command of the picture that touches a box about it, as numbers (a carried thing, a line or a
+// frame in the hand shows here; the panel under it is in both of two pictures taken at the same point)
+std::vector<std::array<float, 8>> drawn_about(Hand &hand, float cx, float cy) {
+	std::vector<std::array<float, 8>> out;
+	for (const lab::DrawCommand &c : hand.ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Text || c.type == lab::DrawCommand::Polygon) {
+			continue;
+		}
+		const float x0 = std::min(c.x, c.type == lab::DrawCommand::Line ? c.w : c.x + c.w), x1 = std::max(c.x, c.type == lab::DrawCommand::Line ? c.w : c.x + c.w);
+		const float y0 = std::min(c.y, c.type == lab::DrawCommand::Line ? c.h : c.y + c.h), y1 = std::max(c.y, c.type == lab::DrawCommand::Line ? c.h : c.y + c.h);
+		if (c.type == lab::DrawCommand::Circle ? (std::fabs(c.x - cx) < 40.0f + c.w && std::fabs(c.y - cy) < 40.0f + c.w) : (x1 >= cx - 40.0f && x0 <= cx + 40.0f && y1 >= cy - 40.0f && y0 <= cy + 40.0f)) {
+			out.push_back({ static_cast<float>(c.type), static_cast<float>(c.color), c.x, c.y, c.w, c.h, c.width, 0.0f });
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("tables round 3: things CARRIED and let go over the open panel, over a real target of the bench under it: a line from a port or a sense, a camera's frame, a cabinet's part, a supply, a condenser's outlet: each was in the hand (drawn), and the lab is as it was, at 1x and zoomed (Stage 1712)") {
+	// (a lead has no release: it begins and ends on presses, so a lead onto a jack under the panel is the press test above's, not a drag's; the port's and
+	// the sense's drags here are from the handle, pressed and moved, let go on the target: a wire, a sensed vessel, a frame, a part, a copy, a drain, each made
+	// at the release if the guard of the release is out)
 	struct Take {
 		std::string bench, what;
 		bool supplies; // taken from the cabinet's drawer
 		std::string tab;
+		std::vector<std::string> setup; // commands, after the bench's own
+		std::string target; // the thing the release lies on (a vessel), or empty: the free square (52,16)
+		int zoom_about = 0; // 0: the release's point, 1: the handle (far from it)
 	};
 	const std::vector<Take> takes = {
-		{ "data/benches/lab.json", "port:monitor1", false, "" },
-		{ "data/benches/lab.json", "sense:monitor1", false, "" },
-		{ "data/benches/lab.json", "frame:camera", false, "" },
-		{ "data/benches/lab.json", "drawer:alarm", true, "tab:parts" },
-		{ "data/benches/lab.json", "item:chalk", true, "" },
-		{ "data/benches/demo.json", "outlet:condenser", false, "" },
+		{ "data/benches/lab.json", "port:monitor1", false, "", { R"({"do":"part","kind":"alarm","at":[52,16]})" }, "" },
+		{ "data/benches/lab.json", "sense:monitor1", false, "", { R"({"do":"place","item":"flask","at":[50,18]})" }, "item:flask" },
+		{ "data/benches/lab.json", "frame:camera", false, "", { R"({"do":"place","item":"camera","at":[17,1]})" }, "", 1 },
+		{ "data/benches/lab.json", "drawer:alarm", true, "tab:parts", {}, "" },
+		{ "data/benches/lab.json", "item:chalk", true, "", {}, "" },
+		{ "data/benches/demo.json", "outlet:condenser", false, "", { R"({"do":"place","item":"condenser","at":[43,12]})", R"({"do":"place","item":"beaker","at":[48,15]})" }, "item:beaker" },
 	};
 	for (const Take &t : takes) {
 		for (const float zoom : { 1.0f, 2.5f }) {
@@ -810,9 +837,10 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel: a line
 			REQUIRE_MESSAGE(p.click("pause", why), why);
 			p.frames(2);
 			if (t.bench.find("lab.json") != std::string::npos) {
-				REQUIRE_MESSAGE(p.drag("item:flask", "square:25,27", why), why);
-				REQUIRE_MESSAGE(p.drag("drawer:monitor", "square:15,16", why), why);
-				REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"camera","at":[17,1]})", why), why);
+				REQUIRE_MESSAGE(p.drag("drawer:monitor", "square:40,16", why), why);
+			}
+			for (const std::string &c : t.setup) {
+				REQUIRE_MESSAGE(p.ui->lab().command(c, why), c << ": " << why);
 			}
 			p.ui->whole_view();
 			p.frames(3);
@@ -820,6 +848,26 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel: a line
 			hand.ui = std::move(p.ui);
 			hand.remember(progress_of(many(), {}));
 			hand.pause(0.5);
+			// the release's point: on the target, UNDER the panel (x from 1340) and on the bench (to 1520)
+			float tx = 1450.0f, ty = 440.0f + 16.5f * 20.0f;
+			if (!t.target.empty()) {
+				REQUIRE_MESSAGE(hand.seen(t.target, tx, ty), t.target << " not on the screen");
+			}
+			if (zoom != 1.0f) {
+				float ax = tx, ay = ty;
+				if (t.zoom_about != 0) {
+					float sx = 0.0f, sy = 0.0f;
+					REQUIRE_MESSAGE(hand.seen(t.what, sx, sy), t.what << " not on the screen");
+					ax = sx;
+					ay = sy;
+				}
+				hand.ui->zoom(ax, ay, zoom); // (about the release's point: it stays where it is; or the handle)
+				hand.pause(0.5);
+				if (!t.target.empty()) {
+					REQUIRE_MESSAGE(hand.seen(t.target, tx, ty), t.target << " not on the screen, zoomed");
+				}
+			}
+			REQUIRE_MESSAGE((tx > 1345.0f && tx < 1520.0f && ty > 100.0f && ty < 1000.0f), "the release's point lies on the bench under the panel: " << tx << " " << ty);
 			hand.press("booknote:tables");
 			hand.pause(0.8);
 			REQUIRE(hand.seen("tables:elements"));
@@ -832,31 +880,230 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel: a line
 			}
 			float px = 0.0f, py = 0.0f;
 			REQUIRE_MESSAGE(hand.seen(t.what, px, py), "not on the screen");
-			if (zoom != 1.0f) {
-				hand.ui->zoom(px, py, zoom);
-				hand.pause(0.5);
-				REQUIRE_MESSAGE(hand.seen(t.what, px, py), "not on the screen, zoomed");
-			}
 			const auto lab_of = [&] { return nlohmann::json::parse(hand.ui->resume_point()).at("save").dump(); };
 			const auto count = [&] { return hand.ui->lab().view().items.size(); };
 			const std::string before = lab_of();
 			const size_t items = count();
+			hand.glide(tx, ty, 0.3); // (the picture at the point with nothing in the hand: the panel's, and the target's; no rest, no name's card)
+			const auto bare = drawn_about(hand, tx, ty);
 			hand.glide(px, py, 0.6);
-			hand.pause(0.1);
+			hand.pause(2.0);
+			CHECK_MESSAGE(hand.ui->name_at(hand.x, hand.y) == t.what, "the press lies on the handle: " << hand.ui->name_at(hand.x, hand.y));
 			hand.held = true;
 			hand.frame();
-			hand.glide(1600.0f, 600.0f, 0.9); // (carried onto the open panel)
+			hand.glide(tx, ty, 0.9); // (carried onto the target under the open panel)
 			hand.pause(0.2);
-			REQUIRE_MESSAGE(hand.ui->hand_busy(), "in the hand before the release");
+			// (in the hand: a line, a ghost, a frame's body, a supply's copy: what is drawn about the pointer is more than the panel's and the target's)
+			float fx = -1000.0f, fy = -1000.0f;
+			const bool framed = t.what == "frame:camera" && (hand.ui->locate("frame:camera", fx, fy) || true) && std::fabs(fx - hand.x) < 150.0f && std::fabs(fy - hand.y) < 150.0f;
+			const bool copied = t.supplies && t.tab.empty() && count() == items + 1;
+			CHECK_MESSAGE((drawn_about(hand, tx, ty) != bare || framed || copied), "in the hand before the release: what is drawn is more than without");
+			const auto carried_picture = drawn_about(hand, tx, ty);
 			REQUIRE_MESSAGE(hand.seen("tables:elements"), "the panel open under what is carried");
 			hand.held = false;
 			hand.ui->pointer(hand.x, hand.y, false); // (the release, no frame after it)
 			CHECK_MESSAGE(count() == items, "a supply's copy is gone with the release itself, not at the frame's end");
+			CHECK_MESSAGE(lab_of() == before, "the lab as it was, at the release itself");
 			hand.frame();
 			hand.pause(0.5);
-			CHECK_FALSE(hand.ui->hand_busy());
 			CHECK(hand.seen("tables:elements"));
 			CHECK_MESSAGE(lab_of() == before, "the lab as it was");
+			CHECK_MESSAGE((count() == items && (t.what == "frame:camera" || copied || drawn_about(hand, tx, ty) != carried_picture)), "nothing is in the hand after it: the picture at the pointer is not the carried one");
+		}
+	}
+}
+
+namespace {
+
+// (Stage 1712) two vessels on a bench, the placed one so far from the screen's right that the pour chip, on the side of the one carried, straddles the panel's edge, so that the pair's chips lie over the open tables' panel: one carried over
+// the other with the panel open, the menu pinned by the right button as a person opens it
+nlohmann::json two_vessels(const bool solid) {
+	nlohmann::json b = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 } } } };
+	const nlohmann::json contents = solid ? nlohmann::json{ { "sodium_chloride", { { "g", 3 } } } } : nlohmann::json{ { "water", { { "g", 20 } } } };
+	b["items"] = nlohmann::json::array({
+			{ { "id", "mix" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 36, 12 } }, { "contents", contents } },
+			{ { "id", "flask" }, { "kind", "vessel" }, { "glassware", "conical_flask" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 80 }, { "at", { 31, 12 } } },
+	});
+	return b;
+}
+
+void carry_over(Hand &hand, const bool solid, const float zoom, const bool paused = false, const bool pinned = true) {
+	std::string why;
+	hand.ui = lab::Ui::open(two_vessels(solid).dump(), why);
+	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.ui->whole_view();
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	if (paused) {
+		hand.press("pause"); // (the clock stands: the save to compare is the hands' alone)
+	}
+	float fx = 0.0f, fy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(hand.seen("item:flask", fx, fy));
+	if (zoom != 1.0f) {
+		hand.ui->zoom(fx, fy, zoom);
+		hand.pause(0.5);
+		REQUIRE(hand.seen("item:flask", fx, fy));
+	}
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:elements"));
+	REQUIRE(hand.seen("item:mix", mx, my));
+	hand.glide(mx, my, 0.5);
+	hand.click(); // (taken up by a click: in the hand, carried over the other)
+	hand.glide(fx, fy, 0.8);
+	hand.pause(0.8);
+	if (pinned) {
+		hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight); // (the menu pinned by the right button)
+		hand.ui->pointer(hand.x, hand.y, true, lab::Ui::ModRight);
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight);
+	}
+	hand.pause(0.5);
+}
+
+// where a chip of the pair lies (its centre), by name; false if not shown
+bool chip_at_name(Hand &hand, const std::string &name, float &cx, float &cy) {
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == name) {
+			cx = e.x + 0.5f * e.w;
+			cy = e.y + 0.5f * e.h;
+			return true;
+		}
+	}
+	return false;
+}
+
+double liquid_of(Hand &hand, const std::string &id) {
+	for (const lab::ItemView &v : hand.ui->lab().view().items) {
+		if (v.id == id) {
+			return v.liquid_ml;
+		}
+	}
+	return -1.0;
+}
+
+// what the open panel shows, as the names of its parts: the same before and after a press the panel did not get
+std::string panel_names(Hand &hand) {
+	std::string out;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.x + e.w > 1340.0f && e.y > 90.0f && e.y < 1010.0f && e.name.rfind("panel:", 0) != 0 && e.name.rfind("item:", 0) != 0 && e.name.rfind("card:", 0) != 0) {
+			out += e.name + "@" + std::to_string(std::lround(e.y)) + ";";
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("tables round 3: a vessel carried with the pour chips shown, pressed on the bench between them and slid onto a chip over the open panel, is let go there: it goes back, the lab as it was (Stage 1712)") {
+	for (const float zoom : { 1.0f, 2.5f }) {
+		INFO("zoom ", zoom);
+		Hand hand;
+		carry_over(hand, false, zoom, true, false);
+		float cx = 0.0f, cy = 0.0f;
+		std::string chip;
+		for (const lab::a11y::Element &e : hand.ui->elements()) { // (a chip of the pair lying over the open panel)
+			if (chip.empty() && e.name.rfind("panel:", 0) == 0 && e.name != "panel:amount" && e.name.rfind("panel:slider", 0) != 0 && e.x + 0.5f * e.w > 1345.0f && e.y > 100.0f && e.y < 1000.0f) {
+				chip = e.name;
+				cx = e.x + 0.5f * e.w;
+				cy = e.y + 0.5f * e.h;
+			}
+		}
+		REQUIRE_MESSAGE(!chip.empty(), "a chip lies over the open panel");
+		const auto lab_of = [&] { return nlohmann::json::parse(hand.ui->resume_point()).at("save").dump(); };
+		const std::string before = lab_of();
+		float fx = 0.0f, fy = 0.0f;
+		REQUIRE(hand.seen("item:flask", fx, fy));
+		float bx = 0.0f, by = 0.0f;
+		for (const std::array<float, 2> d : { std::array<float, 2>{ -150.0f, 250.0f }, { -300.0f, -250.0f }, { 0.0f, -330.0f }, { -450.0f, 100.0f }, { 150.0f, -300.0f } }) {
+			if (bx == 0.0f && hand.ui->name_at(fx + d[0], fy + d[1]).rfind("square:", 0) == 0) {
+				bx = fx + d[0];
+				by = fy + d[1];
+			}
+		}
+		REQUIRE_MESSAGE(bx > 0.0f, "a place of the bench clear of the chips");
+		hand.glide(bx, by, 0.5);
+		hand.pause(0.3);
+		hand.held = true; // (pressed there: the vessel in the hand is put down by this press, and is let go where the button is)
+		hand.frame();
+		hand.glide(fx, fy, 0.5); // (carried back over the other with the button down: its chips shown again)
+		hand.pause(0.3);
+		REQUIRE_MESSAGE(chip_at_name(hand, chip, cx, cy), "its chips shown again");
+		hand.glide(cx, cy, 0.5); // (slid onto the chip: it is only the RELEASE that lies on it)
+		REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == chip, hand.ui->name_at(hand.x, hand.y));
+		REQUIRE_MESSAGE(hand.ui->hand_busy(), "still in the hand");
+		hand.held = false;
+		hand.frame();
+		hand.pause(0.5);
+		CHECK_FALSE(hand.ui->hand_busy());
+		// (the save as it was, but for the hand: the vessel was in it, and is back on its place now)
+		const nlohmann::json changes = nlohmann::json::diff(nlohmann::json::parse(nlohmann::json::parse(before).get<std::string>()), nlohmann::json::parse(nlohmann::json::parse(lab_of()).get<std::string>()));
+		for (const nlohmann::json &c : changes) {
+			const std::string path = c.at("path").get<std::string>();
+			CHECK_MESSAGE((path.size() > 8 && path.compare(path.size() - 8, 8, "/in_hand") == 0), "the lab changed at the release: " << c.dump());
+		}
+	}
+}
+
+TEST_CASE("tables round 3: an amount typed in the pinned menu, the pointer resting on the open panel: Enter pours it and leaves the panel as it was, a tip's grams the same, at 1x and zoomed (Stage 1712)") {
+	for (const bool solid : { false, true }) {
+		for (const float zoom : { 1.0f, 2.5f }) {
+			INFO(std::string(solid ? "tip" : "pour"), " at zoom ", zoom);
+			Hand hand;
+			carry_over(hand, solid, zoom);
+			REQUIRE_MESSAGE(hand.seen(solid ? "panel:tip:sodium_chloride" : "panel:pour"), "the chip");
+			hand.type("1");
+			float rx = 0.0f, ry = 0.0f;
+			REQUIRE(hand.seen("tables:elements", rx, ry));
+			hand.glide(rx, ry, 0.5); // (resting on the open panel, as a person reading it)
+			hand.pause(0.5);
+			const std::string panel_before = panel_names(hand);
+			const double flask_before = liquid_of(hand, "flask");
+			float sg = 0.0f;
+			for (const lab::ItemView &v : hand.ui->lab().view().items) {
+				sg += v.id == "flask" ? static_cast<float>(lab::grams(v, "sodium_chloride")) : 0.0f;
+			}
+			hand.ui->key(lab::Ui::KeyEnter);
+			hand.pause(0.5);
+			float tipped = 0.0f;
+			for (const lab::ItemView &v : hand.ui->lab().view().items) {
+				tipped += v.id == "flask" ? static_cast<float>(lab::grams(v, "sodium_chloride")) : 0.0f;
+			}
+			if (solid) {
+				CHECK_MESSAGE(tipped - sg == doctest::Approx(1.0).epsilon(1e-3), "the grams typed tipped: " << tipped - sg);
+			} else {
+				CHECK_MESSAGE(liquid_of(hand, "flask") - flask_before == doctest::Approx(1.0).epsilon(0.05), "the mL typed poured: " << liquid_of(hand, "flask") - flask_before);
+			}
+			CHECK_MESSAGE(panel_names(hand) == panel_before, "the panel as it was: no row of it was pressed");
+		}
+	}
+}
+
+TEST_CASE("tables round 3: a held chip pressed and let go at once somewhere else than on it, on the open panel or just off its edge, acts as a click (Stage 1712)") {
+	// (no chip of the pour that is HELD lies over the panel, the ring being clear of the vessel on the side of the one carried; the let-go place is the panel's)
+	for (const float zoom : { 1.0f, 2.5f }) {
+		for (const bool on_row : { true, false }) {
+			INFO("zoom ", zoom, std::string(on_row ? " let go on a tab of the panel" : " let go just off the panel's edge"));
+			Hand hand;
+			carry_over(hand, false, zoom, false, false); // (hovered, not pinned: a held chip is let go as a click)
+			float cx = 0.0f, cy = 0.0f;
+			REQUIRE_MESSAGE(chip_at_name(hand, "panel:pour", cx, cy), "the pour chip");
+			const double flask_before = liquid_of(hand, "flask");
+			hand.glide(cx, cy, 0.4);
+			REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == "panel:pour", hand.ui->name_at(hand.x, hand.y));
+			hand.held = true;
+			hand.frame();
+			float rx = 1335.0f, ry = 600.0f;
+			if (on_row) {
+				REQUIRE(hand.seen("tables:densities", rx, ry));
+			}
+			hand.x = rx; // (let go in the first moments, away from it: a click, all of it at once)
+			hand.y = ry;
+			hand.frame();
+			hand.held = false;
+			hand.frame();
+			hand.pause(0.5);
+			CHECK_MESSAGE(liquid_of(hand, "flask") > flask_before + 0.5, "the chip's pour done: " << liquid_of(hand, "flask") - flask_before);
 		}
 	}
 }

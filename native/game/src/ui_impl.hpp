@@ -2702,6 +2702,7 @@ struct Ui::Impl {
 	void pin_chips();
 	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
 	void chip_let_go();
+	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
