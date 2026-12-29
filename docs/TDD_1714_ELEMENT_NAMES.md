@@ -87,6 +87,10 @@ Every other assertion stands. Nothing was dropped; the asserted Enter/Tab on a p
 
 passes on base: name cards: at a person's pace, a press on an element card's body pins it, and Escape lets it go (Stage 1714): the card's body pins on main too (the case keeps that behaviour held as the word's press changes).
 passes on base: name cards: HV1 fires on an element card's "open the page" line and on a click that opened another element's page (Stage 1714): a self-test of `check_HV1`, a function of the test file, on synthetic traces.
+passes on base: tables front: a prediction made is no longer typed into: Escape is the panel's at once, though another prediction is still to make (Stage 1714): the mend landed with Stage 1712 without its test (its round 4, minor 5), and this is that test; it fails with the mend taken out (the table above, `:533`, `:539`).
+passes on base: tables front: the reactions scrolled to their end, the last one stands whole, out of the fade at the panel's foot (Stage 1714): the mend landed with Stage 1712 without its test (its round 4, minor 6), and this is that test; it fails with the mend taken out (the table above, `:586`).
+passes on base: tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712): Stage 1712's case for a list that landed with it; this stage only opens the takers it had named as owed, and changes no taker.
+passes on base: tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712): Stage 1712's case for a rule that landed with it; this stage takes out the two events no screen sends and sets `covered` as the screen does, the rule unchanged.
 
 ## Runs
 
