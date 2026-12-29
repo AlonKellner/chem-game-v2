@@ -416,8 +416,10 @@ header. The clauses stage by stage follow, a section a layer.
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
   depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
   Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
-  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met (`lies_on`, the reference's
-  `lies_on_of`) is met on the line as it arrives;
+  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met is met on the line as it arrives;
+  Stage 1743, `docs/TDD_1743_COMES_TO_REST.md`: both one share, `stands_apart(k, met, root)` (`APART_PX`; the reference's
+  `stands_apart_of`), 0 for what is as deep as a body the ray met and as that body comes to the plane (it replaces `lies_on`);
+  `ui_compose.cpp`'s `of_stream`: what leaves by an outlet carries no solids; `Flowing::drip`: when its tip began to drip;
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
@@ -1090,6 +1092,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1100, `docs/TDD_1100_O9_MENISCUS.md`) `shader/optics_pixel.glsl` `edge_settle`: a ray leaves a liquid surface's edge from its own
   side of the edge's bracket; `optics_reference.cpp`'s `ray_moves` (Stage 530's rule for passing and chords) and `check_O9`'s
   `excused` count, its rows on `in_pieces`. Tests: `test_next_body.cpp`.
+- (Stage 1742, `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`, GAME_SPEC §12.3, §18 O12) `shader/optics_pixel.glsl` `trace_one`, `trace_group`: a ray's
+  `edge_skip` is its own, cleared as it begins (the host traces pixel after pixel in one thread). Tests: `test_kept.cpp`.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came
