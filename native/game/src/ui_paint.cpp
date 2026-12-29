@@ -650,7 +650,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		pour_said.target = text_of("to be held: %.0f mL", bar_ml * pour->scale);
 		return;
 	}
-	// the target: waiting its second, or pouring to it
+	// the target: waiting its second, or pouring to it; (Stage 1736) with rails both lines take their region's colour from the first frame of the aim, waiting or pouring: the old
+	// colours stay where there are no rails
 	const bool held_back = hand != Hand::Pours;
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
 	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
@@ -674,7 +675,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		const lab::Region r = ranged ? pour_rail.range.at(p) : lab::Region::None;
 		return r == lab::Region::Green ? RAIL_GREEN : r == lab::Region::Yellow ? RAIL_YELLOW : r == lab::Region::Red ? RAIL_RED : otherwise;
 	};
-	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), held_back ? mark : region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
+	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
@@ -688,7 +689,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const double expected = into_expected();
 	const double top_mark = top_mark_ml(*into);
 	const bool unmarked = !spills && top_mark > 0.0 && expected > top_mark + 1e-9;
-	const uint32_t line = ranged && !held_back ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
+	const uint32_t line = ranged ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {

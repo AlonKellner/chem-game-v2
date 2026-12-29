@@ -16,6 +16,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <set>
 #include <memory>
 #include <optional>
 #include <nlohmann/json.hpp>
@@ -1750,6 +1751,59 @@ TEST_CASE("pour rails: a real pour aimed just inside each region of the pouring 
 			CHECK(spilled < 0.2);
 		}
 	}
+}
+
+// (Stage 1736) both lines of the mL column take their region's colour from the first frame of the aim, with the pour not begun (the clock held: the
+// hand waits) and again as it pours: the line's drawn colour is the colour of the rail's strip at its height
+namespace {
+
+void lines_take_the_rails_colour(const bool pours) {
+	Pouring p(true, !pours, false, true);
+	float ml_x = 1e9f; // (the mL rails' x: the leftmost tinted 6-wide rects; this bench has its pair elsewhere than the others')
+	for (const lab::DrawCommand &c : p.ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+			ml_x = std::min(ml_x, c.x);
+		}
+	}
+	const float kMlHere = ml_x + 9.0f;
+	size_t judged = 0;
+	std::set<uint32_t> seen_colours;
+	for (const float aim : { 0.9f, 0.6f, 0.3f }) { // (low in the target's rail to high: its green, its yellow, its red, as the bench's pair allows)
+		const std::vector<RailRect> into = rail_at(*p.ui, ml_x, 780.0f, 5000.0f);
+		REQUIRE(!into.empty());
+		const float y = into.back().y1 - aim * (into.back().y1 - into.front().y0);
+		p.reach(kMlHere + 6.0f, y, 0.4, 0.3);
+		if (pours) {
+			for (int k = 0; k < 20; ++k) {
+				p.frame();
+			}
+		}
+		const std::vector<RailRect> rails = rail_at(*p.ui, ml_x, 0.0f, 5000.0f);
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			if (c.type != lab::DrawCommand::Rect || std::fabs(c.w - 26.0f) > 0.01f || c.h < 0.9f || c.h > 1.1f || std::fabs(c.x - (kMlHere + 1.0f)) > 1.5f) {
+				continue;
+			}
+			for (const RailRect &r : rails) {
+				if (c.y + 0.5f > r.y0 + 0.5f && c.y + 0.5f < r.y1 - 0.5f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff || c.color == 0x78c88cff || c.color == 0xe0a040ff)) {
+					CHECK_MESSAGE(c.color == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
+					seen_colours.insert(c.color);
+					++judged;
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(judged >= 4, "lines judged: ", judged);
+	CHECK_MESSAGE(seen_colours.size() >= 2, "more than one region's colour was seen: ", seen_colours.size());
+}
+
+} // namespace
+
+TEST_CASE("pour rails: both lines take their region's colour as the aim waits, before any liquid moves (Stage 1736)") {
+	lines_take_the_rails_colour(false);
+}
+
+TEST_CASE("pour rails: both lines take their region's colour as it pours (Stage 1736)") {
+	lines_take_the_rails_colour(true);
 }
 
 // (Stage 1736) a rail stands beside its bar: no target line (28 wide) and no boundary line (26 wide) of either column crosses it, whatever the

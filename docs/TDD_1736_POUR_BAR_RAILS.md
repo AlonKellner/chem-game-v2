@@ -13,6 +13,7 @@ regions which overflow. Regions without color are just strictly impossible"; "I 
   bar's on its right), each mapped through its own bar's y map and drawn at its bar's opacity (so 25 % while pouring). No green: no icons. The least
   is marked by one drop, the most green by three, beside the rail's outer side. The words stand 40 px further out for them.
 - The pouring line takes the region of what stays, the target's line the region of what it will hold; the target's words say `N mL over the brim`
+- From the first frame of the aim, waiting or pouring, with rails both lines take their region's colour (before: only once it poured, so a waiting aim over the mark drew a green pouring line and an amber target line in the middle of a yellow rail). The old GOOD / WARN / BAD colours stay only where there are no rails (the tap, a standing vessel, an aim outside the range). Main told waiting from pouring by the line's colour (GOOD green waiting, white-ish writing colour pouring) on the bars with a range; that is lost there, and the bars' own state tells it nowhere else but the lines' words. Cases: "pour rails: both lines take their region's colour as the aim waits ... / as it pours" (new, fail on the base).
   (was `spills N mL`) and `, past its mark` past the maximum mark.
 - The hazard icons (the reaction signs, the label ring and the chips) are not drawn while a pour bar stands; they come back after.
 
