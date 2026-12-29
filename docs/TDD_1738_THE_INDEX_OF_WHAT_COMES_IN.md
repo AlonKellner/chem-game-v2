@@ -12,15 +12,25 @@ Lorentz and Lorenz goes to 234 and then to the root of a number under nought. In
 **Why the walk crashed, and on an x86 alone.** A ray through such a liquid lands at a place that is no number. The pass's own code
 on the processor (`wall_at`) made that place a table's index: far outside it on an x86, 0 on an ARM.
 
-**Since when.** Since Stages 558 and 666. The merge of Stage 1699 walks ammine to its end and that of Stage 1710 crashes; 1710 made
-no fault, it changed which moments the walk looks at (the index is no number for some four milliseconds).
+**Since when.** Since Stages 558 and 666. The merge of Stage 1699 walks ammine past step 13 (its walk was cut by its limit in
+step 27) and that of Stage 1710 crashes. The fault is in both; that 1710 changed only which moments the walk looks at (the index is
+no number for some four milliseconds) is likely, and was not shown.
 
 | Phase | What | Test |
 |---|---|---|
 | 1 | What a mixture takes is scaled with its contents as a first liquid comes in, and goes a share of the way with them where a liquid turns another at once (Stage 764's tint; its layers too) | `a liquid drawn as it is poured keeps, at every moment, an index between those of what it is made of (Stage 1738)`: six pours, each looked at every millisecond; all six fail on main |
 | 2 | A walk refuses a scene that holds no number (`scene_no_number`: its table, its bodies' shapes, its spectra), names the first, and does not read it | `smooth: a play whose scene holds no number for two frames is refused by SM1 ... (Stage 1738)`; `smooth_record.py --self-test`: such a walk is never the record's |
+| 3 | A first liquid comes in with the room of all it has dissolved, and a vessel's liquid all gone at once goes with it (`solution_of`, as a layer's `solution_ml`): the level was moved by the liquid's volume alone | `a liquid that comes in at once rises from the floor with all it has dissolved, and one that goes at once goes from where it stood (Stage 1738)`: water, strong brine, ammonia; fails both ways without it |
 
-**The law, written before any number was read.** At every wavelength the drawn index lies between the least and the greatest of its pure
+**Phase 3** was found by the walk with phase 1's mend: a new change at once in ammine's step 28, 1 M ammonia poured on dry blue crystals.
+From its first moment the ammonia stood a millilitre deep, what it has dissolved, and the crystals' pile was a flat dark band at once.
+The base has the same change (read by the truth at the same moments: 130 samples by 0.65, 116 by 0.28 with phase 1), and its walk did
+not find it. In the test's beaker the 0.2 mol of ammonia stood 2.2 mm deep at once (5 pixels), and left 1.7 mm of a fall as it was
+emptied; now 0.2 and 0.15 mm, half a pixel at most, as plain water. The test's limit, a pixel, was set after two that measured
+something else: a thousandth of the depth (plain water, with nothing dissolved, does not keep it: its meniscus and the first of the
+pour), then a twentieth of a pixel from water's own (brine's meniscus is another).
+
+**The law of phase 1, written before any number was read.** At every wavelength the drawn index lies between the least and the greatest of its pure
 liquids' (and, where it holds a solute, of the solution's own at rest), with the room a denser mixture needs: a mixture that takes a
 share s less has up to 1 / (1 - s) times its parts' (n² - 1) / (n² + 2), so an n up to s L (n² + 2)² / 6n more; twice that, for the
 mixtures on the way. Cases: ethanol and water, and acetone and water (they shrink); strong brine, which takes more than its parts.
@@ -43,4 +53,5 @@ and opaque for one frame, and clear with the mend. As the game draws, some of it
 the foot for 8 frames, a fifteenth of a second. In a wide flask, 30 mL by hand: the lines of the wall seen through the new liquid lie some pixels off for about a twelfth of a
 second; the liquid is too thin to be seen when its index is at its worst.
 
-**ammine on an x86:** main (e410fbc08, run 52484658135) crashes in step 12 of 38 after 601 s.
+**ammine on an x86:** main (e410fbc08, run 52484658135) crashes after 601 s, in step 12 of 38 or soon after. With the mend (07cd925cc, run
+52484654375) it is walked to its end, no scene without a number, nothing unresolved, in 2214 s; the check is under 0.1 % of that.

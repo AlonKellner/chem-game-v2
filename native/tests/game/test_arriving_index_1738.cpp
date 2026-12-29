@@ -2,6 +2,7 @@
 // liquids' own volumes scaled with them. Ethanol and water take less, mixed: that was drawn whole over a liquid just begun,
 // the index's root was of a number under nought, and a ray through it landed nowhere (the walk of ammine crashed on it).
 #include "lab/optics_scene.hpp"
+#include "lab/glassware.hpp"
 #include "lab/ui.hpp"
 #include "lab/tables.hpp"
 #include "chem/species.hpp"
@@ -125,5 +126,47 @@ TEST_CASE("a liquid drawn as it is poured keeps, at every moment, an index betwe
 		MESSAGE(play.called << ": it takes " << 100.0 * s << " % more or less than its parts; at its worst, at " << worst_at << " s, its index is " << worst << " past the law");
 		CHECK(numbers);
 		CHECK(worst <= 1.0e-4); // (the shares' rounding, to a ten-thousandth: add_solutes)
+	}
+}
+
+// A liquid comes in from nothing with all it has dissolved, and goes so (GAME_SPEC §12.8, SM1). What it has dissolved takes room
+// of its own: left whole over a liquid just begun it stood on the floor at once as deep as that (50 mL of 1 M ammonia: a
+// millilitre, over crystals seen until then), and an emptied vessel's level fell by it at once. At
+// that first moment neither surface has moved by a pixel (water alone, which has nothing dissolved, by half of one).
+TEST_CASE("a liquid that comes in at once rises from the floor with all it has dissolved, and one that goes at once goes from where it stood (Stage 1738)") {
+	const std::string water = R"({"water": {"g": 50}})", brine = R"({"water": {"g": 40}, "sodium_chloride": {"g": 12}})", ammonia = R"({"water": {"g": 50}, "ammonia_aq": {"mol": 0.2}})";
+	for (const std::string &mix : { water, brine, ammonia }) {
+		CAPTURE(mix);
+		std::string why;
+		const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "seed": 1, "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 9], "contents": )" + mix + R"(},
+			{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [32, 9], "contents": {}}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "stir", "vessel": "mix", "on": true})", why), why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 120})", why), why); // (the salt dissolved)
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "stir", "vessel": "mix", "on": false})", why), why);
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		// (a body's liquid's level, cm in its own frame; none: -1)
+		double px_cm = 0.0;
+		const auto level = [&](const char *who) {
+			const lab::OpticsScene &scene = ui->optics();
+			const int body = lab::optics_body(scene, who);
+			REQUIRE(body >= 0);
+			px_cm = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::FORM) * 4 + 1]);
+			const double *lie = &scene.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4];
+			return lie[14] > 0.5 ? lie[15] : -1.0;
+		};
+		const double stood = level("mix"), floor = lab::glass::find("beaker", 250.0)->floor;
+		REQUIRE(stood > floor);
+		REQUIRE(level("cup") < 0.0);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "mix", "to": "cup", "all": true})", why), why);
+		ui->frame(0.0003); // (a thousandth of the time it takes to come: 3e-6 of it is in)
+		const double risen = std::max(level("cup") - floor, 0.0), gone = stood - level("mix");
+		MESSAGE("a pixel is " << px_cm << " cm; at its first moment the cup's stands " << risen << " cm deep, and " << gone << " cm of its own " << stood - floor << " are gone");
+		REQUIRE(px_cm > 0.0);
+		CHECK(risen < px_cm);
+		CHECK(std::fabs(gone) < px_cm);
 	}
 }

@@ -4,7 +4,8 @@
 
 - `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
   hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
-  came in. It is now. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
+  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
+  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

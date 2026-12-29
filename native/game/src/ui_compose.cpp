@@ -964,6 +964,17 @@ static void take_solids(ItemView &a, const ItemView &from, double k) {
 	scale_solids(a, k);
 }
 
+// (Stage 1738) the volume of a vessel's liquid with all it has dissolved (as LayerView::solution_ml has a layer's): what a share
+// of it takes away or brings. By its liquid alone, a first liquid stood from its first moment as deep as its solutes take
+template <typename Of>
+static double solution_of(const Of &v) {
+	double ml = v.liquid_ml + v.solutes_mixing_ml;
+	for (const SubstanceView &c : v.contents) {
+		ml += c.phase == 'a' && !c.wall ? c.ml : 0.0;
+	}
+	return ml;
+}
+
 // (Stage 764) the liquid a vessel no longer has (emptied at once), drawn from what it last held, at k of it
 static void take_liquid(ItemView &a, const ItemView &from, double k) {
 	const auto grow = [k](std::vector<SubstanceView> &contents) {
@@ -1000,7 +1011,7 @@ static void take_liquid(ItemView &a, const ItemView &from, double k) {
 	grow(liquid);
 	a.contents.insert(a.contents.end(), liquid.begin(), liquid.end());
 	a.liquid_ml = from.liquid_ml * k;
-	a.condensed_ml += a.liquid_ml;
+	a.condensed_ml += k * solution_of(from); // (Stage 1738: with what it had dissolved)
 }
 
 auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
@@ -1056,9 +1067,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
 		if (at.layers.empty()) { // (its first liquid, all one)
-			const double was = at.liquid_ml;
+			at.condensed_ml -= (1.0 - e) * solution_of(at); // (Stage 1738: with what it has dissolved; first: it reads the whole)
 			at.liquid_ml *= e;
-			at.condensed_ml -= was - at.liquid_ml;
 			at.solutes_mixing_ml *= e; // (Stage 1738: as a layer's, below)
 			at.liquids_mixing_ml *= e;
 			grow(at.contents, e);
