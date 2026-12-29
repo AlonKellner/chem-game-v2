@@ -1837,6 +1837,7 @@ struct LetGoJudged {
 	int cut_fails = 0, other_turn_fails = 0, other_move_fails = 0;
 	double cut_turn = 0.0, cut_turn_before = 0.0, cut_move = 0.0, cut_move_before = 0.0, other_turn = 0.0, other_move = 0.0;
 	size_t other_at = 0;
+	double frame[2][4] = {}; // (the two frames of the let-go: the turning's change and its speed before, the middle's change and its speed before)
 };
 LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit) {
 	LetGoJudged j;
@@ -1848,6 +1849,8 @@ LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double 
 		const double turn = std::fabs((c.angle - b.angle) - (b.angle - a.angle)) * 60.0, before = std::fabs(b.angle - a.angle) * 60.0;
 		const double move = std::hypot((c.x - b.x) - (b.x - a.x), (c.y - b.y) - (b.y - a.y)) * 60.0, move_before = std::hypot(b.x - a.x, b.y - a.y) * 60.0;
 		if (k <= let_go + 1) {
+			const double row[4] = { turn, before, move, move_before };
+			std::copy(row, row + 4, j.frame[k - let_go]);
 			j.cut_turn = std::max(j.cut_turn, turn);
 			j.cut_turn_before = std::max(j.cut_turn_before, before);
 			j.cut_move = std::max(j.cut_move, move);
@@ -1946,7 +1949,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
 				const LetGoJudged judged = judge_let_go(frames, let_go, 10.0);
 				MESSAGE("LETGO " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: the let-go's own frames: the turning's speed changes by " << judged.cut_turn << " deg/s (it turned at " << judged.cut_turn_before << " the frame before), the middle's by " << judged.cut_move
-					<< " px/s (" << judged.cut_move_before << "); every other frame from there on: the worst turning " << judged.other_turn << ", the worst moving " << judged.other_move << ", at frame " << judged.other_at << " from the let-go (main reads 6.8 and 9.0 mid-pour, 4.0 and 5.4 near the end, at 60 and 45, for the whole window)");
+					<< " px/s (" << judged.cut_move_before << ") [the first frame: " << judged.frame[0][0] << " after " << judged.frame[0][1] << ", " << judged.frame[0][2] << " after " << judged.frame[0][3] << "; the second: " << judged.frame[1][0] << " after " << judged.frame[1][1] << ", " << judged.frame[1][2] << " after " << judged.frame[1][3] << "]; every other frame from there on: the worst turning " << judged.other_turn << ", the worst moving " << judged.other_move << ", at frame " << judged.other_at << " from the let-go (main reads 6.8 and 9.0 mid-pour, 4.0 and 5.4 near the end, at 60 and 45, for the whole window)");
 				CHECK(judged.cut_fails == 0); // (the bottle only stops: both rates)
 				CHECK(judged.other_turn_fails == 0); // (every other frame: the turning under 10 at both rates)
 				if (dt < 1.0 / 50.0) { // (the moving at 60 a second under 10; at 45 it is printed, 10.49 mid-pour beside main's 8.2: Judge, 2026-12-28)
