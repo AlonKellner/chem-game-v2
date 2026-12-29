@@ -1435,6 +1435,19 @@ void Ui::frame(double seconds) {
 		std::string why;
 		bool ok = true, first = true, stopped = false;
 		int64_t done = 0, steps = 0;
+		// (Stage 1673) a clock read that throws among the steps (the host catches it and goes on): what ran is taken off what is owed as at the frame's
+		// end, so the lab time of the frame is neither lost nor run again
+		struct Settle {
+			std::remove_reference_t<decltype(m)> &screen;
+			const int64_t &ran;
+			double asked;
+			int unwinding = std::uncaught_exceptions();
+			~Settle() {
+				if (std::uncaught_exceptions() > unwinding) {
+					screen.owed = std::min(screen.owed - static_cast<double>(ran), std::max(asked, 1.0));
+				}
+			}
+		} settle{ m, done, asked };
 		// one step of every frame against every invariant; all of them when asked; and the lab stops at the end of
 		// a step in which an alarm rang (§13.3)
 		const auto run = [&](int64_t ticks, int64_t most) {
