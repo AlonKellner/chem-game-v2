@@ -5,7 +5,7 @@ Design and pictures: `evidence/designs/goal_list/` (README, goals_table.md). Bui
 | part | what | test |
 |---|---|---|
 | 1 | `Goal::label` (<= 40 characters; 91 goals labelled; a secret bench keeps its name); the strip is a list: rows 312 x 22, 2 apart, a #n pill, the label, a small bar, a tick or cross box; a vessel's and a person's goal are rows too | `test_goal_strip.cpp` |
-| 2 | hover card: the goal's whole name and its state beside its row, eased over 0.15 s (SM1) | `a hover card` |
+| 2 | hover card: the goal's label, each term with its limit, what is there now (round 4) and its state beside its row, eased over 0.15 s (SM1) | `a hover card` |
 | 3 | the row's vessel lit in orange with the card; a double click on a vessel goal's row eases the view to the vessel (a single click moves nothing) | `a double click` |
 | 4 | the old goals pill is not painted (its goals are rows); the lost mark of puzzle 2a is read off the row's box; the card's step 2 says "pour C back into the oil-and-water cup" | `test_puzzle_2a.cpp`, `test_puzzle_next_1670.cpp` |
 
@@ -51,3 +51,4 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 - The hover card tells the label, each term with its limit ("calcium_ion ...: at least 0.045 mol"), what is there now ("now 57.9 g total mass ...") and the state; a secret bench keeps its name and state alone (`the hover card tells the label, each term ...`).
 - Pictures of the built screen (Godot play, real pixels): `inbox/pictures/stage1722_row_card_lit_1920.png` (row, card whole, vessel lit), `stage1722_met_1920.png` (a goal reached), `stage1722_widest_label_1280x720.png` (`pink_saved`, the widest label, whole, at 1280 x 720), `stage1722_row_card_1280x720.png`. Storage is shut in all. A part-way goal picture is not owed here: the bar's fill is read by the existing bar test.
 - Review of round 4, mended: the person's bars read in % ("99 %", not millilitres); a small amount keeps its digits (4.5e-06 mol, not "0.00000"); the card's "now" is withheld where `card_values` is false; a real test over a secret bench and a `card_values: false` bench (no "now", and on a secret bench no limit); GAME_SPEC's list and card wording says what is built.
+- Round 5 (review PASS with minors, mended): a yes/no term (worn, on a mark, in the hand) reads "yes"/"no"; a bar shows a tenth of a percent where it is not whole (98.5 %); the state-line check wants the card's own `#k: ` line; CHANGELOG and the table's part 2 say what the card holds.

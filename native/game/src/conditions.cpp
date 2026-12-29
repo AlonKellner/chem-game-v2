@@ -930,7 +930,8 @@ std::string shown(const Quantity &q, double value) {
 		return value > 0.5 ? "met" : "not met";
 	}
 	if (bar_of_person(q.what)) { // (Stage 1722) 0.99 of a bar is "99 %", not millilitres
-		return fmt("%.0f %%", 100.0 * value);
+		const double pct = 100.0 * value; // a whole percent where it is one, else a tenth: 98.5 % is not "99 %" beside "at least 99 %"
+		return std::fabs(pct - std::round(pct)) < 0.05 ? fmt("%.0f %%", pct) : fmt("%.1f %%", pct);
 	}
 	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);

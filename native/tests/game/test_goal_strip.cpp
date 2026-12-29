@@ -526,7 +526,7 @@ TEST_CASE("goal strip: a secret bench's card and a bench with card_values false 
 				CHECK_MESSAGE(t.find("at least") == std::string::npos, row << ": " << t);
 				CHECK_MESSAGE(t.find("above ") == std::string::npos, row << ": " << t);
 			}
-			state = state || t.rfind("#", 0) == 0;
+			state = state || (t.rfind("#", 0) == 0 && t.find(": ") != std::string::npos); // the card's own line "#k: state"
 		}
 		CHECK_MESSAGE(state, row << " shows its state line");
 	}
@@ -536,9 +536,31 @@ TEST_CASE("goal strip: a limit's words are true: a person's bar in %, a small am
 	lab::Quantity hands;
 	hands.what = "hands";
 	CHECK(lab::shown(hands, 0.99) == "99 %");
+	CHECK(lab::shown(hands, 0.985) == "98.5 %");
 	lab::Quantity dye;
 	dye.what = "blue_dye";
 	dye.measure = "mol";
 	CHECK(lab::shown(dye, 4.5e-6).find("0.00000") == std::string::npos);
 	CHECK(lab::shown(dye, 0.045) == "0.04500 mol");
+}
+
+TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least 1.00\" (Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:gear_on", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 30);
+	bool yes = false;
+	const lab::DrawList &d = ui->draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && (c.color & 0xffu) != 0) {
+			const std::string t = d.text.c_str() + c.first;
+			CHECK_MESSAGE(t.find("at least worn") == std::string::npos, t);
+			yes = yes || t.find(": yes") != std::string::npos;
+		}
+	}
+	CHECK(yes);
 }

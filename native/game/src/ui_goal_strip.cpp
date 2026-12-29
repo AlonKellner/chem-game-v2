@@ -81,6 +81,11 @@ auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 
 // (Stage 1722, the inbox's ruling on request 1986) the list is as wide as its widest label, drawn in the screen's own font
 // (typeset::width), and never under GOAL_CHIP_W: no row's words are cut
+// (Stage 1722, the review) a quantity that is only so or not: on a mark, in the hand, worn
+static bool yes_no(const Quantity &q) {
+	return q.what == "on_mark" || q.what == "in_hand" || q.what == "worn" || q.what == "worn_throughout";
+}
+
 auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
@@ -458,6 +463,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					const std::string &w = term_name(t);
 					const Comparison &c = t.comparison;
 					std::string limit = std::string(op_name(c.op)) + " " + shown(t.quantity, c.a);
+					if (yes_no(t.quantity)) { // (the review) a thing that is or is not: "yes", not "at least 1.00"
+						limit = (c.op == Comparison::Below || c.op == Comparison::AtMost ? c.a < 0.5 : c.a >= 0.5 || c.op == Comparison::Above) ? "yes" : "no";
+					}
 					if (c.op == Comparison::Between || c.op == Comparison::Outside) {
 						limit += " and " + shown(t.quantity, c.b);
 					}
@@ -469,7 +477,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				std::string now; // (the review) none where the bench hides live values (`card_values: false`)
 				for (const GoalTerm &t : g.terms) {
 					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
-						now += (now.empty() ? "now " : ", ") + shown(t.quantity, *v) + " " + term_name(t);
+						now += (now.empty() ? "now " : ", ") + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v)) + " " + term_name(t);
 					}
 				}
 				for (const std::string &l : wrapped(now, 44)) {
