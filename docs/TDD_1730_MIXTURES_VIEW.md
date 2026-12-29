@@ -15,12 +15,12 @@ tables tab, where the view lives) and 1714 (a name's press opens its page). GAME
    name: `name:<species>`, its hover card and its page by 1699's and 1714's rule; "solvent", "solute" or "gas" beside it), what the source has and the table lacks (argon in air), each number
    with its source marker (PG1's rule: nothing without a source). Its back goes where the trail says, else to the mixtures' list; while it is open the panel's "mixtures" button is the chosen one.
 4. **Links in**: a compound's page has "in mixtures" (`mixtures_with(species)`, met ones only), a line that is not there where there is none.
-5. **Names in text**: `{name:<id>}` reads a mixture's id too (one id space, gated by CV2). A rest opens a card (the everyday name, the scientific one, its components), a press opens the
+5. **Names**: a mixture's name wherever this view draws it. (`{name:<id>}` in a text is NOT built: no text names a mixture yet; see below.) A rest opens a card (the everyday name, the scientific one, its components), a press opens the
    page and pins nothing: 1699's one-card rule. One not met is written as text, no name of the screen (CV3).
 6. **CV3 with what is DRAWN**: the test gathers the ids from the draw list and the element tree (rows, pages, cards), and gives those to `check_CV3`; an unmet row put in fires it.
 7. **Met by handling only** (Stage 1704). A card is shown for a met mixture alone, so no route "met by a card" is needed.
 
-## To hold (tests at a person's pace, `test_mixtures_screen.cpp`)
+## To hold (tests at a person's pace, `test_mixtures_view.cpp`)
 
 Salt poured into water in the hand: brine is in the list only after; its page; a component's name to sodium chloride's page and back; a beaker of an arbitrary blend adds no row; a hidden row is neither
 drawn nor told; the list's and the page's changes eased frame by frame; Tab and Enter reach the same; a secret bench's dish adds none.
@@ -29,3 +29,15 @@ RB1 (nothing outside the panel's rectangle), PG1 (each number its source) over a
 ## Known from Stage 1704
 
 A dish of limewater shows no `air` row; a dish's own headspace is `air` (so a first handled vessel meets air). Screen reviews the look. The science read of the sources is made (`docs/reads/MIXTURES_SOURCES_READ.md`).
+
+## Not built
+
+- `{name:<id>}` of a mixture in a lesson's or a puzzle's text: no text has one, and the reader of the marker asks the species alone.
+- An element's page does not list the mixtures its substances are in; the list has no filters (three rows).
+- The list has no scroll: `data/mixtures.json` has three rows, and the panel holds more than ten.
+- The notebook's old strip has no "mixtures" entry; the notebook opened while the panel's page is the mixtures shows that list, with no entry of its strip chosen (the tab goes in a later stage).
+
+## Found by its own test, mended
+
+The notebook opened with the panel's page the mixtures painted the rows, but they were no names of the screen there (`Ui::locate` asked the hosts of the compendium's body alone), and a press on one went to the
+reference tables (`ref_table_shown` took every page from 3 up for a table). Both mended; the case is `mixtures view: at a person's pace, the notebook opened on its reference ...`.

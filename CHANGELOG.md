@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1730; the compendium's Mixtures view)
+
+- `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
+  the mixture's page: what it is, what is in it (each component a name with its card and page), how much by its source. A rest on its name opens a card. A
+  compound's page says which met mixtures it is in. One not met is drawn and told nowhere (CV3, now held on what the screen draws and tells). No digest moves.
+
 ## Unreleased (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
 
 - `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is

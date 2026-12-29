@@ -1815,7 +1815,7 @@ struct Ui::Impl {
 	float ref_scroll() const;
 	float ref_most() const;
 	void ref_scroll_by(float by);
-	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
+	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && reference_page != MIXTURES_PAGE && ref_given(reference_page); }
 	float ref_gone_scroll = 0.0f; // the scroll of the page going while it fades
 	static float ref_row_h(const reftab::RefTable &t);
 	Rect ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const;

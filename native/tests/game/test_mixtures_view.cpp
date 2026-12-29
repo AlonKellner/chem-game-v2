@@ -197,6 +197,45 @@ TEST_CASE("mixtures view: at a person's pace, a rest on a mixture's name opens i
 	}
 }
 
+TEST_CASE("mixtures view: at a person's pace, a component's name on a mixture's card opens that component's card, and a click on it its page (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	const auto shown = [&](const std::string &name) {
+		return std::any_of(hand.cards.begin(), hand.cards.end(), [&](const lab::Ui::NameCardView &c) { return c.open && c.name == name; });
+	};
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(hand.seen("mixture:brine", x, y));
+	hand.glide(x, y, 0.5);
+	hand.pause(1.0);
+	REQUIRE(shown("mixture:brine"));
+	REQUIRE(hand.seen("name:sodium_chloride", x, y));
+	hand.glide(x, y, 0.4);
+	hand.pause(1.0);
+	CHECK(shown("mixture:brine")); // (the card it stands on stays)
+	CHECK(shown("name:sodium_chloride"));
+	hand.click();
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "sodium_chloride");
+}
+
+TEST_CASE("mixtures view: at a person's pace, the notebook opened on its reference with the mixtures chosen in the panel shows the same list, and a row there opens its page (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	hand.press("booknote:clock"); // (the clock's menu has the notebook)
+	hand.press("notebook");
+	hand.pause(0.8);
+	hand.press("notebook:tab:reference");
+	hand.pause(0.8);
+	CHECK(hand.alpha_of("Mixtures you have met (1)") > 200);
+	CHECK_FALSE(hand.seen("notebook:ref:mixtures")); // (the old strip has no entry for it)
+	hand.press("mixtures:brine");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "mixture:brine");
+	CHECK(hand.alpha_of("WHAT IS IN IT") > 200);
+}
+
 TEST_CASE("mixtures view: Tab's way: a row is told in words, and Enter on it opens its page; an unmet one is not in the tree and opens nothing (CV3) (Stage 1730)") {
 	Hand hand;
 	with_met(hand, { "brine" });
