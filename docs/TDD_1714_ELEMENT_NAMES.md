@@ -83,8 +83,8 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | fails: the swapped half, and either half drawn flat | `a pair's two halves side by side ...` |
 | passes: the panel's own slide, as long, keeps the frames from being kept short | `on a busy bench whose step outlasts a frame ...` (it fails on main, where the card jumps) |
 
-The gate's three cases hold every third column. The sweep of every column (0 to 53) at whole view, 2x and 4x ran once, on the final code (0ec5def39f, its test alone changed, on no branch):
-run 52475637381, 9 of 9 cases, 98 cards (46, 34 and 18), each whole on the screen, clear of the handles and of the panel; one of them had room on neither side. An earlier sweep by hand
+The gate's three cases hold every third column. The sweep of every column (0 to 53) at whole view, 2x and 4x ran on the final code (8ca7209f02, its test alone changed, on no branch):
+run 52484049036, 9 of 9 cases, 98 cards (46, 34 and 18), each whole on the screen, clear of the handles and of the panel; one of them had room on neither side. An earlier sweep by hand
 had, at 2x, a card from 1195 to 1767 over the panel before the mend.
 
 ## Tests
@@ -133,13 +133,15 @@ passes on base: tables round 3: Escape goes through the ONE list of what is open
 passes on base: tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712): Stage 1712's case for a rule that landed with it; this stage takes out the two events no screen sends and sets `covered` as the screen does, the rule unchanged.
 passes on base: pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295): only its helper's call changed (`open_by_card` lost an argument nothing read); it asserts what it did.
 passes on base: tables front: at a person's pace, a rest on the part of a large vessel that stands in sight beside the open panel opens its card, though its middle is under the panel (Stage 1714): main hid no card at all; it holds this stage's own hiding to what is wholly covered, and failed on this branch before the mend.
+passes on base: reactions seen: at a person's pace, chalk seen fizzing in acid is then on the page of each substance it takes or makes, and a name in it opens that substance's card and page (Stage 1488): only its helper's call changed (`open_by_card` lost its dead branch and the argument that branch read); it asserts what it did.
+passes on base: reactions seen: at a person's pace, a row kept from a puzzle hiding what forms is named whole on every page once that puzzle is in progress's done (Stage 1488): only its helper's call changed (`open_by_card` lost its dead branch and the argument that branch read); it asserts what it did.
 
 ## Runs
 
-- The sweep of every column: run 52475637381 (above). The accessibility entries over 10 s (a11y 1, 3 and 10, a11y_twins 3, secret_log 2 and 3): run 52475515090, passed, on 0ec5def39f.
-- Fail-first on 0ec5def39f: every case that passes on the base has its line above.
+- The sweep of every column: run 52484049036 (above), and before the second review's mends run 52475637381, the same 98 cards.
+- Fail-first on 8ca7209f02: every case that passes on the base has its line above.
 - The gestures' four shares (66 to 67 s each, 55 s the third: over a branch gate's limit, so the gate leaves them out): passed on this machine with the script as it stands.
-- After 0ec5def39f only the script `data/gestures/element_card.txt`, documents and main's Stages 1731 and 1732 came in: the screen's code is the same.
+- The reached test files on 0ec5def39f, before the second review's mends: run 52475493573, passed. The runs on the final code are in the ask.
 
 ## Not built / not proven
 
