@@ -2203,6 +2203,7 @@ struct Ui::Impl {
 	int mid_rounds = 1;
 	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
 	double steps_share = 1.0;
+	int64_t mid_ticks = 0; // the ticks the frame owed when its turns were placed (a cut frame's replay places them as it did)
 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;

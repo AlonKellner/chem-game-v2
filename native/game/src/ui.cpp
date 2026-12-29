@@ -341,7 +341,7 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 	batch.asked = asked;
 	batch.seconds = seconds;
 	for (const Mid &mid : mids) {
-		batch.mids.emplace_back(owed_ticks * mid.round / mid_rounds, mid.text); // (Stage 1673)
+		batch.mids.emplace_back(mid_ticks * mid.round / mid_rounds, mid.text); // (Stage 1673)
 	}
 	batch.query = supplies_query;
 	batch.only = capture_only;
@@ -1405,7 +1405,8 @@ void Ui::frame(double seconds) {
 		}
 		m.owed += asked;
 		// (Stage 200) a replay's frame that was cut short runs the ticks it ran
-		const auto owed = std::min(static_cast<int64_t>(std::floor(m.owed + 1e-3)), m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
+		m.mid_ticks = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (Stage 1673: a later turn's place is of the ticks owed, not of those a cut frame ran: the replay's too)
+		const auto owed = std::min(m.mid_ticks, m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
 		if (m.threaded) {
 			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
 			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view
@@ -1464,7 +1465,7 @@ void Ui::frame(double seconds) {
 		};
 		// (Stage 1673) a pour's later turns, each said to the lab where its round begins among the steps: the steps run to it first
 		size_t next = 0;
-		const auto at = [&](size_t k) { return owed * m.mids[k].round / m.mid_rounds; };
+		const auto at = [&](size_t k) { return m.mid_ticks * m.mids[k].round / m.mid_rounds; };
 		const auto fire = [&](bool all) {
 			while (next < m.mids.size() && (all || done >= at(next))) {
 				std::string said;
