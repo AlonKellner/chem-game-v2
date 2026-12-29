@@ -78,4 +78,8 @@ turn as above and its pour begins from the weakened flow, never above it.
 - `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20, 30, 45 and 60 frames after the let-go, it pours
   again within 45 frames. It fails on the first design (55, 86, 83, 68 frames).
 - The pace test counts BACK over the whole way (angle 0 and the place unchanged), as main did.
+- `make fail-first`: 5 of the 7 changed cases fail on main; two pass there and say why: the pace test (Stage 1673) and the
+  stream case (Stage 174) are the two limits the user's "A, yes." moves, each made looser (BACK 47/35 to 81/62 frames; the
+  stream's `ran >= 15` to `>= 8`), so main passes a looser limit and no case of them can fail on main. What they hold on the
+  branch is the new number; the cases that fail on main hold the ease itself.
 - Records: none moved by the digests.
