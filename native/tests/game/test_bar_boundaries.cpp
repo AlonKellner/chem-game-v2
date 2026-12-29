@@ -1785,7 +1785,8 @@ void lines_take_the_rails_colour(const bool pours) {
 	const float kMlHere = ml_x + 9.0f;
 	size_t judged = 0;
 	std::set<uint32_t> seen_colours;
-	for (const float aim : { 0.9f, 0.6f, 0.3f }) { // (low in the target's rail to high: its green, its yellow, its red, as the bench's pair allows)
+	size_t judged_first = 0;
+	for (const float aim : { 0.9f, 0.6f, 0.3f }) { // (low in the target's rail to high: 0.9 is near the rail's top, its red or yellow, 0.3 near its green, as the bench's pair allows)
 		const std::vector<RailRect> into = rail_at(*p.ui, ml_x, 780.0f, 5000.0f);
 		REQUIRE(!into.empty());
 		const float y = into.back().y1 - aim * (into.back().y1 - into.front().y0);
@@ -1795,7 +1796,7 @@ void lines_take_the_rails_colour(const bool pours) {
 			for (int k = 0; k < (aim > 0.8f ? 600 : 20) && held_by(*p.ui, "beaker") >= held - 0.2; ++k) {
 				p.frame();
 			}
-			if (aim > 0.8f) { // (the first aim: the pour must run; the later ones may have nothing left to pour toward, the target already at or past them)
+			if (aim > 0.8f) { // (the first aim: the pour must run; the later ones are held under STILL_S, so they wait)
 				REQUIRE_MESSAGE(held_by(*p.ui, "beaker") < held - 0.2, "the pour runs at aim ", aim, ": held ", held, ", now ", held_by(*p.ui, "beaker"));
 			}
 		}
@@ -1809,11 +1810,13 @@ void lines_take_the_rails_colour(const bool pours) {
 					CHECK_MESSAGE((c.color | 0xffu) == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
 					seen_colours.insert(c.color | 0xffu);
 					++judged;
+					judged_first += aim > 0.8f ? 1 : 0;
 				}
 			}
 		}
 	}
 	CHECK_MESSAGE(judged >= 4, "lines judged: ", judged);
+	CHECK_MESSAGE(judged_first >= 2, "at the first aim (the pour running when it pours) both lines of the mL column wear a region's colour: ", judged_first);
 	CHECK_MESSAGE(seen_colours.size() >= 2, "more than one region's colour was seen: ", seen_colours.size());
 }
 
