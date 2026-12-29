@@ -558,6 +558,33 @@ def lessons_longer(before, now):
             f"reading {was[i].get('reading_s', 0):.0f} to {is_[i].get('reading_s', 0):.0f} s)" for _, i in sorted(longer, reverse=True)]
 
 
+PICTURES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov")
+GAME = ("native", "engines", ":(exclude)native/tests", ":(exclude)engines/godot/tests")
+
+
+def older_pictures(paths, cwd=None):
+    """(Stage 1748; the Judge, 2026-12-29) The pictures among PATHS (a folder: those in it) made before the branch's last change to
+    the game's own code: said in the ask, never refused. Stages 1685 and 1722 were asked with pictures that did not show what was built.
+    A file changed when it was committed or, where it was written before that, when it was written (a picture taken, then the commit)."""
+    cwd = cwd or os.getcwd()
+    top = git("rev-parse", "--show-toplevel", cwd=cwd)
+    last = 0.0
+    for name in filter(None, git("log", "--no-merges", "--format=", "--name-only", "origin/main..HEAD", "--", *GAME, cwd=top or cwd).splitlines()):
+        at = float(git("log", "-1", "--no-merges", "--format=%ct", "origin/main..HEAD", "--", name, cwd=top) or 0)
+        whole = os.path.join(top, name)
+        last = max(last, min(at, os.path.getmtime(whole)) if os.path.exists(whole) else at)
+    old = []
+    for p in paths:
+        p = os.path.join(cwd, os.path.expanduser(p))
+        for f in [os.path.join(p, x) for x in sorted(os.listdir(p))] if os.path.isdir(p) else [p]:
+            if f.lower().endswith(PICTURES) and os.path.isfile(f) and os.path.getmtime(f) < last:
+                old.append((os.path.basename(f), os.path.getmtime(f)))
+    if not old:
+        return ""
+    when = lambda t: time.strftime("%m-%d %H:%M", time.localtime(t))
+    return f"!! Older than the stage's last change to the game's code ({when(last)}): " + ", ".join(f"{n} (picture made {when(t)})" for n, t in old) + "."
+
+
 def brief(e, whole=False):
     when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
     lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{ {'question': ' QUESTION', 'judge': ' RULING'}.get(kind_of(e), '')} "
@@ -734,8 +761,37 @@ def self_test_1646():
     assert "!! lesson longer: ore: 11 to 42 min" in brief(e) and "longer" not in brief(dict(e, lessons_longer=[]))
 
 
+def self_test_1748():
+    """A picture older than the branch's last change to the game is named; one made after it, or before a test's change alone, is not."""
+    with tempfile.TemporaryDirectory() as repo:
+        def commit(name, at):
+            whole = os.path.join(repo, name)
+            os.makedirs(os.path.dirname(whole), exist_ok=True)
+            with open(whole, "a") as f:
+                f.write("x")
+            os.utime(whole, (at - 60, at - 60))  # (written a minute before it is committed)
+            g("add", "-A")
+            g("commit", "-qm", name, env={**os.environ, "GIT_COMMITTER_DATE": f"{at} +0000"})
+        g = lambda *a, env=None: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, env=env, check=True, capture_output=True)
+        g("init", "-q", "-b", "main")
+        commit("native/a.cpp", 1_800_000_000)
+        g("update-ref", "refs/remotes/origin/main", "HEAD")
+        shots = os.path.join(repo, "shots")
+        os.makedirs(shots)
+        for name, at in (("old.png", 1_800_000_500), ("new.png", 1_800_000_950), ("notes.txt", 1_800_000_000)):
+            open(os.path.join(shots, name), "w").close()
+            os.utime(os.path.join(shots, name), (at, at))
+        assert older_pictures(["shots"], repo) == "", "the branch has changed nothing"
+        commit("native/game/b.cpp", 1_800_001_000)
+        commit("native/tests/t.cpp", 1_800_009_000)
+        said = older_pictures(["shots", "gone.png"], repo)
+        assert "old.png (picture made" in said and "new.png" not in said and "notes" not in said, said
+        assert older_pictures([os.path.join(shots, "new.png")], repo) == ""
+
+
 def self_test():
     self_test_1646()
+    self_test_1748()
     import review_gate
     review_gate.off_for_tests()  # (Stage 1591)
     import fail_first
@@ -1035,6 +1091,9 @@ def main(argv):
             if other := written_puzzles.differing(os.getcwd()):
                 print(f"inbox: {other}", file=sys.stderr)
                 args.summary += f" {other}"
+        if old := older_pictures([p for p in re.split(r"[,\s]+", args.evidence or "") if p]):  # (Stage 1748) a warning, never a refusal
+            print(f"inbox: {old}", file=sys.stderr)
+            args.summary += f" {old}"
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
         ready = look_ready(args.look)  # (Stage 988) the user never waits on a build
         if ready:

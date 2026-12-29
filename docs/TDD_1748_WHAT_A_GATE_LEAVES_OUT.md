@@ -15,6 +15,7 @@ landed with three such tests broken (`puzzle_help.8`, `kept.1`, `kept.2`), found
 | 4 | The walk names the tutorials it does not see since no experiment has them: pour_apart, puzzle 1's guidance (`reported:1798416443`) | the same |
 | 5 | `make inbox-rule PLACE=7,11-13`: one ruling on several places, each held to all it is held to alone; nothing is ruled where one of them waits for none | `review_gate.py --self-test` (`grouped`) |
 | 6 | A place whose text changed after a ruling is shown with that ruling, and with the text it was given on; it is pending all the same | the same (`ruled_once`) |
+| 7 | `make ask` names every picture of its evidence made before the branch's last change to `native/` or `engines/` (their tests apart), in the ask; it never refuses (the Judge, 2026-12-29: Stages 1685 and 1722). A copy made later without its date counts as new, and the changes to `data/` are not looked at | `inbox.py --self-test` (`self_test_1748`) |
 
 ## Why Stage 1722 needed five ruling requests
 
