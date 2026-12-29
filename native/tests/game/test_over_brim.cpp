@@ -460,8 +460,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
 	int detached = 0;
-	for (int f = 0; f < 285; ++f) { // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
+	int64_t let_go_ticks = 0;
+	for (int f = 0; f < 2000 && !(f > 165 && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
 		if (f == 165) {
+			let_go_ticks = ui->lab().view().ticks;
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
 		ui->frame(1.0 / 60.0);

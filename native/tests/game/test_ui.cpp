@@ -1897,6 +1897,58 @@ TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown ba
 	CHECK(step.other_turn_fails == 1);
 }
 
+// (Stage 1673; the review, 2026-12-29) a hand's pour frame is its rounds, whatever a round does: the next frame is split again after a round threw (the host catches it
+// and goes on), and the frame's budget is the frame's: the steps of its rounds took no more of it than the one budget (a clock that costs half a ms a read, a
+// budget of 4 ms: a round's share is what is left of it; the minimum of one step a round may pass it by a piece)
+TEST_CASE("ui: a hand's pour frame is its rounds and shares one budget; a round that threw leaves the next frame split (Stage 1673)") {
+	BarPour b;
+	double fake = 0.0;
+	bool boom = false;
+	b.p.ui->set_clock([&] {
+		if (boom) {
+			boom = false;
+			throw std::runtime_error("a round threw");
+		}
+		fake += 0.5;
+		return fake;
+	});
+	b.p.ui->set_budget(4.0);
+	double most_used = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		const uint64_t was = b.p.ui->frames_made();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE)); // (its rounds)
+		most_used = std::max(most_used, b.p.ui->budget_used_ms());
+	}
+	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most");
+	CHECK(most_used <= 4.0 + 1.0); // (one piece past it at most: the minimum of a step a round)
+	boom = true;
+	try {
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+	} catch (const std::exception &) {
+	}
+	for (int k = 0; k < 10; ++k) {
+		const uint64_t was = b.p.ui->frames_made();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE)); // (split again after the throw)
+	}
+}
+
+// (Stage 1673; the review, 2026-12-29) the clock's menu does not say "keeping 1x" at every pour: the speed the frame kept to is rescaled with the clock
+// when a pour doubles it
+TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\" warning (Stage 1673)") {
+	BarPour b;
+	b.p.ui->set_budget(8.0);
+	for (int k = 0; k < 60; ++k) {
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+	}
+}
+
 // (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
 // two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
@@ -3305,6 +3357,21 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 		}
 		return broke;
 	};
+	// the law is seen to be tight: a synthetic free fall (a front at g t^2 / 2, every lab step of a frame, 14 frames) passes it, and the same with a front
+	// 1.4 cm forward (Stage 353's fault) breaks it, at both rates; REQUIREd to have been judged (the real falls show 3 or 4 fronts each at 45)
+	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		std::vector<double> free_fall;
+		for (int k = 0; k < 14; ++k) {
+			free_fall.push_back(0.5 * 981.0 * (k * lab_dt) * (k * lab_dt));
+		}
+		std::vector<double> faulty = free_fall;
+		faulty[6] += 1.4;
+		int judged = 0, again = 0;
+		CHECK(law(free_fall, lab_dt, judged) == 0);
+		REQUIRE(judged >= 3);
+		CHECK_MESSAGE(law(faulty, lab_dt, again) > 0, "a front 1.4 cm forward is found at " << (1.0 / seconds) << " a second");
+	}
 	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
 		CAPTURE(seconds);
 		const double lab_dt = seconds * lab::HAND_POUR_PACE;
@@ -3322,14 +3389,6 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 			int judged = 0;
 			CHECK(law(fronts, lab_dt, judged) == 0);
 			checked += judged;
-			if (phase == 0.0 && fronts.size() > 4) { // (the self-check: one front moved 1.4 cm forward breaks the law)
-				std::vector<double> faulty = fronts;
-				for (size_t k = 3; k < faulty.size(); ++k) {
-					faulty[k] += 1.4;
-				}
-				int again = 0;
-				CHECK_MESSAGE(law(faulty, lab_dt, again) > 0, "a front 1.4 cm forward is found");
-			}
 		}
 		MESSAGE("real " << (1.0 / seconds) << " fps: fronts " << total_fronts << ", judged steps " << checked);
 		CHECK(total_fronts >= 5);

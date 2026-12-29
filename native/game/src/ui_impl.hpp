@@ -1172,6 +1172,8 @@ struct Ui::Impl {
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 	double achieved = 0.0; // the clock's speed kept to, over the last frames
+	double achieved_for = 1.0; // (Stage 1673) the clock's speed `achieved` was last kept to, to rescale it by when the speed changes
+	double budget_used_ms = 0.0; // (Stage 1673) what the steps of a frame's rounds took of the budget, summed (its test)
 	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
 	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on
 	// its screen; the scene the probes read (the pass's own, without their heads and cables), and when it was made
@@ -2206,7 +2208,7 @@ struct Ui::Impl {
 	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
 	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
 	double ramp_s = 0.0, ramp_tilt = 0.0;
-	bool ramp_due = false; // the pour begun by the approach's end is eased in once; those begun again (a segment, as it was let go) are not
+	bool ramp_due = false; // a pour is eased in once where it begins: at the approach's end, and where the bar's wait ends and it goes on (Waits to Pours)
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand

@@ -1242,6 +1242,18 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	if (!m.in_rounds) {
+		m.budget_used_ms = 0.0; // (Stage 1673: what this frame's rounds' steps took of the budget, summed)
+		// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
+		// is rescaled with it, so that the warning of a budget's hold-back does not flash at every pour
+		const double speed = m.clock_speed();
+		if (speed > 0.0 && m.achieved_for > 0.0 && speed != m.achieved_for) {
+			m.achieved *= speed / m.achieved_for;
+		}
+		if (speed > 0.0) {
+			m.achieved_for = speed;
+		}
+	}
 	if (!m.in_rounds) { // (Stage 1673: the rounds of a pour's frame count its seconds once, in the frame that holds them)
 		m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
 		if (m.sleep_frame(seconds)) {
@@ -1252,12 +1264,26 @@ void Ui::frame(double seconds) {
 		// (Stage 1673; the user, 2026-12-27, play note 8, the Inbox's answer to question 1829) a hand's pour at twice the clock:
 		// a frame is HAND_POUR_PACE rounds, each the hand's turn and the lab's step of what it used to be (1/60 of a lab
 		// second), so the hand and the lab go through the sequence they did before, only quicker: the stop at a boundary is as exact
+		// the frame's budget for the lab's steps is the frame's, not each round's: a round gets an equal share of what is left of it (the wall
+		// time the rounds so far took off it), and the flag and the budget are put back whatever a round throws (cg_ui_frame catches it)
+		struct Rounds {
+			Impl &m;
+			double budget;
+			~Rounds() {
+				m.in_rounds = false;
+				m.budget_ms = budget;
+			}
+		} guard{ m, m.budget_ms };
 		m.in_rounds = true;
 		const int rounds = static_cast<int>(lab::HAND_POUR_PACE);
+		const double begun = guard.budget > 0.0 ? m.clock_ms() : 0.0;
 		for (int r = 0; r < rounds; ++r) {
+			if (guard.budget > 0.0) {
+				const double left = std::max(0.0, guard.budget - (m.clock_ms() - begun));
+				m.budget_ms = std::max(0.05, left / (rounds - r));
+			}
 			frame(seconds / rounds);
 		}
-		m.in_rounds = false;
 		return;
 	}
 	++m.frames_made; // (Stage 244)
@@ -1431,6 +1457,9 @@ void Ui::frame(double seconds) {
 				m.refresh();
 				m.follow();
 			}
+		}
+		if (m.budget_ms > 0.0) {
+			m.budget_used_ms += m.clock_ms() - start; // (Stage 1673: what the steps of a round took of the frame's budget, summed over the rounds)
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
@@ -2581,6 +2610,14 @@ void Ui::set_clock(std::function<double()> ms_now) {
 	if (ms_now) {
 		impl_->clock_ms = std::move(ms_now);
 	}
+}
+
+double Ui::budget_used_ms() const {
+	return impl_->budget_used_ms; // (Stage 1673: what the last frame's steps took of the budget)
+}
+
+uint64_t Ui::frames_made() const {
+	return impl_->frames_made; // (Stage 244, Stage 1673: a hand's pour frame is its rounds)
 }
 
 double Ui::achieved() const {

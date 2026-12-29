@@ -34,7 +34,7 @@
 namespace lab {
 
 // (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
-// bar's second still, the way back and the chips' rest, each over this; the tests' timings say it
+// bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
 	inline constexpr double HAND_POUR_PACE = 2.0;
 
 
@@ -269,6 +269,10 @@ public:
 	// the clock's speed the lab has kept to over the last frames (the speed chosen, or less where the budget
 	// held it back); 0 while paused
 	double achieved() const;
+	// (Stage 1673) what the steps of the last frame's rounds took of the budget (ms, summed over the rounds: a round gets what the one before left), and the rounds made so far (a hand's
+	// pour frame is HAND_POUR_PACE of them): both for tests
+	double budget_used_ms() const;
+	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself
 	// (what is in the vessels and the balloons, from optics()), the commands over it.
 	const DrawList &draw();
