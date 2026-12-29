@@ -35,3 +35,32 @@ TEST_CASE("flames: the barium carried to the burner at a person's pace past the 
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(probe_rows(w) == 0, w.verdict);
 }
+
+TEST_CASE("hydrogen_volume: the syringe let go beside its clamp comes to its place, and neither its plunger nor the clamp's end in its glass changes at once (Stage 1743)") {
+	// main's walk (run 52436608510): 0.23 s of the lab's clock, the syringe by 47.2 over 17 tiles: the last frame it was the
+	// hand's, on the bench's plane already, its glass showed the clamp's end, and its plunger by its depth. molar_volume's row
+	// is this bench's and this step's. Walked from the syringe's step on, its carry and its landing whole
+	const sm1::Walked w = sm1::walked("data/benches/hydrogen_volume.json", "data/tutorials/hydrogen_volume.json", 3, 0.0, 4, 0.5);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("charles: the syringe let down into its bath is the same syringe as its foot passes the bath's mouth (Stage 1743)") {
+	// main's walk: 64.24 s, step 6's first frames, the plunger's edge by 9.9 over 10 tiles, 9 frames alike
+	const sm1::Walked w = sm1::walked("data/benches/charles.json", "data/tutorials/charles.json", 5, 63.0, 6, 64.6);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("quota: the drop that falls from the funnel's stem as more slurry is poured on its paper stays the clear filtrate it left as (Stage 1743)") {
+	// main's walk: 1332.51 s, the pour's first frame: the drop under the stem by 48.0, a light blue drop dark blue at once
+	const sm1::Walked w = sm1::walked("data/benches/quota.json", "data/tutorials/quota.json", 13, 1300.0, 14, 1336.0);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

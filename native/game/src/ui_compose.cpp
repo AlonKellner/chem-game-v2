@@ -3194,7 +3194,10 @@ auto Ui::Impl::compose() -> void {
 		stream.liquid_ml = powder ? 0.0 : own ? made->liquid_ml : v.liquid_ml;
 		const double share = own && v.liquid_ml > 0.0 ? made->liquid_ml / v.liquid_ml : 1.0; // (of the vessel's solids)
 		// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
-		const bool hazy = !powder && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
+		// (Stage 1743) out of an outlet (a funnel's stem, a burette's tip) the lab lets the liquid alone (Outflow::carried): a
+		// drop under a filter's stem is its filtrate, clear, though a slurry has just been poured onto the paper over it
+		const bool leaves_solids = has_outlet(v) && v.pours_into < 0 && !v.inverted;
+		const bool hazy = !powder && !leaves_solids && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
 		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml * share : 0.0;
 		stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
 		for (const SubstanceView &c : v.contents) {
