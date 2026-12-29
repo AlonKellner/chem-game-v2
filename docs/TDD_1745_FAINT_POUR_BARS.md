@@ -28,7 +28,13 @@ Faint pair held, no card, leaving eases out; a press off the bars as today, bars
 carried-past sweep (150 px/s shows the pair, 400 and 1200 never); the words; each layer's own colour; no rails; label fade; Escape/cancel;
 the 40 % reading (the print scale: 166 printed = 154 true; source says "100 mL left", target's words against the true volume);
 the "100" word; the hold-by-hand button.
-passes on base: a press on bare bench in the zone, off the pair, puts the vessel down and pours nothing (Stage 1745): it holds today's behaviour.
 **Not tested:** test 6 (a neighbour under the pair's rectangle): puzzle 2's neighbours stand 170 px under the pair's foot, so the case counted
 zero; dropped (Judge allowed it) rather than left passing on nothing. Test 10 (puzzles won by a hand taking 2 s to aim) is carried by the
 sweep and the still-press cases above and is not a separate play.
+
+passes on base: faint pour bars: the words stand where the press leaves them (Stage 1745): it holds the words as main's press leaves them, which the stage must keep; before the press main shows no pair, and its words after the press are the same
+passes on base: faint pour bars: leaving the pair and letting go at once sets the vessel down where the pointer is (Stage 1745): it holds main's setting-down, which the stage must keep; on main there is no pair to leave
+passes on base: faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745): it holds main's Escape and "cancel", which the stage must keep; on main a choice is never a height either
+passes on base: faint pour bars: the faint pair has no rails (Stage 1745): on main no pair stands before the press, so no rails are drawn there either; it fails only if the stage's faint pair were to draw rails
+passes on base: faint pour bars: the height sweep on the layers column and on the mL column pours less the higher it is pressed (Stage 1745): it holds the pour's heights after the press, as main has them (a hold then aim); the stage must give the same answers from one still press, and the boundary case above fails on base
+passes on base: faint pour bars: the 'pour it all (hold: by hand)' button held brings the same bars (Stage 1745): main's held button already shows the bars; it holds that this stays so beside the faint pair
