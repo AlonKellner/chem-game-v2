@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1744.0 (2026-12-29, Stage 1744; puzzle 2's way back after too much is poured)
+
+Puzzle 2's third hint, its card's pouring step and its explain now say that if too much goes into cup C it can be poured back into the cup it came from and tried again (it wins by hand even after all 79 mL went in). The walk-through's step reads "aim at the layers' line".
+
 ## 0.1741.0 (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
 
 - `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
