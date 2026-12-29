@@ -858,7 +858,7 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 // "the pill's ring turns to a red cross and its name from INK to BAD in one frame at a set-down, and back in one frame
 // at every pick-up"). The chips were eased for the same toggle and the pill was not, and the one-frame case above never
 // looked at it. The mend is one eased share per goal id, `goal_lost_eased`, which the chip, the Storage slot and the
-// pill all read; this case watches the pill's own name through a loss and a pick-up, frame by frame.
+// pill all read; this case watches the row's box through a loss and a pick-up, frame by frame.
 //
 // (Stage 1722: the pill is a row's box now.) The row's 14 px box takes its lost mark by an alpha, which this case reads
 // frame by frame (the name stays in INK; the box is what crossfades).
@@ -943,12 +943,12 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 	for (int f = 0; f < 90; ++f) {
 		step("picked up again");
 	}
-	MESSAGE("the pill's mark: least " << least_red << ", most " << most_red << ", part-way frames " << between << ", jumps " << jumps);
-	CHECK_MESSAGE(most_red > 0.9f, "the pill never showed the loss at all: this run proves nothing");
-	CHECK_MESSAGE(least_red < 0.1f, "the pill showed the loss from the first frame: the run never had a before");
-	CHECK_MESSAGE(between >= 8, "the pill's mark was never part way (" << between << " frames): it switched, it did not ease");
-	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the goals pill (SM1: nothing on the bench changes at once)");
-	CHECK_MESSAGE(was_red < 0.1f, "the pill still says lost with the beaker in hand: the pick-up took nothing");
+	MESSAGE("the row box's mark: least " << least_red << ", most " << most_red << ", part-way frames " << between << ", jumps " << jumps);
+	CHECK_MESSAGE(most_red > 0.9f, "the row box never showed the loss at all: this run proves nothing");
+	CHECK_MESSAGE(least_red < 0.1f, "the row box showed the loss from the first frame: the run never had a before");
+	CHECK_MESSAGE(between >= 8, "the row box's mark was never part way (" << between << " frames): it switched, it did not ease");
+	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the goals row box (SM1: nothing on the bench changes at once)");
+	CHECK_MESSAGE(was_red < 0.1f, "the row box still says lost with the beaker in hand: the pick-up took nothing");
 }
 
 // STORAGE'S SLOTS AND THE CORNER CARD WITH STORAGE OPEN (Stage 1644, found in review: "not the slot's lost and red now,
