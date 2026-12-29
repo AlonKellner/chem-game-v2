@@ -1,7 +1,7 @@
 name: scratch-hitch
 on:
   push:
-    branches: [stage-1673-ob-scratch]
+    branches: [stage-1673-ob-scratch2]
 jobs:
   hitch:
     runs-on: ubuntu-24.04-arm
