@@ -456,14 +456,14 @@ TEST_CASE("tables front: a chosen vessel hidden under the open panel shows no ca
 		hand.ui->pointer(hand.x, hand.y, false);
 		hand.pause(0.3);
 		hand.ui->key(lab::Ui::KeyEscape);
-		hand.glide(700.0f, 200.0f, 0.5);
+		hand.glide(x, y, 0.5); // (a card is the hovered vessel's: the pointer rests on it, Stage 1749)
 		hand.pause(1.0);
 		REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "chosen, its card is shown with the panel shut");
 		if (col == 36) {
 			REQUIRE_MESSAGE(right > PANEL_X, "its card would lie under the panel: to " << right);
 		}
 		hand.press("booknote:tables");
-		hand.glide(700.0f, 200.0f, 0.5);
+		hand.glide(x, y, 0.5); // (a card is the hovered vessel's: the pointer rests on it, Stage 1749)
 		hand.pause(1.0);
 		if (col == 50) {
 			CHECK_MESSAGE(!card_of(hand, "chosen", left, right), "hidden, it shows none: at " << left);
@@ -515,7 +515,7 @@ int cards_whole(float zoom) {
 		hand.ui->key(lab::Ui::KeyEscape); // (put back, chosen)
 		rest_at(x, y, false, 2);
 		click_at(hx, hy);
-		rest_at(960.0f, 300.0f, false, 10);
+		rest_at(x, y, false, 20); // (a card is the hovered vessel's: the pointer rests on it, Stage 1749)
 		REQUIRE(hand.seen("tables:compounds"));
 		for (const lab::a11y::Element &e : hand.ui->elements()) {
 			if (e.name == "item:" + id) {
@@ -708,8 +708,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	hand.glide(x, y, 0.4);
 	hand.click();
 	hand.ui->key(lab::Ui::KeyEscape); // (put back, chosen)
-	hand.glide(700.0f, 200.0f, 0.5);
-	hand.pause(1.0);
+	hand.pause(1.0); // (the pointer stays on it: a card is the hovered vessel's, Stage 1749)
 	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
 		REQUIRE_MESSAGE(hand.ui->lab().command(c, why), why);
 	}
@@ -769,17 +768,14 @@ TEST_CASE("tables front: a chosen vessel's card that changes its side as the pan
 	hand.glide(x, y, 0.4);
 	hand.click();
 	hand.ui->key(lab::Ui::KeyEscape); // (put back, chosen)
-	hand.glide(700.0f, 200.0f, 0.5);
-	hand.pause(1.0);
+	hand.pause(1.0); // (the pointer stays on it: a card is the hovered vessel's, Stage 1749)
 	for (const bool in : { true, false }) {
 		REQUIRE(hand.seen("booknote:tables", x, y));
-		hand.glide(x, y, 0.5);
 		REQUIRE(card_of(hand, "chosen", left, right));
 		const float began = left;
 		float was = left, most = 0.0f;
-		hand.held = true;
-		hand.frame();
-		hand.held = false;
+		hand.ui->focus("booknote:tables"); // (opened by the keys, the pointer on the vessel)
+		hand.ui->key(lab::Ui::KeyEnter);
 		int between = 0;
 		for (int k = 0; k < 60; ++k) {
 			hand.frame();

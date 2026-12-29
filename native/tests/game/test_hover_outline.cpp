@@ -112,8 +112,9 @@ TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointe
 	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 	walk(*ui, px, py, x, y);
-	ui->pointer(x, y, true);
-	ui->pointer(x, y, false);
+	ui->pointer(x, y, false, lab::Ui::ModShift); // (chosen, not taken up: Stage 27)
+	ui->pointer(x, y, true, lab::Ui::ModShift);
+	ui->pointer(x, y, false, lab::Ui::ModShift);
 	frames(*ui, 5);
 	walk(*ui, px, py, 960.0f, 200.0f);
 	frames(*ui, 40);
