@@ -285,6 +285,11 @@
   A funnel that drains as it is poured into is no longer drawn dry for a frame (copper_cycle's washes).
   Drawing alone: the lab's amounts are as they were.
 
+## 0.1750.0 (2026-12-29, Stage 1750; every written puzzle is shipped as written, or it is said why not)
+
+- `docs/TDD_1750_WRITTEN_AND_SHIPPED.md` (the user, 2026-12-29). Tooling only: no behaviour of the lab and no record moves. A gate holds each
+  puzzle's bench to the text it was compared with; one that differs or is not built has a reason, an owner and a date.
+
 ## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
 
 - `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced

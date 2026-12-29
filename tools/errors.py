@@ -28,6 +28,8 @@ nothing). Kinds:
   out_of_queue    a branch the train left out, not queued again
   known_wrong     (Stage 1475) a known wrong on main: native/tests/known_wrongs.json's rows of one id (its tests, the user's
                   word, its owner and what ends it), a wait while the user's word stands; gone when its rows are
+  puzzle_late     (Stage 1750) a puzzle written and not built, or shipped other than it is written, past the date its owner
+                  gave (docs/roadmap/puzzles_written.json): gone when it is built, mended, allowed or given another date
   no_ratio        (Stage 1598) a short experiment of main's data/pace.json with no ratio in tools/ci/pace_arm.json: the gate's
                   ARM job holds it to nothing, so no behaviour stage's ask is complete without a count of it on the Mac
   held_in_queue   a queued branch the conductor holds because a stage under it is not queued itself, for HELD_S
@@ -647,6 +649,25 @@ def of_known_wrongs(rows, now):
 	return out
 
 
+def of_puzzles(rec, today, now):
+	"""(Stage 1750) A row for each puzzle past its date at TODAY in REC (docs/roadmap/puzzles_written.json), with its owner."""
+	import written_puzzles
+	return {f"puzzle_late:{n}": error("puzzle_late", now, f"puzzle {n}, due {until}: {what} (tools/written_puzzles.py show {n})", owner=who)
+	        for n, who, until, what in written_puzzles.late(rec, today)}
+
+
+def puzzles_now(now):
+	"""main's own file (none before Stage 1750 is on main: no rows)."""
+	import datetime
+	here = os.path.dirname(os.path.abspath(__file__))
+	got = subprocess.run(["git", "show", "origin/main:docs/roadmap/puzzles_written.json"], cwd=here, capture_output=True, text=True)
+	if got.returncode != 0:
+		if "does not exist" in got.stderr or "exists on disk, but not in" in got.stderr:
+			return {}
+		raise OSError(got.stderr.strip()[:200])
+	return of_puzzles(json.loads(got.stdout), datetime.datetime.fromtimestamp(now, datetime.timezone.utc).date(), now)
+
+
 def of_ratios(pace, table, now):
 	"""(Stage 1598) A row for the short experiments of PACE (data/pace.json) that TABLE (tools/ci/pace_arm.json) has no ratio of,
 	or not of every count (the tap, 2026-12-26: each behaviour stage's ask fell back to the Mac)."""
@@ -967,6 +988,7 @@ def gather(now):
 	       overruns(local_holders(), now), memory_cap.large()))
 	source("repo", None, lambda: upkeep_now(now))
 	source("known_wrongs", None, lambda: known_wrongs_now(now))
+	source("puzzles", None, lambda: puzzles_now(now))
 	source("gestures", None, lambda: gestures_now(now))
 	source("plays", None, lambda: plays_now(now))
 	source("ratios", None, lambda: ratios_now(now))
@@ -976,7 +998,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "gesture_owed": "gestures", "not_played": "plays", "round_owed": "plays", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "puzzle_late": "puzzles", "gesture_owed": "gestures", "not_played": "plays", "round_owed": "plays", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1641,6 +1663,11 @@ def self_test():
 	fires("known_wrong", kw, of_known_wrongs([], now))
 	assert list(kw) == ["known_wrong:a_b"] and kw["known_wrong:a_b"]["owner"] == "Torch" and "2 test cases" in kw["known_wrong:a_b"]["what"]
 	assert is_wait(dict(kw["known_wrong:a_b"], state="new")), "a known wrong the user kept is a wait, not a failure"
+	import datetime
+	kept = {"unbuilt": {"9": {"reason": "it needs the hood", "owner": "Year1", "until": "2027-01-05"}}, "shipped": {}}
+	pl = of_puzzles(kept, datetime.date(2027, 1, 6), now)
+	fires("puzzle_late", pl, of_puzzles(kept, datetime.date(2027, 1, 5), now))
+	assert list(pl) == ["puzzle_late:9"] and pl["puzzle_late:9"]["owner"] == "Year1" and "2027-01-05" in pl["puzzle_late:9"]["what"], pl
 	listed = set(re.findall(r"^  ([a-z]+(?:_[a-z]+)+|reported) +\S", __doc__, re.M))
 	assert fired == listed and set(SOURCE_OF) == fired - {"source_unread", "reported"}, (fired ^ listed, set(SOURCE_OF) ^ fired)
 	print("errors: self-test ok")
