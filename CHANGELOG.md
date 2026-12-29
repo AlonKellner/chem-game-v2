@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
+
+- `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

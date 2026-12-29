@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <cstdio>
 #include <vector>
 
 namespace {
@@ -357,7 +358,12 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 1.5"), std::string("release")  /* (Stage 1741: the pour is twice as quick since 1673: 1.5 s held is what 3 s was) */ }) {
 			all += h.act(line);
 		}
+		double left = 0.0; // (Stage 1741: what the first pour leaves in the bottle as the second press begins: the second press has liquid to pour)
+		for (const lab::ItemView &v : h.ui().lab().view().items) {
+			left = v.id == "layers" ? v.liquid_ml : left;
+		}
 		if (again) {
+			CHECK_MESSAGE(left > 5.0, "the first pour left " << left << " mL in the bottle: nothing for the second press to pour");
 			for (const std::string &line : { "move " + bb + " in " + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
 				all += h.act(line);
 			}
