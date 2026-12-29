@@ -21,7 +21,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples;
-                                        # (Stage 1136) K `long`: LONG_WALKS' alone, which no numbered share holds
+                                        # (Stage 1688) K `long1`, `long2`: the walks measured past WALK_LIMIT_S, which no numbered share holds
   smooth_record.py limit ID             # (Stage 1136) the seconds ID's walk may take
   smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
@@ -273,8 +273,16 @@ def not_walked(entries=None):
             for e in (entries or catalogue()) if e["id"] not in experiments(entries)}
 
 
+def guidances(entries=None, folder=None):
+    """(Stage 1748; reported:1798416443) The tutorials of no experiment (a puzzle's guidance of the hand: pour_apart): the walk is of the
+    catalogue's experiments, so it sees none of them, and says so."""
+    have = {e["id"] for e in (entries or catalogue())}
+    return {f[:-5]: "a puzzle's guidance, no experiment of the catalogue: its puzzle's own tests play it"
+            for f in os.listdir(folder or os.path.join(ROOT, "data", "tutorials")) if f.endswith(".json") and f[:-5] not in have}
+
+
 def said_not_walked(entries=None):
-    left = not_walked(entries)
+    left = {**not_walked(entries), **(guidances() if entries is None else {})}
     return ("smooth_record: not walked (" + str(len(left)) + "): " + "; ".join(f"{k} ({v})" for k, v in sorted(left.items()))) if left else ""
 
 
@@ -288,20 +296,20 @@ def shared(costs, n):
     return [s[1] for s in shares]
 
 
-# (Stage 1136, docs/TDD_1136_LONG_WALKS_WHOLE.md; the inbox, 2026-12-24) two walks that end nowhere near WALK_LIMIT_S: each its
-# own limit, in smooth.yml's shard `long`, two threads each; cut there too since (Stage 1688): Speed makes them cheaper.
-# (Stage 1688, docs/TDD_1688_A_CUT_WALK_SAYS_SO.md) Any other's limit is LIMIT_X times what it was measured to take
+# (Stage 1688, docs/TDD_1688_A_CUT_WALK_SAYS_SO.md) A walk's limit is LIMIT_X times what it was measured to take
 # (tools/ci/walk_seconds.json: a runner's pace varies by a third), WALK_LIMIT_S at the least and LIMIT_MOST_S at the most;
 # one measured past WALK_LIMIT_S is walked in the shards `long1` and `long2`, a thread each as the rest
 WALK_LIMIT_S = 4500
 LIMIT_X = 1.35
 LIMIT_MOST_S = 10800
-LONG_WALKS = {"ksp": 5400, "triiodide": 10500}
 
 
 # (Stage 1688) a walk past three hours is cut in parts by the tutorial's steps, each walked by itself (`chem_tool smooth
 # ID@A-B`) and read as one: the first step of each part
-PARTS = {"extraction": (1, 13, 18, 24, 30, 36, 44), "job": (1, 13, 17)}
+# (Stage 1748) ksp and triiodide, which had a shard and limits of their own (Stage 1136) and were cut there all the same, and
+# four more the daily walk cut at 75 minutes: cut where run 52483729929 says their time goes
+PARTS = {"extraction": (1, 13, 18, 24, 30, 36, 44), "job": (1, 13, 17), "ksp": (1, 14, 21), "triiodide": (1, 15, 21, 27, 35),
+         "precipitate": (1, 3), "copper_ore": (1, 22), "vinegar": (1, 9), "buffer": (1, 10)}
 
 
 def items_of(ids):
@@ -314,22 +322,18 @@ def items_of(ids):
 
 
 def limit_of(item, seconds=None):
-    if item in LONG_WALKS:
-        return LONG_WALKS[item]
     took = (measured() if seconds is None else seconds).get(item, 0)
     return min(LIMIT_MOST_S, max(WALK_LIMIT_S, int(math.ceil(LIMIT_X * took / 100) * 100)))
 
 
 def shard_of(k, n, ids=None, costs=None, seconds=None):
-    """The K-th of N shares of IDS' items but the long ones; K 'long': LONG_WALKS; 'long1', 'long2': the others past WALK_LIMIT_S."""
+    """The K-th of N shares of IDS' items but the long ones; K 'long1', 'long2': those measured past WALK_LIMIT_S."""
     items = items_of(experiments() if ids is None else ids)
-    if k == "long":
-        return sorted(i for i in items if i in LONG_WALKS)
     seconds = measured() if seconds is None else seconds
-    long_ = [i for i in items if i not in LONG_WALKS and seconds.get(i, 0) > WALK_LIMIT_S]
+    long_ = [i for i in items if seconds.get(i, 0) > WALK_LIMIT_S]
     if k in ("long1", "long2"):
         return shared({i: seconds[i] for i in long_}, 2)[int(k[4:]) - 1]
-    rest = [i for i in items if i not in LONG_WALKS and i not in long_]
+    rest = [i for i in items if i not in long_]
     return shared(costs or costs_of(rest, KEPT), n)[int(k)]
 
 
@@ -600,11 +604,10 @@ def self_test():
         shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
         assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
-        # (Stage 1136) a long walk in the share `long` alone, with a limit of its own: every experiment once all the same
-        assert set(LONG_WALKS) <= set(experiments()), "a long walk is of the catalogue"
-        cut = [shard_of(k, 8) for k in (*range(8), "long1", "long2", "long")]
-        assert sorted(sum(cut, [])) == sorted(items_of(experiments())) and cut[-1] == sorted(LONG_WALKS), cut[-1]
-        assert limit_of("nothing") == WALK_LIMIT_S and all(limit_of(i) > WALK_LIMIT_S for i in LONG_WALKS)
+        # every experiment once, the long ones in shares of their own
+        cut = [shard_of(k, 8) for k in (*range(8), "long1", "long2")]
+        assert sorted(sum(cut, [])) == sorted(items_of(experiments())), cut
+        assert limit_of("nothing") == WALK_LIMIT_S
         assert set(PARTS) <= set(experiments()) and all(f[0] == 1 and list(f) == sorted(set(f)) for f in PARTS.values())
         # (Stage 1688) a limit by what was measured; the shards that walk the long ones stay inside their job's minutes, by
         # the measure and by the limits: four at once on a runner, so no more than four in one
@@ -696,6 +699,7 @@ def self_test():
                    {"id": "free_lab", "bench": "lab.json", "tutorial": None}, {"id": "prism", "scene": "prism"}]
         assert experiments(entries) == ["a", "b"], experiments(entries)
         assert not_walked(entries) == {"free_lab": NOT_WALKED["free_lab"], "prism": "a scene of the optics alone, no bench"}
+        assert "pour_apart" in guidances() and "pour_apart (" in said_not_walked() and not set(guidances()) & set(experiments())
         assert said_not_walked(entries).startswith("smooth_record: not walked (2): free_lab (")
         assert set(experiments()) | set(not_walked()) == {e["id"] for e in catalogue()} and "dew" in experiments()
         for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"], ["--again"], ["--again", " "]):

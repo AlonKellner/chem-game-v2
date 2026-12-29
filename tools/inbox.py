@@ -998,6 +998,8 @@ def main(argv):
                 args.summary += f" {by[0]}"  # (Stage 1323) which machine held its pace
             if gate["ok"]:
                 args.summary += f" {gate['said']}"
+                if hand := ask_gate.hand_said(gate.get("run"), "HEAD", os.getcwd()):  # (Stage 1748) a warning, never a refusal
+                    print(f"inbox: {hand}", file=sys.stderr)
         # (Stage 1015) a gate run the ask cites: what it reached, said in the ask; a sign-off citing one that compared
         # no golden (stopped in its build, still running) is refused
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

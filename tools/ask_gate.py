@@ -22,6 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACK_MOST = 12  # commits looked back over
 CLAIM = re.compile(r"\bgates?\b(?!-)[^\n]{0,80}?\b(pass(?:ed|es)?|green|ok)\b|\b(pass(?:ed|es)?|green)\b[^\n]{0,30}?\b(?:the|its|a|branch|full) (?:\w+ )?gate\b", re.I)
+# (Stage 1748) the hand's, the pour's and the frame's rounds
+HAND = re.compile(r"native/game/src/(ui|ui_controls|hand|hand_player|lab_pouring)\.cpp$")
 DENIED = re.compile(r"\b(no|not|none|never|without|before|until|when|once|where|if)\b|\breview gate", re.I)
 RUN, SHA = re.compile(r"\b\d{9,}\b"), re.compile(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
 
@@ -154,10 +156,29 @@ def budget_owed(tip="HEAD", root=ROOT, main="origin/main", held=None):
     return "" if ok else f"the branch changes what the passes are made of, and {BUDGET} is not as it leaves them ({said}): python3 -I tools/pass_compile.py --write, and commit it"
 
 
+def hand_said(run, tip="HEAD", root=ROOT, main="origin/main", left=None):
+    """(Stage 1748; the inbox, 2026-12-29) "" or one line, a warning alone, of a stage that changes the hand, the pour or the frame's
+    rounds (HAND): how many tests its gate (RUN) left out for their time. Stage 1673 broke three of those, found on main."""
+    base = git("merge-base", main, tip, root=root)
+    files = [f for f in git("diff", "--name-only", base, tip, root=root).splitlines() if HAND.match(f)] if base else []
+    if not files or not run:
+        return ""
+    try:
+        if left is None:
+            import ci
+            left = lambda r: ci.run_failures(r).get("left") or {}
+        n = len(left(run).get("limit") or ())
+    except Exception as e:  # (a warning: GitHub away stops no ask)
+        return f"it changes {', '.join(map(os.path.basename, files))}, and what its gate left out could not be read ({str(e)[:80]})"
+    return n and (f"it changes {', '.join(map(os.path.basename, files))}, and {n} tests over the time limit were left out of its gate; run on purpose "
+                  f"the ones that play what you changed, and name them here (python3 -I tools/ci.py left {run}; make remote-check RE='...')") or ""
+
+
 def off_for_tests(ok=True):
     """The self-tests of the tools that ask this (their commits are made up)."""
     globals().update(look=lambda *a, **k: {"ok": ok, "state": "passed" if ok else "none", "sha": "", "run": "", "said": "" if ok else "no gate judges what is asked"},
-                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "", budget_alone=lambda *a, **k: "", budget_owed=lambda *a, **k: "")
+                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "", budget_alone=lambda *a, **k: "", budget_owed=lambda *a, **k: "",
+                     hand_said=lambda *a, **k: "")
 
 
 def self_test():
@@ -256,6 +277,17 @@ def self_test():
         for true in (f"The gate passed on {code[:9]}; since then the data changed.", "The gate on it (run 123456789) is green.", "No gate passed yet.",
                      "Asked before its gate passed.", "The review gate passed.", "The gated tests are ok.", "The flood gate is open."):
             assert lie(true) == "", (true, lie(true))
+        # (Stage 1748) the hand's files changed: what the gate left out for its time is said; other files, no gate or nothing left: no word
+        limit = lambda r: {"limit": ["lab_tests.kept.1", "lab_tests.kept.2"], "cover": ["x"]}
+        run("checkout", "-q", "-B", "stage-5", "origin/main")
+        put("native/game/src/ui_compose.cpp", "1\n")
+        assert hand_said("77", "HEAD", d, left=limit) == ""
+        put("native/game/src/ui_controls.cpp", "1\n")
+        said = hand_said("77", "HEAD", d, left=limit)
+        assert all(w in said for w in ("ui_controls.cpp", "2 tests over the time limit", "left 77")) and "ui_compose" not in said, said
+        assert hand_said("", "HEAD", d, left=limit) == "" and hand_said("77", "HEAD", d, left=lambda r: {}) == ""
+        away = lambda r: 1 / 0
+        assert "could not be read" in hand_said("77", "HEAD", d, left=away)
     print("ask_gate: self-test ok")
     return 0
 
