@@ -122,7 +122,7 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Region; // (Stage 1404) its answer, in words
 	}
 	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
-		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
+		const std::string_view rest = starts(name, "page:element:") || starts(name, "page:mixture:") ? name.substr(13) : name.substr(5);
 		if (rest.find(':') == std::string_view::npos) {
 			return Role::Region;
 		}
