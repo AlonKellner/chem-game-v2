@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -132,7 +133,7 @@ def shadowed(box, repo, write, g, request, now):
         return (said, "x", 1.0) if text.startswith("TASK: DAY") else ({"summary": "", "findings": [], "missed": [], "wrong": [], "grade": "good", "why": ""}, "x", 9.0)
     with contextlib.redirect_stdout(io.StringIO()):
         assert A.run(ask_one=auditor, put=lambda w: words.append(w) or 79, now=now + 200000) == 0
-    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 20 read" in texts[-1] and "1 of 20 read" in words[0], texts[-1][-900:]
+    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 20 read" in texts[-1] and "1 of 20 read" in open(re.search(r"THE WHOLE, \d+ lines: (\S+)", words[0])[1], encoding="utf-8").read(), texts[-1][-900:]
     assert S.blocks()[0]["outcome"] == "confirmed" and "1 confirmed, 0 not judged" in S.line()
     assert "confirmed 1" in A.card_text(A.card(now)), "the shadow counted among the gate's own blocks"
     # it stops at twenty, and at its dollars; what it then says
@@ -353,6 +354,9 @@ def self_test():
             c = A.card(now)
             s, o = c["by_model"]["claude-sonnet"], c["by_model"]["claude-opus"]
             assert (s["game"], s["author_usd"], s["review_usd"], s["usd_per_game_landing"]) == (2, 10.0, 3.5, 6.75), s
+            per = A.meter.FIRST["per_usd"]  # (Stage 1726) each model's dollars by its own weight: Sonnet wrote, Opus reviewed
+            assert abs(s["pct_per_game_landing"] - (10.0 * per["sonnet"][0] + 3.5 * per["opus"][0]) / 2) < 0.001, s
+            assert abs(c["review_pct"] - 3.5 * per["opus"][0]) < 0.01, c["review_pct"]
             assert (o["game"], o["fix"], o["tooling"], o["author_usd"], o["escapes_per_100"]) == (0, 1, 1, 0, 50.0), o
             assert c["hours"] < 3 and "not judged 1" in A.card_text(c), A.card_text(c)
 
@@ -411,7 +415,20 @@ def self_test():
             assert "figure then and now\n" in given["README.md"] and "MISSING today: nothing kept" in given["README.md"] and "fixes.tsv" in given, given["README.md"]
             assert "\tYear1\tclaude-sonnet-5-5\t10.00" in given["spending.tsv"] and "\t1\tgame\tclaude-sonnet\t" in given["landings.tsv"], given
             assert "none, this is the first" in asked[-1][1]
-            words, = put
+            short, = put  # (Stage 1726) the request: every decision with its line in the whole, which is kept beside the reviews
+            whole = os.path.join(G.folder(), f"audit_{time.strftime('%Y-%m-%d', time.gmtime(now))}.md")
+            words = open(whole, encoding="utf-8").read()
+            assert len(short) <= A.ASK_MOST and whole in short and "ALL 2 DECISIONS" in short and short.count("FOR THE USER, AT ONCE") == 1, short
+            for k, made in enumerate(answers["decisions"], 1):
+                line = int(re.search(rf"^{k}\. .*?, line (\d+)\.", short, re.M)[1])
+                assert words.split("\n")[line - 1].startswith(f"{k}. ") and made["title"] in words.split("\n")[line - 1], (k, line, short)
+            assert words.split("\n")[int(re.search(r"the trend line (\d+)", short)[1]) - 1].startswith("THE TREND."), short
+            assert "The meter: list dollars in 1 % of a week" in words and "not settled" in words
+            many = {**answers, "summary": "s" * 4000, "decisions": [{**answers["decisions"][0], "title": f"decision number {i}", "how": "words\n2. its own, not a decision " * 90} for i in range(9)]}
+            long = A.in_short(A.told("d", many, [], A.card(now), 1.0, 1, 0, 9.0), "/kept", many)
+            rows = A.told("d", many, [], A.card(now), 1.0, 1, 0, 9.0).split("\n")
+            assert all(f"decision number {k - 1}: " in rows[int(n) - 1] for k, n in re.findall(r"^(\d)\. .*?, line (\d+)\.", long, re.M) for k in [int(k)]), long
+            assert len(long) <= A.ASK_MOST and all(f"decision number {i}: " in long for i in range(9)) and "THE WHOLE, " in long, len(long)
             assert "trend.tsv" in given["README.md"] and "<trend.tsv>" in asked[-1][1] and "<strategies.tsv>" in asked[-1][1]  # (Stage 1711)
             for part in ("THE TREND. It went down on 12-27.", "- a guess: Two changes at once. What would separate it: One ended for a day.", "- Stage 3: cannot tell. 2 landings", "They work.", "idea 1, Mend all: IMPLEMENT", "FOR THE USER, AT ONCE", "nobody said it", "right 100%", "THE DEEP LOOK: machines (CI, the host machine). It waits.", "- CI: 12 minutes a gate", "- prompts: NOT LOOKED AT",
                          "Expected: +3 a week, by rounds a branch", "one of them is built at a time", "- none judged"):

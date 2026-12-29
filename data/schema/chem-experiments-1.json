@@ -2022,7 +2022,7 @@
           "type": "string"
         },
         "slot": {
-          "description": "its slot of the outbox",
+          "description": "its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox",
           "type": "integer",
           "minimum": 1.0,
           "maximum": 6.0
@@ -2050,7 +2050,6 @@
       "required": [
         "id",
         "name",
-        "slot",
         "terms"
       ],
       "additionalProperties": false
