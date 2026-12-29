@@ -24,7 +24,7 @@ heap all but vanished: "clear, like glass".
 
 ## The mend
 - `data/optics/quartz_sand.csv`: 380–780 nm every 10, each the library's 1 nm channel; `media.json`'s quartz reads it
-  (`"table"`, as malachite's does). Sand's scientific name: "silicon dioxide, quartz grains stained by a little iron".
+  (`"table"`, as malachite's does). Sand's scientific name: "silicon dioxide, iron-stained quartz".
 - **Wet is darker, by a law and the bed's own numbers** (`wet_reflectance`, `optics_pixel.glsl`, shared with the CPU
   reference): a solid's row is a dry powder's reflectance; a grain bed under a liquid scatters less (its grains' Mie
   against the liquid, not air: Stage 490's transport codes for both), so its absorption tells for more. Kubelka-Munk's
