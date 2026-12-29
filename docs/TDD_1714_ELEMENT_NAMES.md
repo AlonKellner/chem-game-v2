@@ -124,11 +124,12 @@ passes on base: tables front: at a person's pace, a rest on the part of a large 
 
 ## Runs
 
-Syntax only before the first remote run (`-fsyntax-only` of the four test files: clean). The runs are in the report of the stage (the tests-alone run before the code,
-the 45-file batch, the a11y run, the gate).
+- The sweep of every column: run 52475637381 (above). The accessibility entries over 10 s (a11y 1, 3 and 10, a11y_twins 3, secret_log 2 and 3): run 52475515090, passed, on 0ec5def39f.
+- Fail-first on 0ec5def39f: every case that passes on the base has its line above.
+- The gestures' four shares (66 to 67 s each, 55 s the third: over a branch gate's limit, so the gate leaves them out): passed on this machine with the script as it stands.
+- After 0ec5def39f only the script `data/gestures/element_card.txt`, documents and main's Stages 1731 and 1732 came in: the screen's code is the same.
 
 ## Not built / not proven
 
 - The element's card is not the page's head (above). The sidebar is Stage 1712's.
-- The gesture `element_card` is not run locally (a window); the remote gate runs it.
 - Pictures: a card beside the open panel at whole view and zoomed in, and an element's page opened by its name (the ask's evidence).
