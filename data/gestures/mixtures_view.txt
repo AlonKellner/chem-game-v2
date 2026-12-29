@@ -1,0 +1,27 @@
+move <item:jar>
+click
+wait 1
+move <square:20,26>
+click
+wait 1
+move <booknote:tables>
+click
+says pinned
+move <tables:mixtures>
+click
+wait 1
+move <mixtures:air>
+click
+wait 1
+screen
+says open the page of nitrogen
+move <page:back>
+click
+wait 1
+screen
+not open the page of nitrogen
+move <mixture:air>
+click
+wait 1
+screen
+says open the page of nitrogen

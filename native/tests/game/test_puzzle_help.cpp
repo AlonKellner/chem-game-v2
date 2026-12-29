@@ -337,8 +337,8 @@ TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by plac
 }
 
 // (Stage 1338, Playtest on bff954172) a pour by hand goes where the hand is: puzzle 1 played by a hand player's lines, the
-// oil and water carried to cup C and poured there three seconds, let go, the pointer at cup B half a second later and
-// pressed four seconds. All of it went into C, the pointer over B; with 0.8 s it went into B. What C has is held to a
+// oil and water carried to cup C and poured there 1.5 s (Stage 1741: at the doubled pace of Stage 1673 that is the part of the pour that three seconds were before; three seconds pour the whole bottle), let go, the pointer at cup B half a second later and
+// pressed four seconds. All of it went into C, the pointer over B; with 0.8 s it went into B (Stage 1741: delays 0.1 to 1 s are played). What C has is held to a
 // play with no second press: what ran as it was let go dies away into C, and no more
 TEST_CASE("puzzle help: at a person's pace: a second press over another cup as the first pour comes back pours into the cup under the hand, never the one it left (Stage 1338)") {
 	const auto play = [](const char *move_s, bool again, double &c, double &b) {
@@ -354,10 +354,15 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		};
 		std::string all = h.act("wait 1"); // (the puzzle's view settled first: the cups found where they then stand)
 		const std::string a = at("item:layers"), bb = at("item:cup_b"), cc = at("item:cup_c"); // (the oil and water, poured into C, then B)
-		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
+		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 1.5"), std::string("release")  /* (Stage 1741: the pour is twice as quick since 1673: 1.5 s held is what 3 s was) */ }) {
 			all += h.act(line);
 		}
+		double left = 0.0; // (Stage 1741: what the first pour leaves in the bottle as the second press begins: the second press has liquid to pour)
+		for (const lab::ItemView &v : h.ui().lab().view().items) {
+			left = v.id == "layers" ? v.liquid_ml : left;
+		}
 		if (again) {
+			CHECK_MESSAGE(left > 5.0, "the first pour left " << left << " mL in the bottle: nothing for the second press to pour");
 			for (const std::string &line : { "move " + bb + " in " + move_s, std::string("press"), std::string("wait 4"), std::string("release") }) {
 				all += h.act(line);
 			}
@@ -375,7 +380,7 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 	const std::string first = play("0", false, c0, b0);
 	INFO("let go and left: C " << c0 << " mL, B " << b0 << "; told: " << first.substr(first.size() > 1500 ? first.size() - 1500 : 0));
 	REQUIRE(c0 > 1.0);
-	for (const char *move_s : { "0.5", "0.8", "0.2" }) {
+	for (const char *move_s : { "0.5", "0.8", "0.2", "0.1", "0.3", "0.6", "1" }) {
 		CAPTURE(move_s);
 		double c = 0.0, b = 0.0;
 		const std::string all = play(move_s, true, c, b);
