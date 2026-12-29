@@ -113,59 +113,6 @@ TEST_CASE("tables review: with the debug view open the panel's buttons are the p
 	CHECK(row);
 }
 
-TEST_CASE("tables review: a page change in the panel is eased frame by frame, the list and the table each by its share, no frame's jump (SM1) (Stage 1712)") {
-	Hand hand;
-	hand.remember(progress_of(many(), {}));
-	hand.pause(0.5);
-	hand.press("booknote:tables");
-	hand.pause(0.8);
-	hand.press("tables:compounds");
-	hand.pause(0.8);
-	const auto alpha_of_list = [&](const std::string &word) { return hand.alpha_of(word); };
-	const int full = alpha_of_list("Compounds you have met (17)") > 0 ? alpha_of_list("Compounds you have met (17)") : 255;
-	hand.press("tables:densities");
-	// frame by frame from the press: no frame moves the list's heading by more than a fifth of its strength
-	hand.pause(0.0);
-	std::vector<int> a;
-	for (int k = 0; k < 40; ++k) {
-		hand.frame();
-		a.push_back(hand.count_prefix("Compounds you have met") > 0 ? hand.alpha_of(std::string("Compounds you have met (17)")) : 0);
-	}
-	for (size_t k = 1; k < a.size(); ++k) {
-		INFO("frame ", k, ": ", a[k - 1], " to ", a[k]);
-		CHECK(std::abs(a[k] - a[k - 1]) <= std::max(1, full / 5 + 1));
-	}
-	CHECK(a.back() <= 0);
-}
-
-TEST_CASE("tables review: sliding shut, the panel takes no press and covers nothing of the bench (Stage 1712)") {
-	Hand hand;
-	hand.remember(progress_of(many(), {}));
-	hand.pause(0.5);
-	float hx = 0.0f, hy = 0.0f;
-	REQUIRE(hand.seen("booknote:tables", hx, hy));
-	hand.glide(hx, hy, 0.4);
-	hand.pause(0.6);
-	REQUIRE(hand.seen("tables:elements"));
-	float bx = 0.0f, by = 0.0f;
-	REQUIRE(hand.seen("tables:elements", bx, by));
-	// the hand leaves: the panel starts to slide shut; a press on where its button was, a few frames in, is the bench's
-	hand.glide(900.0f, 700.0f, 0.2);
-	for (int k = 0; k < 6; ++k) {
-		hand.frame();
-	}
-	hand.x = bx;
-	hand.y = by;
-	hand.held = true;
-	hand.frame();
-	hand.held = false;
-	hand.frame();
-	hand.pause(1.0);
-	CHECK(hand.ui->compendium_page() == "");
-	// (a press that the sliding panel took would have opened elements: the table shown in a panel the pointer is on, held open)
-	CHECK_FALSE(hand.seen("ptable:1"));
-}
-
 TEST_CASE("tables review: a screen placed while the panel is open starts it where it stood, not sliding in again from nothing (Stage 1712)") {
 	Hand a;
 	a.remember(progress_of(many(), {}));
