@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1722",
+ "kind": "check",
+ "ltc": "*",
+ "made": 1798543909,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=*",
+ "worktree": "stage-1722"
+}
