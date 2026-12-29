@@ -132,10 +132,32 @@ def budget_alone(tip="HEAD", root=ROOT, main="origin/main"):
     return f"{BUDGET} is changed and nothing its passes are made of is: put main's back (git checkout {base[:9]} -- {BUDGET})"
 
 
+def recorded(root):
+    """(whether the tree at ROOT holds its passes' counts to the instruction, what was said); True where it cannot be told here."""
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.join(root, "tools", "pass_compile.py"), "--recorded"], cwd=root, capture_output=True, text=True, timeout=240)
+    except (OSError, subprocess.SubprocessError) as e:
+        return True, str(e)
+    return r.returncode != 1, r.stdout.strip()[-300:]
+
+
+def budget_owed(tip="HEAD", root=ROOT, main="origin/main", held=None):
+    """(Stage 1726) The other half of budget_alone: a branch that changes what the passes are made of carries their record as it leaves
+    them, or the next stage finds the change in its own (1710's was blocked in review as 1709's and 1713's). "" where all is well, or where
+    the tree at ROOT is not TIP's."""
+    base = git("merge-base", main, tip, root=root)
+    files = git("diff", "--name-only", base, tip, root=root).splitlines() if base else []
+    here = git("rev-parse", "HEAD", root=root) == git("rev-parse", tip, root=root)
+    if not here or not any(f.startswith(PASSES_OF) for f in files):
+        return ""
+    ok, said = (held or recorded)(root)
+    return "" if ok else f"the branch changes what the passes are made of, and {BUDGET} is not as it leaves them ({said}): python3 -I tools/pass_compile.py --write, and commit it"
+
+
 def off_for_tests(ok=True):
     """The self-tests of the tools that ask this (their commits are made up)."""
     globals().update(look=lambda *a, **k: {"ok": ok, "state": "passed" if ok else "none", "sha": "", "run": "", "said": "" if ok else "no gate judges what is asked"},
-                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "", budget_alone=lambda *a, **k: "")
+                     false_claim=lambda *a, **k: "", heads_changed=lambda *a, **k: "", budget_alone=lambda *a, **k: "", budget_owed=lambda *a, **k: "")
 
 
 def self_test():
@@ -209,7 +231,18 @@ def self_test():
         assert "nothing its passes are made of is: put main's back (git checkout" in budget_alone("HEAD", d), budget_alone("HEAD", d)
         put("native/game/shader/optics_pixel.glsl", "void f() {}\n")
         assert budget_alone("HEAD", d) == "", budget_alone("HEAD", d)
+        # (Stage 1726) what the passes are made of changed: its record is as the branch leaves it; a branch that changed none is not asked
+        no = lambda root: (False, "not the record's counts: BEAMS")
+        assert "is not as it leaves them (not the record's counts: BEAMS): python3 -I tools/pass_compile.py --write" in budget_owed("HEAD", d, held=no), budget_owed("HEAD", d, held=no)
+        assert budget_owed("HEAD", d, held=lambda root: (True, "")) == "" and budget_owed("HEAD~1", d, held=no) == ""
+        os.makedirs(os.path.join(d, "tools"), exist_ok=True)
+        for rc, ok in ((0, True), (1, False), (77, True)):
+            with open(os.path.join(d, "tools", "pass_compile.py"), "w") as f:
+                f.write(f"import sys\nprint('said', sys.argv[1:])\nsys.exit({rc})\n")
+            assert recorded(d) == (ok, "said ['--recorded']"), (rc, recorded(d))
+        os.remove(os.path.join(d, "tools", "pass_compile.py"))
         run("update-ref", "refs/remotes/origin/main", "HEAD")
+        assert budget_owed("HEAD", d, held=no) == ""
         run("checkout", "-q", "-B", "stage-4", "HEAD~2")
         put("docs/y.md", "words\n")
         run("merge", "-q", "--no-edit", "origin/main")
