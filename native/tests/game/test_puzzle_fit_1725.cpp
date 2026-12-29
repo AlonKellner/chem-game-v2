@@ -246,7 +246,8 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	const auto grams = [&](const char *id) {
-		const lab::ItemView *it = lab::item_of(ui->lab().view(), id);
+		const lab::LabView view = ui->lab().view(); // a copy: the pointer below must not outlive it (ASan, main 8add83ee0)
+		const lab::ItemView *it = lab::item_of(view, id);
 		REQUIRE_MESSAGE(it != nullptr, id);
 		return it->liquid_ml;
 	};

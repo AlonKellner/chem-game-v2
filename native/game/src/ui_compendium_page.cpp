@@ -1,5 +1,5 @@
 // A page of the compendium on the screen (Stage 1295, GAME_SPEC §13.28; docs/roadmap/COMPENDIUM.md row d, mock-ups D and
-// F): in the notebook's reference tab, in the list's place, opened from a name's card ("open the page ›"), a list's row's
+// F): in the notebook's reference tab, in the list's place, opened from a name (a press on it), a list's row's
 // "›" or a met substance on an element's page; "‹ back" (or Esc) to the page before, then to the list where it was. A
 // substance's page: its names, formula, labels (chips that filter the list), the formula large where row e's structure
 // goes, its facts each with its source's marker (its box the cited works' short forms), the calculators (grams and moles,

@@ -21,7 +21,7 @@ finally, I want the pages to open to the right of the screen as a sidebar, in th
 - The card is no larger than main's in either size: the only change is that its last line (13 px) is gone, so its height is less and its width (250 px) equal.
   No measuring case was run (main's element cards were not redrawn: nothing is made larger).
 - `data/gestures/element_card.txt`: rests on copper in malachite's card, checks the page's heading is NOT on the screen, clicks, and says the heading
-  ("YOU HAVE MET WITH COPPER", which only the page draws). Its row's words say "open its page".
+  (its button "on the periodic table", which only an element's page has; a heading is told by no element of the tree, so the script's first words, the page's heading, could never be said: found by running it, since the gate leaves the gestures' shares out by their time). Its row's words say "open its page".
 
 ## What Stage 1712 left, taken here
 
@@ -46,6 +46,34 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | the focus always shown | `Escape shuts the panel for a hand on the mouse ...` | `:488`, `:491` (Enter opened the panel again) |
 | the made prediction's term out of the list | `a prediction made is no longer typed into ...` | `:533`, `:539` |
 | the 6 px out | `the reactions scrolled to their end ...` | `:586` (strength 146 of 255) |
+
+### After its first review (354e5d9db) and the Judge's word on request 1934
+
+- A vessel's card is always whole on the screen and clear of the open panel. Where neither side of the vessel has the card's room (a view zoomed in) it stands at the screen's left edge or the
+  room's right, whichever hides the less of the vessel; a burner's card likewise is moved in from the right.
+- A vessel whose middle lies under the panel and whose side stands in sight keeps its card: chosen, while 16 px of it are seen; under the pointer, while any is.
+- `test_tables_round3.cpp`'s Escape list: a taker that lies over another is named with it (`UNDER`: the chips and the pour menu, each over the vessel in hand: one Escape more); every other
+  leaves nothing open after its own.
+- An element's name on a compound's card BESIDE the open panel is pressed at a person's pace: a case of its own.
+
+| mend taken out | test (`test_tables_front.cpp`) | the failing line |
+|---|---|---|
+| the card's place as it was | `at 4x, a chosen vessel's card is whole ...` | the vessel 590 to 770, its card from -30 |
+| hidden by the middle alone | `a rest on the part of a large vessel that stands in sight ...` | no card |
+
+- Found in the pictures, a fault that came with Stage 1712 (`slide-shut-main.png`, `slide-supplies-main.png` in the ask's evidence; mended: `slide-*-mended.png`): on every frame of the panel's slide the lists' rules ran slanted across the bench to the supplies' handle, and with the supplies
+  open straight through them: `onto_screen` took an x past 1920 for a shut panel's own space. The panel's commands (`panel_first` to `panel_end`) are the screen's
+  own and go through as they are.
+- A card that changes its side (as the panel opens or shuts, or as its thing passes the middle) slides there over `PANEL_SLIDE_S` (`card_slid`, the vessel's and the burner's): SM1.
+
+| on main | test (`test_tables_front.cpp`) |
+|---|---|
+| fails | `every frame of the panel's slide has its lists' lines and words in the panel alone ...` |
+| fails | `a chosen vessel's card that changes its side as the panel opens and shuts slides there ...` |
+
+The gate's three cases hold every third column. The sweep of every column (0 to 53) at whole view, 2x and 4x ran once, on the final code (0ec5def39f, its test alone changed, on no branch):
+run 52475637381, 9 of 9 cases, 98 cards (46, 34 and 18), each whole on the screen, clear of the handles and of the panel; one of them had room on neither side. An earlier sweep by hand
+had, at 2x, a card from 1195 to 1767 over the panel before the mend.
 
 ## Tests
 
@@ -87,6 +115,12 @@ Every other assertion stands. Nothing was dropped; the asserted Enter/Tab on a p
 
 passes on base: name cards: at a person's pace, a press on an element card's body pins it, and Escape lets it go (Stage 1714): the card's body pins on main too (the case keeps that behaviour held as the word's press changes).
 passes on base: name cards: HV1 fires on an element card's "open the page" line and on a click that opened another element's page (Stage 1714): a self-test of `check_HV1`, a function of the test file, on synthetic traces.
+passes on base: tables front: a prediction made is no longer typed into: Escape is the panel's at once, though another prediction is still to make (Stage 1714): the mend landed with Stage 1712 without its test (its round 4, minor 5), and this is that test; it fails with the mend taken out (the table above, `:533`, `:539`).
+passes on base: tables front: the reactions scrolled to their end, the last one stands whole, out of the fade at the panel's foot (Stage 1714): the mend landed with Stage 1712 without its test (its round 4, minor 6), and this is that test; it fails with the mend taken out (the table above, `:586`).
+passes on base: tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712): Stage 1712's case for a list that landed with it; this stage only opens the takers it had named as owed, and changes no taker.
+passes on base: tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712): Stage 1712's case for a rule that landed with it; this stage takes out the two events no screen sends and sets `covered` as the screen does, the rule unchanged.
+passes on base: pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295): only its helper's call changed (`open_by_card` lost an argument nothing read); it asserts what it did.
+passes on base: tables front: at a person's pace, a rest on the part of a large vessel that stands in sight beside the open panel opens its card, though its middle is under the panel (Stage 1714): main hid no card at all; it holds this stage's own hiding to what is wholly covered, and failed on this branch before the mend.
 
 ## Runs
 
@@ -97,4 +131,4 @@ the 45-file batch, the a11y run, the gate).
 
 - The element's card is not the page's head (above). The sidebar is Stage 1712's.
 - The gesture `element_card` is not run locally (a window); the remote gate runs it.
-- No picture was made.
+- Pictures: a card beside the open panel at whole view and zoomed in, and an element's page opened by its name (the ask's evidence).

@@ -919,6 +919,10 @@ which the train does (main's verification runs it as ever).
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
   no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
   cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
+  (Stage 1728) The sanitizers' seeds are the runners' own seconds, made by `tools/ci/seed_costs.py` from a run's results; the
+  file's `from` holds the run, the commit, the date and the entries whose seconds are a floor (cut, never measured). A plan
+  that reads seeds says so in one line, with their date, and names a shard or an entry past `GATE_SHARD_MOST_S` less a
+  fifth. Each shard starts its longest entries first, by the plan's seconds.
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner; since
   Stage 676 the Mac holds its instructions in its place, and a runner counts none);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
@@ -1248,6 +1252,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `tool_scripts` | (Stage 1731) a script of `engines/godot/tools` that makes a lab turns off the player's own files (progress, pictures, authored benches, packs) before the lab opens (`tools/check_tool_scripts.py`) |
 | `chem_tool_run_every_bench` | (Stage 1469) every bench in data/benches run 2 s by `chem_tool run` to its closing report, its totals unchanged; every failure named; fewer than 100 benches fails |
 | `make_passes_words` | (Stage 1481) a person's words given to make (RE=, TC=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from `make -n` |
 | `data_source_changes_self_test` | (Stage 1450) the check that a branch's changes in data/ are said in data/sources.json fires on a row no entry speaks for (the check itself: the commit gate's verdict job, `make source-changes`) |

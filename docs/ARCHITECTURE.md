@@ -1723,11 +1723,14 @@ header. The clauses stage by stage follow, a section a layer.
   `release_fonts` as the extension is), a Text command drawn in the font its `w` names; `chem_lab.cpp`: `text_width`
   (`cg_text_width`) and `drawn_width` (bound for GUT: `engines/godot/tests/test_text_widths.gd`, the 1 px gate).
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
+- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `ChemLab`'s `authored_folder` and `pictures_path`: settable, "" for none.
 
 ## `engines/godot/`
 
 - The Godot project.
   `make native` builds the extension into `engines/godot/bin` and copies `data/` into `engines/godot/data` and the pixel shader source into `engines/godot/shaders`.
+
+- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `tools/play.gd`, `tools/screenshot.gd`: their labs neither read nor write the player's own files; held by `tools/check_tool_scripts.py` (ctest `tool_scripts`).
 
 ## `data/`
 
@@ -2097,6 +2100,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 660, `docs/TDD_660_SOLUBILITY_IN_PARTS.md`) `bench/verify/parts.json`: solubility in 3 parts (`bench/verify/solubility.points.jsonl`, its pace parts in `data/pace.json`): its one entry was cut at 900 s on the train; no code changes.
 - (Stage 656, `docs/TDD_656_TOOLING_VERDICT_HOLDS.md`) `tools/train.py`: `carried_over` holds a tooling train's verdict over a game land where the entries are apart (`gated_reached`, `entry_reach`, `reached_both` on the tip's ctest listing and the impact map); `recheck_here` runs the scripts both reach on the new tip; `make_train` writes followed shares into the game's trains alone.
 - (Stage 662, `docs/TDD_662_LIMITS_FROM_MEASURES.md`) `tools/gate_cache.py`'s `plan_costs(known_only)` and `costs_for(seeded)`: a time limit is made from what a run measured (or the floor a cut left, Stage 385), never from the seed (`tools/ci/costs_seed.json`), which still plans the shards.
+- (Stage 1728, `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`) `tools/ci/seed_costs.py`: the sanitizers' seeds from runs' results, with their run, commit, date and floors (`from`). `tools/gate_cache.py`'s `seed_said`, `past_most`, and `write_limits(order)`: a shard's longest entries first.
 - (Stage 668, `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`) `tools/gate_cache.py`'s `tree_binaries`: a `reads:`-labelled script's key takes every binary of the tree its command names, inside a string too, and their linked libraries; by reach where the impact map has the entry.
 - (Stage 676, `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`) `native/hosts/headless/pace.cpp`: a sample's instructions (`lab/work.hpp`), `work_all`, `work_most` in `chem_tool pace`'s JSON where the machine counts them; `tools/check_pace.py`: held to `data/pace.json`'s ceilings and `owed` ones, `--hold`, `--work`; `tools/land.py`'s `pace_held`: the short experiments held before a branch that changed the game is queued.
 - (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`) `tools/remote_hold.py`: remote runs held on this Mac for the trains, their keeper (one process, started by `remote.py` and by every `make`); `tools/remote.py`'s `submit` hands it a run of more than one job, `replace_older` cancels the branch's older run of the same command; `tools/ci.py waits`.

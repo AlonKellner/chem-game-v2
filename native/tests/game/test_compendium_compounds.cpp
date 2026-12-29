@@ -328,7 +328,7 @@ TEST_CASE("compounds: at a person's pace, a compound's page tells its state at 2
 	CHECK(list.text.find("at 25 \xC2\xB0" "C: liquid") != std::string::npos);
 	hand.ui->key(lab::Ui::KeyEscape);
 	hand.pause(0.3);
-	// copper oxide's page, its element's name rested on until its card opens, the card's "open the page": copper's page
+	// copper oxide's page, its element's name rested on until its card opens, then clicked: copper's page
 	hand.press("compendium:open:copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
 	float nx = 0.0f, ny = 0.0f;
@@ -526,7 +526,7 @@ TEST_CASE("compounds: at a person's pace, the strip's seven words fit, apart, in
 
 namespace {
 
-// a hand at an element's page: copper's, by a compound's page, its element's name and the card's "open the page" (as a person goes)
+// a hand at an element's page: copper's, by a compound's page, its element's name rested on and clicked (as a person goes)
 void to_copper_page(Hand &hand, bool open = true) {
 	if (open) {
 		hand.open_compounds();

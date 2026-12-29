@@ -274,6 +274,62 @@ TEST_CASE("tables round 3: a name in the panel's page has its card, and the pane
 	CHECK(hand.seen("tables:compounds"));
 }
 
+TEST_CASE("tables round 3: at a person's pace, an element's name on a compound's card beside the open panel is reached and clicked: its page is in the panel, which stays (Stage 1714)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.5);
+	hand.press("compendium:open:" + hand.ui->compendium_rows().front());
+	hand.pause(0.8);
+	// a name of the tree, KIND's, wholly on the panel or wholly beside it, and not AVOID
+	const auto find = [&](const std::string &kind, bool on_panel, const std::string &avoid, float &x, float &y) {
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if (e.name.rfind(kind, 0) == 0 && e.name != avoid && (on_panel ? e.x >= 1340.0f && e.x + e.w < 1900.0f : e.x + e.w <= 1340.0f)) {
+				x = e.x + 0.5f * e.w;
+				y = e.y + 0.5f * e.h;
+				return e.name;
+			}
+		}
+		return std::string();
+	};
+	float x = 0.0f, y = 0.0f;
+	const std::string first = find("element:", true, "", x, y);
+	REQUIRE_FALSE(first.empty());
+	hand.glide(x, y, 0.4);
+	hand.click();
+	hand.pause(0.8);
+	REQUIRE(hand.ui->compendium_page() == first);
+	// the element's page lists the compounds met with it: one rested on, its card beside the panel, another element's name on it
+	std::string on_card;
+	std::vector<std::pair<float, float>> names;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.rfind("name:", 0) == 0 && e.x >= 1340.0f && e.x + e.w < 1900.0f) {
+			names.emplace_back(e.x + 0.5f * e.w, e.y + 0.5f * e.h);
+		}
+	}
+	for (size_t k = 0; k < names.size() && on_card.empty(); ++k) {
+		hand.glide(names[k].first, names[k].second, 0.4);
+		hand.pause(0.8);
+		on_card = find("element:", false, first, x, y);
+	}
+	REQUIRE_MESSAGE(!on_card.empty(), "no compound's card with another element, of " << names.size() << " names");
+	hand.glide(x, y, 0.6);
+	hand.pause(0.3);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == on_card);
+	hand.click();
+	for (int k = 0; k < 48; ++k) {
+		hand.frame();
+		const lab::Ui::Booknotes held = hand.ui->booknotes_state();
+		REQUIRE_MESSAGE((held.open[2] == 6 || held.open[3] == 6), "the panel, frame " << k << " after the click");
+	}
+	CHECK(hand.ui->compendium_page() == on_card);
+	CHECK(hand.seen("tables:compounds"));
+	CHECK(std::none_of(hand.cards.begin(), hand.cards.end(), [](const lab::Ui::NameCardView &c) { return c.open && c.pinned; }));
+}
+
 TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712)") {
 	Hand first;
 	first.remember(progress_of(many(), {}));
@@ -535,12 +591,15 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		CHECK_MESSAGE(std::find(after.begin(), after.end(), name) == after.end(), name << " still open after Escape");
 		const lab::Ui::Booknotes held = hand.ui->booknotes_state();
 		CHECK_MESSAGE((held.open[2] == 6 || held.open[3] == 6), name << ": the panel shut with the first Escape, the taker's");
-		for (int more = 0; more < 2 && !open_names(hand).empty(); ++more) { // (the chips shut, the vessel is still in the hand: Escape's next)
+		static const std::map<std::string, std::string> UNDER = { { "chips", "vessel in hand" }, { "pour menu", "vessel in hand" } }; // (a taker that lies over another: one Escape more, that one's; every other: none)
+		if (const auto under = UNDER.find(name); under != UNDER.end()) {
+			CHECK_MESSAGE((after.size() == 1 && after.front() == under->second), name << " shut: " << after.size() << " open, first " << (after.empty() ? std::string() : after.front()));
 			hand.ui->key(lab::Ui::KeyEscape);
 			hand.pause(0.8);
 			const lab::Ui::Booknotes still = hand.ui->booknotes_state();
 			CHECK_MESSAGE((still.open[2] == 6 || still.open[3] == 6), name << ": the panel shut with an Escape that was another's");
 		}
+		CHECK_MESSAGE(open_names(hand).empty(), name << ": something left open for more Escapes than its own");
 		hand.ui->key(lab::Ui::KeyEscape);
 		hand.pause(0.8);
 		CHECK_MESSAGE(open_names(hand).empty(), name << ": something still open at the panel's own Escape");

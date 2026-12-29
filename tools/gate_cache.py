@@ -1205,10 +1205,11 @@ def limit_of(seconds):
     return min(LIMIT_MAX_S, max(LIMIT_MIN_S, LIMIT_FACTOR * seconds))
 
 
-def write_limits(build, names, cost):
+def write_limits(build, names, cost, order=None):
     """(Stage 346) NAMES' time limits (COST: their seconds) written at the end of BUILD's CTestTestfile.cmake, where
     ctest reads them over the test's own properties (between LIMIT_MARK and the file's end: made again each run, and
-    by cmake at its next configure). An entry with a TIMEOUT of its own keeps it. Returns {entry: limit}."""
+    by cmake at its next configure). An entry with a TIMEOUT of its own keeps it. Returns {entry: limit}.
+    (Stage 1728) ORDER, each entry's planned seconds: its COST, which ctest starts the longest of first."""
     path = os.path.join(build, "CTestTestfile.cmake")
     try:
         text = open(path).read()
@@ -1221,6 +1222,8 @@ def write_limits(build, names, cost):
     own = {a or b for a, b in re.findall(r"set_tests_properties\(" + name + r" PROPERTIES[^\n]*\bTIMEOUT\b", head)}
     limits = {n: limit_of((cost or {}).get(n)) for n in names if n in defined and n not in own}
     body = "".join(f"set_tests_properties([=[{n}]=] PROPERTIES TIMEOUT {t:.0f})\n" for n, t in sorted(limits.items()))
+    body += "".join(f"set_tests_properties([=[{n}]=] PROPERTIES COST {order[n]:.3f})\n" for n in sorted(names)
+                    if n in defined and (order or {}).get(n, 0.0) > 0.0)
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w") as f:
         f.write(head + "\n" + LIMIT_MARK + "\n" + body)
@@ -1436,7 +1439,7 @@ def timeouts_in(junit):
     return {m.group(1) for m in re.finditer(r'<testcase name="([^"]+)"(?:(?!</testcase>).)*?<failure message="Timeout"', text, re.S)}
 
 
-def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0):
+def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0.0, order=None):
     """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
     run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
     merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
@@ -1449,7 +1452,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None, most_s=0
     limits = {}
     if run:
         if LIMITS_ON == "1":
-            limits = write_limits(build, run, cost)
+            limits = write_limits(build, run, cost, order)
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
@@ -1510,6 +1513,37 @@ def seed_of(kind):
         return json.load(open(SEED)).get(kind, {})
     except (OSError, ValueError):
         return {}
+
+
+def seed_said(chosen, kind):
+    """(Stage 1728) Where a plan's seconds are the seed's: with no saved state of KIND's, or for the entries the state
+    never timed; the seed's date, run and commit (its "from"), "" where every entry was measured."""
+    try:
+        whence = json.load(open(SEED)).get("from", {}).get(kind, {})
+    except (OSError, ValueError):
+        whence = {}
+    known, seed = plan_costs(chosen, kind, known_only=True), seed_of(kind)
+    seeded = sum(1 for n in chosen.run if n not in known and chosen.ident.get(n, n) in seed)
+    guessed = sum(1 for n in chosen.run if n not in known and chosen.ident.get(n, n) not in seed)
+    if not seeded and not guessed:
+        return ""
+    return (("no saved state: " if not median_costs(kind) else "") + f"{seeded} of {len(chosen.run)} entries planned from "
+            f"the seeds of {whence.get('date', 'a date not kept')} (run {whence.get('run', 'not kept')}, commit "
+            f"{whence.get('commit', 'not kept')}), {guessed} guessed")
+
+
+# (Stage 1728) a shard is planned to end this share of its most (GATE_SHARD_MOST_S) before it: a runner's own spread
+SHARD_MARGIN = 0.2
+
+
+def past_most(shards, loads, cost, most_s):
+    """What a plan holds that a shard cannot surely end: its shards past MOST_S less SHARD_MARGIN, and each entry past
+    it alone, by name; [] where none, or with no most."""
+    most = most_s * (1.0 - SHARD_MARGIN)
+    if most <= 0:
+        return []
+    return [f"shard {i + 1} at {l:.0f} s" for i, l in enumerate(loads) if l > most] + [
+        f"{n} alone {cost[n]:.0f} s" for shard in shards for n in shard if cost[n] > most]
 
 
 def props_of(t):
@@ -1741,7 +1775,7 @@ def write_plan(path, chosen, shards, cores, quick=False):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(c, 3) for n, c in known.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in known.items()}, "order": {n: round(c, 3) for n, c in cost.items()}, "first": first, "left": {k: sorted(v) for k, v in chosen.left.items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -1749,6 +1783,11 @@ def write_plan(path, chosen, shards, cores, quick=False):
         print(f"gate_cache: {len(first)} quick checks before a shard starts ({sum(known[n] for n in first):.0f} s of their measured cost)", flush=True)
     print(f"gate_cache: a plan of {len(chosen.run) - len(first)} entries in {shards} shards of {cores} cores, their loads "
           + ", ".join(f"{l:.0f} s" for l in loads) + f" ({path})", flush=True)
+    said, long = seed_said(chosen, kind), past_most(parts, loads, cost, SHARD_MOST_S)
+    if said:
+        print(f"gate_cache: {said}", flush=True)
+    if long:
+        print(f"!! gate_cache: past {SHARD_MOST_S * (1.0 - SHARD_MARGIN):.0f} s, may be cut at {SHARD_MOST_S:.0f} s: " + ", ".join(long), flush=True)
     return 0
 
 
@@ -1812,7 +1851,8 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S)
+    rc = execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"), most_s=SHARD_MOST_S,
+                 order=plan.get("order"))
     if index == 0 and results_out and os.path.isfile(results_out) and any((plan.get("left") or {}).values()):
         with open(results_out) as f:  # (Stage 1458) one shard's results say what the plan left: ci.py keeps them by run
             got = json.load(f)

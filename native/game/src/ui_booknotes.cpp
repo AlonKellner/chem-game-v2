@@ -566,19 +566,47 @@ auto Ui::Impl::paint_knob(float cx, float cy, double share, const std::string &n
 
 // (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the items whose
 // card is drawn: the one in focus, then the one the pointer is over (or over its card), where that is another
+auto Ui::Impl::card_slid(int key, const Rect &of, Rect place) const -> Rect {
+	constexpr float AT_ONCE_PX = 40.0f; // (a place changed by more than this in a frame is another place, not the thing's own motion)
+	const double now = a11y_clock;
+	const float rx = place.x - of.x, ry = place.y - of.y;
+	const auto left = [&](const CardSlide &s) { // (how much of the way is still to go)
+		const float t = static_cast<float>(std::clamp((now - s.since) / PANEL_SLIDE_S, 0.0, 1.0));
+		return 1.0f - t * t * (3.0f - 2.0f * t);
+	};
+	CardSlide &s = card_slides[key];
+	if (now - s.last > 0.25) { // (not drawn a moment ago: it comes where it stands)
+		s = CardSlide{};
+	} else if (std::fabs(rx - s.rx) > AT_ONCE_PX || std::fabs(ry - s.ry) > AT_ONCE_PX) {
+		const float k = left(s);
+		s.dx = s.rx + s.dx * k - rx;
+		s.dy = s.ry + s.dy * k - ry;
+		s.since = now;
+	}
+	s.rx = rx;
+	s.ry = ry;
+	s.last = now;
+	const float k = left(s);
+	place.x += s.dx * k;
+	place.y += s.dy * k;
+	return place;
+}
+
 auto Ui::Impl::hud_items() const -> std::vector<int> {
 	std::vector<int> out;
 	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
 		return out; // (the details open tell it in full)
 	}
-	const auto hidden = [&](int i) { // (Stage 1714) a thing that lies under the tables' open panel shows no card out from behind it
+	// (Stage 1714) a thing that lies under the tables' open panel shows no card out from behind it: a chosen one shows its card while a side of it stands in
+	// sight beside the panel, the one under the pointer while any of it does (the pointer rests on what is seen of it: hud_hover_follow)
+	const auto hidden = [&](int i, float in_sight) {
 		const Rect e = on_screen(drawn(i));
-		return on_tables(e.cx(), e.cy());
+		return on_tables(e.cx(), e.cy()) && hit_open(Drawer::Tables).x - e.x < in_sight;
 	};
-	if (const std::vector<int> chosen = focus_chosen(); !chosen.empty() && !hidden(chosen.front())) {
+	if (const std::vector<int> chosen = focus_chosen(); !chosen.empty() && !hidden(chosen.front(), 16.0f)) {
 		out.push_back(chosen.front());
 	}
-	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover) && !hidden(hud_hover) && (out.empty() || out.front() != hud_hover)) {
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover) && !hidden(hud_hover, 1.0f) && (out.empty() || out.front() != hud_hover)) {
 		out.push_back(hud_hover);
 	}
 	return out;
@@ -812,9 +840,16 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// (its bar with it) as what it tells changes
 		const float w = g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
-		const bool right = e.x + e.w + 48.0f + w <= card_room(1880.0f);
-		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
-		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
+		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
+		// or the room's right (the tables' panel's, open), whichever hides the less of the thing: the card is always whole
+		constexpr float CARD_LEAST_X = 48.0f; // (clear of the handles on the left edge)
+		const float room = card_room(1880.0f), to_right = e.x + e.w + 48.0f, to_left = e.x - 48.0f - w;
+		const bool right_fits = to_right + w <= room, left_fits = to_left >= CARD_LEAST_X;
+		const bool right = right_fits || (!left_fits && e.x + e.w - (room - w) < CARD_LEAST_X + w - e.x);
+		const Rect at = card_slid(i, e, Rect{ right ? std::min(to_right, room - w) : std::clamp(to_left, CARD_LEAST_X, room - w), std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h });
+		const float x = at.x, y = at.y;
+		const bool on_right = x + 0.5f * w >= e.cx();
+		line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
 		floating_card(Rect{ x, y, w, h });
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
@@ -914,7 +949,9 @@ auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
 			float y;
 		};
 		const Place places[] = { { true, mid }, { false, mid }, { true, std::max(mid - h - 20.0f, 72.0f) }, { false, std::max(mid - h - 20.0f, 72.0f) } };
-		const auto rect_at = [&](const Place &at) { return Rect{ at.left ? r.x - 40.0f - w : r.x + r.w + 40.0f, at.y, w, h }; };
+		const auto rect_at = [&](const Place &at) { // (Stage 1714: where neither side has its room, moved in from the right's edge or the panel's: never cut)
+			return Rect{ at.left ? r.x - 40.0f - w : std::min(r.x + r.w + 40.0f, card_room(1860.0f) - w), at.y, w, h };
+		};
 		const auto fits = [&](const Place &at) { return at.left ? r.x - 40.0f - w >= 60.0f : r.x + r.w + 40.0f + w <= card_room(1860.0f); };
 		const Place *chosen_place = nullptr;
 		for (const Place &each : places) {
@@ -925,8 +962,8 @@ auto Ui::Impl::burner_card(int i, BurnerCard &out) const -> bool {
 		}
 		const Place fallback{ r.x - 40.0f - w >= 60.0f, mid };
 		const Place &place = chosen_place != nullptr ? *chosen_place : fallback;
-		out.left = place.left;
-		out.card = rect_at(place);
+		out.card = card_slid(-1 - i, r, rect_at(place));
+		out.left = out.card.x + 0.5f * w < r.cx();
 		out.gas_x = out.card.x + 65.0f;
 		out.air_x = out.card.x + 185.0f;
 		out.knob_y = out.card.y + 56.0f;
@@ -1009,6 +1046,10 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.above = static_cast<int32_t>(out.commands.size());
 		}
 		DrawCommand c = painted.commands[k];
+		if (&painted == &list && k >= panel_first && k < panel_end) { // (Stage 1714) the tables' panel sliding in stands partly past the screen's right edge: that is no other panel's space
+			out.commands.push_back(c);
+			continue;
+		}
 		if (c.type == DrawCommand::Line) {
 			const Drawer a = drawer_in(c.x), b = drawer_in(c.w);
 			if (a != Drawer::None && b != Drawer::None && !drawn_shown(a) && !drawn_shown(b)) {
