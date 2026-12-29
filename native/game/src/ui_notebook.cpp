@@ -284,7 +284,7 @@ auto Ui::Impl::circuit_press(float x, float y) -> bool {
 
 auto Ui::Impl::notices_press(float x, float y) -> bool {
 	if (notices_button().has(x, y)) {
-		notices_open = !notices_open;
+		right_event(right_panel::Event::NoticesPressed);
 		debug_open = debug_open && !notices_open;
 		return true;
 	}
@@ -292,7 +292,7 @@ auto Ui::Impl::notices_press(float x, float y) -> bool {
 		return false;
 	}
 	if (notices_close().has(x, y)) {
-		notices_open = false;
+		right_event(right_panel::Event::NoticesPressed); // (open: this shuts them)
 		return true;
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -648,8 +648,7 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	}
 	if (notebook_tab == 1) {
 		if (notebook_rect("calc:compendium").has(x, y)) { // (Stage 1404) the compendium's list, where a page's calculator is
-			notebook_tab = 2;
-			reference_page = 1;
+			open_tables(1); // (Stage 1712) the tables' tab, where the compendium is now
 			trail_clear();
 			if (!page_open.empty()) {
 				page_back_to();
@@ -901,7 +900,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const int in_hand = std::exchange(drag, -1);
 	// (Stage 679) Supplies open while it is made: the supply's body where the panel opens on the screen, as it is seen
 	const Side left_was = left_notes;
-	const std::array<double, 6> drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
+	const decltype(drawn_share) drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
 	left_notes.hover = Drawer::Supplies;
 	drawn_share[static_cast<size_t>(Drawer::Supplies)] = 1.0;
 	capture_only = supply;

@@ -2,6 +2,8 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/right_panel.hpp"
+
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
@@ -233,6 +235,7 @@ constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr float BENCH_SHOWN = 44; // (Stage 779) the bench's front at the screen's foot in an experiment's first view
 constexpr float PLACED_CLEAR = 24; // (Stage 779) and what is placed no nearer the screen's foot than this
+constexpr Rect TABLES{ DETAILS_X, 92, 520, 920 }; // (Stage 1712) the tables' panel, open: the details' place, in the screen's own coordinates (no space of its own)
 constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 92, 520, 920 }; // (Stage 779: a floating card, a margin from the edges)
 constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
@@ -1224,7 +1227,7 @@ struct Ui::Impl {
 	// (Stage 679, GAME_SPEC §13.1) the booknotes, small tabs on the screen's edges, each a panel's: the panel opens while the
 	// pointer is over its booknote or over it, and shuts once the pointer has left both (a carried thing opens it alike); a
 	// press on a booknote pins its panel open, or lets it go; the debug view keeps the details open
-	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu)
+	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu, Tables }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu; Stage 1712: the tables' tab, below the details')
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
@@ -1232,6 +1235,7 @@ struct Ui::Impl {
 		double rest_since = 0.0; // (notes_clock when it came there)
 	};
 	float note_px = -1.0f, note_py = -1.0f; // (Stage 1326) the pointer where booknotes_hover last saw it
+	float kb_still_px = -2.0f, kb_still_py = -2.0f; // (Stage 1712) the pointer where the keys last moved the focus: resting there it opens no panel (a pointer parked on a handle took the ring)
 	double notes_clock = 0.0; // (Stage 1326) the screen's seconds, every frame's (a frame kept for the lab's batch too)
 	void booknotes_rest(double seconds); // (Stage 1326) with each frame: a booknote rested on BOOKNOTE_REST_S opens its panel
 	Side left_notes, right_notes;
@@ -1247,8 +1251,8 @@ struct Ui::Impl {
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// (Stage 1326) as drawn: a booknote's panel slides in from its edge and back over PANEL_SLIDE_S (the hand's at once:
 	// drawer_shown, panel_open, to_panel); drawn_share its share in, 0 shut to 1 open, stepped by booknotes_rest
-	std::array<double, 6> drawn_share{};
-	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage; } // (the details open for a thing chosen, its readout: as before)
+	std::array<double, 7> drawn_share{};
+	static bool slides(Drawer d) { return d == Drawer::Supplies || d == Drawer::Storage || d == Drawer::Tables; } // (the details open for a thing chosen, its readout: as before)
 	bool drawn_shown(Drawer d) const; // any of it on the screen
 	float drawn_shift(Drawer d) const; // from its own space onto the screen, as space_of, where it is drawn now
 	Rect drawn_open(Drawer d) const; // panel_open where it is drawn now; none while shut
@@ -1362,6 +1366,7 @@ struct Ui::Impl {
 	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
 	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
 	void names_pointer(float x, float y); // the pointer on the screen
+	bool word_behind(const NameSpot &s, float x, float y) const; // a word of the tables' panel under something painted in front of it
 	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
 	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
 	bool names_unpin(); // (Esc) false where none was pinned
@@ -1422,9 +1427,9 @@ struct Ui::Impl {
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
-	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
+	bool tab_covers(float x, float y) const { return tab_live() && tab_rect().has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || tab_live(); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1 || paint_page_one)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
 	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
 	struct RefScope { // (works in a host's coordinates while it lives; nests)
@@ -1436,11 +1441,32 @@ struct Ui::Impl {
 		RefScope &operator=(const RefScope &) = delete;
 	};
 	void paint_ref_body(); // the compendium's body in the notebook's coordinates: a page, else the list or the table
-	void paint_reference_body(const Rect &host); // ... in `host` (to the draw list), its names laid there
+	void paint_reference_body(const Rect &host, int page = 1); // ... in `host` (to the draw list), its names laid there
 	bool press_reference_body(const Rect &host, float x, float y); // a press at a point of the screen: the body's own presses; true where it fell on `host`
 	bool body_locate(std::string_view what, Rect &r) const; // "compendium:...", "ptable:...", "page:..." in the notebook's coordinates, while the body is shown
 	bool ref_tab_press(float x, float y); // the tab's, in the order of the screen's presses
 	void paint_reference_tab(); // where the screen paints it
+	// ---- (Stage 1712, GAME_SPEC §13.1) the tables' tab: a booknote on the right edge below the details', its panel (screen coordinates:
+	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
+	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
+	bool tables_hosting = false;
+	bool paint_page_one = false; // (Stage 1712: the compendium's body painted going out, the panel on another page: it is still the one hosted, as it was drawn, so its page fades and no list is drawn in its place)
+	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
+	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
+	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
+	Rect tables_body() const; // the body's rectangle in the panel as drawn
+	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
+	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
+	bool tables_escape();
+	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
+	void leave_fields(); // the fields typed into, let go by a press on the panel
+	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
+	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
+	void paint_tables_panel();
+	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
+	void paint_reactions(); // the reactions page, in the notebook's design (the notebook's and the panel's)
+	void open_tables(int page); // (Stage 1712) the tables' panel opened and pinned, at a page: where every press that opens a page lands
 	bool in_notebook_host() const { return ref_cur != nullptr ? ref_cur->notebook : nb_body(); } // (the host in hand is the notebook's: where the base's places are kept as they were)
 	bool ref_has_strip() const { return ref_cur != nullptr ? ref_cur->notebook : (nb_body() || !tab_live()); } // (the notebook's reference strip chooses the list or the table; a host without it has its own switch)
 	static Rect pt_back_rect(); // the table's "compounds" button, where the list has its "periodic table"
@@ -1458,7 +1484,15 @@ struct Ui::Impl {
 	float ref_ux(float x) const { return ref_cur != nullptr ? ref_cur->ux(x) : x; } // a point of the screen in the host's design (the notebook's: itself)
 	float ref_uy(float y) const { return ref_cur != nullptr ? ref_cur->uy(y) : y; }
 	Rect ref_to_screen(const Rect &r) const { return ref_cur != nullptr ? ref_cur->to_host(r) : r; } // a box of the host's design on the screen (Stage 1649: a name's spot, a card's word)
-	Rect comp_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + reflayout::LIST_TOP, NOTEBOOK.w - 40, ref_dh() - reflayout::LIST_TOP - reflayout::LIST_FOOT }; }
+	Rect comp_list() const {
+		const float top = doors_dropped() ? panel_list_top() : reflayout::LIST_TOP; // (Stage 1712: the panel's list starts under the chips it has)
+		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + top, NOTEBOOK.w - 40, ref_dh() - top - reflayout::LIST_FOOT };
+	}
+	// (Stage 1712) the list's top in the panel host: the notebook leaves room for two rows of label chips (LIST_TOP 280); the panel's list starts
+	// 12 px under the rows there are, eased (SM1) when a row comes or goes
+	float panel_list_top() const;
+	mutable float ptop_from = -1.0f, ptop_to = -1.0f;
+	mutable double ptop_since = 0.0;
 	static Rect comp_search(); // (Stage 1411; Stage 1487: the views' switch retired, the field the full width)
 	bool compendium_shown() const { return comp_views_shown() && !comp_table; } // (the list: no page over it, Stage 1295; the tab's choice, Stage 1411)
 	struct CompEntry { // a line of the list: a letter's head or a row, at `y` from the list's top
@@ -1751,7 +1785,8 @@ struct Ui::Impl {
 	mutable std::array<std::shared_ptr<const reftab::RefTable>, 4> ref_kept; // (as the bench gives it)
 	mutable std::string ref_kept_key;
 	static constexpr float REF_ROW = 30.0f, REF_ROW_DEEP = 64.0f; // (Stage 1546: two swatches 24 px high, stacked)
-	static constexpr Rect REF_LIST{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, 744 }; // (the rows' room; the dyes' note under it)
+	Rect ref_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, ref_dh() - 266.0f }; } // (Stage 1712: the notebook's 744 at its 1010; a host's design is as tall as the host)
+	//  // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
 	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
 	int ref_target = 1;
@@ -1765,7 +1800,7 @@ struct Ui::Impl {
 	float ref_scroll() const;
 	float ref_most() const;
 	void ref_scroll_by(float by);
-	bool ref_table_shown() const { return notebook_open && notebook_tab == 2 && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
+	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
 	float ref_gone_scroll = 0.0f; // the scroll of the page going while it fades
 	static float ref_row_h(const reftab::RefTable &t);
 	Rect ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const;
@@ -2338,6 +2373,7 @@ struct Ui::Impl {
 	std::optional<Bar> bar_beside(int vessel, int tap) const;
 	double bar_line(const Bar &bar, double has, float y) const; // a height on the bar, as a line locked onto its stops
 	void tap_stand_frame(double seconds);
+	bool stand_bar_at(float x, float y) const; // the screen's point: on its bar, where a press fills it
 	bool press_stand_bar(); // a press on its bar: filled to it
 	void stand_fill(double ml); // filled to ml (at or under what it holds: the tap shut)
 	void tap_drawn(int index, Rect &r) const; // (in drawn) on its way to the nozzle, held there, or back to the hand
@@ -2659,6 +2695,7 @@ struct Ui::Impl {
 	static constexpr double CHIPS_REST_S = 0.3;
 	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
+	bool press_on_chip = false; // (Stage 1712) the press now held began on a chip (chips are in front of the tables' panel: its release is not the guard's, whatever the press did to them)
 	double chip_since = 0.0, chip_from_ml = -1.0;
 	static constexpr double CHIP_HOLD_S = 0.35;
 	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)
@@ -2670,6 +2707,7 @@ struct Ui::Impl {
 	void pin_chips();
 	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
 	void chip_let_go();
+	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
@@ -3046,6 +3084,7 @@ struct Ui::Impl {
 	std::vector<std::string> ring_lines(const HudLabel &l, const std::string &read) const; // the box over the ring
 	std::optional<Rect> ring_chip(std::string_view name) const; // one of the open ring's
 	bool label_at(float x, float y) const; // on the open ring
+	bool labels_take() const; // whether a press on a label or its ring is theirs now (nothing in hand, no editor)
 	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
 	void label_leave(float x, float y); // the pointer out of both: closed
 	void paint_label_ring();

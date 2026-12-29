@@ -283,6 +283,19 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1732.0 (2026-12-29, Stage 1732; a test's pointer does not outlive its view)
+
+- `docs/TDD_1732_THE_POUR_TESTS_VIEW.md`. Tests only. Stage 1725's pour between shelves read a view's item after the view was
+  freed, and main's sanitizers failed on it; it holds the view now. No check, limit or wait has moved.
+
+## 0.1728.1 (2026-12-28, Stage 1712; the tables tab, under the details' handle)
+
+- `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
+  and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
+  panel; every press that opens a page lands in it. Escape shuts it after what else is open (one ordered list); the panel opens by a press, never a rest, and one function decides it or the notices that lie on its place is open; a name's card opened in it belongs to it; a page goes to a table by the one fade. What is painted in front of the
+  panel (a pour's chips, a label's ring and field, a fill bar) takes its own press, and a press on the panel lets go of the field being typed into. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  member goes. No record moves.
+
 ## 0.1728.0 (2026-12-29, Stage 1728; the sanitizers' shards planned from the runners' own seconds)
 
 - `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`. Tooling. `tools/ci/costs_seed.json`'s seconds for the sanitizers are the runners' own, with
