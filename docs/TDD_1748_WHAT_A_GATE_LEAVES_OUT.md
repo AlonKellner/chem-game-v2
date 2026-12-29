@@ -16,6 +16,7 @@ landed with three such tests broken (`puzzle_help.8`, `kept.1`, `kept.2`), found
 | 5 | `make inbox-rule PLACE=7,11-13`: one ruling on several places, each held to all it is held to alone; nothing is ruled where one of them waits for none | `review_gate.py --self-test` (`grouped`) |
 | 6 | A place whose text changed after a ruling is shown with that ruling, and with the text it was given on; it is pending all the same | the same (`ruled_once`) |
 | 7 | `make ask` names every picture of its evidence made before the branch's last change to `native/` or `engines/` (their tests apart), in the ask; it never refuses (the Judge, 2026-12-29: Stages 1685 and 1722). A copy made later without its date counts as new, and the changes to `data/` are not looked at | `inbox.py --self-test` (`self_test_1748`) |
+| 8 | A ruled place in the stage's own lines whose text changed comes back with what stands there now, followed from the commit its ruling was asked at; before, it came with nothing, and `no_less` had nothing to compare (the Judge, request 1989). Not found: `no_less` is refused, saying so | `review_gate.py --self-test` (`changed_since_ruled`) |
 
 ## Why Stage 1722 needed five ruling requests
 

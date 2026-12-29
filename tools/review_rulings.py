@@ -18,6 +18,7 @@ and from any session but the Judge's own, or from the one that asked.
 
 reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
 "digest"}. `basis` "main": the hunk is of the branch against main; "own": of the stage's own earlier lines, which main never had."""
+import difflib
 import hashlib
 import json
 import os
@@ -91,9 +92,37 @@ def place(item, against_main, judges):
     return {**{k: (held or item)[k] for k in ("file", "line", "hunk", "was", "now")}, "basis": "main" if held else "own"}
 
 
-def standing(places, against_main, text_of, judges):
+CHANGED = "it was ruled on, and its text has changed since"
+
+
+def present(p, then, now):
+    """(Stage 1748) What stands now where the lines of P stood in THEN, the file as it was asked of ([] where it was taken out whole); None where
+    P is not found there. NOW: the file's lines today. Both stripped."""
+    n, at = len(p["now"]), p["line"] - 1
+    if not n:
+        return None
+    if then[at:at + n] != p["now"]:
+        found = [k for k in range(len(then) - n + 1) if then[k:k + n] == p["now"]]
+        if len(found) != 1:
+            return None
+        at = found[0]
+    low = high = None
+    for what, a, b, c, d in difflib.SequenceMatcher(None, then, now, autojunk=False).get_opcodes():
+        if what == "insert":
+            if not at <= a <= at + n:
+                continue
+        elif b <= at or a >= at + n:
+            continue
+        elif what == "equal":
+            c, d = c + max(at - a, 0), d - max(b - at - n, 0)
+        low, high = c if low is None else min(low, c), d if high is None else max(high, d)
+    return now[low:high] if low is not None else None
+
+
+def standing(places, against_main, text_of, judges, then_of=lambda p: []):
     """What of PLACES still stands: [(the place, whether a ruling on it holds)]; one mended (what judged is back) is left out. A place
-    whose text changed since comes as it is now, its old ruling not holding. TEXT_OF(file): its lines now, stripped."""
+    whose text changed since comes as it is now, its old ruling not holding. TEXT_OF(file): its lines now, stripped; THEN_OF(place): those of its
+    file where it was asked of. (Stage 1748) One of the stage's own lines comes with what stands there now, `found`; else `now` is empty."""
     out, seen = [], set()
 
     def put(p, holds):
@@ -101,6 +130,7 @@ def standing(places, against_main, text_of, judges):
             seen.add(p["hunk"])
             out.append((p, holds))
     kept = {p["hunk"]: p for p in places}
+    followed = {e.get("place") for p in places if p["basis"] == "own" for e in p.get("earlier", [])}  # (asked anew since: the later one tells)
 
     def before(p):
         """(Stage 1748) The ruling P had, and the text it was on, kept beside the place as it is now: shown, and ruled anew."""
@@ -120,9 +150,12 @@ def standing(places, against_main, text_of, judges):
             continue  # (what it had is back)
         if all(line in now for line in p["now"]):
             put(p, True)
-        else:
-            h = key(p["file"], p["was"], [])
-            put(kept.get(h) or {**{k: p[k] for k in ("file", "line", "was")}, "now": [], "hunk": h, "basis": "own", **before(p)}, h in kept)
+        elif p.get("n") is None or p["n"] not in followed:
+            stands = present(p, then_of(p), now)
+            h = key(p["file"], p["was"], stands or [])
+            line = next((k + 1 for k in range(len(now)) if stands and now[k:k + len(stands)] == stands), p["line"])
+            put(kept.get(h) or {"file": p["file"], "line": line, "was": p["was"], "now": stands or [], "hunk": h, "basis": "own", **({"found": True} if stands is not None else {}),
+                                **before(p)}, h in kept)
     return out
 
 
@@ -174,11 +207,16 @@ def again(branch, numbers, mend, ask):
     return n
 
 
+def unseen(p):
+    """(Stage 1748) Whether what stands now at the place P was not found, so that nothing can be compared with what stood there."""
+    return p["basis"] == "own" and p.get("why") == CHANGED and not p["now"] and not p.get("found")
+
+
 def told(p, most=12):
     """A place in words, for the inbox and the author."""
     short = lambda lines: "\n".join(f"      {line[:200]}" for line in lines[:most]) + (f"\n      (and {len(lines) - most} more)" if len(lines) > most else "")
     return (f"PLACE {p['n']}: {p['file']}:{p['line']}{' (of the stage own lines, never on main)' if p['basis'] == 'own' else ''}\n    was:\n{short(p['was']) or '      (nothing)'}\n"
-            f"    now:\n{short(p['now']) or '      (nothing)'}\n    the reviewer: {p.get('why') or ''}"
+            f"    now:\n{short(p['now']) or ('      (not found: its text changed; read the file)' if unseen(p) else '      (nothing)')}\n    the reviewer: {p.get('why') or ''}"
             + "".join(f"\n    {e.get('ruling', 'refused').upper()} before (request {e.get('request')}{', as place ' + str(e['place']) if e.get('place') else ''}): {e.get('ruled_why') or e.get('words') or ''}"
                       + (f"\n    it stood then as:\n{short(e['now']) or '      (nothing)'}" if "now" in e else "") for e in p.get("earlier", []))
             + (f"\n    ASKED AGAIN, the mend said to be at {p['mend']['file']}:{p['mend']['line']}, of {p['mend']['commit'][:9]}: {p['mend']['text'][:200]}\n    the author: {p['mend']['why']}" if "mend" in p else ""))
@@ -323,6 +361,9 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
             raise ValueError("not no_less: the session that asked does not clear its own place")
         if len(why.strip()) < NO_LESS_LEAST:
             raise ValueError(f"no_less says what it checked before, what it checks now and why nothing is lost ({NO_LESS_LEAST} letters or more): the user reads it")
+        if unseen(p):
+            raise ValueError(f"not no_less: what stands at place {n} now was not found, so nothing can be compared with what it checked before. Refuse it, saying "
+                             "so: the author puts back what it checked, or asks again naming the line that checks it now (make review-again)")
         if less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__):
             raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
         p["ruled_by"] = by

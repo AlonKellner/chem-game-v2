@@ -452,7 +452,52 @@ def places_of_an_older_review(t, refused, taken):
     R.ask_ruling(branch, [{**p, "why": "w"}])
     own = lambda sha: [(p["now"], h) for p, h in R.places_at(branch, sha) if p["basis"] == "own"]
     assert own(b) == [(["CHECK(q < 0.3);"], True)] and own(a) == []
-    assert own(t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.5);\n"})) == [([], False)]
+    assert own(t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.5);\n"})) == [(["CHECK(q < 0.5);"], False)]
+
+
+def changed_since_ruled(t, refused, taken):
+    """(Stage 1748; the Judge, 2026-12-29, request 1989) A place in the stage's own lines whose text changed after its ruling comes with what
+    stands there now, so no_less compares it; where that is not found, no_less is refused and says so."""
+    import inbox
+    import review_rulings as W
+    routing, judge = R.rules("routing.json"), {"session": "j", "name": W.RULER, "worktree": "w"}
+    why = "It checked the loop's forty frames and it checks as many now, so nothing that was seen before is lost."
+    body = lambda loop, top="": top + "int a;\n" + loop + "ui.frame();\nint z;\n"
+    f = "native/tests/loop.cpp"
+    a = t.branch({f: body("for (int k = 0; k < 60; ++k)\n")})
+    b = t.put("fewer", {f: body("for (int k = 0; k < 40; ++k)\n")})
+    branch = f"stage-{t.stage}"
+    item, = R.hunks(a, b, routing)
+    first = R.ask_ruling(branch, [{**W.place(item, [], R.judges), "why": "w"}])
+    W.rule(branch, first, 1, "refused", why="It looks for fewer frames than it did.")
+    # the loop made two, further down the file: both lines, and only they, and where they stand
+    c = t.put("two loops", {f: body("for (int k = 0; k < 24; ++k)\nui.go();\nfor (int k = 0; k < 40 + 1; ++k)\n", "int top;\n" * 5)})
+    (now, holds), = R.places_at(branch, c, routing)
+    assert not holds and now["now"] == ["for (int k = 0; k < 24; ++k)", "ui.go();", "for (int k = 0; k < 40 + 1; ++k)"] and now["line"] == 7, now
+    R.settle(branch, c, None, routing)
+    second = W.load(branch)[1]
+    assert "k < 24" in W.told(second) and second["why"] == W.CHANGED
+    try:
+        W.rule(branch, second["request"], 2, "no_less", why=why, by=judge)
+        assert False, "a loop of other frames passed as no less"
+    except ValueError as e:
+        assert "a number or a comparison alone changed" in str(e), e
+    W.rule(branch, second["request"], 2, "refused", why="It looks for fewer frames than it did.")
+    # changed once more: one place, the later one followed; and the same text again is the same place
+    d = t.put("sixty again, in words", {f: body("for (int k = 0; k < FRAMES; ++k)\n", "int top;\n" * 5)})
+    assert [(p["now"], h) for p, h in R.places_at(branch, d, routing)] == [(["for (int k = 0; k < FRAMES; ++k)"], False)]
+    # where it stood is not known (its request is gone): nothing to compare, so no_less is refused, and what the Judge reads says so
+    os.remove(os.path.join(inbox.root(), "requests", f"{second['request']}.json"))
+    R.settle(branch, d, None, routing)
+    lost = W.load(branch)[-1]
+    assert lost["now"] == [] and W.unseen(lost) and "not found" in W.told(lost), lost
+    try:
+        W.rule(branch, lost["request"], lost["n"], "no_less", why=why, by=judge)
+        assert False, "what was not found passed as no less"
+    except ValueError as e:
+        assert "was not found" in str(e), e
+    # taken out whole is found, and is judged as any line taken out
+    assert W.present({"now": ["b"], "line": 2}, ["a", "b", "c"], ["a", "c"]) == [] and W.present({"now": ["b"], "line": 9}, ["b", "b"], ["b"]) is None
 
 
 def goes_on(t, d, refused, taken):
@@ -547,6 +592,7 @@ def goes_on(t, d, refused, taken):
     stacked(t, d, refused, taken)
     own_lines(t)
     places_of_an_older_review(t, refused, taken)
+    changed_since_ruled(t, refused, taken)
 
 
 def stacked(t, d, refused, taken):
