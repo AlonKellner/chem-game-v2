@@ -23,3 +23,7 @@ Records: none moved by the words; the burners' positions only.
   right-click goes to the jar's centre, (940, 900) on the opening view, and there stands `label:tray_al:goal`, the first tray's goal label (937..1082 x 889..919)
   hanging over the jar. In 17a and 17b the trays stand further right, clear of the jar. At row 22 the jar's centre is below the label.
 - **A right-click on the jar in 17a, 17b and 18 opens its details**: test `the density jar of 17a, 17b and 18 opens its details to a right-click at its centre` (passes on all three).
+
+passes on base: the density jar of 17a, 17b and 18 opens its details to a right-click at its centre (Stage 1740): it holds a debt's answer (the layouts as they stand work); it fails only if a jar is moved onto a goal label, as 18's at row 21.
+
+**Not tested here:** the words (a) are data; whether a person following only them wins is for Playtest's two fresh players (pour_apart, then one_cup_short), asked once this is on main.
