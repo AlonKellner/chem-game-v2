@@ -187,7 +187,7 @@ TEST_CASE("tables round 3: ONE panel at the right: the notices and the tables ea
 	const int rows = densities_rows();
 	REQUIRE(rows > 0);
 	// the tables open, the notices opened: the tables shut (slid away), the notices are the ones standing
-	hand.press("booknote:clock");
+	hand.press("booknote:clock"); // (the notices open only from the clock's menu, the right side's one panel: it takes the tables' place as it opens, no mend of this stage's)
 	hand.press("notices");
 	hand.glide(900.0f, 700.0f, 0.4); // (off the clock's menu, which hid the panel while the hand was in it: the panel does not come back over the notices)
 	hand.pause(1.0);

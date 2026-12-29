@@ -165,22 +165,14 @@ bool Ui::Impl::tables_escape() {
 	return true;
 }
 
-// ONE panel at the right of the room's place (x 1340): the notices' and the tables' lie on it. Whichever opened last stays; the other shuts
-// (the tables' slides away, its page and scroll kept for its return; the notices have no slide of their own)
+// ONE panel at the right of the room's place (x 1340): the notices' and the tables' lie on it. The tables, shown, shut the notices (their page and
+// scroll are the notices' own, kept as they were); the notices have no slide of their own, so they shut at once
 void Ui::Impl::one_right_panel() {
 	const bool tables = drawer_shown(Drawer::Tables);
 	if (tables && !one_tables_was && notices_open) {
-		notices_open = false;
-	} else if (notices_open && !one_notices_was && tables) {
-		if (right_notes.pinned == Drawer::Tables) {
-			right_notes.pinned = Drawer::None;
-		}
-		if (right_notes.hover == Drawer::Tables) {
-			right_notes.hover = Drawer::None;
-		}
+		notices_open = false; // (the other way, the notices opened over the tables: they open only from the clock's menu, the side's one panel, which has taken the tables' place already)
 	}
-	one_notices_was = notices_open;
-	one_tables_was = drawer_shown(Drawer::Tables);
+	one_tables_was = tables;
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
