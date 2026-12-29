@@ -545,6 +545,7 @@ TEST_CASE("goal strip: a limit's words are true: a person's bar in %, a small am
 	CHECK(lab::shown(hands, 0.99) == "99 %");
 	CHECK(lab::shown(hands, 0.985) == "98.5 %");
 	CHECK(lab::shown(hands, 0.9895) == "98.9 %");
+	CHECK(lab::shown(hands, 0.285) == "28.5 %"); // 28.499999999999996 in doubles
 	lab::Quantity dye;
 	dye.what = "blue_dye";
 	dye.measure = "mol";
