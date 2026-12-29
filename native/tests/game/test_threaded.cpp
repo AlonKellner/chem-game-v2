@@ -551,6 +551,10 @@ TEST_CASE("threaded: the pour panel's target keeps its full outline while the po
 		ui->frame(1.0 / 120.0);
 	}
 	int was = outline_below(*ui, fx, fy);
+	hand.click("panel:amount"); // (a longer pour than the default's: the thread has time to be outrun)
+	for (const char c : std::string("40")) {
+		ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+	}
 	hand.click("panel:pour");
 	REQUIRE(ui->command_running());
 	int frames = 0, jump = 0, least = 255;
@@ -568,7 +572,7 @@ TEST_CASE("threaded: the pour panel's target keeps its full outline while the po
 		jump = std::max(jump, std::abs(now - was));
 		was = now;
 	}
-	CHECK(frames > 10); // (the vessel's way to the mouth alone is about 18 frames)
+	CHECK(frames > 30);
 	CHECK_MESSAGE(least > 200, "the pour's target lost its outline while the command ran: " << least);
 	CHECK_MESSAGE(jump < 100, "an outline changed in a frame by " << jump);
 }
