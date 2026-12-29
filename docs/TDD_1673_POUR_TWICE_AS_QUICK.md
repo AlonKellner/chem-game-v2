@@ -111,7 +111,7 @@ The host's hitch (ARM, threaded, budget 3 ms: the press frame 22 to 70 ms, mean 
 - ARM (Neoverse-N2, threaded, budget 3 ms, three runs each; scratch branch stage-1673-ob-scratch, run 52446207915): frames over 8 ms and over 16.7 ms: 0 and 0 on plain, layers and extraction, in all three runs; the worst frame 3.0 to 3.2 ms; the mean 1.9 (plain), 1.2 to 1.4 (layers), 1.7 to 1.8 ms (extraction) (main's 1.0 to 1.3). Judge's limit (no more over 16.7 ms than main's plus one; mean under 5 ms) met.
 - Tests changed to the simpler truth: a pour's frame is one frame and its steps take no more than the budget and a piece; a threaded pour's frame waits for the thread once, never between rounds. The cases for the marks, the let-go, the re-press and the jerks run unchanged on the new path.
 
-### The final tip's table (ARM, Neoverse-N2, threaded, budget 3 ms, three runs each; stage-1673-ob-scratch = tip b0f2286f45 merged, run 52449542805; main 861f3ec68, run 52442696352)
+### The final tip's table (ARM, Neoverse-N2, threaded, budget 3 ms, three runs each; stage-1673-ob-scratch = tip 88b02e75c6 merged, run 52452838200 (b0f2286f45, run 52449542805: the same to the frame); main 861f3ec68, run 52442696352)
 
 This replaces the earlier numbers of this document (3.2 / 4.0 / 4.4 s: Linux x86, the two-batch path). The measure: from the press to the last flowing frame, the budget on and the steps on their thread.
 
@@ -122,3 +122,6 @@ This replaces the earlier numbers of this document (3.2 / 4.0 / 4.4 s: Linux x86
 | extraction | 6.3 to 6.43 s | 3.50 s | 0 / 0 | 2.5 ms; 2.4 | 1.36 ms; 1.34 | 0 ms |
 
 The way back after a let-go and the still second before the next pour keep main's pace (test: "the way back after a let-go and the still second before the next pour keep the pace"; 47 / 35 and 40 / 30 frames on d0a881b09, 47 / 36 and 40 / 30 here).
+
+passes on base: ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece (Stage 1673): d0a881b09 split a frame in two rounds, each a frame_count; the budget's piece held there too.
+passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673): written against d0a881b09's counts (47 / 35 and 40 / 30 frames), which it meets; it fails on 6c6c8082e1 (94 / 71 and 70 / 52).
