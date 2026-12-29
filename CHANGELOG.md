@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1732; a test's pointer does not outlive its view)
+
+- `docs/TDD_1732_THE_POUR_TESTS_VIEW.md`. Tests only. Stage 1725's pour between shelves read a view's item after the view was
+  freed, and main's sanitizers failed on it; it holds the view now. No check, limit or wait has moved.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
