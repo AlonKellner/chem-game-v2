@@ -361,16 +361,23 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	REQUIRE_MESSAGE(ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:jar", x, y));
-	const int64_t kept = ui->frames_kept();
+	// (frames are kept short meanwhile, as the bench is busy: the level moves with every one, kept or not)
+	const auto ease = [&](int target, const char *what) {
+		const int64_t kept = ui->frames_kept();
+		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, still = 0;
+		for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
+			ui->frame(1.0 / 120.0);
+			ui->draw();
+			const int at = ring_near(*ui, x, y, 60.0f).alpha;
+			jump = std::max(jump, std::abs(at - was));
+			still += (at == was && f >= 1 && f < 8 && at != (target > 0 ? 140 : 0)) ? 1 : 0;
+			was = at;
+		}
+		CHECK_MESSAGE(ui->frames_kept() > kept, what << ": no frame of the ease was kept short: the case did not reach what it holds");
+		CHECK_MESSAGE(still == 0, what << ": " << still << " of its first frames did not move the outline");
+		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
+		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
+	};
 	ui->focus("item:jar"); // (the keys on it count as hovered)
-	int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, at = was;
-	for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
-		ui->frame(1.0 / 120.0);
-		at = ring_near(*ui, x, y, 60.0f).alpha;
-		jump = std::max(jump, std::abs(at - was));
-		was = at;
-	}
-	CHECK_MESSAGE(ui->frames_kept() > kept, "no frame was kept in the ease: the case did not reach what it holds");
-	CHECK_MESSAGE(at > 100, "the outline had not come in after a third of a second of frames, kept or not: " << at);
-	CHECK_MESSAGE(jump < 100, "its outline changed in a frame by " << jump);
+	ease(1, "in");
 }

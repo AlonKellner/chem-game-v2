@@ -3175,8 +3175,8 @@ struct Ui::Impl {
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
-	bool focus_moving() const;
-	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came // one still on its way (at_rest)
+	bool focus_moving() const; // one still on its way (at_rest)
+	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came
 	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)

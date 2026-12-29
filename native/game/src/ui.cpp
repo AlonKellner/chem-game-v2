@@ -497,11 +497,19 @@ void Ui::Impl::finish_beside() {
 		// (a frame of no steps, made here: nothing for the stepping thread)
 		const bool asked = std::exchange(threaded, false);
 		const int64_t cut = std::exchange(replay_cut, 0);
+		// (put back whatever the frame does, a throw included)
+		struct Back {
+			Impl &m;
+			bool asked;
+			int64_t cut;
+			~Back() {
+				m.catching_up = false;
+				m.threaded = asked;
+				m.replay_cut = cut;
+			}
+		} back{ *this, asked, cut };
 		catching_up = true;
 		alongside.ui->frame(next.seconds);
-		catching_up = false;
-		threaded = asked;
-		replay_cut = cut;
 	}
 }
 
