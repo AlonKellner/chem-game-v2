@@ -1,0 +1,35 @@
+# Stage 1736: the pour bars' coloured rails and ranges (rail option A)
+
+GAME_SPEC §13.26 (the stacked bars). The user, 2026-12-28: "The effective pouring range is whatever quantity can be poured without exceeding the
+maximum volume marker of the target vessel ... green regions which pour within max markers, yellow regions which pour over the max markers, and red
+regions which overflow. Regions without color are just strictly impossible"; "I like rail option A". Folds Stage 1683.
+
+## After
+
+- `lab/pour_range.hpp`: one pure function, `pour_range(held, into0, mark, spill_at, drop)`, in true mL poured: green up to the target's maximum
+  mark (or its brim where it has none), yellow from there to the brim, red past it, none under the least (one drop) and past what the vessel in hand
+  holds. Both holdings are fixed at the press. The rails, the lines' colour and the words all read it (`Region`).
+- `paint_bar`: four rails, one per bar column, 6 px wide, a 2 px gap between strips, on the column's outer side (the mL bar's on its left, the layers'
+  bar's on its right), each mapped through its own bar's y map and drawn at its bar's opacity (so 25 % while pouring). No green: no icons. The least
+  is marked by one drop, the most green by three, beside the rail's outer side. The words stand 40 px further out for them.
+- The pouring line takes the region of what stays, the target's line the region of what it will hold; the target's words say `N mL over the brim`
+  (was `spills N mL`) and `, past its mark` past the maximum mark.
+- The hazard icons (the reaction signs, the label ring and the chips) are not drawn while a pour bar stands; they come back after.
+
+**Why two bars' numbers may differ by a few percent.** A bar is linear in true mL, but each vessel's marks are printed with their own error (Stage 345,
+`print_scale`; `marks_error` is 5 % for a beaker). One pour of p mL reads `p x scale` on the pouring vessel's marks and on the target's. The rails are in
+true mL: the green ends where the target really reaches its maximum mark (its nominal volume over its own print scale), which the target's own marks
+show a few percent off.
+
+**What the red is.** The red begins at the glass's brim. Up to about 5 % more (15 mL on a 250 mL beaker) can stand above the brim, heaped by the
+surface, before it runs over (`contents.cpp`, the edge over the brim), so a pour aimed in the first of the red may spill nothing. The red warns early and
+never late. It is not claimed that the liquid spills from the red's start. (Stage B, queued: the red's start from the kernel's own edge over the brim.)
+
+| Phase | What | Test | passes on base |
+|---|---|---|---|
+| 1 | the regions over 20000 random holdings: ordered, the colour is where the level ends; the mockup's example and its edges | `test_pour_range.cpp`, "pour range: ..." (2 cases) | no (new) |
+| 2 | each of the four bars' rails on its outer side, unbroken, at most 2 px between strips, green lowest on the target and highest on the pouring bar | "pour rails: each of the four bars ..." | no |
+| 3 | a real pour aimed 1.5 px inside each strip's ends spills nothing in the green and the yellow, spills at the red's end; the green ends and the yellow begins at the target's maximum mark's true volume (a target whose print is over 1.5 % off) | "pour rails: a real pour aimed ..." | no |
+| 4 | no target line and no boundary line crosses a rail at any aim on either column | "pour rails: no line of the bars crosses a rail ..." | no |
+
+The words `N mL over the brim` reword `spills N mL`: `test_ui.cpp`'s overflow case (a rewording; it is on the ask's list).

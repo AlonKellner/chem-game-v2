@@ -1,5 +1,8 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1736; the pour bars' coloured rails)
+- Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines and words take the region's colour. The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
+
 ## Unreleased (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
 - The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
 

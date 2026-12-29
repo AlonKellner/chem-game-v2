@@ -499,7 +499,7 @@ struct Pouring {
 	float x = 0.0f, y = 0.0f;
 	// (`stands`: the clock held from the start, so a sweep judges the bars' height with no liquid on the move: a held press pours while the lab runs)
 	// (`film`: the top layer a film of about 1 mL, set into the bench's own text)
-	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false) {
+	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false, bool crowded = false) {
 		std::string why;
 		std::string bench = pupil::read("data/benches/lab.json");
 		const std::string steps = std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})";
@@ -513,11 +513,21 @@ struct Pouring {
 			bench.replace(m, 5, "0.0008");
 			bench.replace(g, 4, "0.9");
 		}
+		if (crowded) { // (Stage 1736: the target a 250 mL beaker with its 200 g of water in it, so the pour's regions are all there)
+			bench = pupil::read("data/benches/layers.json");
+			const size_t at = bench.find("\"id\": \"green\"");
+			REQUIRE(at != std::string::npos);
+			for (const auto &r : std::vector<std::pair<std::string, std::string>>{ { "\"volume_ml\": 500", "\"volume_ml\": 250" }, { "\"bottle\"", "\"beaker\"" }, { "\"wall_g\": 250", "\"wall_g\": 80" } }) {
+				const size_t k = bench.find(r.first, at);
+				REQUIRE_MESSAGE(k != std::string::npos, r.first);
+				bench.replace(k, r.first.size(), r.second);
+			}
+		}
 		ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [)") + (film ? "" : R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, )") + steps, play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [)") + (film || crowded ? "" : R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, )") + steps, play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			ui->draw();
@@ -1669,4 +1679,86 @@ TEST_CASE("pour rails: each of the four bars has its rail on its outer side, its
 	const std::vector<RailRect> into = rail_at(*p.ui, ml_x, kPourBelow, 5000.0f), pour = rail_at(*p.ui, ml_x, 0.0f, kPourBelow);
 	CHECK_MESSAGE(into.back().colour == 0x3cc060ffu, "the target's green lies lowest, at its foot side");
 	CHECK_MESSAGE(pour.front().colour == 0x3cc060ffu, "the pouring bar's green lies highest, at its top");
+}
+
+// (Stage 1736) a real pour aimed just inside each edge of the pouring bar's rail ends as its colour says, in true mL: green at or under the
+// target's maximum mark's true volume with nothing spilled, yellow over it with nothing spilled, red with something spilled
+TEST_CASE("pour rails: a real pour aimed just inside each region of the pouring rail ends as its colour says, in true mL (Stage 1736)") {
+	for (int region = 0; region < 6; ++region) {
+		Pouring p(true, false, false, true);
+		float rx = 1e9f; // (the mL rails' x: the leftmost tinted 6-wide rects; this bench has its pair elsewhere than the others')
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+				rx = std::min(rx, c.x);
+			}
+		}
+		const std::vector<RailRect> rail = rail_at(*p.ui, rx, 0.0f, 780.0f);
+		REQUIRE_MESSAGE(rail.size() >= 2, "the pouring bar's rail has regions");
+		const double into0 = held_by(*p.ui, "green");
+		const double from0 = held_by(*p.ui, "beaker");
+		// (green: nearest the top; its low end, then each next strip's two ends, a pixel inside)
+		std::vector<std::pair<float, uint32_t>> aims;
+		for (const RailRect &r : rail) {
+			aims.push_back({ r.y0 + 1.5f, r.colour });
+			aims.push_back({ r.y1 - 1.5f, r.colour });
+		}
+		REQUIRE(static_cast<size_t>(region) < aims.size());
+		const std::pair<float, uint32_t> aim = aims[static_cast<size_t>(region)];
+		p.reach(rx + 18.0f, aim.first, 0.5, 0.3);
+		for (int k = 0; k < 60 * 20; ++k) {
+			p.frame();
+		}
+		const double poured = from0 - held_by(*p.ui, "beaker"), gained = held_by(*p.ui, "green") - into0, spilled = poured - gained;
+		INFO("region ", region, " aim y ", aim.first, " colour ", aim.second, ": poured ", poured, " gained ", gained, " spilled ", spilled, " into0 ", into0);
+		// (a rail's last pixel is 1.1 mL: a pour aimed 1.5 px inside a strip ends in it, at its colour's word. The red's start is not held to a
+		// spill: the liquid heaps some 15 mL over the glass's brim before it runs over, older than this stage; the red's far end spills)
+		// (the target's maximum mark stands at its TRUE place, the nominal volume over the vessel's own print scale (Stage 345), which is not
+		// the pouring vessel's: the green ends there, the yellow begins there, a few mL either way for the pixels aimed inside)
+		const lab::LabView view = p.ui->lab().view();
+		const lab::ItemView *into_v = lab::item_of(view, "green"), *from_v = lab::item_of(view, "beaker");
+		REQUIRE((into_v != nullptr && from_v != nullptr));
+		REQUIRE_MESSAGE(std::fabs(into_v->print_scale - 1.0) > 0.015, "the target's print is off by over 1.5 %, or this test cannot tell true marks from printed ones: ", into_v->print_scale);
+		const double mark_true = 250.0 / into_v->print_scale, total = into0 + gained;
+		if (region == 1) {
+			CHECK_MESSAGE((total <= mark_true + 0.5 && total >= mark_true - 3.0), "the green ends at the mark's true volume ", mark_true, " (print scale ", into_v->print_scale, ", the pouring vessel's ", from_v->print_scale, "): ", total);
+		}
+		if (region == 2) {
+			CHECK_MESSAGE((total >= mark_true - 0.5 && total <= mark_true + 3.0), "the yellow begins at the mark's true volume ", mark_true, ": ", total);
+		}
+		const bool red_start = region == 4;
+		if (aim.second == 0xf05a5affu) {
+			CHECK((red_start || spilled > 0.2));
+		} else {
+			CHECK(spilled < 0.2);
+		}
+	}
+}
+
+// (Stage 1736) a rail stands beside its bar: no target line (28 wide) and no boundary line (26 wide) of either column crosses it, whatever the
+// aim, with the pointer on either column
+TEST_CASE("pour rails: no line of the bars crosses a rail, at any aim on either column (Stage 1736)") {
+	Pouring p(true, true, false, true);
+	for (const float x : { 810.0f, 850.0f }) {
+		for (float y = 560.0f; y <= 760.0f; y += 40.0f) {
+			p.reach(x, y, 0.2, 0.1);
+			const lab::DrawList &list = p.ui->draw();
+			std::vector<const lab::DrawCommand *> rails, lines;
+			for (const lab::DrawCommand &c : list.commands) {
+				if (c.type != lab::DrawCommand::Rect) {
+					continue;
+				}
+				if (std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+					rails.push_back(&c);
+				} else if ((std::fabs(c.w - 26.0f) < 0.01f || std::fabs(c.w - 28.0f) < 0.01f) && c.h <= 3.01f) {
+					lines.push_back(&c);
+				}
+			}
+			for (const lab::DrawCommand *r : rails) {
+				for (const lab::DrawCommand *l : lines) {
+					const bool over = r->x < l->x + l->w && l->x < r->x + r->w && r->y < l->y + l->h && l->y < r->y + r->h;
+					CHECK_MESSAGE(!over, "a line at (", l->x, ", ", l->y, ") crosses a rail at (", r->x, ", ", r->y, ")");
+				}
+			}
+		}
+	}
 }
