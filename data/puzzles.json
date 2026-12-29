@@ -194,9 +194,9 @@
 			"hints": [
 				"Stir the chalk and wait. Then watch what happens at the rim when you pour anything into cup A.",
 				"Cup A is full, and the water and the acid must not meet. Ask whether the chalk needs the water at all.",
-				"Pour the water off gently into cup B, leaving the chalk behind. Then pour the acid onto the chalk."
+				"Pick up cup A and pour just its water layer into cup B: aim the right-hand bar at the line above the chalk. Then pour the acid onto the chalk."
 			],
-			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour the water off gently into B, leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
+			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour only the water layer off into B (the right-hand bar's line above the chalk), leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
 		},
 		{
 			"id": "nothing_takes",

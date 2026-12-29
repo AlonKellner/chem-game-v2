@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1724; puzzle 4 by the right-hand bar)
+
+- `docs/TDD_1724_POUR_THE_WATER_LAYER.md`. The user's play note 10: puzzle 4 is solved by pouring the water layer off with the bar's line
+  above the chalk; the stream drags 0.053 g of the bed over, so B's chalk limit is 0.08 g (was 0.02), and the hint and the explain
+  no longer say "gently".
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

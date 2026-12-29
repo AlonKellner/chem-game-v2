@@ -1,0 +1,89 @@
+// (Stage 1724, the user's play of 2026-12-27, note 10: "'No room for water' is confusing. Pouring gently should not be a thing
+// anymore, let's just make it a pour which targets the layers correctly. The chalk is a layer of solids at the bottom. Once we have
+// the evenly spaced layer bar this will be trivial, pouring just one layer, leaving the other, their sizes are irrelevant.")
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <string>
+
+namespace {
+
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 0.0f, y = 0.0f;
+	explicit Hand(int idle = 0) {
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		REQUIRE_MESSAGE(ui->choose("no_room", why), why);
+		ui->frame(1.0 / 60.0);
+		for (int k = 0; k < idle; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": "item:cup_b", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+			REQUIRE_MESSAGE(play.missed().empty(), play.missed());
+		}
+	}
+};
+
+} // namespace
+
+namespace {
+
+double grams_in(lab::Ui &ui, const char *id, const char *species) {
+	const lab::LabView v = ui.lab().view();
+	const lab::ItemView *it = lab::item_of(v, id);
+	REQUIRE_MESSAGE(it != nullptr, id);
+	return lab::grams(*it, species);
+}
+bool met(lab::Ui &ui, const char *id) {
+	for (const auto &g : ui.lab().view().goals) {
+		if (g.id == id) {
+			return g.met;
+		}
+	}
+	FAIL("no goal " << id);
+	return false;
+}
+
+} // namespace
+
+TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10)") {
+	Hand h;
+	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
+	constexpr float kLayers = 1506.0f, kBoundary = 650.0f;
+	h.x = kLayers;
+	h.y = 700.0f;
+	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
+		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
+		h.ui->pointer(kLayers, 700.0f + (kBoundary - 700.0f) * t + static_cast<float>(k % 3) - 1.0f, true);
+		h.ui->frame(1.0 / 60.0);
+		h.ui->draw();
+	}
+	h.ui->pointer(kLayers, kBoundary, false);
+	for (int k = 0; k < 60; ++k) {
+		h.ui->frame(1.0 / 60.0);
+	}
+	CHECK_MESSAGE(grams_in(*h.ui, "cup_a", "calcium_carbonate") > 0.9, "the chalk stayed in A: ", grams_in(*h.ui, "cup_a", "calcium_carbonate"), " g");
+	CHECK_MESSAGE(grams_in(*h.ui, "cup_b", "water") > 69.0, "the water is in B: ", grams_in(*h.ui, "cup_b", "water"), " g");
+	// (the stream drags a pinch of the bed's top over with the last of the water: the goal's chalk limit stands over it, under a tipped-out tenth)
+	const double dragged = grams_in(*h.ui, "cup_b", "calcium_carbonate");
+	CHECK_MESSAGE(dragged < 0.08, "only a pinch came over with it: ", dragged, " g");
+	std::string why;
+	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "cup_a", "all": true})", why), why);
+	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "wait", "seconds": 600})", why), why);
+	h.ui->frame(1.0 / 60.0);
+	CHECK(met(*h.ui, "chalk_gone"));
+	CHECK_MESSAGE(met(*h.ui, "water_kept"), "B holds ", grams_in(*h.ui, "cup_b", "water"), " g of water and ", dragged, " g of chalk");
+}
