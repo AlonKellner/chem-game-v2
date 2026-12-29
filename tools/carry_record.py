@@ -65,16 +65,31 @@ KNOWN_WRONG = {
 	# the user, 2026-12-26 (q1699): "mark frame 308 known-wrong": frame 308 alone, its holes alone (9 of 92 on the CPU, 10 of
 	# 92 on the GPU); the O50 line only: a row's figures (the GPU's hole_most, jump_share) are held as before
 	"across": {"id": "carry_across_o50_308", "plays": ("carried", "carried_gpu"), "frames": (308, 308), "clause": "hole", "most": 12.0},
+	# (Stage 1737) the user, 2026-12-29 16:48Z ("yes to both, and A"): a body turned in hand, its liquid's draining surface lagging, each
+	# frame its own row at the share measured (CPU: the study at step 6; GPU: four runs, the worst), the share clause alone,
+	# until the rendering guard; main fails each of them as well, by as much or more (docs/TDD_1737_WHAT_TURNS.md)
+	"upright_1231": {"id": "carry_upright_1231_o50", "mark": "upright", "plays": ("carried",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
+	"upright_1232": {"id": "carry_upright_1232_o50", "mark": "upright", "plays": ("carried",), "frames": (1232, 1232), "clause": "share", "most": 22.58},
+	"upright_1233": {"id": "carry_upright_1233_o50", "mark": "upright", "plays": ("carried",), "frames": (1233, 1233), "clause": "share", "most": 25.4},
+	"upright_1237": {"id": "carry_upright_1237_o50", "mark": "upright", "plays": ("carried",), "frames": (1237, 1237), "clause": "share", "most": 21.95},
+	"held_far_457": {"id": "carry_held_far_457_o50", "mark": "held_far", "plays": ("poured",), "frames": (457, 457), "clause": "share", "most": 24.72},
+	"upright_far_522": {"id": "carry_upright_far_522_o50", "mark": "upright_far", "plays": ("poured",), "frames": (522, 522), "clause": "share", "most": 36.0},
+	"upright_far_523": {"id": "carry_upright_far_523_o50", "mark": "upright_far", "plays": ("poured",), "frames": (523, 523), "clause": "share", "most": 36.0},
+	"upright_gpu_1231": {"id": "carry_upright_gpu_1231_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
+	"upright_gpu_1233": {"id": "carry_upright_gpu_1233_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1233, 1233), "clause": "share", "most": 25.42},
+	"upright_gpu_1234": {"id": "carry_upright_gpu_1234_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1234, 1234), "clause": "share", "most": 26.15},
+	"upright_gpu_1235": {"id": "carry_upright_gpu_1235_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1235, 1235), "clause": "share", "most": 26.39},
 }
 
 
 def let_be(mark, row, play):
-	"""How many of a mark's O50 frames its known-wrong row lets be (in the plays it names)."""
-	kw = KNOWN_WRONG.get(mark)
+	"""How many of a mark's O50 frames its known-wrong rows let be (in the plays each names). (Stage 1737) A mark may have
+	several rows, one a frame, each with its own most: a row's mark is its "mark", or its key."""
+	rows = [kw for key, kw in KNOWN_WRONG.items() if kw.get("mark", key) == mark and play in kw["plays"]]
 	frames = row.get("o50_frames")
-	if kw is None or play not in kw["plays"] or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
+	if not rows or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
 		return 0
-	return sum(1 for f in frames if kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"])
+	return sum(1 for f in frames if any(kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"] for kw in rows))
 
 
 def held(run, play=""):
@@ -140,6 +155,14 @@ def self_test():
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=2, o50_frames=[[308, "hole", 9.0]]))), record)[0] # frames not all told
 	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
 	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
+	# (Stage 1737) a mark with a row a frame, each at its own most (KNOWN_WRONG's upright rows, keyed upright_<frame>)
+	turned = lambda frames, play="carried": dict(run, play=play, marks=dict(run["marks"], upright=dict(row, o50=len(frames), o50_frames=frames)))
+	assert verdict(turned([[1231, "share", 22.81], [1233, "share", 25.4]]), record)[0] # two frames, each within its own row
+	assert not verdict(turned([[1231, "share", 25.4]]), record)[0] # one frame past its own most, within another's
+	assert not verdict(turned([[1234, "share", 21.0]]), record)[0] # a frame with no row of its own (on the CPU)
+	assert verdict(turned([[1234, "share", 26.15]], "carried_gpu"), record)[0] # ... which the GPU's rows name
+	assert not verdict(turned([[1232, "share", 22.0]], "carried_gpu"), record)[0] # a CPU row is no GPU row
+	assert not verdict(turned([[1231, "hole", 9.0]]), record)[0] # the share clause alone
 	# the across rows as they stood when the user decided (q1699, q1706): copies, so a record made again moves no test
 	cpu_row = {"judged": 105, "share": 2.69, "share_worst": 15.03, "ghost_most": 5, "hole_most": 8, "lagging_most": 17, "off_most": 39, "clean_most": 3, "o50": 0, "jump_share": 4.51}
 	gpu_row = {"judged": 105, "share": 2.86, "share_worst": 16.67, "ghost_most": 5, "hole_most": 6, "lagging_most": 7, "off_most": 8, "clean_most": 2, "o50": 0, "jump_share": 2.96}
