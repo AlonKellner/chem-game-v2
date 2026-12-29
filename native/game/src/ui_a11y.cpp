@@ -930,7 +930,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (k >= 0) {
 				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
 				e.label = WORDS[k];
-				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
 			}
 		}
 		if (starts(name, "speed:")) {

@@ -37,7 +37,7 @@ constexpr std::size_t NAME_MOST = 36; // characters on the chip; the tree says a
 auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 	std::vector<const Goal *> out;
 	for (const Goal &g : view.goals) {
-		if (g.game && g.item.empty() && !author_goals()) {
+		if (g.game && g.item.empty() && g.slot > 0 && !author_goals()) { // (Stage 1713: a goal of the person is told in the top bar, with no chip: its press would open a Storage it has no place in)
 			out.push_back(&g);
 		}
 	}
