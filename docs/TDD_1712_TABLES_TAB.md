@@ -19,8 +19,8 @@ Year1 and the Judge settled it after the first look).
 ## What is built
 
 1. **The handle and the panel.** `Drawer::Tables` (`ui_impl.hpp`), its handle `booknote:tables` on the right edge directly under `details`' (y 440..552),
-   its panel `TABLES` in the details' place (520 x 920, a floating card), opened as every booknote (the rest on it, `BOOKNOTE_REST_S`; a press pins it)
-   and slid in over `PANEL_SLIDE_S` by `drawn_share`, shut as the hand leaves it. Unlike the other panels it has no x-space of its own (`space_of` is 0):
+   its panel `TABLES` in the details' place (520 x 920, a floating card), opened by a PRESS only (the handle's, Enter on it, or a page that opens it pinned; a rest of the pointer on the handle opens nothing: item 10)
+   and slid in over `PANEL_SLIDE_S` by `drawn_share`, shut by the handle, Escape or the notices. Unlike the other panels it has no x-space of its own (`space_of` is 0):
    it is laid in the screen's own coordinates, so `to_panel` leaves it alone.
 2. **Two rows of buttons** (`src/ui_tables.cpp`, a file added; no header): "compendium": elements, compounds, reactions; "reference tables": densities,
    solubility, dyes, metals. A button only where its page is given (`ref_given`), named `tables:<word>`; a press shows that page in the panel.
@@ -35,8 +35,7 @@ Year1 and the Judge settled it after the first look).
    handle pins its panel; Escape shuts it (`ui_a11y.cpp`). Focus alone does not open the panel (a panel opened by focus took the notebook's stops from
    the ring in four existing tests: the Tab-order failures of the first run, which were this stage's bug and are mended in the stage, those tests untouched).
    The first gate found two more (verify_keys.divider, .manometer): the focus moves the pointer onto the focused element, and the pointer's rest on the
-   handle opened the panel, which put the ring round the panel and the Storage's for ever. The pointer the keys leave on a handle now opens no panel (`kb_still_px/py`,
-   `booknotes_rest`: a rest at the point the keys put the pointer at, with the keys shown, restarts and opens nothing); a moved pointer opens by its rest as before.
+   handle opened the panel, which put the ring round the panel and the Storage's for ever. The pointer the keys leave on a handle opened no panel (`kb_still_px/py`); since item 10 no rest opens the tables at all, and those two members only keep the keys' focus from opening the other booknotes.
    Test: `tables tab: Tab round the ring comes to the bench's squares and the outbox ...`.
 7. **The teardown mend** (the first commit after 1699's merge, from its review): `Ui::~Impl` ended a running prediction after members declared later than
    `page_trail` (`pred_held`, `sources_read`) were destroyed; it now ends every job (`page_trail`'s, `pred_job`, `pred_dropped`) first.
@@ -109,6 +108,23 @@ Year1 and the Judge settled it after the first look).
 | Escape through the one function | `hover = None` only | `tables review: ...` | `test_tables_review.cpp:20`, `:66`, `:92` |
 | the panel's press first | order put back | `tables round 3: the panel open over the lab ...` | does not fail (see above) |
 
+11. **Round 5, the leftovers of the cut** (`make review` of 945e8a143f, BLOCK; the Judge's rules):
+   - **A release over the open panel never reaches the bench** (the hollow case of the pour clear is rewritten to open the panel by a press first, and to REQUIRE it open): the release
+     branch of `Ui::pointer` is asked first whether the pointer is on the open panel (screen positions); what was held (a vessel, supply, tool, lead, frame, probe, part) is let go back
+     where it was taken from and no menu opens. The property test has a DRAG and a RELEASE added: a lead dragged from another tool and released over a jack under the panel.
+   - **The toggle acts on what is SHOWN** (`lab/right_panel.hpp`: `covered`, events `CoverOpened`, `CoverClosed`): the tables pinned and the details over them, one press on the handle brings them
+     into sight, the next shuts them; Escape does not drop a pin hidden under the details. The seeded sequences carry the two cover events; the seeded random presses have a rest on the details.
+   - **The play** `data/plays/tables_tab.json` clicks the handle (a rest opens nothing); a test runs it and requires the panel open at its "open" step and `missed()` empty.
+   - **Every other case needing an open panel** was searched for a rest on the handle: each opens it by a press (the helper requires the panel's own button on the screen) or requires it open first;
+     the words 'rest' and 'hover' about the tables panel were searched in this TDD, CHANGELOG, GAME_SPEC §13.33, ARCHITECTURE, the gestures (`tables_tab.txt` clicks) and the screen's texts (none).
+   - **OWED**: the debug view's covered names (a press on the panel where a hidden lesson word lies opens that word's page) needs more than a line; minors 5 and 6 of round 4 have no test.
+
+| mend (round 5) | taken out as | test | the failing line |
+|---|---|---|---|
+| a release over the panel is a drop outside | the guard out | `tables tab: a vessel carried onto the open panel ...`; `tables round 3: the panel open over the lab ...` | see the run below |
+| the toggle reads what is shown | `pinned` read instead | `tables round 3: the tables pinned and the details over them ...` | see the run below |
+| the play clicks the handle | the click out | `tables round 3: the tables' play ...` | `test_tables_round3.cpp` `opened` and `missed` |
+
 ## The mends and the test that fails without each (mend taken out, its test run, the failing line)
 
 Each mend of review 1 and 2 was taken out by hand, its test run locally (`make check LTC=...`), and put back.
@@ -137,16 +153,18 @@ the rows' content asserted by the buttons' test (the last line of its row above)
 ## Claims
 
 - **SM1**: the panel's buttons move by at most a fifth of their travel in a frame, opening and shutting (test 1 below), as the other panels (Stage 1326).
-- **Pour clear**: a vessel carried, opened or opening, to the bench's last columns under the panel's place finds the panel gone, and is seen where it
-  is set down (test 2). The panel shuts as the hand leaves it; pinned, it stays (as the details).
+- **No drop on the panel**: a vessel, supply, tool or lead carried onto the OPEN panel and let go never reaches the bench under it: the release is decided first, in screen
+  positions (`Ui::pointer`, the release), what was held goes back where it was taken from, no menu opens (test 2; `the panel open over the lab ...` for tools and leads, at 1x and
+  zoomed). Main's own details and notices panels were not tried on a build of main: the details' points lie in their own space (`to_panel`), so a drop there cannot reach
+  the bench by the same road; that is read, not run.
 - **Smallest size**: the screen is laid in 1920 x 1080 and scaled by the host; the tab is in that layout, and its body in a rectangle holds RB1 (Stage 1649's
   tests, unchanged). No second size exists to test.
 
 ## Tests (each fails on main: no handle)
 
 - `tables tab: from a fresh bench a person finds the elements page and a compound's page by the words written on the screen (Stage 1712)`
-- `tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as the hand leaves, no frame jumping it (SM1) (Stage 1712)`
-- `tables tab: a vessel carried to a square under the panel's place finds the panel gone, opened or opening as the hand took it (Stage 1712)`
+- `tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as it is shut, no frame jumping it (SM1) (Stage 1712)`
+- `tables tab: a vessel carried onto the open panel and let go goes back where it was, no menu opens, nothing is set down out of sight (Stage 1712)`
 - `tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)`
 - `tables tab: Tab round the ring comes to the bench's squares and the outbox, the pointer left on the handle by the keys opening nothing (Stage 1712)`
 - `tables doors: a name in a lesson opens its page in the tables' panel, over the lesson's card; Escape brings the lesson back at its step (Stage 1712)`
