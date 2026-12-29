@@ -61,10 +61,10 @@ bool met(lab::Ui &ui, const char *id) {
 TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10)") {
 	Hand h;
 	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
-	constexpr float kLayers = 1506.0f, kBoundary = 650.0f;
+	constexpr float kLayers = 1222.0f, kBoundary = 650.0f;
 	bool line = false; // (the layers' column's boundary line between the chalk's slot and the water's is where the aim is: read off the drawn bar)
 	for (const lab::DrawCommand &c : h.ui->draw().commands) {
-		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1490.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
+		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
 	}
 	REQUIRE_MESSAGE(line, "a boundary line of the layers' column at the aim's height");
 	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)

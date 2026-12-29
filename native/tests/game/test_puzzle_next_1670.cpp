@@ -618,7 +618,7 @@ TEST_CASE("puzzle next: a bench item panned under the button is told covered, no
 TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is dropped where the pointer is, not at the raw screen point (Stage 1670)") {
 	std::unique_ptr<lab::Ui> ui = opened(false);
 	solve_pour_apart(*ui);
-	ui->zoom(300.0f, 1000.0f, 2.0f); // zoomed: the room's layout is not the screen's; the button's place maps to the bench, above its floor
+	ui->zoom(300.0f, 1000.0f, 1.2f); // (Stage 1727: puzzle 1 opens at 3.3x, so a lesser factor) zoomed: the room's layout is not the screen's; the button's place maps to the bench, above its floor
 	frames(*ui, 60);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
 	std::string held;

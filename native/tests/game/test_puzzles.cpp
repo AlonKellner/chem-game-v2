@@ -304,8 +304,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 						return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
 					};
 					bool free = true;
-					for (int dr = -6; dr <= 6 && free; dr += 2) {
-						for (int dc = -6; dc <= 6 && free; dc += 2) {
+					for (int dr = -6; dr <= 6 && free; dr += 2) { // (a beaker's footprint is 3 wide: since Stage 1727 the opening view is close on the things)
+						for (int dc = -2; dc <= 2 && free; dc += 2) {
 							free = bare(c + dc, r + dr);
 						}
 					}
