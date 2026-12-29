@@ -197,7 +197,7 @@ TEST_CASE("reference body: the notebook's \"with\" search is where main put it: 
 
 namespace {
 
-constexpr uint64_t PIN_CITE_OPEN = 0xf86245210a65aeb3ull, PIN_CITE_AWAY = 0x34c14751501eff3cull, PIN_CITE_FAR = 0x0022583866cc45d5ull; // (made on origin/main's sources, remote run f6abe492a: 100, 128 and 84 commands)
+constexpr uint64_t PIN_CITE_OPEN = 0xb36d42ee76773f4full, PIN_CITE_AWAY = 0x55b60cea4d675b30ull, PIN_CITE_FAR = 0x5879e52f98172c11ull; // (Stage 1649, on main: 100, 128 and 84 commands; made again in Stage 1730: the words beside "back" alone, "Compendium: " and the element's name, where back goes)
 
 } // namespace
 

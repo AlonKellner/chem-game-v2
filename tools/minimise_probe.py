@@ -22,6 +22,8 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from own_user import own_user  # noqa: E402
 LINE = re.compile(r"^MINI (\d+\.\d) s mode (\d) draws (\d) focused (\d) minimised (\d) asleep (\d) asking (\d) frames (\d+)")
 
 
@@ -75,8 +77,13 @@ def judged_watch(rows, marks):
 
 
 def run(godot, watch, log):
+    with own_user() as own:  # (Stage 1733: never the player's folder)
+        return run_on(godot, watch, log, own)
+
+
+def run_on(godot, watch, log, own):
     """The probe in a window, time-limited; WATCH: System Events hides, shows and covers it. (its text, the marks)"""
-    args = ["perl", "-e", "alarm 50; exec @ARGV", godot, "--audio-driver", "Dummy", "--path", os.path.join(ROOT, "engines", "godot"),
+    args = ["perl", "-e", "alarm 50; exec @ARGV", *own.words, godot, "--audio-driver", "Dummy", "--path", os.path.join(ROOT, "engines", "godot"),
             "--", "--minimise-probe"] + (["--watch"] if watch else [])
     with open(log, "w") as f:
         p = subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT)

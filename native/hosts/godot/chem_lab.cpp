@@ -699,6 +699,16 @@ void ChemLab::_ready() {
 	if (godot::Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
+	// (Stage 1733, tools/own_user.py) a tool that opens the game names the folder user:// must be in, never the player's: where
+	// it is not, the game ends with nothing read
+	if (const godot::String under = godot::OS::get_singleton()->get_environment("LAB_USER_UNDER").simplify_path(); !under.is_empty()) {
+		const godot::String user = godot::OS::get_singleton()->get_user_data_dir().simplify_path();
+		if (!user.to_lower().begins_with(under.to_lower() + "/")) {
+			godot::UtilityFunctions::push_error("ChemLab: user:// is ", user, ", not in LAB_USER_UNDER (", under, "): nothing read, the game ends");
+			get_tree()->quit(3);
+			return;
+		}
+	}
 	const godot::String bench = godot::FileAccess::get_file_as_string(bench_path_);
 	if (bench.is_empty()) {
 		godot::UtilityFunctions::push_error("ChemLab: cannot read the bench ", bench_path_);

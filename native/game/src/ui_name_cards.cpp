@@ -133,13 +133,6 @@ auto Ui::Impl::card_laid(const cards::Content &c, float x, float y, float w) con
 		}
 	}
 	lines(c.under);
-	if (!c.page.empty()) { // (Stage 1295, §13.28) a quiet line under it all: its page in the compendium
-		typeset::Run link;
-		link.text = "open the page \xE2\x80\xBA";
-		link.color = cards::DIM;
-		link.hover = "page:open:" + c.page;
-		lines(std::vector<cards::Line>{ cards::Line{ { link }, 13.0f } });
-	}
 	out.h = at + CARD_PAD - y;
 	return out;
 }
@@ -164,12 +157,11 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	}
 	for (const NameCard &c : name_cards) {
 		cards::Content content;
-		if (!c.open || c.level > 1 || !card_content(c.name, content)) {
+		if (!c.open || c.level > 0 || !card_content(c.name, content)) { // (a nested card's words are no names of the screen)
 			continue;
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
-			// a word's card: its names and its page's line; a nested one's: its page's line alone (Stage 1295)
-			if (!l.run.hover.empty() && (c.level == 0 || l.run.hover.starts_with("page:open:"))) {
+			if (!l.run.hover.empty()) {
 				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), c.level + 1 });
 			}
 		}
@@ -236,7 +228,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 			}
 		}
 	}
-	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
+	const float w = word.name.starts_with("element:") || word.name.starts_with("mixture:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
 	if (const SignBadge *b = word.level == 0 ? sign_badge(word.name) : nullptr; b != nullptr) {
 		card.at = sign_card_place(*b, w, h); // (Stage 1367) a sign's panel: on the screen, never over its vessel
@@ -358,18 +350,13 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			if (kb_pressing && it->name != kb_focus) {
 				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
 			}
-			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
-				open_page(it->name.substr(10));
-				names_unpin();
-				return true;
-			}
 			if (const int z = it->level == 0 ? pt_at_screen(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
 				pt_open(z);
 				names_unpin();
 				return true;
 			}
-			if (it->name.starts_with("name:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always") its page, at once: no pin
-				open_page(it->name.substr(5));
+			if (it->name.starts_with("name:") || it->name.starts_with("element:") || it->name.starts_with("mixture:")) { // (Stage 1730: a mixture's too) (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always"; Stage 1714, 2026-12-28: the same for an element's name) its page, at once: no pin
+				open_page(it->name.starts_with("name:") ? it->name.substr(5) : it->name);
 				names_unpin();
 				return true;
 			}

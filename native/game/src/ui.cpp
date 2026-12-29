@@ -173,7 +173,7 @@ bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
-		pred_moving() || bars_easing()); // (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
+		pred_moving() || bars_easing() || cards_sliding()); // (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -1099,12 +1099,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.lights_let_go(); // (Stage 1222: let go where it was pressed, a click)
 		}
 		if (!down) {
-			const int at = m.item_at(x, y);
+			const bool on_tables = m.on_tables(screen_x, screen_y); // (Stage 1714: resting on the tables' panel is on nothing under it)
+			const int at = on_tables ? -1 : m.item_at(x, y);
 			if (at >= 0) {
 				m.hover = at;
 			}
 			m.hud_hover_follow(screen_x, screen_y, x, y); // (Stage 779: the cards the screen's, the room's things its layout's)
-			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
+			m.hover_area = on_tables ? -1 : m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
 			m.alongside.later.push_front({ [&m] {
@@ -2377,6 +2378,7 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	impl_->mixtures_forgotten(); // (Stage 1730, CV3)
 	if (log.rows.size() != impl_->reaction_log.rows.size()) {
 		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
 	}
@@ -2541,7 +2543,7 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712) the panel's tables and reactions
 			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 			}
@@ -2604,7 +2606,7 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712)
 			if (std::isfinite(dy)) {
 				m.ref_scroll_by(-dy / host.s);
 			}
@@ -2928,7 +2930,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
 	}
-	if (what.starts_with("name:") || what.starts_with("element:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
+	if (what.starts_with("name:") || what.starts_with("element:") || what.starts_with("mixture:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
 		for (const NameSpot &s : m.name_spots) {
 			if (s.name == what) {
 				return centre(s.box);
@@ -3767,20 +3769,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
-	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || what.starts_with("page:")) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
-		for (const RefMap &host : m.ref_hosts()) {
+		std::vector<RefMap> hosts = m.ref_hosts();
+		if (what.starts_with("mixtures:") && m.notebook_open && m.notebook_tab == 2) { // (Stage 1730: the notebook shows that list too, its body or not)
+			hosts.insert(hosts.begin(), ref_map_of(REF_DESIGN, true));
+		}
+		for (const RefMap &host : hosts) {
 			const Impl::RefScope scope(m, &host);
 			if (Rect r; m.body_locate(what, r)) {
 				return centre(host.to_host(r));
-			}
-		}
-		return false;
-	}
-	if (what.starts_with("page:open:")) { // (Stage 1295, §13.28) a card's "open the page", on the screen
-		for (const NameSpot &s : m.names_shown()) {
-			if (s.name == what) {
-				return centre(s.box);
 			}
 		}
 		return false;

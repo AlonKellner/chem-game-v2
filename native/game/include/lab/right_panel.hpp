@@ -9,7 +9,7 @@ namespace lab::right_panel {
 
 struct State {
 	bool tables = false;  // the tables' panel pinned
-	bool covered = false; // pinned, but another panel (the details) lies over it: not in sight
+	bool covered = false; // pinned, but another panel (the details) lies over it: not in sight (the screen reads it from what is drawn, Impl::right_event)
 	bool notices = false; // the notices' panel open
 	bool shown() const { return tables && !covered; }
 	bool operator==(const State &) const = default;
@@ -20,8 +20,6 @@ enum class Event {
 	PageOpened,     // a page opened from anywhere (a name, a link, a row, a slot)
 	NoticesPressed, // the notices' button or their close pressed: opens them, or shuts them
 	Escape,         // Escape with nothing else open to take it
-	CoverOpened,    // another panel (the details) comes over the tables; sent by no screen code: the screen computes `covered` from drawer_shown (right_event), only the seeded test sends it
-	CoverClosed,    // and goes (likewise: only the seeded test sends it)
 };
 
 inline State next(State s, Event e) {
@@ -51,12 +49,6 @@ inline State next(State s, Event e) {
 		if (s.shown()) {
 			s.tables = false;
 		}
-		break;
-	case Event::CoverOpened:
-		s.covered = s.tables;
-		break;
-	case Event::CoverClosed:
-		s.covered = false;
 		break;
 	}
 	return s;

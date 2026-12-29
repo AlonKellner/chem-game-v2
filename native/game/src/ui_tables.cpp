@@ -19,9 +19,9 @@ struct Group {
 	std::vector<int> pages; // PAGES' indices, in the order the buttons stand
 };
 
-// the two rows: the compendium (the user's views: elements, compounds, reactions; mixtures joins with Stage 1704) and the reference tables
+// the two rows: the compendium (the user's views: elements, compounds, mixtures, reactions) and the reference tables
 const std::vector<Group> &groups() {
-	static const std::vector<Group> g = { { "compendium", { 0, 1, 2 } }, { "reference tables", { 3, 4, 5, 6 } } };
+	static const std::vector<Group> g = { { "compendium", { 0, 1, 7, 2 } }, { "reference tables", { 3, 4, 5, 6 } } };
 	return g;
 }
 
@@ -77,6 +77,15 @@ auto Ui::Impl::tables_sync() -> void {
 	}
 }
 
+auto Ui::Impl::on_tables(float x, float y) const -> bool {
+	return hit_open(Drawer::Tables).has(x, y);
+}
+
+auto Ui::Impl::card_room(float edge) const -> float {
+	const Rect p = hit_open(Drawer::Tables);
+	return p.w > 0.0f ? std::min(edge, p.x - 8.0f) : edge;
+}
+
 // (Stage 1712) in front wins: whether something pressable that is painted AFTER the panel lies at a point of the screen. What the pointer meets
 // before press() (the names' cards, the experiments' list, "next puzzle", the questions) is not asked here: the TDD's table says where each is
 // handled, and test_tables_front.cpp counts the paint calls after paint_tables_panel, so one added is put here or there
@@ -113,12 +122,13 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 			}
 			if (k <= 1) { // (as the notebook's strip: "elements" and "compounds" are the compendium's table and list, one state with its switch)
 				const bool table = k == 0, gently = comp_views_shown();
-				if (!page_open.empty() && (reference_page == 1 || table)) {
-					trail_clear(); // (Stage 1699: every clear goes through it: a Job on the trail is ended off the UI thread)
-					page_back_to();
+				if (reference_page == 1 || table || from_mixture()) { // (else a compounds' page kept behind another of the panel's: "compounds" comes back to it)
+					page_shut();
 				}
 				comp_choose(table, gently);
 				reference_page = 1;
+			} else if (k == MIXTURES_PAGE) {
+				to_mixtures(); // (Stage 1730: from a mixture's page too, its list)
 			} else {
 				reference_page = k;
 			}
@@ -130,7 +140,11 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 	if (tab_live() && reference_page >= 2) { // (a table's or the reactions' page: its press in the host's design)
 		const RefMap host = ref_map_of(ref_tab_rect);
 		const RefScope scope(*this, &host);
-		ref_press(host.ux(x), host.uy(y));
+		if (reference_page == MIXTURES_PAGE) {
+			mixtures_press(host.ux(x), host.uy(y)); // (Stage 1730)
+		} else {
+			ref_press(host.ux(x), host.uy(y));
+		}
 		return true;
 	}
 	ref_tab_press(x, y); // (the body's, where it fell on it)
@@ -182,10 +196,13 @@ bool Ui::Impl::tables_escape() {
 		}
 	}
 	right_event(right_panel::Event::Escape);
-	kb_focus = "booknote:tables";
-	kb_shown = true;
-	kb_still_px = note_px; // (the pointer on its handle, unmoved since the key: its rest does not open it again)
-	kb_still_py = note_py;
+	if (kb_shown) { // (Stage 1714: the keyboard's focus goes to the handle where it was in use; a hand on the mouse is shown none, so its next Enter or Space is not the handle's)
+		kb_focus = "booknote:tables";
+		kb_still_px = note_px; // (the pointer unmoved since the key)
+		kb_still_py = note_py;
+	} else if (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0) {
+		kb_focus.clear();
+	}
 	return true;
 }
 
@@ -204,6 +221,7 @@ void Ui::Impl::right_event(right_panel::Event e) {
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
+	list.panel_first = list.panel_end = static_cast<int32_t>(list.commands.size());
 	if (!drawn_shown(Drawer::Tables)) {
 		return;
 	}
@@ -232,6 +250,7 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		y += any ? LABEL_H + BUTTON_H + GROUP_GAP : 0.0f;
 	}
 	paint_tables_pages();
+	list.panel_end = static_cast<int32_t>(list.commands.size());
 }
 
 // the reactions' and the tables' pages in the body's rectangle: each painted in the notebook's design under the host's scale while any of it

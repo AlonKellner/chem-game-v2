@@ -41,6 +41,8 @@ import uuid
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from own_user import own_user # noqa: E402
 PROJECT = os.path.join(ROOT, "engines", "godot")
 PRESETS = os.path.join(PROJECT, "export_presets.cfg")
 NAME = "chem-game"
@@ -281,7 +283,8 @@ def smoke(binary, out_dir):
 		os.remove(log)
 	# (a game whose lab did not open never quits: three minutes, then what it said)
 	try:
-		r = run([binary, "--headless", "--log-file", log, "--", "--smoke"], capture_output=True, text=True, timeout=180)
+		with own_user() as own: # (Stage 1733: never the folder of who plays the game here)
+			r = run([binary, "--headless", "--log-file", log, "--", "--smoke"], capture_output=True, text=True, timeout=180, env=own.env)
 		code, said_out = r.returncode, r.stdout + r.stderr
 	except subprocess.TimeoutExpired as e:
 		code, said_out = "timed out", (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")

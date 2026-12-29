@@ -210,8 +210,16 @@ struct SmoothReport {
 	int64_t confirmed = 0, estimate_only = 0; // shortest frames the estimate found: those the truth held, those it did not
 	double read_s = 0.0, truth_s = 0.0; // (a study's: the walk's own time, reading by the estimate and by the truth: not the same twice)
 	int64_t afresh = 0; // shortest frames that moved the picture only between two screens' drawings of one place
+	// (Stage 1738) pictures not read, for a number of their scene is none (not finite: a ray by it lands nowhere, and what is
+	// read there is read past its table); the first of them: where in the play, and what of the scene (`scene_no_number`)
+	int64_t no_numbers = 0;
+	std::string no_number;
 	int violations() const;
 };
+
+// (Stage 1738) What of a scene is no number (an infinity, or none at all): "" where every number of it is one, else the table
+// and the place in it, and of a set's spectra whose body's
+std::string scene_no_number(const OpticsScene &scene);
 
 // The walk (the user's method, 2026-12-15): `frame` plays one frame of the play; where it moved the picture by much it is
 // halved from before it, the half that moved it most first, until every piece moves it by little, a piece is the
