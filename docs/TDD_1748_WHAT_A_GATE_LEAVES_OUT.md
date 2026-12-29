@@ -50,4 +50,15 @@ error ledger.
 
 ## The parts, measured
 
-WALKTABLE
+| Walk | Its parts, by steps: seconds on a runner |
+|---|---|
+| buffer | 1-9: 1388, 10-end: 1520 |
+| copper_ore | 1-21: 1445, 22-end: 1223 |
+| ksp | 1-13: 1605, 14-19: 1837, 20-20: 1678, 21-21: 10800, 22-22: 5267, 23-25: 2823, 26-end: 2997 |
+| precipitate | 1-2: 1081, 3-end: 1424 |
+| triiodide | 1-14: 2679, 15-20: 2851, 21-26: 2556, 27-32: 1512, 33-34: 3051, 35-40: 2978, 41-42: 1492, 43-end: 3242 |
+| vinegar | 1-8: 1071, 9-end: 972 |
+
+Each part named here was walked to its end (runs 8c8d6f1aa, 0ad39b273 and 8d35e5199 of this branch) but ksp's step 21: it gets 6 s of the screen's
+walked in 3 h, so its walk is cut there and says so; 10800 is its limit, not a measured time (the ledger's `reported:1798578697`, Speed's).
+triiodide's last two steps are held by the time given in the file. The times before were those of walks that had been cut.
