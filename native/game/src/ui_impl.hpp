@@ -2405,6 +2405,10 @@ struct Ui::Impl {
 	double press_ease_at = 0.0;
 	float rest_x = 0, rest_y = 0, ptr_x = 0, ptr_y = 0, hold_ox = 0, hold_oy = 0; // (the pointer's room point; the cup's offset from it while the pointer is on the bars: it stays over its target)
 	double hold_at = 0.0;
+	bool faint_hold = false;
+	float faint_aim_y = -1.0f; // (Stage 1745: the height pressed on the faint pair, till the pour's bars stand)
+	Rect pair_zone() const;
+	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;

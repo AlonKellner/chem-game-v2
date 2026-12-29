@@ -773,8 +773,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
 		int target = item_at(x, y, drag, true);
-		// (Stage 1745) the faint pair stands: a press in its zone is on the vessel it stands for, bare bench or the pair itself (over a neighbour, the pair's rectangle wins; elsewhere in the zone a neighbour is its own)
-		if (faint_bars() && hover_to >= 0 && panel_rect().has(screen_px, screen_py) && (target < 0 || faint_rect().has(screen_px, screen_py))) {
+		// (Stage 1745) the faint pair stands: a press on the pair's rectangle is on the vessel it stands for (over a neighbour too); elsewhere exactly as before
+		if (faint_bars() && hover_to >= 0 && faint_rect().has(screen_px, screen_py)) {
 			target = hover_to;
 		}
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
@@ -814,8 +814,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 				return;
 			}
 			faint_kept = faint_bars(); // (Stage 1745: pressed over the faint pair's vessel: the pair stays where it stands)
+			// (Stage 1745) a press on the pair's columns chooses that height: the aim as after the press today, the line, the words and the snap the same
+			const std::optional<Bar> on_bars = faint_bar();
+			Rect columns = on_bars ? on_bars->pair() : Rect{ 0, 0, 0, 0 };
+			columns = Rect{ columns.x - 8.0f, columns.y - 8.0f, columns.w + 16.0f + RAIL_PAD, columns.h + 16.0f };
+			const bool at_height = faint_bars() && on_bars && columns.has(screen_px, screen_py);
 			if (!begin_pour(target)) {
 				faint_kept = false;
+			} else if (at_height) {
+				faint_aim_y = screen_py; // (taken by the first frame the pour's bars stand: the pointer's own height, never the cup's)
 			}
 			return;
 		}

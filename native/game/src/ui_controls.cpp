@@ -953,15 +953,24 @@ auto Ui::Impl::faint_rect() const -> Rect {
 	return Rect{ bar->left - BAR_WRITE - PAD, bar->top() - PAD, BAR_WRITE + BAR_FULL + RAIL_PAD + 2 * PAD, bar->px + 2 * PAD };
 }
 
-// (Stage 1745) the chips' zone joined with the faint pair's rectangle, one box with no gap between: the hover is held anywhere in it
-auto Ui::Impl::panel_rect() const -> Rect {
-	const Rect zone = chip_ring().zone;
+// (Stage 1745, Judge 2026-12-29) the pair's rectangle reaching down to main's zone where there is a gap between them (not a box round both)
+auto Ui::Impl::pair_zone() const -> Rect {
 	const Rect pair = faint_rect();
 	if (!(pair.w > 0.0f)) {
-		return zone;
+		return pair;
 	}
-	const float l = std::min(zone.x, pair.x), t = std::min(zone.y, pair.y), r = std::max(zone.x + zone.w, pair.x + pair.w), b = std::max(zone.y + zone.h, pair.y + pair.h);
-	return Rect{ l, t, r - l, b - t };
+	const Rect zone = chip_ring().zone;
+	const float foot = std::max(pair.y + pair.h, std::min(zone.y + 1.0f, pair.y + pair.h + 4000.0f));
+	return Rect{ pair.x, pair.y, pair.w, foot > pair.y + pair.h && zone.y > pair.y ? foot - pair.y : pair.h };
+}
+
+// the hover is held anywhere in main's zone, and (Stage 1745) in the pair's rectangle: the union of the two
+auto Ui::Impl::panel_rect() const -> Rect {
+	return chip_ring().zone;
+}
+
+auto Ui::Impl::zone_has(float x, float y) const -> bool {
+	return panel_rect().has(x, y) || pair_zone().has(x, y);
 }
 
 auto Ui::Impl::pour_slider() const -> Rect {
@@ -983,7 +992,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 		chips_shut = carrying ? chips_shut : -1;
 		return;
 	}
-	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
+	if (hover_to >= 0 && zone_has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
 	const int t = on_tables(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
@@ -1015,7 +1024,9 @@ auto Ui::Impl::chips_rest_frame() -> void {
 	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
 	hold_at = a11y_clock;
 	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
-	const float want_x = on ? rest_x - ptr_x : 0.0f, want_y = on ? rest_y - ptr_y : 0.0f;
+	const bool keep = pouring && faint_hold; // (a pour that began from the pair keeps the cup where it stood: the aim reads the pointer itself)
+	const float want_x = keep ? hold_ox : on ? rest_x - ptr_x : 0.0f, want_y = keep ? hold_oy : on ? rest_y - ptr_y : 0.0f;
+	faint_hold = on || keep;
 	const float k = static_cast<float>(std::min(1.0, dt / 0.15));
 	const float was_x = hold_ox, was_y = hold_oy;
 	hold_ox += (want_x - hold_ox) * k;
@@ -1962,6 +1973,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
 		aim_tilt = -1.0;
+		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair's columns: the aim at the pointer's own height, the line and snap as after the press
+			bar_follow(faint_aim_y, false);
+		}
+		faint_aim_y = -1.0f;
 		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
 			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
 		}

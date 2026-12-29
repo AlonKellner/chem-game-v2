@@ -140,7 +140,11 @@ TEST_CASE("faint pour bars: each layer's fill is that layer's own colour before 
 TEST_CASE("faint pour bars: a press at the old card's centre begins a pour, it pins no choices (Stage 1745)") {
 	Held h;
 	float hx = 0, hy = 0;
-	REQUIRE(h.ui->locate("panel:head", hx, hy));
+	float pl = 0, pt = 0, pr = 0, pb = 0;
+	REQUIRE(h.ui->locate("panel:pair:tl", pl, pt));
+	REQUIRE(h.ui->locate("panel:pair:br", pr, pb));
+	hx = (pl + pr) / 2.0f; // (the pair's own rectangle, between its columns and words: no column is there)
+	hy = (pt + pb) / 2.0f;
 	h.ui->pointer(hx, hy, true);
 	h.frames(30);
 	const std::vector<std::string> w = words(*h.ui);
@@ -182,7 +186,7 @@ TEST_CASE("faint pour bars: the press eases the pair to whole and the target's p
 				worst = std::max(worst, std::abs(a - prev));
 		prev = a;
 	}
-	CHECK_MESSAGE(worst <= 64, "the strongest fill's alpha moved by ", worst, " in one frame");
+	CHECK_MESSAGE(worst <= 20, "the strongest fill's alpha moved by ", worst, " in one frame");
 }
 
 // (test 12, Judge 2026-12-29) carried past: POSITION ONLY, no speed, no angle. The pair stands after CHIPS_REST_S over C and is held while the pointer is
@@ -225,19 +229,22 @@ TEST_CASE("faint pour bars: a carry past the target is never caught, and leaving
 		for (const float v : speeds) {
 			Held h;
 			float rx = h.x, ry = h.y, l = 0, t = 0, r = 0, b = 0, zl = 0, zt = 0, zr = 0, zb = 0;
-			REQUIRE(h.ui->locate("panel:joined:tl", l, t));
-			REQUIRE(h.ui->locate("panel:joined:br", r, b));
+			REQUIRE(h.ui->locate("panel:pair:tl", l, t));
+			REQUIRE(h.ui->locate("panel:pair:br", r, b));
 			REQUIRE(h.ui->locate("panel:zone:tl", zl, zt));
 			REQUIRE(h.ui->locate("panel:zone:br", zr, zb));
-			const auto edge = [&](float L, float T, float Rr, float B) { // (the distance along the direction to the box's edge)
-				float best = 1.0e9f;
-				if (dirs[d][0] > 0.01f) best = std::min(best, (Rr - rx) / dirs[d][0]);
-				if (dirs[d][0] < -0.01f) best = std::min(best, (L - rx) / dirs[d][0]);
-				if (dirs[d][1] > 0.01f) best = std::min(best, (B - ry) / dirs[d][1]);
-				if (dirs[d][1] < -0.01f) best = std::min(best, (T - ry) / dirs[d][1]);
-				return best;
+			const auto inside = [&](float px, float py) { return (px >= zl && px <= zr && py >= zt && py <= zb) || (px >= l && px <= r && py >= t && py <= b); };
+			const auto edge = [&](bool both) { // (the distance along the direction to where the zone (both: its union with the pair's rectangle) ends)
+				for (float s = 0.0f; s < 2000.0f; s += 0.5f) {
+					const float px = rx + dirs[d][0] * s, py = ry + dirs[d][1] * s;
+					const bool in = both ? inside(px, py) : (px >= zl && px <= zr && py >= zt && py <= zb);
+					if (!in) {
+						return s;
+					}
+				}
+				return 2000.0f;
 			};
-			const float joined = edge(l, t, r, b), main_zone = edge(zl, zt, zr, zb);
+			const float joined = edge(true), main_zone = edge(false);
 			float gone = -1.0f, level0 = static_cast<float>(fills(*h.ui).alpha);
 			const float per = v / 60.0f;
 			for (float s = per; s < 1500.0f && gone < 0.0f; s += per) {
@@ -249,8 +256,173 @@ TEST_CASE("faint pour bars: a carry past the target is never caught, and leaving
 			}
 			first = first < 0.0f ? gone : first;
 			row += "  " + std::to_string(static_cast<int>(v)) + ":" + std::to_string(static_cast<int>(gone)) + " (joined " + std::to_string(static_cast<int>(joined)) + ", main's zone " + std::to_string(static_cast<int>(main_zone)) + ")";
+			if (d == 5 || d == 7) {
+				CHECK_MESSAGE(std::fabs(joined - main_zone) <= 1.0f, names[d], ": NW and NE are main's own zone");
+			}
 			CHECK_MESSAGE(std::fabs(gone - joined) <= per + 3.0f, names[d], " at ", v, ": eased out at ", gone, ", the joined box's edge ", joined);
 		}
 		std::printf("%s\n", row.c_str());
 	}
+}
+
+namespace {
+// the pour pair's words after a press: "N mL left" (N), "all" (0), else -1; and where "all" and "250" stand (the foot and the first big mark)
+int left_words(lab::Ui &ui) { // the target's "N mL after" word as a number (-1: none stands); the last one drawn
+	const lab::DrawList &d = ui.draw();
+	int after = -1;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			const std::string t(d.text.c_str() + c.first);
+			if (t.find(" mL after") != std::string::npos) {
+				after = std::atoi(t.c_str());
+			}
+		}
+	}
+	return after;
+}
+struct Scale {
+	float foot = 0, top = 0, x = 0; // the faint pair: its "all" and its "250" marks' heights, a column's middle
+};
+Scale faint_scale(lab::Ui &ui) {
+	Scale s;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			const std::string t(d.text.c_str() + c.first);
+			if (t == "all") {
+				s.foot = c.y;
+			}
+			if (t == "250") {
+				s.top = c.y;
+			}
+		}
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && s.x == 0.0f) {
+			s.x = c.x + 13.0f;
+		}
+	}
+	return s;
+}
+// what a press at a height (as a share of the mark scale from the foot to 250 mL) leaves to be left in the vessel
+int pressed_at(float share) {
+	Held h;
+	const Scale s = faint_scale(*h.ui);
+	REQUIRE(s.foot > s.top);
+	h.ui->pointer(s.x, s.foot + (s.top - s.foot) * share - 5.0f, false); // (the words stand 5 px under their marks: a text's top)
+	h.frames(8);
+	h.ui->pointer(s.x, s.foot + (s.top - s.foot) * share - 5.0f, true);
+	h.frames(30);
+	return left_words(*h.ui);
+}
+} // namespace
+
+// (3, 7, 14) a press on a height pours down to it; the heights are monotone; the very top and very foot say what each pours
+TEST_CASE("faint pour bars: a press on the bars at a height pours down to that height, monotone from the foot to the top (Stage 1745)") {
+	int prev = -1;
+	std::string row;
+	for (int k = 0; k <= 10; ++k) {
+		const float share = static_cast<float>(k) / 10.0f;
+		const int left = pressed_at(share);
+		row += " " + std::to_string(static_cast<int>(share * 100)) + "%->" + std::to_string(left);
+		const bool ordered = prev < 0 || left <= prev;
+		CHECK_MESSAGE(ordered, "at ", share, " mL left ", left, " after ", prev);
+		prev = left;
+	}
+	std::printf("\nheights (share of the scale from the foot) -> mL left:%s\n", row.c_str());
+	CHECK(pressed_at(0.0f) >= 340); // (the foot: all of the 166 mL, into 181)
+	const int mid = pressed_at(0.4f); // (40 % of 250 mL left: 100 mL left, 66 poured, 181 + 66 after)
+	CHECK_MESSAGE(std::abs(mid - 247) <= 8, "after a press at 100 mL: ", mid);
+	CHECK(pressed_at(1.0f) <= 195); // (above what is held: nothing poured, 193 mL stood in the target)
+}
+
+// (Judge 2026-12-29) bare bench inside main's zone is not C's: a press there sets the beaker down, nothing is poured (passes on base)
+TEST_CASE("faint pour bars: a press on bare bench in the zone, off the pair, puts the vessel down and pours nothing (Stage 1745)") {
+	Held h;
+	float zl = 0, zt = 0, zr = 0, zb = 0, pl = 0, pt = 0, pr = 0, pb = 0;
+	REQUIRE(h.ui->locate("panel:zone:tl", zl, zt));
+	REQUIRE(h.ui->locate("panel:zone:br", zr, zb));
+	REQUIRE(h.ui->locate("panel:pair:tl", pl, pt));
+	REQUIRE(h.ui->locate("panel:pair:br", pr, pb));
+	// a point in main's zone, away from the pair, C and every item
+	float bx = h.x, by = h.y;
+	bool found = false;
+	for (float d = 120.0f; d < 400.0f && !found; d += 5.0f) {
+		const float cand[2][2] = { { h.x + d, h.y }, { h.x - d, h.y } };
+		for (const auto &c : cand) {
+			bool on_item = false;
+			for (const char *n : { "item:beaker", "item:blue", "item:green", "item:empty", "item:burner" }) {
+				float ix = 0, iy = 0;
+				if (h.ui->locate(n, ix, iy) && std::fabs(ix - c[0]) < 70.0f && std::fabs(iy - c[1]) < 70.0f) {
+					on_item = true;
+				}
+			}
+			const bool in_zone = c[0] >= zl && c[0] <= zr && c[1] >= zt && c[1] <= zb, in_pair = c[0] >= pl && c[0] <= pr && c[1] >= pt && c[1] <= pb;
+			if (!found && in_zone && !in_pair && !on_item) {
+				bx = c[0];
+				by = c[1];
+				found = true;
+			}
+		}
+	}
+	REQUIRE(found);
+	h.ui->pointer(bx, by, false);
+	h.frames(4);
+	h.ui->pointer(bx, by, true);
+	h.frames(4);
+	h.ui->pointer(bx, by, false);
+	h.frames(60);
+	CHECK_MESSAGE(left_words(*h.ui) < 0, "nothing is poured by a press on bare bench: after ", left_words(*h.ui));
+}
+
+namespace {
+float after_y(lab::Ui &ui) { // where the target's "N mL after" words stand (-1: none)
+	const lab::DrawList &d = ui.draw();
+	float y = -1.0f;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(" mL after") != std::string::npos) {
+			y = c.y;
+		}
+	}
+	return y;
+}
+} // namespace
+
+// (Judge a) the aim reads the pointer, not the easing cup: rest, go up the bars, press, hold still: the line's words stay within 1 px from the first frame
+TEST_CASE("faint pour bars: pressed at a height and held still, the aimed line does not drift while the cup's hold eases away (Stage 1745)") {
+	Held h;
+	const Scale s = faint_scale(*h.ui);
+	const float y = s.foot + (s.top - s.foot) * 0.4f - 5.0f;
+	h.ui->pointer(s.x, y, false);
+	h.frames(20);
+	h.ui->pointer(s.x, y, true);
+	float first = -1.0f, worst = 0.0f;
+	for (int k = 0; k < 40; ++k) {
+		h.frames(1);
+		const float a = after_y(*h.ui);
+		if (a < 0.0f) {
+			continue;
+		}
+		first = first < 0.0f ? a : first;
+		worst = std::max(worst, std::fabs(a - first));
+	}
+	REQUIRE(first >= 0.0f);
+	CHECK_MESSAGE(worst <= 1.0f, "the words moved ", worst, " px while the pointer was still");
+}
+
+// (Judge b) leaving the pair and letting go at once: put down where the pointer is, not where the easing cup is
+TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the vessel down where the pointer is (Stage 1745)") {
+	Held h;
+	const Scale s = faint_scale(*h.ui);
+	h.ui->pointer(s.x, s.foot - 40.0f, false); // (on the pair: the cup is held where it stood)
+	h.frames(20);
+	const float gx = h.x + 160.0f, gy = h.y + 90.0f; // (off the pair, bare bench)
+	h.ui->pointer(gx, gy, false);
+	h.frames(1);
+	h.ui->pointer(gx, gy, true);
+	h.frames(2);
+	h.ui->pointer(gx, gy, false);
+	h.frames(90);
+	float bx = 0, by = 0;
+	REQUIRE(h.ui->locate("item:beaker", bx, by));
+	const bool there = std::fabs(bx - gx) <= 40.0f && std::fabs(by - gy) <= 60.0f;
+	CHECK_MESSAGE(there, "the beaker stands at ", bx, ",", by, " the pointer let go at ", gx, ",", gy);
 }
