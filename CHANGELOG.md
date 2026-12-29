@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1724.0 (2026-12-29, Stage 1724; puzzle 4 by the right-hand bar)
+
+- `docs/TDD_1724_POUR_THE_WATER_LAYER.md`. The user's play note 10: a pour aimed at the bar's line on a bed's top is the liquid poured and
+  the bed left: the target is the bed's volume plus one pourable drop's tolerance, so a hand no longer tilts on and tips the bed's top out after
+  the liquid (0.04 mL of puzzle 4's chalk, 0.053 g of it into B). Puzzle 4's hint and explain no longer say "gently".
+
 ## 0.1721.0 (2026-12-29, Stage 1721; a mark is reported without a cell)
 
 - `docs/TDD_1721_REPORT_WITHOUT_A_CELL.md`. `Lab::report` no longer reads a cell for a thing that has none (a mark): it names its id, kind and place. 1713's review minor tested.
