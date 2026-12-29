@@ -16,6 +16,6 @@ positions only (`tools/relayout.py`); the fit check's `UNMOVED` list loses six n
 
 Each keeps its things' left-to-right order; nothing stands over a burner. The floors in the fit test's second case are the zooms above, rounded down.
 
-The density jar of 17a, 17b and 18 stands at row 21 (as bead_hangs' glass), so jar and balance share the row's foot (the review's minor).
+The density jar of 17a and 17b stands at row 21 (as bead_hangs' glass), so jar and balance share the row's foot (the review's minor); 18's stays at row 22: its walk-through (Stage 1402) read the jar at the other square and failed in the gate.
 
 **Left out, named:** carry_safely (2a) and too_much_salt (11), as in Stage 1727.
