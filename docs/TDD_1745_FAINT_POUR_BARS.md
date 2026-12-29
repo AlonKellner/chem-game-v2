@@ -32,6 +32,7 @@ the "100" word; the hold-by-hand button.
 zero; dropped (Judge allowed it) rather than left passing on nothing. Test 10 (puzzles won by a hand taking 2 s to aim) is carried by the
 sweep and the still-press cases above and is not a separate play.
 
+passes on base: faint pour bars: a press off the rest point and a tremor of 1 to 3 px pours all of it, as on main (Stage 1745): it holds main's pour-all for a tremor, which the stage's aim (bar_follow's shake guard) must keep; the review's blocker was that the stage could break it, and this case is what proves the mend.
 passes on base: faint pour bars: the words stand where the press leaves them (Stage 1745): it holds the words as main's press leaves them, which the stage must keep; before the press main shows no pair, and its words after the press are the same
 passes on base: faint pour bars: leaving the pair and letting go at once sets the vessel down where the pointer is (Stage 1745): it holds main's setting-down, which the stage must keep; on main there is no pair to leave
 passes on base: faint pour bars: Escape puts the vessel back as today (Stage 1745): it holds main's Escape, which the stage must keep. ("cancel" is not on the screen while the pair is faint, nothing being pinned; test_actions.cpp holds it.)
