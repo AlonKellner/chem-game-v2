@@ -2,6 +2,8 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/right_panel.hpp"
+
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
@@ -1448,7 +1450,6 @@ struct Ui::Impl {
 	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
 	bool tables_hosting = false;
 	bool paint_page_one = false; // (Stage 1712: the compendium's body painted going out, the panel on another page: it is still the one hosted, as it was drawn, so its page fades and no list is drawn in its place)
-	bool one_tables_was = false; // (Stage 1712: the tables were shown at the last frame, one_right_panel)
 	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
 	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
 	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
@@ -1456,7 +1457,7 @@ struct Ui::Impl {
 	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
 	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
 	bool tables_escape();
-	void one_right_panel(); // (Stage 1712) the tables shown shut the notices: one panel on their place
+	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)

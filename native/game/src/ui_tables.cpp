@@ -78,7 +78,7 @@ auto Ui::Impl::tables_sync() -> void {
 }
 
 auto Ui::Impl::tables_press(float x, float y) -> bool {
-	if (!hit_open(Drawer::Tables).has(x, y)) { // (as the other sliding panels: sliding shut, nothing of it is pressed)
+	if (!hit_open(Drawer::Tables).has(x, y) || hit_open(Drawer::Menu).has(x, y)) { // (the clock's menu is over it; as the other sliding panels: sliding shut, nothing of it is pressed)
 		return false;
 	}
 	for (const Group &g : groups()) {
@@ -115,7 +115,7 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 
 // What is open that Escape takes before the tables' panel, innermost first: ONE ordered list, data (Stage 1712 review 2; the Judge's rule).
 // Each is what type()'s chain (or the a11y keys) lets Escape end; the panel is the list's last. A taker added to type() is added here, and the
-// test (test_tables_escape.cpp) goes through this whole list by itself and counts the places that take Escape in the sources.
+// test (test_tables_round3.cpp) goes through this whole list by itself and counts the places that take Escape in the sources.
 std::vector<std::pair<std::string, bool>> Ui::Impl::escape_takers() {
 	const bool editing = draft.edit != Draft::None;
 	return {
@@ -124,13 +124,13 @@ std::vector<std::pair<std::string, bool>> Ui::Impl::escape_takers() {
 		{ "tutorial author's field", author.on && author.tutoring && (!author.picking.target.empty() || author.inspect.field.rfind("tutor:", 0) == 0) },
 		{ "inspector field", !author.inspect.field.empty() && author.inspect.field.rfind("tutor:", 0) != 0 },
 		{ "author's name", author.on && author.naming },
-		{ "clock's menu", menu },
+		{ "experiments' list", menu },
 		{ "tubing being laid", laying },
 		{ "supplies or storage search", search_focus != 0 },
 		{ "page", page_shown() },
 		{ "compendium search", comp_focus && compendium_shown() },
 		{ "source box", ref_table_shown() && ref_cite_open },
-		{ "prediction field", predict_shown() && guess_focus >= 0 },
+		{ "prediction field", predict_shown() && guess_focus >= 0 && !(guess_focus < static_cast<int>(predictions.size()) && predictions[static_cast<size_t>(guess_focus)]) }, // (as type_predict: once made, no longer typed)
 		{ "report field", report_active() && report_focus >= 0 },
 		{ "planner field", notebook_open && notebook_tab == 3 && !plan_focus.empty() },
 		{ "calculator field", notebook_open && notebook_tab == 1 && calc_focus >= 0 },
@@ -157,7 +157,7 @@ bool Ui::Impl::tables_escape() {
 			return false; // it takes Escape first (type(): the list's order)
 		}
 	}
-	right_notes.hover = right_notes.pinned = Drawer::None;
+	right_event(right_panel::Event::Escape);
 	kb_focus = "booknote:tables";
 	kb_shown = true;
 	kb_still_px = note_px; // (the pointer on its handle, unmoved since the key: its rest does not open it again)
@@ -165,14 +165,17 @@ bool Ui::Impl::tables_escape() {
 	return true;
 }
 
-// ONE panel at the right of the room's place (x 1340): the notices' and the tables' lie on it. The tables, shown, shut the notices (their page and
-// scroll are the notices' own, kept as they were); the notices have no slide of their own, so they shut at once
-void Ui::Impl::one_right_panel() {
-	const bool tables = drawer_shown(Drawer::Tables);
-	if (tables && !one_tables_was && notices_open) {
-		notices_open = false; // (the other way, the notices opened over the tables: they open only from the clock's menu, the side's one panel, which has taken the tables' place already)
+// the ONE place that writes which panel the right holds on the place the notices and the tables share (lab/right_panel.hpp): every press that
+// asks for one comes here, and nothing else writes the tables' pin or the notices' flag
+void Ui::Impl::right_event(right_panel::Event e) {
+	const right_panel::State was{ right_notes.pinned == Drawer::Tables, notices_open }, now = right_panel::next(was, e);
+	notices_open = now.notices;
+	if (now.tables) {
+		right_notes.pinned = right_notes.hover = Drawer::Tables;
+	} else {
+		right_notes.pinned = right_notes.pinned == Drawer::Tables ? Drawer::None : right_notes.pinned;
+		right_notes.hover = right_notes.hover == Drawer::Tables ? Drawer::None : right_notes.hover;
 	}
-	one_tables_was = tables;
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
@@ -231,9 +234,8 @@ auto Ui::Impl::paint_tables_pages() -> void {
 // where every press that opens a page lands (the name cards' "open the page", a calculator's link, an element's name, the puzzle's given
 // table): the panel shut or open, now open and pinned at `page`, eased in as its handle's is
 auto Ui::Impl::open_tables(int page) -> void {
-	notices_open = false;
 	debug_open = false; // (the old open_page closed the debug view: its details, kept open, are under this panel)
-	right_notes.hover = right_notes.pinned = Drawer::Tables;
+	right_event(right_panel::Event::PageOpened);
 	reference_page = page;
 	comp_focus = false;
 	note_focus = 0;

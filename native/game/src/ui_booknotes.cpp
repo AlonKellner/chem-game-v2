@@ -372,8 +372,8 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 		if (side->resting == Drawer::None) {
 			continue;
 		}
-		if (!booknote_rect(side->resting).has(note_px, note_py)) {
-			side->resting = Drawer::None;
+		if (!booknote_rect(side->resting).has(note_px, note_py) || side->resting == Drawer::Tables) {
+			side->resting = Drawer::None; // (the tables' panel opens by a press, never by a rest: Stage 1712)
 		} else if (kb_shown && note_px == kb_still_px && note_py == kb_still_py) {
 			side->rest_since = notes_clock; // (Stage 1712) the keys have the focus and the pointer has not moved since: its rest opens nothing
 		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
@@ -391,7 +391,6 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
 		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
 	}
-	one_right_panel();
 	tables_sync(); // (Stage 1712) the tables' body follows its panel
 }
 
@@ -438,9 +437,13 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 		for (const Drawer d : booknotes(left)) {
 			if (booknote_rect(d).has(x, y)) {
 				Side &side = side_of(d);
-				side.pinned = side.pinned == d ? Drawer::None : d;
-				side.hover = d;
-				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
+				if (d == Drawer::Tables) {
+					right_event(right_panel::Event::HandlePressed); // (the tables' pin is the one function's)
+				} else {
+					side.pinned = side.pinned == d ? Drawer::None : d;
+					side.hover = d;
+				}
+				panels_slide(d == Drawer::Tables ? 0.0 : 1e300); // (the tables' panel eases in and out as a press asks, SM1: Stage 1712) (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}

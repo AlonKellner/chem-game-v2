@@ -84,8 +84,10 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 	CHECK(hand.count_text("tables") >= 1);
 	CHECK(hand.count_text("details") >= 1);
 	hand.glide(x, y, 0.5);
-	hand.pause(0.6); // (rested on the handle: its panel opens, eased)
-	hand.pause(0.4);
+	hand.pause(1.0); // (rested on the handle: nothing opens by a rest; the panel opens by a press)
+	CHECK_FALSE(hand.seen("tables:elements"));
+	hand.press("booknote:tables");
+	hand.pause(0.8);
 	look(hand, "b-open");
 	CHECK(hand.count_text("compendium") >= 1);
 	CHECK(hand.count_text("periodic table") == 0); // (two rows: the elements are a button of the compendium's; no door button repeats it)
@@ -120,13 +122,17 @@ TEST_CASE("tables tab: from a fresh bench a person finds the elements page and a
 }
 
 // (SM1) the panel comes and goes over frames: its buttons' x moves by no more than a fifth of its travel in a frame
-TEST_CASE("tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as the hand leaves, no frame jumping it (SM1) (Stage 1712)") {
+TEST_CASE("tables tab: at a person's pace the panel slides in from the right edge over frames, and slides back as it is shut, no frame jumping it (SM1) (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
 	float hx = 0.0f, hy = 0.0f;
 	REQUIRE(hand.seen("booknote:tables", hx, hy));
 	hand.glide(hx, hy, 0.5);
+	hand.pause(0.5);
+	hand.held = true; // (the press on the handle: the panel slides in from this frame)
+	hand.frame();
+	hand.held = false;
 	std::vector<float> xs;
 	for (int k = 0; k < 90; ++k) {
 		hand.frame();
@@ -150,9 +156,8 @@ TEST_CASE("tables tab: at a person's pace the panel slides in from the right edg
 		float bx = 0.0f, by = 0.0f;
 		back.push_back(hand.seen("tables:elements", bx, by) ? bx : 1920.0f);
 	};
-	for (int k = 1; k <= 30; ++k) { // (the hand goes to the bench)
-		hand.x = hx + (900.0f - hx) * static_cast<float>(k) / 30.0f;
-		hand.y = hy + (700.0f - hy) * static_cast<float>(k) / 30.0f;
+	hand.ui->key(lab::Ui::KeyEscape); // (shut: it slides back)
+	for (int k = 1; k <= 30; ++k) {
 		hand.frame();
 		note();
 	}
@@ -176,7 +181,8 @@ TEST_CASE("tables tab: a vessel carried to a square under the panel's place find
 	float hx = 0.0f, hy = 0.0f;
 	REQUIRE(hand.seen("booknote:tables", hx, hy));
 	hand.glide(hx, hy, 0.5);
-	hand.pause(0.3); // (opening: not yet settled)
+	hand.pause(0.8); // (rested on the handle: nothing opens; the panel is a press's)
+	CHECK_FALSE(hand.seen("tables:elements"));
 	float ix = 0.0f, iy = 0.0f;
 	std::string vessel;
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -294,6 +300,7 @@ TEST_CASE("tables tab: each reference table's foot and notes are drawn within th
 	hand.pause(0.5);
 	hand.press("booknote:tables");
 	hand.pause(0.8);
+	int marked = 0;
 	for (const char *table : { "densities", "solubility", "dyes", "metals" }) {
 		hand.press(std::string("tables:") + table);
 		hand.pause(0.8);
@@ -319,6 +326,7 @@ TEST_CASE("tables tab: each reference table's foot and notes are drawn within th
 		for (const lab::a11y::Element &e : hand.ui->elements()) {
 			cite = cite.empty() && e.name.rfind(std::string("reference:") + table + ":cite:", 0) == 0 ? e.name : cite;
 		}
+		marked += cite.empty() ? 0 : 1;
 		if (!cite.empty()) {
 			hand.press(cite);
 			hand.pause(0.5);
@@ -332,4 +340,5 @@ TEST_CASE("tables tab: each reference table's foot and notes are drawn within th
 			hand.press(cite);
 		}
 	}
+	REQUIRE_MESSAGE(marked >= 2, "source markers found on the tables' rows: " << marked); // (the source-box step is no longer silent)
 }

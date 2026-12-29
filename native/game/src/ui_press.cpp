@@ -273,6 +273,11 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
+	// (Stage 1712) the tables' panel is over the room: where the pointer lies on it, in SCREEN positions, no tool of the bench gets the press (a lead's
+	// jack, a clip, a pour, the lift): it is decided first, here
+	if (draft.edit == Draft::None && tables_press(screen_px, screen_py)) {
+		return;
+	}
 	put_down.reset(); // (Stage 1409: a gesture of its own)
 	if (details_by_right) {
 		// (Stage 1028) the details the right button opened: a press on what they hold is theirs; anywhere else, even on
@@ -374,7 +379,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || tables_press(x, y) || ref_tab_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
+	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || ref_tab_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}
 	if (strict_shown() && strict_rect().has(x, y)) {

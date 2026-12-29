@@ -214,7 +214,7 @@ auto Ui::Impl::ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) c
 
 auto Ui::Impl::ref_most() const -> float {
 	if (reference_page == 2 && tables_hosting) { // (Stage 1712) the reactions, in the panel: 40 px a reaction
-		return std::max(0.0f, static_cast<float>(lab_reactions().size()) * 40.0f - (ref_dh() - 164.0f));
+		return std::max(0.0f, static_cast<float>(lab_reactions().size()) * 40.0f - (ref_dh() - 164.0f) + 6.0f); // (+6: the last line stands in the fade's edge)
 	}
 	const reftab::RefTable *t = ref_table(reference_page);
 	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - ref_list().h);

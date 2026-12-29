@@ -4,6 +4,7 @@
 #include "reference_hand.hpp"
 
 #include "lab/play.hpp"
+#include "lab/right_panel.hpp"
 #include "lab/tutorial.hpp"
 
 #include <filesystem>
@@ -134,11 +135,12 @@ TEST_CASE("tables round 3: sliding shut, a press where a button was is the bench
 	hand.pause(0.5);
 	float hx = 0.0f, hy = 0.0f;
 	REQUIRE(hand.seen("booknote:tables", hx, hy));
-	hand.glide(hx, hy, 0.4);
-	hand.pause(0.6);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
 	REQUIRE(hand.seen("tables:densities"));
-	// the hand leaves: the panel starts to slide shut; at the point the densities' button is drawn, a few frames in, a press
-	hand.glide(900.0f, 700.0f, 0.15);
+	// the panel is shut (Escape) and starts to slide away; at the point the densities' button is drawn, a few frames in, a press
+	hand.glide(900.0f, 700.0f, 0.4);
+	hand.ui->key(lab::Ui::KeyEscape);
 	float bx = 0.0f, by = 0.0f;
 	for (int k = 0; k < 40; ++k) {
 		hand.frame();
@@ -159,7 +161,7 @@ TEST_CASE("tables round 3: sliding shut, a press where a button was is the bench
 	hand.glide(900.0f, 700.0f, 0.2);
 	hand.pause(1.0);
 	// the panel opened again by its handle: its page is the one it had (a press the sliding panel took would have turned it to the densities)
-	hand.glide(hx, hy, 0.5);
+	hand.press("booknote:tables");
 	hand.pause(0.8);
 	REQUIRE(hand.seen("tables:densities"));
 	bool densities_page = false;
@@ -187,7 +189,7 @@ TEST_CASE("tables round 3: ONE panel at the right: the notices and the tables ea
 	const int rows = densities_rows();
 	REQUIRE(rows > 0);
 	// the tables open, the notices opened: the tables shut (slid away), the notices are the ones standing
-	hand.press("booknote:clock"); // (the notices open only from the clock's menu, the right side's one panel: it takes the tables' place as it opens, no mend of this stage's)
+	hand.press("booknote:clock"); // (the clock's menu pinned by a press: it takes the tables' pin; the route by a rest is the next case)
 	hand.press("notices");
 	hand.glide(900.0f, 700.0f, 0.4); // (off the clock's menu, which hid the panel while the hand was in it: the panel does not come back over the notices)
 	hand.pause(1.0);
@@ -211,7 +213,7 @@ TEST_CASE("tables round 3: ONE panel at the right: the notices and the tables ea
 	hand.press("tables:compounds");
 	hand.pause(0.5);
 	CHECK(hand.seen("compendium:search"));
-	// and by rest alone: the notices open, the pointer rests on the handle: the panel eases in and the notices shut
+	// a rest on the handle opens nothing: the notices open, the pointer rests on the handle, and they stay
 	hand.press("booknote:clock");
 	hand.press("notices");
 	hand.pause(0.5);
@@ -219,19 +221,17 @@ TEST_CASE("tables round 3: ONE panel at the right: the notices and the tables ea
 	float hx = 0.0f, hy = 0.0f;
 	REQUIRE(hand.seen("booknote:tables", hx, hy));
 	hand.glide(hx, hy, 0.5);
-	hand.pause(0.8);
-	CHECK_FALSE(hand.seen("notices:close"));
-	CHECK(hand.seen("tables:compounds"));
+	hand.pause(1.0);
+	CHECK(hand.seen("notices:close"));
+	CHECK_FALSE(hand.seen("tables:compounds"));
 }
 
 TEST_CASE("tables round 3: a name in the panel's page has its card, and the panel stays while the pointer goes to it; its element name opens (Stage 1712)") {
 	Hand hand;
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
-	float hx = 0.0f, hy = 0.0f;
-	REQUIRE(hand.seen("booknote:tables", hx, hy));
-	hand.glide(hx, hy, 0.4);
-	hand.pause(0.8); // (opened by its rest, not pinned)
+	hand.press("booknote:tables");
+	hand.pause(0.8);
 	REQUIRE(hand.seen("tables:compounds"));
 	hand.press("tables:compounds");
 	hand.pause(0.5);
@@ -258,6 +258,25 @@ TEST_CASE("tables round 3: a name in the panel's page has its card, and the pane
 	CHECK((held.open[2] == 6 || held.open[3] == 6)); // (the panel still the open one: Tables)
 	CHECK(hand.seen("tables:compounds"));
 	CHECK_FALSE(hand.cards.empty());
+	// the card's door to the page, on the card beside the panel, pressed: its page opens in the panel
+	std::string element;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (element.empty() && e.name.rfind("page:open:", 0) == 0 && e.x + e.w < 1340.0f && e.x >= card.x - 1.0f) {
+			element = e.name;
+		}
+	}
+	{
+		std::string seen_names;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			seen_names += e.x < 1340.0f && (e.name.find("element") != std::string::npos || e.name.find("card") != std::string::npos || e.name.find("name") != std::string::npos) ? e.name + " " : "";
+		}
+		INFO("names left of the panel: ", seen_names, " card at ", card.x, ",", card.y, " ", card.w, "x", card.h);
+		REQUIRE_MESSAGE(!element.empty(), "an element's name on the card");
+	}
+	hand.press(element);
+	hand.pause(0.8);
+	CHECK(hand.ui->compendium_page().rfind("element:", 0) == 0);
+	CHECK(hand.seen("tables:compounds"));
 }
 
 TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712)") {
@@ -326,7 +345,7 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		REQUIRE(hand.seen(field, x, y));
 		hand.press(field);
 	};
-	openers["clock's menu"] = [](Hand &hand) { // (as a play's hand opens it: no press outside the panel)
+	openers["experiments' list"] = [](Hand &hand) { // (as a play's hand opens it: no press outside the panel)
 		lab::Play p;
 		std::string why;
 		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}]})", p, why), why);
@@ -365,7 +384,7 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		hand.pause(0.8);
 		const std::vector<std::string> now = open_names(hand);
 		CHECK_MESSAGE(std::find(now.begin(), now.end(), name) != now.end(), name << " not open after its opener; open: " << now.size());
-		if (name == "clock's menu") {
+		if (name == "experiments' list") {
 			hand.glide(900.0f, 600.0f, 0.4);
 			hand.pause(0.8);
 		}
@@ -430,4 +449,168 @@ TEST_CASE("tables round 3: a calculator's field clicked and the notebook shut le
 	hand.ui->key(lab::Ui::KeyEscape);
 	hand.pause(0.8);
 	CHECK_FALSE(hand.seen("tables:compounds"));
+}
+
+TEST_CASE("tables round 3: the clock's menu opened by RESTING on its pill with the tables pinned, the notices pressed: they stay open when the hand leaves (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:densities");
+	hand.pause(0.6);
+	float cx = 0.0f, cy = 0.0f;
+	REQUIRE(hand.seen("booknote:clock", cx, cy));
+	hand.glide(cx, cy, 0.5);
+	hand.pause(1.0); // (rested on the pill: the menu opens, the tables' pin under it)
+	REQUIRE(hand.seen("notices"));
+	hand.press("notices");
+	hand.glide(900.0f, 700.0f, 0.5); // (the hand leaves the menu: the pinned panel, if it were still pinned, is shown again)
+	hand.pause(1.5);
+	CHECK(hand.seen("notices:close"));
+	CHECK_FALSE(hand.seen("tables:densities"));
+	// asked for again, the panel comes back as it was: its page the densities
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	CHECK(hand.seen("tables:densities"));
+	CHECK_FALSE(hand.seen("notices:close"));
+}
+
+TEST_CASE("tables round 3: a rest on the handle opens nothing (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.5);
+	hand.pause(2.0);
+	CHECK_FALSE(hand.seen("tables:elements"));
+	CHECK(hand.ui->booknotes_state().open[2] != 6);
+}
+
+// the panel's states under every sequence of the events a player makes: the one function (lab/right_panel.hpp) and the screen it writes
+TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712)") {
+	using lab::right_panel::Event;
+	using lab::right_panel::State;
+	const Event all[] = { Event::HandlePressed, Event::PageOpened, Event::NoticesPressed, Event::Escape };
+	uint64_t seed = 12345;
+	const auto rnd = [&seed](int n) {
+		seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+		return static_cast<int>((seed >> 33) % static_cast<uint64_t>(n));
+	};
+	for (int run = 0; run < 3000; ++run) {
+		State s;
+		for (int k = 0; k < 12; ++k) {
+			const Event e = all[rnd(4)];
+			const State was = s;
+			s = lab::right_panel::next(s, e);
+			INFO("run ", run, " step ", k, " event ", static_cast<int>(e));
+			REQUIRE_FALSE((s.tables && s.notices));
+			if (e == Event::PageOpened) {
+				REQUIRE(s.tables);
+			}
+			if (e == Event::NoticesPressed && !was.notices) {
+				REQUIRE(s.notices);
+			}
+			if (e == Event::HandlePressed && !was.tables) {
+				REQUIRE(s.tables);
+			}
+			if (e == Event::Escape) {
+				REQUIRE_FALSE(s.tables);
+				REQUIRE(s.notices == was.notices);
+			}
+			// nothing opens unasked
+			REQUIRE((!s.tables || was.tables || e == Event::HandlePressed || e == Event::PageOpened));
+			REQUIRE((!s.notices || was.notices || e == Event::NoticesPressed));
+		}
+	}
+}
+
+TEST_CASE("tables round 3: seeded random presses at a person's pace: at most one panel is open on the screen and the last asked for stays (Stage 1712)") {
+	uint64_t seed = 777;
+	const auto rnd = [&seed](int n) {
+		seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+		return static_cast<int>((seed >> 33) % static_cast<uint64_t>(n));
+	};
+	for (int run = 0; run < 6; ++run) {
+		Hand hand;
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		int last = 0; // 0 none, 1 tables, 2 notices
+		for (int k = 0; k < 8; ++k) {
+			const int e = rnd(5);
+			INFO("run ", run, " step ", k, " event ", e);
+			if (e == 0) {
+				hand.press("booknote:tables");
+				last = last == 1 ? 0 : 1;
+			} else if (e == 1) {
+				if (!hand.seen("tables:compounds")) {
+					hand.press("booknote:tables");
+				}
+				hand.press("tables:compounds");
+				hand.press("compendium:open:" + hand.ui->compendium_rows().front());
+				last = 1;
+			} else if (e == 2) {
+				float cx = 0.0f, cy = 0.0f;
+				REQUIRE(hand.seen("booknote:clock", cx, cy));
+				hand.glide(cx, cy, 0.4);
+				hand.pause(1.0); // (the menu by a rest)
+				if (hand.seen("notices")) {
+					hand.press("notices");
+					last = last == 2 ? 0 : 2;
+				}
+				hand.glide(900.0f, 700.0f, 0.4);
+			} else if (e == 3) {
+				const bool page = !hand.ui->compendium_page().empty();
+				hand.ui->key(lab::Ui::KeyEscape); // (a page open: Escape goes back first, the panel stays)
+				last = last == 1 && !page ? 0 : last;
+			} else {
+				float hx = 0.0f, hy = 0.0f;
+				REQUIRE(hand.seen("booknote:tables", hx, hy));
+				hand.glide(hx, hy, 0.4); // (a rest on the handle: nothing)
+				hand.pause(0.8);
+			}
+			hand.glide(900.0f, 700.0f, 0.4);
+			hand.pause(1.2);
+			const bool tables = hand.seen("tables:compounds") || hand.seen("tables:elements"), notices = hand.seen("notices:close");
+			CHECK_FALSE((tables && notices));
+			CHECK(tables == (last == 1));
+			CHECK(notices == (last == 2));
+			if (tables == notices && last == 0) {
+				continue;
+			}
+		}
+	}
+}
+
+TEST_CASE("tables round 3: the panel open over the lab, a press on every place of it changes nothing in the lab, at 1x and zoomed (Stage 1712)") {
+	for (const float zoom : { 1.0f, 2.5f }) {
+		Hand hand("data/benches/battery.json");
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		if (zoom != 1.0f) {
+			hand.ui->zoom(900.0f, 540.0f, zoom);
+			hand.pause(0.5);
+		}
+		hand.press("booknote:tables");
+		hand.pause(0.8);
+		REQUIRE(hand.seen("tables:compounds"));
+		const auto lab_of = [&] { return nlohmann::json::parse(hand.ui->resume_point()).at("save").dump(); };
+		const std::string before = lab_of();
+		int presses = 0;
+		for (float y = 120.0f; y < 1000.0f; y += 40.0f) {
+			for (float x = 1360.0f; x < 1880.0f; x += 40.0f) {
+				hand.ui->pointer(x, y, false);
+				hand.ui->pointer(x, y, true);
+				hand.ui->pointer(x, y, false);
+				++presses;
+				if (!hand.seen("tables:compounds") && !hand.seen("tables:elements")) {
+					hand.press("booknote:tables"); // (a press on a button's row may have shut nothing; if it did, ask for it again)
+				}
+			}
+		}
+		CHECK(presses > 100);
+		INFO("zoom ", zoom);
+		CHECK(lab_of() == before);
+	}
 }

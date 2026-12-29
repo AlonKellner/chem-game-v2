@@ -53,7 +53,8 @@ TEST_CASE("tables review: Escape first goes to what is open in the panel: a sour
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
 		cite = cite.empty() && e.name.rfind("reference:densities:cite:", 0) == 0 ? e.name : cite;
 	}
-	if (!cite.empty()) {
+	REQUIRE_MESSAGE(!cite.empty(), "a source marker on the densities' rows");
+	{
 		hand.press(cite);
 		hand.pause(0.5);
 		hand.ui->key(lab::Ui::KeyEscape);

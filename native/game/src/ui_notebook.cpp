@@ -284,7 +284,7 @@ auto Ui::Impl::circuit_press(float x, float y) -> bool {
 
 auto Ui::Impl::notices_press(float x, float y) -> bool {
 	if (notices_button().has(x, y)) {
-		notices_open = !notices_open;
+		right_event(right_panel::Event::NoticesPressed);
 		debug_open = debug_open && !notices_open;
 		return true;
 	}
@@ -292,7 +292,7 @@ auto Ui::Impl::notices_press(float x, float y) -> bool {
 		return false;
 	}
 	if (notices_close().has(x, y)) {
-		notices_open = false;
+		right_event(right_panel::Event::NoticesPressed); // (open: this shuts them)
 		return true;
 	}
 	for (int k = 0; k < 4; ++k) {
