@@ -1,7 +1,9 @@
 // The layers bar's boundaries (Stage 1658, GAME_SPEC §13.26; the user's play, 2026-12-27, item 5d: "layers bar with clear
 // boundaries even between same-colour layers"): a 1 px line of contrasting ink between every two layers of a hovered
 // vessel's bar, and the layer the pointer is on outlined, read off the draw list at a person's pace.
+#include "lab/glassware.hpp"
 #include "lab/play.hpp"
+#include "lab/pour_range.hpp"
 #include "lab/ui.hpp"
 #include "lab/bar_monotone.hpp"
 
@@ -11,9 +13,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
+#include <nlohmann/json.hpp>
 #include <random>
 #include <string>
 #include <vector>
@@ -497,9 +502,10 @@ constexpr float kMl = 799.0f, kLy = 835.0f, kFoot = 750.0f, kPourBelow = 764.0f;
 struct Pouring {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 0.0f, y = 0.0f;
+	bool off_screen = false; // (the sweep: the pour could not be set up, a vessel off the screen at this zoom)
 	// (`stands`: the clock held from the start, so a sweep judges the bars' height with no liquid on the move: a held press pours while the lab runs)
 	// (`film`: the top layer a film of about 1 mL, set into the bench's own text)
-	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false, bool crowded = false) {
+	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false, bool crowded = false, const std::string *bench_text = nullptr, float zoom = 0.0f) {
 		std::string why;
 		std::string bench = pupil::read("data/benches/lab.json");
 		const std::string steps = std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})";
@@ -523,19 +529,31 @@ struct Pouring {
 				bench.replace(k, r.first.size(), r.second);
 			}
 		}
+		if (bench_text != nullptr) { // (Stage 1736's sweep: a bench of its own, at a zoom)
+			bench = *bench_text;
+			crowded = true;
+		}
 		ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [)") + (film || crowded ? "" : R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, )") + steps, play, why), why);
+		const std::string zoom_step = zoom > 0.0f ? std::string(R"({"to": "view:whole", "frames": 20, "button": "click"}, {"to": [960, 540], "frames": 2}, {"frames": 6, "zoom": )") + std::to_string(zoom) + "}, " : std::string();
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [)") + zoom_step + (film || crowded ? "" : R"({"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, )") + steps, play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			ui->draw();
+			if (bench_text != nullptr && !play.missed().empty()) { // (the sweep: a vessel zoomed off the screen is counted, not a failure)
+				off_screen = true;
+				return;
+			}
 			REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 		}
 		REQUIRE((!stands || ui->paused())); // (the clock held from the start)
 		x = 880.0f;
 		y = 600.0f;
+		if (bench_text != nullptr) {
+			ui->locate("item:green", x, y);
+		}
 		if (reach_now)
 			reach(850.0f, 600.0f, 0.5, 0.2); // (the pointer comes to the bar's layers' column, the button held)
 	}
@@ -1761,4 +1779,197 @@ TEST_CASE("pour rails: no line of the bars crosses a rail, at any aim on either 
 			}
 		}
 	}
+}
+
+// (Stage 1736, Judge 2026-12-29) ONE sweep: every pair of a short list of vessels, at the zooms fit, 1x, 2x, 4x. The rails' strips stand at
+// the volumes `pour_range` gives, within a pixel, by their bar's own map; no strip over another or the bar; a drop level with its end; no word
+// over a rail or a drop; nothing drawn where the range is empty. A rail the screen's edge cuts off (the bar runs off it) is counted and printed.
+namespace {
+
+struct Vess {
+	const char *kind;
+	double ml;
+};
+
+std::string sweep_bench(const Vess &src, const Vess &dst) {
+	nlohmann::json j = nlohmann::json::parse(pupil::read("data/benches/layers.json"));
+	const std::function<void(nlohmann::json &)> walk = [&](nlohmann::json &o) {
+		if (o.is_object()) {
+			if (o.contains("id") && o["id"] == "beaker") {
+				o["glassware"] = src.kind;
+				o["volume_ml"] = src.ml;
+				o["wall_g"] = std::max(5.0, 80.0 * std::cbrt(src.ml / 250.0));
+				const double k = src.ml / 250.0; // (its two layers: a quarter of its volume each)
+				o["layers"] = nlohmann::json::array({ { { "water", { { "g", 40.0 * k } } }, { "nickel_sulfate_aq", { { "mol", 0.032 * k } } } }, { { "water", { { "g", 40.0 * k } } }, { "copper_sulfate_aq", { { "mol", 0.056 * k } } } } });
+			} else if (o.contains("id") && o["id"] == "green") {
+				o["glassware"] = dst.kind;
+				o["volume_ml"] = dst.ml;
+				o["wall_g"] = std::max(5.0, 80.0 * std::cbrt(dst.ml / 250.0));
+				const double k = dst.ml / 250.0; // (a third full)
+				o["contents"] = { { "water", { { "g", 70.0 * k } } }, { "nickel_sulfate_aq", { { "mol", 0.05 * k } } } };
+			}
+			for (auto &kv : o.items()) {
+				walk(kv.value());
+			}
+		} else if (o.is_array()) {
+			for (auto &v : o) {
+				walk(v);
+			}
+		}
+	};
+	walk(j);
+	return j.dump();
+}
+
+std::string draw_text(const lab::DrawList &d, const lab::DrawCommand &c) {
+	return std::string(d.text.c_str() + c.first);
+}
+
+} // namespace
+
+TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a flask, a bottle and a round flask has its rails right at fit, 1x, 2x and 4x (Stage 1736)") {
+	const std::vector<Vess> list = { { "test_tube", 18 }, { "beaker", 50 }, { "beaker", 2000 }, { "conical_flask", 250 }, { "bottle", 500 }, { "round_flask", 250 } };
+	int no_marks = 0, drops = 0, built = 0, off_screen = 0, with_rails = 0, cut_rails = 0, edges = 0, yellow_pairs = 0;
+	for (const Vess &src : list) {
+		for (const Vess &dst : list) {
+			const std::string bench = sweep_bench(src, dst);
+			for (const float zoom : { 0.0f, 1.0f, 2.0f, 4.0f }) {
+				Pouring p(false, true, false, false, &bench, zoom);
+				if (p.off_screen) {
+					++off_screen;
+					continue;
+				}
+				++built;
+				const lab::LabView view = p.ui->lab().view();
+				const lab::ItemView *into_v = lab::item_of(view, "green"), *from_v = lab::item_of(view, "beaker");
+				REQUIRE((into_v != nullptr && from_v != nullptr));
+				for (int k = 0; k < 20; ++k) {
+					p.frame();
+				}
+				const std::string name = std::string(src.kind) + " " + std::to_string(static_cast<int>(src.ml)) + " -> " + dst.kind + " " + std::to_string(static_cast<int>(dst.ml)) + " at zoom " + std::to_string(zoom);
+				INFO(name);
+				const lab::DrawList &d = p.ui->draw();
+				// the rails: tinted 6-wide rects, grouped by x
+				std::map<int, std::vector<RailRect>> by_x;
+				std::vector<lab::DrawCommand> rects;
+				for (const lab::DrawCommand &c : d.commands) {
+					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color });
+						rects.push_back(c);
+					}
+				}
+				if (by_x.empty()) {
+					// nothing drawn where the range is empty: no drop of the rails' white either
+					continue;
+				}
+				++with_rails;
+				// a target with no top graduation: the green runs to the brim, no yellow anywhere
+				if (lab::glass::find(dst.kind, dst.ml)->marks.empty()) {
+					for (const lab::DrawCommand &r : rects) {
+						CHECK_MESSAGE(r.color != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
+					}
+					++no_marks;
+				}
+				for (auto &kv : by_x) {
+					std::vector<RailRect> &rail = kv.second;
+					std::sort(rail.begin(), rail.end(), [](const RailRect &a, const RailRect &b) { return a.y0 < b.y0; });
+					for (size_t k = 1; k < rail.size(); ++k) {
+						CHECK_MESSAGE(rail[k].y0 >= rail[k - 1].y1 - 0.01f, "no strip over another at ", rail[k].y0, " (", name, ")");
+						if (rail[k].y0 - rail[k - 1].y1 <= 2.01f) { // (touching strips: one rail; a gap wider, the next pair's rail)
+							CHECK_MESSAGE(rail[k].colour != rail[k - 1].colour, "a colour is one strip (", name, ")");
+						}
+					}
+					for (const RailRect &r : rail) {
+						CHECK_MESSAGE(r.y1 > r.y0, "a strip has height (", name, ")");
+					}
+					if (rail.front().y0 < -1.0f || rail.back().y1 > 1081.0f) {
+						++cut_rails; // (the bar runs off the screen's edge: counted, printed below)
+					}
+				}
+				// the mL rails' edges at `pour_range`'s volumes, by their bar's own map (linear in true mL over the vessel's brim, 300 px)
+				{
+					const int lx = by_x.begin()->first; // (the leftmost rails: the mL column's, the pouring pair's above, the target's below)
+					std::vector<RailRect> rail = by_x.begin()->second;
+					const float rx = static_cast<float>(lx) / 4.0f;
+					std::vector<std::vector<RailRect>> runs;
+					for (const RailRect &r : rail) {
+						if (runs.empty() || r.y0 - runs.back().back().y1 > 2.01f) {
+							runs.emplace_back();
+						}
+						runs.back().push_back(r);
+					}
+					REQUIRE_MESSAGE(runs.size() <= 2, "at most a rail a pair (", name, ")");
+					const double from0 = held_by(*p.ui, "beaker"), into0 = held_by(*p.ui, "green");
+					const lab::glass::Vessel *gs = lab::glass::find(src.kind, src.ml), *gd = lab::glass::find(dst.kind, dst.ml);
+					REQUIRE((gs != nullptr && gd != nullptr));
+					const double mark = !gd->marks.empty() && gd->nominal_ml > 0.0 ? gd->nominal_ml / into_v->print_scale : 0.0;
+					const lab::PourRange pr = lab::pour_range(from0, into0, mark, gd->capacity(), 0.05);
+					// (the column's foot: the 28-wide bed drawn beside the rail)
+					for (size_t which = 0; which < runs.size(); ++which) {
+						const bool pours = which == 0 && runs.size() == 2;
+						float foot = -1.0f; // (the column's foot: the 28-wide, 3 high cap under the run, the nearest)
+						for (const lab::DrawCommand &c : d.commands) {
+							if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && std::fabs(c.x - (rx + 8.0f)) < 0.6f && c.y + 1.5f >= runs[which].back().y1 - 1.0f && (foot < 0.0f || c.y + 1.5f < foot)) {
+								foot = c.y + 1.5f;
+							}
+						}
+						if (foot < 0.0f) {
+							continue; // (a column the rail's own run does not match)
+						}
+						const double cap = pours ? gs->capacity() : gd->capacity();
+						// (the bar's height: the screen shortens a bar to fit, so it is read from the rail's own length over the range it stands for, red's stub apart)
+						const bool stub = !pours && into0 + pr.most > cap;
+						const float span = runs[which].back().y1 - runs[which].front().y0 + (stub ? 1.0f - 10.0f : 2.0f); // (a rail's ends are a pixel inside its bar's, the stub's apart)
+						const float px = span / static_cast<float>((pr.most - pr.least) / cap);
+						const auto y_of = [&](double ml) { return foot - static_cast<float>(ml / cap) * px; };
+						for (size_t k = 1; k < runs[which].size(); ++k) {
+							const float edge = 0.5f * (runs[which][k].y0 + runs[which][k - 1].y1);
+							const uint32_t first = pours ? runs[which][k - 1].colour : runs[which][k].colour; // (the pouring bar's green at its top, the target's at its foot)
+							const double edge_p = first == 0x3cc060ffu ? pr.green_end : pr.yellow_end;
+							++edges;
+							yellow_pairs += edge_p == pr.yellow_end ? 1 : 0;
+							const float want = pours ? y_of(from0 - edge_p) : y_of(into0 + edge_p);
+							CHECK_MESSAGE(std::fabs(edge - want) <= 1.5f, "a ", pours ? "pouring" : "target", " rail's edge at ", edge, " stands where pour_range says, ", want, " (", name, ")");
+						}
+					}
+				}
+				// each drop stands level with an end of a strip (its tip or its belly on the end's line)
+				for (const lab::DrawCommand &c : d.commands) {
+					if (c.type == lab::DrawCommand::Polygon && c.count == 3 && c.color == 0xecf0f6ffu) {
+						const float level = d.points[static_cast<size_t>(c.first) * 2u + 1u], dx = d.points[static_cast<size_t>(c.first) * 2u];
+						bool beside = false; // (a drop beside a rail's outer side, within its length)
+						for (const lab::DrawCommand &r : rects) {
+							beside = beside || ((dx > r.x - 40.0f && dx < r.x + r.w + 40.0f) && level >= r.y - 2.0f && level <= r.y + r.h + 2.0f);
+						}
+						if (!beside) {
+							continue;
+						}
+						bool at_end = false;
+						for (const lab::DrawCommand &r : rects) {
+							for (const float end : { r.y, r.y + r.h }) { // (the drop, 12.4 px from its tip to its belly, lies against the end's line: the line at its tip or at its belly)
+								at_end = at_end || std::fabs(end - level) <= 1.6f || std::fabs(end - (level + 12.4f)) <= 1.6f;
+							}
+						}
+						CHECK_MESSAGE(at_end, "a drop at ", level, " is level with an end (", name, ")");
+						++drops;
+					}
+				}
+				// no word starts over a rail
+				for (const lab::DrawCommand &c : d.commands) {
+					if (c.type != lab::DrawCommand::Text) {
+						continue;
+					}
+					const std::string words = draw_text(d, c);
+					const float w = 0.5f * c.h * static_cast<float>(words.size());
+					for (const lab::DrawCommand &r : rects) {
+						const bool across = c.x < r.x + r.w && c.x + w > r.x && c.y - c.h < r.y + r.h && c.y > r.y;
+						CHECK_MESSAGE(!(across && c.type == lab::DrawCommand::Text && c.width < 3.0f && words.size() > 2 && words.find("mL") != std::string::npos), "words '", words, "' stand over a rail (", name, ")");
+					}
+				}
+			}
+		}
+	}
+	MESSAGE("pour rails sweep: built ", built, ", a vessel off the screen at its zoom ", off_screen, ", with rails ", with_rails, ", rails running off the screen's edge ", cut_rails, ", targets with no marks ", no_marks, ", drops ", drops, ", edges held to pour_range ", edges, " (", yellow_pairs, " of them yellow's)");
+	CHECK_MESSAGE(edges >= 60, "the rails' edges were checked: ", edges);
+	CHECK_MESSAGE(built >= 36, "the pairs at fit were all built: ", built);
 }

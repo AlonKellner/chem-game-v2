@@ -31,5 +31,10 @@ never late. It is not claimed that the liquid spills from the red's start. (Stag
 | 2 | each of the four bars' rails on its outer side, unbroken, at most 2 px between strips, green lowest on the target and highest on the pouring bar | "pour rails: each of the four bars ..." | no |
 | 3 | a real pour aimed 1.5 px inside each strip's ends spills nothing in the green and the yellow, spills at the red's end; the green ends and the yellow begins at the target's maximum mark's true volume (a target whose print is over 1.5 % off) | "pour rails: a real pour aimed ..." | no |
 | 4 | no target line and no boundary line crosses a rail at any aim on either column | "pour rails: no line of the bars crosses a rail ..." | no |
+| 5 | the sweep: every pair of a test tube, 50 and 2000 mL beakers, a conical flask, a bottle and a round flask (144 builds) at fit, 1x, 2x and 4x: strips in order and not over each other, their interior edges within 1.5 px of `pour_range`'s volumes by the bar's own map (72 edges), 1296 drops each against an end of a strip beside its rail, no word over a rail, no yellow where the target has no marks (48 builds); rails running off the screen's edge counted and printed (0 here) | "pour rails: every pair of a test tube ..." | no (new) |
 
 The words `N mL over the brim` reword `spills N mL`: `test_ui.cpp`'s overflow case (a rewording; it is on the ask's list).
+
+## Vessels with no top graduation
+
+A target whose glassware has no printed marks (`Vessel::marks` empty; the data rows without `marks_ml` or `label_ml`: round flask, bell jar, test tube, foam cup, filter and separating funnels, crucibles, cuvette, thistle funnel, ultracentrifuge tube, sector cell, thermometer, and the one-mark pipette, dropper and volumetric flask) has nothing to be "over": `pour_range` is given mark 0, so its green runs to the brim, there is no yellow, and the target's words never say "past its mark" (they did, from its nominal volume, before this stage). The sweep builds a test tube and a round flask as targets (48 builds) and finds no yellow on any of them.

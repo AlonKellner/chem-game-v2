@@ -617,6 +617,12 @@ auto Ui::Impl::paint() -> void {
 // foot to the vessel's brim at its top; its liquid's layers in their colours, each to its own volume; the vessel's own
 // marks in its own enamel at their true volumes, numbered as on the glass (none past its last); the target. (Stage 381)
 // And its companion, the target bar: the vessel poured into, drawn the same, its target what it will hold after.
+// (Stage 1736) the target's maximum mark at its true volume, in the bar's mL: its nominal volume over its print's scale where it carries marks at all;
+// none (0) on a vessel with no printed marks (a test tube, a round flask, ...): its green runs to the brim, with no yellow
+static double top_mark_ml(const Ui::Impl::Bar &into) {
+	return into.g != nullptr && into.marked() && !into.g->marks.empty() && into.g->nominal_ml > 0.0 ? into.g->nominal_ml / into.scale : 0.0;
+}
+
 auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
@@ -653,7 +659,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	RailSpec pour_rail, into_rail;
 	bool ranged = false;
 	if (into_for_range) {
-		const double mark_ml = into_for_range->g->nominal_ml > 0.0 ? into_for_range->g->nominal_ml / into_for_range->scale : 0.0;
+		const double mark_ml = top_mark_ml(*into_for_range);
 		const ItemView &src = view.items[static_cast<size_t>(drag)];
 		const double drop = src.drop_ml > 0.0 ? src.drop_ml : RAIL_DROP_ML; // (the lip's own drop where the lab has one, else the bar's own resolution)
 		pour_rail.range = lab::pour_range(from0, into0, mark_ml, into_for_range->capacity, drop);
@@ -680,7 +686,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	double over = 0.0;
 	const bool spills = into_spills(over);
 	const double expected = into_expected();
-	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
+	const double top_mark = top_mark_ml(*into);
+	const bool unmarked = !spills && top_mark > 0.0 && expected > top_mark + 1e-9;
 	const uint32_t line = ranged && !held_back ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
