@@ -31,11 +31,15 @@ struct Fit {
 	int cols = 0, rows = 0;
 };
 
-// the rectangle round the footprints, and the least by shelves
-Fit fit_of(const lab::LabView &v) {
+// the rectangle round the footprints, and the least by shelves; visible: leaving out what the setup stands under a vessel (its square is the vessel's:
+// the rectangle a player sees, Stage 1729), else every thing counted
+Fit fit_of(const lab::LabView &v, bool visible = false) {
 	struct Box { int c, r, w, h; };
 	std::vector<Box> b;
 	for (const auto &i : v.items) {
+		if (visible && i.under >= 0) {
+			continue;
+		}
 		if (i.col >= 0) {
 			b.push_back({ i.col, i.row, i.w, i.h });
 		}
@@ -55,6 +59,9 @@ Fit fit_of(const lab::LabView &v) {
 	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
 	std::vector<bool> funnel;
 	for (const auto &i : v.items) {
+		if (visible && i.under >= 0) {
+			continue;
+		}
 		if (i.col >= 0) {
 			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
 		}
@@ -94,7 +101,6 @@ const std::set<std::string> UNMOVED = {
 	"acid_or_water",
 	"acid_water_base",
 	"base_leaves",
-	"bead_hangs",
 	"blue_no_acid",
 	"blue_no_base",
 	"blue_yellow_blue",
@@ -112,21 +118,16 @@ const std::set<std::string> UNMOVED = {
 	"four_salts",
 	"full_or_not",
 	"green",
-	"heavier_for_size",
-	"heavier_water",
 	"hold_salt",
 	"hot_without_fire",
 	"lighter",
 	"no_cold_bath",
 	"not_that_one",
-	"one_burner",
 	"one_dye_a_little_base",
 	"red_out_of_black",
 	"rust_clean",
 	"salt_fire",
 	"salt_from_two",
-	"same_room",
-	"same_weight",
 	"sharp_or_deep",
 	"spend_the_acid",
 	"too_much_salt",
@@ -163,6 +164,10 @@ TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's rati
 		++seen;
 		const bool fits = f.area <= LIMIT * f.least;
 		const bool listed = UNMOVED.count(n) > 0;
+		if (!listed) { // and the rectangle a player sees, without what stands under a vessel, is held to the same limit (Stage 1729)
+			const Fit s = fit_of(l->view(), true);
+			CHECK_MESSAGE(s.area <= LIMIT * s.least, n << ": as a player sees it " << s.cols << " x " << s.rows << " squares, " << s.area / s.least << " times the least");
+		}
 		over += fits ? 0 : 1;
 		if (listed) {
 			CHECK_MESSAGE(!fits, n << " now fits (" << f.cols << " x " << f.rows << " squares): take it out of UNMOVED");
@@ -194,7 +199,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;
@@ -262,6 +267,14 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		}
 		return seen;
 	};
+	float home_x = 0.0f, home_y = 0.0f; // (cup A's own place: put back at the end of the first pour, so that the jug is what the second takes up)
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name == "item:cup_a") {
+			home_x = e.x + e.w / 2.0f;
+			home_y = e.y + e.h / 2.0f;
+		}
+	}
+	REQUIRE(home_x > 0.0f);
 	const double cup_before = grams("cup_a");
 	REQUIRE(cup_before > 1.0);
 	lab::Play play;
@@ -282,6 +295,18 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_MESSAGE(grams("jug_acid") > 0.5, "the jug on the upper shelf took the cup's water: " << grams("jug_acid") << " g, the cup " << grams("cup_a") << " g (was " << cup_before << ")");
+	// cup A, still in the hand, is put down where it came from (a pointer sent off with the button up drops nothing)
+	ui->pointer(home_x, home_y, false);
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(home_x, home_y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(home_x, home_y, false);
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const double cup_a_back = grams("cup_a"), jug_back = grams("jug_acid");
 	// and the jug, held, over the cup of the shelf below it
 	const double cup_b_before = grams("cup_b");
 	lab::Play back;
@@ -296,4 +321,9 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_MESSAGE(grams("cup_b") > cup_b_before + 0.5, "cup B on the shelf below took the jug's water: " << grams("cup_b") << " mL (was " << cup_b_before << ")");
+	// the jug lost what cup B gained, and cup A, put down, changed by nothing: the jug is what poured
+	const double gained = grams("cup_b") - cup_b_before, lost = jug_back - grams("jug_acid");
+	CHECK_MESSAGE((lost > 0.5 && std::abs(lost - gained) < 0.05 * lost), // (within a twentieth: the water a pour carries of its own, 0.5 mL in 25)
+				   "the jug lost " << lost << " mL, cup B gained " << gained << " mL");
+	CHECK_MESSAGE(std::abs(grams("cup_a") - cup_a_back) < 0.05, "cup A, put down, changed by " << grams("cup_a") - cup_a_back << " mL");
 }

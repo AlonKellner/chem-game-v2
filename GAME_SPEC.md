@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1734.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1734.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7692,6 +7692,7 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
+    **A hand's pace, twice as quick** (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period before pouring, and the pouring duration itself"). One constant, `lab::HAND_POUR_PACE` (2): while a hand pours, the lab's clock runs that many times as fast (`clock_speed`, as at the speed key, at most 1x of the player's own), so the plan below, its way back and what runs keep their shape in the lab's seconds and take half of the screen's; the screen's own waits are over it (the bar's second still, `STILL_S`, the tap's too; the chips' rest, `CHIPS_REST_S`, keeps its 0.3 s). The hand's own turn and reach keep their half second. A frame of a hand's pour is that many rounds, each the hand's turn and one lab step of what it was (the hand's control acts as often per lab second as before: a stop at a layer's boundary is as exact), all of them one batch of steps and one wait a frame (a later turn goes by the state carried forward from the turn before, its command at its round's place among the steps; a frame at a let-go, or with less to pour than two rounds mean to, is one round, the rest of its time not run). Everything else in the lab runs as fast while a hand pours. Where the hand's approach hands over to the pour, the follower's target is eased from where the vessel stands to the plan's tilt over a quarter of a lab second (`RAMP_S`; the plan is a fifth of the way in when it begins, and at the doubled pace the step in how fast the vessel speeds up read 16 degrees a second a frame): the turn's and the move's speed change by under 10 a frame there, at 60 and 45 frames a second, and the flow's steepest change a frame stays under a twentieth of its most. A pour begun again (the bar's wait ended after the mark was moved mid-pour, or after a press while the last pour died away) is eased in the same way, and a press while it dies away goes on on the dying-away's own curve. The let-go still cuts the bottle's turning speed (it turns on no further: what runs dies away), a step the screen sees twice as big at the doubled clock: the let-go's own two frames change the turning's and the middle's speed by no more than 1.02 times the speed before the cut, every other frame by under 10 (the turning at both rates, the moving at 60; at 45 the moving reads 10.49 mid-pour, main 8.2); whether the bottle instead eases to a stop was put to the user, who chose (2026-12-29) A for this stage, as built: it stops at once; an easing way back is the stage after it (C, `evidence/designs/1673_choice_c.patch`). A frame's budget for the lab's steps is the frame's, one batch of steps for all its rounds (with the steps on their own thread too: collected once a frame, never between rounds), so a heavy bench pours slower than twice.
     **A hand's pace** (Stage 172, 174; `Ui::Impl::hand_frame`). The user, 2026-12-04: "a full pour from any
     vessel with any liquid quantity should take 5 seconds of lab time until no liquid comes out (either empty or
     some residue is stuck) ... a smooth step of flow, where it starts slow, increases for 2.5 seconds, then
@@ -7781,10 +7782,10 @@ input to them, and a session script is a list of them.
       (all of it, or none), so the foot always reads "all". Two marks a few pixels apart leave less than a window between them (the cost of a
       rule under which no line turns back). Outside every window the line is the
       pointer's height, and the volume follows from the height. The pour itself runs as ever, to the target.
-      The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      The target unchanged for `STILL_S` (0.5 s since Stage 1673; 1 s before) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
-      the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
+      the foot and the pour is all of it, as before, half a second of the screen's later (a second before Stage 1673). The target changed while it pours, what runs
       dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
       second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
       the lip. Up and Down step the target a mark of either vessel, up to what it holds (what is said: "N mL to be
@@ -7792,7 +7793,7 @@ input to them, and a session script is a list of them.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop down and up, at any time, to watch a pour
-    begin slowly (a hand at work still runs at 1x at the most). Since Stage 1421 the stops are 1, 2 and 5 a decade
+    begin slowly (a hand at work still runs at 1x at the most, a pour by hand at 2x of that). Since Stage 1421 the stops are 1, 2 and 5 a decade
     (0.2x, 0.5x, 1x, 2x, 5x, 10x, 20x ...), so the lab's sound is heard faster and slower without the slider.
     (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
     liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
@@ -8527,7 +8528,7 @@ also slowdown up to 1,000,000x ... as an exponential slider"), a place on its tr
 `10^(12u − 6)` to two figures, snapped within four pixels to a stop (each power of ten, 60× and 600×), 1× marked;
 `speed:<n>` its place of a speed; reset. **A hand at work keeps the clock at real time at most** (the user's choice):
 while a vessel is poured by hand or a plunger's handle is held, a faster speed is 1×, said beside the slider ("hand:
-1x"), and comes back when the hand lets go. A frame advances the lab by its real time times the speed, at most twenty
+1x"), and comes back when the hand lets go; a vessel poured by hand runs the lab at twice that (Stage 1673, `HAND_POUR_PACE`: "its pour: 2x" said beside the slider; the lab's sound is heard at the player's own speed). A frame advances the lab by its real time times the speed, at most twenty
 simulated seconds a frame (at 1× and faster; slower, twelve hundred steps): beyond that the clock runs slow, never the
 picture; slowed, a frame of a sixtieth of a second takes one step. The top bar's time is minutes, seconds and tenths
 for the first hour (a digit more for each tenfold slowing past a tenth), then hours, days and years. **A frame's cost is the same at any speed** (Stage 36): a host gives the lab's steps a budget of

@@ -370,7 +370,7 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << ", one body with the rivulet over it from its wall to the plate " << joined << "; the puddle " << pool.w << " by " << pool.h << " px");
 	CHECK(falls > 30);
 	CHECK(reaches > 30);
-	CHECK(joined > 120); // (two seconds of its three's pour and more)
+	CHECK(joined > 120 / lab::HAND_POUR_PACE); // (two seconds of its three's pour and more; Stage 1673, the user, 2026-12-27, play note 8, "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	// the puddle: on the plate, its height its thickness (no lens: its middle's height over its length's few rim pixels)
 	REQUIRE(pool.body >= 0);
 	const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);
