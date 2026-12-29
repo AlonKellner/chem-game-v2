@@ -61,6 +61,16 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | the card's place as it was | `at 4x, a chosen vessel's card is whole ...` | the vessel 590 to 770, its card from -30 |
 | hidden by the middle alone | `a rest on the part of a large vessel that stands in sight ...` | no card |
 
+- Found in the pictures, on main since Stage 1712: on every frame of the panel's slide the lists' rules ran slanted across the bench to the supplies' handle, and with the supplies open the
+  panel's words past the screen's edge were drawn in them: `onto_screen` took an x past 1920 for a shut panel's own space. The panel's commands (`panel_first` to `panel_end`) are the screen's
+  own and go through as they are.
+- A card that changes its side (as the panel opens or shuts, or as its thing passes the middle) slides there over `PANEL_SLIDE_S` (`card_slid`, the vessel's and the burner's): SM1.
+
+| on main | test (`test_tables_front.cpp`) |
+|---|---|
+| fails | `every frame of the panel's slide has its lists' lines and words in the panel alone ...` |
+| fails | `a chosen vessel's card that changes its side as the panel opens and shuts slides there ...` |
+
 A sweep of every second column (kept out of the suite: 54 s) also had, at 2x, a card from 1195 to 1767 over the panel before the mend, and none after.
 
 ## Tests
@@ -107,6 +117,8 @@ passes on base: tables front: a prediction made is no longer typed into: Escape 
 passes on base: tables front: the reactions scrolled to their end, the last one stands whole, out of the fade at the panel's foot (Stage 1714): the mend landed with Stage 1712 without its test (its round 4, minor 6), and this is that test; it fails with the mend taken out (the table above, `:586`).
 passes on base: tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712): Stage 1712's case for a list that landed with it; this stage only opens the takers it had named as owed, and changes no taker.
 passes on base: tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712): Stage 1712's case for a rule that landed with it; this stage takes out the two events no screen sends and sets `covered` as the screen does, the rule unchanged.
+passes on base: pages: at a person's pace, a press on a name opens the compendium on that substance's page (Stage 1295): only its helper's call changed (`open_by_card` lost an argument nothing read); it asserts what it did.
+passes on base: tables front: at a person's pace, a rest on the part of a large vessel that stands in sight beside the open panel opens its card, though its middle is under the panel (Stage 1714): main hid no card at all; it holds this stage's own hiding to what is wholly covered, and failed on this branch before the mend.
 
 ## Runs
 

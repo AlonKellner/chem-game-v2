@@ -530,7 +530,7 @@ int cards_whole(float zoom) {
 		if (shown) {
 			++cards;
 			no_room += vx - 48.0f - (right - left) < 0.0f && vx + vw + 48.0f + (right - left) > PANEL_X ? 1 : 0;
-			CHECK(left >= 0.0f);
+			CHECK(left >= 40.0f); // (whole on the screen, clear of the left handles)
 			CHECK(right < PANEL_X);
 		}
 		click_at(hx, hy); // (shut)
@@ -581,6 +581,74 @@ TEST_CASE("tables front: at a person's pace, a rest on the part of a large vesse
 		CHECK(right < PANEL_X);
 	}
 	CHECK_MESSAGE(tried, "no column put the vessel's middle under the panel and its side beside it");
+}
+
+TEST_CASE("tables front: every frame of the panel's slide has its lists' lines and words in the panel alone, the supplies open or shut (Stage 1714)") {
+	for (const bool supplies : { false, true }) {
+		INFO("supplies open: ", supplies);
+		Hand hand;
+		open_bench(hand, json::array({ vessel("chosen", 20, 16, 20) }));
+		if (supplies) {
+			hand.press("booknote:supplies");
+			hand.pause(0.8);
+		}
+		int slid = 0;
+		for (const bool in : { true, false }) {
+			float x = 0.0f, y = 0.0f;
+			REQUIRE(hand.seen("booknote:tables", x, y));
+			hand.glide(x, y, 0.5);
+			hand.click();
+			for (int k = 0; k < 40; ++k) {
+				const lab::DrawList &list = hand.ui->draw();
+				for (const lab::DrawCommand &c : list.commands) {
+					if (c.type == lab::DrawCommand::Line) {
+						CHECK_MESSAGE((std::fabs(c.x - c.w) < 700.0f || c.y == c.h || c.x == c.w), "in " << in << " frame " << k << ": a line from " << c.x << ", " << c.y << " to " << c.w << ", " << c.h);
+					} else if (c.type == lab::DrawCommand::Text) {
+						const std::string text = list.text.c_str() + c.first;
+						if (text == "reference tables" || text == "solubility" || text.rfind("Compounds you have met", 0) == 0) {
+							slid += c.x > 1400.0f ? 1 : 0;
+							CHECK_MESSAGE(c.x > PANEL_X, "in " << in << " frame " << k << ": \"" << text << "\" at " << c.x);
+						}
+					}
+				}
+				hand.frame();
+			}
+		}
+		CHECK_MESSAGE(slid > 10, "the slide was not seen: " << slid);
+	}
+}
+
+TEST_CASE("tables front: a chosen vessel's card that changes its side as the panel opens and shuts slides there, no frame's jump (SM1) (Stage 1714)") {
+	Hand hand;
+	open_bench(hand, json::array({ vessel("chosen", 36, 16, 20) }));
+	float x = 0.0f, y = 0.0f, left = 0.0f, right = 0.0f;
+	REQUIRE(hand.seen("item:chosen", x, y));
+	hand.glide(x, y, 0.4);
+	hand.click();
+	hand.ui->key(lab::Ui::KeyEscape); // (put back, chosen)
+	hand.glide(700.0f, 200.0f, 0.5);
+	hand.pause(1.0);
+	for (const bool in : { true, false }) {
+		REQUIRE(hand.seen("booknote:tables", x, y));
+		hand.glide(x, y, 0.5);
+		REQUIRE(card_of(hand, "chosen", left, right));
+		const float began = left;
+		float was = left, most = 0.0f;
+		hand.held = true;
+		hand.frame();
+		hand.held = false;
+		int between = 0;
+		for (int k = 0; k < 60; ++k) {
+			hand.frame();
+			REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "frame " << k);
+			most = std::max(most, std::fabs(left - was));
+			between += left != was ? 1 : 0;
+			was = left;
+		}
+		CHECK_MESSAGE(std::fabs(left - began) > 400.0f, "it changed its side: from " << began << " to " << left);
+		CHECK_MESSAGE(most < 0.3f * std::fabs(left - began), "in " << in << ": " << most << " px in one frame, of " << std::fabs(left - began));
+		CHECK(between >= 8);
+	}
 }
 
 TEST_CASE("tables front: Escape shuts the panel for a hand on the mouse with no focus shown, and the Enter after it opens nothing; for the keys the focus goes to the handle (Stage 1714)") {

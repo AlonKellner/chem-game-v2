@@ -6,7 +6,8 @@
   drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
   pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
 - What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
-  its card clear of the panel; Escape on the panel shows the keyboard's focus only where the keys were in use.
+  its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
+  were in use; the panel's lists draw no line across the bench while it slides.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
