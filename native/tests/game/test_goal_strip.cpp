@@ -128,6 +128,21 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(element(*ui, "goals:grit")->value == "met");
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
+	// the share is DRAWN, as the row's own bar once eased (0.6 of its 40 px, within 2 px)...
+	float fill = 0.0f;
+	for (const lab::DrawCommand &c : ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && c.h > 3.5f && c.h < 4.5f && c.x > 12.0f + 312.0f - 70.0f && c.x < 12.0f + 312.0f && c.y > 76.0f && c.y < 76.0f + 22.0f && (c.color & 0xffu) > 0x80u && c.w < 39.0f) {
+			fill = std::max(fill, c.w);
+		}
+	}
+	CHECK_MESSAGE(std::fabs(fill - 0.6f * 40.0f) < 2.0f, "the red row's bar fill is " << fill << " px of 40, 24 was drawn for 60 %");
+	// ...and in its hover card once the pointer rests on the row and the card stands
+	ui->pointer(x, y, false);
+	frames(*ui, 30);
+	CHECK(drawn(*ui, "#1: 60 %"));
+	ui->pointer(960.0f, 540.0f, false);
+	frames(*ui, 30);
+	CHECK_FALSE(drawn(*ui, "#1: 60 %"));
 	// a press on the chip at a person's pace: Storage opens, pinned, and the strip fades out under it (its slots show
 	// the same goals in full)
 	float px = 960.0f, py = 540.0f;
@@ -341,4 +356,40 @@ TEST_CASE("goal strip: a vessel's goal on a bench that keeps what its cups hold 
 		}
 	}
 	CHECK(rows >= 2);
+}
+
+TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing of the view at once: the two never pull against each other (Stage 1722, review)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:warm", x, y));
+	for (const char *how : { "zoom", "pan" }) {
+		ui->zoom(960.0f, 540.0f, 1.0f); // away from the vessel, so the double click has somewhere to go
+		frames(*ui, 40);
+		ui->pan(400.0f, 0.0f);
+		frames(*ui, 40);
+		ui->pointer(x, y, false);
+		frames(*ui, 20);
+		for (int k = 0; k < 2; ++k) {
+			ui->pointer(x, y, true);
+			ui->frame(1.0 / 60.0);
+			ui->pointer(x, y, false);
+			ui->frame(1.0 / 60.0);
+		}
+		frames(*ui, 3);
+		const lab::View moving = ui->view();
+		frames(*ui, 3);
+		REQUIRE_MESSAGE(!(ui->view() == moving), how << ": the double click's ease did not start (nothing to cancel)");
+		if (std::string(how) == "zoom") {
+			ui->zoom(960.0f, 540.0f, 0.5f);
+		} else {
+			ui->pan(30.0f, 0.0f);
+		}
+		ui->frame(1.0 / 60.0);
+		const lab::View theirs = ui->view();
+		frames(*ui, 20);
+		CHECK_MESSAGE(ui->view() == theirs, how << ": the ease went on pulling the view after the player's own hand moved it");
+	}
 }

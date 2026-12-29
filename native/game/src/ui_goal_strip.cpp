@@ -264,6 +264,9 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		goal_hover_id.clear();
 	}
 	// a double click's view, eased: most of the way in 0.15 s, at most as fast as a zoom is wheeled; done, it is the target itself
+	if (goal_view_on && goal_view_last != vw) {
+		goal_view_on = false; // the player's hand moved the view: it is theirs (no pull against it)
+	}
 	if (goal_view_on) {
 		const float view_k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.3));
 		View v = vw;
@@ -275,6 +278,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			goal_view_on = false;
 		}
 		set_view(v);
+		goal_view_last = vw;
 	}
 }
 
@@ -525,6 +529,7 @@ auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
 			if (Rect body{}; twice && goal_target(*goals[k], body)) {
 				goal_view_to = view_within(view_centred_on(VIEW_ROOM, body.x + body.w / 2.0f, body.y + body.h / 2.0f, vw.scale), VIEW_ROOM);
 				goal_view_on = goal_view_to != vw;
+				goal_view_last = vw;
 				return true;
 			}
 			if (goals[k]->slot > 0 && goals[k]->item.empty()) { // (Stage 1722) a row of a vessel's or a person's goal has no slot to open

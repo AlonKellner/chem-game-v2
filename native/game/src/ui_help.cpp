@@ -368,9 +368,7 @@ auto Ui::Impl::next_under() const -> bool {
 	if (debug_shown() && over(DEBUG)) {
 		return true;
 	}
-	if (notices_open && over(NOTICES)) {
-		return true;
-	}
+	// (Stage 1722: no notices branch: the list is one column, the button never stands as far right as the panel; swept in test_puzzle_next_1670)
 	if (draft.edit != Draft::None && over(EDITOR)) {
 		return true;
 	}

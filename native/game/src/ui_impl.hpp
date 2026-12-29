@@ -4467,7 +4467,7 @@ struct Ui::Impl {
 	float goal_hover_a = 0.0f, goal_hover_prev_a = 0.0f;
 	bool goal_plain(const Goal &g) const; // a row that tells met or not met alone: a box; a goal of the person (no vessel to read); a vessel's on a bench that keeps what it holds secret
 	bool goal_view_on = false; // a double click's easing of the view, its goal
-	View goal_view_to;
+	View goal_view_to, goal_view_last; // its target, and the view it set last: a view that is not that one was moved by the player's own zoom, pan or grab, which ends it
 	double goal_press_ms = -1.0e9; // (Stage 1722) the last press on a row, for a double click: 0.4 s, the same row
 	std::string goal_press_id;
 	bool goal_target(const Goal &g, Rect &body) const; // the vessel a goal is judged on, in the room's layout

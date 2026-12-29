@@ -511,23 +511,37 @@ TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades 
 	CHECK(ui->experiment() == "pour_apart");
 }
 
-TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and the notices panel, opening further right, does not cover it (Stage 1670; Stage 1722: the list is one column of rows)") {
+TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and clear of the notices panel's left edge, whichever puzzle is open (Stage 1670; Stage 1722: the list is one column of rows, so no puzzle brings the button under the panel and next_under has no notices branch)") {
 	std::unique_ptr<lab::Ui> ui = screen(true);
 	std::string why;
-	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["make_solids"]})", why));
-	REQUIRE_MESSAGE(ui->choose("make_solids", why), why);
+	nlohmann::json progress{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() } };
+	std::vector<std::string> ids;
+	for (const lab::PuzzleView &p : ui->puzzle_list()) {
+		ids.push_back(p.id);
+		progress["done"].push_back(p.id);
+	}
+	REQUIRE(ids.size() >= 60);
+	REQUIRE(ui->set_progress(progress.dump(), why));
+	REQUIRE_MESSAGE(ui->choose(ids.front(), why), why);
 	frames(*ui, 40);
-	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584
+	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it ever does
 	away(*ui);
-	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
-	REQUIRE(b);
-	CHECK(b->x > 584.0f + 312.0f); // right of the list's one column of rows
-	REQUIRE(chips_in(ui->elements()) == 5);
-	CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
+	float most = 0.0f;
+	for (const std::string &id : ids) {
+		REQUIRE_MESSAGE(ui->choose(id, why), id << ": " << why);
+		frames(*ui, 45);
+		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
+		REQUIRE_MESSAGE(b, id << ": no button");
+		const int rows = chips_in(ui->elements());
+		CHECK_MESSAGE(rows <= 24, id << ": " << rows << " rows: a second column would push the button right");
+		CHECK_MESSAGE(b->x > 584.0f + 312.0f, id << ": the button is not right of the list's one column of rows");
+		most = std::max(most, b->x + b->w);
+		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), id << ": " << nx1(*b, ui->elements()));
+	}
+	CHECK_MESSAGE(most < 1340.0f, "the button reaches " << most << ": the notices panel (opening from x 1340) could lie over it");
 	glide_press(*ui, "notices");
 	frames(*ui, 30);
-	CHECK(there(*ui, "puzzle:next_solved")); // (the panel opens over 1340 on: the button is left of it)
-	CHECK(ui->experiment() == "make_solids");
+	CHECK(there(*ui, "puzzle:next_solved")); // (and with the panel open the last puzzle's button stands)
 }
 
 TEST_CASE("puzzle next: NX1 over every shipped puzzle, each opened with all of them solved (Stage 1670)") {

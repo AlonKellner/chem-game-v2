@@ -24,3 +24,11 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 - Moving from row to row crossfades the cards (the leaving one fades while the next comes in); tested frame by frame.
 - Dead pill code and the stale words removed.
 - Checks judged less: the on-screen 60 % draw check was dropped with the pill's own drawing (rows' bars are tested by their element values); the "open" word check is the row's value, tested in `test_goal_strip`; the repainted-pill check looks for the short label because the pill is gone (its full name is now checked absent); the notices-panel case in `next_under` is covered by the rewritten 1670 case, whose notices branch still stands by its own earlier test.
+
+## Review round 2 (the inbox's rulings, q1969), mended
+
+- The share is held as drawn: `test_goal_strip` reads the red row's bar fill (0.6 of 40 px, within 2 px) and the hover card's "#1: 60 %", gone again when the pointer leaves.
+- `most_open` and the "open" word reading are deleted from the 1644 chip case; the box's crossfade is held by "the goal row's box eases its lost mark" (`test_puzzle_2a`), which takes the box's strongest alpha, its part-way frames and its jumps.
+- The notices branch of `next_under` is taken out: the list is one column, and a sweep over every shipped puzzle with Supplies pinned open (`test_puzzle_next_1670`) shows the button never stands at or beyond the panel's x 1340 (and that no list has over 24 rows).
+- The gear goal's element is REQUIREd before it is read.
+- A player's zoom, pan or grab ends the double click's easing at once (the view that is not the one the ease set last is the player's); tested for a zoom and a pan.
