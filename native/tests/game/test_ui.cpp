@@ -1773,43 +1773,59 @@ TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps
 // (Stage 1709, the review's own case) a hand that crosses from the mL column to the layers' column 40 px above the pouring pair's foot and goes on
 // 100 px up at 2 px a frame: from 0.25 s after the crossing both pairs' target lines are where a hand that stood on the layers' side all along puts them
 // (the crossing's glide is main's 0.25 s ease; no gap is left piling up behind a target that moves faster than the pointer)
-TEST_CASE("ui: a crossing 40 px above the foot, then 100 px up at 2 px a frame: 0.25 s after the crossing both target lines are at the target, in every frame (Stage 1709)") {
-	BarPour a(0.0f, 18, "flask", 0.0f, true), c(0.0f, 18, "flask", 0.0f, true); // (a: crosses; c: the control, on the layers' side throughout)
-	REQUIRE(a.foot == doctest::Approx(c.foot));
-	const float y0 = a.foot - 40.0f;
-	const auto both = [&](int n, float ay, float ax, float cx) {
-		for (int k = 0; k < n; ++k) {
-			a.p.ui->pointer(ax, ay, true);
-			a.p.ui->frame(1.0 / 60.0);
-			c.p.ui->pointer(cx, ay, true);
-			c.p.ui->frame(1.0 / 60.0);
+TEST_CASE("ui: a crossing near the foot (5 to 120 px over it), then 100 px up at 2 px a frame: 0.25 s after the crossing both target lines are at the target, in every frame (Stage 1709)") {
+	for (const float off : { 5.0f, 15.0f, 25.0f, 40.0f, 60.0f, 80.0f, 120.0f }) { // (the review's: about 40 px; a few heights about it)
+		BarPour a(0.0f, 18, "flask", 0.0f, true), c(0.0f, 18, "flask", 0.0f, true); // (a: crosses; c: the control, on the layers' side throughout)
+		REQUIRE(a.foot == doctest::Approx(c.foot));
+		const float y0 = a.foot - off;
+		const auto both = [&](int n, float ay, float ax, float cx) {
+			for (int k = 0; k < n; ++k) {
+				a.p.ui->pointer(ax, ay, true);
+				a.p.ui->frame(1.0 / 60.0);
+				c.p.ui->pointer(cx, ay, true);
+				c.p.ui->frame(1.0 / 60.0);
+			}
+		};
+		// (the lines as drawn, not where the bar's target is: the heights of every 28 x 3 line the bars paint, over both pairs and both columns, top down)
+		const auto line = [](BarPour &b, bool pour_pair) {
+			std::vector<float> ys;
+			for (const lab::DrawCommand &c : b.p.ui->draw().commands) {
+				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && ((c.y + 1.5f < b.foot + 14.0f) == pour_pair)) {
+					ys.push_back(c.y + 1.5f);
+				}
+			}
+			std::sort(ys.begin(), ys.end());
+			return ys;
+		};
+		for (int k = 1; k <= 20; ++k) { // (the hand comes to the start at a person's pace, then rests)
+			both(1, a.fy + (y0 - a.fy) * static_cast<float>(k) / 20.0f, a.fx - 20.0f, a.fx + 20.0f);
 		}
-	};
-	const auto line = [](BarPour &b, const char *which) {
-		float x = 0, y = 0;
-		REQUIRE(reach::locate(*b.p.ui, which, x, y));
-		return y;
-	};
-	for (int k = 1; k <= 20; ++k) { // (the hand comes to the start at a person's pace, then rests)
-		both(1, a.fy + (y0 - a.fy) * static_cast<float>(k) / 20.0f, a.fx - 20.0f, a.fx + 20.0f);
-	}
-	both(20, y0, a.fx - 20.0f, a.fx + 20.0f);
-	both(1, y0, a.fx + 20.0f, a.fx + 20.0f); // (the crossing frame)
-	int worst_frame = -1;
-	float worst = 0.0f;
-	for (int k = 1; k <= 100; ++k) {
-		const float y = y0 - 2.0f * static_cast<float>(std::min(k, 50));
-		both(1, y, a.fx + 20.0f, a.fx + 20.0f);
-		if (k >= 15) { // (0.25 s at 60 frames a second, counted from the crossing frame)
-			for (const char *which : { "pourbar:target", "intobar:target" }) {
-				const float d = std::fabs(line(a, which) - line(c, which));
-				if (d > worst) {
-					worst = d, worst_frame = k;
+		both(20, y0, a.fx - 20.0f, a.fx + 20.0f);
+		both(1, y0, a.fx + 20.0f, a.fx + 20.0f); // (the crossing frame)
+		int worst_frame = -1;
+		float worst = 0.0f;
+		for (int k = 1; k <= 100; ++k) {
+			const float y = y0 - 2.0f * static_cast<float>(std::min(k, 50));
+			both(1, y, a.fx + 20.0f, a.fx + 20.0f);
+			if (k >= 15) { // (0.25 s at 60 frames a second, counted from the crossing frame)
+				for (const bool pair : { true, false }) {
+					const std::vector<float> la = line(a, pair), lc = line(c, pair);
+					REQUIRE_MESSAGE(!lc.empty(), "no line drawn in the control's pair");
+					if (la.size() != lc.size()) {
+						worst = 1.0e6f, worst_frame = k;
+						continue;
+					}
+					for (size_t n = 0; n < la.size(); ++n) {
+						if (std::fabs(la[n] - lc[n]) > worst) {
+							worst = std::fabs(la[n] - lc[n]), worst_frame = k;
+						}
+					}
 				}
 			}
 		}
+		MESSAGE("crossed " << off << " px over the foot: worst " << worst << " px at frame " << worst_frame);
+		CHECK_MESSAGE(worst < 0.05f, "crossed " << off << " px over the foot: a target line stood " << worst << " px from the target at frame " << worst_frame << " after the crossing");
 	}
-	CHECK_MESSAGE(worst < 0.05f, "a target line stood " << worst << " px from the target at frame " << worst_frame << " after the crossing");
 }
 
 TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 381)") {
