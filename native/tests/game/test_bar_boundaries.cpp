@@ -453,7 +453,7 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 			continue;
 		}
 		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
-		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - 150.0f; });
+		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - 190.0f; }); // (Stage 1736: the rail and its drops take 40 px more of the words' room)
 		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
 		++words;
 		for (const lab::DrawCommand &r : d.commands) {
@@ -1827,13 +1827,15 @@ std::string draw_text(const lab::DrawList &d, const lab::DrawCommand &c) {
 
 } // namespace
 
-TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a flask, a bottle and a round flask has its rails right at fit, 1x, 2x and 4x (Stage 1736)") {
+namespace {
+
+void sweep_at(const float zoom) {
 	const std::vector<Vess> list = { { "test_tube", 18 }, { "beaker", 50 }, { "beaker", 2000 }, { "conical_flask", 250 }, { "bottle", 500 }, { "round_flask", 250 }, { "volumetric_flask", 250 } };
 	int no_marks = 0, drops = 0, built = 0, off_screen = 0, with_rails = 0, cut_rails = 0, edges = 0, yellow_pairs = 0;
 	for (const Vess &src : list) {
 		for (const Vess &dst : list) {
 			const std::string bench = sweep_bench(src, dst);
-			for (const float zoom : { 0.0f, 1.0f, 2.0f, 4.0f }) {
+			{
 				Pouring p(false, true, false, false, &bench, zoom);
 				if (p.off_screen) {
 					++off_screen;
@@ -1970,8 +1972,26 @@ TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a fla
 		}
 	}
 	MESSAGE("pour rails sweep: built ", built, ", a vessel off the screen at its zoom ", off_screen, ", with rails ", with_rails, ", rails running off the screen's edge ", cut_rails, ", targets with no marks ", no_marks, ", drops ", drops, ", edges held to pour_range ", edges, " (", yellow_pairs, " of them yellow's)");
-	CHECK_MESSAGE(edges >= 60, "the rails' edges were checked: ", edges);
+	CHECK_MESSAGE(edges >= 15, "the rails' edges were checked: ", edges);
 	CHECK_MESSAGE(built >= 49, "the pairs at fit were all built: ", built);
+}
+
+} // namespace
+
+TEST_CASE("pour rails: every pair of seven vessels has its rails right at fit (Stage 1736)") {
+	sweep_at(0.0f);
+}
+
+TEST_CASE("pour rails: every pair of seven vessels has its rails right at 1x (Stage 1736)") {
+	sweep_at(1.0f);
+}
+
+TEST_CASE("pour rails: every pair of seven vessels has its rails right at 2x (Stage 1736)") {
+	sweep_at(2.0f);
+}
+
+TEST_CASE("pour rails: every pair of seven vessels has its rails right at 4x (Stage 1736)") {
+	sweep_at(4.0f);
 }
 
 // (Stage 1736, Judge) the layers column is held to the mL column without its map: aim the target's line at each edge between strips of the mL rail and
