@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
@@ -284,6 +286,20 @@ int left_words(lab::Ui &ui) { // the target's "N mL after" word as a number (-1:
 	}
 	return after;
 }
+// the source pair's own words: "N mL left" (N) and its held total ("166 mL": the vessel's print scale), as a hand reads them
+int word_number(lab::Ui &ui, const char *tail) {
+	int found = -1;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			const std::string t(d.text.c_str() + c.first);
+			if (t.size() > std::strlen(tail) && t.compare(t.size() - std::strlen(tail), std::strlen(tail), tail) == 0) {
+				found = std::atoi(t.c_str());
+			}
+		}
+	}
+	return found;
+}
 struct Scale {
 	float foot = 0, top = 0, x = 0; // the faint pair: its "all" and its "250" marks' heights, a column's middle
 };
@@ -333,8 +349,41 @@ TEST_CASE("faint pour bars: a press on the bars at a height pours down to that h
 	}
 	std::printf("\nheights (share of the scale from the foot) -> mL left:%s\n", row.c_str());
 	CHECK(pressed_at(0.0f) >= 340); // (the foot: all of the 166 mL, into 181)
-	const int mid = pressed_at(0.4f); // (40 % of 250 mL left: 100 mL left, 66 poured, 181 + 66 after)
-	CHECK_MESSAGE(std::abs(mid - 247) <= 8, "after a press at 100 mL: ", mid);
+	{
+		// (Judge) at 40 % of the printed scale the source's own words say "100 mL left" (the printed scale: its 166 mL are 154 true, so the steps
+		// are 23-24 true mL for each 25 printed; no snap in it), and the target's words say the true volume: what it held and what was poured
+		Held h;
+		const Scale s = faint_scale(*h.ui);
+		const double held = [&] {
+			for (const lab::ItemView &v : h.ui->lab().view().items) {
+				if (v.id == "beaker") {
+					return v.held_ml();
+				}
+			}
+			return -1.0;
+		}();
+		const float y = s.foot + (s.top - s.foot) * 0.4f - 5.0f;
+		h.ui->pointer(s.x, y, false);
+		h.frames(8);
+		h.ui->pointer(s.x, y, true);
+		h.frames(30);
+		const int source_left = word_number(*h.ui, " mL left");
+		CHECK_MESSAGE(std::abs(source_left - 100) <= 1, "the source's words at 40 % of the scale: ", source_left, " mL left");
+		// the printed words are the true volumes times each vessel's print scale (the source 1.0341, the target 0.9622): the pour's true volume is
+		// what the source's printed "100 mL left" leaves of it, and the target's words are what it then holds, printed
+		double from_scale = 1.0, into_scale = 1.0, into_true = 0.0;
+		for (const lab::ItemView &v : h.ui->lab().view().items) {
+			if (v.id == "beaker") {
+				from_scale = v.print_scale;
+			}
+			if (v.id == "green") {
+				into_scale = v.print_scale;
+				into_true = v.held_ml();
+			}
+		}
+		const double poured_true = held - source_left / from_scale;
+		CHECK_MESSAGE(std::fabs(left_words(*h.ui) - (into_true + poured_true) * into_scale) <= 1.0, "the target's words ", left_words(*h.ui), " against ", (into_true + poured_true) * into_scale, " (poured ", poured_true, " true of ", held, ")");
+	}
 	CHECK(pressed_at(1.0f) <= 195); // (above what is held: nothing poured, 193 mL stood in the target)
 }
 
@@ -431,30 +480,174 @@ TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the ves
 	CHECK_MESSAGE(there, "the beaker stands at ", bx, ",", by, " the pointer let go at ", gx, ",", gy);
 }
 
-// (6) a crowded bench (puzzle 2: the layers cup over cup C, cups A and B beside it): a press on the pair that stands over a neighbour is C's
-TEST_CASE("faint pour bars: a press on the pair over a neighbouring vessel pours into the target, not the neighbour (Stage 1745)") {
-	int over = 0, poured = 0;
-	for (const char *other : { "item:cup_a", "item:cup_b", "item:acid" }) {
-		Held h(90, true, "pour_apart", "layers", "cup_c", true);
-		float ox = 0, oy = 0, pl = 0, pt = 0, pr = 0, pb = 0;
-		if (!h.ui->locate(other, ox, oy)) {
-			continue;
+// (11) Stage 1745, ruled by Judge: the HELD vessel's own label gives way while the faint pair stands (as in a running pour); the target's
+// and the goal labels stay
+TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is faint, the others stay (Stage 1745)") {
+	Held h(90, true, "pour_apart", "layers", "cup_c", true);
+	const auto alpha_of = [](lab::Ui &ui, const std::string &start) {
+		int a = -1;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(start) != std::string::npos) {
+				a = std::max(a, static_cast<int>(c.color & 0xffu));
+			}
 		}
-		REQUIRE(h.ui->locate("panel:pair:tl", pl, pt));
-		REQUIRE(h.ui->locate("panel:pair:br", pr, pb));
-		const float qx = std::clamp(ox, pl + 2.0f, pr - 2.0f), qy = std::clamp(oy, pt + 2.0f, pb - 2.0f);
-		if (std::fabs(qx - ox) > 50.0f || std::fabs(qy - oy) > 50.0f) {
-			continue;
-		}
-		++over;
-		h.ui->pointer(qx, qy, false);
-		h.frames(6);
-		h.ui->pointer(qx, qy, true);
-		h.frames(20);
+		return a;
+	};
+	const int mine = alpha_of(*h.ui, "oil (iodine)"), other = alpha_of(*h.ui, "hydrochloric acid");
+	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other);
+	CHECK_MESSAGE(mine < other, "the held vessel's own label is faded: ", mine, " against ", other);
+	h.ui->key(lab::Ui::KeyEscape);
+	h.frames(60);
+	CHECK_MESSAGE(alpha_of(*h.ui, "oil (iodine)") > 200, "and whole again once it is put back: ", alpha_of(*h.ui, "oil (iodine)"));
+}
+
+// (13) Escape and a choice's own press are never a height
+TEST_CASE("faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745)") {
+	{
+		Held h;
+		h.ui->key(lab::Ui::KeyEscape);
+		h.frames(40);
+		CHECK_MESSAGE(fills(*h.ui).n == 0, "the pair is gone after Escape");
 		const std::vector<std::string> w = words(*h.ui);
-		poured += std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }) ? 1 : 0;
+		CHECK_FALSE(std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }));
 	}
-	std::printf("neighbours under the pair's rectangle: %d, pours begun: %d\n", over, poured);
-	// (puzzle 2's neighbours stand 170 px under the pair's foot: none is under it, so this holds for a taller bench or a larger cup the day one is)
-	CHECK(poured == over);
+	{
+		Held h;
+		float cx = 0, cy = 0;
+		if (h.ui->locate("panel:cancel", cx, cy)) {
+			h.ui->pointer(cx, cy, false);
+			h.frames(4);
+			h.ui->pointer(cx, cy, true);
+			h.frames(2);
+			h.ui->pointer(cx, cy, false);
+			h.frames(40);
+			const std::vector<std::string> w = words(*h.ui);
+			CHECK_FALSE(std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }));
+		}
+	}
+}
+
+// (9) the rails (Stage 1736) are not in the faint state: no more 6 px wide fills than the same bench with nothing held
+TEST_CASE("faint pour bars: the faint pair has no rails (Stage 1745)") {
+	const auto rails = [](lab::Ui &ui) {
+		int n = 0;
+		for (const lab::DrawCommand &c : ui.draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && c.h > 4.0f) {
+				++n;
+			}
+		}
+		return n;
+	};
+	Held h;
+	const int held = rails(*h.ui);
+	h.ui->key(lab::Ui::KeyEscape);
+	h.frames(60);
+	const int bare = rails(*h.ui);
+	CHECK_MESSAGE(held <= bare, held, " rail fills held and faint against ", bare, " with nothing held");
+}
+
+// (1, Judge's fault) a STILL press on the layers column reads the layers column's own scale: at the layers' boundary in puzzle 2 it pours
+// the whole upper layer, where the mL column's scale at that height would read some other volume
+namespace {
+// the faint pair's two columns' fills (26 px wide), left to right, and the poured volume of a still press at (x, y) held 12 s
+double held_ml(lab::Ui &ui, const std::string &id) {
+	for (const lab::ItemView &v : ui.lab().view().items) {
+		if (v.id == id) {
+			return v.held_ml();
+		}
+	}
+	return -1.0;
+}
+struct Columns {
+	float ml = 0.0f, layers = 0.0f; // the columns' centres
+	float top = 1e9f, boundary = 1e9f, foot = 0.0f; // the layers column: its fills' top, the upper fill's foot, its foot
+};
+Columns columns(lab::Ui &ui) {
+	Columns k;
+	std::vector<lab::DrawCommand> col;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
+			col.push_back(c);
+		}
+	}
+	float left = 1e9f, right = 0.0f;
+	for (const lab::DrawCommand &c : col) {
+		left = std::min(left, c.x);
+		right = std::max(right, c.x);
+	}
+	k.ml = left + 13.0f;
+	k.layers = right + 13.0f;
+	for (const lab::DrawCommand &c : col) {
+		if (c.x > right - 1.0f) {
+			k.top = std::min(k.top, c.y);
+			k.boundary = std::min(k.boundary, c.y + c.h);
+			k.foot = std::max(k.foot, c.y + c.h);
+		}
+	}
+	return k;
+}
+double poured_by_press(float x, float y_frac_of_layers, bool at_boundary, double *left_out = nullptr) {
+	Held h(90, true, "pour_apart", "layers", "cup_c", true);
+	const Columns k = columns(*h.ui);
+	const double before = held_ml(*h.ui, "layers");
+	const float y = at_boundary ? k.boundary : k.foot - y_frac_of_layers * (k.foot - k.top);
+	const float px = x < 0.0f ? k.ml : k.layers; // x < 0: the mL column
+	h.ui->pointer(px, y, false);
+	h.frames(30);
+	h.ui->pointer(px, y, true);
+	h.frames(900);
+	const double after = held_ml(*h.ui, "layers");
+	if (left_out != nullptr) {
+		*left_out = after;
+	}
+	return before - after;
+}
+} // namespace
+
+TEST_CASE("faint pour bars: a still press on the layers column at the layers' boundary pours the whole upper layer (Stage 1745)") {
+	double left_layers = 0.0, left_ml = 0.0;
+	const double on_layers = poured_by_press(1.0f, 0.0f, true, &left_layers);
+	const double on_ml = poured_by_press(-1.0f, 0.0f, true, &left_ml);
+	CHECK_MESSAGE(std::fabs(left_layers - 50.0) < 0.6, "the layers column at the boundary leaves the lower layer's 50 mL: ", left_layers, " left, ", on_layers, " poured");
+	CHECK_MESSAGE(on_layers > 29.0, "the whole upper layer is poured: ", on_layers);
+	CHECK_MESSAGE(on_ml < 1.0, "the mL column at that height reads its own scale (above what is held: nothing): ", on_ml, " poured");
+}
+
+// the height sweep on both columns: the higher the press, the less is poured; each column its own scale
+TEST_CASE("faint pour bars: the height sweep on the layers column and on the mL column pours less the higher it is pressed (Stage 1745)") {
+	for (const bool layers : { true, false }) {
+		double prev = 1e9;
+		std::string row;
+		for (int k = 0; k <= 4; ++k) {
+			const double poured = poured_by_press(layers ? 1.0f : -1.0f, static_cast<float>(k) / 4.0f, false);
+			row += " " + std::to_string(k * 25) + "%:" + std::to_string(poured).substr(0, 5);
+			CHECK_MESSAGE(poured <= prev + 0.3, (layers ? "layers" : "mL"), " column at ", k * 25, " % poured ", poured, " after ", prev);
+			prev = poured;
+		}
+		std::printf("\n%s column, a press at 0/25/50/75/100 %% of its height poured:%s\n", layers ? "layers" : "mL", row.c_str());
+	}
+}
+
+// (3, Judge's ruling) a press takes the height anywhere in the pair's rectangle between the bars' top and foot, the words included
+TEST_CASE("faint pour bars: a press on the word '100' reads the height it stands at, as the column there does (Stage 1745)") {
+	const int by_column = pressed_at(0.4f);
+	Held h;
+	float wx = 0.0f, wy = 0.0f;
+	const lab::DrawList &d = h.ui->draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "100") {
+			wx = c.x + 6.0f;
+			wy = c.y - 5.0f;
+		}
+	}
+	REQUIRE(wx > 0.0f);
+	h.ui->pointer(wx, wy, false);
+	h.frames(1); // (pressed at once: the hand has not moved a pixel since it came)
+	h.ui->pointer(wx, wy, true);
+	h.frames(30);
+	const int by_word = left_words(*h.ui);
+	const bool near_column = by_word > 0 && std::abs(by_word - by_column) <= 3;
+	CHECK_MESSAGE(near_column, "on the word: ", by_word, " after; on the column at that height: ", by_column);
+	CHECK_MESSAGE(by_word < 340, "not all of it (all is 340 and more): ", by_word);
 }

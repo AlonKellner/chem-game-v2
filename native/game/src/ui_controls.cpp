@@ -1015,16 +1015,18 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 auto Ui::Impl::chips_rest_frame() -> void {
 	if (hover_at >= 0 && hover_to < 0 && !panel && carrying && clock - hover_since >= CHIPS_REST_S) {
 		hover_to = hover_at;
-		bar_x = sx(px); // (Stage 1745: where the faint pair stands, and the press keeps it: the pointer's place at the rest)
-		bar_y = sy(py);
-		rest_x = ptr_x;
-		rest_y = ptr_y;
+		if (!pouring) { // (a pour under way keeps the pair where the press put it)
+			bar_x = sx(px); // (Stage 1745: where the faint pair stands, and the press keeps it: the pointer's place at the rest)
+			bar_y = sy(py);
+			rest_x = ptr_x;
+			rest_y = ptr_y;
+		}
 	}
 	// (Stage 1745) the cup stays over its target while the pointer is on the pair or on the way to it, eased (SM1) there and back to the hand
 	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
 	hold_at = a11y_clock;
 	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
-	const bool keep = pouring && faint_hold; // (a pour that began from the pair keeps the cup where it stood: the aim reads the pointer itself)
+	const bool keep = false; // (a pour that began from the pair lets the cup ease back to the hand: the aim reads the pointer itself, main's cases read the line at the pointer)
 	const float want_x = keep ? hold_ox : on ? rest_x - ptr_x : 0.0f, want_y = keep ? hold_oy : on ? rest_y - ptr_y : 0.0f;
 	faint_hold = on || keep;
 	const float k = static_cast<float>(std::min(1.0, dt / 0.15));
@@ -1973,13 +1975,13 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
 		aim_tilt = -1.0;
-		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair's columns: the aim at the pointer's own height, the line and snap as after the press
-			bar_follow(faint_aim_y, false);
-		}
-		faint_aim_y = -1.0f;
 		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
 			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
 		}
+		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair: the aim at the pointer's own height, on the side it stands on (set first), the line and snap as after the press
+			bar_follow(faint_aim_y, false);
+		}
+		faint_aim_y = -1.0f;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
