@@ -178,6 +178,7 @@ public:
 	float pass_scale() const;
 	// (Stage 1275) the angle a pass's pixel subtends at the eye of a person at the bench (optics_eye_deg_per_px at the
 	// view's scale: the bench's glassware's pixels a centimetre)
+	// (Stage 1743) 0, no glare, while the view is the infrared's
 	double eye_deg_per_px() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the

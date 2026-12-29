@@ -2004,6 +2004,10 @@ struct Ui::Impl {
 			int64_t ticks = 0; // the lab's, then
 			double speed = 1.0; // the clock's speed, then
 		};
+		// (Stage 1743, SM1) what drips from its tip, since nothing hung from it nor fell: where it began at once (an amount
+		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
+		bool drips = false;
+		Eased drip;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
 		std::vector<Change> changes;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
@@ -2049,6 +2053,7 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
 	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
 	static constexpr double PLUME_MIX_S = 0.5, PLUME_GONE = 0.01;
