@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1725; puzzles in shelves)
+
+- `docs/TDD_1725_PUZZLES_BY_SHELVES.md`. The user's play note 5: four puzzles (four_clear_cups, filter_hot, balloon_full, too_little_water) have
+  their things laid out in shelves, positions only, and `test_puzzle_fit_1725.cpp` holds the rectangle of the screen's ratio round them to 1.2 times
+  the least their sizes allow; the 50 puzzles not yet laid out are listed by name and the list only shrinks.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

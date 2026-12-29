@@ -19,7 +19,7 @@ changes nothing; the scripted `pour all` stops with the liquid and drags none). 
   right-hand bar at the line above the chalk. `docs/roadmap/PUZZLE_WALKTHROUGHS.md` and `data/sources.json` are brought into line.
 - B's chalk limit stays at 0.02 g.
 
-**Not done, named:** puzzles 6 and 7's hints still say "pour gently" (a slow pour for a settling cloud): each belongs with its own goals review;
+**Not done, named:** a line aimed on the *receiving* vessel's bar does not get the drop (`by_into`), so a bed there could still be tipped; it needs a receiver with a bed under liquid, to be tried once at a person's pace (Judge, 2026-12-29), a small mend of its own if it tips. Also: puzzles 6 and 7's hints still say "pour gently" (a slow pour for a settling cloud): each belongs with its own goals review;
 the pour's gentle control is Flow's to remove.
 
 | Phase | What | Test (`test_puzzle_no_room_layer_1724.cpp`, at a person's pace) |
