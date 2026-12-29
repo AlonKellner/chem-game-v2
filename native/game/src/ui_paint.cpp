@@ -666,7 +666,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 	const auto region_tint = [&](double p, uint32_t otherwise) {
 		const lab::Region r = ranged ? pour_rail.range.at(p) : lab::Region::None;
-		return r == lab::Region::Green ? GOOD : r == lab::Region::Yellow ? WARN : r == lab::Region::Red ? BAD : otherwise;
+		return r == lab::Region::Green ? RAIL_GREEN : r == lab::Region::Yellow ? RAIL_YELLOW : r == lab::Region::Red ? RAIL_RED : otherwise;
 	};
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), held_back ? mark : region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
@@ -681,8 +681,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool spills = into_spills(over);
 	const double expected = into_expected();
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
-	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
-	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
+	const uint32_t line = ranged && !held_back ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
+	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
@@ -1270,7 +1270,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			}
 		}
 		cuts.push_back(pr.most);
-		const auto rail_of = [&](float x, const std::function<float(double)> &y_on) {
+		const auto rail_of = [&](float x, float outer, const std::function<float(double)> &y_on) {
 			float edge_prev = 0.0f;
 			for (size_t k = 0; k + 1 < cuts.size(); ++k) {
 				const lab::Region reg = pr.at(0.5 * (cuts[k] + cuts[k + 1]));
@@ -1283,11 +1283,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 					top -= RAIL_STUB; // (past its top: the red a fixed stub over the bar)
 				}
 				// (the colours meet at their boundary, a pixel between them centred on it)
-				const float gap = k > 0 ? 0.5f : 0.0f, gap_end = k + 2 < cuts.size() ? 0.5f : 0.0f;
+				const float gap = k > 0 ? 1.0f : 0.0f, gap_end = k + 2 < cuts.size() ? 1.0f : 0.0f;
 				const float up = rails->pours ? top + gap_end : top + gap, lower = rails->pours ? foot - gap : foot - gap_end;
 				(void)edge_prev;
 				if (lower - up > 0.0f) {
-					rect_fill(Rect{ x, up, RAIL_W, lower - up }, reg == lab::Region::Green ? GOOD : reg == lab::Region::Yellow ? WARN : BAD);
+					rect_fill(Rect{ x - 1, up - 1, RAIL_W + 2, lower - up + 2 }, rgba(30, 34, 40, 200));
+					rect_fill(Rect{ x, up, RAIL_W, lower - up }, reg == lab::Region::Green ? RAIL_GREEN : reg == lab::Region::Yellow ? RAIL_YELLOW : RAIL_RED);
 				}
 			}
 			if (!pr.green()) {
@@ -1302,21 +1303,22 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 				cl = mid + dir_l * 5.0f;
 				cm = mid - dir_l * 5.0f;
 			}
-			const float cx = x + 0.5f * RAIL_W;
+			// real drops, 11 px high, beside the rail on its outer side, level with the end they mark: one, and three side by side
 			const auto drops = [&](float y, int n) {
-				const float xs[3] = { -2.6f, 2.6f, 0.0f }, ys[3] = { 1.5f, 1.5f, -2.4f };
 				for (int i = 0; i < n; ++i) {
-					circle(cx + (n == 1 ? 0.0f : xs[i]), y + (n == 1 ? 0.0f : ys[i]), 3.2f, BAR_EDGE);
-				}
-				for (int i = 0; i < n; ++i) {
-					circle(cx + (n == 1 ? 0.0f : xs[i]), y + (n == 1 ? 0.0f : ys[i]), 2.2f, rgba(236, 240, 246));
+					const float cx = (outer < 0.0f ? x - 8.0f : x + RAIL_W + 8.0f) + outer * 9.0f * static_cast<float>(i);
+					for (int pass = 0; pass < 2; ++pass) {
+						const float e = pass == 0 ? 1.5f : 0.0f; // (edge first, the drop over it)
+						polygon({ cx, y - 6.0f - e, cx - 3.6f - e, y + 1.0f, cx + 3.6f + e, y + 1.0f }, pass == 0 ? BAR_EDGE : rgba(236, 240, 246));
+						circle(cx, y + 2.6f, 3.8f + e, pass == 0 ? BAR_EDGE : rgba(236, 240, 246));
+					}
 				}
 			};
 			drops(cl, 1);
 			drops(cm, 3);
 		};
-		rail_of(left - 2.0f - RAIL_W, [&](double ml) { return bar.y_of(ml); });
-		rail_of(rx + BAR_W + 2.0f, [&](double ml) { return layer_y(ml); });
+		rail_of(left - 2.0f - RAIL_W, -1.0f, [&](double ml) { return bar.y_of(ml); });
+		rail_of(rx + BAR_W + 2.0f, 1.0f, [&](double ml) { return layer_y(ml); });
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
 	if (driven && bar_veil < 1.0f) {
@@ -1607,7 +1609,9 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_marks(); // (Stage 1559) each mark's letter, on its square
 	paint_labels(); // (Stage 1245) over the room, under every panel
-	paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
+	if (!pour_bar()) { // (Stage 1736: the signs give way while a pour's bars stand: their words need the room)
+		paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner
+	}
 	paint_goal_strip(); // (Stage 1513) the bench's handed-in goals, in the room's top-left corner
 	paint_held_back(); // (Stage 1663) what the lab held back of a command it took, above the bench, over the room
 	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
@@ -1625,10 +1629,12 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_tables_panel(); // (Stage 1712) the tables' tab's panel, its buttons; its body under them
 	paint_reference_tab(); // (Stage 1649) the compendium's body in the rectangle the screen gave it, if it did
 	paint_debug();
-	if (chips_shown()) {
+	if (chips_shown() && !pour_bar()) { // (Stage 1736: not under a pour's bars: the words by them need the room)
 		paint_panel(); // (Stage 738: pinned, or the hovered pair's)
 	}
-	paint_label_ring(); // (Stage 1246)
+	if (!pour_bar()) { // (Stage 1736: the hazard icons give way while a pour's bars stand: their words need the room)
+		paint_label_ring(); // (Stage 1246)
+	}
 	if (pouring && chip_from_ml >= 0.0 && drag >= 0 && pour_over >= 0) {
 		// (Stage 738) a chip held: what has gone, counted as it goes
 		const Rect r = rect(pour_over);

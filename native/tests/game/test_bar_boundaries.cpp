@@ -1627,3 +1627,46 @@ TEST_CASE("bar target monotone: BM1 fires on a line that turns back, passes over
 	}
 	CHECK(lab::check_BM1(glide).empty());
 }
+
+// (Stage 1736; the user, 2026-12-28 18:24Z and 18:29Z "I like rail option A") a pour's four rails: one per bar column, on its outer side, each
+// a strip of colour from the least that can be poured to the most, in the regions the pure function gives; read off the drawn rectangles
+namespace {
+
+struct RailRect {
+	float y0, y1;
+	uint32_t colour;
+};
+
+std::vector<RailRect> rail_at(lab::Ui &ui, float x, float lo, float hi) {
+	std::vector<RailRect> out;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		const bool tint = c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff;
+		if (c.type == lab::DrawCommand::Rect && tint && std::fabs(c.w - 6.0f) < 0.01f && std::fabs(c.x - x) < 0.6f && c.y >= lo - 12.0f && c.y + c.h <= hi + 12.0f) {
+			out.push_back(RailRect{ c.y, c.y + c.h, c.color });
+		}
+	}
+	std::sort(out.begin(), out.end(), [](const RailRect &a, const RailRect &b) { return a.y0 < b.y0; });
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("pour rails: each of the four bars has its rail on its outer side, its colours run unbroken from one end to the other with a pixel at most between them (Stage 1736)") {
+	Pouring p(true, true);
+	p.reach(880.0f, 600.0f, 0.3, 0.3);
+	const float ml_x = kMl - 9.0f, ly_x = kLy + 29.0f; // (the mL column's left, the layers' column's right)
+	for (const float x : { ml_x, ly_x }) {
+		for (const bool upper : { true, false }) {
+			const std::vector<RailRect> rail = rail_at(*p.ui, x, upper ? 0.0f : kPourBelow, upper ? kPourBelow : 5000.0f);
+			REQUIRE_MESSAGE(!rail.empty(), "a rail at x ", x, upper ? " above" : " below", " the press");
+			for (size_t k = 1; k < rail.size(); ++k) {
+				CHECK_MESSAGE(rail[k].y0 - rail[k - 1].y1 <= 2.01f, "no gap over two pixels between colours at ", rail[k].y0, ": ", rail[k].y0 - rail[k - 1].y1);
+				CHECK_MESSAGE(rail[k].colour != rail[k - 1].colour, "a colour is one strip");
+			}
+		}
+	}
+	// the target's: green nearest the foot (the least poured), red the farthest (the pouring pair's runs the other way)
+	const std::vector<RailRect> into = rail_at(*p.ui, ml_x, kPourBelow, 5000.0f), pour = rail_at(*p.ui, ml_x, 0.0f, kPourBelow);
+	CHECK_MESSAGE(into.back().colour == 0x3cc060ffu, "the target's green lies lowest, at its foot side");
+	CHECK_MESSAGE(pour.front().colour == 0x3cc060ffu, "the pouring bar's green lies highest, at its top");
+}

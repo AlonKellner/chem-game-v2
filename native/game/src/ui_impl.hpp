@@ -2290,7 +2290,8 @@ struct Ui::Impl {
 		bool pours = true;
 	};
 	static constexpr double RAIL_DROP_ML = 0.05; // (the least poured where the lab gives no drop: Stage 1709's BAR_NEAR_ML, the bar's own resolution)
-	static constexpr float RAIL_W = 4.0f, RAIL_PAD = 8.0f, RAIL_STUB = 10.0f;
+	static constexpr uint32_t RAIL_GREEN = 0x3cc060ffu, RAIL_YELLOW = 0xf0d428ffu, RAIL_RED = 0xf05a5aff;
+	static constexpr float RAIL_W = 6.0f, RAIL_PAD = 40.0f, RAIL_STUB = 10.0f;
 	struct Bar {
 		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
 		int out = 1; // the side it is written on, away from its vessel: 1 its right, -1 its left
