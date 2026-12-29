@@ -507,7 +507,7 @@ TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is 
 }
 
 // (13) Escape and a choice's own press are never a height
-TEST_CASE("faint pour bars: Escape puts the vessel back as today (Stage 1745)") {
+TEST_CASE("faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745)") {
 	{
 		Held h;
 		h.ui->key(lab::Ui::KeyEscape);
@@ -516,7 +516,35 @@ TEST_CASE("faint pour bars: Escape puts the vessel back as today (Stage 1745)") 
 		const std::vector<std::string> w = words(*h.ui);
 		CHECK_FALSE(std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }));
 	}
-	// (the choice 'cancel' is not on the screen while the pair is faint, nothing being pinned: test_actions.cpp holds it, a press on it never a height)
+	// (Judge's request 1974) 'cancel' is on the screen while the pair is faint: a press on it closes the choices as on main (test_actions.cpp:
+	// "cancelled: closed, still in hand"), the pair goes, nothing pours, and both vessels keep their amounts
+	{
+		Held h;
+		float cx = 0, cy = 0, ix = 0, iy = 0;
+		REQUIRE(h.ui->locate("panel:cancel", cx, cy));
+		const auto held_ml = [&](const char *id) {
+			for (const lab::ItemView &v : h.ui->lab().view().items) {
+				if (v.id == id) {
+					return v.held_ml();
+				}
+			}
+			return -1.0;
+		};
+		const double beaker = held_ml("beaker"), green = held_ml("green");
+		h.ui->pointer(cx, cy, false);
+		h.frames(4);
+		h.ui->pointer(cx, cy, true);
+		h.frames(2);
+		h.ui->pointer(cx, cy, false);
+		h.frames(120);
+		float ox = 0, oy = 0;
+		CHECK_FALSE(h.ui->locate("panel:cancel", ox, oy));
+		CHECK_FALSE(h.ui->locate("panel:pour", ox, oy));
+		CHECK_MESSAGE(fills(*h.ui).n == 0, "the pair is gone after cancel");
+		CHECK(h.ui->locate("item:beaker", ix, iy));
+		CHECK_MESSAGE(held_ml("beaker") == doctest::Approx(beaker), "no pour began: the beaker keeps its amount");
+		CHECK_MESSAGE(held_ml("green") == doctest::Approx(green), "and the target keeps its");
+	}
 }
 
 // (9) the rails (Stage 1736) are not in the faint state: no more 6 px wide fills than the same bench with nothing held
@@ -671,6 +699,25 @@ TEST_CASE("faint pour bars: a press off the rest point and a tremor of 1 to 3 px
 		h.frames(900);
 		const double left = held_ml(*h.ui, "beaker");
 		CHECK_MESSAGE(left < 0.5, "tremor ", tremor, " px: ", left, " mL left in the beaker");
+	}
+}
+
+// (review of e3dad6247, blocker) the pointer rests on the bars, comes back to the target and presses within a few frames: the cup is still
+// easing off its hold, and a 1-3 px tremor must still pour all of it
+TEST_CASE("faint pour bars: a press soon after leaving the bars and a tremor still pours all of it (Stage 1745)") {
+	for (const float tremor : { 1.0f, 3.0f }) {
+		Held h(90, true, "pour_apart", "layers", "cup_c", true);
+		const Columns c = columns(*h.ui);
+		h.ui->pointer(c.ml, c.boundary, false);
+		h.frames(30);
+		const float qx = h.x, qy = h.y + 28.0f;
+		h.ui->pointer(qx, qy, false);
+		h.frames(2);
+		h.ui->pointer(qx, qy, true);
+		h.frames(1);
+		h.ui->pointer(qx, qy + tremor, true);
+		h.frames(900);
+		CHECK_MESSAGE(held_ml(*h.ui, "layers") < 0.5, "tremor ", tremor, " px: ", held_ml(*h.ui, "layers"), " mL left");
 	}
 }
 

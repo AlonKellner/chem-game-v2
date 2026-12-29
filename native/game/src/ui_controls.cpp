@@ -1022,7 +1022,7 @@ auto Ui::Impl::chips_rest_frame() -> void {
 			rest_y = ptr_y;
 		}
 	}
-	// (Stage 1745) the cup stays over its target while the pointer is on the pair or on the way to it, eased (SM1) there and back to the hand
+	// (Stage 1745) the cup stays over its target while the pointer is on the pair's rectangle, eased (SM1) there and back to the hand
 	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
 	hold_at = a11y_clock;
 	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
@@ -1956,7 +1956,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_press_y = sy(py); // (the shake guard measures from the press itself, not from where a faint pair stood)
+		bar_press_y = pointer_screen_y; // (the shake guard measures from the press itself, the pointer's own height: not the cup's, which eases off its hold, nor where a faint pair stood)
 		if (!faint_kept) {
 			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 			bar_y = sy(py);

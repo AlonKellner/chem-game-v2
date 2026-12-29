@@ -35,7 +35,7 @@ sweep and the still-press cases above and is not a separate play.
 passes on base: faint pour bars: a press off the rest point and a tremor of 1 to 3 px pours all of it, as on main (Stage 1745): it holds main's pour-all for a tremor, which the stage's aim (bar_follow's shake guard) must keep; the review's blocker was that the stage could break it, and this case is what proves the mend.
 passes on base: faint pour bars: the words stand where the press leaves them (Stage 1745): it holds the words as main's press leaves them, which the stage must keep; before the press main shows no pair, and its words after the press are the same
 passes on base: faint pour bars: leaving the pair and letting go at once sets the vessel down where the pointer is (Stage 1745): it holds main's setting-down, which the stage must keep; on main there is no pair to leave
-passes on base: faint pour bars: Escape puts the vessel back as today (Stage 1745): it holds main's Escape, which the stage must keep. ("cancel" is not on the screen while the pair is faint, nothing being pinned; test_actions.cpp holds it.)
+passes on base: faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745): it holds main's Escape and main's cancel (choices closed, vessel still in hand, nothing poured, both amounts kept), which the stage must keep. "cancel" IS on the screen while the pair is faint (an earlier note said it was not: untrue, mended by Judge's request 1974); the case presses it and checks the choices close, the pair goes, the vessel stays in hand and no pour begins in 120 frames. Not shown to fail with the press let through to the height (the chip press is taken before the carry press reaches the height code, so a mutation needs the chips' handler turned off).
 passes on base: faint pour bars: the faint pair has no rails (Stage 1745): on main no pair stands before the press, so no rails are drawn there either; it fails only if the stage's faint pair were to draw rails
 passes on base: faint pour bars: the height sweep on the layers column and on the mL column pours less the higher it is pressed (Stage 1745): it holds the pour's heights after the press, as main has them (a hold then aim); the stage must give the same answers from one still press, and the boundary case above fails on base
 passes on base: faint pour bars: the 'pour it all (hold: by hand)' button held brings the same bars (Stage 1745): main's held button already shows the bars; it holds that this stays so beside the faint pair
@@ -47,3 +47,9 @@ passes on base: faint pour bars: the 'pour it all (hold: by hand)' button held b
 - `faint_last` is dropped if its item index now names another item or none (a rollback).
 - Dead `keep` and `faint_hold` removed. The cup stays over its target only while the pointer is on the pair's rectangle (not on the way to it): rule 4 says so.
 - GAME_SPEC §13 now has the rule; the CHANGELOG entry stands under its title. The bare-bench case checks the beaker's place.
+
+## Review of e3dad6247, mended
+
+- Blocker: the shake guard's `bar_press_y` is the pointer's own height (`pointer_screen_y`), not the cup's (`py` carries `hold_oy`, easing off over ~0.15 s after the pair); case: rest on the bars, return, press within 2 frames, then a 1-3 px tremor, still pours all.
+- Comment on the hold now says "the pair's rectangle". The cancel case is added (above).
+- Left: the snap wedges and the spill warning's triangle show whole at the press's first frame, and the line/words/rails ease has no test of its own; both noted for a later smoothness stage (item 5).
