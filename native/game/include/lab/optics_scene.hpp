@@ -176,6 +176,9 @@ inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its ma
 // now was then, from that middle: a pixel's part was at m + R(p - m) + (y, z). TURN_CARRIED: the most sine a frame carried
 inline constexpr double CARRY_TURNED = 8.0;
 inline constexpr double TURN_CARRIED = 0.5;
+// (Stage 1737) and the slot after a turned carry, its w CARRY_LIQUID, its x -1 (no body's): the liquid it holds, its surface's
+// rise on the screen from now back to then (y, pixels; where the glass's map takes it) and where its surface is now (z)
+inline constexpr double CARRY_LIQUID = 32.0;
 static_assert(TURN_CARRIED < 1.0 && CARRY_TURNED - TURN_CARRIED > 1.5); // (a turn back, its sine less than naught, is still more than CARRY_TURNED - 1 and never read as reshaped)
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer

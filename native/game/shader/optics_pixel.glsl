@@ -48,6 +48,7 @@ const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what e
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
 const float CARRY_TURNED = 8.0; // (Stage 1737) a turned body's carry: w is CARRY_TURNED and its sine, either way (lab/optics_scene.hpp)
+const float CARRY_LIQUID = 32.0; // (Stage 1737: the slot after a turned carry: its liquid's surface's rise, and where it is now)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -13627,6 +13628,9 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 		int body = -1;
 		if (k >= 0) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
+			if (c.w > CARRY_LIQUID - 1.0) {
+				continue; // (Stage 1737: a turned carry's liquid, no body's)
+			}
 			if (c.w > 0.5 && c.w < 1.5) {
 				continue; // (reshaped: it stands where it stood, and no other's pixel is its)
 			}
@@ -13661,6 +13665,20 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 				carry_over = carried_over_another(q);
 				if (c.w > CARRY_TURNED - 1.0) {
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
+					// (the liquid it holds goes by its surface's rise as well: a pixel that sees it, and one of the glass the
+					// surface has left or reached, between where it is now and where the glass's map takes where it was)
+					vec4 liquid = j + 1 < n ? scene_vec(CARRY_BASE + 2 + j) : vec4(0.0);
+					if (liquid.w > CARRY_LIQUID - 1.0 && p.y >= liquid.z - abs(liquid.y) - 1.0) {
+						bool wet = p.y <= liquid.z + 1.0;
+						for (int k2 = 0; k2 < MAX_LAYERS; k2++) {
+							if (k2 >= q.layers) {
+								break;
+							}
+							Layer l = k2 == 0 ? q.l0 : k2 == 1 ? q.l1 : k2 == 2 ? q.l2 : q.l3;
+							wet = wet || (body_of(l.body) == q.refractor && l.depth_cm > 0.0);
+						}
+						from.y = wet ? from.y + liquid.y : from.y;
+					}
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
 				if (c.w > 0.5) {

@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <string>
 #include <tuple>
@@ -4610,6 +4611,35 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					put(CARRY_BASE + 1 + carries, 2, sy - my);
 					put(CARRY_BASE + 1 + carries, 3, CARRY_TURNED + sine);
 					++carries;
+					// and what it holds, liquid with a surface (its lie's room's up and level, in its frame): the surface's own rise
+					// or fall on the screen between the two scenes, where the glass's map takes the surface's part now (its
+					// middle's) and where the surface was then, as one more slot after it (CARRY_LIQUID): the liquid's pixels go
+					// with the glass and by that more, so its surface shows where it stands as it drains or fills
+					const auto surface_y = [](const double *lie, double cm, double x) {
+						const bool turned = lie[3] != 0.0;
+						const double c = turned ? lie[6] : 1.0, s = turned ? lie[7] : 0.0, px = turned ? lie[4] : 0.0, py = turned ? lie[5] : 0.0;
+						const double mid = lie[8] + 0.5 * lie[10], foot = lie[9] + lie[11];
+						const auto level = [&](double y) {
+							const double bx = px + (x - px) * c + (y - py) * s, by = py - (x - px) * s + (y - py) * c;
+							return (lie[12] * (bx - mid) + lie[13] * (foot - by)) * cm;
+						};
+						const double l0 = level(0.0), k = level(1.0) - l0;
+						return std::abs(k) > 1.0e-9 ? (lie[15] - l0) / k : std::numeric_limits<double>::quiet_NaN();
+					};
+					const double cm_now = t[at + FORM * 4 + 1], cm_then = scene.table[was_at + FORM * 4 + 1];
+					if (lie_is[14] > 0.5 && lie_was[14] > 0.5 && carries < CARRY_MOST && cm_now > 0.0 && cm_then > 0.0) {
+						const double y_now = surface_y(lie_is, cm_now, mx);
+						const double cs = std::sqrt(std::max(1.0 - sine * sine, 0.0));
+						const double gx = mx - sine * (y_now - my) + (sx - mx), gy = my + cs * (y_now - my) + (sy - my);
+						const double rise = surface_y(lie_was, cm_then, gx) - gy;
+						if (std::isfinite(y_now) && std::isfinite(rise) && std::abs(rise) < 0.25 * static_cast<double>(is[3])) {
+							put(CARRY_BASE + 1 + carries, 0, -1.0);
+							put(CARRY_BASE + 1 + carries, 1, rise);
+							put(CARRY_BASE + 1 + carries, 2, y_now);
+							put(CARRY_BASE + 1 + carries, 3, CARRY_LIQUID);
+							++carries;
+						}
+					}
 					for (const float *r : { is, was }) {
 						carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
 						carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
