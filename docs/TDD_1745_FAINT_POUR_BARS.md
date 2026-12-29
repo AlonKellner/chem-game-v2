@@ -85,4 +85,4 @@ the same thing (a press that does something other than the bars showed) be held 
 - **Sweep B, by keys** (`sweep B by keys ...`): each of the 27 elements the tree offers, pressed by Enter and the four arrows from the same standing:
   an element has a place on the screen; only pour and gentle pour (Enter) change what the vessel holds; the slider's keys pin the choices and keep the
   vessel in hand. Run against the unmended header it fails (held 0, slider 0).
-- passes on base: none of these cases is claimed to pass on main (the faint pair is 1745's own).
+- No sweep case passes on main (the faint pair is 1745's own).
