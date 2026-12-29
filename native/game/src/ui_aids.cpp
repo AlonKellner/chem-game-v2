@@ -362,9 +362,15 @@ auto Ui::Impl::paint_reference() -> void {
 		if (k == 1) { // (Stage 1487: the "elements" entry is the compendium's periodic table, Stage 58's page gone)
 			const RefMap nb = ref_map_of(REF_DESIGN, true); // (Stage 1649) the notebook is the body's identity host: its own design
 			const RefScope scope(*this, &nb);
+			paint_page_one = true; // (going out too, it is the one hosted: the page there fades, no list in its place)
 			paint_ref_body(); // the compendium's body: a page, else the list or the table
+			paint_page_one = false;
 		} else if (k == 2) {
 			paint_reactions();
+		} else if (k == MIXTURES_PAGE) { // (Stage 1730: chosen in the panel, the notebook opened on it)
+			const RefMap nb = ref_map_of(REF_DESIGN, true);
+			const RefScope scope(*this, &nb);
+			paint_mixtures();
 		} else {
 			paint_ref_page(k); // (Stage 1486, §13.35) a table: the densities, the solubility, the dyes' colours, the metals' willingness
 		}

@@ -138,6 +138,9 @@ auto Ui::Impl::ref_given(int page) const -> bool {
 	if (page < 0 || page >= PAGE_COUNT) {
 		return false;
 	}
+	if (page == MIXTURES_PAGE) {
+		return true; // (Stage 1730: as the compendium, always)
+	}
 	const std::vector<std::string> pages = ref_pages();
 	return std::find(pages.begin(), pages.end(), PAGES[page]) != pages.end();
 }
@@ -145,7 +148,7 @@ auto Ui::Impl::ref_given(int page) const -> bool {
 // the strip: the pages met (elements, compendium, reactions) in its first row, the tables in its second, each button as
 // wide as its word at 13 px and 12, 8 px apart, at least 24 px high
 auto Ui::Impl::ref_button(int page, Rect &r) const -> bool {
-	if (!ref_given(page)) {
+	if (!ref_given(page) || page == MIXTURES_PAGE) {
 		return false;
 	}
 	const bool table = page >= FIRST_TABLE_PAGE;
@@ -176,7 +179,7 @@ std::string Ui::reference_page() const {
 // ---- the tables, as the bench gives them
 
 auto Ui::Impl::ref_table(int page) const -> const reftab::RefTable * {
-	if (page < FIRST_TABLE_PAGE || page >= PAGE_COUNT || !ref_given(page)) {
+	if (page < FIRST_TABLE_PAGE || page >= PAGE_COUNT || page == MIXTURES_PAGE || !ref_given(page)) {
 		return nullptr;
 	}
 	const size_t t = static_cast<size_t>(page - FIRST_TABLE_PAGE);
@@ -266,6 +269,9 @@ auto Ui::Impl::ref_share(int page) const -> float {
 }
 
 auto Ui::Impl::ref_settle() -> void {
+	if (page_leaving && (reference_page == 1 || (ref_target == reference_page && ref_share(1) <= 0.0f))) {
+		page_shut(); // (Stage 1730: its fade is over, or the compendium is asked for again)
+	}
 	const bool continued = a11y_clock - ref_last < 0.25;
 	ref_last = a11y_clock;
 	const int now = reference_page;
@@ -643,7 +649,7 @@ auto Ui::Impl::ref_given_words() const -> std::string {
 auto Ui::Impl::ref_open_given() -> void {
 	const std::vector<std::string> pages = ref_pages();
 	int page = 1;
-	for (int k = FIRST_TABLE_PAGE; k < PAGE_COUNT && page == 1; ++k) {
+	for (int k = FIRST_TABLE_PAGE; k < MIXTURES_PAGE && page == 1; ++k) {
 		page = std::find(pages.begin(), pages.end(), PAGES[k]) != pages.end() ? k : page;
 	}
 	open_tables(page); // (Stage 1712) the tables' tab
