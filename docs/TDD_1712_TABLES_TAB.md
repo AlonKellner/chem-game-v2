@@ -121,9 +121,9 @@ Year1 and the Judge settled it after the first look).
 
 | mend (round 5) | taken out as | test | the failing line |
 |---|---|---|---|
-| a release over the panel is a drop outside | the guard out | `tables tab: a vessel carried onto the open panel ...`; `tables round 3: the panel open over the lab ...` | see the run below |
-| the toggle reads what is shown | `pinned` read instead | `tables round 3: the tables pinned and the details over them ...` | see the run below |
-| the play clicks the handle | the click out | `tables round 3: the tables' play ...` | `test_tables_round3.cpp` `opened` and `missed` |
+| a release over the panel is a drop outside | the guard out | `tables tab: a vessel carried onto the open panel ...` | `test_tables_tab.cpp:201` (the vessel is no longer where it was taken from) |
+| the toggle reads what is shown | `pinned` read instead | `tables round 3: the tables pinned and the details over them ...` | `test_tables_round3.cpp:720`, `:723` |
+| the play clicks the handle | the click out | `tables round 3: the tables' play ...` | `test_tables_round3.cpp:701` `opened`, `:703` `missed` |
 
 ## The mends and the test that fails without each (mend taken out, its test run, the failing line)
 
