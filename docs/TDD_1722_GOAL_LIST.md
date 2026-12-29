@@ -43,3 +43,10 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 
 
 - Stage 1750 (main merged): the goals' labels are part of a bench's mark, so 57 of the written puzzles asked to be compared again; the only change to any bench is a `label` on its goals, so each was stamped again as it stood (`says` and its allowance kept), by `written_puzzles.stamp`.
+
+## Review round 4 (the inbox's rejection of request 1986), mended
+
+- **What is built**: one column of up to 24 rows (`GOAL_CHIPS_A_COLUMN`), not two columns; the list is as wide as its widest label in the screen's own font (`goal_chip_w()`: 42 px + `typeset::width(words, 13)` + 70 px, never under 312 px). No row's words are cut with "...".
+- Held by `every shipped puzzle's every goal row shows its label whole, inside its box, none ending in "..."` over every goal of every bench in `data/puzzles.json`. Mutant: `goal_chip_w()` returning 312 fails it (9 assertions).
+- The hover card tells the label, each term with its limit ("calcium_ion ...: at least 0.045 mol"), what is there now ("now 57.9 g total mass ...") and the state; a secret bench keeps its name and state alone (`the hover card tells the label, each term ...`).
+- Pictures of the built screen (Godot play, real pixels): `inbox/pictures/stage1722_row_card_lit_1920.png` (row, card whole, vessel lit), `stage1722_met_1920.png` (a goal reached), `stage1722_widest_label_1280x720.png` (`pink_saved`, the widest label, whole, at 1280 x 720), `stage1722_row_card_1280x720.png`. Storage is shut in all. A part-way goal picture is not owed here: the bar's fill is read by the existing bar test.
