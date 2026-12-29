@@ -281,6 +281,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1734.4 (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
+
+- `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
+  one_burner have their things in one row, a square between (positions only); each fits 1.0 times the least its
+  sizes allow (the fit check holds two rectangles to the same limit: the old one, every thing counted as on main, and beside it the one a player sees, without what the setup puts under a vessel: 17a, 17b, 18, 22 are 23, 23, 29 and 11 squares wide by it, 28, 28, 34 and 15 by the old; bead_hangs' tall glass at [24, 21], feet level; no limit moved) and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
+
+## 0.1734.3 (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
+
+- `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is
+  drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
+  pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
+- What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
+  its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
+  were in use.
+- A fault that came with Stage 1712: on every frame of the tables panel's slide its lists' rules ran across the whole bench to the supplies. Mended, and held frame by frame.
+
+## 0.1734.2 (2026-12-27, Stage 1673; a hand's pour twice as quick)
+
+- `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still is halved (the chips' rest keeps its 0.3 s): a 240 mL bottle is all out in 2.6 s of the screen's clock where it took 5.2 (no budget; with the host's budget of 3 ms and its thread, from the press to the last flowing frame: plain bench 6.0 s on main, 3.0 s now; layers 7.1 to 3.2 to 3.7; extraction 6.4 to 3.5 to 4.0, on ARM, over two runs: run 52463079500 on ace4439856 and run 52471774016 on 578ccabecf, the later one slower by up to 0.5 s, the runner's spread the likely cause; the worst frame 2.5 to 3.9 ms, the mean frame 0.99 to 1.81 ms, no frame over 8 ms). The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace. A pour begun again is as smooth: `ramp_due` also where the bar's wait ends, and a press while the pour dies away goes on on the dying-away's own curve. The let-go still cuts the turning speed (the bottle must turn on no further; the cut is a step the screen sees twice as big at the doubled clock): its own two frames are held to 1.02 times the speed before (13.7 deg/s at 60 and 18.5 at 45 mid-pour, over 10, main 6.8 and 9.0), every other frame under 10 (the moving at 45, 10.49 mid-pour, is printed); whether it eases to a stop was put to the user, who chose (2026-12-29) A, as built (it stops at once), and C, a quicker way back that is smooth, as the next stage. A frame's rounds are one batch of steps (the screen waits for the thread once a frame, never between rounds; no frame over 8 ms in three runs on three benches on ARM, run 52446207915 on an earlier tip, the mean 1.2 to 1.9 ms), and the clock menu's "keeping" warning does not flash at a pour.
+
 ## 0.1734.1 (2026-12-29, Stage 1733; the game opened by a tool has a folder of its own)
 
 - `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`. `make sleep-cost`, `make minimise-probe` and the package's smoke opened the game on the
@@ -382,7 +402,7 @@
 - `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
   integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
   first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
-  not on even frames at one and two times the clock, and by at most 0.0190 px on uneven ones (0.0126 px on even frames at twice the clock, 0.0245 px on uneven ones at twice; main's 0.09 to 0.12 px). A stopped pour's rivulet
+  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
   still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
 
 ## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)

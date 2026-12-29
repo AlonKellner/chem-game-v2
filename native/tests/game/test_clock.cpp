@@ -208,6 +208,7 @@ TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any sp
 	// a sixtieth of a second a frame: 1x, not 600x. (Stage 172: at a hand's pace the acid runs within these two seconds,
 	// where it had not yet reached the lip; while it runs the lab's own steps are shorter than a frame's span and
 	// taken whole, so a frame holds a little under or over its sixtieth and the frames together what they span.)
+	const int64_t P = static_cast<int64_t>(lab::HAND_POUR_PACE); // (a hand's pour: the clock of a hand at 1x, times its pace)
 	const int64_t began = ui->lab().ticks();
 	bool ran = false;
 	for (int f = 0; f < 120; ++f) {
@@ -218,13 +219,13 @@ TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any sp
 			ran = ran || (v.id == "acid" && v.pours_ml_s > 0.0);
 		}
 		if (!ran) {
-			CHECK(took == T);
+			CHECK(took == P * T); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects")
 		}
-		CHECK(took <= 2 * T);
+		CHECK(took <= 2 * P * T);
 	}
 	CHECK(ran);
-	CHECK(ui->lab().ticks() - began >= 119 * T);
-	CHECK(ui->lab().ticks() - began <= 121 * T);
+	CHECK(ui->lab().ticks() - began >= 119 * P * T);
+	CHECK(ui->lab().ticks() - began <= 121 * P * T);
 	CHECK(ui->speed() == 600.0); // what was chosen stays chosen
 	ui->pointer(tx, ty, false); // let go: it turns back upright, then is in the hand again
 	for (int f = 0; f < 240; ++f) {
