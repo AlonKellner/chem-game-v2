@@ -79,13 +79,13 @@ auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (w + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + GOAL_ROW_GAP), w, GOAL_CHIP_H };
 }
 
-// (Stage 1722, the inbox's ruling on request 1986) the list is as wide as its widest label, drawn in the screen's own font
-// (typeset::width), and never under GOAL_CHIP_W: no row's words are cut
 // (Stage 1722, the review) a quantity that is only so or not: on a mark, in the hand, worn
 static bool yes_no(const Quantity &q) {
 	return q.what == "on_mark" || q.what == "in_hand" || q.what == "worn" || q.what == "worn_throughout";
 }
 
+// (Stage 1722, the inbox's ruling on request 1986) the list is as wide as its widest label, drawn in the screen's own font
+// (typeset::width), and never under GOAL_CHIP_W: no row's words are cut
 auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
@@ -464,7 +464,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					const Comparison &c = t.comparison;
 					std::string limit = std::string(op_name(c.op)) + " " + shown(t.quantity, c.a);
 					if (yes_no(t.quantity)) { // (the review) a thing that is or is not: "yes", not "at least 1.00"
-						limit = (c.op == Comparison::Below || c.op == Comparison::AtMost ? c.a < 0.5 : c.a >= 0.5 || c.op == Comparison::Above) ? "yes" : "no";
+						limit = meets(c, 1.0, std::nullopt) ? "yes" : "no"; // what the goal wants is the side that value 1 meets, or not
 					}
 					if (c.op == Comparison::Between || c.op == Comparison::Outside) {
 						limit += " and " + shown(t.quantity, c.b);

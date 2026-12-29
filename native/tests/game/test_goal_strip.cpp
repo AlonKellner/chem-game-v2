@@ -529,6 +529,13 @@ TEST_CASE("goal strip: a secret bench's card and a bench with card_values false 
 			state = state || (t.rfind("#", 0) == 0 && t.find(": ") != std::string::npos); // the card's own line "#k: state"
 		}
 		CHECK_MESSAGE(state, row << " shows its state line");
+		if (b.row.empty()) { // the goal's name leads the secret card
+			bool named = false;
+			for (const lab::DrawCommand &c : d.commands) {
+				named = named || (c.type == lab::DrawCommand::Text && (c.color & 0xffu) != 0 && std::string(d.text.c_str() + c.first).find(' ') != std::string::npos && std::string(d.text.c_str() + c.first).rfind("#", 0) != 0 && std::string(d.text.c_str() + c.first).find("now") == std::string::npos);
+			}
+			CHECK_MESSAGE(named, row << " shows its name");
+		}
 	}
 }
 
@@ -537,6 +544,7 @@ TEST_CASE("goal strip: a limit's words are true: a person's bar in %, a small am
 	hands.what = "hands";
 	CHECK(lab::shown(hands, 0.99) == "99 %");
 	CHECK(lab::shown(hands, 0.985) == "98.5 %");
+	CHECK(lab::shown(hands, 0.9895) == "98.9 %");
 	lab::Quantity dye;
 	dye.what = "blue_dye";
 	dye.measure = "mol";
@@ -563,4 +571,17 @@ TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least
 		}
 	}
 	CHECK(yes);
+	REQUIRE(ui->locate("goals:empty_on_a", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 30);
+	bool mark = false;
+	const lab::DrawList &e = ui->draw();
+	for (const lab::DrawCommand &c : e.commands) {
+		if (c.type == lab::DrawCommand::Text && (c.color & 0xffu) != 0) {
+			const std::string t = e.text.c_str() + c.first;
+			mark = mark || t.find("on mark spot_a: yes") != std::string::npos;
+			CHECK_MESSAGE(t.find("at least 1.00") == std::string::npos, t);
+		}
+	}
+	CHECK(mark);
 }
