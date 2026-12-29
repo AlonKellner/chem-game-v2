@@ -273,7 +273,10 @@ one of its decisions says so in its document's head ("audit 2026-12-29, decision
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
 stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
-alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
+alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`. (Stage 1734, `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`; the user,
+2026-12-29: "Fable: C.") A science stage (`routing.json`) is read each round by Opus, and once by Fable, whole, on its final version:
+`make review` again after the rounds have passed. After Fable's pass only `docs/`, `CHANGELOG.md` and main merged may follow.
+`make review-show FINAL=1`: that read; `make review-finals`: what it found that the rounds had passed, by stage.
 
 ## Sign-off: the inbox (Stage 599)
 
