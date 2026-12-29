@@ -97,5 +97,6 @@ Left over from the review (ffc04516a), said not hidden:
 `lab/bar_stops.hpp` "bar stops" fails ("the top is not reachable", seed 3), with it passes; (3a, g0 kept across crossings; 3c, the step let pass the target)
 "bar ease: the self-check" runs the property on the ease with each fault put back and it fires ("closes a gap it never had", "passed its target"): the
 property is on the function as a model of the fault, the real function passes it; (3b, the passive pair) the drawn case REQUIRE-s that the into_*
-lines move from where the crossing found them and settle. Rounds 1 and 2 (the thin top layer's end; the overflow case's target) were taken out in the
+lines move from where the crossing found them and settle. (3b, run on the runners, run 52437300016) with the ease never allowed to close (`may_close` false) the passive-pair case fails, with the code as it is it passes. Rounds 1 and 2 (the thin top layer's end; the overflow case's target) were taken out in the
 round they were mended (the film case and the overflow case's REQUIRE fail without them); **not re-run in this round**.
+Not taken out: the overflow case's target (its own REQUIRE that the pour overflows is the check, and stays), the words' place and unit (no mend of these rounds touches them).
