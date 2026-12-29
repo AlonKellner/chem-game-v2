@@ -12,5 +12,5 @@
 Hint 3, the card's step 2 (`data/tutorials/pour_apart.json`) and the explain (`data/puzzles.json`): "If too much goes into C, pour C back into the cup
 it came from and try again." The explain's "Solved:" sentence lost its second colon. `docs/roadmap/PUZZLE_WALKTHROUGHS.md` step 2 reworded to the aim.
 
-Tests: `puzzle 2: the way back by hand ...` (passes on main: it holds what is told), `... is told ...` (failed first: the three sentences).
+Tests: `puzzle 2: the way back by hand ...` (failed first: the three sentences; its hand part holds what already worked).
 Records: none moved.

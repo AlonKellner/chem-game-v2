@@ -69,7 +69,7 @@ double held(lab::Ui &ui, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured back into its cup and the aim made again meet the oil's goal (Stage 1744)") {
+TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured back into its cup and the aim made again meet the oil's goal, and the hint, the card's step and the explain say so (Stage 1744)") {
 	std::string why;
 	auto ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -117,9 +117,7 @@ TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured
 	CHECK_MESSAGE(met(*ui, "oil_in_c"), "the oil in C after the way back: C holds ", held(*ui, "cup_c"), " mL");
 	CHECK_MESSAGE(held(*ui, "cup_c") > 25.0, held(*ui, "cup_c"));
 	CHECK_MESSAGE(held(*ui, "cup_c") < 35.0, "no water went with it: ", held(*ui, "cup_c"));
-}
-
-TEST_CASE("puzzle 2: the way back is told: the third hint, the card's step and the explain say to pour C back and try again (Stage 1744)") {
+	// and it is told
 	const auto has = [](const std::string &file, const std::string &what) {
 		const std::optional<std::string> text = pupil::read(file);
 		REQUIRE_MESSAGE(text.has_value(), file);
