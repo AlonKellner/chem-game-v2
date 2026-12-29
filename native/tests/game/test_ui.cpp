@@ -1921,8 +1921,21 @@ TEST_CASE("ui: a hand's pour frame is its rounds and shares one budget; a round 
 		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE)); // (its rounds)
 		most_used = std::max(most_used, b.p.ui->budget_used_ms());
 	}
-	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most");
-	CHECK(most_used <= 4.0 + 1.0); // (one piece past it at most: the minimum of a step a round)
+	// a piece: what a frame's one round of steps takes under the same clock when no pour is held (a round runs at least one step: the minimum
+	// of a frame, which the budget cannot go under); the pour's frame takes no more than its budget and a piece
+	Player idle;
+	double fake_idle = 0.0;
+	idle.ui->set_clock([&] {
+		fake_idle += 0.5;
+		return fake_idle;
+	});
+	idle.ui->set_budget(4.0);
+	idle.ui->frame(1.0 / 60.0);
+	idle.ui->frame(1.0 / 60.0);
+	const double piece = idle.ui->budget_used_ms();
+	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most; a piece (one round's steps when nothing is held) " << piece);
+	REQUIRE(piece > 0.0);
+	CHECK(most_used <= 4.0 + piece);
 	boom = true;
 	try {
 		b.p.ui->pointer(b.fx, b.fy, true);
