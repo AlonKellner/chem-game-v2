@@ -61,4 +61,5 @@ error ledger.
 
 Each part named here was walked to its end (runs 8c8d6f1aa, 0ad39b273 and 8d35e5199 of this branch) but ksp's step 21: it gets 6 s of the screen's
 walked in 3 h, so its walk is cut there and says so; 10800 is its limit, not a measured time (the ledger's `reported:1798578697`, Speed's).
-triiodide's last two steps are held by the time given in the file. The times before were those of walks that had been cut.
+triiodide from step 41 on was walked as one part, 4685 s; its two parts are that walk split by when each step began. ksp and triiodide's
+times before (867 and 1306) were of walks that had been cut.
