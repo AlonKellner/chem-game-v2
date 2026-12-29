@@ -277,6 +277,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1740.2 (2026-12-29, Stage 1730; the compendium's Mixtures view)
+
+- `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
+  the mixture's page: what it is, what is in it (each component a name with its card and page), how much by its source. A rest on its name opens a card. A
+  compound's page says which met mixtures it is in. One not met is drawn and told nowhere (CV3, now held on what the screen draws and tells). No digest moves.
+- The line beside a page's "back" names where back goes, as the lit button does: the page this one was come to from, or the list behind it. It named the page's kind before
+  ("Compendium: elements" under a lit "compounds").
+
 ## 0.1740.1 (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
 
 - `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few

@@ -113,6 +113,8 @@ auto Ui::Impl::paint_reference_body(const Rect &host, int page) -> void {
 			paint_ref_body();
 		} else if (page == 2) {
 			paint_reactions(); // (Stage 1712)
+		} else if (page == MIXTURES_PAGE) {
+			paint_mixtures(); // (Stage 1730)
 		} else {
 			paint_ref_page(page); // (Stage 1712) a reference table
 		}
@@ -188,6 +190,9 @@ auto Ui::Impl::body_locate(std::string_view what, Rect &r) const -> bool {
 			return true;
 		}
 		return rest.find(':') == std::string_view::npos && comp_row_rect(rest, r);
+	}
+	if (what.starts_with("mixtures:")) { // (Stage 1730) a named mixture's row
+		return mixtures_locate(what, r);
 	}
 	if (what.starts_with("page:")) { // (Stage 1295) a page's part, all within its view; the page itself
 		return page_locate(what, r);
