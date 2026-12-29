@@ -1741,6 +1741,7 @@ struct Ui::Impl {
 	std::vector<std::string> page_names() const;
 	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
 	void page_shut(); // no page open, its trail let go: the list behind it, at once
+	void mixtures_forgotten(); // another progress loaded: a page of a mixture it has not met, open or on the trail, is shut
 	void to_mixtures(); // (Stage 1730) the mixtures' list; a page of theirs open goes as it fades
 	void page_back_to(); // back: the page before, or the list where it was
 	bool page_press(float x, float y);

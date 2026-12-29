@@ -443,6 +443,72 @@ TEST_CASE("mixtures view: a mixture's page going to the mixtures' list fades as 
 	}
 }
 
+TEST_CASE("mixtures view: at a person's pace, limewater's page, none of its numbers a source's, names its one source and says of none that it is missing (PG1) (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "limewater" });
+	open_mixtures(hand);
+	hand.press("mixtures:limewater");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "mixture:limewater");
+	const std::string text = hand.ui->draw().text;
+	CHECK(hand.alpha_of("SOURCES") > 200);
+	CHECK(text.find("1. National Institute of Standards and Technology (2024)") != std::string::npos);
+	CHECK(text.find("sources were not given") == std::string::npos);
+	CHECK(hand.alpha_of("HOW MUCH") <= 0);
+	within_panel(hand);
+}
+
+TEST_CASE("mixtures view: at a person's pace, a trackpad's two fingers and the wheel over the list leave the bench behind the panel where it is (Stage 1730)") {
+	Hand hand;
+	open_dish(hand, 5.0);
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	float x = 0.0f, y = 0.0f, ax = 0.0f, ay = 0.0f;
+	REQUIRE(hand.ui->locate("item:dish", x, y));
+	for (const float down : { 400.0f, 700.0f }) { // (by the row, and on the empty panel)
+		hand.glide(1600.0f, down, 0.4);
+		for (int k = 0; k < 10; ++k) {
+			hand.ui->pan(6.0f, 12.0f);
+			hand.frame();
+		}
+		hand.ui->zoom(hand.x, hand.y, 1.1f);
+		hand.pause(0.4);
+		REQUIRE(hand.ui->locate("item:dish", ax, ay));
+		CHECK(ax == doctest::Approx(x));
+		CHECK(ay == doctest::Approx(y));
+	}
+	hand.glide(700.0f, 300.0f, 0.4); // (over the bench they move it: the check sees)
+	hand.ui->pan(0.0f, 40.0f);
+	hand.pause(0.4);
+	REQUIRE(hand.ui->locate("item:dish", ax, ay));
+	CHECK(std::fabs(ay - y) > 5.0f);
+}
+
+TEST_CASE("mixtures view: another progress loaded with a mixture's page open, or a component's come to from it, shuts it where the mixture is not met, and keeps it where it is (CV3) (Stage 1730)") {
+	for (const bool component : { false, true }) {
+		for (const bool still : { false, true }) {
+			INFO("component ", component, ", still met ", still);
+			Hand hand;
+			with_met(hand, { "brine", "air" });
+			open_mixtures(hand);
+			hand.press("mixtures:brine");
+			hand.pause(0.6);
+			if (component) {
+				hand.press("page:goto:sodium_chloride");
+				hand.pause(0.6);
+			}
+			const std::string was = hand.ui->compendium_page();
+			with_met(hand, still ? std::vector<std::string>{ "brine" } : std::vector<std::string>{ "air" });
+			CHECK(hand.ui->compendium_page() == (still ? was : std::string()));
+			CHECK(chosen(hand, "tables:mixtures"));
+			if (!still) {
+				CHECK(shown_mixtures(hand) == std::set<std::string>{ "air" });
+				CHECK(hand.seen("mixtures:air"));
+			}
+		}
+	}
+}
+
 TEST_CASE("mixtures view: Tab's way: a row is told in words, and Enter on it opens its page; an unmet one is not in the tree and opens nothing (CV3) (Stage 1730)") {
 	Hand hand;
 	with_met(hand, { "brine" });

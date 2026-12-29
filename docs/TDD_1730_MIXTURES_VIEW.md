@@ -10,7 +10,7 @@ tables tab, where the view lives) and 1714 (a name's press opens its page). GAME
    notebook's old strip does not get the entry (that tab goes in a later stage): `ref_button` answers no for it. In a puzzle it is given where the compendium is.
 2. **The list** (`paint_mixtures`, painted by `paint_tables_pages` with the page's own share, so it fades as every page does, SM1): "Mixtures you have met (n)", a row for each
    of `compendium::mixtures_met(memory)`: its everyday name, its scientific name, its kind (solution, gas); "›". None met: one line saying how one is met. The foot says that what is not
-   met stays hidden. No number of how many there are. Names `mixture:open:<id>`; a row is a stop of Tab with its words said.
+   met stays hidden. No number of how many there are. Names `mixtures:<id>`; a row is a stop of Tab with its words said.
 3. **A mixture's page**: `page_open` = `mixture:<id>`, `PageKept` a third kind. Its two names, its kind, its `rule`, the proportions as the source states them, its components (each a
    name: `name:<species>`, its hover card and its page by 1699's and 1714's rule; "solvent", "solute" or "gas" beside it), what the source has and the table lacks (argon in air), each number
    with its source marker (PG1's rule: nothing without a source). Its back goes where the trail says, else to the mixtures' list; while it is open the panel's "mixtures" button is the chosen one.
@@ -99,3 +99,14 @@ Each taken out in turn (`test_mixtures_view.cpp`, this machine): each of these f
 | the calculator's link shuts the page | the panel's buttons |
 
 The second review (549531dd9: PASS, one minor): the new sentence gave the wrong cause of the shares not summing to 100 %. They are real air's; argon and the traces are the rest. Mended.
+
+## Fable's read of the final version (8fbe14efb: PASS, two majors, four minors; all mended)
+
+- **Limewater's page said it had no sources** and then named one: its only number is the game's own choice and is left off. The list of sources takes the row's works with the numbers' now, and says "none" where
+  both are empty. No case had opened that page on the screen; one does.
+- **The busy bench's case** was said to fail on main where nothing on its path had changed: that verdict was the first run's, kept (its main had not Stage 1714 yet). Its waits on the thread's steps are longer now
+  (4000 frames, not 240 and 480); what it claims, that no frame of the slide is kept, does not depend on the machine's pace.
+- **Words that fitted today's rows alone** are the row's own: what a molality is counted in, whose air (or other gas) a constituent is not in.
+- **A trackpad's two fingers, and the wheel, over the mixtures' list** moved the bench behind the panel: they do nothing there now.
+- **A mixture's page open as another progress is loaded** is shut where that one has not met it (CV3), its component's page too.
+- **CV3 is checked as the list is laid**, as Stage 1704's row promised, and in the tests on what is drawn.

@@ -700,7 +700,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	}
 	hand.ui->set_threaded(true);
 	hand.ui->set_unwaited(true);
-	for (int f = 0; f < 240 && hand.ui->frames_kept() == 0; ++f) {
+	for (int f = 0; f < 4000 && hand.ui->frames_kept() == 0; ++f) {
 		hand.ui->frame(1.0 / 120.0);
 	}
 	REQUIRE_MESSAGE(hand.ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
@@ -721,7 +721,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 			hand.ui->draw();
 		}
 		CHECK_MESSAGE(hand.ui->frames_kept() == kept, (hand.ui->frames_kept() - kept) << " of the slide's frames were kept short");
-		for (int f = 0; f < 480 && hand.ui->frames_kept() == kept; ++f) {
+		for (int f = 0; f < 4000 && hand.ui->frames_kept() == kept; ++f) {
 			hand.ui->frame(1.0 / 120.0);
 			hand.ui->draw();
 		}

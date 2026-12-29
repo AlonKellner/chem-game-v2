@@ -248,9 +248,14 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 	const auto heading = [&](const std::string &words) { L.heading(words); };
 	const auto words = [&](const std::string &text, uint32_t color, float size, size_t chars) { L.words(text, color, size, chars); };
 	const auto facts = [&](const std::vector<page::Fact> &all) { L.facts(all); };
-	const auto sources_list = [&] {
+	const auto sources_list = [&](const std::vector<std::string> &more = {}) { // (`more`: what its words stand on, where no number cites it)
 		heading("SOURCES");
 		k.sources = page::sources_of(k.facts, w);
+		for (const std::string &s : more) {
+			if (std::find(k.sources.begin(), k.sources.end(), s) == k.sources.end()) {
+				k.sources.push_back(s);
+			}
+		}
 		for (size_t i = 0; i < k.sources.size(); ++i) {
 			words(std::to_string(i + 1) + ". " + k.sources[i], DIM, 12.0f, 76);
 		}
@@ -311,7 +316,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		words(m.scientific, INK, 15.0f, 60);
 		words("a mixture: a " + m.kind, DIM, 13.0f, 60);
 		heading("WHAT IT IS");
-		words(m.rule, INK, 13.0f, 84);
+		words(m.rule, INK, 13.0f, 80);
 		heading("WHAT IS IN IT");
 		for (size_t c = 0; c < m.components.size(); ++c) { // (each a name: its card, its page)
 			const std::string &s = m.components[c].species;
@@ -322,14 +327,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		if (!k.facts.empty()) {
 			L.facts(k.facts, "HOW MUCH");
 		}
-		sources_list();
-		for (const std::string &s : k.mix.works) { // (what its words stand on, where no number above cites it)
-			if (std::find(k.sources.begin(), k.sources.end(), s) == k.sources.end()) {
-				k.sources.push_back(s);
-				words(std::to_string(k.sources.size()) + ". " + s, DIM, 12.0f, 76);
-			}
-		}
-		y += 12.0f;
+		sources_list(k.mix.works);
 		k.height = y;
 		return k;
 	}
@@ -705,6 +703,16 @@ auto Ui::Impl::page_shut() -> void {
 	pred_reset();
 	trail_clear(); // (Stage 1699: every clear goes through it: a Job on the trail is ended off the UI thread)
 	page_open.clear(); // (the list, its scroll as it was left)
+}
+
+auto Ui::Impl::mixtures_forgotten() -> void {
+	const auto unmet = [&](const std::string &which) { return starts(which, "mixture:") && memory.met_mixtures.count(which.substr(8)) == 0; };
+	if (!unmet(page_open) && std::none_of(page_trail.begin(), page_trail.end(), [&](const TrailStop &t) { return unmet(t.page); })) {
+		return;
+	}
+	const bool to_list = mixture_page_open();
+	page_shut();
+	reference_page = to_list ? MIXTURES_PAGE : reference_page;
 }
 
 auto Ui::Impl::to_mixtures() -> void {

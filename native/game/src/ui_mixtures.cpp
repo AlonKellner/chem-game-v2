@@ -2,6 +2,7 @@
 // each, a page of the tables' panel beside the compounds' list. A mixture's own page is a page of the compendium (ui_compendium_page.cpp).
 #include "ui_impl.hpp"
 
+#include "chem/error.hpp"
 #include "lab/mixtures.hpp"
 
 #include <algorithm>
@@ -84,6 +85,10 @@ auto Ui::Impl::mixtures_said(std::string_view name, std::string &label, std::str
 
 auto Ui::Impl::paint_mixtures() -> void {
 	const std::vector<std::string> &rows = mixture_rows();
+	{
+		const std::string cv3 = compendium::check_CV3(memory, rows); // (§18 CV3)
+		CHEM_ASSERT(cv3.empty(), cv3.c_str());
+	}
 	const double now = a11y_clock;
 	mix_last = now;
 	const chem::SpeciesTable &table = table_of(view.table);

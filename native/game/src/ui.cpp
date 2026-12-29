@@ -2378,6 +2378,7 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	impl_->mixtures_forgotten(); // (Stage 1730, CV3)
 	if (log.rows.size() != impl_->reaction_log.rows.size()) {
 		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
 	}
@@ -2542,7 +2543,7 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712) the panel's tables and reactions
 			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 			}
@@ -2605,7 +2606,7 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712)
 			if (std::isfinite(dy)) {
 				m.ref_scroll_by(-dy / host.s);
 			}

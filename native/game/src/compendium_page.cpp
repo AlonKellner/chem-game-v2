@@ -306,9 +306,14 @@ bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	};
 	const auto percent = [](double x) { return figures(100.0 * x) + " %"; };
 	const mixtures::Proportions &p = m->proportions;
+	std::string solvent; // (the row's own: what a molality is counted in)
+	for (const mixtures::Component &c : m->components) {
+		solvent = c.part == "solvent" ? name(c.species) : solvent;
+	}
+	const std::string without = " (not in the lab's " + m->everyday + ")";
 	const auto limit = [&](const char *key, const char *words, double v) { // (a solution's)
 		const bool mass = p.basis == "mass_fraction";
-		keep(fact(key, name(p.solute) + ", " + words, mass ? percent(v) + " by mass" : figures(v) + " mol per kg of water", { at + key }, sources), works, out.facts, out.left_off);
+		keep(fact(key, name(p.solute) + ", " + words, mass ? percent(v) + " by mass" : figures(v) + " mol per kg of " + solvent, { at + key }, sources), works, out.facts, out.left_off);
 	};
 	if (p.min) {
 		limit("min", "at least", *p.min);
@@ -323,14 +328,14 @@ bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	std::string of;
 	for (const mixtures::Omitted &o : p.omitted) {
 		if (o.x >= 1.0e-3) {
-			keep(fact("omitted_" + o.constituent, o.constituent + " (not in the lab's air)", percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
+			keep(fact("omitted_" + o.constituent, o.constituent + without, percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
 		} else {
 			rest += o.x;
 			of += (of.empty() ? "" : ", ") + o.constituent;
 		}
 	}
 	if (rest > 0.0) {
-		keep(fact("omitted", "traces (not in the lab's air)", percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
+		keep(fact("omitted", "traces" + without, percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
 	}
 	for (const std::string &s : m->source) {
 		if (const std::string *w = works.of(s)) {
