@@ -135,5 +135,5 @@ TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured
 	};
 	CHECK(has("data/puzzles.json", "If too much goes into C, pour cup C back into the cup it came from and try again."));
 	CHECK(has("data/puzzles.json", "pour C back into the cup it came from and aim again."));
-	CHECK(has("data/tutorials/pour_apart.json", "If too much goes into C, pour C back into the cup of oil and water and try again."));
+	CHECK(has("data/tutorials/pour_apart.json", "If too much goes into C, pour C back and try again."));
 }
