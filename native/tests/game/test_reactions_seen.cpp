@@ -410,6 +410,7 @@ TEST_CASE("reactions seen: at a person's pace, a secret bench's process is on no
 			hand.press("page:back");
 		}
 		// the notebook's reactions tab: the row says a process ran, and its heat; no formula of it
+		hand.press("booknote:clock"); hand.press("notebook"); // (Stage 1712: a page opens in the tables' panel, no longer the notebook: it is opened here, as a person does)
 		hand.press("notebook:tab:reactions");
 		bool said = false;
 		for (const lab::a11y::Element &e : hand.ui->elements()) {

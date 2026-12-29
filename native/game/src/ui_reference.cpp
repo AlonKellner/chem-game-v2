@@ -209,12 +209,15 @@ auto Ui::Impl::ref_row_h(const reftab::RefTable &t) -> float {
 
 auto Ui::Impl::ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const -> Rect {
 	const float h = ref_row_h(t);
-	return Rect{ REF_LIST.x, REF_LIST.y + static_cast<float>(k) * h - scroll, REF_LIST.w, h - 4.0f };
+	return Rect{ ref_list().x, ref_list().y + static_cast<float>(k) * h - scroll, ref_list().w, h - 4.0f };
 }
 
 auto Ui::Impl::ref_most() const -> float {
+	if (reference_page == 2 && tables_hosting) { // (Stage 1712) the reactions, in the panel: 40 px a reaction
+		return std::max(0.0f, static_cast<float>(lab_reactions().size()) * 40.0f - (ref_dh() - 164.0f) + 6.0f); // (+6: the last line stands in the fade's edge)
+	}
 	const reftab::RefTable *t = ref_table(reference_page);
-	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - REF_LIST.h);
+	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - ref_list().h);
 }
 
 auto Ui::Impl::ref_scroll() const -> float {
@@ -232,7 +235,7 @@ auto Ui::Impl::ref_row_whole(const reftab::RefTable &t, size_t k, Rect &r) const
 		return false;
 	}
 	r = ref_row_rect(t, k, ref_scroll());
-	return r.y >= REF_LIST.y - 0.5f && r.y + r.h <= REF_LIST.y + REF_LIST.h + 0.5f;
+	return r.y >= ref_list().y - 0.5f && r.y + r.h <= ref_list().y + ref_list().h + 0.5f;
 }
 
 // the keys' focus on a row: the list eased so that the row, the one before it and the one after it are in the list
@@ -246,7 +249,7 @@ auto Ui::Impl::ref_keep_in_sight(const std::string &name) -> void {
 		return;
 	}
 	const float k = static_cast<float>(std::atoi(std::string(rest).c_str())), h = ref_row_h(*t);
-	const float lo = (k + 2.0f) * h - REF_LIST.h, hi = std::max(0.0f, (k - 1.0f) * h);
+	const float lo = (k + 2.0f) * h - ref_list().h, hi = std::max(0.0f, (k - 1.0f) * h);
 	const float now = std::clamp(ref_scroll_to, 0.0f, ref_most());
 	const float want = std::clamp(std::min(std::max(now, lo), std::max(hi, lo)), 0.0f, ref_most());
 	if (std::fabs(want - now) > 0.5f) {
@@ -366,7 +369,7 @@ auto Ui::Impl::ref_cite_rect(const reftab::RefTable &t, size_t k) const -> Rect 
 	const Rect row = ref_row_rect(t, k, ref_scroll());
 	const float h = 20.0f + 18.0f * static_cast<float>(ref_cite_lines(t, k).size());
 	const float below = row.y + row.h + 4.0f;
-	const float top = below + h > NOTEBOOK.y + NOTEBOOK.h - 24.0f ? row.y - 4.0f - h : below;
+	const float top = below + h > NOTEBOOK.y + ref_dh() - 24.0f ? row.y - 4.0f - h : below;
 	return Rect{ row.x + row.w - CITE_W, top, CITE_W, h };
 }
 
@@ -643,13 +646,7 @@ auto Ui::Impl::ref_open_given() -> void {
 	for (int k = FIRST_TABLE_PAGE; k < PAGE_COUNT && page == 1; ++k) {
 		page = std::find(pages.begin(), pages.end(), PAGES[k]) != pages.end() ? k : page;
 	}
-	notebook_open = true;
-	notices_open = false;
-	debug_open = false;
-	notebook_tab = 2;
-	reference_page = page;
-	comp_focus = false;
-	note_focus = 0;
+	open_tables(page); // (Stage 1712) the tables' tab
 }
 
 // ---- painting a table's page
@@ -697,9 +694,9 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	for (size_t k = 0; k < t.rows.size(); ++k) {
 		const reftab::Row &row = t.rows[k];
 		const Rect r = ref_row_rect(t, k, scroll);
-		const float out = std::max({ 0.0f, REF_LIST.y - r.y, r.y + r.h - (REF_LIST.y + REF_LIST.h) });
+		const float out = std::max({ 0.0f, ref_list().y - r.y, r.y + r.h - (ref_list().y + ref_list().h) });
 		const float a = std::clamp(1.0f - out / EDGE_FADE_PX, 0.0f, 1.0f);
-		below += r.y + r.h > REF_LIST.y + REF_LIST.h + 0.5f ? 1 : 0;
+		below += r.y + r.h > ref_list().y + ref_list().h + 0.5f ? 1 : 0;
 		if (a <= 0.0f) {
 			continue;
 		}
@@ -805,10 +802,10 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	(void)h;
 	// a line under the rows: the table's own (the dyes' two strengths), or the "why"'s while it is open
 	if (!t.note.empty()) {
-		text_in(x0, NOTEBOOK.y + 976.0f, t.note, DIM, fitted(t.note, 12.0f, w), typeset::Face::Regular);
+		text_in(x0, NOTEBOOK.y + ref_dh() - 34.0f, t.note, DIM, fitted(t.note, 12.0f, w), typeset::Face::Regular);
 	}
 	if (t.why && why > 0.0f) {
-		float y = NOTEBOOK.y + 960.0f;
+		float y = NOTEBOOK.y + ref_dh() - 50.0f;
 		for (const std::string &l : wrapped(t.why->note, 80)) {
 			text_in(x0, y, l, faded(DIM, why), 12.0f, typeset::Face::Regular);
 			y += 16.0f;
@@ -817,7 +814,7 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	// the foot: what is below, and where a number's source is
 	const std::string foot = (below > 0 ? text_of("... %.0f more below \xC2\xB7 ", static_cast<double>(below)) : std::string()) + "each number's source: its i";
 	const float fw = static_cast<float>(typeset::width(foot, 12.0f));
-	text_in(NOTEBOOK.x + (NOTEBOOK.w - fw) / 2.0f, NOTEBOOK.y + NOTEBOOK.h - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
+	text_in(NOTEBOOK.x + (NOTEBOOK.w - fw) / 2.0f, NOTEBOOK.y + ref_dh() - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
 	// the open source's box, over the rows, faded as a card is (SM1)
 	if (page == ref_target && !ref_cite.empty()) {
 		const float share = cards::share(ref_cite_from, ref_cite_open, ref_cite_since, a11y_clock);

@@ -970,7 +970,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
-	const int t = item_at(x, y, drag, true);
+	const int t = hit_open(Drawer::Tables).has(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
@@ -1044,8 +1044,24 @@ auto Ui::Impl::chip_let_go() -> void {
 	const Rect r = chip_rect(chip_held);
 	chip_held.clear();
 	if (panel && r.w > 0.0f) {
-		press(r.cx(), r.cy()); // let go in time: a click, all of it at once
+		press_at_chip(r); // let go in time: a click, all of it at once
 	}
+}
+
+// (Stage 1712) press() reads the pointer's last place (screen_px, pointer_screen_x ...) in its checks (the tables' panel, names, labels, knobs, the chips):
+// a synthetic press on a chip puts the pointer's place on the chip's centre, the screen's and the bench's, and puts it back, so a pointer resting on
+// the open panel (a density being read) neither takes the press nor is moved by it
+auto Ui::Impl::press_at_chip(const Rect &chip) -> void {
+	const float sx = screen_px, sy = screen_py, ox = pointer_screen_x, oy = pointer_screen_y, bx = px, by = py;
+	screen_px = pointer_screen_x = px = chip.cx();
+	screen_py = pointer_screen_y = py = chip.cy();
+	press(chip.cx(), chip.cy());
+	screen_px = sx;
+	screen_py = sy;
+	pointer_screen_x = ox;
+	pointer_screen_y = oy;
+	px = bx;
+	py = by;
 }
 
 auto Ui::Impl::chip_hold_frame() -> void {
@@ -1084,9 +1100,9 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 		panel = false; // still in hand
 	} else if (key == Ui::KeyEnter && typed()) {
 		if (amount_in_ml()) {
-			press(pour_button().cx(), pour_button().cy());
+			press_at_chip(pour_button());
 		} else if (const auto tips = tip_buttons(); !tips.empty()) {
-			press(tips.front().second.cx(), tips.front().second.cy());
+			press_at_chip(tips.front().second);
 		}
 	}
 }

@@ -306,6 +306,40 @@ auto Ui::Impl::paint_calculator() -> void {
 	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
+auto Ui::Impl::paint_reactions() -> void {
+	const chem::SpeciesTable &table = lab_table();
+	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
+	float y = y0;
+	// (Stage 1712) in the panel host the list is a window of the host's height, scrolled by its wheel (the notebook's runs on as it did)
+	const bool hosted = ref_cur != nullptr && !ref_cur->notebook;
+	const float scroll = hosted ? (reference_page == 2 && ref_target == 2 ? ref_scroll() : ref_gone_scroll) : 0.0f, top = NOTEBOOK.y + 110.0f, foot = NOTEBOOK.y + ref_dh() - 54.0f;
+	for (const chem::Reaction &r : lab_reactions()) {
+		y += 22;
+		float alpha = 1.0f;
+		if (hosted) { // (a line at the window's edge fades: never cut)
+			const float out = std::max({ 0.0f, top - (y - scroll - 14.0f), (y - scroll + 24.0f) - foot });
+			alpha = std::clamp(1.0f - out / 14.0f, 0.0f, 1.0f);
+		}
+		const auto tint = [&](uint32_t c) { return (c & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c & 0xffu) * alpha)); };
+		if (alpha > 0.0f) {
+			text(x0, y - scroll, calc::equation(table, r), tint(INK), 13);
+		}
+		y += 18;
+		const chem::Kinetics &kin = r.kinetics();
+		const std::string law = kin.law == chem::Kinetics::Law::FirstOrder ? text_of(kin.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", kin.activation / 1000.0) + (kin.catalyst_full > 0.0 ? ", with " + chem::written(table.species(kin.driver).formula) : std::string()) // (Stage 911)
+				: kin.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", kin.activation / 1000.0) + (table.has(kin.driver) ? text_of(", order %.2g in ", kin.driver_order) + chem::written(table.species(kin.driver).formula) : std::string())
+				: kin.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 87)
+				: kin.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 108)
+				: kin.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 914)
+				: kin.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 1168)
+				: kin.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
+																								   : std::string("runs when it is brought about");
+		if (alpha > 0.0f) {
+			text(x0 + 16, y - scroll, law, tint(DIM), 12);
+		}
+	}
+}
+
 auto Ui::Impl::paint_reference() -> void {
 	// (Stage 1486) the strip: the pages the bench gives, in two rows (what has been met, the tables)
 	for (int k = 0; k < PAGE_COUNT; ++k) {
@@ -317,8 +351,6 @@ auto Ui::Impl::paint_reference() -> void {
 		reference_page = 1; // (a page this bench does not give: the compendium, always given)
 	}
 	ref_settle();
-	const chem::SpeciesTable &table = lab_table();
-	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
 	// each page painted while any of it shows, faded as a whole by its share (SM1: a page change is a fade); the names
 	// of a page not wholly shown are no names of the screen
 	for (int k = 1; k < PAGE_COUNT; ++k) {
@@ -332,22 +364,7 @@ auto Ui::Impl::paint_reference() -> void {
 			const RefScope scope(*this, &nb);
 			paint_ref_body(); // the compendium's body: a page, else the list or the table
 		} else if (k == 2) {
-			float y = y0;
-			for (const chem::Reaction &r : lab_reactions()) {
-				y += 22;
-				text(x0, y, calc::equation(table, r), INK, 13);
-				y += 18;
-				const chem::Kinetics &kin = r.kinetics();
-				const std::string law = kin.law == chem::Kinetics::Law::FirstOrder ? text_of(kin.share_order > 0.0 ? "slowing as it thins, Ea %.1f kJ/mol" : "first order, Ea %.1f kJ/mol", kin.activation / 1000.0) + (kin.catalyst_full > 0.0 ? ", with " + chem::written(table.species(kin.driver).formula) : std::string()) // (Stage 911)
-						: kin.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", kin.activation / 1000.0) + (table.has(kin.driver) ? text_of(", order %.2g in ", kin.driver_order) + chem::written(table.species(kin.driver).formula) : std::string())
-						: kin.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 87)
-						: kin.law == chem::Kinetics::Law::Gas ? text_of("among gases, Ea %.1f kJ/mol", kin.activation / 1000.0) + orders_of(table, r) // (Stage 108)
-						: kin.law == chem::Kinetics::Law::Autocatalytic ? text_of("speeding up as it goes, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 914)
-						: kin.law == chem::Kinetics::Law::Scale ? text_of("through its own coat, the slower the thicker, Ea %.1f kJ/mol", kin.activation / 1000.0) // (Stage 1168)
-						: kin.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
-																										   : std::string("runs when it is brought about");
-				text(x0 + 16, y, law, DIM, 12);
-			}
+			paint_reactions();
 		} else {
 			paint_ref_page(k); // (Stage 1486, §13.35) a table: the densities, the solubility, the dyes' colours, the metals' willingness
 		}
