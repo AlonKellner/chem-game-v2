@@ -919,6 +919,10 @@ which the train does (main's verification runs it as ever).
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
   no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
   cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
+  (Stage 1728) The sanitizers' seeds are the runners' own seconds, made by `tools/ci/seed_costs.py` from a run's results; the
+  file's `from` holds the run, the commit, the date and the entries whose seconds are a floor (cut, never measured). A plan
+  that reads seeds says so in one line, with their date, and names a shard or an entry past `GATE_SHARD_MOST_S` less a
+  fifth. Each shard starts its longest entries first, by the plan's seconds.
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner; since
   Stage 676 the Mac holds its instructions in its place, and a runner counts none);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
