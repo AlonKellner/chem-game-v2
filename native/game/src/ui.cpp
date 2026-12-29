@@ -2378,6 +2378,7 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	impl_->mixtures_forgotten(); // (Stage 1730, CV3)
 	if (log.rows.size() != impl_->reaction_log.rows.size()) {
 		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
 	}
@@ -2542,7 +2543,7 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712) the panel's tables and reactions
 			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 			}
@@ -2605,7 +2606,7 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712)
 			if (std::isfinite(dy)) {
 				m.ref_scroll_by(-dy / host.s);
 			}
@@ -2932,7 +2933,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
 	}
-	if (what.starts_with("name:") || what.starts_with("element:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
+	if (what.starts_with("name:") || what.starts_with("element:") || what.starts_with("mixture:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
 		for (const NameSpot &s : m.name_spots) {
 			if (s.name == what) {
 				return centre(s.box);
@@ -3771,9 +3772,13 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
-	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("page:")) {
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || what.starts_with("page:")) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
-		for (const RefMap &host : m.ref_hosts()) {
+		std::vector<RefMap> hosts = m.ref_hosts();
+		if (what.starts_with("mixtures:") && m.notebook_open && m.notebook_tab == 2) { // (Stage 1730: the notebook shows that list too, its body or not)
+			hosts.insert(hosts.begin(), ref_map_of(REF_DESIGN, true));
+		}
+		for (const RefMap &host : hosts) {
 			const Impl::RefScope scope(m, &host);
 			if (Rect r; m.body_locate(what, r)) {
 				return centre(host.to_host(r));
