@@ -61,7 +61,7 @@ One sweep up and one down above the press's centre run with the clock running (`
 held line by 0.14 px a frame the most; a frame is not judged while the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0, or
 holds changed); it judges 704 of 704 with 0 turns at 0.2 px and at 1e-4.
 
-Judged frames and turns: the cases print them (pairs of frames compared: not the liquid's own motion, not a crossing's glide, a line found); sweeps without crossings must judge 90 %, crossing runs a third (random hands that cross judge about half: 554 to 803 of 1116 to 1700). Counts of turns on main and on this tip are not stated here: they are the prints of the gate's run.
+Judged frames and turns: the cases print them (pairs of frames compared: not the liquid's own motion, not a crossing's glide, a line found); sweeps without crossings must judge 90 %, crossing runs a third, a leg under 30 frames none (random hands that cross judge about half: 554 to 803 of 1116 to 1700). Counts of turns on main and on this tip are not stated here: they are the prints of the gate's run.
 
 What turned under the strict reading, mended in the code (paint_bar): a pour's pair read its side by the pointer's height as well as its x, so a
 pointer entering or leaving the pair's height began an ease with no crossing (now the x alone, as the words and `bar_target`). The ease itself is
