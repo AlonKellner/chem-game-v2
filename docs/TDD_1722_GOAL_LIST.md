@@ -18,12 +18,12 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 ## Review round 1 (Opus, aa03389a3), mended
 
 - Double click: the view is now truly eased over frames (`goal_view_on`, most of the way in about 0.3 s); the test counts part-way frames and the final distance from the room's middle.
-- `lighter` label reworded to "2 g lighter, 49 g water, 4.6 g chalk" (true to the term's weighing); the loader holds a label to 40 characters, not 48 bytes.
+- `lighter` label reworded to "2 g lighter, 49 g water, chalk dissolved" (round 3: the chalk is the calcium term, not an amount of chalk in the cup); the loader holds a label to 40 characters, not 48 bytes.
 - A vessel named by a goal on a secret bench tells open / not met / met alone (no live count of terms); a goal read in a slot keeps its count (Stage 1513). A goal of the person shows open / met, never "0 %".
 - Row text cut at 30 characters; the card carries the whole label where cut.
 - Moving from row to row crossfades the cards (the leaving one fades while the next comes in); tested frame by frame.
 - Dead pill code and the stale words removed.
-- Checks judged less: the on-screen 60 % draw check was dropped with the pill's own drawing (rows' bars are tested by their element values); the "open" word check is the row's value, tested in `test_goal_strip`; the repainted-pill check looks for the short label because the pill is gone (its full name is now checked absent); the notices-panel case in `next_under` is covered by the rewritten 1670 case, whose notices branch still stands by its own earlier test.
+- Checks judged less: the on-screen 60 % draw check was dropped with the pill's own drawing (rows' bars are tested by their element values); the "open" word check is the row's value, tested in `test_goal_strip`; the repainted-pill check looks for the short label because the pill is gone (its full name is now checked absent); the notices-panel case in `next_under` is covered by the rewritten 1670 case, and its notices branch is back in `next_under` (review round 3: an opened circuit moves the list right, under the notices panel's edge).
 
 ## Review round 2 (the inbox's rulings, q1969), mended
 
@@ -32,3 +32,10 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 - The notices branch of `next_under` is taken out: the list is one column, and a sweep over every shipped puzzle with Supplies pinned open (`test_puzzle_next_1670`) shows the button never stands at or beyond the panel's x 1340 (and that no list has over 24 rows).
 - The gear goal's element is REQUIREd before it is read.
 - A player's zoom, pan or grab ends the double click's easing at once (the view that is not the one the ease set last is the player's); tested for a zoom and a pan.
+
+## Review round 3, mended
+
+- Labels made true to their terms: `two_small_cups` "salt beaker empty" / "saltpetre beaker empty" (the term is the supply beaker holding at most 0.02 g, not a dissolving); `without_a_bubble` "all of both in A, no gas lost" (the terms are bicarbonate and chloride ions, and a number would name the product); `lighter` "2 g lighter, 49 g water, chalk dissolved".
+- `goals_table.py` now reads each goal's shipped `label` (40 characters at most) and holds it to its terms; the four terms a label says in words are named in its `WAIVED`.
+- The notices branch of `next_under` is back (one line); an opened circuit moves the list right (`goal_strip_x`).
+- A row's element carries its label with the goal's name (a screen reader hears "0.3 g rust, no zinc white" too); `GOALS_PILL_AT` and GAME_SPEC's "goals' pill" are gone.

@@ -61,7 +61,7 @@
 | hold_salt | yes | 1 | salt | the salt water in its jug | the salt water in its jug * | at least 80 g of water; at least 0.08 mol chloride ion = 2.836 g |
 | hold_salt | yes | 2 | water | the water in its jug | the water in its jug * | at least 65 g of water; at most 1e-06 mol chloride ion = 0 g |
 | hot_without_fire |  | 1 | dissolved | all of the saltpetre dissolved | 28 g saltpetre dissolved | at most 0.05 g of potassium nitrate; at least 0.2742 mol potassium ion = 10.721 g |
-| lighter |  | 1 | lighter | what is on the scales 2 g lighter | scales 58 g or less, 49 g water, 4.6 g chalk | at most 58 g on the scales; at least 49 g of water; at least 0.045 mol calcium ion = 1.804 g = 4.504 g calcium carbonate |
+| lighter |  | 1 | lighter | what is on the scales 2 g lighter | 2 g lighter, 49 g water, chalk dissolved | at most 58 g on the scales; at least 49 g of water; at least 0.045 mol calcium ion = 1.804 g = 4.504 g calcium carbonate |
 | make_solids |  | 1 | chalk | chalk, alone | 0.32 g chalk, nothing else | at least 0.32 g of calcium carbonate; at most 0.01 g of barium sulfate; at most 0.01 g of copper hydroxide; at most 0.01 g of iron iii hydroxide; at most 0.01 g of zinc hydroxide; at most 1 mL free |
 | make_solids |  | 2 | barium_white | barium white, alone | 0.37 g barium white, nothing else | at least 0.37 g of barium sulfate; at most 0.01 g of calcium carbonate; at most 0.01 g of copper hydroxide; at most 0.01 g of iron iii hydroxide; at most 0.01 g of zinc hydroxide; at most 1 mL free |
 | make_solids |  | 3 | blue_flakes | blue flakes, alone | 0.31 g blue flakes, nothing else | at least 0.31 g of copper hydroxide; at most 0.01 g of calcium carbonate; at most 0.01 g of barium sulfate; at most 0.01 g of iron iii hydroxide; at most 0.01 g of zinc hydroxide; at most 1 mL free |
@@ -115,12 +115,12 @@
 | two_in_one |  | 1 | both_gone | both solids gone into the water | 6 g salt, 4 g saltpetre dissolved | at most 0.02 g of sodium chloride; at most 0.02 g of potassium nitrate; at least 0.1 mol sodium ion = 2.299 g; at least 0.039 mol potassium ion = 1.525 g |
 | two_small_cups |  | 1 | cup_1_clear | nothing left lying in the first cup | nothing lying in cup 1 | at most 0.02 g of sodium chloride; at most 0.02 g of potassium nitrate |
 | two_small_cups |  | 2 | cup_2_clear | nothing left lying in the second cup | nothing lying in cup 2 | at most 0.02 g of sodium chloride; at most 0.02 g of potassium nitrate |
-| two_small_cups |  | 3 | salt_used | all the salt used | all the salt dissolved | at most 0.02 g of sodium chloride |
-| two_small_cups |  | 4 | saltpetre_used | all the saltpetre used | all the saltpetre dissolved | at most 0.02 g of potassium nitrate |
+| two_small_cups |  | 3 | salt_used | all the salt used | salt beaker empty | at most 0.02 g of sodium chloride |
+| two_small_cups |  | 4 | saltpetre_used | all the saltpetre used | saltpetre beaker empty | at most 0.02 g of potassium nitrate |
 | wait_pour |  | 1 | chalk_clean | all the chalk, with no salt left in it | 1 g chalk, no salt | at least 0.99 g of calcium carbonate; at most 0.02 g of sodium chloride; at most 0.002 mol sodium ion = 0.046 g |
 | water_three_ways |  | 1 | boiled | the cup boiled empty | cup empty: under 0.1 g water | at most 0.1 g of water |
 | water_three_ways |  | 2 | frozen | the tube's water frozen | 9.5 g ice, under 0.5 g water | at least 9.5 g of ice; at most 0.5 g of water |
 | weak_base |  | 1 | white | at least 0.25 g of the white | 0.25 g white solid | at least 0.25 g of aluminium hydroxide |
 | white_vanishes |  | 1 | white | the white solid | 0.38 g white solid | at least 0.38 g of zinc hydroxide |
-| without_a_bubble |  | 1 | whole | A holds both, with no gas lost | 3.4 g bicarbonate, 1.61 g acid, kept | at least 0.04 mol bicarbonate ion = 2.441 g; at least 0.044 mol chloride ion = 1.56 g |
+| without_a_bubble |  | 1 | whole | A holds both, with no gas lost | all of both in A, no gas lost | at least 0.04 mol bicarbonate ion = 2.441 g; at least 0.044 mol chloride ion = 1.56 g |
 | wrong_kept |  | 1 | dry_salt | dry salt with no iodine, on the paper | 3 g salt, dry, no iodine | at least 2.9 g of sodium chloride; at most 0.01 g of iodine; at most 0.1 g of water |

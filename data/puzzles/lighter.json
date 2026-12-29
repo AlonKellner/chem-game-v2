@@ -76,7 +76,7 @@
 		{
 			"id": "lighter",
 			"name": "what is on the scales 2 g lighter",
-			"label": "2 g lighter, 49 g water, 4.6 g chalk",
+			"label": "2 g lighter, 49 g water, chalk dissolved",
 			"slot": 1,
 			"item": "acid",
 			"terms": [

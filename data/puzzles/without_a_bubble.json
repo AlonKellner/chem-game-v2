@@ -69,7 +69,7 @@
 		{
 			"id": "whole",
 			"name": "A holds both, with no gas lost",
-			"label": "3.4 g bicarbonate, 1.61 g acid, kept",
+			"label": "all of both in A, no gas lost",
 			"slot": 1,
 			"item": "a",
 			"terms": [

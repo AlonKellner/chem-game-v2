@@ -716,7 +716,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = lost_label->text;
 			e.value = "lost" + (lost_label->lost_says.empty() ? std::string() : ". " + lost_label->lost_says);
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
-			e.label = strip_goal->name; // (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
+			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
 			// (Stage 1644, inbox q1793) a lost goal's reason belongs TO THE CHIP and not to a node of its own, so that it
 			// is heard where the goal is heard, as it is drawn where the goal is drawn (Element has no description of its

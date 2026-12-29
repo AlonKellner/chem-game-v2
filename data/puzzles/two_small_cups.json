@@ -163,7 +163,7 @@
 		{
 			"id": "salt_used",
 			"name": "all the salt used",
-			"label": "all the salt dissolved",
+			"label": "salt beaker empty",
 			"slot": 3,
 			"item": "salt",
 			"terms": [
@@ -180,7 +180,7 @@
 		{
 			"id": "saltpetre_used",
 			"name": "all the saltpetre used",
-			"label": "all the saltpetre dissolved",
+			"label": "saltpetre beaker empty",
 			"slot": 4,
 			"item": "saltpetre",
 			"terms": [

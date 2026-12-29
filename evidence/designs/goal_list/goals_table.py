@@ -171,6 +171,9 @@ def label_of(pid, g, secret):
 
 
 def label_for(pid, g, secret):
+	if g.get("label"):  # (Stage 1722 review) the shipped label is the one held to the terms: read from the puzzle, not a table of its own
+		assert len(g["label"]) <= 40, (pid, g["id"], len(g["label"]))
+		return g["label"], []
 	if (pid, g["id"]) in OVR and not secret:
 		return OVR[(pid, g["id"])], []
 	if secret:
@@ -205,7 +208,11 @@ def every_term(pid, g, lab):
 
 
 # a lower bound the label leaves out on purpose: (puzzle, goal, what) -> why
-WAIVED = {("blue_yellow_blue", "blue_again", "bromothymol_blue_dianion"): "the dye is in the cup already: the colour says it",
+WAIVED = {("lighter", "lighter", "mass_g"): "'2 g lighter' is the mass term, in the puzzle's own words (the cup's contents: 58 g)",
+		  ("lighter", "lighter", "calcium_ion"): "'chalk dissolved' is the calcium term (0.045 mol), in words",
+		  ("without_a_bubble", "whole", "bicarbonate_ion"): "'all of both in A' is both ion terms, in words: a number would name the product",
+		  ("without_a_bubble", "whole", "chloride_ion"): "'all of both in A' is both ion terms, in words: a number would name the product",
+		  ("blue_yellow_blue", "blue_again", "bromothymol_blue_dianion"): "the dye is in the cup already: the colour says it",
 		  ("blue_yellow_blue", "blue_again", "chloride_ion"): "0.036 g of acid: \"with acid in it\" says it"}
 
 
@@ -232,10 +239,10 @@ OVR = {("acid_water_base", "base"): "1.9 g caustic soda, nothing else", ("ammoni
 	   ("carry_safely", "hot_on_c"): "hot water on C, bars full", ("carry_safely", "gear_on"): "gloves, coat, goggles on",
 	   ("three_metals", "brown"): "0.3 g rust, nothing else", ("three_metals", "blue"): "0.25 g blue flakes, nothing else",
 	   ("three_metals", "white"): "0.19 g white solid, nothing else", ("two_small_cups", "cup_1_clear"): "nothing lying in cup 1",
-	   ("two_small_cups", "cup_2_clear"): "nothing lying in cup 2", ("two_small_cups", "salt_used"): "all the salt dissolved",
-	   ("two_small_cups", "saltpetre_used"): "all the saltpetre dissolved", ("hot_without_fire", "dissolved"): "28 g saltpetre dissolved",
-	   ("lighter", "lighter"): "scales 58 g or less, 49 g water, 4.6 g chalk", ("blue_out", "clear"): "60 g clear water, no copper",
-	   ("without_a_bubble", "whole"): "3.4 g bicarbonate, 1.61 g acid, kept", ("weak_base", "white"): "0.25 g white solid",
+	   ("two_small_cups", "cup_2_clear"): "nothing lying in cup 2", ("two_small_cups", "salt_used"): "salt beaker empty",
+	   ("two_small_cups", "saltpetre_used"): "saltpetre beaker empty", ("hot_without_fire", "dissolved"): "28 g saltpetre dissolved",
+	   ("lighter", "lighter"): "2 g lighter, 49 g water, chalk dissolved", ("blue_out", "clear"): "60 g clear water, no copper",
+	   ("without_a_bubble", "whole"): "all of both in A, no gas lost", ("weak_base", "white"): "0.25 g white solid",
 	   ("two_in_one", "both_gone"): "6 g salt, 4 g saltpetre dissolved", ("both_alone", "saltpetre"): "8 g saltpetre, no salt",
 	   ("blue_no_acid", "no_acid"): "pH 3.5 or more", ("balloon_full", "cool"): "25 °C or less", ("white_vanishes", "white"): "0.38 g white solid",
 	   ("no_room", "water_kept"): "70 g water, no acid, no chalk", ("one_cup_short", "water_in_b"): "38 g water, no acid, no oil",
@@ -243,7 +250,7 @@ OVR = {("acid_water_base", "base"): "1.9 g caustic soda, nothing else", ("ammoni
 	   ("wait_pour", "chalk_clean"): "1 g chalk, no salt",
 	   ("one_cup_short", "acid_in_a"): "1.43 g acid in A, no oil", ("sharp_or_deep", "dissolved"): "4 g chalk dissolved"}
 for _k, _v in list(OVR.items()):
-	assert len(_v) <= 44, (_k, len(_v))
+	assert len(_v) <= 40, (_k, len(_v))
 
 
 def main():

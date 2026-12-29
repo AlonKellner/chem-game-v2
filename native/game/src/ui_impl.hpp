@@ -216,7 +216,6 @@ constexpr float INSET_RADIUS = 6;
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
-constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
 // (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
 // puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
 // Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the

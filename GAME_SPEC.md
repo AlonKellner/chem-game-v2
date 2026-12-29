@@ -8161,7 +8161,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   0.15 s of the screen's own time; what is in hand has none.
 - **The look: the approved mockup** (Stage 779, `docs/TDD_779_THE_MOCKUP.md`; the user, 2026-12-22: "it doesn't look like
   the mockup, which was way more pretty"; the inbox, question 335: the mockup's choice in each of nine differences). No
-  top bar: the room is the whole screen's, the bench's front down to its foot. **The goals' pill** at the top left, each
+  top bar: the room is the whole screen's, the bench's front down to its foot. **The goal list** at the top left (§13.5), a row for each
   game goal ticked once met; **the clock's pill** at the top right (running or paused, the time, the speed) is a
   booknote: its **menu**, a card under it, holds the experiments, pause, reset, the notebook, the speed, check every
   step, the lights, debug and the notices. The booknotes are narrow rounded tabs, their names upright. Supplies, Storage
