@@ -1508,6 +1508,16 @@ double carried_speed(double u) {
 	const double w = 1.0 - u;
 	return w * w - 2.0 * u * w;
 }
+// (Stage 1739; Judge) the most the approach's acceleration reaches over a way `d` in `len` seconds, with a speed `v0` carried in: d times the share's
+// second derivative over len squared, and v0 times the carried speed's second derivative over len
+double approach_peak(double d, double v0, double len) {
+	double peak = 0.0;
+	for (int k = 0; k <= 200; ++k) {
+		const double u = k / 200.0, w = 1.0 - u;
+		peak = std::max(peak, std::fabs(d * 12.0 * w * (1.0 - 3.0 * u) / (len * len) + v0 * (6.0 * u - 4.0) / len));
+	}
+	return peak;
+}
 
 // (Stage 1739, Judge: the one law, for the turn and for the way to the hand) one step h of the held acceleration `acc` toward `to`, the slowing, once
 // begun, the one that reaches rest there exactly, v^2 / 2x: acc where it begins, and no speed left to cut as it arrives
@@ -1534,6 +1544,7 @@ double ease_seconds(double at, double vel, double to, double acc, double cap) {
 auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	// from where it is and as fast as it turns and moves now (a share a screen second)
 	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
+	const bool from_ease = hand == Hand::Return && soft_move;
 	move_tilt_v = by_lab ? tilt_v * rate : move_v;
 	move_eased_v = by_lab ? 0.0 : move_ev;
 	hand = goal;
@@ -1544,6 +1555,16 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	soft_move = soft;
 	move_long = MOVE_SECONDS * std::sqrt(way);
+	if (from_ease && !soft && goal == Hand::Approach) {
+		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
+		// worst acceleration is at most a plain press's from rest (the whole way in MOVE_SECONDS) and a twentieth (the frames read a little over the curve's own peak; the bar is a tenth), no longer than POUR_AGAIN_SECONDS less the stream's start
+		const double plain_turn = approach_peak(go_tilt, 0.0, MOVE_SECONDS), plain_hand = approach_peak(1.0, 0.0, MOVE_SECONDS);
+		double len = move_long;
+		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 1.05 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 1.05 * plain_hand)) {
+			len += 0.01;
+		}
+		move_long = len;
+	}
 	go_hand = false;
 	soft_skip = soft && goal == Hand::Return;
 	if (soft) {

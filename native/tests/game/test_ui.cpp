@@ -4263,3 +4263,64 @@ TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, 
 		CHECK(pours <= 45); // (Judge, 2026-12-29: his 39 moved to 45 frames, 0.75 s, after the table: a press in the first half second takes the ease, up to 40)
 	}
 }
+
+// (Stage 1739; Judge, 2026-12-29: "one try", from the speed at the press) a press again at every frame of the let-go's way back reads, in the turn and in the move
+// (the second difference of each frame's step, a share of the full turn and of the hand's way a second), no more than a plain press from rest and a tenth, and
+// pours within 45 frames (0.75 s) of the press; every third frame at 60 a second with the bottle full and at 45 with 25 mL left (the two worst), every tenth in the other two (every frame, run once on purpose: 5.9 min here, 2480 checks, all held)
+TEST_CASE("ui: a press again at any frame of the let-go's way back reads no more than a plain press from rest and a tenth, and pours within 0.75 s (Stage 1739)") {
+	struct Read {
+		double turn = 0.0, move = 0.0;
+		int pours = -1;
+	};
+	const auto press_after = [](double dt, double left, int after) {
+		BarPour b;
+		std::vector<HandFrame> fr;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](bool down) {
+			b.p.ui->pointer(b.fx, b.fy, down);
+			b.p.ui->frame(dt);
+			fr.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		const auto flow = [&] {
+			const lab::ItemView v = b.p.item("acid");
+			return v.pours_ml_s + v.drips_ml_s;
+		};
+		const double until = left > 50.0 ? b.p.item("acid").liquid_ml - left : left;
+		for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > until; ++k) {
+			frame(true);
+		}
+		for (int k = 0; k < after; ++k) {
+			frame(false);
+		}
+		const size_t press = fr.size();
+		Read r;
+		for (int k = 0; k < 120; ++k) {
+			frame(true);
+			if (r.pours < 0 && k > 0 && flow() >= 1.0) {
+				r.pours = k + 1;
+			}
+		}
+		for (size_t k = press - 1; k < fr.size(); ++k) {
+			const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
+			r.turn = std::max(r.turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
+			r.move = std::max(r.move, std::hypot((d.x - c.x) - (c.x - a.x), (d.y - c.y) - (c.y - a.y)) * 60.0);
+		}
+		return r;
+	};
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const double left : { 100.0, 25.0 }) {
+			const bool every = (dt < 1.0 / 50.0) == (left > 50.0);
+			const Read plain = press_after(dt, left, 400);
+			for (int after = 6; after <= 90; after += every ? 3 : 10) {
+				const Read r = press_after(dt, left, after);
+				CAPTURE(dt);
+				CAPTURE(left);
+				CAPTURE(after);
+				CHECK(r.turn <= 1.1 * plain.turn);
+				CHECK(r.move <= 1.1 * plain.move);
+				CHECK(r.pours >= 0);
+				CHECK(r.pours <= 45);
+			}
+		}
+	}
+}
