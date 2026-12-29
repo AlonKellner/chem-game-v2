@@ -2401,7 +2401,7 @@ struct Ui::Impl {
 	double faint_at = 0.0;
 	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
-	static constexpr float FAINT_ALPHA = 0.4f;
+	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
 	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)

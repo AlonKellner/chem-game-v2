@@ -83,3 +83,33 @@ TEST_CASE("faint pour bars: held over a vessel it can pour into, the pouring ves
 	CHECK_MESSAGE(f.n > 0, "a pair of bars is drawn before any press");
 	CHECK_MESSAGE(f.alpha < 200, "and faintly: the strongest fill's alpha is ", f.alpha);
 }
+
+// every liquid's fill on the faint pair carries its own colour (not one pale blue): the layers' boundary is seen before the press
+TEST_CASE("faint pour bars: the words stand where the press leaves them (Stage 1745)") {
+	Held h;
+	// (the fills' own colours come from the optics pass, which a native test has none of: the play's picture shows them, docs/TDD_1745)
+	// the words' places before the press and after it
+	auto places = [&]() {
+		std::vector<std::pair<std::string, float>> p;
+		const lab::DrawList &d = h.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string s(d.text.c_str() + c.first);
+				if (s.find("mL") != std::string::npos || s == "all") {
+					p.emplace_back(s, c.x);
+				}
+			}
+		}
+		return p;
+	};
+	const auto before = places();
+	h.ui->pointer(h.x, h.y, true);
+	h.frames(3);
+	const auto after = places();
+	for (const auto &[w, x] : before) {
+		if (w.find("max") == 0 || w == "all") {
+			const bool same = std::any_of(after.begin(), after.end(), [&](const auto &q) { return q.first == w && std::fabs(q.second - x) < 0.6f; });
+			CHECK_MESSAGE(same, "\"", w, "\" at x ", x, " is where it stands after the press");
+		}
+	}
+}

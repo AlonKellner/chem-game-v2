@@ -860,7 +860,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// enough: 0.58 of its size a character
 	const float rx = left + BAR_W + BAR_SIDE_GAP; // (Stage 1665) the layers' column, right of the mL column; the writing is out of the pair
 	const auto out_x = [&](float off, const std::string &s, float size) {
-		return std::max(VIEWED.x + 2.0f, left - off - (rails != nullptr ? RAIL_PAD : 0.0f) - 0.58f * size * static_cast<float>(s.size())); // (Stage 1736: a rail's room; Stage 1665, the user: every mL word left of the mL column)
+		return std::max(VIEWED.x + 2.0f, left - off - (rails != nullptr || faint_paint ? RAIL_PAD : 0.0f) - 0.58f * size * static_cast<float>(s.size())); // (Stage 1736: a rail's room; Stage 1665, the user: every mL word left of the mL column)
 	};
 	const auto edged_text = [&](float x, float y, const std::string &s, uint32_t colour, float size) {
 		for (int dx = -1; dx <= 1; ++dx) {
@@ -1253,7 +1253,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
 		if (n.y == ty && driven) { // (Stage 1685) the target's words stand on the pointer's side, eased across as the line is
-			wx += (rx + BAR_W + 8.0f + (rails != nullptr ? RAIL_PAD : 0.0f) - wx) * side_f; // (Stage 1736: out past the layers' rail and its drops)
+			wx += (rx + BAR_W + 8.0f + (rails != nullptr || faint_paint ? RAIL_PAD : 0.0f) - wx) * side_f; // (Stage 1736: out past the layers' rail and its drops)
 			wy += (layer_y(target_ml) - ty) * side_f;
 		}
 		edged_text(wx, wy + 5, n.says, n.colour, 13);
@@ -1336,11 +1336,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		rail_of(rx + BAR_W + 2.0f, 1.0f, [&](double ml) { return layer_y(ml); });
 	}
 	// (Stage 1745) the faint pair: all of it, the line and the words too, at FAINT_ALPHA of its alpha, eased in
-	if (faint_paint) {
-		const float share = FAINT_ALPHA * faint_level;
+	if (faint_paint) { // (the target's line and words, "all", whole once eased in; the rest at FAINT_ALPHA)
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {
+			const bool whole = std::any_of(solid.begin(), solid.end(), [&](const auto &r) { return k >= r.first && k < r.second; });
 			DrawCommand &c = list.commands[k];
-			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * share));
+			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * (whole ? faint_level : FAINT_ALPHA * faint_level)));
 		}
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
