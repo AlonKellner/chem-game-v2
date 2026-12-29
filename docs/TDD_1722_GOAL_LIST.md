@@ -11,3 +11,6 @@ Design and pictures: `evidence/designs/goal_list/` (README, goals_table.md). Bui
 
 ## Not in this stage (owed)
 The #n pill on marks, gear and health bars; a sweep of long lists at every zoom; pictures from the final commit. The row tells its state by bar and box (the state words "open", "NN %" are the hover card's).
+
+## Fail-first
+passes on base: at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644): its only change is that it no longer asserts the chip's "open" word (rows carry no state word now); the other readings in it are unchanged and held already on main.
