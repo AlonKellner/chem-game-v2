@@ -37,7 +37,7 @@ constexpr std::size_t NAME_MOST = 36; // characters on the chip; the tree says a
 auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 	std::vector<const Goal *> out;
 	for (const Goal &g : view.goals) {
-		if (g.game && g.item.empty() && g.slot > 0 && !author_goals()) { // (Stage 1713: a goal of the person is told in the top bar, with no chip: its press would open a Storage it has no place in)
+		if (g.game && !author_goals()) { // (Stage 1722: every game goal is a row, a vessel's and a person's too: its #n is on its target; a press opens Storage only for a goal of a slot)
 			out.push_back(&g);
 		}
 	}
@@ -70,7 +70,7 @@ auto Ui::Impl::goal_strip_x() const -> float {
 
 auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 	const std::size_t row = k % GOAL_CHIPS_A_COLUMN, column = k / GOAL_CHIPS_A_COLUMN;
-	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (GOAL_CHIP_W + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + 6.0f), GOAL_CHIP_W, GOAL_CHIP_H };
+	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (GOAL_CHIP_W + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + GOAL_ROW_GAP), GOAL_CHIP_W, GOAL_CHIP_H };
 }
 
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
@@ -88,6 +88,10 @@ auto Ui::Impl::goal_counted(const Goal &g, const std::string &held) const -> boo
 	});
 }
 
+auto Ui::Impl::goal_held(const Goal &g) const -> std::string {
+	return !g.item.empty() ? g.item : g.slot > 0 ? held_in_slot(g.slot) : std::string();
+}
+
 auto Ui::Impl::held_in_slot(int slot) const -> std::string {
 	for (const ItemView &v : view.items) {
 		if (v.place == "outbox" && v.slot == slot) {
@@ -99,7 +103,7 @@ auto Ui::Impl::held_in_slot(int slot) const -> std::string {
 
 // a goal's way as the strip shows it, 0 to 1: its progress (the lab's); its terms met of all, counted; a box's, 0 or 1
 auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
-	const std::string held = held_in_slot(g.slot);
+	const std::string held = goal_held(g);
 	met_terms = 0;
 	for (const GoalTerm &t : g.terms) {
 		const std::optional<double> now = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
@@ -126,10 +130,26 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 	return static_cast<float>(std::clamp(g.progress, 0.0, 1.0));
 }
 
+// (Stage 1722) the row's words: its label (an amount, what must be left out) where the bench has one, else its name
+auto Ui::Impl::goal_number(const Goal &g) const -> int {
+	int n = 0;
+	for (const Goal *s : strip_goals()) {
+		++n;
+		if (s->id == g.id) {
+			return n;
+		}
+	}
+	return 0;
+}
+
+auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
+	return g.label.empty() ? g.name : g.label;
+}
+
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
 // lost (Stage 1644: never to be met again)
 auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
-	const std::string held = held_in_slot(g.slot);
+	const std::string held = goal_held(g);
 	if (g.met) {
 		return "met";
 	}
@@ -139,7 +159,7 @@ auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	if (with_loss && g.lost && lost_shown()) {
 		return "lost"; // (Stage 1644) it can never be met again: said in the tree exactly as it is drawn on the chip
 	}
-	if (held.empty()) {
+	if (!goal_judged(g)) {
 		return "open";
 	}
 	if (g.shown == "box") {
@@ -279,25 +299,28 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		const GoalChip &c = goal_chips[k];
 		const Rect r = goal_chip_rect(k);
 		inset_box(r, a, INSET_FILL, mix(INSET_EDGE, GOOD, c.met));
-		// its target sign, the one a goal's label wears on a vessel (label_types: goal, Sign::Target)
-		const float sx = r.x + 16.0f, sy = r.y + 16.0f;
-		circle(sx, sy, 8.0f, faded(SIGN_BLUE, a));
-		circle(sx, sy, 6.0f, faded(INSET_FILL, a));
-		circle(sx, sy, 3.0f, faded(SIGN_BLUE, a));
-		std::string words = g.name;
+		// (Stage 1722) its #n, the pill its target wears on the bench (a vessel's label, a place, a bar)
+		const float mid_y = r.y + r.h / 2.0f;
+		circle(r.x + 14.0f, mid_y, 8.0f, faded(SIGN_BLUE, a));
+		circle(r.x + 28.0f, mid_y, 8.0f, faded(SIGN_BLUE, a));
+		rect_fill(Rect{ r.x + 14.0f, mid_y - 8.0f, 14.0f, 16.0f }, faded(SIGN_BLUE, a));
+		circle(r.x + 14.0f, mid_y, 7.0f, faded(INSET_FILL, a));
+		circle(r.x + 28.0f, mid_y, 7.0f, faded(INSET_FILL, a));
+		rect_fill(Rect{ r.x + 14.0f, mid_y - 7.0f, 14.0f, 14.0f }, faded(INSET_FILL, a));
+		text(r.x + (k + 1 < 10 ? 10.0f : 7.0f), mid_y + 4.0f, "#" + std::to_string(k + 1), faded(SIGN_BLUE, a), 11);
+		std::string words = goal_words(g);
 		if (words.size() > NAME_MOST) {
 			words = words.substr(0, NAME_MOST - 1) + "\u2026";
 		}
-		text(r.x + 30.0f, r.y + 21.0f, words, faded(INK, a), 14);
-		// its way: a bar, or a segment a term where the bench keeps what they read, or a box's empty or full bar
-		const Rect bar{ r.x + 10.0f, r.y + 34.0f, 224.0f, 8.0f };
-		// (Stage 1644) LOST: the bar drains and dims. `goal_progress` sets a lost goal's progress to 0, so `goal_way`
-		// reads empty and the fill eases down to nothing, dimmed as it goes -- a bar that no longer leads anywhere.
-		// (it said "keeps its fill and dims" when this stage began, which the progress mend made false)
+		text(r.x + 42.0f, mid_y + 5.0f, words, faded(INK, a), 13);
+		// its way, small at the right: a bar, or a segment a term where the bench keeps what they read; met: a tick box; lost: a cross box
+		const Rect bar{ r.x + r.w - 62.0f, mid_y - 2.0f, 40.0f, 4.0f };
+		// (Stage 1644) LOST: the bar drains and dims (`goal_progress` sets a lost goal's progress to 0, so `goal_way` reads
+		// empty and the fill eases down to nothing, dimmed as it goes)
 		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
-		const std::string held = held_in_slot(g.slot);
+		const std::string held = goal_held(g);
 		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {
-			const float n = static_cast<float>(g.terms.size()), gap = 4.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
+			const float n = static_cast<float>(g.terms.size()), gap = 2.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
 			for (std::size_t t = 0; t < g.terms.size(); ++t) {
 				const Rect s{ bar.x + static_cast<float>(t) * (seg + gap), bar.y, seg, bar.h };
 				rect_fill(s, faded(TRACK, a));
@@ -312,39 +335,18 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				rect_fill(Rect{ bar.x, bar.y, bar.w * c.fill, bar.h }, fill_colour);
 			}
 		}
-		// its state at the right, in words (colour is never alone): open, NN %, n of m, not met, met with a tick box
-		// (Stage 1644, found in review) reckoned from the words actually DRAWN, `goal_state(g, false)`, and not from
-		// the state with the loss in: a lost goal with an empty slot drew its fading "open" in INK where a moment
-		// before it was DIM, a colour turning over in one frame at the set-down and back at the pick-up. That is this
-		// stage's own instrument (SM1) catching this stage, which is a fair thing to have happen.
-		const std::string state = goal_state(g, false);
-		const bool short_of = state != "open" && !g.met;
-		const float wx = r.x + r.w - 70.0f;
+		const Rect box{ r.x + r.w - 18.0f, mid_y - 7.0f, 14.0f, 14.0f };
 		if (c.met > 0.0f) {
-			const Rect box{ wx, r.y + 29.0f, 16.0f, 16.0f };
 			rect_fill(box, faded(TICK_BOX, a * c.met));
-			line(box.x + 3.0f, box.y + 8.0f, box.x + 7.0f, box.y + 12.0f, faded(0xffffffffu, a * c.met), 2.0f);
-			line(box.x + 7.0f, box.y + 12.0f, box.x + 13.0f, box.y + 4.0f, faded(0xffffffffu, a * c.met), 2.0f);
-			text(wx + 22.0f, r.y + 42.0f, "met", faded(GOOD, a * c.met), 13);
+			line(box.x + 3.0f, box.y + 7.0f, box.x + 6.0f, box.y + 10.0f, faded(0xffffffffu, a * c.met), 2.0f);
+			line(box.x + 6.0f, box.y + 10.0f, box.x + 11.0f, box.y + 3.0f, faded(0xffffffffu, a * c.met), 2.0f);
 		}
 		if (const float lost = lost_eased(g); lost > 0.0f) {
-			// (Stage 1644, inbox q1793) a box with a cross where met draws its tick, and the word beside it: colour is
-			// never alone, so the cross and "lost" say it twice over
-			const Rect box{ wx, r.y + 29.0f, 16.0f, 16.0f };
+			// (Stage 1644, inbox q1793) a box with a cross where met draws its tick, and the word beside it: colour is never alone
 			rect_fill(box, faded(BAD, a * lost));
-			line(box.x + 4.0f, box.y + 4.0f, box.x + 12.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
-			line(box.x + 12.0f, box.y + 4.0f, box.x + 4.0f, box.y + 12.0f, faded(0xffffffffu, a * lost), 2.0f);
-			text(wx + 22.0f, r.y + 42.0f, "lost", faded(BAD, a * lost), 13);
-		}
-		if (c.met < 1.0f && lost_eased(g) < 1.0f) { // (Stage 1644) faded by 1 - the lost share, not cut away the frame `lost` turns on
-			// (met and still crossfading: the words it had as its way reached the end)
-			const std::size_t n = g.terms.size();
-			const std::string shown = !g.met ? goal_state(g, false) : g.shown == "box" ? std::string("not met") : goal_counted(g, held) ? std::to_string(n) + " of " + std::to_string(n) : std::string("100 %");
-			const std::size_t cut = shown.find(" terms");
-			// faded by BOTH: as it is met (the tick's crossfade) and as it is lost (the red "lost"'s). Watch's play
-			// found the second factor missing, so at a set-down the old words stood at full strength in ink beside
-			// the red ones fading in, and at a pick-up they came back at full strength over the red fading out.
-			text(wx, r.y + 42.0f, cut == std::string::npos ? shown : shown.substr(0, cut), faded(short_of || g.met ? INK : DIM, a * (1.0f - c.met) * (1.0f - lost_eased(g))), 13);
+			line(box.x + 3.0f, box.y + 3.0f, box.x + 11.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
+			line(box.x + 11.0f, box.y + 3.0f, box.x + 3.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
+			text(bar.x + 6.0f, mid_y + 4.0f, "lost", faded(BAD, a * lost), 11);
 		}
 	}
 }
@@ -391,7 +393,7 @@ void Ui::Impl::goal_lost_draw() {
 		return;
 	}
 	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
-	const float top = goal_strip_shown_y + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+	const float top = goal_strip_shown_y + static_cast<float>(rows) * (GOAL_CHIP_H + GOAL_ROW_GAP) + 6.0f;
 	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, GOAL_CHIP_W, h };
@@ -416,7 +418,9 @@ auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		if (goal_chip_rect(k).has(x, y)) {
-			open_goal_slot(goals[k]->slot);
+			if (goals[k]->slot > 0 && goals[k]->item.empty()) { // (Stage 1722) a row of a vessel's or a person's goal has no slot to open
+				open_goal_slot(goals[k]->slot);
+			}
 			return true;
 		}
 	}

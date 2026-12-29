@@ -4409,8 +4409,9 @@ struct Ui::Impl {
 	const Goal *goal_of(int k) const;
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
-	static constexpr float GOAL_CHIP_W = 320.0f, GOAL_CHIP_H = 52.0f;
-	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 4;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
+	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
@@ -4444,6 +4445,10 @@ struct Ui::Impl {
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
+	std::string goal_words(const Goal &g) const;
+	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
+	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
+	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);

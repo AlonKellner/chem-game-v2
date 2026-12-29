@@ -105,28 +105,27 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	const std::optional<lab::a11y::Element> red = element(*ui, "goals:red"), grit = element(*ui, "goals:grit");
 	REQUIRE(red);
 	REQUIRE(grit);
-	CHECK_FALSE(element(*ui, "goals:warm"));
+	CHECK(element(*ui, "goals:warm")); // (Stage 1722: a vessel's goal is a row of the list too, its #3)
 	CHECK(red->label == "the copper, pure");
 	CHECK(red->value == "open");
 	CHECK(red->group == "goals");
 	CHECK(red->role == lab::a11y::Role::Item);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:red", x, y));
-	CHECK(x == doctest::Approx(12.0f + 160.0f)); // the corner stack: at x 12, its top at y 76, 320 by 52
-	CHECK(y == doctest::Approx(76.0f + 26.0f));
+	CHECK(x == doctest::Approx(12.0f + 156.0f)); // the corner list: at x 12, its top at y 76, rows 312 by 22
+	CHECK(y == doctest::Approx(76.0f + 11.0f));
 	float gx = 0.0f, gy = 0.0f;
 	REQUIRE(ui->locate("goals:grit", gx, gy));
 	CHECK(gx == doctest::Approx(x));
-	CHECK(gy == doctest::Approx(y + 58.0f)); // (6 px apart)
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, 76.0f + 21.0f));
-	CHECK(drawn(*ui, "open"));
+	CHECK(gy == doctest::Approx(y + 24.0f)); // (2 px apart)
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f));
+	CHECK(drawn(*ui, "#1"));
 	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
 	hand_in(*ui, "dish", 1);
 	hand_in(*ui, "sand", 2);
 	ui->frame(1.0 / 60.0);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
 	CHECK(element(*ui, "goals:grit")->value == "met");
-	CHECK(drawn(*ui, "60 %"));
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
 	// a press on the chip at a person's pace: Storage opens, pinned, and the strip fades out under it (its slots show
@@ -147,7 +146,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float sx = 0.0f, sy = 0.0f;
 	CHECK(ui->locate("slot:1", sx, sy)); // Storage open at the copper's slot
 	frames(*ui, 30);
-	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, 76.0f + 21.0f)); // the chip faded out under Storage (its slot shows it)
+	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f)); // the chip faded out under Storage (its slot shows it)
 }
 
 TEST_CASE("goal strip: a box tells open, not met or met, and nothing between: the sand's goal with the copper's dish handed in reads not met, its bar empty (Stage 1513)") {
@@ -184,9 +183,9 @@ TEST_CASE("goal strip: with a shadow lab standing the strip stands under its swi
 	float bx = 0.0f, by = 0.0f, cx = 0.0f, cy = 0.0f;
 	REQUIRE(ui->locate("shadow:both", bx, by));
 	REQUIRE(ui->locate("goals:red", cx, cy));
-	CHECK(cy - 26.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
+	CHECK(cy - 11.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
 	CHECK(ui->name_at(bx, by) == "shadow:both");
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 30.0f, cy - 26.0f + 21.0f));
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, cy - 11.0f + 16.0f));
 	CHECK(ui->side_screen(0) == nullptr);
 	float px = 960.0f, py = 540.0f;
 	for (int f = 1; f <= 24; ++f) {
