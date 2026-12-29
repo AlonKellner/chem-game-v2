@@ -1,15 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
-
-- `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is
-  drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
-  pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
-- What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
-  its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
-  were in use.
-- A fault that came with Stage 1712: on every frame of the tables panel's slide its lists' rules ran across the whole bench to the supplies. Mended, and held frame by frame.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -286,6 +276,16 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1734.3 (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
+
+- `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is
+  drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
+  pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
+- What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
+  its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
+  were in use.
+- A fault that came with Stage 1712: on every frame of the tables panel's slide its lists' rules ran across the whole bench to the supplies. Mended, and held frame by frame.
 
 ## 0.1734.2 (2026-12-27, Stage 1673; a hand's pour twice as quick)
 
