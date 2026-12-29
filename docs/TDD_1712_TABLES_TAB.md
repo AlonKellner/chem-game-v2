@@ -61,7 +61,7 @@ Year1 and the Judge settled it after the first look).
 - `tables tab: a press that opens a page lands in the tab, the notebook left shut; its buttons open densities and reactions (Stage 1712)`
 - Gestures: the row `tables_tab` (`data/gestures/tables_tab.txt`).
 - `calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes ... (Stage 1712 ...)`:
-  passes on base: that case: no seam shows the destruction order without changing production code, and the freed read is a race that ASan did not catch
+passes on base: calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes, and does not wait for a job that cannot end (Stage 1712, the teardown mend left by Stage 1699's review): no seam shows the destruction order without changing production code, and the freed read is a race that ASan did not catch
   in the run made; the mend is by reading the order in `Ui::~Impl` (the jobs end before any member goes).
 
 ## Existing assertions changed
