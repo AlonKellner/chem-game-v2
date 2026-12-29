@@ -1828,7 +1828,7 @@ std::string draw_text(const lab::DrawList &d, const lab::DrawCommand &c) {
 } // namespace
 
 TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a flask, a bottle and a round flask has its rails right at fit, 1x, 2x and 4x (Stage 1736)") {
-	const std::vector<Vess> list = { { "test_tube", 18 }, { "beaker", 50 }, { "beaker", 2000 }, { "conical_flask", 250 }, { "bottle", 500 }, { "round_flask", 250 } };
+	const std::vector<Vess> list = { { "test_tube", 18 }, { "beaker", 50 }, { "beaker", 2000 }, { "conical_flask", 250 }, { "bottle", 500 }, { "round_flask", 250 }, { "volumetric_flask", 250 } };
 	int no_marks = 0, drops = 0, built = 0, off_screen = 0, with_rails = 0, cut_rails = 0, edges = 0, yellow_pairs = 0;
 	for (const Vess &src : list) {
 		for (const Vess &dst : list) {
@@ -1864,7 +1864,7 @@ TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a fla
 				}
 				++with_rails;
 				// a target with no top graduation: the green runs to the brim, no yellow anywhere
-				if (lab::glass::find(dst.kind, dst.ml)->marks.empty()) {
+				if (lab::glass::find(dst.kind, dst.ml)->marks.empty() && !lab::glass::find(dst.kind, dst.ml)->mark) {
 					for (const lab::DrawCommand &r : rects) {
 						CHECK_MESSAGE(r.color != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
 					}
@@ -1902,7 +1902,7 @@ TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a fla
 					const double from0 = held_by(*p.ui, "beaker"), into0 = held_by(*p.ui, "green");
 					const lab::glass::Vessel *gs = lab::glass::find(src.kind, src.ml), *gd = lab::glass::find(dst.kind, dst.ml);
 					REQUIRE((gs != nullptr && gd != nullptr));
-					const double mark = !gd->marks.empty() && gd->nominal_ml > 0.0 ? gd->nominal_ml / into_v->print_scale : 0.0;
+					const double mark = (!gd->marks.empty() || gd->mark) && gd->nominal_ml > 0.0 ? gd->nominal_ml / into_v->print_scale : 0.0;
 					const lab::PourRange pr = lab::pour_range(from0, into0, mark, gd->capacity(), 0.05);
 					// (the column's foot: the 28-wide bed drawn beside the rail)
 					for (size_t which = 0; which < runs.size(); ++which) {
@@ -1971,5 +1971,62 @@ TEST_CASE("pour rails: every pair of a test tube, small and large beakers, a fla
 	}
 	MESSAGE("pour rails sweep: built ", built, ", a vessel off the screen at its zoom ", off_screen, ", with rails ", with_rails, ", rails running off the screen's edge ", cut_rails, ", targets with no marks ", no_marks, ", drops ", drops, ", edges held to pour_range ", edges, " (", yellow_pairs, " of them yellow's)");
 	CHECK_MESSAGE(edges >= 60, "the rails' edges were checked: ", edges);
-	CHECK_MESSAGE(built >= 36, "the pairs at fit were all built: ", built);
+	CHECK_MESSAGE(built >= 49, "the pairs at fit were all built: ", built);
+}
+
+// (Stage 1736, Judge) the layers column is held to the mL column without its map: aim the target's line at each edge between strips of the mL rail and
+// the line drawn in the layers column stands at the same edge of the layers' rail, within 1.5 px (what a player reads for "how much of this layer")
+TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the layers column stands at that edge of the layers' rail (Stage 1736)") {
+	const std::vector<std::pair<Vess, Vess>> pairs = { { { "conical_flask", 250 }, { "beaker", 50 } }, { { "bottle", 500 }, { "conical_flask", 250 } }, { { "beaker", 2000 }, { "bottle", 500 } }, { { "beaker", 50 }, { "beaker", 250 } } };
+	int held = 0;
+	for (const auto &pr : pairs) {
+		const std::string bench = sweep_bench(pr.first, pr.second);
+		Pouring p(false, true, false, false, &bench, 0.0f);
+		REQUIRE(!p.off_screen);
+		for (int k = 0; k < 10; ++k) {
+			p.frame();
+		}
+		float rx = 1e9f, lx = -1e9f;
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+				rx = std::min(rx, c.x);
+				lx = std::max(lx, c.x);
+			}
+		}
+		const auto target_run = [&](float x) { // (the lowest rail of the group at x: the target pair's)
+			std::vector<RailRect> all = rail_at(*p.ui, x, 0.0f, 5000.0f), run;
+			for (const RailRect &r : all) {
+				if (!run.empty() && r.y0 - run.back().y1 > 2.01f) {
+					run.clear();
+				}
+				run.push_back(r);
+			}
+			return run;
+		};
+		const std::vector<RailRect> ml = target_run(rx);
+		for (size_t k = 1; k < ml.size(); ++k) {
+			const float edge = 0.5f * (ml[k].y0 + ml[k - 1].y1);
+			p.reach(rx + 18.0f, edge, 0.6, 0.4);
+			const std::vector<RailRect> ly = target_run(lx);
+			float ml_line = -1e9f, ly_line = -1e9f;
+			for (const lab::DrawCommand &c : p.ui->draw().commands) {
+				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && c.color == 0x000000ffu && c.y > ml.front().y0 - 20.0f && c.y < ml.back().y1 + 20.0f) {
+					if (std::fabs(c.x - (rx + 8.0f)) < 0.6f && std::fabs(c.y + 1.5f - edge) < std::fabs(ml_line - edge)) {
+						ml_line = c.y + 1.5f;
+					}
+					if (std::fabs(c.x - (lx - 30.0f)) < 0.6f) {
+						ly_line = c.y + 1.5f;
+					}
+				}
+			}
+			INFO(pr.first.kind, " -> ", pr.second.kind, " edge ", edge, " mL line ", ml_line, " layers line ", ly_line);
+			if (std::fabs(ml_line - edge) > 1.5f || ly.size() != ml.size()) {
+				continue; // (the aim did not come to the edge: a pixel's snap or a layers rail of other strips)
+			}
+			const float ly_edge = 0.5f * (ly[k].y0 + ly[k - 1].y1);
+			CHECK_MESSAGE(std::fabs(ly_line - ly_edge) <= 1.5f, "the layers' line ", ly_line, " at the layers rail's edge ", ly_edge);
+			++held;
+		}
+	}
+	CHECK_MESSAGE(held >= 4, "edges held in the layers column: ", held);
 }

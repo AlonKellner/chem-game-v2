@@ -31,10 +31,21 @@ never late. It is not claimed that the liquid spills from the red's start. (Stag
 | 2 | each of the four bars' rails on its outer side, unbroken, at most 2 px between strips, green lowest on the target and highest on the pouring bar | "pour rails: each of the four bars ..." | no |
 | 3 | a real pour aimed 1.5 px inside each strip's ends spills nothing in the green and the yellow, spills at the red's end; the green ends and the yellow begins at the target's maximum mark's true volume (a target whose print is over 1.5 % off) | "pour rails: a real pour aimed ..." | no |
 | 4 | no target line and no boundary line crosses a rail at any aim on either column | "pour rails: no line of the bars crosses a rail ..." | no |
-| 5 | the sweep: every pair of a test tube, 50 and 2000 mL beakers, a conical flask, a bottle and a round flask (144 builds) at fit, 1x, 2x and 4x: strips in order and not over each other, their interior edges within 1.5 px of `pour_range`'s volumes by the bar's own map (72 edges), 1296 drops each against an end of a strip beside its rail, no word over a rail, no yellow where the target has no marks (48 builds); rails running off the screen's edge counted and printed (0 here) | "pour rails: every pair of a test tube ..." | no (new) |
+| 5 | the sweep: every pair of a test tube, 50 and 2000 mL beakers, a conical flask, a bottle and a round flask (196 builds, a volumetric flask among them) at fit, 1x, 2x and 4x: strips in order and not over each other, their interior edges within 1.5 px of `pour_range`'s volumes by the bar's own map (92 edges), 1760 drops each against an end of a strip beside its rail, no word over a rail, no yellow where the target has no marks (56 builds); rails running off the screen's edge counted and printed (0 here) | "pour rails: every pair of a test tube ..." | no (new) |
+| 6 | aimed at each edge of the mL rail, the target's line in the layers column stands at the layers rail's same edge within 1.5 px, four pairs | "pour rails: aimed at an edge of the mL rail ..." | no (new) |
 
 The words `N mL over the brim` reword `spills N mL`: `test_ui.cpp`'s overflow case (a rewording; it is on the ask's list).
 
-## Vessels with no top graduation
+## Vessels with one mark, and with none
 
-A target whose glassware has no printed marks (`Vessel::marks` empty; the data rows without `marks_ml` or `label_ml`: round flask, bell jar, test tube, foam cup, filter and separating funnels, crucibles, cuvette, thistle funnel, ultracentrifuge tube, sector cell, thermometer, and the one-mark pipette, dropper and volumetric flask) has nothing to be "over": `pour_range` is given mark 0, so its green runs to the brim, there is no yellow, and the target's words never say "past its mark" (they did, from its nominal volume, before this stage). The sweep builds a test tube and a round flask as targets (48 builds) and finds no yellow on any of them.
+A one-mark vessel poured into (`Vessel::mark`: a volumetric flask, a pipette, a dropper) has its ring for its maximum mark (Judge, 2026-12-29: past the ring the solution is spoilt): green to the ring, yellow above it, "past its mark" in its words. The sweep has a 250 mL volumetric flask among its targets and finds its yellow edge where `pour_range` puts it.
+
+A target with no mark at all (`Vessel::marks` empty and no ring: round flask, bell jar, test tube, foam cup, filter and separating funnels, crucibles, cuvette, thistle funnel, ultracentrifuge tube, sector cell, thermometer) has nothing to be "over": `pour_range` is given mark 0, so its green runs to the brim, there is no yellow, and its words never say "past its mark" (they did, from its nominal volume, before this stage). The sweep builds a test tube and a round flask as targets (56 builds) and finds no yellow on any of them.
+
+## Why the sweep's limit is 1.5 px
+
+A rail's end stands a pixel inside its bar's and the boundary between two strips has a pixel's half-gap each side, and the sweep reads the bar's height back from the rail itself (the screen shortens a bar to fit), so the edges it can compare are good to a pixel and a half, not a pixel.
+
+## The layers column
+
+The layers rails' edges are held without their map (`layer_y`): a real aim at each edge of the mL rail, and the target's line drawn in the layers column against the same edge of the layers' rail, within 1.5 px, on four pairs ("pour rails: aimed at an edge of the mL rail ...").

@@ -617,10 +617,10 @@ auto Ui::Impl::paint() -> void {
 // foot to the vessel's brim at its top; its liquid's layers in their colours, each to its own volume; the vessel's own
 // marks in its own enamel at their true volumes, numbered as on the glass (none past its last); the target. (Stage 381)
 // And its companion, the target bar: the vessel poured into, drawn the same, its target what it will hold after.
-// (Stage 1736) the target's maximum mark at its true volume, in the bar's mL: its nominal volume over its print's scale where it carries marks at all;
+// (Stage 1736) the target's maximum mark at its true volume, in the bar's mL: its nominal volume over its print's scale where it carries marks at all, or its one ring (a volumetric flask's: past it the solution is spoilt);
 // none (0) on a vessel with no printed marks (a test tube, a round flask, ...): its green runs to the brim, with no yellow
 static double top_mark_ml(const Ui::Impl::Bar &into) {
-	return into.g != nullptr && into.marked() && !into.g->marks.empty() && into.g->nominal_ml > 0.0 ? into.g->nominal_ml / into.scale : 0.0;
+	return into.g != nullptr && into.marked() && (!into.g->marks.empty() || into.g->mark) && into.g->nominal_ml > 0.0 ? into.g->nominal_ml / into.scale : 0.0;
 }
 
 auto Ui::Impl::paint_pour_bar() -> void {
