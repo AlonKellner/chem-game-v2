@@ -57,7 +57,7 @@ def fmt(v):
 	return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a straight move's frames O50
+# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a move's frames (straight, or turned: Stage 1737) O50
 # may fail in, by the user's word alone, each scoped to its frames, the clause it breaks and a share it stays within.
 # Nothing wider: any other frame, a frame that breaks another clause too, a share past its most, is failed as before;
 # a run that does not record its frames (o50_frames) is let off nothing; and every figure of a row is held as before.

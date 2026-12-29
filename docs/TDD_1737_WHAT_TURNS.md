@@ -90,7 +90,11 @@ rectangle changed size, with an area of at most `FRESH_MOST_PX` (4096 px), and c
 `(body, 0, 0, CARRY_FRESH)` (`CARRY_FRESH` = 2, between the reshape's 0.5 to 1.5 and `CARRY_TURNED - 1`): the shader
 traces its pixels afresh that frame (`carry_at` returns z = 2, the history starts again), as it traces a pixel nothing
 holds. General: any small body that changes size (the stream, a falling drop, a body clipped at the screen's edge), no
-case for a stream.
+case for a stream. `FRESH_MOST_PX` caps the frame's fresh bodies together, the first come the first taken (the second
+review: it capped each body, so two in one frame could trace twice as many); one past it waits its tiles' turns, as before.
+What the stream leaves as it narrows is not traced afresh: a fresh slot carries no pixel (`carry_at` passes it by), so a
+strip it stood on and stands on no more shows it until its tile's turn, 7 frames at most (O42), as on main. In the measures
+it is the ghosts: at most 7 sampled pixels in a frame of the poured marks.
 
 What it touched over the six carry plays (5068 frames, a probe on the lab): 343 frames have a fresh body, 411 slots, about
 603 000 rectangle pixels in all, at most 3954 in one slot (carried 129 frames, carried_opaque 33, carried_over 33,
@@ -150,16 +154,27 @@ more than O50's few torn (8), so only 522 and 523 are written. The case took 893
 
 ## O50 frames over 20 %, main against 1737
 
-The CPU study at step 6 (the runners), every mark of carried.json and poured.json (the near marks the study's own
-`--marks` run, not recorded), frames over 20 % torn of what a move changed:
+The CPU study at step 6 (the runners), every mark of carried.json and poured.json, frames over 20 % torn of what a move
+changed. The near view is twice the scale (the second review found the play's zoom step at 16 times: `"zoom"` applies on
+each of a step's frames, and the step had four; now one). The near marks are measured and printed (`make carry-check
+CARRIED=data/plays/poured.json`: at twice the scale a near mark's box is under the study's 640 000 pixels), not recorded:
+ctest `carry_record_poured` holds the three far marks, as before (the inbox for the user, q1984: recording them needs their
+eleven frames marked known wrong, which is the user's word alone; asked of the user apart, with a still):
 
 | marks | main | 1737 |
 |---|---|---|
 | carried: pour, upright | 5, 13 | 0, 4 |
 | poured: tilt far, held far, upright far | 14, 7, 4 | 0, 1, 2 |
 | outside the near marks | 43 | 7 |
-| near: tilt, held, upright | 3, 19, 48 | 0, 3, 16 |
-| the near marks | 70 | 19 |
+| near (twice the scale): tilt, held, upright | 19, 9, 36 | 2, 0, 9 |
+| the near marks | 64 | 11 |
+
+(At the 16 times measured before the review: main 3, 19, 48, 1737 0, 3, 16.) The eleven near frames are the turned
+glass's draining surface lagging, as the far marks' (0 ghosts, at most 1 hole a frame, the rest lagging), torn of changed
+(`build/carry/cc_poured.json` `o50_frames`): tilt near 732 20.41 %, 733 20.95 %; upright near 866 22.5 %, 867 20.93 %,
+868 23.91 %, 869 25.77 %, 870 25.71 %, 872 22.66 %, 873 22.46 %, 874 23.18 %, 877 20.57 %. No limit moves: the 20 %
+stands. A look at them is owed by 2027-01-15, owner Artifact, whatever becomes of the rendering guard; until the user's
+word they are known, not let be.
 
 The seven frames left outside the near marks, torn of changed, main | 1737:
 
@@ -180,7 +195,7 @@ righting each time: 1231 13/57 (22.8 %), 1233 15/59 (25.4 %), 1234 17/65 (26.2 %
 
 ## Known wrong until the rendering guard
 
-The eleven frames, one known-wrong row each (`tools/carry_record.py` KNOWN_WRONG, `native/tests/known_wrongs.json`, owner
+The seven CPU frames above and the GPU's four, one known-wrong row each (`tools/carry_record.py` KNOWN_WRONG, `native/tests/known_wrongs.json`, owner
 Artifact): the share clause alone, at most the share measured (on the GPU the worst of the four runs, no grace), until the
 rendering guard (the user, 2026-12-29T15:31:06Z: a fast frame shown where the settling one is far from it). The user's
 word on them, and on the rows over another body below (inbox/user_words.md, 2026-12-29T16:48:13Z): "yes to both, and A". A mark may now
@@ -260,3 +275,8 @@ passes on base: kept: through the play, kept beams are the beams traced afresh (
 1737: settled 2.52 (2.61) | 2.42 (2.48); carry 3.77 (3.85) | 3.66 (3.77); pour 7.75 (7.35) | 6.66 (6.23); rest 4.24
 (4.34) | 4.17 (4.25); stir 3.77 (3.89) | 3.67 (3.72); fast 4.25 (4.69) | 3.94 (4.49); infrared 4.36 (4.64) | 4.05
 (4.41); restart 13.72 | 13.92 ms. No mark slower beyond 0.2 ms; the pour's 1.1 ms less is one run's, not claimed.
+
+The shader's budgets are raised by what the stage adds (`tools/shader_budget.json`: code lines 11 073 to 11 100,
+functions 502 to 503, the turned carry's `carried_turned`; `tools/pass_budget.json`: the resample pass 111 to 112 functions,
+14 362 to 14 579 instructions; the lean beams' and the lean groups' passes 31 instructions and 40 bytes more each, the
+carry's check in the shared source they compile).

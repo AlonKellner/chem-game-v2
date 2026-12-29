@@ -4701,6 +4701,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 1737, "What moves is shown where it is": reshaped, small) and each body that bends the view, of the same form
 			// as it was and carried by none of the above, whose rectangle changed its size and is small (a stream as it narrows):
 			// the pixels that look through it are traced afresh in this frame (CARRY_FRESH), as few as it is small
+			double fresh_px = 0.0; // (the frame's fresh bodies' pixels together: at most FRESH_MOST_PX, the first come the first taken)
 			for (int b = 0; b < count && same_view && carries < CARRY_MOST; ++b) {
 				const int o = before[static_cast<size_t>(b)];
 				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
@@ -4709,7 +4710,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
-				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || (is[2] == was[2] && is[3] == was[3]) || static_cast<double>(is[2]) * is[3] > FRESH_MOST_PX) {
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || (is[2] == was[2] && is[3] == was[3]) || fresh_px + static_cast<double>(is[2]) * is[3] > FRESH_MOST_PX) {
 					continue;
 				}
 				bool carried = false;
@@ -4724,6 +4725,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(CARRY_BASE + 1 + carries, 2, 0.0);
 				put(CARRY_BASE + 1 + carries, 3, CARRY_FRESH);
 				++carries;
+				fresh_px += static_cast<double>(is[2]) * is[3];
 				for (const float *r : { is, was }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
 					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);

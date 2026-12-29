@@ -17,7 +17,7 @@
 		{"frames": 80, "mark": "held far"},
 		{"button": "up", "mark": "upright far"},
 		{"frames": 60, "mark": "upright far"},
-		{"zoom": 2.0, "frames": 4},
+		{"zoom": 2.0, "frames": 1},
 		{"rest": true, "frames": 90},
 		{"to": "item:waste", "frames": 30},
 		{"frames": 30},

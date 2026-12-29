@@ -1217,8 +1217,8 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     # (Stage 1737) a bottle tilted to pour into a beaker beside another, held and righted, the room whole in view: a body that
-    # turns, carried by its turn, held to O50 and its rows (its near marks, each over a million pixels stepped, measured for
-    # the TDD and not here)
+    # turns, carried by its turn, held to O50 and its rows (its near marks, at twice the scale, measured for the TDD and not
+    # here: their eleven frames over O50 are not known wrong without the user's word, q1984)
     add_test(NAME carry_record_poured COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/poured.json --marks 'tilt far,held far,upright far' --step 6 --json carry_poured_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_poured_run.json")
     set_property(TEST carry_record_poured APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_poured PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
