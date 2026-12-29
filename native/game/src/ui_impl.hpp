@@ -1307,6 +1307,7 @@ struct Ui::Impl {
 	};
 	mutable std::map<int, CardSlide> card_slides; // by item; a burner's card by -1 - its item
 	Rect card_slid(int key, const Rect &of, Rect to) const;
+	bool cards_sliding() const; // one drawn a moment ago is still on its way (at_rest)
 	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
 	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
 	int hud_layer_of = -1, hud_layer = -1;
@@ -1474,7 +1475,6 @@ struct Ui::Impl {
 	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
-	size_t panel_first = 0, panel_end = 0; // (Stage 1714) the panel's commands in `list`: in the screen's own coordinates, wherever they lie (onto_screen)
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
 	void paint_reactions(); // the reactions page, in the notebook's design (the notebook's and the panel's)
 	void open_tables(int page); // (Stage 1712) the tables' panel opened and pinned, at a page: where every press that opens a page lands

@@ -592,6 +592,10 @@ auto Ui::Impl::card_slid(int key, const Rect &of, Rect place) const -> Rect {
 	return place;
 }
 
+auto Ui::Impl::cards_sliding() const -> bool {
+	return std::any_of(card_slides.begin(), card_slides.end(), [&](const auto &s) { return a11y_clock - s.second.last < 0.25 && a11y_clock - s.second.since < PANEL_SLIDE_S; });
+}
+
 auto Ui::Impl::hud_items() const -> std::vector<int> {
 	std::vector<int> out;
 	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
@@ -1046,7 +1050,7 @@ auto Ui::Impl::onto_screen(const DrawList &painted) -> const DrawList & {
 			out.above = static_cast<int32_t>(out.commands.size());
 		}
 		DrawCommand c = painted.commands[k];
-		if (&painted == &list && k >= panel_first && k < panel_end) { // (Stage 1714) the tables' panel sliding in stands partly past the screen's right edge: that is no other panel's space
+		if (static_cast<int32_t>(k) >= painted.panel_first && static_cast<int32_t>(k) < painted.panel_end) { // (Stage 1714) the tables' panel sliding in stands partly past the screen's right edge: that is no other panel's space
 			out.commands.push_back(c);
 			continue;
 		}
