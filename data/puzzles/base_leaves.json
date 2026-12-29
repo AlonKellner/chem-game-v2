@@ -135,6 +135,7 @@
 		{
 			"id": "salt",
 			"name": "table salt, dry, with no sal ammoniac in it",
+			"label": "3.5 g salt, dry, no sal ammoniac",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

@@ -154,6 +154,7 @@
 		{
 			"id": "dry_salt",
 			"name": "dry salt with no iodine, on the paper",
+			"label": "3 g salt, dry, no iodine",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

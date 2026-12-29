@@ -89,6 +89,7 @@
 		{
 			"id": "solid",
 			"name": "at least 5 g of saltpetre, solid",
+			"label": "5 g saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

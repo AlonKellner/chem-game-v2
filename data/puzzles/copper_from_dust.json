@@ -112,6 +112,7 @@
 		{
 			"id": "copper",
 			"name": "the copper, clean",
+			"label": "0.5 g copper, no iron",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

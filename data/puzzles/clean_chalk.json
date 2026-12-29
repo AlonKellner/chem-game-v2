@@ -151,6 +151,7 @@
 		{
 			"id": "chalk",
 			"name": "clean chalk",
+			"label": "0.9 g chalk, no sand",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

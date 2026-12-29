@@ -1211,6 +1211,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
+			if (j.contains("label")) { // (Stage 1722) the goal list's row
+				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || j.at("label").get<std::string>().size() > 48) {
+					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 48 bytes";
+					return nullptr;
+				}
+				g.label = j.at("label").get<std::string>();
+			}
 			if (j.contains("shown")) { // (Stage 1513) how the goal strip shows its way
 				if (!j.at("shown").is_string() || (j.at("shown") != "bar" && j.at("shown") != "box")) {
 					why = "the bench's goal \"" + g.id + "\": its \"shown\" is \"bar\" or \"box\"";

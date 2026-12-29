@@ -84,6 +84,7 @@
 		{
 			"id": "both_gone",
 			"name": "both solids gone into the water",
+			"label": "6 g salt, 4 g saltpetre dissolved",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

@@ -111,6 +111,7 @@
 		{
 			"id": "copper",
 			"name": "at least 9.5 mmol of copper dissolved",
+			"label": "0.61 g dissolved copper",
 			"slot": 1,
 			"item": "flask",
 			"terms": [
@@ -127,6 +128,7 @@
 		{
 			"id": "no_acid",
 			"name": "pH 3.5 or above",
+			"label": "pH 3.5 or more",
 			"slot": 2,
 			"item": "flask",
 			"terms": [
@@ -142,6 +144,7 @@
 		{
 			"id": "clear",
 			"name": "no solid in it, and nothing added",
+			"label": "30 mL clear, nothing added",
 			"slot": 3,
 			"item": "flask",
 			"terms": [

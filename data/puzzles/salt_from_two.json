@@ -98,6 +98,7 @@
 		{
 			"id": "salt",
 			"name": "dry table salt",
+			"label": "2.2 g salt, dry",
 			"slot": 1,
 			"item": "dish",
 			"terms": [

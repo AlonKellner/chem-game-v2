@@ -99,6 +99,7 @@
 		{
 			"id": "solid",
 			"name": "at least 5 g of table salt, solid",
+			"label": "5 g salt",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

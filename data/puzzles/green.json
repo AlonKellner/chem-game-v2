@@ -117,6 +117,7 @@
 		{
 			"id": "green",
 			"name": "the cup green: pH 6.8 to 7.4",
+			"label": "pH 6.8 to 7.4",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

@@ -89,6 +89,7 @@
 		{
 			"id": "full",
 			"name": "a balloon still full at room temperature",
+			"label": "balloon holds 100 mL of gas",
 			"slot": 1,
 			"item": "balloon",
 			"terms": [
@@ -104,6 +105,7 @@
 		{
 			"id": "cool",
 			"name": "everything back at room temperature",
+			"label": "25 °C or less",
 			"slot": 2,
 			"item": "flask",
 			"terms": [

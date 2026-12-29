@@ -70,6 +70,7 @@
 		{
 			"id": "chalk_gone",
 			"name": "the chalk gone",
+			"label": "0.86 g dissolved chalk",
 			"slot": 1,
 			"item": "cup_a",
 			"terms": [
@@ -94,6 +95,7 @@
 		{
 			"id": "water_kept",
 			"name": "all of the water, clean, in B",
+			"label": "70 g water, no acid, no chalk",
 			"slot": 2,
 			"item": "cup_b",
 			"terms": [

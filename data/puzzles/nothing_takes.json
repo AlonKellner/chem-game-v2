@@ -136,6 +136,7 @@
 		{
 			"id": "salt_in",
 			"name": "the salt dissolved in the water, no chalk in it",
+			"label": "0.95 g salt dissolved, no chalk",
 			"slot": 1,
 			"item": "water",
 			"terms": [
@@ -176,6 +177,7 @@
 		{
 			"id": "chalk_in",
 			"name": "the chalk dissolved in the acid, no salt in it",
+			"label": "0.96 g chalk dissolved, no salt",
 			"slot": 2,
 			"item": "acid",
 			"terms": [
@@ -208,6 +210,7 @@
 		{
 			"id": "sand_out",
 			"name": "all the sand handed in, and nothing else",
+			"label": "0.95 g sand, no salt, no chalk",
 			"slot": 3,
 			"shown": "box",
 			"terms": [

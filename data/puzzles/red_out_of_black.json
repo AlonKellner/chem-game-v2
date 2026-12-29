@@ -143,6 +143,7 @@
 		{
 			"id": "copper",
 			"name": "clean red copper",
+			"label": "0.4 g copper, no iron, no black oxide",
 			"slot": 1,
 			"terms": [
 				{

@@ -139,6 +139,7 @@
 		{
 			"id": "magnesium",
 			"name": "the magnesium, clean",
+			"label": "0.28 g magnesium, no aluminium",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
