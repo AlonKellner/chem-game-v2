@@ -605,6 +605,15 @@ def not_yet(t, d, out):
         assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
     finally:
         ask_gate.look = was
+    for name in ("budget_alone", "budget_owed"):  # (Stage 1726) nor on a branch whose passes' record is not its own, or is owed
+        was = getattr(ask_gate, name)
+        try:
+            setattr(ask_gate, name, lambda tip, root=None, **k: "the record is not as it should be" if (tip, root) == (sha, R.REPO) else 1 / 0)
+            assert R.not_ready(sha, None) == ["the record is not as it should be. Told here for nothing"], (name, R.not_ready(sha, None))
+            assert R.run(again=True) == 2 and runs() == n, name
+            assert not R.not_ready(sha, None, "the record is main's own, put right by its owner")
+        finally:
+            setattr(ask_gate, name, was)
     import fail_first
     lacks, fail_first.lacks = fail_first.lacks, lambda tip: ["1 of the 1 cases was not run on main"] if (tip, fail_first.ROOT) == (sha, R.REPO) else 1 / 0
     try:  # (Stage 1697) nor before its new tests were run on main; the same word goes past both

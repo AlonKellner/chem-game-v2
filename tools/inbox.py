@@ -974,6 +974,8 @@ def main(argv):
                 return 1
             if budget := ask_gate.budget_alone("HEAD", os.getcwd()):  # (Stage 1695)
                 lacks = [*lacks, budget]
+            if owed := ask_gate.budget_owed("HEAD", os.getcwd()):  # (Stage 1726)
+                lacks = [*lacks, owed]
             import fail_first  # (Stage 1697)
             lacks = [*lacks, *fail_first.lacks()]
             gate = ask_gate.look("HEAD", os.getcwd())
