@@ -453,7 +453,7 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 			continue;
 		}
 		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
-		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - 190.0f; }); // (Stage 1736: the rail and its drops take 40 px more of the words' room)
+		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - (cards ? 150.0f : 190.0f); }); // (Stage 1736: the pour bars' rail and drops take 40 px more of the words' room; the cards have no rails)
 		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
 		++words;
 		for (const lab::DrawCommand &r : d.commands) {
