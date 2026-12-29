@@ -199,7 +199,11 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 			for (size_t i = static_cast<size_t>(piece) * PIECE; i < end; ++i) {
 				const int x = static_cast<int>(at[i] % SCREEN_W), y = static_cast<int>(at[i] / SCREEN_W);
 				double rgba[4];
-				optics_pixel(of, x, y, rgba);
+				if (truth_) {
+					truth_(of, x, y, rgba);
+				} else {
+					optics_pixel(of, x, y, rgba);
+				}
 				moments[i].lab = lab_of(rgba);
 				bool held = false;
 				for (const auto &[id, nth] : moved_) {
@@ -290,6 +294,11 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 	before_ = scene;
 	have_ = true;
 	return out;
+}
+
+const std::array<float, 3> *Tear::truth_now(int x, int y) const {
+	const auto it = places_.find(key_of(x, y));
+	return it == places_.end() || it->second.count < 1 ? nullptr : &it->second.ring[0].lab;
 }
 
 Tear::Shot Tear::shot(const Shown &shown) const {

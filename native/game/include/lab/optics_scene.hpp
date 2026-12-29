@@ -847,6 +847,11 @@ void optics_truth(const OpticsScene &scene, int x, int y, double rgb[3]);
 // That colour as the screen shows it: gamut-mapped, sRGB-encoded, in [0, 1];
 // alpha 0 where no body is.
 void optics_pixel(const OpticsScene &scene, int x, int y, double rgba[4]);
+// (Stage 1747, the rendering guard's fast frame) the pixel read straight through, as no body bent it: every body on its
+// straight line by its straight chord (the bending one too), its light in `bands` equal shares of the light's energy,
+// each read at its middle; `chord` 1: a vessel's liquid crossed by its mean chord (pi/4 of its width) wherever it is
+// crossed, not by the chord at the pixel. As the screen shows it (optics_pixel's display, gamut and encoding).
+void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chord, double rgba[4]);
 // The truth of a pixel's area (GAME_SPEC §12.3, Stage 20): the average of a grid of grid x grid
 // sub-pixel rays, each bent by the reference's own exact tracer (vector Snell and Fresnel through
 // whatever medium a point is in, turned back where it cannot pass), not the renderer's: what

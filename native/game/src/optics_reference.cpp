@@ -2617,6 +2617,96 @@ void optics_pixel(const OpticsScene &scene, int x, int y, double rgba[4]) {
 	rgba[3] = 1.0; // the wall where no body is (GAME_SPEC §12.3: the room and the bodies one picture)
 }
 
+// (Stage 1747) the fast frame's picture: the bodies as they lie, read straight (truth's own loop where nothing bends the
+// view) at `bands` shares. A vessel is read in its own frame, as it stands upright and turned back: the pixel's chord through
+// its outline at the pixel's height, all of it liquid where the room's level along its up lies over the place, else gas
+// (one liquid, no heap, nothing layered); its glass by its two surfaces' reflection (Schlick's, n = 1.5) of what is behind them all (the wall: a white room's light read brighter, 3.89 to 2.76 mean eye on the upright pour).
+// `chord` 1: the chord its mean over the vessel's width at that height (pi/4 of it), the same across it.
+void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chord, double rgba[4]) {
+	rgba[0] = rgba[1] = rgba[2] = 0.0;
+	rgba[3] = 1.0;
+	if (!shader::ready(scene) || bands < 1) {
+		return;
+	}
+	double rgb[3] = { 0.0, 0.0, 0.0 };
+	{
+		const shader::Use use(scene);
+		shader::Path q = shader::at(x, y);
+		q.refractor = -1;
+		q.ways = false;
+		double reflect = 0.0; // the vessels' surfaces' share of what is behind them, turned back to the eye
+		const double px = x + 0.5, py = y + 0.5;
+		for (int k = 0; k < 4 && k < q.layers; ++k) {
+			shader::Layer &l = k == 0 ? q.l0 : (k == 1 ? q.l1 : (k == 2 ? q.l2 : q.l3));
+			const int i = shader::body_of(l.body), at = shader::HEADER_VECS + i * shader::BODY_VECS, block = i * shader::SHAPE_BLOCK;
+			const shader::vec4 form = shader::scene_vec(at + 1), more = shader::scene_vec(at + 2), head = shader::shape_vec(block);
+			if (!(form.x < 0.5) || head.x < 0.0) {
+				continue;
+			}
+			const int s = static_cast<int>(head.x);
+			const shader::vec4 shape = shader::shape_vec(s);
+			if (!(shape.w > shape.z) || shape.w < -0.5) {
+				continue; // (no outline, or made from a path: read as the pass's straight read)
+			}
+			const shader::vec4 turn = shader::shape_vec(block + 1), rect = shader::shape_vec(block + 2), b3 = shader::shape_vec(block + 3);
+			const bool turned = head.w != 0.0;
+			const double c = turned ? turn.z : 1.0, sn = turned ? turn.w : 0.0, ox = turned ? turn.x : 0.0, oy = turned ? turn.y : 0.0;
+			const double bx = ox + (px - ox) * c + (py - oy) * sn, by = oy - (px - ox) * sn + (py - oy) * c;
+			const double cm = form.y, along = (bx - (rect.x + 0.5 * rect.z)) * cm, height = (rect.y + rect.w - by) * cm;
+			const double band = (height - shape.z) * 32.0 / (shape.w - shape.z);
+			double reach = 0.0;
+			if (band >= 0.0 && band < 32.0) {
+				const int o = (s + 1 + static_cast<int>(shape.x) * 6) * 4 + static_cast<int>(band);
+				reach = shader::shape_vec(o / 4)[o % 4];
+			}
+			const double r2 = reach * reach - along * along;
+			if (!(r2 > 0.0)) {
+				l.depth_cm = 0.0;
+				l.gas_cm = 0.0;
+				continue;
+			}
+			const double across = chord == 1 ? 0.7853981633974483 * 2.0 * reach : 2.0 * std::sqrt(r2);
+			const double floor_cm = shader::scene_vec(at + 5).z;
+			const double level = b3.x * along + b3.y * height;
+			const bool wet = height >= floor_cm && b3.z > 0.5 && level <= b3.w;
+			l.depth_cm = wet ? across : 0.0;
+			l.gas_cm = height >= floor_cm && !wet ? across : 0.0;
+			l.haze = wet ? 1.0 - std::exp(-more.x * across) : 0.0;
+			l.solid = 0.0;
+			const double cosine = std::sqrt(std::max(r2, 0.0)) / reach, schlick = 0.04 + 0.96 * std::pow(1.0 - cosine, 5.0);
+			reflect = reflect + (1.0 - reflect) * std::min(2.0 * schlick, 1.0) * l.cover;
+		}
+		const auto read = [&](const shader::Path &path) {
+			shader::Path r = path;
+			shader::bubbles_for(r);
+			const shader::Spots sp = shader::path_spots(r, false);
+			const double wall = shader::flat_wall(r);
+			shader::vec3 sum(0.0);
+			for (int j = 0; j < bands; ++j) {
+				const double lo = static_cast<double>(j) / bands, hi = static_cast<double>(j + 1) / bands;
+				const shader::vec4 a = shader::share(lo), b = shader::share(hi);
+				sum = sum + shader::vec3(b.y - a.y, b.z - a.z, b.w - a.w) * shader::flat_band_by(r, sp, wall, lo, hi, 0.5, 0.0);
+			}
+			return shader::to_linear_srgb(sum);
+		};
+		shader::vec3 seen = read(q);
+		if (reflect > 0.0) {
+			shader::Path room = q;
+			room.layers = 0; // what is behind them all: the wall
+			const shader::vec3 behind = read(room);
+			seen = seen * (1.0 - reflect) + behind * reflect;
+		}
+		rgb[0] = seen.x;
+		rgb[1] = seen.y;
+		rgb[2] = seen.z;
+	}
+	displayed(scene, rgb);
+	gamut_map(rgb);
+	for (int c = 0; c < 3; ++c) {
+		rgba[c] = srgb_encode(rgb[c]);
+	}
+}
+
 // (Stage 1332) the eye's glare as the pass draws it: its steps in the order the GPU's host dispatches them
 std::vector<double> optics_glare_drawn(const std::vector<double> &rgb, int w, int h, const OpticsGlare &glare) {
 	const size_t n = static_cast<size_t>(w > 0 ? w : 0) * static_cast<size_t>(h > 0 ? h : 0);

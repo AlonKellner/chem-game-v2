@@ -84,6 +84,12 @@ public:
 	};
 	Shot shot(const Shown &shown) const;
 	int64_t truths() const { return truths_; } // the pixels' truths read so far (the measure's cost)
+	// (Stage 1747) What reads a pixel's truth (none: optics_pixel), for a study that holds several pictures to one truth
+	// and reads it once (called from several threads at once)
+	using Truth = std::function<void(const OpticsScene &scene, int x, int y, double rgba[4])>;
+	void truth(Truth read) { truth_ = std::move(read); }
+	// (Stage 1747) a place's truth in the frame being judged, L*a*b*, for a Shown that asks it; none: not a place judged
+	const std::array<float, 3> *truth_now(int x, int y) const;
 
 private:
 	struct Moment {
@@ -112,6 +118,7 @@ private:
 	std::unordered_map<uint32_t, Place> places_;
 	std::array<int, 4> box_ = { 0, 0, 0, 0 };
 	int64_t truths_ = 0;
+	Truth truth_;
 };
 
 // A shot as a picture for a person: what was shown, the truth of `scene` (the shot's frame's), and where each kind is
