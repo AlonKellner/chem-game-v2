@@ -51,11 +51,25 @@ Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 | 7 | a full bottle over a 50 mL-class beaker, both bars swept down and up: monotone but for one leap where the pointer passes the target pair's top | "ui: the pour bar's target line never turns back ... overflows too (Stage 1709)" | no |
 | 8 | a press held in the gap pours all after the bar's wait; the pouring pair's foot itself pours (main's check kept) | the Stage 1685 case, in place | no |
 
-What a frame is judged by: a frame is not judged when the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0 (and for three
-frames after), or when the holding changed. A level the liquid itself drifts by (evaporation, a drip too small for a stream) moves a held line by
-up to 0.14 px a frame without the pointer: BM1's step in these sweeps is `kLevelDrift` = 0.2 px, measured (0.14 px the most), not a sign step.
-Judged frames and turns: **this branch 0 turns** with the lab's clock held (every sweep and hand leg; see below for what the strict reading still finds), **main**
-(origin/main's `ui_controls.cpp`, `ui_paint.cpp`, `ui_impl.hpp` on this tree, same tests, BM1 at 0.2 px): 0 to 60 turns a sweep, 7 of 8 cases failing.
+What a frame is judged by: every sweep and every hand's leg runs with the lab's clock held (`Pouring p(true, true)`, asserted paused): nothing
+pours, nothing evaporates, no frame is skipped, and each run must judge at least 90 % of its frames (it judges all). BM1's step is 1e-4 px, strict.
+One sweep up and one down above the press's centre run with the clock running (`kLevelDrift` = 0.2 px, set after the numbers: evaporation moves a
+held line by 0.14 px a frame the most; a frame is not judged while the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0, or
+holds changed); it judges 704 of 704 with 0 turns at 0.2 px and at 1e-4.
+
+Judged frames and turns, same nine cases, same reading (held clock, 1e-4): **this branch 0 turns**; **main** (origin/main's `ui_controls.cpp`,
+`ui_paint.cpp`, `ui_impl.hpp` on this tree): 54 sweeps and legs judged, all frames judged, 1161 turns, 4 to 60 a sweep, 8 of 9 cases failing.
+
+What turned under the strict reading, mended in the code (paint_bar): a pour's pair read its side by the pointer's height as well as its x, so a
+pointer entering or leaving the pair's height began an ease with no crossing (now the x alone, as the words and `bar_target`); the ease's hold
+looked at the target's motion, not the pointer's (now: it closes while the pointer stands still or goes the way the target lies, and a pour's pair
+only goes up as the pointer goes away from the press's centre, the target pair's down); its tail was a fifth of the gap for ever (now the larger of
+a fifth and 0.5 px a 1/60 s frame, never past the target, then it ends). BM1's one allowance: a crossing's line that goes toward the pointer by no
+more than a window + 1 px + a step and ends no farther from it is the user's own rounding (the target snapping onto a boundary as the pointer
+enters its 15 px window), not a fault; the self-test still fires on a line that goes away.
+
+Main's test lines changed: the Stage 1685 gap case (replaced in place: the gap pours all after the wait); Stage 1678's off-bar-height case (states
+the share); Stage 345's line case (looks after 60 frames, not 20: the ease closes over time); test_ui's `bar_lock` oracle is main's. Stage 1232's stay.
 
 Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at the narrowest in the bench's vessels; marks and ends 6 down to
 1.5 where two close marks share a third; main's third rule: 0.34. No stop has none: a bar end within 6 px of a boundary shares the gap in proportion (the end's window is the part its own 6 px leave).
