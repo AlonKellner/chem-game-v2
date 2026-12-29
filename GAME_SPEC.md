@@ -9121,6 +9121,11 @@ does not judge the player: it says what is wanted, and whether what is there mee
   (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
+- **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
+  312 by 22 px, 2 apart, one column (24 a column), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
+  where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's whole name and its state
+  and lights the goal's vessel (a goal with an `item`) in orange; a double click on it eases the view to that vessel; a single click opens Storage at the goal's
+  slot where it has one. The goals pill is not painted.
 - **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
   chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
   carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a

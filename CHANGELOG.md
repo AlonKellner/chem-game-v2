@@ -1,5 +1,8 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1722; the goal list)
+- The goal strip is a list of rows (#n, a label, a small bar, a tick box), every game goal one; a row hovered brings a card with the goal's whole name and state and lights its vessel; a double click on it eases the view to the vessel; the old goals pill is gone. `docs/TDD_1722_GOAL_LIST.md`.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
