@@ -171,6 +171,11 @@ inline constexpr int CARRY_MOST = 16;
 inline constexpr int RESHAPE_KEPT = 9;
 inline constexpr double RESHAPED_PX = 1.0;
 inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its made height and width in cm)
+// (Stage 1737, "What moves is shown where it is": turned) a carry whose w is CARRY_TURNED and more is of a body that turned: w
+// less CARRY_TURNED the sine of the turn from now back to the scene before, and its y and z where the middle of its rectangle
+// now was then, from that middle: a pixel's part was at m + R(p - m) + (y, z). TURN_CARRIED: the most sine a frame carried
+inline constexpr double CARRY_TURNED = 8.0;
+inline constexpr double TURN_CARRIED = 0.5;
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.

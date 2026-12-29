@@ -396,3 +396,68 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	CHECK(ended == over);
 	CHECK(bottle > 400 / (sparse() * sparse()));
 }
+
+TEST_CASE("tear: a bottle turned to pour and back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turns, where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
+	// poured.json's "tilt far" and "upright far": the dichromate bottle turned to pour into a beaker by hand, the room whole in
+	// view, and back upright. Before Stage 1737 a body that turned was not carried (GAME_SPEC §12.3): its pixels waited their
+	// tiles' turns up to eight frames, showing the bottle as it stood then, in strips. The same frames without the carry are
+	// the corrupted trace O50 is proved to fire on.
+	for (const char *marked : { "tilt far", "upright far" }) {
+		CAPTURE(marked);
+		Across a;
+		a.played = "data/plays/poured.json";
+		a.marked = marked;
+		a.find(1000);
+		a.open();
+		const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(false);
+		const int step = 2 * sparse();
+		lab::Tear tear_with(step), tear_without(step);
+		for (lab::Tear *t : { &tear_with, &tear_without }) {
+			t->within(a.box[0] + 6, a.box[1] + 6, a.box[2] - 7, a.box[3] - 7);
+		}
+		lab::OpticsScene was;
+		int judged = 0, broke_with = 0, broke_without = 0;
+		int64_t carried = 0, carried_at_rest = 0, changed = 0;
+		std::string first;
+		for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
+			a.ui->frame(FRAME_S);
+			const lab::OpticsScene &scene = a.ui->optics();
+			const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
+			with->frame(scene);
+			without->frame(scene);
+			const bool any = !was.table.empty() && !lab::tear_moves(was, scene).empty();
+			if (!any) {
+				carried_at_rest += with->carried();
+			}
+			if (a.play.mark() == a.marked) {
+				if (any) {
+					const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
+					CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
+					carried += with->carried();
+				}
+				const lab::TearFrame tw = tear_with.frame(scene, [&](int x, int y, double rgba[4]) { with->shown(scene, x, y, rgba); });
+				const lab::TearFrame to = tear_without.frame(scene, [&](int x, int y, double rgba[4]) { without->shown(scene, x, y, rgba); });
+				if (tw.judged) {
+					++judged;
+					changed += tw.changed;
+					const std::string o50 = lab::check_O50(tw, lab::TearLimits{});
+					broke_with += o50.empty() ? 0 : 1;
+					if (first.empty()) {
+						first = o50.empty() ? "" : "frame " + std::to_string(i) + ": " + o50;
+					}
+				}
+				broke_without += to.judged && !lab::check_O50(to, lab::TearLimits{}).empty() ? 1 : 0;
+			}
+			if (was.revision != scene.revision || was.table.empty()) {
+				was = scene;
+			}
+		}
+		MESSAGE(marked << ": " << judged << " frames judged, " << changed << " pixels changed; O50 does not hold in " << broke_with << " with the carry (" << first << "), " << broke_without << " without; "
+					   << carried << " carried, " << carried_at_rest << " at rest");
+		CHECK(judged > 10);
+		CHECK(carried > 0);
+		CHECK(carried_at_rest == 0);
+		CHECK(broke_with == 0);
+		CHECK(broke_without > 0); // (the self-test: O50 fires on the frames the turn's carry would have mended)
+	}
+}

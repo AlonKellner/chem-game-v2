@@ -47,6 +47,7 @@ const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shap
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
+const float CARRY_TURNED = 8.0; // (Stage 1737) a carry's w from which it is of a body that turned (lab/optics_scene.hpp)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -12019,7 +12020,7 @@ bool carried_reshaped(Path q) {
 			break;
 		}
 		vec4 c = scene_vec(CARRY_BASE + 1 + j);
-		if (c.w > 0.5 && int(c.x) == q.refractor) {
+		if (c.w > 0.5 && c.w < 1.5 && int(c.x) == q.refractor) {
 			return true;
 		}
 	}
@@ -13592,6 +13593,24 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 // z 0: neither (the wall, a body that stood, one that turned). Its colour key is left in carry_key (its state's, if carried).
 // One place where a pixel's path is found, for every place it is asked at and for a view's rest (the GPU's resample pass):
 // a pass's cost follows the size of its code.
+// (Stage 1737, "What moves is shown where it is": turned) A turned carry's map (c: its carry, rect: its body's rectangle now):
+// back, where the part of the body at p now was in the scene before (m + R(p - m) + d, m the rectangle's middle, R the turn
+// back by its sine, c.w less CARRY_TURNED); else where the part that was at p is now (its inverse)
+vec2 carried_turned(vec2 p, vec4 c, vec4 rect, bool back) {
+	float sn = c.w - CARRY_TURNED;
+	float cs = sqrt(max(1.0 - sn * sn, 0.0));
+	float mx = rect.x + rect.z * 0.5;
+	float my = rect.y + rect.w * 0.5;
+	if (back) {
+		float ax = p.x - mx;
+		float ay = p.y - my;
+		return vec2(mx + cs * ax - sn * ay + c.y, my + sn * ax + cs * ay + c.z);
+	}
+	float bx = p.x - mx - c.y;
+	float by = p.y - my - c.z;
+	return vec2(mx + cs * bx + sn * by, my - sn * bx + cs * by);
+}
+
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
@@ -13608,12 +13627,15 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 		int body = -1;
 		if (k >= 0) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
-			if (c.w > 0.5) {
+			if (c.w > 0.5 && c.w < 1.5) {
 				continue; // (reshaped: it stands where it stood, and no other's pixel is its)
 			}
 			body = int(c.x);
 			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
+			if (c.w >= CARRY_TURNED) {
+				at = carried_turned(p, c, rect, false);
+			}
 			if (at.x < rect.x - 1.0 || at.y < rect.y - 1.0 || at.x > rect.x + rect.z + 1.0 || at.y > rect.y + rect.w + 1.0) {
 				continue;
 			}
@@ -13637,6 +13659,10 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
+				if (c.w >= CARRY_TURNED) {
+					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
+					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
+				}
 				if (c.w > 0.5) {
 					carry_reshaped = c.y;
 					return vec3(p.x, p.y, 1.0); // (no distance: its own state, if it is behind)
