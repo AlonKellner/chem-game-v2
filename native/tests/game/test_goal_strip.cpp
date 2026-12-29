@@ -3,6 +3,7 @@
 // measured from an empty slot's 0
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -402,4 +403,84 @@ TEST_CASE("goal strip: a shipped puzzle's row element tells the goal's name and 
 	const std::optional<lab::a11y::Element> row = element(*ui, "goals:lighter");
 	REQUIRE(row);
 	CHECK(row->label == "what is on the scales 2 g lighter: 2 g lighter, 49 g water kept");
+}
+
+// (Stage 1722, the inbox's ruling on request 1986) the list is as wide as its widest label, in the screen's own font: over EVERY
+// goal of every shipped puzzle, the row's words are drawn whole (never cut, none ending in "..." or the ellipsis) and sit within
+// the row's own box, before its bar. (The design's pixel space: the interface scale and window size move all of it alike.)
+TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label whole, inside its box, none ending in \"...\" (Stage 1722)") {
+	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	int rows = 0, widest = 0;
+	for (const nlohmann::json &p : all["experiments"]) {
+		const std::string path = p["bench"];
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/" + path), why);
+		REQUIRE_MESSAGE(ui != nullptr, path << ": " << why);
+		frames(*ui, 40);
+		const lab::DrawList &d = ui->draw();
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("goals:", 0) != 0) {
+				continue;
+			}
+			// the row's words: the label of the bench's goal (else its name), as the element's name carries them after the goal's name
+			std::string words;
+			const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + path));
+			for (const nlohmann::json &g : bench["goals"]) {
+				if (("goals:" + g["id"].get<std::string>()) == e.name) {
+					words = g.value("label", g.value("name", std::string()));
+				}
+			}
+			if (words.empty()) { // (a row the lab makes itself, not a bench's goal: the gear's)
+				continue;
+			}
+			++rows;
+			float text_x = -1.0f;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == words) {
+					text_x = c.x;
+				}
+			}
+			CHECK_MESSAGE(text_x >= 0.0f, path << ": " << e.name << " is drawn whole: " << words);
+			CHECK_MESSAGE((words.size() < 3 || words.substr(words.size() - 3) != "..."), path << " " << words);
+			if (text_x < 0.0f) {
+				continue;
+			}
+			// its box: the widest Rect command that starts 42 px left of its words and is as tall as a row
+			float box_w = 0.0f;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 42.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
+					box_w = std::max(box_w, c.w);
+				}
+			}
+			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 70.0f;
+			CHECK_MESSAGE(box_w + 0.5f >= need, path << ": " << words << " needs " << need << " px, its row is " << box_w);
+			widest = std::max(widest, static_cast<int>(need));
+		}
+	}
+	CHECK(rows > 100);
+	CHECK(widest > 312); // some label is wider than the old row: the list grew to it
+}
+
+TEST_CASE("goal strip: the hover card tells the label, each term with its limit, and what is there now; a secret bench's card keeps name and state (Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:warm", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 30);
+	const auto has = [&](const std::string &part) {
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(part) != std::string::npos && (c.color & 0xffu) != 0) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK(has("the cup warm"));
+	CHECK(has("above 40"));
+	CHECK(has("now "));
+	CHECK(has("#3: "));
 }

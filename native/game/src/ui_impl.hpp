@@ -4487,6 +4487,7 @@ struct Ui::Impl {
 	bool lost_shown() const { return !hand_carry_on; }
 	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
+	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;

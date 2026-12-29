@@ -351,7 +351,7 @@ auto Ui::Impl::next_rect() const -> Rect {
 	Rect r = NEXT_SOLVED;
 	if (!goal_chips.empty()) {
 		const float columns = static_cast<float>((goal_chips.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN);
-		r.x = std::max(r.x, goal_strip_shown_x + (columns - 1.0f) * (GOAL_CHIP_W + 12.0f) + GOAL_CHIP_W + 16.0f);
+		r.x = std::max(r.x, goal_strip_shown_x + columns * (goal_chip_w() + 12.0f) + 4.0f);
 	}
 	return r;
 }

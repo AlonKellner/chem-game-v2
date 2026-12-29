@@ -30,7 +30,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 }
 
 constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
-constexpr std::size_t NAME_MOST = 30; // characters on the row (208 px before its bar); the card says all of it
+constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 70.0f; // the row's words start 42 px in; its bar and box take the last 70
 
 } // namespace
 
@@ -75,7 +75,18 @@ auto Ui::Impl::goal_strip_x() const -> float {
 
 auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 	const std::size_t row = k % GOAL_CHIPS_A_COLUMN, column = k / GOAL_CHIPS_A_COLUMN;
-	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (GOAL_CHIP_W + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + GOAL_ROW_GAP), GOAL_CHIP_W, GOAL_CHIP_H };
+	const float w = goal_chip_w();
+	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (w + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + GOAL_ROW_GAP), w, GOAL_CHIP_H };
+}
+
+// (Stage 1722, the inbox's ruling on request 1986) the list is as wide as its widest label, drawn in the screen's own font
+// (typeset::width), and never under GOAL_CHIP_W: no row's words are cut
+auto Ui::Impl::goal_chip_w() const -> float {
+	float most = 0.0f;
+	for (const Goal *g : strip_goals()) {
+		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
+	}
+	return std::max(GOAL_CHIP_W, std::ceil(ROW_TEXT_X + most + ROW_TAIL));
 }
 
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
@@ -377,10 +388,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		rect_fill(Rect{ r.x + 14.0f, mid_y - 7.0f, 14.0f, 14.0f }, faded(INSET_FILL, a));
 		text(r.x + (k + 1 < 10 ? 10.0f : 7.0f), mid_y + 4.0f, "#" + std::to_string(k + 1), faded(SIGN_BLUE, a), 11);
 		std::string words = goal_words(g);
-		if (words.size() > NAME_MOST) {
-			words = words.substr(0, NAME_MOST - 1) + "\u2026";
-		}
-		text(r.x + 42.0f, mid_y + 5.0f, words, faded(INK, a), 13);
+		text(r.x + ROW_TEXT_X, mid_y + 5.0f, words, faded(INK, a), 13);
 		// its way, small at the right: a bar, or a segment a term where the bench keeps what they read; met: a tick box; lost: a cross box
 		const Rect bar{ r.x + r.w - 62.0f, mid_y - 2.0f, 40.0f, 4.0f };
 		// (Stage 1644) LOST: the bar drains and dims (`goal_progress` sets a lost goal's progress to 0, so `goal_way` reads
@@ -437,9 +445,34 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				to_screen(x1, y1);
 				rounded_outline(Rect{ x0 - 3.0f, y0 - 3.0f, x1 - x0 + 6.0f, y1 - y0 + 6.0f }, faded(0xf08a24ffu, h_a), 6.0f, 2.0f);
 			}
-			std::vector<std::string> lines = wrapped(g.name, 44);
-			if (!g.label.empty() && g.label.size() > NAME_MOST) {
-				for (const std::string &l : wrapped(g.label, 44)) { // the row's own words, whole: what it cut
+			// (Stage 1722, the inbox's ruling on request 1986) the approved card: the label, each term with its limit, and what
+			// is there now; a secret bench keeps its name and its state alone (an amount would tell)
+			std::vector<std::string> lines;
+			if (view.secret) {
+				lines = wrapped(g.name, 44);
+			} else {
+				for (const std::string &l : wrapped(goal_words(g), 44)) {
+					lines.push_back(l);
+				}
+				for (const GoalTerm &t : g.terms) {
+					const std::string &w = term_name(t);
+					const Comparison &c = t.comparison;
+					std::string limit = std::string(op_name(c.op)) + " " + shown(t.quantity, c.a);
+					if (c.op == Comparison::Between || c.op == Comparison::Outside) {
+						limit += " and " + shown(t.quantity, c.b);
+					}
+					for (const std::string &l : wrapped(w + ": " + limit, 44)) {
+						lines.push_back(l);
+					}
+				}
+				const std::string held = goal_held(g);
+				std::string now;
+				for (const GoalTerm &t : g.terms) {
+					if (const std::optional<double> v = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+						now += (now.empty() ? "now " : ", ") + shown(t.quantity, *v) + " " + term_name(t);
+					}
+				}
+				for (const std::string &l : wrapped(now, 44)) {
 					lines.push_back(l);
 				}
 			}
@@ -500,7 +533,7 @@ void Ui::Impl::goal_lost_draw() {
 	const float top = goal_strip_shown_y + static_cast<float>(rows) * (GOAL_CHIP_H + GOAL_ROW_GAP) + 6.0f;
 	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
-	const Rect r{ goal_strip_shown_x, top, GOAL_CHIP_W, h };
+	const Rect r{ goal_strip_shown_x, top, std::max(GOAL_CHIP_W, goal_chip_w()), h };
 	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and
 	// is an inset box. The words stay Text commands drawn inside its rect, which is what the person-paced test reads
 	floating_card(r, a);
