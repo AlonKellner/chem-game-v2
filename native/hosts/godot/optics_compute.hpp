@@ -250,6 +250,7 @@ private:
 	float glare_deg_ = 0.0f, glare_made_ = -1.0f; // (the eye's angle a pixel, and the head's)
 	int glare_levels_ = 0;
 	std::string probe_mark_;
+	float probe_scale_ = 0.0f; // (Stage 1751)
 	bool metered_ = false; // (the frame's meter wrote the glare's light past the white)
 	std::vector<std::array<int32_t, 4>> glare_seen_; // (the parts of the screen seen when the glare's light was last written)
 	bool glare_seen_moved_ = true;
