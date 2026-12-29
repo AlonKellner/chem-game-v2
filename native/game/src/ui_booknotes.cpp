@@ -10,6 +10,7 @@
 // panel's. Where it is open it is shown that far to the left: a point of the screen over it moved into its space
 // (to_panel), a point of its space onto the screen (from_panel), the draw list's commands on their way to the host
 // (onto_screen)
+#include "lab/mixtures.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -484,6 +485,11 @@ auto Ui::Impl::paint_goals_pill() -> void {
 	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
 	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.
 	std::vector<std::tuple<std::string, bool, float>> goals;
+	for (const Goal &g : view.goals) { // (Stage 1713) a goal of the person (no slot, no item) comes first, with the others
+		if (g.game && g.item.empty() && g.slot <= 0) {
+			goals.emplace_back(g.name, g.met, lost_eased(g));
+		}
+	}
 	for (int k = 1; k <= storage_count(); ++k) {
 		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
 			goals.emplace_back(g->name, g->met, lost_eased(*g)); // (Stage 1644, found in review) the EASED share, 0 to 1
@@ -741,7 +747,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				std::vector<SubstanceView> in;
 				if (!measured) {
 					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
-						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < 0.00005)) {
+						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
 							in.push_back(c);
 						}
 					}

@@ -135,7 +135,7 @@ TEST_CASE("worn_throughout: each piece left out once fails (Stage 1708)") {
 TEST_CASE("worn_throughout: bare hands fail; the gear put on after the lift does not count for that hold, a later hold with it does (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "acid"})");
-	CHECK(said(*l, "You lifted \"acid\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
+	CHECK(said(*l, "You lifted \"hydrochloric acid, 1 M\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
 	run(*l, 2.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" }); // too late for this hold
 	run(*l, 4.0);
@@ -194,7 +194,7 @@ TEST_CASE("worn_throughout: the hot water asks the gloves alone (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "hot"})");
 	run(*l, 2.0);
-	CHECK(said(*l, "You lifted \"hot\" without: gloves"));
+	CHECK(said(*l, "You lifted \"hot water\" without: gloves"));
 	ok(*l, R"({"do": "set_down", "item": "hot"})");
 	CHECK(worn_through(*l, "hot", "gloves") == 0.0);
 	CHECK(worn_through(*l, "hot", "goggles") == 1.0); // not asked of the hot water: the hold is clear of it
@@ -232,7 +232,7 @@ std::unique_ptr<lab::Lab> warm_bench(double celsius, bool gear = true) {
 } // namespace
 
 TEST_CASE("worn_throughout: heat asks the gloves only past CENELEC's 56 C one-minute glass threshold (Stage 1708)") {
-	for (const double c : { 40.0, 50.0 }) { // a warm beaker: nothing asked, no notice, no record
+	for (const double c : { 40.0, 54.0 }) { // a warm beaker: nothing asked, no notice, no record
 		auto l = warm_bench(c);
 		ok(*l, R"({"do": "lift", "item": "cup"})");
 		run(*l, 2.0);
@@ -240,7 +240,7 @@ TEST_CASE("worn_throughout: heat asks the gloves only past CENELEC's 56 C one-mi
 		ok(*l, R"({"do": "set_down", "item": "cup"})");
 		CHECK_FALSE(said(*l, "While you carried"));
 	}
-	for (const double c : { 60.0, 80.0 }) {
+	for (const double c : { 58.0, 80.0 }) {
 		auto l = warm_bench(c);
 		ok(*l, R"({"do": "lift", "item": "cup"})");
 		run(*l, 2.0);

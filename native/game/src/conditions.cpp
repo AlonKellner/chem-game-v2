@@ -52,7 +52,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "free_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
 			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
-			what == "on_mark" || what == "in_hand" || what == "worn_throughout" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
+			what == "on_mark" || what == "in_hand" || what == "worn_throughout" || what == "worn" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" || what == "colour" || what == "labelled" ||
@@ -254,6 +254,10 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			}
 		}
 		return std::nullopt;
+	}
+	// (Stage 1713) the piece `measure` names is on the person now: 1 or 0 (a goal that reads what is worn)
+	if (q.what == "worn") {
+		return std::find(view.worn.begin(), view.worn.end(), q.measure) != view.worn.end() ? 1.0 : 0.0;
 	}
 	// (Stage 1708) the piece `measure` names worn through the item's last hazardous hold (lab_items.cpp's, from the view)
 	if (q.what == "worn_throughout") {
@@ -782,7 +786,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
-	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand" || q.what == "worn_throughout") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
+	if (q.what == "lightness" || q.what == "absorbance_at" || q.what == "colour" || q.what == "labelled" || q.what == "on_mark" || q.what == "in_hand" || q.what == "worn_throughout" || q.what == "worn") { // (Stage 288) numbers without a unit (Stage 1559: a mark, the hand)
 		return "";
 	}
 	if (fixed(q.what)) {
@@ -889,6 +893,10 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "on mark " + q.measure;
 	} else if (q.what == "in_hand") {
 		what = "in the hand";
+	} else if (q.what == "worn") { // (Stage 1713)
+		std::string piece = q.measure;
+		std::replace(piece.begin(), piece.end(), '_', ' ');
+		what = piece + " on";
 	} else if (q.what == "worn_throughout") { // (Stage 1708)
 		std::string piece = q.measure;
 		std::replace(piece.begin(), piece.end(), '_', ' ');
@@ -987,7 +995,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "bubbles_cm") {
 		return fmt("%.2f cm", value);
 	}
-	if (q.what == "worn_throughout") { // (Stage 1708) worn through the hold, or not
+	if (q.what == "worn" || q.what == "worn_throughout") { // (Stage 1708) worn through the hold, or not (Stage 1713: or on now)
 		return value >= 0.5 ? "worn" : "not worn";
 	}
 	if (q.what == "labelled") { // (Stage 1249) the label it asks for (the first of its words), or not it
@@ -1060,9 +1068,9 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "a flame's load is measured whole, or as one element's by its symbol (\"Na\")";
 		return false;
 	}
-	if (q.what == "worn_throughout") { // (Stage 1708) a piece of the gear the lab knows
+	if (q.what == "worn" || q.what == "worn_throughout") { // (Stage 1708) a piece of the gear the lab knows
 		if (q.measure != "gloves" && q.measure != "lab_coat" && q.measure != "goggles" && q.measure != "gas_mask") {
-			why = "worn_throughout names a piece of gear: gloves, lab_coat, goggles or gas_mask";
+			why = "worn and worn_throughout name a piece of gear: gloves, lab_coat, goggles or gas_mask";
 			return false;
 		}
 		return true;
