@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -796,11 +797,20 @@ struct Sweep {
 	std::string rp;
 	std::string exp, from, to;
 	float ml_left = 0, foot = 0;
+	std::vector<std::array<float, 4>> chips; // the choices' buttons (drawn over the pair where they meet it: their press is theirs)
 	Sweep(const std::string &e, const std::string &f, const std::string &t, bool puzzle) : h(30, true, e, f, t, puzzle), exp(e), from(f), to(t) {
 		const Columns k = columns(*h.ui);
 		ml_left = k.ml - 13.0f;
 		foot = k.foot;
 		rp = h.ui->resume_point();
+		for (const lab::a11y::Element &el : h.ui->elements()) {
+			if (el.name.rfind("panel:", 0) == 0 && el.name.rfind("panel:slider@", 0) != 0) {
+				chips.push_back({ el.x, el.y, el.x + el.w, el.y + el.h });
+			}
+		}
+	}
+	bool on_chip(float x, float y) const {
+		return std::any_of(chips.begin(), chips.end(), [&](const auto &r) { return x >= r[0] && x < r[2] && y >= r[1] && y < r[3]; });
 	}
 	// -1: no pour began; else the source's "N mL left" (0: all of it)
 	int at(float x, float y, bool *held_out = nullptr) {
@@ -871,6 +881,9 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 		for (size_t j = ys.size(); j-- > 0;) { // from the foot upward
 			const float y = ys[j];
 			const bool inside = in_x && y >= y0 && y < y1;
+			if (sw.on_chip(x, y)) {
+				continue; // (a choice's button: its press is its own)
+			}
 			const int r = sw.at(x, y);
 			++probes;
 			CHECK_MESSAGE((r >= 0) == inside, (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
