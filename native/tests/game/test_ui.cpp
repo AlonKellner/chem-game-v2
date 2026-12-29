@@ -1929,55 +1929,183 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 	MESSAGE("the steps of a pour's frame took " << most_used << " ms of the budget of 4 at the most; a piece (a frame's steps when nothing is held) " << piece);
 	REQUIRE(piece > 0.0);
 	CHECK(most_used <= 4.0 + piece);
-	// (a clock read that throws in a frame's steps: the host catches it and goes on; the next frames are one frame each, no message)
-	fake = 0.0;
-	bool boom = true;
-	b.p.ui->set_clock([&] {
-		if (boom) {
-			boom = false;
+	// (a clock read that throws in a frame's steps: the host catches it and goes on; the next 10 frames go as a twin's that never
+	// threw: the lab's clock advances as much in each, and the tilt follows)
+	BarPour thrower, twin; // (both fresh, pressed alike; the thrower's clock read throws once, at its 20th frame)
+	double fake_a = 0.0, fake_b = 0.0;
+	int reads = 0;
+	thrower.p.ui->set_budget(4.0);
+	twin.p.ui->set_budget(4.0);
+	thrower.p.ui->set_clock([&] {
+		if (++reads == 20) {
 			throw std::runtime_error("a read threw");
 		}
-		fake += 0.5;
-		return fake;
+		fake_a += 0.5;
+		return fake_a;
 	});
-	try {
-		b.p.ui->pointer(b.fx, b.fy, true);
-		b.p.ui->frame(1.0 / 60.0);
-	} catch (const std::exception &) {
+	twin.p.ui->set_clock([&] {
+		fake_b += 0.5;
+		return fake_b;
+	});
+	for (int k = 0; k < 20; ++k) {
+		twin.p.ui->pointer(twin.fx, twin.fy, true);
+		twin.p.ui->frame(1.0 / 60.0);
+	}
+	for (int k = 0; k < 40; ++k) {
+		try {
+			thrower.p.ui->pointer(thrower.fx, thrower.fy, true);
+			thrower.p.ui->frame(1.0 / 60.0);
+		} catch (const std::exception &) {
+		}
+		if (k >= 19 && reads >= 20) {
+			break; // (the throw happened; its frame was taken)
+		}
 	}
 	for (int k = 0; k < 10; ++k) {
-		const uint64_t was = b.p.ui->frames_made();
-		b.p.ui->pointer(b.fx, b.fy, true);
-		b.p.ui->frame(1.0 / 60.0);
-		CHECK(b.p.ui->frames_made() - was == 1);
+		const int64_t ta = thrower.p.ui->lab().view().ticks, tb = twin.p.ui->lab().view().ticks;
+		thrower.p.ui->pointer(thrower.fx, thrower.fy, true);
+		twin.p.ui->pointer(twin.fx, twin.fy, true);
+		thrower.p.ui->frame(1.0 / 60.0);
+		twin.p.ui->frame(1.0 / 60.0);
+		const int64_t da = thrower.p.ui->lab().view().ticks - ta, db = twin.p.ui->lab().view().ticks - tb;
+		CAPTURE(k);
+		CHECK(da > 0);
+		CHECK(da >= db - db / 10);
+		CHECK(da <= db + db / 10);
+		CHECK(std::abs(thrower.p.item("acid").tilt - twin.p.item("acid").tilt) < 0.1);
 	}
 }
 
 // (Stage 1673; the fourth review, 2026-12-29) the way back after a let-go says nothing (no refused turn), the emptied bottle held says its pour stopped once, and a pour
 // held at its mark keeps the clock's warning out
+// (Stage 1673; the review, 2026-12-29) the clock's menu does not say "keeping 1x" at every pour: the speed the frame kept to is rescaled with the clock
+// when a pour doubles it
+TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\" warning (Stage 1673)") {
+	BarPour b;
+	b.p.ui->set_budget(8.0);
+	for (int k = 0; k < 60; ++k) {
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+	}
+}
+
+// (Stage 1673; Judge, 2026-12-29) with the steps on their own thread a hand's pour frame is one batch: the screen's thread waits for the last frame's batch once a
+// frame, never between rounds (the host's frames showed hitches of 20 to 70 ms where a round waited for the one before)
+TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never between its rounds (Stage 1673)") {
+	BarPour b;
+	b.p.ui->set_threaded(true);
+	b.p.ui->set_budget(4.0);
+	int64_t most = 0;
+	for (int k = 0; k < 90; ++k) {
+		const int64_t was = b.p.ui->waits();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		most = std::max<int64_t>(most, b.p.ui->waits() - was);
+	}
+	MESSAGE("the most collections that found the thread at work in a frame: " << most);
+	CHECK(most <= 1);
+	CHECK(b.p.ui->frames_made() >= 90);
+}
+
+// (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
+// with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
+// does not make every frame one round). The counts are those of d0a881b09 (the two-batch path); two frames of slack
+constexpr int BACK60 = 47, BACK45 = 35, WAIT60 = 40, WAIT45 = 30;
+TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
+	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
+	int which = 0;
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		{
+			BarPour b;
+			std::vector<HandFrame> frames;
+			const int64_t ticks0 = b.p.ui->lab().view().ticks;
+			const auto frame = [&](bool down) {
+				b.p.ui->pointer(b.fx, b.fy, down);
+				b.p.ui->frame(dt);
+				frames.push_back(hand_frame(b.p, "acid", down, ticks0));
+			};
+			const double start = b.p.item("acid").liquid_ml;
+			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+				frame(true);
+			}
+			int back = 0;
+			for (; back < 600; ++back) {
+				frame(false);
+				if (frames.back().angle == 0.0) {
+					break;
+				}
+			}
+			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
+			CHECK(back <= back_base[which] + 2);
+		}
+		{
+			BarPour b;
+			const float first = b.foot - 60.0f;
+			for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+			}
+			int quiet = 0; // (the mark reached: the pour is over and the bar waits)
+			for (int k = 0; k < 1500 && quiet < 30; ++k) {
+				b.p.ui->pointer(b.fx, first, true);
+				b.p.ui->frame(dt);
+				quiet = b.flow() < 0.05 ? quiet + 1 : 0;
+			}
+			const float up = b.foot + 60.0f;
+			const double at_mark = b.p.item("acid").liquid_ml;
+			MESSAGE("MARK " << quiet << " quiet frames, " << at_mark << " mL held");
+			int wait = 0;
+			for (; wait < 900; ++wait) {
+				b.p.ui->pointer(b.fx, up, true);
+				b.p.ui->frame(dt);
+				if (b.p.item("acid").liquid_ml < at_mark - 1.0) {
+					break;
+				}
+			}
+			MESSAGE("WAIT " << (1.0 / dt) << " fps: the next pour flows " << wait << " frames after the bar was moved");
+			CHECK(wait <= wait_base[which] + 2);
+		}
+		++which;
+	}
+}
+
+
 TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says it stopped once, a pour held at its mark flashes no warning (Stage 1673)") {
 	for (const bool threaded : { false, true }) {
 		for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 			for (int late = 0; late < 6; ++late) { // (let go at 6 consecutive frames: both rounds end the way back)
-				CAPTURE(threaded);
-				CAPTURE(dt);
-				CAPTURE(late);
-				BarPour b;
-				b.p.ui->set_threaded(threaded);
-				b.p.ui->set_budget(8.0);
-				const double start = b.p.item("acid").liquid_ml;
-				for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
-					b.p.ui->pointer(b.fx, b.fy, true);
-					b.p.ui->frame(dt);
-				}
-				for (int k = 0; k < late; ++k) {
-					b.p.ui->pointer(b.fx, b.fy, true);
-					b.p.ui->frame(dt);
-				}
-				for (int k = 0; k < 220; ++k) {
-					b.p.ui->pointer(b.fx, b.fy, false);
-					b.p.ui->frame(dt);
-					CHECK_MESSAGE(b.p.ui->message().find("not over a vessel") == std::string::npos, "frame " << k << ": " << b.p.ui->message());
+				for (const bool handover : { false, true }) { // (true: moved over another vessel held, then let go: Stage 1338's pour_next)
+					CAPTURE(threaded);
+					CAPTURE(dt);
+					CAPTURE(late);
+					CAPTURE(handover);
+					BarPour b;
+					b.p.ui->set_threaded(threaded);
+					b.p.ui->set_budget(8.0);
+					b.p.ui->record("test");
+					float ox = 0, oy = 0;
+					if (handover) {
+						b.p.drag("item:phenolphthalein", "square:31,23");
+						b.p.at("item:phenolphthalein", ox, oy);
+					}
+					const double start = b.p.item("acid").liquid_ml;
+					for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+						b.p.ui->pointer(b.fx, b.fy, true);
+						b.p.ui->frame(dt);
+					}
+					for (int k = 0; k < late; ++k) {
+						b.p.ui->pointer(handover ? ox : b.fx, handover ? oy : b.fy, true);
+						b.p.ui->frame(dt);
+					}
+					for (int k = 0; k < 220; ++k) {
+						b.p.ui->pointer(handover ? ox : b.fx, handover ? oy : b.fy, false);
+						b.p.ui->frame(dt);
+						CHECK_MESSAGE(b.p.ui->message().empty(), "frame " << k << ": " << b.p.ui->message());
+					}
+					const std::string journal = b.p.ui->take_journal();
+					CHECK_MESSAGE(journal.find("\"ok\":false") == std::string::npos, "a refused command in the journal");
 				}
 			}
 		}
@@ -2009,6 +2137,16 @@ TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says
 				CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
 			}
 		}
+		// (3 s more at the mark: the lab's clock runs at twice the screen's)
+		const int64_t t0 = b.p.ui->lab().view().ticks;
+		for (int k = 0; k < 180; ++k) {
+			b.p.ui->pointer(b.fx, first, true);
+			b.p.ui->frame(1.0 / 60.0);
+			CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
+		}
+		const double lab_s = static_cast<double>(b.p.ui->lab().view().ticks - t0) / static_cast<double>(lab::TICKS_PER_SECOND);
+		MESSAGE("the lab's clock over 3 s held at the mark: " << lab_s << " s");
+		CHECK(lab_s >= 5.5);
 	}
 }
 

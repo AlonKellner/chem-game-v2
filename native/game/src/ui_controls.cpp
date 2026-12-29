@@ -2063,7 +2063,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	if (carry_flow < 0.0) {
 		say_poured(held, runs_ml_s); // (the lab's own flow: a later turn's is the flow it means, which a lip's last drops never run)
 	}
-	turn_flow = hand == Hand::Pours && liquid && held >= 1.0 ? pour_means(held) : runs_ml_s; // (a lip's last drops, under a mL, mean nothing the lab runs) // (Stage 1673: what this turn means to pour, carried to the next)
+	turn_flow = hand == Hand::Pours && liquid ? pour_means(held) : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
 	turn_lab_s = lab_seconds;
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
