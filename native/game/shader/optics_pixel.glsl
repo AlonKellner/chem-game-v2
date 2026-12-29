@@ -86,6 +86,7 @@ const int WALL_ROW_BASE = 2;
 const int WALL_COLUMN_BASE = 1083;
 const int WALL_BREAK_BASE = 3003;
 const float WALL_MOST = 4.0; // a wall seen edge on is no thicker than this, in reference thicknesses
+const float APART_PX = 4.0; // (Stage 1743) how far off its layer's plane a body stands clear of the layer's flat things (stands_apart)
 
 // the method (GAME_SPEC §12.2, item 4 and item 5)
 const int PROXY_POINTS = 8; // the fixed estimate: 8 bands, each read at its middle
@@ -6638,35 +6639,22 @@ float met_turned(BodyMet e, int k) {
 }
 #endif
 
-// (Stage 1616, 1690) whether what a ray met in a complex stands off its layer's plane: a body it met at a depth of its own
-// (what was let go onto the bench's layer stands as far in front of it as it was held). Its layer's flat things are met by
-// their depth against such a body; against one on the plane, where the line as it arrives crosses them, as before: a flat
-// thing is drawn as a plane at its layer's, and what stands under a vessel on it (a burner's ring, the bench's front) is
-// behind no vessel's floor there. (Stage 1690) Only the bodies the ray met count, not every one of the group's: a vessel at
-// rest beside a thing carried near it keeps its foot line and its marks, the picture before the hand came
-bool stands_apart(BodyMet met, int root) {
+// (Stage 1616, 1690, 1743) how much a flat thing of a layer is met by its depth against what a ray met in a complex, 0 to 1.
+// 0 where all of it is on the layer's plane: there the flat thing is met where the line as it arrives crosses it, as it is
+// drawn at rest (what stands under a vessel on the plane, a burner's ring, the bench's front, is behind no vessel's floor
+// there). 0 too for what is as deep as a body the ray met: its own print, coat or crack, a syringe's plunger, wherever the
+// hand holds it. 1 where a body the ray met (Stage 1690: it alone, not every one of the group's) and the flat thing stand
+// apart; between, over the last pixels of the way to the plane, a share, so that what is let go comes to its picture at rest
+// and does not turn into it at once
+float stands_apart(int k, BodyMet met, int root) {
+	float off = 0.0;
+	float from_k = APART_PX;
 	for (int j = 0; j < met_count(met) && j < 4; j++) {
-		if (abs(depth_of(met_body(met, j, root))) > 1.0e-3) {
-			return true;
-		}
+		float d = depth_of(met_body(met, j, root));
+		off = max(off, abs(d));
+		from_k = min(from_k, abs(depth_of(k) - d));
 	}
-	return false;
-}
-
-// (Stage 1710) whether a flat thing lies on the glass of a body a ray met: a print, a coat, a crack, a soot's film (FORM w
-// under nought) at that body's depth. It is met where the line as it arrives meets that glass, at whatever depth the body
-// is held, as it is at rest: its near wall's film is in front of all the ray does inside
-bool lies_on(int k, BodyMet met, int root) {
-	vec4 form = scene_vec(HEADER_VECS + k * BODY_VECS + 1);
-	if (!(form.x > 3.5 && form.x < 4.5 && form.w < -0.5)) {
-		return false;
-	}
-	for (int j = 0; j < met_count(met) && j < 4; j++) {
-		if (abs(depth_of(k) - depth_of(met_body(met, j, root))) <= 1.0e-3) {
-			return true;
-		}
-	}
-	return false;
+	return clamp((min(off, from_k) - 1.0e-3) / APART_PX, 0.0, 1.0);
 }
 
 // (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
@@ -7954,17 +7942,23 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				// within it, on the line the ray has inside it, from where it went in to where it came out (as what stands in a
 				// vessel not traced is, Stage 465); behind where it came out, on the line it left by, and not at all where it
 				// never comes out that way (it ended in the complex, or left it turned back or sideways)
-				if (hit >= 0 && k != hit && !trace_bends(k) && stands_apart(met, hit) && !lies_on(k, met, hit)) {
+				float apart_k = hit >= 0 && k != hit && !trace_bends(k) ? stands_apart(k, met, hit) : 0.0;
+				if (apart_k > 0.0) {
+					vec2 rests_at = at_k;
 					vec3 in_at = ray_point(ap, au, met.entry);
 					if (zk > in_at.z && zk < met.at.z) {
 						float along_it = clamp((zk - in_at.z) / max(met.at.z - in_at.z, 1.0e-6), 0.0, 1.0);
 						at_k = vec2(mix(in_at.x, met.at.x, along_it), mix(in_at.y, met.at.y, along_it));
 					} else if (zk >= met.at.z && zk > in_at.z) {
 						if (!met.left || met.solid || met.toward.z <= 0.05) {
-							continue;
+							if (apart_k > 0.5) {
+								continue;
+							}
+						} else {
+							at_k = vec2(met.at.x + (zk - met.at.z) * met.toward.x / met.toward.z, met.at.y + (zk - met.at.z) * met.toward.y / met.toward.z);
 						}
-						at_k = vec2(met.at.x + (zk - met.at.z) * met.toward.x / met.toward.z, met.at.y + (zk - met.at.z) * met.toward.y / met.toward.z);
 					}
+					at_k = vec2(mix(rests_at.x, at_k.x, apart_k), mix(rests_at.y, at_k.y, apart_k));
 				}
 				if (k == hit) {
 #ifdef OPTICS_BENT_MOST_ASKED

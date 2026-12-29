@@ -269,3 +269,23 @@ TEST_CASE("glare drawn: a plain flame lit, its inner cone past the display's whi
 	MESSAGE("the plain flame lit: its brightest channel " << most << " display whites; its veil at most " << veil << "; " << moved << " of " << w * h << " pixels moved, by " << codes << " codes at most");
 	CHECK(most > 1.0);
 }
+
+TEST_CASE("glare drawn: the infrared view has none, and the visible has its own again after it (Stage 1743)") {
+	// what the infrared view reads is the band's signal, the room's its 1: taken for light, each body at the room's
+	// temperature and over was past the white, and the glare drew it so over the camera's palette (make screenshots:
+	// 76,416 pixels visibly off)
+	std::string why;
+	const std::unique_ptr<lab::Ui> opened = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(opened != nullptr, why);
+	lab::Ui &ui = *opened;
+	ui.frame(1.0 / 60.0);
+	const double visible = ui.eye_deg_per_px();
+	CHECK(visible > 0.0);
+	ui.set_infrared(true);
+	ui.frame(1.0 / 60.0);
+	CHECK(ui.eye_deg_per_px() == 0.0);
+	CHECK(lab::optics_glare_fit(ui.eye_deg_per_px(), 1920, 1080).levels == 0);
+	ui.set_infrared(false);
+	ui.frame(1.0 / 60.0);
+	CHECK(ui.eye_deg_per_px() == visible);
+}
