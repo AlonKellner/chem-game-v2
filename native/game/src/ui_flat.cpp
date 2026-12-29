@@ -495,6 +495,10 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 	list.points.insert(list.points.end(), drawn.points.begin(), drawn.points.end());
 	list.images.insert(list.images.end(), drawn.images.begin(), drawn.images.end());
 	list.commands.insert(list.commands.begin() + at, drawn.commands.begin(), drawn.commands.end());
+	if (at <= static_cast<std::ptrdiff_t>(list.panel_first)) { // (Stage 1714) the panel's commands stand that much later
+		list.panel_first += static_cast<int32_t>(drawn.commands.size());
+		list.panel_end += static_cast<int32_t>(drawn.commands.size());
+	}
 	if (only_rays) {
 		rays_flat_count = static_cast<int32_t>(drawn.commands.size());
 		return;
