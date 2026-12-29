@@ -354,7 +354,7 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		};
 		std::string all = h.act("wait 1"); // (the puzzle's view settled first: the cups found where they then stand)
 		const std::string a = at("item:layers"), bb = at("item:cup_b"), cc = at("item:cup_c"); // (the oil and water, poured into C, then B)
-		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
+		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 1.5"), std::string("release")  /* (Stage 1741: the pour is twice as quick since 1673: 1.5 s held is what 3 s was) */ }) {
 			all += h.act(line);
 		}
 		if (again) {
@@ -375,7 +375,7 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 	const std::string first = play("0", false, c0, b0);
 	INFO("let go and left: C " << c0 << " mL, B " << b0 << "; told: " << first.substr(first.size() > 1500 ? first.size() - 1500 : 0));
 	REQUIRE(c0 > 1.0);
-	for (const char *move_s : { "0.5", "0.8", "0.2" }) {
+	for (const char *move_s : { "0.5", "0.8", "0.2", "0.1", "0.3", "0.6", "1" }) {
 		CAPTURE(move_s);
 		double c = 0.0, b = 0.0;
 		const std::string all = play(move_s, true, c, b);
