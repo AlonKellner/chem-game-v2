@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
+
+- `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
+  afresh (O12, lab_tests kept.1 and kept.2 red). The cause: the start a ray's last turn at a liquid's edge left for its next edge search
+  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
