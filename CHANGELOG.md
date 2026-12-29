@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1753; sand has a colour)
+
+- `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
+  water. It now reflects as a measured dune sand does (the USGS library's Grand Isle sand, public domain): tan, its blue
+  taken by the iron that stains its grains, as its scientific name now says. Under water it is darker, as wet sand is:
+  its grains scatter less against water than air, so the same stain shows more (Kubelka and Munk, from the bed's own
+  scattering). White powders hardly change wet.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

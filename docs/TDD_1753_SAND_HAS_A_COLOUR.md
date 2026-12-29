@@ -51,5 +51,10 @@ heap all but vanished: "clear, like glass".
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
 on it. `stage1753_sand_grid.png`: the whole screens.
 
+## Budgets
+`tools/shader_budget.json` raised for `wet_reflectance`: code lines 11073 to 11087, functions 502 to 503; written out,
+step_pixel 421717 to 423553, relay_step 71657 to 71929, corner_step 55686 to 55890. `play.gd` keeps its one line
+by sharing the tutorial's (the GDScript budget, 300).
+
 ## Records
 (filled in at the gate)

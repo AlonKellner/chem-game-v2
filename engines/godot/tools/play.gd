@@ -8,8 +8,7 @@ func _initialize() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
 	var lab := ChemLab.new(); lab.progress_path = ""; lab.packs_folder = ""; lab.authored_folder = ""; lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
-	lab.tutorial_path = "" # no tutorial: every gesture is taken
-	lab.resume_path = OS.get_environment("LAB_RESUME") # (Stage 1753) a bug report's save, a copy (it is written as it closes): the play goes on from it; none, no resume
+	lab.tutorial_path = ""; lab.resume_path = OS.get_environment("LAB_RESUME") # no tutorial: every gesture is taken; (Stage 1753) a bug report's save, a copy: the play goes on from it; none, no resume
 	view.add_child(lab)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await process_frame
