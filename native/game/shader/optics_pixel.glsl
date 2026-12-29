@@ -47,7 +47,7 @@ const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shap
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
-const float CARRY_TURNED = 8.0; // (Stage 1737) a carry's w from which it is of a body that turned (lab/optics_scene.hpp)
+const float CARRY_TURNED = 8.0; // (Stage 1737) a turned body's carry: w is CARRY_TURNED and its sine, either way (lab/optics_scene.hpp)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -13633,7 +13633,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			body = int(c.x);
 			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
-			if (c.w >= CARRY_TURNED) {
+			if (c.w > CARRY_TURNED - 1.0) {
 				at = carried_turned(p, c, rect, false);
 			}
 			if (at.x < rect.x - 1.0 || at.y < rect.y - 1.0 || at.x > rect.x + rect.z + 1.0 || at.y > rect.y + rect.w + 1.0) {
@@ -13659,7 +13659,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
-				if (c.w >= CARRY_TURNED) {
+				if (c.w > CARRY_TURNED - 1.0) {
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
