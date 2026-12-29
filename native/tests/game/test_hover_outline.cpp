@@ -341,3 +341,36 @@ TEST_CASE("hover outline: a stirred vessel is outlined in full while it is stirr
 	frames(*ui, 600);
 	CHECK_MESSAGE(ring_near(*ui, x, y, 60.0f).alpha == 0, "the outline stays after the stirring stops");
 }
+
+TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwaited, frames being kept short, a vessel's outline still eases in and out with every frame (SM1) (Stage 1749)") {
+	nlohmann::json b = nlohmann::json::parse(pupil::read("data/benches/demo.json"));
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	frames(*ui, 20);
+	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+	}
+	ui->set_threaded(true);
+	ui->set_unwaited(true);
+	for (int f = 0; f < 4000 && ui->frames_kept() == 0; ++f) { // (the precondition: the thread's step outlasts a frame)
+		ui->frame(1.0 / 120.0);
+		ui->draw();
+	}
+	REQUIRE_MESSAGE(ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:jar", x, y));
+	const int64_t kept = ui->frames_kept();
+	ui->focus("item:jar"); // (the keys on it count as hovered)
+	int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, at = was;
+	for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
+		ui->frame(1.0 / 120.0);
+		at = ring_near(*ui, x, y, 60.0f).alpha;
+		jump = std::max(jump, std::abs(at - was));
+		was = at;
+	}
+	CHECK_MESSAGE(ui->frames_kept() > kept, "no frame was kept in the ease: the case did not reach what it holds");
+	CHECK_MESSAGE(at > 100, "the outline had not come in after a third of a second of frames, kept or not: " << at);
+	CHECK_MESSAGE(jump < 100, "its outline changed in a frame by " << jump);
+}

@@ -565,7 +565,7 @@ auto Ui::Impl::paint_knob(float cx, float cy, double share, const std::string &n
 }
 
 // (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the items whose
-// card is drawn: the one in focus, then the one the pointer is over (or over its card), where that is another
+// card is drawn: the one the pointer (or the keys) is over, or over its card
 auto Ui::Impl::card_slid(int key, const Rect &of, Rect place) const -> Rect {
 	constexpr float AT_ONCE_PX = 40.0f; // (a place changed by more than this in a frame is another place, not the thing's own motion)
 	const double now = a11y_clock;
@@ -1358,7 +1358,7 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	if (pouring && pour_over >= 0) {
 		put(pour_over, 1.0f);
 	}
-	if (panel) {
+	if (panel || (alongside.on && alongside.panel)) { // (the pour panel's target, while the command runs beside the frames too)
 		put(to, 1.0f);
 	}
 	for (std::size_t i = 0; i < view.items.size(); ++i) {

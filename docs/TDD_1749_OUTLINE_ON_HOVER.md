@@ -11,13 +11,13 @@ The user, 2026-12-29: outline on hover, held and focus; the info card only while
 
 ## Tests
 
-New `test_hover_outline.cpp` (9 cases): hover brings an outline of about 0.55 alpha and its card over 0.15 s by frames, away takes both; a shift-chosen vessel keeps a full outline without a card, the pointer back brings it; held: outlined, no card; crossfade vessel to vessel; keys' focus counts as hover; a vessel held is full and changes nothing in a frame when set down (a set-down vessel stands chosen, so it keeps its outline); a sweep over four vessels of the crowded bench never shows more than two outlines nor jumps one in a frame; at the least and a close zoom the hovered vessel has its outline and card. A pour by hand between two beakers of the test's own bench: the target comes to a full outline over frames (none jumps by 100 or more) and eases away after, and the source, turned about its lip, has no ring of its own, its turn being what is drawn. A stirred vessel is full with the pointer away and eases away when the stirring stops. The SM1 easing runs with the frame's own seconds every frame (`focus_follow(seconds)` in `Ui::frame`, and `at_rest()` counts `focus_moving()`), so a busy bench's kept frames ease it too.
+New `test_hover_outline.cpp` (10 cases): hover brings an outline of about 0.55 alpha and its card over 0.15 s by frames, away takes both; a shift-chosen vessel keeps a full outline without a card, the pointer back brings it; held: outlined, no card; crossfade vessel to vessel; keys' focus counts as hover; a vessel held is full and changes nothing in a frame when set down (a set-down vessel stands chosen, so it keeps its outline); a sweep over four vessels of the crowded bench never shows more than two outlines nor jumps one in a frame; at the least and a close zoom the hovered vessel has its outline and card. A pour by hand between two beakers of the test's own bench: the target comes to a full outline over frames (none jumps by 100 or more) and eases away after, (the source, turned about its lip, has no ring of its own, its turn being what is drawn; the case reads below the target's middle only and does not check the source). A stirred vessel is full with the pointer away and eases away when the stirring stops. A busy bench whose steps run on a thread, unwaited, with frames kept short: a keys' focus on a vessel brings its outline in within a third of a second, which fails when the easing waits for an unkept frame. The SM1 easing runs with the frame's own seconds every frame (`focus_follow(seconds)` in `Ui::frame`, and `at_rest()` counts `focus_moving()`), so a busy bench's kept frames ease it too.
 
 Old tests ported. Each changed only how the card is brought up, with every check kept:
 
 | test | what it checked | now |
 |---|---|---|
-| booknotes.18/19/21 (Stage 779 readings, burner knobs, layers card) | the card's readings, knobs, layers text | the pointer rests on the vessel (15 frames) instead of away; the layers case ends with the pointer on the glass, so the card names its layer: `layer n of 2` replaces `in 2 layers` (the same two-layer card) |
+| booknotes.18/19/21 (Stage 779 readings, burner knobs, layers card) | the card's readings, knobs, layers text | the pointer rests on the vessel (15 frames) instead of away; the layers case ends with the pointer on the glass, the pointer first away (the card goes, required), then on the glass: the card reads `in 2 layers` again |
 | reference_body.14 | burner knob reachable | pointer rests on the burner |
 | tables_front.12/13/17 | the sweep, SM1 on a busy bench, the card's side as the panel opens, hidden under the panel | pointer on the vessel (or keys on it: counts as hovered) while the panel is opened by keys |
 
@@ -25,7 +25,6 @@ Nothing was reachable only through a chosen vessel's card except a chosen burner
 
 passes on base: booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
-passes on base: booknotes: the pointer down a card's bar tells each layer's own, top then bottom, and the card at its level off them (Stage 779): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
 passes on base: hover outline: a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749): a guard: the hover outline is new but main never draws more than the chosen one, so the sweep holds the new law against crowding and passes by construction
 
@@ -36,6 +35,5 @@ passes on base: tables front: a chosen vessel hidden under the open panel shows 
 passes on base: tables front: a chosen vessel's card that changes its side as the panel opens and shuts slides there, no frame's jump (SM1) (Stage 1714): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
 
-passes on base: booknotes: the focus card's readings are its own vessel's, told at its level; the pointer on its liquid tells what is in it, never the air over it (Stage 779): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
 passes on base: tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)

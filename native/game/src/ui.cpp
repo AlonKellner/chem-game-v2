@@ -497,7 +497,9 @@ void Ui::Impl::finish_beside() {
 		// (a frame of no steps, made here: nothing for the stepping thread)
 		const bool asked = std::exchange(threaded, false);
 		const int64_t cut = std::exchange(replay_cut, 0);
+		catching_up = true;
 		alongside.ui->frame(next.seconds);
+		catching_up = false;
 		threaded = asked;
 		replay_cut = cut;
 	}
@@ -1314,7 +1316,9 @@ void Ui::frame(double seconds) {
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
-	m.focus_follow(seconds); // (Stage 1749) the outlines ease with every frame, kept or not (SM1)
+	if (!m.catching_up) {
+		m.focus_follow(seconds); // (Stage 1749) the outlines ease with every frame, kept or not (SM1)
+	}
 	m.booknotes_rest(seconds); // (Stage 1326) a booknote rested on opens its panel, whatever the frame does after
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames

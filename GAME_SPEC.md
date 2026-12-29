@@ -8164,7 +8164,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   what stands in or on it and moves with it (on its mouth, standing in it, held in its places): a white line 4 px wide,
   2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
   monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
-  0.15 s of the screen's own time; what is in hand has none.
+  0.15 s of the screen's own time; what is in hand is outlined in full (only a pour's tilted source, drawn by its own turn, has none).
 - **The look: the approved mockup** (Stage 779, `docs/TDD_779_THE_MOCKUP.md`; the user, 2026-12-22: "it doesn't look like
   the mockup, which was way more pretty"; the inbox, question 335: the mockup's choice in each of nine differences). No
   top bar: the room is the whole screen's, the bench's front down to its foot. **The goals' pill** at the top left, each

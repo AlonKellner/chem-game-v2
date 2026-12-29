@@ -3110,7 +3110,7 @@ struct Ui::Impl {
 	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
 	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
-	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card and the arc read too)
+	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
 	std::map<int, float> focus_level;
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
@@ -3175,7 +3175,8 @@ struct Ui::Impl {
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
 	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
-	bool focus_moving() const; // one still on its way (at_rest)
+	bool focus_moving() const;
+	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came // one still on its way (at_rest)
 	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
