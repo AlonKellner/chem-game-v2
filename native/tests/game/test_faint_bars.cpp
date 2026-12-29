@@ -12,7 +12,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -586,7 +588,7 @@ TEST_CASE("faint pour bars: Escape puts the vessel back as today, and a press on
 		CHECK_FALSE(h.ui->locate("panel:cancel", ox, oy));
 		CHECK_FALSE(h.ui->locate("panel:pour", ox, oy));
 		CHECK_MESSAGE(fills(*h.ui).n == 0, "the pair is gone after cancel");
-		CHECK(h.ui->locate("item:beaker", ix, iy));
+		CHECK_MESSAGE(h.ui->locate("held:beaker", ix, iy), "the vessel stays in hand");
 		CHECK_MESSAGE(held_ml("beaker") == doctest::Approx(beaker), "no pour began: the beaker keeps its amount");
 		CHECK_MESSAGE(held_ml("green") == doctest::Approx(green), "and the target keeps its");
 	}
@@ -780,4 +782,195 @@ TEST_CASE("faint pour bars: a tap on a height does not leave its aim for the nex
 	h.ui->pointer(h.x, h.y + 28.0f, true);
 	h.frames(900);
 	CHECK_MESSAGE(held_ml(*h.ui, "layers") < 0.5, "the next press pours all: ", held_ml(*h.ui, "layers"), " mL left");
+}
+
+// (Stage 1745, Judge 2026-12-29, sweep A) BY POINTER: a press anywhere in the faint pair's rectangle and 12 px round it does what the bars
+// showed. What the pour goes for is the source's own "N mL left", read 10 frames into the press (button held; "all": 0; no pour begun: -1).
+// Over a 4 px grid and every pixel within 3 px of each edge, in shards that run beside each other (one probe: the lab put back from its resume
+// point, the vessel carried over the target again, the press: 0.08 s). It holds: a pour begins exactly where the rectangle is (the pair's
+// left - 128, 240 wide, from 8 px above the bars' top to 8 px under their foot); in each line the higher the press the more is left, a press
+// above the top is the top's and at or below the foot is all of it.
+namespace {
+struct Sweep {
+	Held h;
+	std::string rp;
+	std::string exp, from, to;
+	float ml_left = 0, foot = 0;
+	Sweep(const std::string &e, const std::string &f, const std::string &t, bool puzzle) : h(30, true, e, f, t, puzzle), exp(e), from(f), to(t) {
+		const Columns k = columns(*h.ui);
+		ml_left = k.ml - 13.0f;
+		foot = k.foot;
+		rp = h.ui->resume_point();
+	}
+	// -1: no pour began; else the source's "N mL left" (0: all of it)
+	int at(float x, float y, bool *held_out = nullptr) {
+		std::string why;
+		REQUIRE(h.ui->resume(rp, why));
+		lab::Play play;
+		REQUIRE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:)" + from + R"(", "frames": 4, "button": "click"}, {"to": "item:)" + to + R"(", "frames": 16}, {"frames": 24}]})", play, why));
+		while (play.next(*h.ui)) {
+			h.ui->frame(1.0 / 60.0);
+		}
+		h.ui->pointer(x, y, false);
+		h.ui->frame(1.0 / 60.0);
+		h.ui->pointer(x, y, true);
+		for (int j = 0; j < 10; ++j) {
+			h.ui->frame(1.0 / 60.0);
+		}
+		(void)h.ui->optics();
+		h.ui->draw();
+		float ix = 0, iy = 0;
+		if (held_out != nullptr) {
+			*held_out = h.ui->locate("held:" + from, ix, iy);
+		}
+		// the layers column writes "N% of the layer" where the mL column writes "N mL left"; the target's "N mL after" says either began
+		const int percent = word_number(*h.ui, "% of the layer");
+		if (percent >= 0) {
+			return percent;
+		}
+		if (left_words(*h.ui) < 0) {
+			return -1;
+		}
+		const int left = word_number(*h.ui, " mL left");
+		return left < 0 ? 0 : left;
+	}
+};
+std::vector<float> grid(float lo, float hi, const std::vector<float> &edges) {
+	std::vector<float> v;
+	for (float t = std::ceil(lo / 4.0f) * 4.0f; t <= hi; t += 4.0f) {
+		v.push_back(t);
+	}
+	for (const float e : edges) {
+		for (int k = -3; k <= 3; ++k) {
+			v.push_back(e + static_cast<float>(k));
+		}
+	}
+	std::sort(v.begin(), v.end());
+	v.erase(std::unique(v.begin(), v.end()), v.end());
+	return v;
+}
+std::string at_text(float x, float y) {
+	char b[64];
+	std::snprintf(b, sizeof b, "at %.1f, %.1f", static_cast<double>(x), static_cast<double>(y));
+	return b;
+}
+// shard `shard` of `shards`: the lines x = ... of the grid round the pair's rectangle, each swept from the top to the foot
+void sweep_pair(const std::string &exp, const std::string &from, const std::string &to, bool puzzle, int shard, int shards) {
+	Sweep sw(exp, from, to, puzzle);
+	const float x0 = sw.ml_left - 128.0f, x1 = x0 + 240.0f; // the rectangle: [x0, x1) by [y0, y1)
+	const float y0 = sw.foot - 300.0f - 8.0f, y1 = sw.foot + 8.0f;
+	const std::vector<float> xs = grid(x0 - 12.0f, x1 + 12.0f, { x0, x1 }), ys = grid(y0 - 12.0f, y1 + 12.0f, { y0, y1 });
+	int probes = 0, poured_n = 0;
+	for (size_t i = static_cast<size_t>(shard); i < xs.size(); i += static_cast<size_t>(shards)) {
+		const float x = xs[i];
+		const bool in_x = x >= x0 && x < x1;
+		int prev = -2;   // the line's "left" one probe lower
+		int at_top = -2; // what the line leaves at the top of the bars
+		int resets = 0;
+		std::string line;
+		for (size_t j = ys.size(); j-- > 0;) { // from the foot upward
+			const float y = ys[j];
+			const bool inside = in_x && y >= y0 && y < y1;
+			const int r = sw.at(x, y);
+			++probes;
+			CHECK_MESSAGE((r >= 0) == inside, (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
+			if (r < 0) {
+				continue;
+			}
+			++poured_n;
+			if (y >= sw.foot) {
+				CHECK_MESSAGE(r == 0, (at_text(x, y) + ": at or under the foot all of it is poured, got " + std::to_string(r) + " left"));
+			}
+			if (prev != -2 && r < prev) {
+				// (the mL column: never; the layers column's "% of the layer" starts again at the boundary of a layer, once: two layers)
+				++resets;
+				CHECK_MESSAGE(resets <= (x < sw.ml_left + 30.0f ? 0 : 1), (at_text(x, y) + ": the higher the press the more is left: " + std::to_string(r) + " after " + std::to_string(prev) + " lower"));
+			}
+			if (y < sw.foot - 300.0f) {
+				CHECK_MESSAGE(r == at_top, (at_text(x, y) + ": above the bars' top the press is the top's: " + std::to_string(r) + " against " + std::to_string(at_top)));
+			} else {
+				at_top = r;
+			}
+			prev = r;
+		}
+	}
+	std::printf("\nsweep A %s (rectangle %.1f..%.1f by %.1f..%.1f): shard %d of %d, %d probes, %d poured\n", exp.c_str(), static_cast<double>(x0), static_cast<double>(x1), static_cast<double>(y0), static_cast<double>(y1), shard, shards, probes, poured_n);
+}
+} // namespace
+
+#define SWEEP_A_SHARD(n)                                                                                                                                                   \
+	TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard " #n " of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, n, 24); }   \
+	TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard " #n " of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, n, 24); }
+SWEEP_A_SHARD(0)
+SWEEP_A_SHARD(1)
+SWEEP_A_SHARD(2)
+SWEEP_A_SHARD(3)
+SWEEP_A_SHARD(4)
+SWEEP_A_SHARD(5)
+SWEEP_A_SHARD(6)
+SWEEP_A_SHARD(7)
+SWEEP_A_SHARD(8)
+SWEEP_A_SHARD(9)
+SWEEP_A_SHARD(10)
+SWEEP_A_SHARD(11)
+SWEEP_A_SHARD(12)
+SWEEP_A_SHARD(13)
+SWEEP_A_SHARD(14)
+SWEEP_A_SHARD(15)
+SWEEP_A_SHARD(16)
+SWEEP_A_SHARD(17)
+SWEEP_A_SHARD(18)
+SWEEP_A_SHARD(19)
+SWEEP_A_SHARD(20)
+SWEEP_A_SHARD(21)
+SWEEP_A_SHARD(22)
+SWEEP_A_SHARD(23)
+
+// (Stage 1745, Judge 2026-12-29, sweep B) BY KEYS: with the pair standing, each element of the tree (what locate and names_now offer) is pressed by
+// Enter and by each arrow, from the same standing; each does what it did when the grey card stood there. The choices' buttons keep their
+// own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
+// pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
+// pours or changes what the vessel holds, and each element offered has a place on the screen.
+TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed by Enter and the arrows (Stage 1745)") {
+	Sweep sw("layers", "beaker", "green", false);
+	const auto stand = [&] {
+		std::string why;
+		REQUIRE(sw.h.ui->resume(sw.rp, why));
+		lab::Play play;
+		REQUIRE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:beaker", "frames": 4, "button": "click"}, {"to": "item:green", "frames": 16}, {"frames": 24}]})", play, why));
+		while (play.next(*sw.h.ui)) {
+			sw.h.ui->frame(1.0 / 60.0);
+		}
+		sw.h.frames(2);
+	};
+	stand();
+	const std::vector<lab::a11y::Element> tree = sw.h.ui->elements();
+	REQUIRE(tree.size() > 20);
+	int pressed = 0, sliders = 0;
+	for (const lab::a11y::Element &e : tree) {
+		stand();
+		float ex = 0, ey = 0;
+		const bool family = e.name.back() == ':'; // (a grid's family: its cells are the places)
+		CHECK_MESSAGE((family || (sw.h.ui->locate(e.name, ex, ey) && ex >= 0.0f && ex <= 1920.0f && ey >= 0.0f && ey <= 1080.0f)), ("offered, with no place on the screen: " + e.name));
+		for (const lab::Ui::Key key : { lab::Ui::KeyEnter, lab::Ui::KeyRight, lab::Ui::KeyLeft, lab::Ui::KeyUp, lab::Ui::KeyDown }) {
+			stand();
+			const double before = held_ml(*sw.h.ui, "beaker");
+			sw.h.ui->focus(e.name);
+			sw.h.ui->key(key);
+			sw.h.frames(40);
+			++pressed;
+			float ix = 0, iy = 0;
+			const bool held = sw.h.ui->locate("held:beaker", ix, iy), slider = sw.h.ui->locate("panel:slider@0.5", ix, iy);
+			const double after = held_ml(*sw.h.ui, "beaker");
+			const bool all = (e.name == "panel:pour" || e.name == "panel:gentle") && key == lab::Ui::KeyEnter;
+			const std::string what = e.name + " by key " + std::to_string(static_cast<int>(key));
+			CHECK_MESSAGE(all == (after < before - 1.0), (what + ": the vessel's liquid " + std::to_string(before) + " -> " + std::to_string(after)));
+			if (e.name.rfind("panel:slider@", 0) == 0) {
+				++sliders;
+				CHECK_MESSAGE((held && slider), (what + ": pins the choices and keeps the vessel in hand (held " + std::to_string(held) + ", slider " + std::to_string(slider) + ")"));
+			}
+		}
+	}
+	CHECK(sliders == 5);
+	std::printf("\nsweep B: %zu elements, %d key presses\n", tree.size(), pressed);
 }

@@ -8419,7 +8419,7 @@ something with and rested there a third of a second (passed over on the way to a
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
 own angle about the element's middle, clear of it and of each other, a thin line from each to it; the amount and the
-slider in a header over it (under it at the screen's top; near the screen's foot, the header tops an arc over it). They stay while the pointer is anywhere in their zone (the
+slider in a header over it (under it at the screen's top; near the screen's foot, the header tops an arc over it). (Stage 1745: where the pour's pair of bars stands faintly in its place, the header is not drawn and a pointer's press there is the pair's; a key's press on the slider pins the choices as before.) They stay while the pointer is anywhere in their zone (the
 element, the ring, the header and the ways between them, with 40 px more): moving toward a chip never closes them. They
 go as the pointer leaves the zone, at Escape (the thing still in hand), or at a choice (not in a guided step, whose card
 names its gestures: there the right button pins them, Stage 691). A click on a chip does all of it at once; a press held

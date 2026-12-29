@@ -818,7 +818,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			// (Stage 1745) a press on the pair's columns chooses that height: the aim as after the press today, the line, the words and the snap the same
 			// (anywhere in the pair's rectangle between the bars' top and foot, the words included; at or below the foot: all)
 			const std::optional<Bar> on_bars = faint_bar();
-			const bool at_height = faint_bars() && on_bars && faint_rect().has(screen_px, screen_py) && screen_py > on_bars->top() && screen_py < on_bars->foot;
+			const bool at_height = faint_bars() && on_bars && faint_rect().has(screen_px, screen_py) && screen_py < on_bars->foot; // (a press above the top is the top: bar_target clamps it)
 			if (!begin_pour(target)) {
 				faint_kept = false;
 			} else if (at_height) {

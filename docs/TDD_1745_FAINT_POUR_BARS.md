@@ -64,3 +64,25 @@ passes on base: tap held: at a person's pace, a hand's 1 to 3 px tremor at the p
   passes on base: the tap tremor case.
 - **The line's leap after a hold (review, major, b56d1e044):** right: `hold_oy` is this stage's own (non-zero only through the faint pair), so `bar_y = sy(py)` in `begin_tap_fill` brought a fault in: a tap pressed within a few tenths of a second of leaving the pair carried the leftover offset into `tap_bar_target`. Mended: `bar_y = pointer_screen_y`, the pointer's own height, which is what `sy(py)` is on main. No case shows it yet (it needs a tap reached within ~0.3 s of the pair, which the person's pace of the tap cases does not do): owed beside the cylinder case.
 - **Minor: the wedges' (and the word "all"'s) alpha across the press** is now read off the draw list from the press, frame by frame (`faint pour bars: the wedges and the word 'all' ease with the press, no frame jumps`). With the wedge ease removed on purpose (`bar_wedge_cmds` empty) the strongest one-frame jump is 158 and the case fails; with it, 17.
+
+## Review of e53c0bc08, mended (the fourth round) and the two sweeps (Judge, 2026-12-29)
+
+The fourth review found one blocker, one major and two minors; Judge ruled them mended, and that four rounds each finding one more edge of
+the same thing (a press that does something other than the bars showed) be held by two sweeps instead of by cases.
+
+- **Blocker (the hidden slider by keys).** While the pair stands the header is not drawn and a pointer's press there is the pair's, but
+  `locate` and `names_now` still offer `panel:slider@`. A key's press is a pointer's at its place (`kb_pressing`); `chip_at` now covers the
+  header for it, so a key on the slider pins the choices and moves it, as on main (GAME_SPEC §13.18, "Every slider by the arrows").
+- **Major (the 8 px band above the top).** `faint_rect` reaches 8 px above the bars' top but the height was read only below it; a press in the band
+  poured all. A press above the top is now the top (`bar_target` clamps it, as it does in a running pour); at or under the foot is all.
+- **Minors.** GAME_SPEC §13.3 carries the faint pair's note; the cancel case checks `held:beaker`.
+- **Sweep A, by pointer** (`sweep A by pointer ...` cases, 24 shards each on the layers bench and puzzle `pour_apart`, run beside each other):
+  every point of the pair's rectangle (240 x 316 px) and 12 px round it on a 4 px grid, and each pixel within 3 px of an edge, pressed and
+  held 10 frames. A pour begins exactly inside the rectangle; the higher the press the more is left in each line (the layers column's
+  "% of the layer" starts again once, at the layers' boundary); above the top is the top's, at or under the foot is all of it. One probe is 0.08 s
+  (the lab put back from its resume point, the vessel carried over the target, the press). Run against the unmended band it fails
+  ("above the bars' top the press is the top's: 0 against 78").
+- **Sweep B, by keys** (`sweep B by keys ...`): each of the 27 elements the tree offers, pressed by Enter and the four arrows from the same standing:
+  an element has a place on the screen; only pour and gentle pour (Enter) change what the vessel holds; the slider's keys pin the choices and keep the
+  vessel in hand. Run against the unmended header it fails (held 0, slider 0).
+- passes on base: none of these cases is claimed to pass on main (the faint pair is 1745's own).
