@@ -78,7 +78,7 @@ auto Ui::Impl::tables_sync() -> void {
 }
 
 auto Ui::Impl::tables_press(float x, float y) -> bool {
-	if (!drawn_shown(Drawer::Tables) || !drawn_open(Drawer::Tables).has(x, y)) {
+	if (!hit_open(Drawer::Tables).has(x, y)) { // (as the other sliding panels: sliding shut, nothing of it is pressed)
 		return false;
 	}
 	for (const Group &g : groups()) {
@@ -90,7 +90,7 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 			if (k <= 1) { // (as the notebook's strip: "elements" and "compounds" are the compendium's table and list, one state with its switch)
 				const bool table = k == 0, gently = comp_views_shown();
 				if (!page_open.empty() && (reference_page == 1 || table)) {
-					page_trail.clear();
+					trail_clear(); // (Stage 1699: every clear goes through it: a Job on the trail is ended off the UI thread)
 					page_back_to();
 				}
 				comp_choose(table, gently);
@@ -111,6 +111,20 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 	}
 	ref_tab_press(x, y); // (the body's, where it fell on it)
 	return true; // (the panel takes what falls on it: nothing goes through to the room)
+}
+
+bool Ui::Impl::tables_escape() {
+	const bool mine = right_notes.pinned == Drawer::Tables || (right_notes.hover == Drawer::Tables && (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0));
+	// what else in view takes Escape first (type(): the experiments' list, a source box, the search, a calculator's field, a page back)
+	if (!mine || panel || line_in_hand || carrying || menu || page_shown() || comp_focus || calc_focus >= 0 || ref_cite_open || (notebook_open && !tables_hosting)) {
+		return false;
+	}
+	right_notes.hover = right_notes.pinned = Drawer::None;
+	kb_focus = "booknote:tables";
+	kb_shown = true;
+	kb_still_px = note_px; // (the pointer on its handle, unmoved since the key: its rest does not open it again)
+	kb_still_py = note_py;
+	return true;
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
@@ -141,7 +155,7 @@ auto Ui::Impl::paint_tables_panel() -> void {
 }
 
 // the reactions' and the tables' pages in the body's rectangle: each painted in the notebook's design under the host's scale while any of it
-// shows, faded as a whole by its share (a page change fades, SM1); the compendium's body (page 1) is paint_reference_tab's
+// shows, faded as a whole by its share (a page change fades, SM1); the compendium's body (page 1) among them
 auto Ui::Impl::paint_tables_pages() -> void {
 	if (!tab_live()) {
 		return;
@@ -150,7 +164,7 @@ auto Ui::Impl::paint_tables_pages() -> void {
 		reference_page = 1;
 	}
 	ref_settle();
-	for (int k = 2; k < PAGE_COUNT; ++k) {
+	for (int k = 1; k < PAGE_COUNT; ++k) { // (Stage 1712 review: the compendium's body, page 1, fades by its share as every page does: a page change is no frame's jump, SM1)
 		const float share = ref_share(k);
 		if (share <= 0.0f || !ref_given(k)) {
 			continue;
@@ -168,6 +182,7 @@ auto Ui::Impl::paint_tables_pages() -> void {
 // table): the panel shut or open, now open and pinned at `page`, eased in as its handle's is
 auto Ui::Impl::open_tables(int page) -> void {
 	notices_open = false;
+	debug_open = false; // (the old open_page closed the debug view: its details, kept open, are under this panel)
 	right_notes.hover = right_notes.pinned = Drawer::Tables;
 	reference_page = page;
 	comp_focus = false;

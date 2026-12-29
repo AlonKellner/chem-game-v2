@@ -161,6 +161,9 @@ auto Ui::Impl::hit_shift(Drawer d) const -> float {
 }
 
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
+	if (hit_open(Drawer::Tables).has(x, y) && !hit_open(Drawer::Menu).has(x, y)) {
+		return false; // (Stage 1712) the tables' panel is the screen's own, painted over the details the debug view keeps open: a point of it is its own
+	}
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
 		// (Stage 1326) sliding in, it passes over the booknotes at its edge: they stay theirs (on_booknote), so a press on the
@@ -297,7 +300,7 @@ auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
-	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
+	for (const Drawer d : { Drawer::Menu, Drawer::Tables, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (Stage 1712: the tables' over the details, under the clock's menu)
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
 		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (Stage 1326: as drawn, sliding)
@@ -405,7 +408,7 @@ Ui::Booknotes Ui::booknotes_state() const {
 	const Impl &m = *impl_;
 	Booknotes out;
 	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
-	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] };
 	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
 	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
 	return out;
@@ -420,6 +423,7 @@ void Ui::set_booknotes_state(const Booknotes &notes) {
 	// draws the panel where the one it stands for drew it, and opens it when that one would
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] = notes.drawn[2];
 	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
 	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
 	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];

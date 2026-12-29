@@ -2357,6 +2357,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
+	if (key == KeyEscape && impl_->tables_escape()) {
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 1712) the tables' panel shut: kept in the journal, as a pinned card's let go is
+		return;
+	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	if (impl_->tutor_rec) {
 		// (Stage 234) as a typing writes it: text, and Enter, Backspace and Escape as "\n", "\b", "\x1b"

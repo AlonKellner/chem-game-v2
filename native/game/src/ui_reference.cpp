@@ -369,7 +369,7 @@ auto Ui::Impl::ref_cite_rect(const reftab::RefTable &t, size_t k) const -> Rect 
 	const Rect row = ref_row_rect(t, k, ref_scroll());
 	const float h = 20.0f + 18.0f * static_cast<float>(ref_cite_lines(t, k).size());
 	const float below = row.y + row.h + 4.0f;
-	const float top = below + h > NOTEBOOK.y + NOTEBOOK.h - 24.0f ? row.y - 4.0f - h : below;
+	const float top = below + h > NOTEBOOK.y + ref_dh() - 24.0f ? row.y - 4.0f - h : below;
 	return Rect{ row.x + row.w - CITE_W, top, CITE_W, h };
 }
 
@@ -802,10 +802,10 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	(void)h;
 	// a line under the rows: the table's own (the dyes' two strengths), or the "why"'s while it is open
 	if (!t.note.empty()) {
-		text_in(x0, NOTEBOOK.y + 976.0f, t.note, DIM, fitted(t.note, 12.0f, w), typeset::Face::Regular);
+		text_in(x0, NOTEBOOK.y + ref_dh() - 34.0f, t.note, DIM, fitted(t.note, 12.0f, w), typeset::Face::Regular);
 	}
 	if (t.why && why > 0.0f) {
-		float y = NOTEBOOK.y + 960.0f;
+		float y = NOTEBOOK.y + ref_dh() - 50.0f;
 		for (const std::string &l : wrapped(t.why->note, 80)) {
 			text_in(x0, y, l, faded(DIM, why), 12.0f, typeset::Face::Regular);
 			y += 16.0f;
@@ -814,7 +814,7 @@ auto Ui::Impl::paint_ref_page(int page) -> void {
 	// the foot: what is below, and where a number's source is
 	const std::string foot = (below > 0 ? text_of("... %.0f more below \xC2\xB7 ", static_cast<double>(below)) : std::string()) + "each number's source: its i";
 	const float fw = static_cast<float>(typeset::width(foot, 12.0f));
-	text_in(NOTEBOOK.x + (NOTEBOOK.w - fw) / 2.0f, NOTEBOOK.y + NOTEBOOK.h - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
+	text_in(NOTEBOOK.x + (NOTEBOOK.w - fw) / 2.0f, NOTEBOOK.y + ref_dh() - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
 	// the open source's box, over the rows, faded as a card is (SM1)
 	if (page == ref_target && !ref_cite.empty()) {
 		const float share = cards::share(ref_cite_from, ref_cite_open, ref_cite_since, a11y_clock);

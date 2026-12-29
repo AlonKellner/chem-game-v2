@@ -150,7 +150,7 @@ auto Ui::Impl::ref_tab_press(float x, float y) -> bool {
 }
 
 auto Ui::Impl::paint_reference_tab() -> void {
-	if (ref_tab_open && (!tables_hosting || reference_page == 1)) {
+	if (ref_tab_open && !tables_hosting) { // (the tables' panel paints it with the others, each by its share: paint_tables_pages)
 		paint_reference_body(ref_tab_rect);
 	}
 }

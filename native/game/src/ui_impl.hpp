@@ -1424,7 +1424,7 @@ struct Ui::Impl {
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
-	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
+	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
 	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
@@ -1446,13 +1446,13 @@ struct Ui::Impl {
 	// ---- (Stage 1712, GAME_SPEC §13.1) the tables' tab: a booknote on the right edge below the details', its panel (screen coordinates:
 	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
 	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
-	static constexpr const char *TABLES_BUTTONS[] = { "compounds", "reactions", "elements", "densities", "solubility", "dyes", "metals" }; // (a page's word: PAGES' 1, 2, 0, 3 to 6)
 	bool tables_hosting = false;
 	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
 	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
 	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
 	Rect tables_body() const; // the body's rectangle in the panel as drawn
 	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
+	bool tables_escape(); // (Stage 1712) Escape shuts the panel when nothing else in view takes it first: the list, a field, a source box, a page
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)

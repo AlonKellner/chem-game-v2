@@ -573,7 +573,7 @@ public:
 	// booknote (0: none) and how long since, a side each
 	struct Booknotes {
 		std::array<int, 4> open{};
-		std::array<double, 2> drawn{};
+		std::array<double, 3> drawn{}; // (Stage 1712: Supplies', Storage' and the tables' share)
 		std::array<int, 2> resting{};
 		std::array<double, 2> rested_s{};
 	};

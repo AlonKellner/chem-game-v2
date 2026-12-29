@@ -246,14 +246,26 @@ TEST_CASE("tables tab: a press that opens a page lands in the tab, the notebook 
 	CHECK_FALSE(notebook);
 	hand.press("tables:densities");
 	hand.pause(0.6);
-	CHECK(hand.count_prefix("reference:densities") + hand.count_text("densities") >= 1);
+	bool density_row = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		density_row = density_row || e.name.rfind("reference:densities:", 0) == 0; // (a row only that page has)
+	}
+	CHECK(density_row);
 	hand.press("tables:reactions");
 	hand.pause(0.6);
-	bool rows_seen = false;
-	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		rows_seen = rows_seen || e.name.rfind("reference:reactions", 0) == 0;
+	int equations = 0;
+	{
+		const lab::DrawList &list = hand.ui->draw();
+		for (const lab::DrawCommand &c : list.commands) {
+			equations += c.type == lab::DrawCommand::Text && std::string(list.text.c_str() + c.first).find(" -> ") != std::string::npos ? 1 : 0; // (a reaction's equation: only that page draws one)
+		}
 	}
-	CHECK((rows_seen || hand.count_text("reactions") >= 1));
+	CHECK(equations >= 3);
+	density_row = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		density_row = density_row || e.name.rfind("reference:densities:", 0) == 0;
+	}
+	CHECK_FALSE(density_row); // (the densities' rows are gone from the page now shown)
 }
 
 // (the verify's keys mode found it: the focus moved the pointer onto the handle, its rest opened the panel, and the ring ran round the panel and
@@ -272,4 +284,52 @@ TEST_CASE("tables tab: Tab round the ring comes to the bench's squares and the o
 	CHECK(handle);
 	CHECK(outbox);
 	CHECK_FALSE(hand.seen("tables:elements"));
+}
+
+// (the Stage 1712 review) each table's foot, notes and low rows' sources stay inside the panel and the screen (RB1): the notebook's 1010 px height
+// had placed them below the panel, off the screen
+TEST_CASE("tables tab: each reference table's foot and notes are drawn within the panel, none below it or off the screen (RB1) (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	for (const char *table : { "densities", "solubility", "dyes", "metals" }) {
+		hand.press(std::string("tables:") + table);
+		hand.pause(0.8);
+		const lab::DrawList &list = hand.ui->draw();
+		bool foot = false;
+		float lowest = 0.0f;
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type != lab::DrawCommand::Text || c.x < 1400.0f || c.x >= 1870.0f) {
+				continue;
+			}
+			const std::string s = list.text.c_str() + c.first;
+			if (s == "whole" || s == "fit" || s.back() == 'x') {
+				continue; // (the view's own buttons, in the room's corner)
+			}
+			lowest = std::max(lowest, c.y + 0.25f * c.h);
+			foot = foot || s.find("each number's source") != std::string::npos;
+			CHECK_MESSAGE(c.y + 0.25f * c.h <= 1012.75f, table << ": \"" << s << "\" at y " << c.y << " is below the panel");
+		}
+		CHECK_MESSAGE(foot, table << ": the foot (where a number's source is) is drawn");
+		CHECK_MESSAGE(lowest > 900.0f, table << ": the panel's foot lies low in it");
+		// a row's source box (its i pressed) opens within the panel
+		std::string cite;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			cite = cite.empty() && e.name.rfind(std::string("reference:") + table + ":cite:", 0) == 0 ? e.name : cite;
+		}
+		if (!cite.empty()) {
+			hand.press(cite);
+			hand.pause(0.5);
+			const lab::DrawList &open = hand.ui->draw();
+			for (const lab::DrawCommand &c : open.commands) {
+				const std::string word = c.type == lab::DrawCommand::Text ? std::string(open.text.c_str() + c.first) : std::string();
+				if (c.type == lab::DrawCommand::Text && c.x >= 1400.0f && c.x < 1870.0f && word != "whole" && word != "fit" && word.back() != 'x') {
+					CHECK_MESSAGE(c.y + 0.25f * c.h <= 1012.75f, table << ": a source box's \"" << word << "\" is below the panel");
+				}
+			}
+			hand.press(cite);
+		}
+	}
 }

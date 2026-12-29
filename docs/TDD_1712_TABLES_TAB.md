@@ -41,6 +41,23 @@ Year1 and the Judge settled it after the first look).
 7. **The teardown mend** (the first commit after 1699's merge, from its review): `Ui::~Impl` ended a running prediction after members declared later than
    `page_trail` (`pred_held`, `sources_read`) were destroyed; it now ends every job (`page_trail`'s, `pred_job`, `pred_dropped`) first.
 
+8. **The review's mends** (`make review` of 0338274a89, BLOCK; each with its test, `test_tables_review.cpp` unless said):
+   - The tables' foot, the dyes' and metals' notes and a low row's source box are placed by `ref_dh()`, the host's height, not the notebook's 1010 px
+     (`test_tables_tab.cpp`: each table's foot within the panel, RB1).
+   - `tables_press` clears the trail through `trail_clear()` (1699's rule; `test_calculator_screen.cpp`: a held prediction, the panel's two buttons) and takes
+     presses by `hit_open(Drawer::Tables)`: sliding shut, nothing of it is pressed and `tab_covers` covers nothing (test: no press taken while it slides shut).
+   - The Escape that shuts the panel is `Impl::tables_escape`, called in `Ui::key` after the other keys and recorded in the journal (a replay's panel shuts
+     with it); it comes after what else in view takes Escape: the experiments' list, a source box, the search, a calculator's field, a page's back (tests for
+     each; so from a page, one Escape goes back to the list and the next shuts the panel).
+   - With the debug view open the panel's presses are its own (`to_panel` leaves a point of it alone; `panel_over` asks it before the details; `open_tables` closes
+     the debug view as the old `open_page` did); the clock's menu stays over it.
+   - The compendium's body (page 1) is painted by `paint_tables_pages` by `ref_share(1)` like the other pages: a page change fades list and table, no frame's
+     jump (SM1; test frame by frame).
+   - `Ui::Booknotes::drawn` carries the tables' third share (a screen placed while the panel is open starts it open; test); `TABLES_BUTTONS`, used nowhere, is gone.
+   - The tests of the buttons for densities and reactions assert what only those pages draw (a density row; a reaction's equation); the reactions' name
+     door is not claimed: the reactions' page draws plain text with no name spots.
+   - The lesson-return test asserts the card's place after the return as well as its step: a lesson's card has no scroll of its own to restore.
+
 ## Claims
 
 - **SM1**: the panel's buttons move by at most a fifth of their travel in a frame, opening and shutting (test 1 below), as the other panels (Stage 1326).
@@ -57,7 +74,7 @@ Year1 and the Judge settled it after the first look).
 - `tables tab: the keyboard reaches the handle, Enter opens its panel with the buttons as stops, Escape shuts it (Stage 1712)`
 - `tables tab: Tab round the ring comes to the bench's squares and the outbox, the pointer left on the handle by the keys opening nothing (Stage 1712)`
 - `tables doors: a name in a lesson opens its page in the tables' panel, over the lesson's card; Escape brings the lesson back at its step (Stage 1712)`
-- `tables doors: a row of a reference table, a slot of the periodic table, a name on the reactions' page, the list's row and a page's back all land in the panel (Stage 1712)`
+- `tables doors: a row of a reference table, a slot of the periodic table, the list's row and a page's back all land in the panel (Stage 1712)`
 - `tables tab: a press that opens a page lands in the tab, the notebook left shut; its buttons open densities and reactions (Stage 1712)`
 - Gestures: the row `tables_tab` (`data/gestures/tables_tab.txt`).
 - `calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes ... (Stage 1712 ...)`:
