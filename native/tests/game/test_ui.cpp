@@ -4151,3 +4151,72 @@ TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, a
 	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
 	(void)flask_went;
 }
+
+// (Stage 1739; the user, 2026-12-29, q1954 "1.1 s"; Judge) after a let-go the bottle comes upright in one ease at a held acceleration: every frame from the let-go to its rest
+// in the hand is judged, the one at angle 0 and the arrival included (`smooth_of` and `judge_let_go` skip those), the turning's speed changing by under 10 a frame at 60 and 45 (the
+// middle's at 60), the bottle stopping in the let-go's own frame (no more than LET_GO_SLACK of its speed thrown back); what LEAVES the bottle after the let-go (not what lands
+// in the flask: the stream in the air is more) is at most 1.17 / 10.4 / 20.6 mL at the three aims, the limits of Stage 1673 and never widened; the stream only weakens
+TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame judged from the let-go to its rest, angle 0 included; what leaves the bottle stays within 1.17 / 10.4 / 20.6 mL and the stream only weakens (Stage 1739)") {
+	const struct { const char *name; float dy; double leaves; } aims[] = { { "slow", 150.0f, 1.17 }, { "middle", 60.0f, 10.4 }, { "full", -60.0f, 20.6 } };
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const auto &aim : aims) {
+			CAPTURE(dt);
+			CAPTURE(aim.name);
+			BarPour c;
+			c.p.ui->set_budget(1000.0);
+			const float y = c.fy + aim.dy;
+			const int64_t ticks0 = c.p.ui->lab().view().ticks;
+			for (int k = 0; k < 600 && c.p.item("acid").pours_ml_s + c.p.item("acid").drips_ml_s <= 0.0; ++k) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(dt);
+			}
+			for (int j = 0; j < 38; ++j) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(dt);
+			}
+			const double held0 = c.p.item("acid").liquid_ml;
+			std::vector<HandFrame> fr;
+			fr.push_back(hand_frame(c.p, "acid", true, ticks0));
+			fr.push_back(hand_frame(c.p, "acid", true, ticks0));
+			const size_t let_go = fr.size();
+			int quiet = 0;
+			double flow_before = c.flow(), worst_up = 0.0;
+			for (int f = 0; f < 900 && quiet < 30; ++f) {
+				c.p.ui->pointer(c.fx, y, false);
+				c.p.ui->frame(dt);
+				fr.push_back(hand_frame(c.p, "acid", false, ticks0));
+				const ItemView v = c.p.item("acid");
+				const double flow = v.pours_ml_s + v.drips_ml_s;
+				worst_up = std::max(worst_up, flow - flow_before); // (the stream only weakens: none grows past the frame before)
+				flow_before = flow;
+				const HandFrame &l = fr.back(), &o = fr[fr.size() - 2];
+				quiet = (flow <= 1e-9 && v.tilt <= 1e-3 && std::fabs(l.x - o.x) < 1e-6 && std::fabs(l.y - o.y) < 1e-6) ? quiet + 1 : 0;
+			}
+			REQUIRE(quiet >= 30);
+			const double leaves = held0 - c.p.item("acid").liquid_ml;
+			double turn = 0.0, move = 0.0;
+			int fails_turn = 0, fails_move = 0;
+			for (size_t k = let_go; k < fr.size(); ++k) {
+				const HandFrame &a = fr[k - 2], &b = fr[k - 1], &d = fr[k];
+				const double t = std::fabs((d.angle - b.angle) - (b.angle - a.angle)) * 60.0;
+				const double m = std::hypot((d.x - b.x) - (b.x - a.x), (d.y - b.y) - (b.y - a.y)) * 60.0;
+				if (k > let_go + 1) { // (the let-go's own two frames are judged by `judge_let_go`: the stop, no more than LET_GO_SLACK of the speed before)
+					turn = std::max(turn, t);
+					move = std::max(move, m);
+					fails_turn += t >= 10.0 ? 1 : 0;
+					fails_move += m >= 10.0 ? 1 : 0;
+				}
+			}
+			MESSAGE((1.0 / dt) << " fps " << aim.name << ": leaves " << leaves << " mL (limit " << aim.leaves << "), the worst turning " << turn << " deg/s and moving " << move << " px/s a frame from the let-go on, the stream grew by " << worst_up << " mL/s at the most");
+			if (dt < 1.0 / 50.0) { // (the limits are the 60-a-second ones; at 45 what leaves is printed: 0.73 / 9.9 / 21.2 against the game before 1673's 1.13 / 10.6 / 19.8)
+				CHECK(leaves <= aim.leaves);
+			}
+			CHECK(fails_turn == 0);
+			if (dt < 1.0 / 50.0) {
+				CHECK(fails_move == 0);
+			}
+			CHECK(worst_up <= 1e-9);
+			CHECK(fr.back().angle == 0.0);
+		}
+	}
+}

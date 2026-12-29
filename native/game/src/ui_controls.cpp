@@ -1490,11 +1490,14 @@ double approach_speed(double u) {
 	const double w = 1.0 - u;
 	return 12.0 * u * w * w;
 }
+// (Stage 1739: the way back to the hand, ending in the hand as it began, at rest and with no step in how it slows: the quintic smootherstep, its
+// acceleration 0 at both ends; I_u(3, 2) ended on a slowing of 12 (its way over the time squared), a step the screen saw as 40 to 98 a frame)
 double return_share(double u) {
-	return u * u * u * (4.0 - 3.0 * u);
+	return u * u * u * (10.0 - 15.0 * u + 6.0 * u * u);
 }
 double return_speed(double u) {
-	return 12.0 * u * u * (1.0 - u);
+	const double w = 1.0 - u;
+	return 30.0 * u * u * w * w;
 }
 // and what the speed a move began with adds to it, dying away: u (1 - u)^2, its slope 1 at the start and 0 at the end
 double carried(double u) {
@@ -1520,7 +1523,8 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	soft_move = soft;
-	move_long = MOVE_SECONDS * std::sqrt(way);
+	move_long = (goal == Hand::Return && slow_return ? RETURN_SECONDS : MOVE_SECONDS) * std::sqrt(way);
+	slow_return = false;
 	soft_skip = soft && goal == Hand::Return;
 	if (soft) {
 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
@@ -2031,15 +2035,17 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// (Stage 1739, the user: "A, then C"; Judge: one law with one number) the turn at a held acceleration, the quickest way to rest at the
 			// target (the same acceleration to it and the same slowing after, a press inside it taking the same: slows, stops, goes forward again)
 			const double target = toward ? go_tilt : 0.0;
-			const int steps = 16;
+			const int steps = 32;
 			const double h = seconds / steps;
 			for (int k = 0; k < steps; ++k) {
-				const double stop = move_v * std::fabs(move_v) / (2.0 * LETGO_TURN_ACCEL), side = target - tilt - stop >= 0.0 ? 1.0 : -1.0;
-				tilt += move_v * h + 0.5 * side * LETGO_TURN_ACCEL * h * h;
-				move_v += side * LETGO_TURN_ACCEL * h;
+				const double x = target - tilt, d = x >= 0.0 ? 1.0 : -1.0, vd = move_v * d, stop = vd * std::fabs(vd) / (2.0 * LETGO_TURN_ACCEL);
+				// (the slowing, once begun, is the one that reaches rest at the target exactly, v^2 / 2x: A where it begins, and no speed left to cut as it arrives)
+				const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * LETGO_TURN_ACCEL) * d : LETGO_TURN_ACCEL * d;
+				tilt += move_v * h + 0.5 * a * h * h;
+				move_v += a * h;
 			}
 			move_ev = 0.0;
-			if (std::fabs(target - tilt) < 2.0e-4 && std::fabs(move_v) < LETGO_TURN_ACCEL * seconds) {
+			if (std::fabs(target - tilt) < 5.0e-4 && std::fabs(move_v) < 0.3 * LETGO_TURN_ACCEL * seconds) {
 				tilt = target;
 				move_v = 0.0;
 				if (toward) {
@@ -2049,7 +2055,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 					wait_since = BACK_SECONDS;
 					back_ml_s = 0.0;
 				} else {
-					begin_move(Hand::Return, rate); // (upright: back to the hand as it always did)
+					slow_return = true; // (the bottle upright, its way to the hand is as slow as the screen reads smooth: RETURN_SECONDS)
+					begin_move(Hand::Return, rate); // (upright: back to the hand)
 				}
 			}
 		} else {
