@@ -30,6 +30,12 @@ emptied; now 0.2 and 0.15 mm, half a pixel at most, as plain water. The test's l
 something else: a thousandth of the depth (plain water, with nothing dissolved, does not keep it: its meniscus and the first of the
 pour), then a twentieth of a pixel from water's own (brine's meniscus is another).
 
+**Step 28, seen.** Drawn by the truth at five frames in a row (the first before the pour, then 1 ns, 11 ns, 0.1 and 1.1 us after it):
+without phase 3 a blue band a millilitre deep stands across the flask's floor from the third; with it there is none. In both the
+crystals' pile goes in three frames, 4 pixels a frame: Stage 701's own rule for a heap that dissolves, as it was, not changed here.
+On the Mac's screen at its own pace the two versions of this step look alike: the liquid is near its full height by the first picture
+after the pour. The walk's steps 27 and 28 on x86, together and 28 alone: SM1 holds, where phase 1 by itself had one change at once.
+
 **The law of phase 1, written before any number was read.** At every wavelength the drawn index lies between the least and the greatest of its pure
 liquids' (and, where it holds a solute, of the solution's own at rest), with the room a denser mixture needs: a mixture that takes a
 share s less has up to 1 / (1 - s) times its parts' (n² - 1) / (n² + 2), so an n up to s L (n² + 2)² / 6n more; twice that, for the
