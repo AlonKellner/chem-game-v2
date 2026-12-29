@@ -5491,8 +5491,11 @@ of every ray through its area, and its colour is their average (a box filter).
     into a beaker stands in it and in front of the clamp's bar as it is in the room. A flat thing of
     a layer is met by its depth against the complex a ray goes through (in front of it, within it,
     behind it) where a body the ray met stands off the layer's plane (what was let down
-    there; a vessel at rest beside it keeps its picture: Stage 1690; what lies on that body's glass, a mark, dew, a crack,
-    soot, is met where the line of sight meets the glass, at any depth: Stage 1710), and a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
+    there; a vessel at rest beside it keeps its picture: Stage 1690) and the flat thing is not as deep as that body itself:
+    what is, its own mark, dew, crack or soot (Stage 1710), a syringe's plunger (Stage 1743), is met where the line of sight
+    meets it, wherever the hand holds it, as at rest. Over the last 4 pixels of its way to the plane the one rule gives way
+    to the other by a share (Stage 1743), so that what is let go comes to its picture at rest and does not turn into it in
+    a frame. And a reflected or branched ray meets its own layer's flat things too only where the body it left stands so. What stood on the bench's layer in the scene before (lifted from it, or
     let down by the rule above) stays there while its picture is over a bar of the bench's (a rod, a
     clamp, a probe's cable): it goes up to the hand's layer only where none is under it, as a bar
     seen through glass is traced one way within a layer and another from the layer in front (Stage
@@ -5663,7 +5666,8 @@ of every ray through its area, and its colour is their average (a box filter).
       carries what left with it (`Item::Aloft::made`: each liquid or dissolved species, mol, of the cell it left
       from, by the share of that cell's liquid that left, as its drain takes it; Stage 345: more than that cell holds,
       the rest from the layer under it, which comes up as it empties within the step, and so on down its column;
-      saved, not digested: the air cell holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
+      saved, not digested: the air cell holds the matter). What leaves by an outlet (a funnel's stem, a burette's tip)
+      carries no solids, as the lab's drain there carries none, and is drawn with none (Stage 1743). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
       concentration apart by a fiftieth, `Ui::Impl::ALIKE`; sixteen at the most, a tube's slugs, the most alike
       neighbours one), each along the path from where its first bit is: so a layered vessel's stream is its top
       layer's colour, and the next layer's comes down it from the lip as that layer reaches the lip. A drop is its

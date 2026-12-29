@@ -416,8 +416,10 @@ header. The clauses stage by stage follow, a section a layer.
   layer at its own depth; `optics_pixel.glsl`'s and `optics_reference.cpp`'s layer walk meets a layer's flat things by
   depth, a mirror's and a branch's rays their own layer's (`own_flats`); the kept beams' signatures hold them;
   Stage 1690, `docs/TDD_1690_FLATS_BY_BODY.md`: by the bodies a ray met (`stands_apart(met, root)`, `stands_off`), not the group's);
-  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met (`lies_on`, the reference's
-  `lies_on_of`) is met on the line as it arrives;
+  Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`: what lies on the glass of a body the ray met is met on the line as it arrives;
+  Stage 1743, `docs/TDD_1743_COMES_TO_REST.md`: both one share, `stands_apart(k, met, root)` (`APART_PX`; the reference's
+  `stands_apart_of`), 0 for what is as deep as a body the ray met and as that body comes to the plane (it replaces `lies_on`);
+  `ui_compose.cpp`'s `of_stream`: what leaves by an outlet carries no solids;
   Stage 1636 (`docs/TDD_1636_SM1_ROWS.md`): what stood on the bench's layer in the scene before stays there while its
   picture is over a bar of the bench's (`optics_compose`'s `kept`); `optics_part`, a drawn part's body by its `who/role`;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);

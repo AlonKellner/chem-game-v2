@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
+
+- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
+  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
+  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once).
+- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
