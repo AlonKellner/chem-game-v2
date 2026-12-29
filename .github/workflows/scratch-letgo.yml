@@ -1,0 +1,21 @@
+name: scratch-letgo
+on:
+  push:
+    branches: [stage-1673-probe-main, stage-1673-probe-tip]
+jobs:
+  letgo:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/arm-build
+      - run: cmake --build native/build-core -j 4 --target lab_tests
+      - run: |
+          cd native/build-core
+          ./lab_tests -tc="scratch: letgo*" 2>&1 | grep -E "LG |LP2 |passed|failed" | tee ../../letgo.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: letgo
+          path: letgo.txt

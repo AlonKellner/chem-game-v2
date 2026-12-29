@@ -614,3 +614,73 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 	}
 	CHECK(std::fabs(ml - there) <= 1.0); // (what fell as it was said lands after)
 }
+
+// SCRATCH (Judge, 2026-12-29): puzzle 2's oil poured off its water, let go at the goal's "met" and at eight frames after it, 2 apart. Not for the stage.
+TEST_CASE("scratch: letgo puzzle 2") {
+	for (int m = 0; m < 9; ++m) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_budget(1000.0);
+		lab::HandPlayer t(std::move(ui), {}, "test");
+		const auto place = [&](const std::string &words, const char *what, double &x, double &y, double &w, double &h) {
+			const size_t at = words.find(what);
+			REQUIRE(at != std::string::npos);
+			const size_t mm = words.find("middle at ", at);
+			REQUIRE(std::sscanf(words.c_str() + mm, "middle at %lf,%lf, size %lf by %lf", &x, &y, &w, &h) == 4);
+		};
+		const auto to = [&](double x, double y) { return "move " + std::to_string(std::lround(x)) + "," + std::to_string(std::lround(y)); };
+		double x = 0, y = 0, w = 0, h = 0;
+		const std::string bench = t.look();
+		place(bench, "\"layers, beaker\"", x, y, w, h);
+		took(t, to(x, y));
+		took(t, "click");
+		place(bench, "\"cup c, beaker\"", x, y, w, h);
+		took(t, to(x, y));
+		const std::string held = took(t, "press");
+		const size_t bar = held.find("\"pour bar, layers\"");
+		REQUIRE(bar != std::string::npos);
+		double boundary = 0, brim = 0;
+		REQUIRE(std::sscanf(held.c_str() + held.find("a boundary at ", bar), "a boundary at %lf mL", &boundary) == 1);
+		REQUIRE(std::sscanf(held.c_str() + held.find("its top ", bar), "its top %lf mL", &brim) == 1);
+		place(held, "\"pour bar, layers\"", x, y, w, h);
+		took(t, to(x - 36.0, y + 0.5 * h - (boundary + 1.0) / brim * h));
+		const auto layers_ml = [&]() { for (const lab::ItemView &v : t.ui().lab().view().items) { if (v.id == "layers") { return v.liquid_ml; } } return -1.0; };
+		const auto flow_of = [&]() { for (const lab::ItemView &v : t.ui().lab().view().items) { if (v.id == "layers") { return v.pours_ml_s + v.drips_ml_s; } } return -1.0; };
+		const auto tilt_of = [&]() { for (const lab::ItemView &v : t.ui().lab().view().items) { if (v.id == "layers") { return v.tilt; } } return -1.0; };
+		const auto met = [&]() { return grams_in(t, "cup_c", "cyclohexane") >= 20.0 && grams_in(t, "cup_c", "water") <= 0.5; };
+		int f = 0;
+		for (; f < 3000 && !met(); ++f) {
+			t.ui().frame(1.0 / 60.0);
+		}
+		const bool got = met();
+		for (int j = 0; j < 2 * m; ++j) {
+			t.ui().frame(1.0 / 60.0);
+		}
+		const double ml0 = layers_ml(), flow0 = flow_of(), tilt0 = tilt_of();
+		const double oil0 = grams_in(t, "cup_c", "cyclohexane"), water0 = grams_in(t, "cup_c", "water");
+		took(t, "release");
+		double turned = -1.0, water3 = 0.0, water10 = 0.0, oil10 = 0.0, ml_end = 0.0;
+		int upright = -1, stop = -1, quiet = 0;
+		for (int g = 1; g <= 900; ++g) {
+			t.ui().frame(1.0 / 60.0);
+			if (upright < 0 && tilt_of() <= 1e-3) {
+				upright = g;
+				turned = layers_ml();
+			}
+			quiet = (flow_of() <= 1e-9 && tilt_of() <= 1e-3) ? quiet + 1 : 0;
+			if (quiet == 1) {
+				stop = g;
+			}
+			if (g == 180) {
+				water3 = grams_in(t, "cup_c", "water");
+			}
+		}
+		water10 = grams_in(t, "cup_c", "water");
+		oil10 = grams_in(t, "cup_c", "cyclohexane");
+		ml_end = layers_ml();
+		const bool stays = oil10 >= 20.0 && water10 <= 0.5;
+		std::printf("LP2 m=%d got_met=%d after_frames=%d flow0=%.2f tilt0=%.3f out_ml=%.3f f_stop=%d f_upright=%d ml_turning=%.3f ml_after=%.3f oil_c(g) %.2f->%.2f water_c(g) %.3f->3s %.3f->15s %.3f stays_met=%d\n", m, got, f, flow0, tilt0,
+			ml0 - ml_end, stop, upright, ml0 - turned, turned - ml_end, oil0, oil10, water0, water3, water10, stays);
+	}
+}
