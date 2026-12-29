@@ -177,3 +177,60 @@ TEST_CASE("hover outline: the keys on a vessel count as hovering it: its outline
 	CHECK(card_of(*ui, "beaker"));
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha > 0);
 }
+
+TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
+	std::array<float, 4> xs{}, ys{};
+	for (size_t k = 0; k < names.size(); ++k) {
+		REQUIRE(reach::locate(*ui, names[k], xs[k], ys[k]));
+	}
+	float px = xs[0], py = ys[0];
+	ui->pointer(px, py, false);
+	frames(*ui, 20);
+	std::array<int, 4> was{};
+	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
+		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
+	}
+	int most_at_once = 0, biggest = 0;
+	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
+		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
+		for (int f = 1; f <= 20; ++f) {
+			const float s = static_cast<float>(f) / 20.0f;
+			ui->pointer(px + (xs[to] - px) * s, py + (ys[to] - py) * s, false);
+			ui->frame(1.0 / 60.0);
+			int at_once = 0;
+			for (size_t v = 0; v < names.size(); ++v) {
+				const int a = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
+				biggest = std::max(biggest, std::abs(a - was[v]));
+				was[v] = a;
+				at_once += a > 30 ? 1 : 0;
+			}
+			most_at_once = std::max(most_at_once, at_once);
+		}
+		px = xs[to];
+		py = ys[to];
+	}
+	CHECK_MESSAGE(most_at_once <= 2, "outlines at once: " << most_at_once);
+	CHECK_MESSAGE(biggest < 100, "an outline jumped in a frame by " << biggest);
+}
+
+TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined with its card (Stage 1749)") {
+	for (const float factor : { 0.05f, 6.0f }) { // (out to the least view, in to a close one)
+		std::unique_ptr<lab::Ui> ui = demo();
+		ui->zoom(960.0f, 540.0f, factor);
+		frames(*ui, 60);
+		float x = 0.0f, y = 0.0f;
+		if (!reach::locate(*ui, "item:beaker", x, y)) {
+			continue; // (zoomed out of the screen: nothing to hover)
+		}
+		float px = x > 500.0f ? 100.0f : 1800.0f, py = 100.0f;
+		ui->pointer(px, py, false);
+		frames(*ui, 5);
+		walk(*ui, px, py, x, y, 30);
+		frames(*ui, 40);
+		const Ring r = ring_near(*ui, x, y, 120.0f);
+		CHECK_MESSAGE(r.alpha > 100, "zoom " << factor << ": no outline on the hovered vessel");
+		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
+	}
+}
