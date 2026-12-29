@@ -218,12 +218,14 @@ TEST_CASE("faint pour bars: the wedges and the word 'all' ease with the press, n
 	};
 	int wedge = 0, word = 0;
 	read(wedge, word);
+	bool seen_word = false;
 	int pw = wedge, pword = word, worst_wedge = 0, worst_word = 0, top_wedge = 0;
 	h.ui->pointer(h.x, h.y, true);
 	for (int k = 0; k < 40; ++k) {
 		h.frames(1);
 		read(wedge, word);
 		worst_wedge = std::max(worst_wedge, std::abs(wedge - pw));
+		seen_word = seen_word || word >= 0;
 		if (word >= 0 && pword >= 0) {
 			worst_word = std::max(worst_word, std::abs(word - pword));
 		}
@@ -231,6 +233,8 @@ TEST_CASE("faint pour bars: the wedges and the word 'all' ease with the press, n
 		pw = wedge;
 		pword = word;
 	}
+	CHECK_MESSAGE(top_wedge >= 200, "the wedges reach near whole after the press: ", top_wedge); // (a case that saw no wedge would pass on nothing)
+	CHECK_MESSAGE(seen_word, "the word 'all' was seen after the press");
 	CHECK_MESSAGE(worst_wedge <= 40, "the wedges' alpha moved by ", worst_wedge, " in one frame (strongest ", top_wedge, ")");
 	CHECK_MESSAGE(worst_word <= 40, "the word 'all' alpha moved by ", worst_word, " in one frame");
 }
