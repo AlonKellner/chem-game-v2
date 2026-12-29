@@ -14,15 +14,15 @@
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 420,
-			"instructions": 73418,
+			"instructions": 73449,
 			"reached": 289,
-			"written_out": 260048
+			"written_out": 260088
 		},
 		"BEAMS_LEAN": {
 			"functions": 400,
-			"instructions": 67079,
+			"instructions": 67110,
 			"reached": 289,
-			"written_out": 260042
+			"written_out": 260082
 		},
 		"CORNERS": {
 			"functions": 249,
@@ -79,10 +79,10 @@
 			"written_out": 555999
 		},
 		"RESAMPLE": {
-			"functions": 111,
-			"instructions": 14362,
-			"reached": 111,
-			"written_out": 57826
+			"functions": 112,
+			"instructions": 14579,
+			"reached": 112,
+			"written_out": 58109
 		},
 		"SCREEN": {
 			"functions": 420,
