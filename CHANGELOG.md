@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1728; the sanitizers' shards planned from the runners' own seconds)
+
+- `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`. Tooling. `tools/ci/costs_seed.json`'s seconds for the sanitizers are the runners' own, with
+  the run, commit and date they come from; a plan made from seeds says so; each shard starts its longest entries first; a shard or
+  an entry planned past 6300 s less a fifth is named.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
