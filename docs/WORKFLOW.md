@@ -20,6 +20,8 @@ usage is off, so 100 % stops every session).
 - Judge a stage by how it raises that number, and report it the same way.
 - `make trend`: landings per 1 % of usage by day, and each strategy begun with its figure before and since (Stage 1711); `make strategy WHAT='...'
   [BEGAN='2026-12-26 18:44'] [FIGURE='asks a landing'] [BY='the user'] [ENDED=1]` tells one begun or ended. The daily audit answers for both.
+- `python3 -I tools/meter.py`: what 1 % of the week costs by family of models (Stage 1726): a list dollar of Sonnet or Fable takes more of it
+  than one of Opus. `--rate`: the last 24 h's use an hour, by the meter itself and by the weights. The daily audit fits them anew weekly.
 - `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
   the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
   `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).
@@ -1326,7 +1328,9 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
-  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back.
+  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back. (Stage 1726) One that
+  changes what they are made of and leaves other counts than the record's is told to write it (`pass_compile.py --recorded` tells;
+  `--write`). `make review` refuses both before it spends anything.
 - `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
   `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
   --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
