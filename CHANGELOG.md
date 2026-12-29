@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1734.4 (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
+
+- `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
+  one_burner have their things in one row, a square between (positions only); each fits 1.0 times the least its
+  sizes allow (the fit check holds two rectangles to the same limit: the old one, every thing counted as on main, and beside it the one a player sees, without what the setup puts under a vessel: 17a, 17b, 18, 22 are 23, 23, 29 and 11 squares wide by it, 28, 28, 34 and 15 by the old; bead_hangs' tall glass at [24, 21], feet level; no limit moved) and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
+
 ## 0.1734.3 (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
 
 - `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is

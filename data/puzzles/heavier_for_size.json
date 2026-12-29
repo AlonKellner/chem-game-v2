@@ -53,7 +53,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				3,
+				11,
 				23
 			],
 			"label": "a grey lump",
@@ -72,7 +72,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				6,
+				14,
 				23
 			],
 			"label": "a grey lump",
@@ -91,7 +91,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				9,
+				17,
 				23
 			],
 			"label": "a grey lump",
@@ -110,7 +110,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				12,
+				20,
 				23
 			],
 			"label": "a grey lump",
@@ -129,7 +129,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				15,
+				23,
 				23
 			],
 			"label": "a grey lump",
@@ -145,7 +145,7 @@
 			"kind": "balance",
 			"model": "top_loading",
 			"at": [
-				46,
+				41,
 				27
 			]
 		},
@@ -157,7 +157,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				22,
+				26,
 				22
 			],
 			"label": "density jar",
@@ -175,7 +175,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				28,
+				29,
 				22
 			],
 			"label": "aluminium: 2.70 g in each mL"
@@ -201,7 +201,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				38,
+				37,
 				22
 			],
 			"label": "lead: 11.34 g in each mL"
