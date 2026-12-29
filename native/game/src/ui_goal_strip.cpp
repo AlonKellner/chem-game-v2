@@ -254,6 +254,19 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	}
 }
 
+// the vessel a row's goal is judged on (a bench goal with an item), where it stands in the room's layout
+auto Ui::Impl::goal_target(const Goal &g, Rect &body) const -> bool {
+	if (g.item.empty()) {
+		return false;
+	}
+	const int i = item_index(g.item);
+	if (i < 0 || !visible(i)) {
+		return false;
+	}
+	body = rect(i);
+	return body.w > 0.0f && body.h > 0.0f;
+}
+
 // the row under the pointer: only while the strip is on and no card holds the hand
 auto Ui::Impl::goal_hover_now() const -> std::string {
 	if (!goal_strip_on() || hand_carry_on) {
@@ -385,6 +398,13 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			const Goal &g = *goals[k];
 			const Rect row = goal_chip_rect(k);
 			const float h_a = a * goal_hover_a;
+			// (Stage 1722) and its vessel lit, in orange, eased with the card (SM1): the room's layout carried to the screen
+			if (Rect body{}; goal_target(g, body)) {
+				float x0 = body.x, y0 = body.y, x1 = body.x + body.w, y1 = body.y + body.h;
+				to_screen(x0, y0);
+				to_screen(x1, y1);
+				rounded_outline(Rect{ x0 - 3.0f, y0 - 3.0f, x1 - x0 + 6.0f, y1 - y0 + 6.0f }, faded(0xf08a24ffu, h_a), 6.0f, 2.0f);
+			}
 			std::vector<std::string> lines = wrapped(g.name, 44);
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
 			const float h = 14.0f + static_cast<float>(lines.size()) * 17.0f;
@@ -465,6 +485,14 @@ auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		if (goal_chip_rect(k).has(x, y)) {
+			// (Stage 1722) a double click on a row eases the view to its vessel, centred at the view's own scale
+			const bool twice = goal_press_id == goals[k]->id && screen_ms() - goal_press_ms < 400.0;
+			goal_press_id = goals[k]->id;
+			goal_press_ms = twice ? -1.0e9 : screen_ms();
+			if (Rect body{}; twice && goal_target(*goals[k], body)) {
+				set_view(view_within(view_centred_on(VIEW_ROOM, body.x + body.w / 2.0f, body.y + body.h / 2.0f, vw.scale), VIEW_ROOM));
+				return true;
+			}
 			if (goals[k]->slot > 0 && goals[k]->item.empty()) { // (Stage 1722) a row of a vessel's or a person's goal has no slot to open
 				open_goal_slot(goals[k]->slot);
 			}

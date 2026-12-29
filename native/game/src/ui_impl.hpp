@@ -4466,6 +4466,9 @@ struct Ui::Impl {
 	// (Stage 1722) the row the pointer stands on, and its hover card's share (0 to 1, eased over 0.15 s: SM1); the id is kept while it fades out
 	std::string goal_hover_id;
 	float goal_hover_a = 0.0f;
+	double goal_press_ms = -1.0e9; // (Stage 1722) the last press on a row, for a double click: 0.4 s, the same row
+	std::string goal_press_id;
+	bool goal_target(const Goal &g, Rect &body) const; // the vessel a goal is judged on, in the room's layout
 	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;

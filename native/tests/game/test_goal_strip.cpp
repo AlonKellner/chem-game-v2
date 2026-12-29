@@ -245,3 +245,27 @@ TEST_CASE("goal strip: a hover card: the pointer on a row brings, over 0.15 s by
 	frames(*ui, 12);
 	CHECK_FALSE(drawn(*ui, "#2: open"));
 }
+
+TEST_CASE("goal strip: a double click on a vessel goal's row moves the view to its vessel by frames; a single click moves nothing (Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	ui->zoom(1500.0f, 800.0f, 3.0f); // a closer view of the bench's far side
+	frames(*ui, 120);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:warm", x, y));
+	const lab::View before = ui->view();
+	ui->pointer(x, y, false);
+	frames(*ui, 3);
+	ui->pointer(x, y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false);
+	frames(*ui, 10);
+	CHECK(ui->view() == before); // one click: nothing moves
+	ui->pointer(x, y, true);
+	ui->frame(1.0 / 60.0);
+	ui->pointer(x, y, false);
+	frames(*ui, 2);
+	CHECK_FALSE(ui->view() == before); // the second: the view is on its way
+}
