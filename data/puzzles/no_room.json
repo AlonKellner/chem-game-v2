@@ -119,7 +119,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.08
+					"value": 0.02
 				}
 			]
 		}

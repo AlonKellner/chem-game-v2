@@ -63,6 +63,11 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 	Hand h;
 	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
 	constexpr float kLayers = 1506.0f, kBoundary = 650.0f;
+	bool line = false; // (the layers' column's boundary line between the chalk's slot and the water's is where the aim is: read off the drawn bar)
+	for (const lab::DrawCommand &c : h.ui->draw().commands) {
+		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1490.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
+	}
+	REQUIRE_MESSAGE(line, "a boundary line of the layers' column at the aim's height");
 	h.x = kLayers;
 	h.y = 700.0f;
 	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
@@ -77,9 +82,9 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 	}
 	CHECK_MESSAGE(grams_in(*h.ui, "cup_a", "calcium_carbonate") > 0.9, "the chalk stayed in A: ", grams_in(*h.ui, "cup_a", "calcium_carbonate"), " g");
 	CHECK_MESSAGE(grams_in(*h.ui, "cup_b", "water") > 69.0, "the water is in B: ", grams_in(*h.ui, "cup_b", "water"), " g");
-	// (the stream drags a pinch of the bed's top over with the last of the water: the goal's chalk limit stands over it, under a tipped-out tenth)
+	// (the pour stops with the water: none of the bed tipped out after it, B's goal holds its own 0.02 g)
 	const double dragged = grams_in(*h.ui, "cup_b", "calcium_carbonate");
-	CHECK_MESSAGE(dragged < 0.08, "only a pinch came over with it: ", dragged, " g");
+	CHECK_MESSAGE(dragged < 0.02, "no chalk came over with the water: ", dragged, " g");
 	std::string why;
 	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "cup_a", "all": true})", why), why);
 	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "wait", "seconds": 600})", why), why);
