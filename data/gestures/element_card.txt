@@ -3,5 +3,10 @@ wait 1
 move <name:malachite>
 wait 1
 move <element:Cu>
+wait 1
+screen
+not on the periodic table
 click
-says atomic number 29
+wait 1
+screen
+says on the periodic table

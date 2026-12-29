@@ -509,6 +509,7 @@ auto Ui::Impl::paint_under() -> void {
 	list.text.clear();
 	list.images.clear();
 	list.above = 0;
+	list.panel_first = list.panel_end = 0;
 	room_paint = 0;
 	rect_fill(Rect{ 0, 0, 1920, 1080 }, WALL); // (Stage 779, the mockup: no bar; the clock's and the goals' pills over the wall)
 	rect_fill(ROOM, WALL); // (Stage 290: one colour, the panels' and the view's alike: the screen's own)

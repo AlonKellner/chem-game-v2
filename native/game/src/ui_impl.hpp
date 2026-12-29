@@ -1303,6 +1303,15 @@ struct Ui::Impl {
 	void paint_item_card(int i);
 	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
 	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
+	// (Stage 1714) a card whose place beside its thing changes at once (the side it stands on, as a panel opens) slides to the new one (SM1); as the thing moves it keeps with it
+	struct CardSlide {
+		float rx = 0.0f, ry = 0.0f; // its place from its thing's corner, as last asked
+		float dx = 0.0f, dy = 0.0f; // what it had still to go as its slide began
+		double since = -1.0e9, last = -1.0e9;
+	};
+	mutable std::map<int, CardSlide> card_slides; // by item; a burner's card by -1 - its item
+	Rect card_slid(int key, const Rect &of, Rect to) const;
+	bool cards_sliding() const; // one drawn a moment ago is still on its way (at_rest)
 	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
 	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
 	int hud_layer_of = -1, hud_layer = -1;
@@ -1463,6 +1472,8 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
 	bool tables_escape();
 	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool on_tables(float x, float y) const; // (Stage 1714) a point of the screen on the open tables' panel: what lies under it is not under the pointer
+	float card_room(float edge) const; // (Stage 1714) how far right a thing's card may reach: `edge`, or the tables' open panel
 	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
 	void leave_fields(); // the fields typed into, let go by a press on the panel
 	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
