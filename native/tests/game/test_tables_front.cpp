@@ -700,8 +700,35 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	}
 	hand.ui->set_threaded(true);
 	hand.ui->set_unwaited(true);
-	for (int f = 0; f < 30; ++f) {
+	for (int f = 0; f < 240 && hand.ui->frames_kept() == 0; ++f) {
 		hand.ui->frame(1.0 / 120.0);
+	}
+	REQUIRE_MESSAGE(hand.ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
+	// (Stage 1730) with nothing else on its way: the lab puts the vessel where its card has no room at its right, and the card slides over; none of
+	// its frames is kept short (it would stand still, then jump), and some are again once it is there
+	for (const int col : { 50, 36 }) {
+		INFO("to column ", col);
+		REQUIRE(card_of(hand, "chosen", left, right));
+		float ix = 0.0f, iy = 0.0f;
+		REQUIRE(hand.ui->locate("item:chosen", ix, iy));
+		const float before = left - ix;
+		REQUIRE_MESSAGE(hand.ui->lab().command(json{ { "do", "place" }, { "item", "chosen" }, { "at", { col, 16 } } }.dump(), why), why);
+		hand.ui->frame(1.0 / 120.0);
+		hand.ui->draw(); // (the slide begins as it is drawn)
+		const int64_t kept = hand.ui->frames_kept();
+		for (int f = 0; f < 20; ++f) { // (of the slide's 24)
+			hand.ui->frame(1.0 / 120.0);
+			hand.ui->draw();
+		}
+		CHECK_MESSAGE(hand.ui->frames_kept() == kept, (hand.ui->frames_kept() - kept) << " of the slide's frames were kept short");
+		for (int f = 0; f < 480 && hand.ui->frames_kept() == kept; ++f) {
+			hand.ui->frame(1.0 / 120.0);
+			hand.ui->draw();
+		}
+		CHECK_MESSAGE(hand.ui->frames_kept() > kept, "no frame was kept once it was there");
+		REQUIRE(card_of(hand, "chosen", left, right));
+		REQUIRE(hand.ui->locate("item:chosen", ix, iy));
+		CHECK_MESSAGE(std::fabs(left - ix - before) > 400.0f, "it changed its side: from " << before << " to " << (left - ix));
 	}
 	REQUIRE(card_of(hand, "chosen", left, right));
 	const float began = left;

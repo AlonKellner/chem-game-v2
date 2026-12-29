@@ -1302,9 +1302,8 @@ header. The clauses stage by stage follow, a section a layer.
   fields), `references_text` (read beside the catalogue, `Ui::experiments`), `works`, `sources_now`, `page_now` (its
   parts kept by a key), `page_locate`, `page_names`, `open_page`, `page_back_to`, `page_press` (from `notebook_press`),
   `type_page` (`Ui::type`), `paint_page` (`src/ui_compendium_page.cpp`; from `paint_reference`); `compendium_shown` is
-  the list alone; `comp_open_rect` (a row's "›"); `card_laid` lays a card's "open the page", `names_shown` a nested card's,
-  `names_press` opens it; the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
-  scrolls at its edge; `page:open:` in the names'). Tests: `test_compendium_pages.cpp`.
+  the list alone; `comp_open_rect` (a row's "›"); `names_press` opens a name's page (Stages 1699 and 1714: a card has no door of its own); the page in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group `page`, a grid that
+  scrolls at its edge). Tests: `test_compendium_pages.cpp`.
 - (Stage 1488, `docs/TDD_1488_REACTIONS_SEEN.md`, GAME_SPEC §13.28, §13.29) `reaction_log.hpp`, `src/reaction_log.cpp`:
 - (Stage 1488, SM1, LG1) `ui_log.cpp`: the log tab's rows' heights as shown (`log_h`) eased to what their words need, laid and summed from those (`log_shown_h`); `reaction_log.hpp`: `check_LG1`.
   `Hidden`, `LoggedReaction::takes`, `makes`, `hidden` (filled by `ReactionLog::see` from `signs::species_of` and the

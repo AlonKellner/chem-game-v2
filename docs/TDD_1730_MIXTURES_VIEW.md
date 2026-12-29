@@ -58,3 +58,10 @@ reference tables (`ref_table_shown` took every page from 3 up for a table). Both
 - The first run of these found the fade held by nothing: the case began to watch after the press, and read "air" from the health bars' own label. It watches from before the press now, in the panel alone.
 - Not held by a case: `open_page`'s refusal of a mixture not met. No name of one is on the screen (CV3's cases), so no hand reaches it; it stays as a guard.
 - `data/gestures/mixtures_view.txt`: the page opened from a row and from its name. A mixture's page was a "button" in the element tree, found by that script; it is a region as every page is.
+
+## What Stage 1714's last review left, taken here (61468fdd6: PASS, two minors)
+
+- `test_tables_front.cpp`, the busy bench's case showed nothing of `at_rest`'s term for a card on its way: no frame of it was ever kept short. It requires a kept frame first now, then has the lab
+  put the vessel where its card changes its side with nothing else easing: none of the slide's frames is kept, and some are once it is there. With `cards_sliding()` out of `at_rest`, 17 to 19 of
+  the 20 frames watched are kept, in each of four runs.
+- `docs/ARCHITECTURE.md` and a comment in `test_reactions_seen.cpp` still told of a card's "open the page"; `ui_a11y.cpp`'s did until Stage 1714's code was merged here.
