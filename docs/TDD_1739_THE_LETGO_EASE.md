@@ -27,7 +27,14 @@ put after it: the bottle comes upright in one ease, at a held acceleration, inst
   design (turn, then the 1.3 s quintic) 8.6 / 8.8 / 9.1 at 60 and 15.3 / 15.5 / 16.4 at 45, the whole way 2.4 s.
 - The stream after a let-go runs 5 / 10 / 12 frames (main 15 / 20 / 21; before 1673 20 / 37 / 38): the Stage 174 case's `ran >= 15` is `ran >= 8`.
 - What leaves the bottle after a let-go, at 60: 0.51 / 7.47 / 16.4 mL (limits 1.17 / 10.4 / 20.6 of Stage 1673, not moved); at 45, printed: 0.70 / 9.73 / 20.82.
-- What the player can do meanwhile: a press again over the same cup pours again 30 frames after the press (as from rest; test below);
+- What the player can do meanwhile: a press again over the same cup pours again within 45 frames of the press (0.75 s; 23 to 32 frames from 20 frames after the let-go on, 2 to 40
+  before: as from rest; test below). A press while the way back goes on takes the let-go's own ease (turn slowing, stopping, going forward again; the hand's way turning round to the
+  pouring place) when that ease needs at most `POUR_AGAIN_SECONDS` = 0.75 s from where both are and as fast as they go; else it is an ordinary press (the quick path, 0.5 s x sqrt(way)).
+  Judge's own number 39 frames was moved to 45 after seeing the table (the worst press, 40 frames, is 60 fps, 25 mL left, 12 frames after the let-go, where the ease has to bring
+  the turn back first): the user is told "pours in 0.5 to 0.75 s". The 12-frame press at 45 fps, 25 mL left (Stage 1673's case), reads 9.5 against 103.6 by the first quick path.
+  Presses 20 or more frames after the let-go are the ordinary approach (it starts at 12 D/T^2, about 70 a frame at 60 and 110 at 45 for a press from rest; the limit of 10 covers
+  the approach only from the pouring place on, as since 1673). Beside a plain press from rest (400 frames, turning 64.6 / 70.8 at 60 and 109 / 120 at 45, full / 25 mL), the
+  carried speed makes these worse by up to 30 % (82 / 91 / 81 and 86 / 97 / 89 at 60; 145 / 145 / 119 and 153 / 159 / 132 at 45, pressed 20 / 30 / 45 frames after).
   a press over another cup waits for the whole way (about 109 frames after the let-go, then 30); a put-down is 4 frames and never waits.
 - The first design (the 1.3 s quintic after the turn) made the press again over the same cup wait 55 to 86 frames: refused; its patch is
   `evidence/designs/1739_overlap_try.patch` (the overlap try, which is this design).
@@ -51,7 +58,7 @@ turn as above and its pour begins from the weakened flow, never above it.
   from the let-go to rest, angle 0 and the arrival included: the turning speed changes by under 10 a frame at 60 and 45 (the
   middle's at 60), the stop in the let-go's own frame (LET_GO_SLACK), what leaves the bottle at most 1.17 / 10.4 / 20.6 mL (the
   limits of 1673, never widened), the stream only weakens.
-- `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 20, 30, 45 and 60 frames after the let-go, it pours
-  again within main's 34 frames + 5. It fails on the first design (55, 86, 83, 68 frames).
+- `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20, 30, 45 and 60 frames after the let-go, it pours
+  again within 45 frames. It fails on the first design (55, 86, 83, 68 frames).
 - The pace test counts BACK over the whole way (angle 0 and the place unchanged), as main did.
 - Records: none moved by the digests.

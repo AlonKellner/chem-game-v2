@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
 
-- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (2.95, 1.09 s; was 2.83 over a way back of 0.5 s that began after a stop), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (3.3): the whole way 1.2 to 1.3 s (main 0.80 s); a press inside the ease takes the same acceleration, a press again over the same cup pours on at once. The user's "A, yes." (2026-12-29): the moving limit of the way back after a let-go only 10 -> 15 a frame at 60 fps and 26 at 45; the stream after it runs 8 frames and more (was 15); BACK counted over the whole way again, limit 81 / 62. No limit of what leaves the bottle widened.
+- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (2.95, 1.09 s; was 2.83 over a way back of 0.5 s that began after a stop), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (3.3): the whole way 1.2 to 1.3 s (main 0.80 s); a press inside the ease takes the same acceleration, a press again over the same cup pours again within 0.75 s (the ease takes it when it can reach the pouring place in that time, else an ordinary press). The user's "A, yes." (2026-12-29): the moving limit of the way back after a let-go only 10 -> 15 a frame at 60 fps and 26 at 45; the stream after it runs 8 frames and more (was 15); BACK counted over the whole way again, limit 81 / 62. No limit of what leaves the bottle widened.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
