@@ -282,6 +282,7 @@
 - `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`. A liquid poured in at once was eased in by its volume, so in a funnel's point it shot up; its
   surface now rises smoothly in any vessel, and falls so when it leaves at once. What it holds up comes in with it (a trace of
   powder was drawn black in its first drop). The dew on the vessel's glass no longer goes for a frame as the pour begins.
+  A funnel that drains as it is poured into is no longer drawn dry for a frame (copper_cycle's washes).
   Drawing alone: the lab's amounts are as they were.
 
 ## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)

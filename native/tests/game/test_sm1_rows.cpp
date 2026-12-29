@@ -85,3 +85,12 @@ TEST_CASE("yield: the slurry poured on the funnel's paper at once: the dew on it
 	// (the walk goes on into the next step, whose tip of the solid is another row, at 175.34 s: reported:1798456632)
 	CHECK(std::none_of(w.report.found.begin(), w.report.found.end(), [](const lab::SmoothFound &f) { return f.lab_s < 175.0; }));
 }
+
+TEST_CASE("copper_cycle: a wash poured on the funnel's paper at once, some of it run through before it is drawn: the liquid stands as it stood at the first moment (Stage 1746)") {
+	// 256.56 s (and 269.19, the next wash): the pour's first frame, by 41.0: the funnel's 1.3 mL drawn as none, then there (alarm 1975)
+	const sm1::Walked w = sm1::walked("data/benches/copper_cycle.json", "data/tutorials/copper_cycle.json", 11, 239.2, 14, 256.7);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

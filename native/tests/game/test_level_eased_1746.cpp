@@ -104,3 +104,45 @@ TEST_CASE("a first liquid that comes in at once is at no moment thicker with wha
 		CHECK(most <= 1.1 * come);
 	}
 }
+
+// (GAME_SPEC §12.8, SM1) Two changes at once, one on the other: a pour in, and before it is drawn in, some of it gone again (a funnel
+// that drains as the lab's clock runs on; alarm 1975). At their first moment the screen has what it had. The arrivals were taken back
+// oldest first: all that came from the less that was left, so a funnel with 1.3 mL in it was drawn dry. Both orders of the two.
+TEST_CASE("a pour in and one out before it is drawn: at their first moment the surface stands where it stood (Stage 1746)") {
+	const lab::glass::Vessel *g = lab::glass::find("separating_funnel", 250.0);
+	REQUIRE(g != nullptr);
+	for (const bool in_first : { true, false }) {
+		CAPTURE(in_first);
+		std::string why;
+		const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "seed": 1, "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 9], "contents": {"water": {"g": 100}}},
+			{"id": "cup", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [32, 9], "contents": {"water": {"g": 10}}}]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		const auto level = [&] {
+			const lab::OpticsScene &scene = ui->optics();
+			const int body = lab::optics_body(scene, "cup");
+			REQUIRE(body >= 0);
+			const double *lie = &scene.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4];
+			return lie[14] > 0.5 ? lie[15] - g->floor : 0.0;
+		};
+		const std::string in = R"({"do": "pour", "from": "mix", "to": "cup", "ml": 60})", out = R"({"do": "pour", "from": "cup", "to": "mix", "ml": )" + std::string(in_first ? "40" : "8") + "}"; // (in first: more goes than it had)
+		const double was = level();
+		REQUIRE(was > 0.5);
+		REQUIRE_MESSAGE(ui->lab().command(in_first ? in : out, why), why);
+		ui->frame(0.0001); // (a three thousandth of the time either takes)
+		const double between = level();
+		REQUIRE_MESSAGE(ui->lab().command(in_first ? out : in, why), why);
+		ui->frame(0.0001);
+		const double now = level();
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		MESSAGE(was << " cm, then " << between << ", then " << now << "; " << level() << " once both are drawn");
+		CHECK(level() > was + 0.5);
+		CHECK(std::fabs(between - was) < 0.01);
+		CHECK(std::fabs(now - was) < 0.01);
+	}
+}

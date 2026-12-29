@@ -1082,7 +1082,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	for (const Flowing::Arriving &a : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
 		had_ml -= clock - a.since < ARRIVE_S ? a.ml : 0.0;
 	}
-	for (const auto &[from_floor, since, ml] : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+	// (Stage 1746, SM1: the newest taken back first, so that at its first moment what is left is what was drawn before it. Oldest
+	// first, a funnel's 10 mL poured in was taken from what was left once 1.5 mL had run on through, and the 1.3 mL it had went)
+	std::vector<Flowing::Arriving> newest_first = comes ? f->second.arriving : std::vector<Flowing::Arriving>{};
+	std::reverse(newest_first.begin(), newest_first.end());
+	for (const auto &[from_floor, since, ml] : newest_first) {
 		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
 		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
 		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
