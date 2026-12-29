@@ -100,7 +100,13 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					shared->state(x, y, h1, p1, a1);
 					own->state(x, y, h2, p2, a2);
 					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
-					if (h1[3] == h2[3]) {
+					// (Stage 1742) and its second colour's history: a beam held in one and traced again in the other (Stage 518)
+					// may take its second colour by ratio in the one and read it in the other (Stage 622, O51's): anim.w's
+					// fraction counts its changes since an exact read
+					double s1[4], t1[4], s2[4], t2[4];
+					shared->second(x, y, s1, t1);
+					own->second(x, y, s2, t2);
+					if (h1[3] == h2[3] && s1[3] == s2[3]) {
 						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
 					} else {
 						++block_apart;

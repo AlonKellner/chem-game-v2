@@ -138,6 +138,7 @@ struct OpticsFramesCore {
 	// (scale, x, y, 0): a point l of the layout at l * scale + (x, y) on the screen). `full_key`: the scene's whole
 	// content key given to each (O20's self-test: no estimate read again).
 	virtual void state(int x, int y, double hist[4], double prox[4], double aux[4]) const = 0;
+	virtual void second(int x, int y, double anim[4], double tap[4]) const = 0; // (Stage 1742)
 	// the screen's rectangle the sample spans: left, top, right, bottom
 	virtual void bounds(double out[4]) const = 0;
 	virtual void resample(const OpticsScene &scene, const OpticsFramesCore &anchor, const double now[4], const double from[4], bool full_key, const double *view) = 0;

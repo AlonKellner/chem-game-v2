@@ -2826,6 +2826,10 @@ void OpticsFrames::state(int x, int y, double hist[4], double prox[4], double au
 	core_->state(x, y, hist, prox, aux);
 }
 
+void OpticsFrames::second(int x, int y, double anim[4], double tap[4]) const {
+	core_->second(x, y, anim, tap);
+}
+
 void OpticsFrames::colour(const OpticsScene &scene, int x, int y, double rgb[3]) const {
 	core_->colour(scene, x, y, rgb);
 }
