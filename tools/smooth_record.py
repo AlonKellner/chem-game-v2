@@ -69,7 +69,8 @@ def rows_of(halves):
 
 def record_of(halves):
     return {"format": "chem-smooth-record/1", "id": halves[0]["id"], "unresolved": sum(w["unresolved"] for w in halves),
-            "million_samples": max(1, round(sum(w["samples"] for w in halves) / 1.0e6)), "rows": rows_of(halves)}
+            "million_samples": max(1, round(sum(w["samples"] for w in halves) / 1.0e6)), "rows": rows_of(halves),
+            **({"no_number": none} if (none := [w["no_number"] for w in halves if w.get("no_numbers")]) else {})}
 
 
 def said(r):
@@ -98,6 +99,7 @@ def compare(now, kept):
     less += ["gone  " + said(r) for r in kept["rows"] if (r["step"], r["thing"]) not in now_keys]
     if now["unresolved"] > kept["unresolved"]:
         more.append(f"UNRESOLVED {now['unresolved']} frames, the record's {kept['unresolved']}")
+    more += [f"NO NUMBER {x}" for x in now.get("no_number", [])]  # (Stage 1738: never the record's)
     return more, less
 
 
@@ -570,6 +572,11 @@ def self_test():
         for f, word in ((found(3, "flask", 5.0, 1), "NEW"), (found(1, "flask", 33.0, 10), "WORSE"), (found(1, "flask", 24.0, 20), "WORSE")):
             assert go(walk(*base["found"], f)) == 1 and any(word in x for x in lines), word
         assert go(walk(*base["found"], unresolved=1)) == 1
+        # (Stage 1738) a scene that held no number fails, whatever else, and approved once it fails again
+        for _ in range(2):
+            assert go(walk(*base["found"], no_numbers=2, no_number="row 3")) == 1 and any("NO NUMBER row 3" in x for x in lines)
+            go(walk(*base["found"], no_numbers=2, no_number="row 3"), write=True, approved=True)
+        assert go(base, write=True) == 0
         # what is declared fails nothing; what is gone is said
         assert go(walk(*base["found"], found(5, "lamp", 90.0, 99, excluded="room_lights"))) == 0
         assert go(walk(base["found"][0])) == 0 and any("gone" in x for x in lines)
