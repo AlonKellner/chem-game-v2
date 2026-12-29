@@ -244,9 +244,11 @@ little noise is left where the record had none), one more hole at most, and past
 another body the user's 16:48:13Z word covers; listed for the user with the others (`make approvals`).
 
 The GPU records of `carried_over` and `carried_opaque` (`bench/carry/carried_over_gpu.json`, `carried_opaque_gpu.json`,
-held by hand, `make carry-gpu`) were not made again: the fresh trace touches 33 frames of each, so they may have moved,
-and on this branch they were not run (the Mac's GPU in the user's hands while it was ready to ask). They are run on main
-after the land, by its owner (Artifact), and a row past its record is fixed forward or listed for the user.
+held by hand, `make carry-gpu`) were run on this branch with the frame's cap (2026-12-29) and not made again.
+`carried_opaque_gpu`: ok, torn 0.23 % in the mean. `carried_over_gpu`: one row past its record, past_both's over_jump_share
+4.13 against 3.55, and main's own run gives 4.14 (the same play, `make carry-gpu` on main at dc94f1316, Stage 1742): main's, not
+this stage's (three runs here 4.13, 4.13, 4.13). Named in the ask, not written: a worse row waits for
+the user's word. Every other row of both plays within its record.
 
 The GPU upright's over_share falls from main's 11.3 to 2.2. `bench/carry/poured.json` is new (ctest
 `carry_record_poured`: tilt far, held far, upright far).
