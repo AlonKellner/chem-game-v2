@@ -466,7 +466,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					if (yes_no(t.quantity)) { // (the review) a thing that is or is not: "yes", not "at least 1.00"
 						limit = meets(c, 1.0, std::nullopt) ? "yes" : "no"; // what the goal wants is the side that value 1 meets, or not
 					}
-					if (c.op == Comparison::Between || c.op == Comparison::Outside) {
+					if ((c.op == Comparison::Between || c.op == Comparison::Outside) && !yes_no(t.quantity)) {
 						limit += " and " + shown(t.quantity, c.b);
 					}
 					for (const std::string &l : wrapped(w + ": " + limit, 44)) {

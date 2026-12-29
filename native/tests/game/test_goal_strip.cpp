@@ -530,11 +530,11 @@ TEST_CASE("goal strip: a secret bench's card and a bench with card_values false 
 		}
 		CHECK_MESSAGE(state, row << " shows its state line");
 		if (b.row.empty()) { // the goal's name leads the secret card
-			bool named = false;
+			int named = 0; // the row (no label: its name) and the card each draw the name whole
 			for (const lab::DrawCommand &c : d.commands) {
-				named = named || (c.type == lab::DrawCommand::Text && (c.color & 0xffu) != 0 && std::string(d.text.c_str() + c.first).find(' ') != std::string::npos && std::string(d.text.c_str() + c.first).rfind("#", 0) != 0 && std::string(d.text.c_str() + c.first).find("now") == std::string::npos);
+				named += c.type == lab::DrawCommand::Text && (c.color & 0xffu) != 0 && std::string(d.text.c_str() + c.first) == "the acid, and nothing in it" ? 1 : 0;
 			}
-			CHECK_MESSAGE(named, row << " shows its name");
+			CHECK_MESSAGE(named >= 2, row << " shows its name on the row and on the card");
 		}
 	}
 }

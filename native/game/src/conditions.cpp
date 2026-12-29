@@ -931,7 +931,7 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (bar_of_person(q.what)) { // (Stage 1722) 0.99 of a bar is "99 %", not millilitres
 		const double pct = 100.0 * value; // a whole percent where it is one, else a tenth rounded down: 98.95 % is not "99 %" beside "at least 99 %"
-		return std::fabs(pct - std::round(pct)) < 1e-6 ? fmt("%.0f %%", pct) : fmt("%.1f %%", std::floor(pct * 10.0) / 10.0);
+		return std::fabs(pct - std::round(pct)) < 1e-6 ? fmt("%.0f %%", pct) : fmt("%.1f %%", std::floor(pct * 10.0 + 1e-6) / 10.0);
 	}
 	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);
