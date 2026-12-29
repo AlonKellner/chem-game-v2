@@ -641,8 +641,12 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		faint_at = a11y_clock;
 		const float step = static_cast<float>(dt / VEIL_EASE_S);
 		faint_level = faint ? std::min(1.0f, faint_level + step) : std::max(0.0f, faint_level - step);
+		if (faint_last && (faint_last->item < 0 || faint_last->item >= static_cast<int>(view.items.size()) || view.items[static_cast<size_t>(faint_last->item)].id != faint_last_id)) {
+			faint_last.reset(); // (the lab was rolled back or another opened: the item it stood for is gone)
+		}
 		if (faint) {
 			faint_last = faint;
+			faint_last_id = view.items[static_cast<size_t>(faint->item)].id;
 		} else if (faint_level <= 0.0f || pour) {
 			faint_last.reset(); // (gone; or the press has the full pair in its place)
 			faint_level = pour ? 0.0f : faint_level;
@@ -657,14 +661,17 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		press_ease_at = a11y_clock;
 		press_ease = std::min(1.0f, press_ease + static_cast<float>(pdt / VEIL_EASE_S));
 	}
-	const auto press_scale = [&](size_t begin, float lo) { // (commands from `begin`: alpha lo to whole as the press's ease runs)
+	const auto press_scale = [&](size_t begin, float lo, bool faint_solid) { // (commands from `begin`: alpha lo to whole as the press's ease runs)
 		const float f = lo + (1.0f - lo) * press_ease;
 		if (f >= 1.0f) {
 			return;
 		}
 		for (size_t k = begin; k < list.commands.size(); ++k) {
 			DrawCommand &c = list.commands[k];
-			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * f));
+			const bool whole = faint_solid && std::any_of(bar_solid_cmds.begin(), bar_solid_cmds.end(), [&](const auto &r) { return k >= r.first && k < r.second; });
+			const bool rail = faint_solid && k >= bar_rail_cmds.first && k < bar_rail_cmds.second;
+			const float share = whole ? 1.0f : rail ? press_ease : f; // (Stage 1745: the faint pair's line and words were whole, its rails not there: no frame jumps)
+			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * share));
 		}
 	};
 	if (!pour) {
@@ -711,7 +718,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	};
 	const size_t pour_from = list.commands.size();
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
-	press_scale(pour_from, FAINT_ALPHA);
+	press_scale(pour_from, FAINT_ALPHA, true);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
@@ -728,7 +735,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const uint32_t line = ranged ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
 	const size_t into_from = list.commands.size();
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
-	press_scale(into_from, 0.0f);
+	press_scale(into_from, 0.0f, false);
 	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
@@ -1306,6 +1313,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 1736; the user, 2026-12-28 18:24Z and 18:29Z "I like rail option A") each column's rail on its outer side: the range the pour can
 	// give, green within the target's mark, yellow past it, red where it spills, none where it cannot be; the ends of the green marked by a
 	// drop and three drops. Each column maps its own volumes to heights (the mL column's by `y_of`, the layers' by `layer_y`).
+	const size_t rails_from = list.commands.size();
 	if (rails != nullptr && rails->range.any()) {
 		const lab::PourRange &pr = rails->range;
 		const auto level = [&](double p) { return rails->pours ? rails->base - p : rails->base + p; };
@@ -1359,6 +1367,8 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		rail_of(left - 2.0f - RAIL_W, -1.0f, [&](double ml) { return bar.y_of(ml); });
 		rail_of(rx + BAR_W + 2.0f, 1.0f, [&](double ml) { return layer_y(ml); });
 	}
+	bar_rail_cmds = { rails_from, list.commands.size() }; // (Stage 1745: the press eases these in from nothing)
+	bar_solid_cmds = solid; // (and these it leaves whole)
 	// (Stage 1745) the faint pair: all of it, the line and the words too, at FAINT_ALPHA of its alpha, eased in
 	if (faint_paint) { // (the target's line and words, "all", whole once eased in; the rest at FAINT_ALPHA)
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {

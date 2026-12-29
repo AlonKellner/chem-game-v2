@@ -2400,12 +2400,15 @@ struct Ui::Impl {
 	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
 	double faint_at = 0.0;
 	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
+	std::string faint_last_id; // (the item faint_last stood for: dropped if the index now names another)
+	std::pair<size_t, size_t> bar_rail_cmds{ 0, 0 }; // (the last bar's rails, and its solid ranges: the press's ease leaves the one out, the other whole)
+	std::vector<std::pair<size_t, size_t>> bar_solid_cmds;
+	float bar_press_y = 0.0f; // (Stage 1745: the press's own height, which the shake guard measures from)
 	std::optional<Bar> faint_last; // (the last pair it stood as: drawn while it eases out)
 	float press_ease = 1.0f; // (from the press that kept the pair: the pouring pair 62 % to whole, the target's pair in, over VEIL_EASE_S)
 	double press_ease_at = 0.0;
 	float rest_x = 0, rest_y = 0, ptr_x = 0, ptr_y = 0, hold_ox = 0, hold_oy = 0; // (the pointer's room point; the cup's offset from it while the pointer is on the bars: it stays over its target)
 	double hold_at = 0.0;
-	bool faint_hold = false;
 	float faint_aim_y = -1.0f; // (Stage 1745: the height pressed on the faint pair, till the pour's bars stand)
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;

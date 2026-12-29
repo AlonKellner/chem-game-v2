@@ -1,8 +1,8 @@
+# GAME_SPEC version history
+
 ## Unreleased (2026-12-29, Stage 1745; faint pour bars before the press)
 
 - `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars.
-
-# GAME_SPEC version history
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

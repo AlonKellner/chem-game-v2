@@ -9,7 +9,7 @@ over a target it can pour into; the target's pair comes at the press.
 2. A press on the pair chooses a height anywhere in its rectangle between the bars' top and foot (the words included: left of the centre
    line is the mL side); it pours down to it, with line, words and snap as after the press. At or below the foot, and on the target: all, as today.
 3. A press off the pair works as today. At the press the bars become whole, at the same x/y (no frame jumps, SM1).
-4. The cup stays over its target while the pointer is on the bars or on the way (`pair_zone()` joined with main's zone); leaving by place alone
+4. The cup stays over its target while the pointer is on the pair's rectangle (`pair_zone()` joined with main's zone); leaving by place alone
    lets card and bars go, eased. No rails in the faint state. The held vessel's own label fades with it (as in a running pour).
 5. The round of choices stays; "cancel", Escape and setting down are as today. A press on a choice is that choice, never a height.
 6. The "pour it all (hold: by hand)" button held uses the same bars. Pairs with no pour bars (burner, dropper) keep their card.
@@ -34,7 +34,15 @@ sweep and the still-press cases above and is not a separate play.
 
 passes on base: faint pour bars: the words stand where the press leaves them (Stage 1745): it holds the words as main's press leaves them, which the stage must keep; before the press main shows no pair, and its words after the press are the same
 passes on base: faint pour bars: leaving the pair and letting go at once sets the vessel down where the pointer is (Stage 1745): it holds main's setting-down, which the stage must keep; on main there is no pair to leave
-passes on base: faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745): it holds main's Escape and "cancel", which the stage must keep; on main a choice is never a height either
+passes on base: faint pour bars: Escape puts the vessel back as today (Stage 1745): it holds main's Escape, which the stage must keep. ("cancel" is not on the screen while the pair is faint, nothing being pinned; test_actions.cpp holds it.)
 passes on base: faint pour bars: the faint pair has no rails (Stage 1745): on main no pair stands before the press, so no rails are drawn there either; it fails only if the stage's faint pair were to draw rails
 passes on base: faint pour bars: the height sweep on the layers column and on the mL column pours less the higher it is pressed (Stage 1745): it holds the pour's heights after the press, as main has them (a hold then aim); the stage must give the same answers from one still press, and the boundary case above fails on base
 passes on base: faint pour bars: the 'pour it all (hold: by hand)' button held brings the same bars (Stage 1745): main's held button already shows the bars; it holds that this stays so beside the faint pair
+
+## Review of 636fc47d0 (Opus), mended
+- Blocker: the shake guard measured from the pair's anchor; it now measures from the press (`bar_press_y`). Test: a press off the rest point then 1 and 3 px of tremor pours all.
+- A press let go between two frames cleared nothing; `stop_pouring` now clears the kept pair and the aim, and every press resets the aim. Test: a tap on a height, then a press on the target pours all.
+- The faint pair's line and words stay whole through the press, its rails ease in from nothing (no frame jumps).
+- `faint_last` is dropped if its item index now names another item or none (a rollback).
+- Dead `keep` and `faint_hold` removed. The cup stays over its target only while the pointer is on the pair's rectangle (not on the way to it): rule 4 says so.
+- GAME_SPEC §13 now has the rule; the CHANGELOG entry stands under its title. The bare-bench case checks the beaker's place.

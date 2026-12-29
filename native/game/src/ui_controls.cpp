@@ -1026,9 +1026,8 @@ auto Ui::Impl::chips_rest_frame() -> void {
 	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
 	hold_at = a11y_clock;
 	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
-	const bool keep = false; // (a pour that began from the pair lets the cup ease back to the hand: the aim reads the pointer itself, main's cases read the line at the pointer)
-	const float want_x = keep ? hold_ox : on ? rest_x - ptr_x : 0.0f, want_y = keep ? hold_oy : on ? rest_y - ptr_y : 0.0f;
-	faint_hold = on || keep;
+	// (a pour that began from the pair lets the cup ease back to the hand: the aim reads the pointer itself)
+	const float want_x = on ? rest_x - ptr_x : 0.0f, want_y = on ? rest_y - ptr_y : 0.0f;
 	const float k = static_cast<float>(std::min(1.0, dt / 0.15));
 	const float was_x = hold_ox, was_y = hold_oy;
 	hold_ox += (want_x - hold_ox) * k;
@@ -1835,7 +1834,7 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 }
 
 auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
-	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
+	if (!bar_armed && std::fabs(y - bar_press_y) <= SNAP_PX) {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
@@ -1957,6 +1956,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
+		bar_press_y = sy(py); // (the shake guard measures from the press itself, not from where a faint pair stood)
 		if (!faint_kept) {
 			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 			bar_y = sy(py);
@@ -1979,6 +1979,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
 		}
 		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair: the aim at the pointer's own height, on the side it stands on (set first), the line and snap as after the press
+			bar_armed = true; // (a press at a height is a choice, however near the press)
 			bar_follow(faint_aim_y, false);
 		}
 		faint_aim_y = -1.0f;
@@ -2289,6 +2290,8 @@ auto Ui::Impl::begin_pour(int target) -> bool {
 }
 
 auto Ui::Impl::stop_pouring(bool tell) -> void {
+	faint_aim_y = -1.0f; // (Stage 1745: a press let go between two frames leaves neither a height nor a kept pair for the next)
+	faint_kept = false;
 	frozen_scale.clear(); // (Stage 1678)
 	end_tap_fill(tell); // (Stage 1398, Screen's review: every way a hand's pour ends, a tap's fill ends too: Esc, put back, another lab)
 	pour_next = -1;

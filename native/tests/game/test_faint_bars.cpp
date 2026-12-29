@@ -424,6 +424,10 @@ TEST_CASE("faint pour bars: a press on bare bench in the zone, off the pair, put
 	h.ui->pointer(bx, by, false);
 	h.frames(60);
 	CHECK_MESSAGE(left_words(*h.ui) < 0, "nothing is poured by a press on bare bench: after ", left_words(*h.ui));
+	float sx = 0, sy = 0;
+	REQUIRE(h.ui->locate("item:beaker", sx, sy));
+	const bool set_down = std::fabs(sx - bx) < 120.0f && std::fabs(sy - by) < 120.0f;
+	CHECK_MESSAGE(set_down, "the beaker was set down near the press (", bx, ",", by, "): it stands at ", sx, ",", sy);
 }
 
 namespace {
@@ -503,7 +507,7 @@ TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is 
 }
 
 // (13) Escape and a choice's own press are never a height
-TEST_CASE("faint pour bars: Escape puts the vessel back as today, and a press on the choice 'cancel' is that choice, never a height (Stage 1745)") {
+TEST_CASE("faint pour bars: Escape puts the vessel back as today (Stage 1745)") {
 	{
 		Held h;
 		h.ui->key(lab::Ui::KeyEscape);
@@ -512,20 +516,7 @@ TEST_CASE("faint pour bars: Escape puts the vessel back as today, and a press on
 		const std::vector<std::string> w = words(*h.ui);
 		CHECK_FALSE(std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }));
 	}
-	{
-		Held h;
-		float cx = 0, cy = 0;
-		if (h.ui->locate("panel:cancel", cx, cy)) {
-			h.ui->pointer(cx, cy, false);
-			h.frames(4);
-			h.ui->pointer(cx, cy, true);
-			h.frames(2);
-			h.ui->pointer(cx, cy, false);
-			h.frames(40);
-			const std::vector<std::string> w = words(*h.ui);
-			CHECK_FALSE(std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }));
-		}
-	}
+	// (the choice 'cancel' is not on the screen while the pair is faint, nothing being pinned: test_actions.cpp holds it, a press on it never a height)
 }
 
 // (9) the rails (Stage 1736) are not in the faint state: no more 6 px wide fills than the same bench with nothing held
@@ -665,4 +656,36 @@ TEST_CASE("faint pour bars: the 'pour it all (hold: by hand)' button held brings
 	CHECK_MESSAGE(fills(*h.ui).alpha >= 200, "and the bars are whole: ", fills(*h.ui).alpha);
 	const bool all_of_it = left_words(*h.ui) >= 330;
 	CHECK_MESSAGE(all_of_it, "all of it is the aim as at a press at the foot: ", left_words(*h.ui));
+}
+
+// (review of 636fc47d0, blocker) a press on the target away from where the pointer rested, then a hand's 1-3 px tremor, still pours all of it (Stage 381)
+TEST_CASE("faint pour bars: a press off the rest point and a tremor of 1 to 3 px pours all of it, as on main (Stage 1745)") {
+	for (const float tremor : { 1.0f, 3.0f }) {
+		Held h;
+		const float qx = h.x, qy = h.y + 28.0f; // (on the cup, below the pair's foot, more than 6 px from the rest)
+		h.ui->pointer(qx, qy, false);
+		h.frames(3);
+		h.ui->pointer(qx, qy, true);
+		h.frames(2);
+		h.ui->pointer(qx, qy + tremor, true);
+		h.frames(900);
+		const double left = held_ml(*h.ui, "beaker");
+		CHECK_MESSAGE(left < 0.5, "tremor ", tremor, " px: ", left, " mL left in the beaker");
+	}
+}
+
+// (review of 636fc47d0, major) a press let go between two frames leaves no aim for the next press: it pours all
+TEST_CASE("faint pour bars: a tap on a height does not leave its aim for the next press (Stage 1745)") {
+	Held h(90, true, "pour_apart", "layers", "cup_c", true);
+	const Columns c = columns(*h.ui);
+	h.ui->pointer(c.ml, c.boundary, false);
+	h.frames(6);
+	h.ui->pointer(c.ml, c.boundary, true);
+	h.ui->pointer(c.ml, c.boundary, false); // (let go before a frame: a trackpad tap)
+	h.frames(60);
+	h.ui->pointer(h.x, h.y + 28.0f, false);
+	h.frames(6);
+	h.ui->pointer(h.x, h.y + 28.0f, true);
+	h.frames(900);
+	CHECK_MESSAGE(held_ml(*h.ui, "layers") < 0.5, "the next press pours all: ", held_ml(*h.ui, "layers"), " mL left");
 }

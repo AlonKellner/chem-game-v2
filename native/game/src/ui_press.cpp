@@ -813,6 +813,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 				not_now(); // a tutorial pours by the menu, an amount
 				return;
 			}
+			faint_aim_y = -1.0f;
 			faint_kept = faint_bars(); // (Stage 1745: pressed over the faint pair's vessel: the pair stays where it stands)
 			// (Stage 1745) a press on the pair's columns chooses that height: the aim as after the press today, the line, the words and the snap the same
 			// (anywhere in the pair's rectangle between the bars' top and foot, the words included; at or below the foot: all)
