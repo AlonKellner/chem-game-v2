@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				23,
 				23
 			],
 			"label": "A: chalk under water",
@@ -39,7 +39,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				26,
 				23
 			],
 			"label": "acid",
@@ -60,7 +60,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				29,
 				22
 			],
 			"label": "B"
