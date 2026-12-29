@@ -295,6 +295,18 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1734.1 (2026-12-29, Stage 1733; the game opened by a tool has a folder of its own)
+
+- `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`. `make sleep-cost`, `make minimise-probe` and the package's smoke opened the game on the
+  player's own progress, settings and journals; each has a temporary folder now, and the game ends with nothing read where it is not in
+  the folder a tool named. `make screenshots` that stops early fails.
+
+## 0.1734.0 (2026-12-29, Stage 1734; Fable reads a science stage's final version)
+
+- `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`. The user: "Fable: C." A stage whose files take the science route is reviewed by
+  Opus each round, and by Fable once, whole, on its final version: the sign-off and the land both ask for it, and only documents
+  or main merged may follow it. `make review-finals`: what Fable found that the rounds had passed. Tools only.
+
 ## 0.1732.2 (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
 - The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
 
