@@ -9,8 +9,9 @@
 - Puzzle 3 (one_cup_short) has no way back by this: acid poured onto the water mixes for good. Not told there.
 
 ## The words
-Hint 3, the card's step 2 (`data/tutorials/pour_apart.json`) and the explain (`data/puzzles.json`): "If too much goes into C, pour C back into the cup
-it came from and try again." The explain's "Solved:" sentence lost its second colon. `docs/roadmap/PUZZLE_WALKTHROUGHS.md` step 2 reworded to the aim.
+Hint 3 (`data/puzzles.json`): "If too much goes into C, pour cup C back into the cup it came from and try again." The card's step 2
+(`data/tutorials/pour_apart.json`): "If too much goes into C, pour C back into the cup of oil and water and try again." The explain: "Too much into C
+is not the end: pour C back into the cup it came from and aim again." The explain's "Solved:" sentence lost its second colon. `docs/roadmap/PUZZLE_WALKTHROUGHS.md` step 2 reworded to the aim.
 
 Tests: `puzzle 2: the way back by hand ...` (failed first: the three sentences; its hand part holds what already worked).
 Records: none moved.

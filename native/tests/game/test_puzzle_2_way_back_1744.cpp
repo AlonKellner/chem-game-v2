@@ -1,6 +1,6 @@
 // Puzzle 2 (pour_apart): the way back after too much is poured into C (Stage 1744, GAME_SPEC §13.5; the Playtest report of
 // 2026-12-29): C poured back into the cup it came from and the aim made again wins, even after all 79 mL went in; the
-// hint, the card's step and the explain say so. A hand's own pace, the goals read off the lab.
+// hint, the card's step and the explain say so. A hand's own pace, the goals read off the lab (the hand's part to the oil's goal; the acid and the water by command).
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -63,7 +63,8 @@ bool met(lab::Ui &ui, const std::string &goal) {
 }
 
 double held(lab::Ui &ui, const std::string &id) {
-	const lab::ItemView *it = lab::item_of(ui.lab().view(), id);
+	const lab::LabView view = ui.lab().view(); // (by value: the item points into it)
+	const lab::ItemView *it = lab::item_of(view, id);
 	return it ? it->held_ml() : -1.0;
 }
 
@@ -117,6 +118,15 @@ TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured
 	CHECK_MESSAGE(met(*ui, "oil_in_c"), "the oil in C after the way back: C holds ", held(*ui, "cup_c"), " mL");
 	CHECK_MESSAGE(held(*ui, "cup_c") > 25.0, held(*ui, "cup_c"));
 	CHECK_MESSAGE(held(*ui, "cup_c") < 35.0, "no water went with it: ", held(*ui, "cup_c"));
+	// the rest as the walk-through has it: the acid into A, the water kept back into B: all three goals met
+	for (const char *c : { R"({"do":"wait","seconds":1})", R"({"do":"pour","from":"acid","to":"cup_a","all":true})", R"({"do":"pour","from":"layers","to":"cup_b","all":true})", R"({"do":"wait","seconds":5})" }) {
+		std::string said;
+		REQUIRE_MESSAGE(ui->lab().command(c, said), said);
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(met(*ui, "acid_in_a"));
+	CHECK(met(*ui, "water_in_b"));
+	CHECK(met(*ui, "oil_in_c"));
 	// and it is told
 	const auto has = [](const std::string &file, const std::string &what) {
 		const std::optional<std::string> text = pupil::read(file);
@@ -125,5 +135,5 @@ TEST_CASE("puzzle 2: the way back by hand: after all 79 mL went into C, C poured
 	};
 	CHECK(has("data/puzzles.json", "If too much goes into C, pour cup C back into the cup it came from and try again."));
 	CHECK(has("data/puzzles.json", "pour C back into the cup it came from and aim again."));
-	CHECK(has("data/tutorials/pour_apart.json", "If too much goes into C, pour C back into its cup and try again."));
+	CHECK(has("data/tutorials/pour_apart.json", "If too much goes into C, pour C back into the cup of oil and water and try again."));
 }
