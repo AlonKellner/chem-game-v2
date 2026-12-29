@@ -207,6 +207,8 @@ code apart there, 0.025 unshown). The case shows the allowance still finds a fau
 counted, to 0.99 times it is not. On this Mac kept.1 passes (0 of 1 564 800 apart, 225 with other histories); it comes off
 main's known failures when main's run passes it.
 
+passes on base: kept: through the play, kept beams are the beams traced afresh (O12), the picture is the picture with none kept, and far fewer rays are followed (Stage 33): the user's "A" only loosens its shared-corner comparison (a colour may differ by 0.08), and adds a fault check of that allowance; a looser comparison passes wherever the exact one did, and on main's runners it passed (fail-first, run/stage-1737-fail-first/859d272de; `land/main_known.json` no longer lists it), so it is held to fail only on a fault past 0.08, which the case shows
+
 ## The pass's cost on the GPU
 
 `make pass-cost` (data/plays/cost.json, this Mac, M3 Pro, Forward+), one run each, the pass's frame median (mean), main |
