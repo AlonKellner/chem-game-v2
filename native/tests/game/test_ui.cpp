@@ -1903,7 +1903,7 @@ TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown ba
 // (Stage 1673; the review, 2026-12-29; Judge, 2026-12-29) a hand's pour frame is ONE frame and one batch: the frame's budget is the frame's (a clock that costs
 // half a ms a read, a budget of 4 ms): the steps of its rounds took no more of it than the one budget and a piece (the minimum of one step, which the budget
 // cannot go under); and a clock read that threw in a frame's steps (the host catches it and goes on) leaves the next frames as a twin's that never threw: the lab's clock
-// advances as much in each, and the tilt follows
+// advances as the twin's (the first two frames after the throw repay what a lost read cost, up to 1.6 times the twin's; the sum is the twin's within a quarter step), and the tilt follows
 TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece; a clock read that threw leaves the next frames as a twin's that never threw (Stage 1673)") {
 	BarPour b;
 	double fake = 0.0;
@@ -1935,7 +1935,8 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 	CHECK(most_used <= 4.0 + piece);
 	// (a clock read that throws in a frame's steps: the host catches it and goes on; the thrower and a twin pressed alike, both with a clock that
 	// reads the same; at a known frame (the 100th, a pour flowing) the thrower's next clock read throws; the 10 frames from the first one after it
-	// go as the twin's: the lab's clock advances as much in each, and the tilt follows)
+	// go as the twin's: the time a lost read cost is repaid over the first two (each up to 1.6 times the twin's ticks), the rest advance as the twin's,
+	// the sum over all of them is the twin's within a quarter step, and the tilt follows; a read after steps ran (the 6th) must not have them run twice)
 	for (const int skip : { 0, 2, 5 }) { // (the read of the frame that throws: the first, or after some steps ran)
 		CAPTURE(skip);
 		BarPour thrower, twin;
