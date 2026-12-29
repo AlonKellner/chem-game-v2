@@ -242,6 +242,30 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
 	goal_lost_said = goal_lost_alpha <= 0.0f && lost_to <= 0.0f ? std::string() : goal_lost_said;
 	goal_lost_alpha = lost_to > goal_lost_alpha ? std::min(lost_to, goal_lost_alpha + dt / 0.5f) : std::max(lost_to, goal_lost_alpha - dt / 0.5f);
+	// (Stage 1722) the hover card: a row under the pointer takes it (a fading card is dropped at once for another row's)
+	const std::string under = goal_hover_now();
+	if (!under.empty() && under != goal_hover_id) {
+		goal_hover_id = under;
+		goal_hover_a = 0.0f;
+	}
+	goal_hover_a = !under.empty() ? std::min(1.0f, goal_hover_a + dt / 0.15f) : std::max(0.0f, goal_hover_a - dt / 0.15f);
+	if (goal_hover_a <= 0.0f && under.empty()) {
+		goal_hover_id.clear();
+	}
+}
+
+// the row under the pointer: only while the strip is on and no card holds the hand
+auto Ui::Impl::goal_hover_now() const -> std::string {
+	if (!goal_strip_on() || hand_carry_on) {
+		return std::string();
+	}
+	const std::vector<const Goal *> goals = strip_goals();
+	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
+		if (goal_chip_rect(k).has(pointer_screen_x, pointer_screen_y)) {
+			return goals[k]->id;
+		}
+	}
+	return std::string();
 }
 
 auto Ui::Impl::goal_strip_moving() const -> bool {
@@ -249,6 +273,9 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 		return true; // (Stage 1644) its line easing in or out
 	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
+	if (goal_hover_a != (goal_hover_now().empty() ? 0.0f : 1.0f)) {
+		return true; // (Stage 1722) the hover card easing
+	}
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
 		// with no chips the corner card still rides that alpha (Stage 1644, found in review), so the ease is movement
 		// on the screen and SM1 must be told of it; with neither chips nor card there is nothing to move
@@ -347,6 +374,26 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			line(box.x + 3.0f, box.y + 3.0f, box.x + 11.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
 			line(box.x + 11.0f, box.y + 3.0f, box.x + 3.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
 			text(bar.x + 6.0f, mid_y + 4.0f, "lost", faded(BAD, a * lost), 11);
+		}
+	}
+	// (Stage 1722) the hover card: the goal's whole name, its state, beside its row
+	if (goal_hover_a > 0.0f) {
+		for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
+			if (goals[k]->id != goal_hover_id) {
+				continue;
+			}
+			const Goal &g = *goals[k];
+			const Rect row = goal_chip_rect(k);
+			const float h_a = a * goal_hover_a;
+			std::vector<std::string> lines = wrapped(g.name, 44);
+			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
+			const float h = 14.0f + static_cast<float>(lines.size()) * 17.0f;
+			const Rect r{ row.x + row.w + 8.0f, row.y, 330.0f, h };
+			floating_card(r, h_a);
+			for (std::size_t i = 0; i < lines.size(); ++i) {
+				text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(i) * 17.0f, lines[i], faded(i + 1 == lines.size() ? SIGN_BLUE : INK, h_a), 13);
+			}
+			break;
 		}
 	}
 }

@@ -224,3 +224,24 @@ TEST_CASE("goal strip: a panel opened over the strip's corner takes the presses 
 	ui->frame(0.0);
 	CHECK_FALSE(ui->take_export().empty());
 }
+
+TEST_CASE("goal strip: a hover card: the pointer on a row brings, over 0.15 s by frames, a card with the goal's whole name and its state, and leaving it takes it away (Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:grit", x, y));
+	ui->pointer(960.0f, 540.0f, false);
+	frames(*ui, 3);
+	CHECK_FALSE(drawn(*ui, "#2: open"));
+	// no card yet: the name is the row's own words, drawn once (at the row)
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	ui->frame(1.0 / 60.0);
+	frames(*ui, 12);
+	CHECK(drawn(*ui, "#2: open"));
+	ui->pointer(960.0f, 540.0f, false);
+	frames(*ui, 12);
+	CHECK_FALSE(drawn(*ui, "#2: open"));
+}
