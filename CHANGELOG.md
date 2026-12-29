@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1721; a mark is reported without a cell)
+
+- `docs/TDD_1721_REPORT_WITHOUT_A_CELL.md`. `Lab::report` no longer reads a cell for a thing that has none (a mark): it names its id, kind and place. 1713's review minor tested.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
