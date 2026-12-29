@@ -4,6 +4,7 @@
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/name_cards.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/names.hpp"
 
 #include "chem/math.hpp"
@@ -286,6 +287,54 @@ bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 		const std::vector<std::string> in = elements_in(r.formula);
 		if (std::find(in.begin(), in.end(), symbol) != in.end()) {
 			out.met.push_back(r.species);
+		}
+	}
+	return true;
+}
+
+bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out) {
+	out = MixturePage{};
+	const mixtures::Mixture *m = mixtures::find(id);
+	if (m == nullptr) {
+		return false;
+	}
+	out.mixture = m;
+	const std::string at = "mixtures.json/mixtures/" + m->id + "/proportions/";
+	const auto name = [&](const std::string &species) {
+		const std::vector<compendium::Row> rows = compendium::rows(table, { species });
+		return rows.empty() ? species : rows[0].first;
+	};
+	const auto percent = [](double x) { return figures(100.0 * x) + " %"; };
+	const mixtures::Proportions &p = m->proportions;
+	const auto limit = [&](const char *key, const char *words, double v) { // (a solution's)
+		const bool mass = p.basis == "mass_fraction";
+		keep(fact(key, name(p.solute) + ", " + words, mass ? percent(v) + " by mass" : figures(v) + " mol per kg of water", { at + key }, sources), works, out.facts, out.left_off);
+	};
+	if (p.min) {
+		limit("min", "at least", *p.min);
+	}
+	if (p.max) {
+		limit("max", "at most", *p.max);
+	}
+	for (const mixtures::Fraction &f : p.fractions) {
+		keep(fact("fraction_" + f.species, name(f.species), percent(f.x) + " of its molecules", { at + "fractions/#/x" }, sources), works, out.facts, out.left_off);
+	}
+	double rest = 0.0;
+	std::string of;
+	for (const mixtures::Omitted &o : p.omitted) {
+		if (o.x >= 1.0e-3) {
+			keep(fact("omitted_" + o.constituent, o.constituent + ", which the lab has not", percent(o.x) + " of its molecules", { at + "omitted/#/x" }, sources), works, out.facts, out.left_off);
+		} else {
+			rest += o.x;
+			of += (of.empty() ? "" : ", ") + o.constituent;
+		}
+	}
+	if (rest > 0.0) {
+		keep(fact("omitted", "traces, which the lab has not", percent(rest) + " of its molecules", { at + "omitted/#/x" }, sources, "the sum of " + of), works, out.facts, out.left_off);
+	}
+	for (const std::string &s : m->source) {
+		if (const std::string *w = works.of(s)) {
+			out.works.push_back(*w);
 		}
 	}
 	return true;

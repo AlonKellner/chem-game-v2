@@ -229,7 +229,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 			}
 		}
 	}
-	const float w = word.name.starts_with("element:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
+	const float w = word.name.starts_with("element:") || word.name.starts_with("mixture:") ? ELEMENT_CARD_W : word.name.starts_with("sign:") ? signs::PANEL_W : NAME_CARD_W;
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
 	if (const SignBadge *b = word.level == 0 ? sign_badge(word.name) : nullptr; b != nullptr) {
 		card.at = sign_card_place(*b, w, h); // (Stage 1367) a sign's panel: on the screen, never over its vessel
@@ -361,7 +361,7 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 				names_unpin();
 				return true;
 			}
-			if (it->name.starts_with("name:") || it->name.starts_with("element:")) { // (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always"; Stage 1714, 2026-12-28: the same for an element's name) its page, at once: no pin
+			if (it->name.starts_with("name:") || it->name.starts_with("element:") || it->name.starts_with("mixture:")) { // (Stage 1730: a mixture's too) (Stage 1699, the user 2026-12-27: "A click on a compound name should open the compendium page, always"; Stage 1714, 2026-12-28: the same for an element's name) its page, at once: no pin
 				open_page(it->name.starts_with("name:") ? it->name.substr(5) : it->name);
 				names_unpin();
 				return true;

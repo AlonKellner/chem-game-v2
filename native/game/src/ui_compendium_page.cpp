@@ -7,6 +7,7 @@
 // of the reaction log that takes or makes it, as its bench lets it be shown, lab/reaction_log.hpp) and its sources. An element's page: name, symbol, its facts, the substances met with it.
 // Scrolled by the wheel and the arrows from where it is (SM1); a part faded at the view's edge, found only whole.
 #include "ui_impl.hpp"
+#include "lab/mixtures.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/name_cards.hpp"
@@ -299,6 +300,40 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		k.height = y;
 		return k;
 	}
+	if (starts(page_open, "mixture:")) { // (Stage 1730, §13.28) a named mixture's page
+		if (!page::mixture_page(table, known, w, page_open.substr(8), k.mix)) {
+			return k;
+		}
+		const mixtures::Mixture &m = *k.mix.mixture;
+		k.facts = k.mix.facts;
+		add(PagePart::Title, "", Rect{ x0, y, W, 36.0f }, m.everyday, 0, cards::ACCENT, 26.0f);
+		y += 40.0f;
+		words(m.scientific, INK, 15.0f, 60);
+		words("a mixture: a " + m.kind, DIM, 13.0f, 60);
+		heading("WHAT IT IS");
+		words(m.rule, INK, 13.0f, 70);
+		heading("WHAT IS IN IT");
+		for (size_t c = 0; c < m.components.size(); ++c) { // (each a name: its card, its page)
+			const std::string &s = m.components[c].species;
+			add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, s, c + 2); // (index 2 and up: its part in the mixture)
+			add(PagePart::Goto, "page:goto:" + s, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, s);
+			y += 40.0f;
+		}
+		if (!k.facts.empty()) {
+			heading("HOW MUCH");
+			facts(k.facts);
+		}
+		sources_list();
+		for (const std::string &s : k.mix.works) { // (what its words stand on, where no number above cites it)
+			if (std::find(k.sources.begin(), k.sources.end(), s) == k.sources.end()) {
+				k.sources.push_back(s);
+				words(std::to_string(k.sources.size()) + ". " + s, DIM, 12.0f, 76);
+			}
+		}
+		y += 12.0f;
+		k.height = y;
+		return k;
+	}
 	// (§13.28) a substance's page (mock-up D)
 	if (!page::substance_page(table, lab_reactions(), known, w, page_open, k.sub)) {
 		return k;
@@ -321,6 +356,15 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 				add(PagePart::Goto, "page:goto:" + o, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, o);
 				y += 40.0f;
 			}
+		}
+	}
+	if (const std::vector<const mixtures::Mixture *> in = compendium::mixtures_with(table, memory, k.sub.species); !in.empty()) { // (Stage 1730) the mixtures met that it is in
+		heading("IN MIXTURES YOU HAVE MET");
+		for (const mixtures::Mixture *m : in) {
+			const std::string which = "mixture:" + m->id;
+			add(PagePart::Met, "", Rect{ x0, y, W, 36.0f }, which);
+			add(PagePart::Goto, "page:goto:" + which, Rect{ x0 + W - 48.0f, y + 2.0f, 46.0f, 32.0f }, which);
+			y += 40.0f;
 		}
 	}
 	if (!k.sub.elements.empty()) {
@@ -609,11 +653,13 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 
 auto Ui::Impl::open_page(const std::string &which) -> void {
 	const chem::SpeciesTable &table = table_of(view.table);
-	const bool element = starts(which, "element:");
-	if (element ? element_of(which.substr(8)) == nullptr : !table.has(table.find(which))) {
-		return;
+	const bool element = starts(which, "element:"), mixture = starts(which, "mixture:");
+	if (mixture ? memory.met_mixtures.count(which.substr(8)) == 0 || mixtures::find(which.substr(8)) == nullptr : element ? element_of(which.substr(8)) == nullptr : !table.has(table.find(which))) {
+		return; // (Stage 1730, CV3: a mixture not met has no page to open)
 	}
-	if (element) {
+	if (mixture) {
+		// (met already: by handling alone, Stage 1704)
+	} else if (element) {
 		if (memory.look(which.substr(8))) { // (q1211: an element's page opened is a look)
 			++memory_stamp;
 		}
@@ -661,6 +707,9 @@ auto Ui::Impl::page_back_to() -> void {
 		page_from = page_to = 0.0f;
 		page_since = a11y_clock;
 		return;
+	}
+	if (tables_hosting && mixture_page_open()) {
+		reference_page = MIXTURES_PAGE; // (Stage 1730: a mixture's list is its own page of the panel)
 	}
 	page_open.clear(); // (the list, its scroll as it was left)
 }
@@ -1134,6 +1183,18 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		break;
 	case PagePart::Met: { // a substance met with the element: its name (its card), its formula; "›" its page
 		inset_box(r, a);
+		if (starts(p.text, "mixture:")) { // (Stage 1730) a named mixture the page's substance is in: its name (its card), its scientific name
+			if (const mixtures::Mixture *m = mixtures::find(p.text.substr(8)); m != nullptr) {
+				typeset::Run name;
+				name.text = m->everyday;
+				name.face = typeset::Face::Bold;
+				name.color = cards::ACCENT;
+				name.hover = p.text;
+				runs_at({ name }, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+				text_in(r.x + 22.0f + static_cast<float>(typeset::width(m->everyday, 15.0f, typeset::Face::Bold)), r.y + 23.0f, m->scientific, faded(DIM, a), 13.0f, typeset::Face::Regular);
+			}
+			break;
+		}
 		std::string first = p.text;
 		if (const std::vector<compendium::Row> rows = compendium::rows(table, { p.text }); !rows.empty()) {
 			first = rows[0].first;
@@ -1149,6 +1210,10 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 			runs.push_back(f);
 		}
 		runs_at(runs, r.x + 12.0f, r.y + 23.0f, 15.0f, a);
+		if (p.index >= 2 && k.mix.mixture != nullptr && p.index - 2 < k.mix.mixture->components.size()) { // (Stage 1730) a mixture's component: its part, before the "›"
+			const std::string &part = k.mix.mixture->components[p.index - 2].part;
+			text_in(r.x + r.w - 58.0f - static_cast<float>(typeset::width(part, 13.0f)), r.y + 23.0f, part, faded(DIM, a), 13.0f, typeset::Face::Regular);
+		}
 		if (p.index == 1) { // (an other state of the page's substance: its phase, before the "›")
 			const chem::Phase ph = table.species(table.find(p.text)).phase;
 			const std::string word = ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved";

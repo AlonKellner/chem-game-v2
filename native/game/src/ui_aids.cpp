@@ -365,6 +365,10 @@ auto Ui::Impl::paint_reference() -> void {
 			paint_ref_body(); // the compendium's body: a page, else the list or the table
 		} else if (k == 2) {
 			paint_reactions();
+		} else if (k == MIXTURES_PAGE) { // (Stage 1730: chosen in the panel, the notebook opened on it)
+			const RefMap nb = ref_map_of(REF_DESIGN, true);
+			const RefScope scope(*this, &nb);
+			paint_mixtures();
 		} else {
 			paint_ref_page(k); // (Stage 1486, §13.35) a table: the densities, the solubility, the dyes' colours, the metals' willingness
 		}

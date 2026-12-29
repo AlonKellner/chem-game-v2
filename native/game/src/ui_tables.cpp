@@ -19,9 +19,9 @@ struct Group {
 	std::vector<int> pages; // PAGES' indices, in the order the buttons stand
 };
 
-// the two rows: the compendium (the user's views: elements, compounds, reactions; mixtures joins with Stage 1704) and the reference tables
+// the two rows: the compendium (the user's views: elements, compounds, mixtures, reactions) and the reference tables
 const std::vector<Group> &groups() {
-	static const std::vector<Group> g = { { "compendium", { 0, 1, 2 } }, { "reference tables", { 3, 4, 5, 6 } } };
+	static const std::vector<Group> g = { { "compendium", { 0, 1, 7, 2 } }, { "reference tables", { 3, 4, 5, 6 } } };
 	return g;
 }
 
@@ -129,6 +129,10 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 				comp_choose(table, gently);
 				reference_page = 1;
 			} else {
+				if (k == MIXTURES_PAGE && mixture_page_open()) { // (Stage 1730: from a mixture's page, its list)
+					trail_clear();
+					page_back_to();
+				}
 				reference_page = k;
 			}
 			comp_focus = false;
@@ -139,7 +143,11 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 	if (tab_live() && reference_page >= 2) { // (a table's or the reactions' page: its press in the host's design)
 		const RefMap host = ref_map_of(ref_tab_rect);
 		const RefScope scope(*this, &host);
-		ref_press(host.ux(x), host.uy(y));
+		if (reference_page == MIXTURES_PAGE) {
+			mixtures_press(host.ux(x), host.uy(y)); // (Stage 1730)
+		} else {
+			ref_press(host.ux(x), host.uy(y));
+		}
 		return true;
 	}
 	ref_tab_press(x, y); // (the body's, where it fell on it)

@@ -2824,7 +2824,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
 	}
-	if (what.starts_with("name:") || what.starts_with("element:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
+	if (what.starts_with("name:") || what.starts_with("element:") || what.starts_with("mixture:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
 		for (const NameSpot &s : m.name_spots) {
 			if (s.name == what) {
 				return centre(s.box);
@@ -3663,7 +3663,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
-	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
 		for (const RefMap &host : m.ref_hosts()) {
 			const Impl::RefScope scope(m, &host);

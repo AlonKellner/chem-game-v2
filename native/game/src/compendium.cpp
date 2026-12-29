@@ -421,6 +421,19 @@ std::vector<const mixtures::Mixture *> mixtures_met(const Memory &memory) {
 	return out;
 }
 
+std::vector<const mixtures::Mixture *> mixtures_with(const chem::SpeciesTable &table, const Memory &memory, std::string_view species) {
+	const Substance *whole = substance_of(table, species);
+	std::vector<const mixtures::Mixture *> out;
+	for (const mixtures::Mixture *m : mixtures_met(memory)) {
+		if (std::any_of(m->components.begin(), m->components.end(), [&](const mixtures::Component &c) {
+			    return c.species == species || (whole != nullptr && std::find(whole->species.begin(), whole->species.end(), c.species) != whole->species.end());
+		    })) {
+			out.push_back(m);
+		}
+	}
+	return out;
+}
+
 std::string check_CV3(const Memory &memory, std::span<const std::string> listed) {
 	std::set<std::string> seen;
 	for (const std::string &id : listed) {

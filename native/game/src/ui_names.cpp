@@ -101,8 +101,8 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (const char *n : NOTE_BUTTONS) {
 		add(std::string("notebook:") + n);
 	}
-	for (const char *n : PAGES) {
-		add(std::string("notebook:ref:") + n);
+	for (int k = 0; k < MIXTURES_PAGE; ++k) {
+		add(std::string("notebook:ref:") + PAGES[k]);
 	}
 	for (const char *n : KINDS) {
 		add(std::string("notebook:calc:") + n);
@@ -147,6 +147,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			if (ref_given(k)) {
 				add(std::string("tables:") + page_word(k));
 			}
+		}
+	}
+	if (mixtures_shown()) { // (Stage 1730) the mixtures met, a row each
+		for (const std::string &id : mixture_rows()) {
+			add("mixtures:" + id);
 		}
 	}
 	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown

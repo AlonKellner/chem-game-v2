@@ -1572,7 +1572,7 @@ struct Ui::Impl {
 	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
-	bool ref_chosen(int k) const { return k <= 1 ? reference_page == 1 && comp_table == (k == 0) : reference_page == k; }
+	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && comp_table == (k == 0) : reference_page == k; }
 	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
 	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
@@ -1594,7 +1594,19 @@ struct Ui::Impl {
 	void pt_said(std::string_view name, std::string &label, std::string &value) const; // the tree's words for one
 	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
-	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
+	std::string page_open; // "" the list; else "<species>", "element:<symbol>" or (Stage 1730) "mixture:<id>"
+	// ---- (Stage 1730, §13.27, §18 CV3) the named mixtures met: a page of the tables' panel, a row each (src/ui_mixtures.cpp)
+	bool mixture_page_open() const { return reference_page == 1 && page_open.starts_with("mixture:"); }
+	bool mixtures_shown() const; // the list, wholly the page shown
+	const std::vector<std::string> &mixture_rows() const; // the ids listed, in the order drawn: the file's as the list opens, one met while it is open after them (SM1: no row moves)
+	mutable std::vector<std::string> mix_rows;
+	mutable std::map<std::string, double> mix_since; // when each came into the list while it was open (its fade in); before all, where it stood there as it opened
+	mutable double mix_last = -1.0e9; // when the list was last drawn
+	static Rect mixture_row(size_t k);
+	bool mixtures_locate(std::string_view what, Rect &r) const; // "mixtures:<id>"
+	bool mixtures_press(float x, float y); // in the host's design
+	void mixtures_said(std::string_view name, std::string &label, std::string &value) const;
+	void paint_mixtures();
 	// (Stage 1699) a page stood on while another was opened from it keeps its calculator as it was (what is typed, the second substance, the answer, a job
 	// running): going back costs no work
 	struct PredKept {
@@ -1652,6 +1664,7 @@ struct Ui::Impl {
 		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
+		page::MixturePage mix; // (Stage 1730) a named mixture's: `mixture` null on any other page
 		std::vector<page::Fact> facts; // the page's, either kind
 		std::vector<std::string> sources;
 		std::vector<PagePart> parts;
@@ -3275,8 +3288,9 @@ struct Ui::Impl {
 	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
 	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
-	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
 	static constexpr int PAGE_COUNT = static_cast<int>(std::size(PAGES)), FIRST_TABLE_PAGE = 3;
+	static constexpr int MIXTURES_PAGE = 7; // (Stage 1730) the named mixtures met: in the tables' panel alone (the notebook's strip has no entry for it)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *CALC_TO_PAGE = "what one substance does with another: on its page (the "; // (Stage 1404)

@@ -1,0 +1,288 @@
+// Stage 1730: the compendium's Mixtures view (GAME_SPEC §13.27, §13.28, §18 CV3; docs/TDD_1730_MIXTURES_VIEW.md), at a person's pace: the list of the
+// named mixtures met, a mixture's page, its card, the ways in and out; and what is not met neither drawn nor told.
+#include "reference_hand.hpp"
+
+#include "chemdata/provenance.hpp"
+#include "chem/species.hpp"
+#include "lab/compendium.hpp"
+#include "lab/compendium_page.hpp"
+#include "lab/mixtures.hpp"
+#include "lab/tables.hpp"
+
+#include <set>
+
+using namespace refbody;
+using nlohmann::json;
+
+namespace {
+
+// a dish with 50 g of water and SALT_G of salt dissolved in it, a jar of chalk
+void open_dish(Hand &hand, double salt_g, bool secret = false) {
+	json b = { { "format", "chem-bench/2" }, { "grid", { 30, 16 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 }, { "humidity_pct", 0 } } } };
+	if (secret) {
+		b["limits"] = { { "secret", true } };
+	}
+	b["items"] = json::array({ { { "id", "dish" }, { "at", { 8, 7 } }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 80 },
+			{ "contents", { { "water", { { "g", 50 } } }, { "sodium_chloride_aq", { { "mol", salt_g / 58.44 } } } } } } });
+	std::string why;
+	hand.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.pause(0.5);
+}
+
+void with_met(Hand &hand, const std::vector<std::string> &mixtures) {
+	json j = json::parse(progress_of(many(), {}));
+	j["met_mixtures"] = mixtures;
+	hand.remember(j.dump());
+	hand.pause(0.5);
+}
+
+void open_mixtures(Hand &hand) {
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:mixtures");
+	hand.pause(0.6);
+}
+
+// the ids of the mixtures the screen draws (by name, a whole text of the panel or a card) or tells (the tree), from what is DRAWN and TOLD alone
+std::set<std::string> shown_mixtures(Hand &hand) {
+	std::set<std::string> out;
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::mixtures::Mixture &m : lab::mixtures::all()) {
+		for (const lab::DrawCommand &c : list.commands) {
+			if (c.type == lab::DrawCommand::Text && (c.color & 0xffu) > 0) {
+				const std::string text = list.text.c_str() + c.first;
+				if (text == m.everyday || text.find(m.scientific) != std::string::npos) {
+					out.insert(m.id);
+				}
+			}
+		}
+	}
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		for (const lab::mixtures::Mixture &m : lab::mixtures::all()) {
+			if (e.name == "mixtures:" + m.id || e.name == "mixture:" + m.id || e.name == "page:goto:mixture:" + m.id || e.value.find(m.scientific) != std::string::npos) {
+				out.insert(m.id);
+			}
+		}
+	}
+	return out;
+}
+
+std::string cv3(Hand &hand, const std::set<std::string> &shown) {
+	lab::compendium::Memory memory;
+	for (const std::string &id : hand.ui->met_mixtures()) {
+		memory.meet_mixture(id);
+	}
+	const std::vector<std::string> ids(shown.begin(), shown.end());
+	return lab::compendium::check_CV3(memory, ids);
+}
+
+// nothing of the panel's is drawn outside it: every text that begins in it ends in it
+void within_panel(Hand &hand) {
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type != lab::DrawCommand::Text || c.x < 1340.0f || c.y < 92.0f) {
+			continue;
+		}
+		const std::string text = list.text.c_str() + c.first;
+		const auto face = static_cast<lab::typeset::Face>(c.w >= 1.0f ? static_cast<int>(c.w) - 1 : 0);
+		const float right = c.x + static_cast<float>(lab::typeset::width(text, c.h, face));
+		CHECK_MESSAGE(right <= 1892.75f, text << " ends at " << right);
+		CHECK_MESSAGE(c.y + 0.25f * c.h <= 1012.75f, text << " at " << c.y);
+	}
+}
+
+} // namespace
+
+TEST_CASE("mixtures view: at a person's pace, a dish of salt water handled puts brine and air in the list and nothing else; before it the list is empty; a weak solution adds no brine, a secret bench's dish nothing (CV3) (Stage 1730)") {
+	struct Case {
+		double salt_g;
+		bool secret;
+		std::set<std::string> after;
+	};
+	for (const Case &c : { Case{ 6.0, false, { "air", "brine" } }, Case{ 0.5, false, { "air" } }, Case{ 6.0, true, {} } }) {
+		INFO("salt ", c.salt_g, " g, secret ", c.secret);
+		Hand hand;
+		open_dish(hand, c.salt_g, c.secret);
+		open_mixtures(hand);
+		CHECK(shown_mixtures(hand).empty());
+		CHECK(hand.alpha_of("none met yet: handle a vessel that holds one") > 200);
+		hand.press("item:dish"); // (the panel open beside it)
+		// each row that comes, comes over frames, and none stands anywhere but in its place (SM1)
+		std::map<std::string, std::vector<int>> strength;
+		for (int k = 0; k < 40; ++k) {
+			hand.frame();
+			for (const char *word : { "brine", "air" }) {
+				strength[word].push_back(std::max(0, hand.alpha_of(word)));
+			}
+		}
+		for (const auto &[word, a] : strength) {
+			for (size_t k = 1; k < a.size(); ++k) {
+				CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= 64, word << " frame " << k << ": " << a[k - 1] << " to " << a[k]);
+			}
+		}
+		const std::set<std::string> shown = shown_mixtures(hand);
+		CHECK(shown == c.after);
+		CHECK(cv3(hand, shown).empty());
+		CHECK((hand.alpha_of("none met yet: handle a vessel that holds one") > 200) == c.after.empty());
+		std::set<std::string> bad = shown;
+		bad.insert("limewater");
+		CHECK(cv3(hand, bad).rfind("CV3", 0) == 0);
+	}
+}
+
+TEST_CASE("mixtures view: at a person's pace, a row opens the mixture's page, a component there its own page, and back comes to the mixture, then to the mixtures' list (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine", "air" });
+	open_mixtures(hand);
+	hand.press("mixtures:brine");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "mixture:brine");
+	CHECK(hand.alpha_of("WHAT IS IN IT") > 200);
+	CHECK(hand.alpha_of("solute") > 200);
+	CHECK(hand.alpha_of("solvent") > 200);
+	within_panel(hand);
+	CHECK(cv3(hand, shown_mixtures(hand)).empty());
+	hand.press("page:goto:sodium_chloride");
+	hand.pause(0.5);
+	CHECK(hand.ui->compendium_page() == "sodium_chloride");
+	CHECK(hand.seen("page:goto:mixture:brine")); // (and the way back in: the mixtures it is in)
+	CHECK(shown_mixtures(hand) == std::set<std::string>{ "brine" });
+	hand.press("page:back");
+	hand.pause(0.5);
+	CHECK(hand.ui->compendium_page() == "mixture:brine");
+	hand.press("page:back");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(hand.seen("mixtures:brine"));
+	CHECK(hand.seen("mixtures:air"));
+	within_panel(hand);
+	// the panel's button from a mixture's page: its list; the compounds' button: theirs
+	hand.press("mixtures:air");
+	hand.pause(0.5);
+	within_panel(hand);
+	hand.press("tables:mixtures");
+	hand.pause(0.6);
+	CHECK(hand.seen("mixtures:air"));
+	hand.press("mixtures:air");
+	hand.pause(0.5);
+	hand.press("tables:compounds");
+	hand.pause(0.6);
+	CHECK(hand.seen("compendium:search"));
+	CHECK(hand.ui->compendium_page().empty());
+}
+
+TEST_CASE("mixtures view: at a person's pace, a rest on a mixture's name opens its card, a name in it its component's; a click on the name opens its page and pins nothing (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(hand.seen("mixture:brine", x, y));
+	hand.glide(x, y, 0.5);
+	hand.pause(1.0);
+	const auto shown = [&](const std::string &name) {
+		return std::any_of(hand.cards.begin(), hand.cards.end(), [&](const lab::Ui::NameCardView &c) { return c.open && c.name == name; });
+	};
+	REQUIRE(shown("mixture:brine"));
+	CHECK(hand.alpha_of("a mix") > 0);
+	hand.click();
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "mixture:brine");
+	for (const lab::Ui::NameCardView &c : hand.cards) {
+		CHECK_FALSE((c.open && c.pinned));
+	}
+}
+
+TEST_CASE("mixtures view: Tab's way: a row is told in words, and Enter on it opens its page; an unmet one is not in the tree and opens nothing (CV3) (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine" });
+	open_mixtures(hand);
+	std::string said;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		said = e.name == "mixtures:brine" ? e.label + ": " + e.value : said;
+		CHECK_MESSAGE(e.name.find("limewater") == std::string::npos, e.name);
+	}
+	CHECK(said.find("sodium chloride") != std::string::npos);
+	CHECK(said.find("solution") != std::string::npos);
+	hand.ui->focus("mixtures:brine");
+	CHECK(hand.ui->focused() == "mixtures:brine");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == "mixture:brine");
+	CHECK_FALSE(hand.seen("mixtures:limewater"));
+}
+
+TEST_CASE("mixtures view: the panel's change to the mixtures and from them is a fade, no frame's jump (SM1) (Stage 1730)") {
+	Hand hand;
+	with_met(hand, { "brine" });
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.8);
+	const std::string title = "Mixtures you have met (1)";
+	for (const bool in : { true, false }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen(in ? "tables:mixtures" : "tables:densities", x, y));
+		hand.glide(x, y, 0.4);
+		hand.held = true;
+		hand.frame();
+		hand.held = false;
+		std::vector<int> a{ std::max(0, hand.alpha_of(title)) };
+		for (int k = 0; k < 40; ++k) {
+			hand.frame();
+			a.push_back(std::max(0, hand.alpha_of(title)));
+		}
+		int between = 0;
+		for (size_t k = 1; k < a.size(); ++k) {
+			CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= 64, "in " << in << " frame " << k << ": " << a[k - 1] << " to " << a[k]);
+			between += a[k] > 0 && a[k] < 255 ? 1 : 0;
+		}
+		CHECK(between >= 4);
+		CHECK((a.back() == 255) == in);
+	}
+}
+
+TEST_CASE("mixtures view: every row's page has each of its numbers sourced (PG1), its components are the row's own, and a limit that is the game's choice is left off; the reverse index gives a substance in any of its states (Stage 1730)") {
+	const chem::SpeciesTable &table = lab::builtin_table();
+	std::string why;
+	const auto sources = chemdata::read_sources(pupil::read("data/sources.json"), chemdata::OFFICIAL, why);
+	REQUIRE_MESSAGE(sources != nullptr, why);
+	lab::page::Works works;
+	REQUIRE_MESSAGE(lab::page::read_works(pupil::read("data/references.json"), works, why), why);
+	lab::compendium::Memory memory;
+	for (const lab::mixtures::Mixture &m : lab::mixtures::all()) {
+		INFO(m.id);
+		lab::page::MixturePage p;
+		REQUIRE(lab::page::mixture_page(table, sources.get(), works, m.id, p));
+		CHECK(lab::page::check_PG1(p.facts, works).empty());
+		CHECK(p.works.size() == m.source.size());
+		memory.meet_mixture(m.id);
+	}
+	const auto facts = [&](const char *id) {
+		lab::page::MixturePage p;
+		REQUIRE(lab::page::mixture_page(table, sources.get(), works, id, p));
+		return p;
+	};
+	const lab::page::MixturePage brine = facts("brine"), lime = facts("limewater"), air = facts("air");
+	REQUIRE(brine.facts.size() == 1);
+	CHECK(brine.facts[0].value == "3.5 % by mass");
+	CHECK(lime.facts.empty()); // (nine tenths of the certificate's is the game's own choice: the rule says it, no number claims a source)
+	CHECK(lime.left_off.size() == 1);
+	REQUIRE(air.facts.size() == 5); // nitrogen, oxygen, carbon dioxide; argon; the traces' sum
+	CHECK(air.facts[0].value == "78.1 % of its molecules");
+	CHECK(air.facts[3].label.find("argon") != std::string::npos);
+	lab::page::MixturePage none;
+	CHECK_FALSE(lab::page::mixture_page(table, sources.get(), works, "sodium_chloride", none));
+	const auto in = [&](const char *species) {
+		std::set<std::string> out;
+		for (const lab::mixtures::Mixture *m : lab::compendium::mixtures_with(table, memory, species)) {
+			out.insert(m->id);
+		}
+		return out;
+	};
+	CHECK(in("water") == std::set<std::string>{ "brine", "limewater" });
+	CHECK(in("ice") == std::set<std::string>{ "brine", "limewater" });
+	CHECK(in("oxygen") == std::set<std::string>{ "air" });
+	CHECK(in("copper").empty());
+	CHECK(lab::compendium::mixtures_with(table, lab::compendium::Memory{}, "water").empty()); // (none met, none told)
+}
