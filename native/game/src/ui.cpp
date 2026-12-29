@@ -679,9 +679,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	impl->refresh();
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
-		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
+		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
 	}
-	impl->sound_opening = impl->default_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
+	impl->sound_opening = impl->opening_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
 	if (!told.empty()) {
 		impl->message = told;
 	}
@@ -2647,7 +2647,7 @@ void Ui::reset_view() {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("o", {}); // (Stage 200)
-	impl_->set_view(impl_->default_view()); // (Stage 290: what is placed, fitted; the room whole is whole_view's)
+	impl_->set_view(impl_->opening_view()); // (Stage 1669: a puzzle's is the fit; Stage 290: what is placed, fitted; the room whole is whole_view's)
 }
 
 void Ui::whole_view() {

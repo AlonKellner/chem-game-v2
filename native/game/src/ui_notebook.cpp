@@ -93,12 +93,12 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 	return ViewRoom{ l, t, r - l, b - t };
 }
 
-auto Ui::Impl::fit_view() const -> View {
+// what a fit takes in: what is placed, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
+auto Ui::Impl::fit_box() const -> std::optional<Rect> {
 	const std::optional<Rect> placed = placed_bounds();
 	if (!placed) {
-		return default_view();
+		return std::nullopt;
 	}
-	// (Stage 1669) and the squares the lesson's step is asking the hand to reach: what a player must see
 	float l = placed->x, t = placed->y, r = placed->x + placed->w, b = placed->y + placed->h;
 	if (tutorial && running()) {
 		const float sq = square();
@@ -114,7 +114,60 @@ auto Ui::Impl::fit_view() const -> View {
 			}
 		}
 	}
-	return view_fit(VIEW_ROOM, ViewRoom{ l, t, r - l, b - t }, FIT_CLOSE, FIT_MOST, view_limit());
+	return Rect{ l, t, r - l, b - t };
+}
+
+auto Ui::Impl::fit_view() const -> View {
+	const std::optional<Rect> box = fit_box();
+	if (!box) {
+		return default_view();
+	}
+	return view_fit(VIEW_ROOM, ViewRoom{ box->x, box->y, box->w, box->h }, FIT_CLOSE, FIT_MOST, view_limit());
+}
+
+// (Stage 1669, the user, 2026-12-29: "puzzles open with unreasonably far zoomed out scales") a puzzle's opening view is the fit itself, in the room the
+// screen's own panels leave: between the booknotes' columns, and right of the goal strip where the fit would stand under it; never wider than the grid
+auto Ui::Impl::opening_view() const -> View {
+	const std::optional<Rect> box = fit_box();
+	const bool game = std::any_of(view.goals.begin(), view.goals.end(), [](const Goal &g) { return g.game; });
+	if (!box || !game) {
+		return default_view();
+	}
+	const ViewRoom limit = view_limit();
+	const auto fit_in = [&](const ViewRoom &room) {
+		const float w = box->w * (1.0f + 2.0f * FIT_CLOSE), h = box->h * (1.0f + 2.0f * FIT_CLOSE);
+		float scale = FIT_MOST;
+		if (w > 0.0f) {
+			scale = std::min(scale, room.w / w);
+		}
+		if (h > 0.0f) {
+			scale = std::min(scale, room.h / h);
+		}
+		scale = std::max(scale, view_least(VIEW_ROOM, limit)); // (never wider than the grid, whatever the panels take)
+		View v;
+		v.scale = std::clamp(scale, view_least(VIEW_ROOM, limit), VIEW_MOST);
+		// the box's middle at the room's middle (the room's place on the screen: its left edge from VIEW_ROOM's)
+		v.x = box->x + box->w / 2.0f - (room.x + room.w / 2.0f - VIEW_ROOM.x) / v.scale;
+		v.y = box->y + box->h / 2.0f - (room.y + room.h / 2.0f - VIEW_ROOM.y) / v.scale;
+		return view_within(v, VIEW_ROOM, limit);
+	};
+	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
+	View v = fit_in(between);
+	const std::vector<const Goal *> goals = strip_goals();
+	if (!goals.empty()) {
+		// the strip stands top left, a column of GOAL_CHIPS_A_COLUMN chips, the next column beside it
+		const std::size_t rows = std::min<std::size_t>(goals.size(), GOAL_CHIPS_A_COLUMN), columns = (goals.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN;
+		const float sl = goal_strip_shown_x, st = goal_strip_shown_y;
+		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+		// the box on the screen under this view
+		const float bl = VIEW_ROOM.x + (box->x - v.x) * v.scale, bt = VIEW_ROOM.y + (box->y - v.y) * v.scale;
+		const float br = bl + box->w * v.scale, bb = bt + box->h * v.scale;
+		if (bl < sr && br > sl && bt < sb && bb > st) {
+			const float left = std::max(between.x, sr + 12.0f);
+			v = fit_in(ViewRoom{ left, between.y, between.x + between.w - left, between.h });
+		}
+	}
+	return v;
 }
 
 auto Ui::Impl::default_view() const -> View {

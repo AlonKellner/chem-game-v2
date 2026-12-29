@@ -1223,6 +1223,8 @@ struct Ui::Impl {
 	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
 	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
 	View fit_view() const;
+	std::optional<Rect> fit_box() const; // (what a fit takes in: what is placed, and the squares a lesson's step asks the hand to reach)
+	View opening_view() const; // (Stage 1669, the user, 2026-12-29) a puzzle's opening: the fit, in the room the screen's panels leave; Home's too
 	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
 	// and what is placed past it; the farthest zoom out shows no more than this, whole
 	ViewRoom view_limit() const;
