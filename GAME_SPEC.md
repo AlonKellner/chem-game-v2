@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1750.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1751.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5692,6 +5692,11 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 1746, `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`) The smoothstep is the surface's height, not the volume: what stands
+      is what the vessel holds below that height. In upright walls the two are one; in a funnel's point 2 mL of 56 stand
+      most of the way up. One emptied at once falls so too, back to what lies on its floor. What a first liquid holds up
+      comes in with it, never thicker than it will be; the dew on the glass is drawn from the edge of the liquid drawn.
+      Of two changes at once the newest is taken back first: at its first moment a vessel is as it was drawn before it.
       (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
       vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
       what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
@@ -6401,8 +6406,13 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25, pigmentation 0.5, the person
   half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
   to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
-  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. Held: within
-  a tenth of the reference at 0.1 to 2 degrees, on the CPU's build and on the GPU (`make glare-check`).
+  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. A pixel that
+  shows the wall (its own, or past a flame's shimmer: Stage 319) has the wall's light, never what its state last held: its
+  state is cleared where the wall is written, so the anchor carries none of it into a moving view (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`: a flame seen nearer left its light there, and the glare drew it at the
+  view's old scale, the user's flame ghosts). Held: within a tenth of the reference at 0.1 to 2 degrees, on the CPU's
+  build and on the GPU (`make glare-check`); a burner lit low, the view zoomed in at it by the wheel's notches and out,
+  then panned, back at the scale before the zoom no more light past the white than before it, within twice (`make glare-zoom`,
+  `data/plays/flame_zoom.json`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
