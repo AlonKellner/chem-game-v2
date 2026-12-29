@@ -75,4 +75,10 @@ inline double read_bar_stops(double ml, const std::vector<double> &all, const st
 	return ml;
 }
 
+// (Stage 1724 and 1709) the pour's line on a bed's top, `edge` the bed's volume: at or above it the line is no less than the bed and one pourable drop
+// (`near`), so the hand that stops there tips none of the bed out after the liquid; above that it is the pointer's own, so the line never turns back
+inline double bed_top_target(double at, double edge, double near, double most) {
+	return at > edge - 1e-9 ? std::min(std::max(at, edge + near), most) : at;
+}
+
 } // namespace lab

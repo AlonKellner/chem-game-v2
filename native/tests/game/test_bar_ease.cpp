@@ -173,3 +173,19 @@ TEST_CASE("bar stops: over random holdings (empty to full, films, nearly empty) 
 		REQUIRE_MESSAGE(why.empty(), why);
 	}
 }
+
+TEST_CASE("bar stops: a pour's line over a bed is monotone in the pointer's height - a film of 0.01 to 0.15 mL over the bed's top, the bed's drop added (Stages 1709, 1724)") {
+	std::mt19937 rng(11);
+	for (int run = 0; run < 3000; ++run) {
+		const double edge = std::uniform_real_distribution<double>(0.1, 5.0)(rng), film = std::uniform_real_distribution<double>(0.01, 0.15)(rng);
+		const double most = edge + film + (rng() % 2 ? 0.0 : 3.0), near = 0.05;
+		double prev = -1.0;
+		for (double e = 0.0; e <= most + 1e-9; e += film / 40.0) { // (the pointer goes up the bar: the volume it reads grows)
+			const double line = lab::bed_top_target(std::min(e, most), edge, near, most);
+			REQUIRE_MESSAGE(line >= prev - 1e-12, "the line turned back at " << e << " mL over a bed of " << edge << " (film " << film << ")");
+			REQUIRE(line <= most + 1e-12);
+			prev = line;
+		}
+		CHECK(lab::bed_top_target(edge, edge, near, most) == doctest::Approx(std::min(edge + near, most)));
+	}
+}
