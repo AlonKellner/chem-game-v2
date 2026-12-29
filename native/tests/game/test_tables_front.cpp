@@ -467,6 +467,13 @@ TEST_CASE("tables front: a chosen vessel hidden under the open panel shows no ca
 		hand.pause(1.0);
 		if (col == 50) {
 			CHECK_MESSAGE(!card_of(hand, "chosen", left, right), "hidden, it shows none: at " << left);
+			// (Stage 1749, review) chosen and not hovered: the pointer away from it shows none, as on main; and the keys on it, which count as hovered, show none from behind the panel either
+			hand.glide(700.0f, 200.0f, 0.5);
+			hand.pause(1.0);
+			CHECK_MESSAGE(!card_of(hand, "chosen", left, right), "chosen, the pointer away: no card");
+			hand.ui->focus("item:chosen");
+			hand.pause(1.0);
+			CHECK_MESSAGE(!card_of(hand, "chosen", left, right), "the keys on it, under the panel: no card out from behind it, at " << left);
 		} else {
 			REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "in sight, its card is shown");
 			CHECK_MESSAGE((left > 0.0f && right < PANEL_X), "clear of the panel: " << left << " to " << right);

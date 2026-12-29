@@ -5,13 +5,13 @@ The user, 2026-12-29: outline on hover, held and focus; the info card only while
 ## Behaviour
 
 - One shared hovered state (`Ui::Impl::hovered_item()`): the vessel `hud_hover` holds (after `HOVER_SWITCH_S`), or the keyboard's focus when keys are shown. The outline and the card both read it.
-- `focus_targets()`: 1.0 for a chosen, held, pour source or target, or stirred vessel; `HOVER_LEVEL` (0.55) for the hovered. At most two strengths. `focus_follow()` eases each level (SM1: nothing changes in one frame), so a hand crossing from one vessel to the next crossfades, never two at rest.
-- `hud_items()`: only the hovered vessel's card. A chosen vessel has none while the pointer is away. Its action arc and knobs stay.
+- `focus_targets()`: 1.0 for a chosen, held (a pour's tilted source is drawn by its own turn, with none), pour-target or stirred vessel; `HOVER_LEVEL` (0.55) for the hovered. At most two strengths. `focus_follow()` eases each level (SM1: nothing changes in one frame), so a hand crossing from one vessel to the next crossfades, never two at rest.
+- `hud_items()`: only the hovered vessel's card. A chosen vessel has none while the pointer is away. Its knobs, which are on the card, go with it: a burner's knobs need a hover (the arc is a later stage).
 - What a card says is untouched (Screen's S3 does that).
 
 ## Tests
 
-New `test_hover_outline.cpp` (5 cases): hover brings an outline of about 0.55 alpha and its card over 0.15 s by frames, away takes both; a shift-chosen vessel keeps a full outline without a card, the pointer back brings it; held: outlined, no card; crossfade vessel to vessel; keys' focus counts as hover.
+New `test_hover_outline.cpp` (7 cases): hover brings an outline of about 0.55 alpha and its card over 0.15 s by frames, away takes both; a shift-chosen vessel keeps a full outline without a card, the pointer back brings it; held: outlined, no card; crossfade vessel to vessel; keys' focus counts as hover; a vessel held is full and changes nothing in a frame when set down (a set-down vessel stands chosen, so it keeps its outline); a sweep over four vessels of the crowded bench never shows more than two outlines nor jumps one in a frame; at the least and a close zoom the hovered vessel has its outline and card. **Not covered by a test:** a pour's target and a stirred vessel at full strength (the pour needs a held source over a target, and a stir the readout's selected vessel; neither is reachable from the demo bench by the pointer alone); their levels are one line each in `focus_targets()`, read by the same easing the tests above hold. The SM1 easing runs with the frame's own seconds every frame (`focus_follow(seconds)` in `Ui::frame`, and `at_rest()` counts `focus_moving()`), so a busy bench's kept frames ease it too.
 
 Old tests ported. Each changed only how the card is brought up, with every check kept:
 

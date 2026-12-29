@@ -8157,7 +8157,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
-- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card; a chosen, held, pour or stirred vessel is outlined in full.
+- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card; a chosen, held (not a pour's tilted source), pour-target or stirred vessel is outlined in full.
 - **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
   complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
   elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
@@ -8174,12 +8174,12 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
-  empty vessel or a thing its picture. **What is chosen, and what the pointer is over, is told on a card beside it**,
+  empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
   a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
   level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
   solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
   upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
-  chosen or hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
+  hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
   pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
   "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
 

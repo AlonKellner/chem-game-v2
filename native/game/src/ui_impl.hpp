@@ -3174,7 +3174,8 @@ struct Ui::Impl {
 	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
-	void focus_follow(); // the chosen as they are now, and when they changed
+	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
+	bool focus_moving() const; // one still on its way (at_rest)
 	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)

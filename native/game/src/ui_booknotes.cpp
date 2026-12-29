@@ -1323,7 +1323,7 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 }
 
 // (Stage 1749, the user 12-27 and 12-29: "the vessel's outline in every direct interaction") the hovered vessel: one state,
-// read by the outline, the card and the action arc. The pointer's (the one a press would take, once it has stayed
+// read by the outline and the card (the action arc, a later stage, will read it too). The pointer's (the one a press would take, once it has stayed
 // HOVER_SWITCH_S); with no pointer on one, the vessel the keys are on (kb_shown: a pointer's press hides it)
 int Ui::Impl::hovered_item() const {
 	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover)) {
@@ -1351,12 +1351,9 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	for (const int i : focus_chosen()) {
 		put(i, 1.0f);
 	}
-	// held: in the hand (a pour's tilted one is drawn by its own turn); a pour's target, and its source while the pair's bars stand
+	// held: in the hand (a pour's source, tilted, is drawn by its own turn and has none); a pour's target
 	if (drag >= 0 && !pouring && !panel) {
 		put(drag, 1.0f);
-	}
-	if (alongside.on && !pouring) {
-		put(alongside.drag, 1.0f);
 	}
 	if (pouring && pour_over >= 0) {
 		put(pour_over, 1.0f);
@@ -1372,12 +1369,14 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	put(hovered_item(), HOVER_LEVEL);
 }
 
-void Ui::Impl::focus_follow() {
-	const double dt = focus_at < -1.0e8 ? 1.0e9 : std::clamp(a11y_clock - focus_at, 0.0, 1.0);
+// (Stage 1749, review: SM1) the outlines ease with the frame's own seconds, every frame, a frame that keeps the batch's too
+// (Ui::frame, before the branches); the first call stands them at once (a bench loaded with something chosen)
+void Ui::Impl::focus_follow(double seconds) {
+	const double dt = focus_at < -1.0e8 ? 1.0e9 : std::clamp(seconds, 0.0, 1.0);
+	focus_at = 0.0;
 	if (dt <= 0.0) {
 		return;
 	}
-	focus_at = a11y_clock;
 	std::map<int, float> want;
 	focus_targets(want);
 	const float step = static_cast<float>(dt / static_cast<double>(FOCUS_FADE_S));
@@ -1395,8 +1394,21 @@ void Ui::Impl::focus_follow() {
 	}
 }
 
+// (at_rest) an outline still on its way to its level
+bool Ui::Impl::focus_moving() const {
+	std::map<int, float> want;
+	focus_targets(want);
+	for (const auto &[i, level] : focus_level) {
+		const auto it = want.find(i);
+		if (level != (it == want.end() ? 0.0f : it->second)) {
+			return true;
+		}
+	}
+	return std::any_of(want.begin(), want.end(), [&](const auto &w) { return focus_level.count(w.first) == 0 && w.second > 0.0f; });
+}
+
 void Ui::Impl::paint_focus_outline() {
-	focus_follow(); // (a choice painted before a frame has passed: from now)
+	focus_follow(0.0); // (a choice painted before any frame: stands as it is)
 	if (focus_rings.size() > 64) {
 		focus_rings.clear();
 	}

@@ -126,7 +126,7 @@ TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointe
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha == 255);
 }
 
-TEST_CASE("hover outline: held in the hand, the vessel is outlined; set down, it fades (Stage 1749)") {
+TEST_CASE("hover outline: held in the hand, the vessel is outlined in full, set down it changes nothing in a frame (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
@@ -138,6 +138,19 @@ TEST_CASE("hover outline: held in the hand, the vessel is outlined; set down, it
 	CHECK_MESSAGE(held.rects > 0, "a vessel in the hand has no outline");
 	CHECK(held.alpha > 200);
 	CHECK_FALSE(card_of(*ui, "beaker")); // (the cards stand aside while a hand carries)
+	// set down (the pointer stays on it): it stands chosen, and nothing changes in a frame
+	ui->pointer(px, py, true); // (a plain click took it up; the next sets it down)
+	ui->pointer(px, py, false);
+	int was = held.alpha, jump = 0, last = 255;
+	for (int k = 0; k < 90; ++k) {
+		ui->frame(1.0 / 60.0);
+		const Ring r = ring_near(*ui, px, py, 120.0f);
+		jump = std::max(jump, std::abs(r.alpha - was));
+		was = r.alpha;
+		last = r.alpha;
+	}
+	CHECK_MESSAGE(jump < 100, "the outline changed in a frame by " << jump);
+	CHECK_MESSAGE(last > 0, "set down, the vessel keeps an outline (a vessel set down stands chosen)");
 }
 
 TEST_CASE("hover outline: moving from one vessel to the next crosses over by frames, never two hovered outlines at rest (Stage 1749)") {

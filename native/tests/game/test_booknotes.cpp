@@ -683,10 +683,23 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	CHECK(liquid.find("(aq)") != std::string::npos);
 	CHECK(liquid.find("(g)  ") == std::string::npos);
 	// over the beaker's top, over the liquid: its level again
-	ui->pointer(960.0f, 200.0f, false);
-	for (int k = 0; k < 15; ++k) {
-		ui->frame(1.0 / 60.0);
+	{ // (Stage 1749: the card is the hovered vessel's: out of the glass first, so the card goes, then back on the glass above the liquid)
+		float top = y;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			top = e.name == "item:beaker" ? e.y + 4.0f : top;
+		}
+		ui->pointer(960.0f, 200.0f, false);
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(card_now().empty());
+		ui->pointer(x, top, false);
+		for (int k = 0; k < 15; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
 	}
+	REQUIRE(!card_now().empty()); // (a card is drawn, over the liquid: it is the level's)
+	CHECK(card_now().find("liquid 15") != std::string::npos);
 	CHECK(card_now().find("(aq)") == std::string::npos);
 }
 
@@ -900,12 +913,20 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	{ // (the card is the hovered vessel's: the pointer back on it, Stage 1749)
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(reach::locate(*ui, "item:blue", x, y));
-		ui->pointer(x, y, false); // (on the glass: the card is the hovered vessel's, and names the layer there, Stage 1749)
+		for (const lab::a11y::Element &e : ui->elements()) {
+			y = e.name == "item:blue" ? e.y + 4.0f : y; // (the glass above the liquid)
+		}
+		away(*ui); // (the pointer leaves: the card goes, and with it the layer last pointed at)
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(card_now().empty());
+		ui->pointer(x, y, false); // (the card is the hovered vessel's, back at its whole level, Stage 1749)
 	}
 	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
-	CHECK(card_now().find("of 2") != std::string::npos); // (still the two-layer vessel's card: "layer n of 2")
+	CHECK(card_now().find("in 2 layers") != std::string::npos);
 }
 
 // (Stage 1345, found by Stage 773's yield) a text player's steps, nothing painted between them: a burner's card painted
