@@ -39,3 +39,5 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 - `goals_table.py` now reads each goal's shipped `label` (40 characters at most) and holds it to its terms; the four terms a label says in words are named in its `WAIVED`.
 - The notices branch of `next_under` is back (one line); an opened circuit moves the list right (`goal_strip_x`).
 - A row's element carries its label with the goal's name (a screen reader hears "0.3 g rust, no zinc white" too); `GOALS_PILL_AT` and GAME_SPEC's "goals' pill" are gone.
+
+passes on base: puzzle next: a goal list of two columns (Supplies pinned open) puts the button under the notices panel, which fades it and takes its press, the puzzle staying open (Stage 1670; Stage 1722): main already puts the button under the notices panel; this case holds that branch against the list's new column (it had no case that reached it), so it is a guard and passes on main by design.
