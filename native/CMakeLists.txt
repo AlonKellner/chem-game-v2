@@ -1214,12 +1214,18 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    # (Stage 1737) a bottle tilted to pour into a beaker beside another, held and righted, the room whole in view: a body that
+    # turns, carried by its turn, held to O50 and its rows (its near marks, each over a million pixels stepped, measured for
+    # the TDD and not here)
+    add_test(NAME carry_record_poured COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/poured.json --marks 'tilt far,held far,upright far' --step 6 --json carry_poured_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_poured_run.json")
+    set_property(TEST carry_record_poured APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
+    set_tests_properties(carry_record_poured PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     if(CHEM_COVERAGE)
         # (Stage 925) in the coverage tree alone, one thread: on four the optics loop's shared counters are fought over
         # (a GitHub runner: carry_record not done in 3300 s on four threads, done in 1398 s on one), so the map never had
         # them and main's gates ran both at every change. The pool's own lines are carry_torn_without's (four threads).
         # Under ASan and in the gates the four threads stay: they are part of what these two test.
-        set_tests_properties(carry_record carry_record_over PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
+        set_tests_properties(carry_record carry_record_over carry_record_poured PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
     endif()
     # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
     add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")

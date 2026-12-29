@@ -397,7 +397,7 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	CHECK(bottle > 400 / (sparse() * sparse()));
 }
 
-TEST_CASE("tear: a bottle turned to pour and back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turns, where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
+TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned to pour and back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turns, where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
 	// poured.json's "tilt far" and "upright far": the dichromate bottle turned to pour into a beaker by hand, the room whole in
 	// view, and back upright. Before Stage 1737 a body that turned was not carried (GAME_SPEC §12.3): its pixels waited their
 	// tiles' turns up to eight frames, showing the bottle as it stood then, in strips. The same frames without the carry are

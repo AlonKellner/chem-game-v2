@@ -6,8 +6,8 @@ steps them, and holds each frame of a move to the truth of its scene (GAME_SPEC 
 is", lab/tear.hpp): the share of the pixels a move changed that show an earlier frame instead (torn: a ghost, a hole,
 a lagging piece), mark by mark. This holds a run's rows to two things:
 
-  O50 (GAME_SPEC §18), on every mark but those that turn a body (TURNED below: measured, their rows recorded, not
-  held): no judged frame in which it does not hold (the study's own count, by lab::check_O50's limits).
+  O50 (GAME_SPEC §18), on every mark (Stage 1737: a body turned in hand too, carried by its turn): no judged frame in
+  which it does not hold (the study's own count, by lab::check_O50's limits).
 
   The record (bench/carry/<play>.json): no mark's mean share, worst frame's share, most ghosts or most holes above
   what stands, by more than what differs between machines (the frames are single precision, and the pass's own
@@ -23,7 +23,6 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TURNED = ("pour", "upright") # a body turned in hand: its picture would have to turn with it (docs/TDD_578, Open)
 # what a row may be over its record by: (of its value, and at least)
 # (Stage 583) over_share, over_share_worst: where a moved body is over another; held where the record has them
 SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3), "over_share": (0.10, 0.5), "over_share_worst": (0.15, 2.5), "jump_share": (0.10, 0.5), "over_jump_share": (0.10, 0.5)}
@@ -31,7 +30,7 @@ NOTE = ("How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC �
 		"chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, "
 		"in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled "
 		"pixels, every step-th). make carry-check fails where a mark is worse than its row, or O50 does not hold in a "
-		"straight move; make carry-record writes it (APPROVED=1 for a row worse).")
+		"move; make carry-record writes it (APPROVED=1 for a row worse).")
 
 
 def record_path(play):
@@ -79,9 +78,9 @@ def let_be(mark, row, play):
 
 
 def held(run, play=""):
-	"""The marks O50 does not hold in, as lines (the turned ones are let be, and a known-wrong row's frames)."""
-	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
-			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark not in TURNED and mark != "all"]
+	"""The marks O50 does not hold in, as lines (a known-wrong row's frames let be)."""
+	return ["carry %s: O50 does not hold in %d frames of a move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
+			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark != "all"]
 
 
 # (Stage 1579) what a move leaves on a screen, some of it at least: 'across' was recorded as zero in all of them from
@@ -118,9 +117,10 @@ def save(path, run):
 
 def self_test():
 	row = {"judged": 100, "share": 2.0, "share_worst": 8.0, "ghost_most": 9, "hole_most": 8, "lagging_most": 27, "off_most": 79, "clean_most": 1, "o50": 0}
-	run = {"format": "chem-carry/1", "play": "p", "step": 4, "marks": {"across": dict(row), "pour": dict(row, share=30.0, o50=40), "all": dict(row)}}
+	run = {"format": "chem-carry/1", "play": "p", "step": 4, "marks": {"across": dict(row), "pour": dict(row, share=6.0), "all": dict(row)}}
 	record = json.loads(json.dumps(run))
-	assert verdict(run, record)[0] # as recorded; the turned mark's O50 is let be
+	assert verdict(run, record)[0] # as recorded
+	assert not verdict(dict(run, marks=dict(run["marks"], pour=dict(row, share=6.0, o50=1))), record)[0] # (Stage 1737) O50 in a turn, as in any move
 	assert verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=2.2))), record)[0] # within what machines differ by
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=2.4))), record)[0] # the mean worse
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, share_worst=10.0))), record)[0] # the worst frame worse
@@ -198,7 +198,7 @@ def main(argv):
 		invariant = held(run["marks"], run.get("play", ""))
 		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
 			print("\n".join(invariant))
-			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
+			print("carry record: not written: O50 does not hold in a move (no approval takes that)")
 			return 1
 		empty = still(run["marks"], "measured")
 		if empty: # (Stage 1579) no approval writes a record that measures nothing
