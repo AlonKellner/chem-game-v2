@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -56,6 +57,14 @@ Stands stands(const lab::Lab &l, const std::string &id) {
 	s.foot = x.held_cm;
 	s.rim = x.held_cm + gx->height - s.level;
 	return s;
+}
+
+// how high what lies in the bath stands, laid level, over its floor, cm: its liquid's surface where that covers it
+double heap(const lab::Lab &l, const std::string &id) {
+	const lab::ItemView o = item(l, item(l, id).stands_in);
+	const lab::glass::Vessel *g = lab::glass::find(o.glassware, o.nominal_ml);
+	REQUIRE(g != nullptr);
+	return g->level(std::max(o.held_ml(), o.condensed_ml) + o.displaced_ml) - g->floor;
 }
 
 // a `size` mL beaker of `ml` of water and a 50 mL one of `held` g beside it, a 250 mL one of water to pour
@@ -148,7 +157,7 @@ TEST_CASE("bath held: a second vessel, and a pour into the bath, raise what is h
 
 TEST_CASE("bath held: every bench with a bath: what fits in it stands with its rim over the surface (Stage 1752)") {
 	int held = 0;
-	for (const char *id : { "cold_back", "first_crystal", "both_alone", "no_cold_bath", "water_three_ways", "four_clear_cups", "copper_from_blue", "salt_fire", "clean_chalk", "blue_out" }) {
+	for (const char *id : { "cold_back", "first_crystal", "both_alone", "no_cold_bath", "water_three_ways", "four_clear_cups", "copper_from_blue", "salt_fire", "clean_chalk", "blue_out", "base_leaves" }) {
 		CAPTURE(id);
 		json b = json::parse(pupil::read("data/puzzles/" + std::string(id) + ".json"));
 		b.erase("setup");
@@ -166,6 +175,9 @@ TEST_CASE("bath held: every bench with a bath: what fits in it stands with its r
 				const Stands s = stands(*l, i.at("id"));
 				if (s.foot > 0.0) {
 					++held;
+					if (const double h = heap(*l, i.at("id")); h > s.rim + s.level) { // (its ice more than its water fills: listed, docs/TDD_1752)
+						MESSAGE("a heap over the rim: " << std::string(id) << ", " << i.at("id") << " in " << bath << ": the ice laid level " << h << " cm over the floor, the rim " << s.rim + s.level);
+					}
 					CHECK_MESSAGE(s.rim >= 1.0 - 1e-3, i.at("id") << " in " << bath << ": " << s.rim);
 					CHECK(s.foot >= 0.5 - 1e-6);
 				} else {
@@ -202,4 +214,44 @@ TEST_CASE("bath held: on the screen it is drawn as high as the lab holds it (Sta
 	CHECK(mid_cm == doctest::Approx(2.0));
 	CHECK(px_cm > 3.0);
 	CHECK((low - held) / px_cm == doctest::Approx(held_cm).epsilon(0.03));
+}
+
+TEST_CASE("bath held: in the ice baths of puzzles 24, 28 and 41 the rim is over the ice too, for as long as they are stood in (Stage 1752)") {
+	const std::pair<const char *, const char *> STOOD[] = { { "cold_back", "cup" }, { "both_alone", "cup" }, { "four_clear_cups", "pan_1" } };
+	for (const auto &[id, cup] : STOOD) {
+		CAPTURE(id);
+		auto l = open(json::parse(pupil::read("data/puzzles/" + std::string(id) + ".json")).dump());
+		ok(*l, json{ { "do", "stand" }, { "item", cup }, { "in", "bath" } }.dump());
+		for (int k = 0; k < 4; ++k) {
+			const Stands s = stands(*l, cup);
+			CHECK(s.rim + s.level > heap(*l, cup) + 0.5);
+			ok(*l, R"({"do": "wait", "seconds": 600})");
+		}
+	}
+}
+
+TEST_CASE("bath held: puzzle 24 as a player may do it, the bath stirred, the cup taken out and put back: held again, and the saltpetre comes (Stage 1752)") {
+	auto l = open(json::parse(pupil::read("data/puzzles/cold_back.json")).dump());
+	const auto grams = [&] {
+		double g = 0.0;
+		for (const auto &c : item(*l, "cup").contents) {
+			g += c.species == "potassium_nitrate" ? c.g : 0.0;
+		}
+		return g;
+	};
+	ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	ok(*l, R"({"do": "stir", "vessel": "bath", "on": true})");
+	ok(*l, R"({"do": "stir", "vessel": "cup", "on": true})");
+	ok(*l, R"({"do": "wait", "seconds": 600})");
+	CHECK(stands(*l, "cup").rim >= 0.7 - 1e-2);
+	ok(*l, R"({"do": "place", "item": "cup", "at": [6, 23]})");
+	ok(*l, R"({"do": "wait", "seconds": 60})");
+	CHECK(item(*l, "cup").held_cm == 0.0);
+	ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	const Stands s = stands(*l, "cup");
+	CHECK(s.foot >= 0.5 - 1e-6);
+	CHECK(s.rim >= 1.0 - 1e-3);
+	ok(*l, R"({"do": "wait", "seconds": 900})");
+	MESSAGE("out for a minute and back: " << grams() << " g at " << item(*l, "cup").celsius << " C");
+	CHECK(grams() >= 5.0);
 }

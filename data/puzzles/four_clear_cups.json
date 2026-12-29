@@ -266,11 +266,11 @@
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 600,
-					"particles": 12000
+					"g": 500,
+					"particles": 10000
 				},
 				"water": {
-					"g": 200
+					"g": 500
 				}
 			}
 		},

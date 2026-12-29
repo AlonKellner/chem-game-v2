@@ -293,7 +293,7 @@
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
-   "bench": "612131079add833d",
+   "bench": "e1d1dfc333774ee3",
    "says": "same"
   },
   "25": {
@@ -323,7 +323,7 @@
   "28": {
    "id": "both_alone",
    "text": "a6e1fd801ade076d",
-   "bench": "5591a6b7ebf0f391",
+   "bench": "d462688312ae5c0d",
    "says": "same"
   },
   "29": {
@@ -397,7 +397,7 @@
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "ff64971d07c3fe45",
+   "bench": "2794419883647338",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead (they stay unless the user says otherwise), six test tubes for ten, and two pans the text does not name",
    "owner": "Puzzle",
