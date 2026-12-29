@@ -47,6 +47,22 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | the made prediction's term out of the list | `a prediction made is no longer typed into ...` | `:533`, `:539` |
 | the 6 px out | `the reactions scrolled to their end ...` | `:586` (strength 146 of 255) |
 
+### After its first review (354e5d9db) and the Judge's word on request 1934
+
+- A vessel's card is always whole on the screen and clear of the open panel. Where neither side of the vessel has the card's room (a view zoomed in) it stands at the screen's left edge or the
+  room's right, whichever hides the less of the vessel; a burner's card likewise is moved in from the right.
+- A vessel whose middle lies under the panel and whose side stands in sight keeps its card: chosen, while 16 px of it are seen; under the pointer, while any is.
+- `test_tables_round3.cpp`'s Escape list: a taker that lies over another is named with it (`UNDER`: the chips and the pour menu, each over the vessel in hand: one Escape more); every other
+  leaves nothing open after its own.
+- An element's name on a compound's card BESIDE the open panel is pressed at a person's pace: a case of its own.
+
+| mend taken out | test (`test_tables_front.cpp`) | the failing line |
+|---|---|---|
+| the card's place as it was | `at 4x, a chosen vessel's card is whole ...` | the vessel 590 to 770, its card from -30 |
+| hidden by the middle alone | `a rest on the part of a large vessel that stands in sight ...` | no card |
+
+A sweep of every second column (kept out of the suite: 54 s) also had, at 2x, a card from 1195 to 1767 over the panel before the mend, and none after.
+
 ## Tests
 
 New (names end `(Stage 1714)`), in `test_name_cards.cpp`:
@@ -101,4 +117,4 @@ the 45-file batch, the a11y run, the gate).
 
 - The element's card is not the page's head (above). The sidebar is Stage 1712's.
 - The gesture `element_card` is not run locally (a window); the remote gate runs it.
-- No picture was made.
+- Pictures: a card beside the open panel at whole view and zoomed in, and an element's page opened by its name (the ask's evidence).
