@@ -48,6 +48,7 @@ const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what e
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
 const float CARRY_TURNED = 8.0; // (Stage 1737) a turned body's carry: w is CARRY_TURNED and its sine, either way (lab/optics_scene.hpp)
+const float CARRY_FRESH = 2.0; // (Stage 1737) a small body reshaped: its pixels traced afresh (lab/optics_scene.hpp)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -12000,7 +12001,8 @@ bool carried_over_another(Path q) {
 			if (j >= n) {
 				break;
 			}
-			carried = carried || int(scene_vec(CARRY_BASE + 1 + j).x) == b;
+			vec4 c = scene_vec(CARRY_BASE + 1 + j);
+			carried = carried || (int(c.x) == b && !(c.w > CARRY_FRESH - 0.5 && c.w < CARRY_FRESH + 0.5)); // (Stage 1737: one traced afresh stood)
 		}
 		went = went || carried;
 		stood = stood || !carried;
@@ -13627,7 +13629,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 		int body = -1;
 		if (k >= 0) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
-			if (c.w > 0.5 && c.w < 1.5) {
+			if (c.w > 0.5 && c.w < CARRY_FRESH + 0.5) {
 				continue; // (reshaped: it stands where it stood, and no other's pixel is its)
 			}
 			body = int(c.x);
@@ -13658,6 +13660,9 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			}
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
+				if (c.w > CARRY_FRESH - 0.5 && c.w < CARRY_FRESH + 0.5) {
+					return vec3(0.0, 0.0, 2.0); // (Stage 1737: small and reshaped: its history starts again at once)
+				}
 				carry_over = carried_over_another(q);
 				if (c.w > CARRY_TURNED - 1.0) {
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
