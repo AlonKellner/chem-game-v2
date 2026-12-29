@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/bar_monotone.hpp"
 #include "lab/right_panel.hpp"
 
 #include "lab/sound.hpp"
@@ -78,7 +79,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <deque>
 #include <cstring>
 #include <future>
@@ -983,8 +983,10 @@ struct Ui::Impl {
 		std::string query, only; // (the view's cabinet: Impl::composed)
 		int tab = 0;
 		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
-		std::string why;
+		std::string why, mid_why;
 		int64_t done = 0, steps = 0;
+		std::vector<std::pair<int64_t, std::string>> mids; // (Stage 1673) a turn's command, at the tick of its round
+		size_t next_mid = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
 		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
 		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
@@ -1178,6 +1180,8 @@ struct Ui::Impl {
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 	double achieved = 0.0; // the clock's speed kept to, over the last frames
+	double achieved_for = 1.0; // (Stage 1673) the pour's pace `achieved` was last kept to, to rescale it by when the speed changes
+	double budget_used_ms = 0.0; // (Stage 1673) what the steps of a frame took of the budget (its test)
 	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
 	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on
 	// its screen; the scene the probes read (the pass's own, without their heads and cables), and when it was made
@@ -2220,6 +2224,26 @@ struct Ui::Impl {
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
 	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
+	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
+	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
+	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
+	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
+	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
+	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
+	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
+	struct Mid {
+		int round;
+		std::string text;
+	};
+	std::vector<Mid> mids;
+	int mid_rounds = 1;
+	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
+	double steps_share = 1.0;
+	int64_t mid_ticks = 0; // the ticks the frame owed when its turns were placed (a cut frame's replay places them as it did)
+	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
+	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
@@ -2231,6 +2255,13 @@ struct Ui::Impl {
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
 	double reach_cm = 0.0, reach_v = 0.0;
+	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
+	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
+	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's
+	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
+	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
+	double ramp_s = 0.0, ramp_tilt = 0.0;
+	bool ramp_due = false; // a pour is eased in once where it begins: at the approach's end, and where the bar's wait ends and it goes on (Waits to Pours)
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
@@ -2270,7 +2301,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0;
+	static constexpr double STILL_S = 1.0 / POUR_PACE;
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -2337,7 +2368,7 @@ struct Ui::Impl {
 	std::vector<double> bar_layers() const;
 	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
 	// the line between two layers stops there (Stage 1232)
-	static constexpr float LAYER_SNAP_PX = 24;
+	static constexpr float LAYER_SNAP_PX = 15; // (Stage 1709: was 24; Stage 1232 aims 14 px off the line, one to spare)
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
 	// (Stage 1398, GAME_SPEC §13 water tap, held under it; ui_tap.cpp) a vessel in hand held under a water tap's spout and
@@ -2403,7 +2434,7 @@ struct Ui::Impl {
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
 	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
-	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = 0.25;
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = lab::CROSSING_S;
 	struct SlotEase {
 		std::vector<float> from, to;
 		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)
@@ -2417,14 +2448,14 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
-	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
 	float veil_goal() const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
 		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
 	}
+	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
+	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
@@ -4058,7 +4089,10 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
+	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
+	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

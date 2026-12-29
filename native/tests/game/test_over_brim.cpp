@@ -333,10 +333,10 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	ui->pointer(tx, ty, true); // held over it: pouring by hand
 	float foot = -1.0f, most_foot = 0.0f, top = -1.0f, most_top = 0.0f;
 	int ran = 0;
-	for (int f = 0; f < 330; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later)
+	for (int f = 0; f < 165; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later; Stage 1673: at twice the clock's speed, half the frames)
 		ui->frame(1.0 / 60.0);
 		const Box s = box(ui->optics(), "cold~stream");
-		if (f >= 70) { // (its first bit landed)
+		if (f >= 35) { // (its first bit landed)
 			REQUIRE_MESSAGE(s.body >= 0, "frame " << f << ": no stream");
 			if (foot >= 0.0f) {
 				most_foot = std::max(most_foot, std::fabs(s.foot() - foot));
@@ -361,7 +361,7 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	CHECK(most_foot < 3.0f);
 	// (the user's look: a stream into a full vessel stopped short of it; it reaches its surface, at its brim)
 	CHECK(std::fabs(foot - dish.y) < 2.0f);
-	CHECK(ran > 200);
+	CHECK(ran > 100); // (Stage 1673: the same span of the lab's clock, in half the frames)
 	// (its top: where it comes over the brim, as high over it as it is thick, so a little higher as the hand's rate grows;
 	// never begun again down the wall)
 	CHECK(most_top < 0.1f * dish.h);
@@ -460,8 +460,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
 	int detached = 0;
-	for (int f = 0; f < 570; ++f) { // (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
-		if (f == 330) {
+	int64_t let_go_ticks = 0;
+	for (int f = 0; f < 2000 && !(f > 165 && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
+		if (f == 165) {
+			let_go_ticks = ui->lab().view().ticks;
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
 		ui->frame(1.0 / 60.0);
@@ -483,10 +485,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 					step_front = std::min(step_front, b.foot() - a.foot());
 				}
 			}
-			if (f < 330 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+			if (f < 165 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
 				most_front = std::max(most_front, step_front);
 			}
-			if (f > 330 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+			if (f > 165 && b.y > dish.y + 3.0f && step_top < 1e8f) {
 				++detached;
 				most_top = std::max(most_top, step_top);
 			}
@@ -676,7 +678,7 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 		was = one ? now : Box{};
 	}
 	MESSAGE("the rivulet as one body " << held << " frames, " << begun.size() << " lengths begun, at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
-	CHECK(held > 30);
+	CHECK(held > 30 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(begun.size() >= 2); // (the rate moved on and new lengths began; Stage 427: begun, not at once, as the moment two
 	                          // overlap is a frame or two either way)
 	CHECK(most_x < 1.25f);
@@ -752,7 +754,7 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 		most_top = std::max(most_top, std::fabs(c.coat.y - b.coat.y));
 	}
 	MESSAGE("poured over " << over << " frames, the rivulet whole " << whole << ", its lengths drawn changing " << lengths_changed << " times; at most a frame: x " << most_x << ", w " << most_w << ", top " << most_top << " px; " << to_and_fro << " to and fro");
-	CHECK(over > 300);
+	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(whole > 0.95 * over); // (from the brim to the bench, but while its front first runs down)
 	CHECK(to_and_fro == 0);
 }
@@ -784,8 +786,8 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
-		double scene_s = 0.0; // (4.5 s of the screen's time, as many frames as its length and the clock's speed make of them)
-		for (int f = 0; scene_s < 4.5; ++f) {
+		double scene_s = 0.0; // (4.5 s of the lab's clock as the hand's pour runs it, as many frames as its length and the clock's speed make of them; Stage 1673: the hand's pour is HAND_POUR_PACE times as quick, its screen seconds that much fewer)
+		for (int f = 0; scene_s < 4.5 / lab::HAND_POUR_PACE; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
 			scene_s += seconds * plan.clock;
 			ui->frame(seconds * plan.clock);
@@ -809,7 +811,10 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		int rising = 0, back = 0, lab_back = 0;
 		float lab_worst = 0.0f, plain = 0.0f; // (plain: the largest move of the top against the flow's direction, any size)
 		float worst = 0.0f;
-		for (size_t f = 17; f < top.size(); ++f) {
+		// (the flow's three means of 6 frames each, and the look-back with them, are the same lab time as on main: 6 over the hand's pace
+		// in frames at the doubled pace, 3; Judge, 2026-12-28, after the lab's first length read thinner at pace 2 with windows twice as long)
+		const size_t win = static_cast<size_t>(6.0 / lab::HAND_POUR_PACE + 0.5);
+		for (size_t f = 3 * win - 1; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
 				continue;
 			}
@@ -820,10 +825,15 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 				}
 				return sum / static_cast<float>(n);
 			};
-			if (mean(f - 5, 6) >= mean(f - 11, 6) && mean(f - 11, 6) >= mean(f - 17, 6)) { // (the flow rising or level, over the last frames)
+			if (mean(f - (win - 1), win) >= mean(f - (2 * win - 1), win) && mean(f - (2 * win - 1), win) >= mean(f - (3 * win - 1), win)) { // (the flow rising or level, over the last frames)
 				++rising;
 				plain = std::max(plain, top[f] - top[f - 1]); // (the top goes up the wall, its y down, as the flow rises: a rise of y is a move back)
-				lab_back += first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f) ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				const bool thinned = first[f] > 0.0f && first[f - 1] > 0.0f && first[f] < first[f - 1] * (1.0f - 1.0e-6f);
+				lab_back += thinned ? 1 : 0; // (the lab's own value: nothing to the top's drawing)
+				if (thinned && lab_back <= 6) {
+					MESSAGE(plan.name << ": the lab's first length thinned at frame " << f << ": its section " << first[f - 1] << " then " << first[f] << "; the hand's flow, frames " << f - 4 << " to " << f + 1 << ": "
+						<< flow[f - 4] << " " << flow[f - 3] << " " << flow[f - 2] << " " << flow[f - 1] << " " << flow[f] << " " << (f + 1 < flow.size() ? flow[f + 1] : 0.0f));
+				}
 				if (first[f] > 0.0f && first[f - 1] > 0.0f) {
 					lab_worst = std::max(lab_worst, (first[f - 1] - first[f]) / first[f - 1]);
 				}
@@ -838,7 +848,8 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 		}
 		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
-		CHECK(rising > 25);
+		MESSAGE(plan.name << ": " << rising << " frames of a rising flow (against " << 25 / lab::HAND_POUR_PACE << "); the lab's first length thinned in " << lab_back << " of them, by " << lab_worst * 100.0f << " % at most");
+		CHECK(rising > 25 / lab::HAND_POUR_PACE); // (Stage 1673: the same stretch of the pour in half the frames)
 		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
 		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
 		CHECK_MESSAGE(plain < 0.05f, plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
@@ -934,7 +945,7 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 		pouring += l.pours ? 1 : 0;
 	}
 	MESSAGE("over " << pouring << " frames poured: the bottle's level to and fro " << bottle_n << " times (at most " << bottle_most << " cm), the beaker's " << beaker_n << " (at most " << beaker_most << " cm)");
-	CHECK(pouring > 400);
+	CHECK(pouring > 400 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
 	CHECK(bottle_n <= 2); // (drawn at the lab's steps: 20 times, up to 0.011 cm; at the frame's time, once at 0.0085)
 	CHECK(beaker_n == 0);
 }
@@ -1046,8 +1057,8 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 		}
 	}
 	MESSAGE("liquid came over " << over << " frames: its rivulet gone " << coat_gone << ", halved for a frame " << coat_halved << ", a second body " << beyond << ", not from over its brim " << not_from_brim << "; the hand poured " << poured << " frames: its stream gone " << stream_gone << ", halved for a frame " << stream_halved);
-	CHECK(over > 300);
-	CHECK(poured > 300);
+	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
+	CHECK(poured > 300 / lab::HAND_POUR_PACE);
 	CHECK(coat_gone == 0);
 	CHECK(coat_halved == 0);
 	CHECK(beyond == 0);

@@ -1137,8 +1137,10 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1731) a tool's script leaves the player's own files (user://) alone
     add_test(NAME tool_scripts COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py)
     add_test(NAME tool_scripts_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py --self-test)
-    foreach(t tool_scripts tool_scripts_self_test)
-        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_tool_scripts.py" "reads:engines/godot/tools")
+    # (Stage 1733) and one that opens the game itself does it on a folder of its own
+    add_test(NAME own_user_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/own_user.py --self-test)
+    foreach(t tool_scripts tool_scripts_self_test own_user_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools" "reads:engines/godot/tools")
     endforeach()
     # (Stage 552) the core asks a mixture's excess through its models' interface: no other source reads a model's parameters
     add_test(NAME excess_behind_interface COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py)

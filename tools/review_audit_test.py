@@ -317,7 +317,7 @@ def self_test():
             row(1, 1, "pass", 0.5, now - 3600, since=shas[1, 0])
             row(4, 0, "pass", 2.0, now - 3000, lines=A.LARGE + 1)
             loads = {shas[1, 0]: {"findings": [finding("blocker"), finding("minor")]}}
-            load, G.load = G.load, lambda sha: loads.get(sha)
+            load, G.load = G.load, lambda sha, final=False: loads.get(sha)
 
             def request(i, n, model, session, **more):
                 json.dump({"id": i, "at": now - 8000 + i, "stage": n, "branch": f"stage-{n}", "summary": "", "author": {"session": session, "models": {model: 5}}, **more},
