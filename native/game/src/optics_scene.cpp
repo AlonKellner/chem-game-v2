@@ -2842,6 +2842,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					};
 					lie[SLABS_LIE + 2 * static_cast<int>(k)] = drawn(holds(slabs[k]->from_ml));
 					lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = drawn(holds(slabs[k]->to_ml));
+					// (Stage 1752, SM1) one that stands on the floor, its top come down to its liquid's rim at the glass: white to the
+					// rim from there on, as it is with nothing over its surface, and as the block it comes to be (Stage 554)
+					if (v.over_ml > 0.0 && !(slabs[k]->from_ml > 0.0) && slabs[k]->to_ml > waterline && !(slabs[k]->slope > 0.0)) {
+						const double rim = std::max({ l.edge_lo.over(5.0e-4), l.edge_hi.over(5.0e-4), 0.0 });
+						lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = std::max(lie[SLABS_LIE + 2 * static_cast<int>(k) + 1], drawn(l.liquid_level + rim));
+					}
 					// (Stage 645, GAME_SPEC §11 What floats) floating at its surface, the heap it stood as on its floor (a heap's
 					// angle of repose is its grains' friction, not their weight): its flat part and the cone over it, as it would
 					// lie alone on the floor, lifted to where it floats

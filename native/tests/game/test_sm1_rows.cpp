@@ -94,3 +94,32 @@ TEST_CASE("copper_cycle: a wash poured on the funnel's paper at once, some of it
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("mixtures: the third tube let down into the bath passes behind no clamp of the two that stand in it, nor before one, at once (Stage 1752)") {
+	// the walk with the tubes held (run 52616832566): step 7's first frames, a clamp by 77.2: the tube was over it on its way
+	// down, still nearer the eye, and under it from the frame its foot was at the bath's mouth
+	const sm1::Walked w = sm1::walked("data/benches/mixtures.json", "data/tutorials/mixtures.json", 6, 0.0, 7, 38.6);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("freezing_ideal: the first ice that floats takes nothing from the heap under it, and the supercooled tube's ice comes, not all in a frame (Stage 1752)") {
+	// the same walk: step 8, the bath by 16.6 (its heap's top over its liquid gone as the first of it floated), and step 9,
+	// the water by 17.9 (1.3 mL of ice in one of the lab's steps)
+	const sm1::Walked w = sm1::walked("data/benches/freezing_ideal.json", "data/tutorials/freezing_ideal.json", 8, 0.0, 10, 0.5);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("freezing_point: the bath's ice taken up by its stirring, the two tubes' ice as it comes, as it reaches the floor and as it packs, go smoothly (Stage 1752)") {
+	// the same walk: steps 11 to 14, by 11.7, 14.4, 18.3, 8.0 and 13.9 (main's own rows there by 11.7, 11.6, 11.5 and 11.2)
+	const sm1::Walked w = sm1::walked("data/benches/freezing_point.json", "data/tutorials/freezing_point.json", 11, 0.0, 14, 82.5);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
