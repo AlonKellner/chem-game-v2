@@ -58,6 +58,55 @@ Year1 and the Judge settled it after the first look).
      door is not claimed: the reactions' page draws plain text with no name spots.
    - The lesson-return test asserts the card's place after the return as well as its step: a lesson's card has no scroll of its own to restore.
 
+9. **The second review's mends and the Judge's rules** (`make review` of 899a4ac09a, BLOCK; tests `test_tables_round3.cpp`):
+   - **One panel at the right** (`one_right_panel`): the notices (x 1340, y 64 to 764) and the tables lie on one place. The panel shown shuts the notices at once
+     (they have no slide of their own; their own state is theirs and stays), and the notices come back as they were. The other way, the notices opened over the panel,
+     does not occur: the notices open only from the clock's menu, which is the right side's one panel and has taken the place before they open; the test
+     asserts the panel does not come back over them when the hand leaves the menu, and there is no mend to take out for that direction (the reviewer's first
+     picture: open the notices, then rest on the handle: the notices shut and the panel's buttons are the panel's, down to y 764).
+   - **Escape by one ordered list**: `Impl::escape_takers()` (`Ui::escape_takers()`), innermost first: the relabel field, the ring, the tutorial author's field, the
+     inspector's, the author's name, the clock's menu, tubing laid, the supplies' or storage search, a page, the compendium's search, a source box, the prediction's and
+     the report's fields, the planner's, the calculator's and the note field (each only while the notebook shows it: a field clicked and the notebook shut is no field in
+     view), the pour menu, the part or goal editor, the brush, a line, probe, camera frame or part in hand, the chips, a vessel in hand. `tables_escape` is the last of
+     them. The test goes through the whole list by itself: every name in it has a hand's way to open it in the test or is named OWED there, and a name in neither
+     fails; a count of the places in `ui_*.cpp` that name `KeyEscape` is pinned, so a new taker not put into the list fails it.
+   - **A name's card belongs to the panel**: `Drawer::Tables` is in `open_card`'s, `label_covered`'s and `next_under`'s lists of panels, so `name_holds(Tables)` holds the
+     panel while the pointer is on the card or on its way (Stage 1254's rule for the details).
+   - **A page to a table, one ease**: the compendium's body, going out while another page comes, is painted as the page it was (`paint_page_one`), so its page fades
+     out as any page does, with no list drawn in its place.
+   - **OWED, left out to keep the pass short** (the user's words are met without them): (a) the details' pinned card is not put back when the panel shuts (`open_tables`
+     overwrites `right_notes.pinned`; the card comes back by its handle); (b) in the panel the last reaction at the end of the scroll is at 57 % strength (its line stands
+     6 px past the fade's edge); (c) the tests of the Escape list have no hand's way to open: the relabel field, the ring, the tutorial author's field, the inspector's, the
+     author's name, tubing laid, the prediction's and the report's fields, the planner's field, the pour menu, the part or goal editor, a brush, a line, a probe, a camera frame,
+     a part or a vessel in hand, the chips; their entries in the list are read from the code of `type()`.
+   - **Changed existing assertions of this stage's own tests**: the two review-1 cases `a page change in the panel is eased ...` and `sliding shut ...` were hollow (the first sampled
+     after the fade, the second could not fail) and are replaced by the cases of `test_tables_round3.cpp`.
+
+## The mends and the test that fails without each (mend taken out, its test run, the failing line)
+
+Each mend of review 1 and 2 was taken out by hand, its test run locally (`make check LTC=...`), and put back.
+
+| mend | taken out as | test | the failing line |
+|---|---|---|---|
+| foot and notes by `ref_dh()` (review 1) | `ref_dh()` back to 1010 px | `tables tab: ... foot ... within the panel` | `test_tables_tab.cpp:313` `c.y + 0.25 c.h <= 1012.75` |
+| `trail_clear()` in the panel's buttons (review 1) | `page_trail.clear()` | `calculator screen: ... a held prediction ... the panel's two buttons` | `test_calculator_screen.cpp:410` `in_time` |
+| a sliding-shut panel takes no press (review 1; review 2 no. 3) | `hit_open` returns the drawn rectangle while sliding shut | `tables round 3: sliding shut ...` | `test_tables_round3.cpp:169` `densities_page` (a press taken turned the page) |
+| Escape in the journal (review 1) | the `recorded` call out | `tables review: the Escape that shuts the panel is in the journal` | `test_tables_review.cpp:22` |
+| Escape after what else is open (review 1; review 2 nos. 4, 5) | the list not asked | `tables review: Escape first goes to ...`, `tables round 3: Escape goes through the ONE list` | `test_tables_review.cpp:38`, `:88`; `test_tables_round3.cpp:375` |
+| the panel before the details with the debug view open (review 1) | `to_panel`'s early return out | `tables review: with the debug view open ...` | `reference_hand.hpp:87` (the press on `tables:compounds` lands on the details') |
+| the body's page 1 faded by its share (review 1; review 2 no. 2) | page 1 not faded | `tables round 3: a page change fades the outgoing list on every frame from the click` | `test_tables_round3.cpp:66` `between >= 4` and `:67` (sampled from the press frame) |
+| the drawn share of the tables carried (review 1) | not set in `set_booknotes_state` | `tables review: a screen placed while the panel is open ...` | `test_tables_review.cpp:131` |
+| a table's button opens its page (review 1) | `reference_page = 1` | `tables tab: a press that opens a page ...` | `test_tables_tab.cpp:253` `density_row`, `:263` `equations >= 3` |
+| the tables shown shut the notices (review 2 no. 1) | the notices left open | `tables round 3: ONE panel at the right` | `test_tables_round3.cpp:208`, `:213`, `:218` |
+| the calculator's field only while the notebook shows it (review 2 no. 4) | `calc_focus >= 0` alone | `tables round 3: a calculator's field clicked and the notebook shut ...` | `test_tables_round3.cpp:428`, `:432` |
+| an entry of the list (review 2 no. 5) | "calculator field" out of the list | `tables round 3: Escape goes through the ONE list` | `test_tables_round3.cpp:347`, `:367`, `:377` |
+| a place that takes Escape added (review 2 no. 5) | one more `KeyEscape` in `ui_menu.cpp` | `tables round 3: a new place that takes Escape ...` | `test_tables_round3.cpp:409` `found == pinned` |
+| a name's card belongs to the panel (review 2 no. 6) | `Drawer::Tables` out of `open_card`'s list | `tables round 3: a name in the panel's page has its card ...` | `test_tables_round3.cpp:258`, `:259`, `:260` |
+| the page going out still hosted (review 2 no. 7) | `paint_page_one` not set | `tables round 3: from an open compound's page to a table ...` | `test_tables_round3.cpp:66`, `:67`, `:128` (the list's heading drawn while the page went out) |
+
+No test to take a mend out of: `TABLES_BUTTONS` removed (the compiler), the lesson's card place asserted after the return (an assertion added; the code did not change),
+the rows' content asserted by the buttons' test (the last line of its row above).
+
 ## Claims
 
 - **SM1**: the panel's buttons move by at most a fifth of their travel in a frame, opening and shutting (test 1 below), as the other panels (Stage 1326).
