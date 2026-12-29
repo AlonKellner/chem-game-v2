@@ -26,3 +26,9 @@ that reaches the hands depends on the walk), so it waits for a stage that can re
 layers' column at its new place (x 1222, the boundary line at 650); puzzle 1's carried-beaker test looks for a bare place the size of a beaker's footprint
 (3 wide) and not 13; the help card's squares are counted on column 28, rows 0..29 (14 and 15 are under it); 1670's zoom is 1.2 (puzzle 1 opens at 3.3x,
 and 2.0 on top put the view at 6.6x, where the carried beaker did not leave its place).
+
+passes on base: puzzle next: on a zoomed view a vessel carried over its place is dropped where the pointer is, not at the raw screen point (Stage 1670): it holds a behaviour that was already true on main; here only its zoom factor and the places it looks for moved with the layout, so it passes on the old layout too.
+
+passes on base: puzzles: a beaker pressed and carried at a person's pace, held down, onto a cup and let go there asks what to pour, and poured by it; onto a free square, it stands there (Stages 1228, 1248): the same: its search for a bare place was narrowed to a beaker's footprint, and what it holds was true on main.
+
+passes on base: text player: a square under a puzzle's help card is said to be under it (Stage 1230): the same: it counts the squares under the card on the column the new opening view shows; the behaviour was already true on main.
