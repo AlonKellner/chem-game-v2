@@ -14,7 +14,7 @@ auto Ui::Impl::ref_dh() const -> float {
 	if (ref_cur != nullptr) {
 		return ref_cur->dh;
 	}
-	if (!nb_body() && tab_live()) { // (the tab alone shows the body: its design's height is the one in hand)
+	if (!nb_body() && !(notebook_open && notebook_tab == 2) && tab_live()) { // (the tab alone shows the body: its design's height is the one in hand)
 		return ref_map_of(ref_tab_rect).dh;
 	}
 	return NOTEBOOK.h;
@@ -97,7 +97,7 @@ void put_command(DrawList &list, DrawCommand &c, const RefMap &m) {
 
 } // namespace
 
-auto Ui::Impl::paint_reference_body(const Rect &host) -> void {
+auto Ui::Impl::paint_reference_body(const Rect &host, int page) -> void {
 	const RefMap m = ref_map_of(host);
 	if (!m.usable) { // (too small: say so where it is; no hit of it answers a press, none is found)
 		if (host.w >= 70.0f && host.h >= 20.0f) {
@@ -109,7 +109,13 @@ auto Ui::Impl::paint_reference_body(const Rect &host) -> void {
 	const float foot = details_foot; // (the body's buttons are no part of the details' column)
 	{
 		const RefScope scope(*this, &m);
-		paint_ref_body();
+		if (page == 1) {
+			paint_ref_body();
+		} else if (page == 2) {
+			paint_reactions(); // (Stage 1712)
+		} else {
+			paint_ref_page(page); // (Stage 1712) a reference table
+		}
 	}
 	if (!m.identity()) {
 		for (size_t k = c0; k < list.commands.size(); ++k) {
@@ -140,11 +146,12 @@ auto Ui::Impl::press_reference_body(const Rect &host, float x, float y) -> bool 
 }
 
 auto Ui::Impl::ref_tab_press(float x, float y) -> bool {
-	return ref_tab_open && press_reference_body(ref_tab_rect, x, y);
+	// (Stage 1712) the pour and tip chips are painted over the body, in front of it: a press on one is theirs
+	return ref_tab_open && (!tables_hosting || reference_page == 1) && !press_on_chip && press_reference_body(ref_tab_rect, x, y);
 }
 
 auto Ui::Impl::paint_reference_tab() -> void {
-	if (ref_tab_open) {
+	if (ref_tab_open && !tables_hosting) { // (the tables' panel paints it with the others, each by its share: paint_tables_pages)
 		paint_reference_body(ref_tab_rect);
 	}
 }
@@ -164,7 +171,7 @@ auto Ui::Impl::body_locate(std::string_view what, Rect &r) const -> bool {
 		}
 		if (rest == "ptable") { // (Stage 1581; the strip's "elements" entry's door: not in a puzzle)
 			r = comp_ptable_rect();
-			return ptable_door();
+			return ptable_door() && !doors_dropped();
 		}
 		for (const auto &[name, chip] : comp_chips()) {
 			if (name == what) {

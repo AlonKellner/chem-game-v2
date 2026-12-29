@@ -56,7 +56,7 @@ uint32_t faded(uint32_t color, float alpha) {
 
 bool Ui::Impl::label_covered(const Rect &r) const {
 	const auto meets = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 		if (drawer_shown(d) && meets(panel_open(d))) {
 			return true;
 		}
@@ -651,8 +651,12 @@ auto Ui::Impl::label_leave(float x, float y) -> void {
 	}
 }
 
+auto Ui::Impl::labels_take() const -> bool {
+	return !(hand_full() || drag >= 0 || panel || draft.edit != Draft::None || menu || a11y_layer() != 0);
+}
+
 auto Ui::Impl::label_press(float x, float y) -> bool {
-	if (hand_full() || drag >= 0 || panel || draft.edit != Draft::None || menu || a11y_layer() != 0) {
+	if (!labels_take()) {
 		return false;
 	}
 	if (const LabelRing *ring = open_ring()) {

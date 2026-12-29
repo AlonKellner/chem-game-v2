@@ -94,6 +94,27 @@ Ui::Impl::Impl() = default;
 
 Ui::Impl::~Impl() {
 	alongside.later.clear(); // (Stage 527: a screen closed under a command: what waited for it goes with it)
+	// (Stage 1712, the teardown mend left by Stage 1699's review) the predictions end BEFORE any member goes: the page trail owns jobs and
+	// the members declared after it (the hold, the sources read) go first, so a job still reading them would read what is freed. The hold
+	// is released (a held job can end by itself: it is never waited for while it cannot), then each job, the trail's, the current one and
+	// the dropped, ends (a ~Job waits for its worker, which reads the sources and tables that are still here)
+	pred_held.store(false, std::memory_order_release);
+	{
+		std::vector<std::unique_ptr<predict::Job>> ending;
+		for (TrailStop &stop : page_trail) {
+			if (stop.pred.job) {
+				ending.push_back(std::move(stop.pred.job));
+			}
+		}
+		if (pred_job) {
+			ending.push_back(std::move(pred_job));
+		}
+		for (std::unique_ptr<predict::Job> &job : pred_dropped) {
+			ending.push_back(std::move(job));
+		}
+		pred_dropped.clear();
+		ending.clear();
+	}
 	collect();
 	if (stepper) {
 		{
@@ -892,6 +913,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			const bool in_menu = m.drawer_in(x) == Impl::Drawer::Menu && m.right_notes.pinned != Impl::Drawer::Menu;
 			const std::array<bool, 3> was{ m.notices_open, m.notebook_open, m.debug_open }; // (the experiments' list: the menu's own)
 			m.held_in_menu = m.drawer_in(x) == Impl::Drawer::Menu;
+			m.press_on_chip = false;
 			m.press(x, y);
 			if (m.lights_drag) {
 				m.lights_from_x = unpanelled_x; // (Stage 779: the dimmer's drag measured on the screen, in its menu or out of it)
@@ -930,6 +952,20 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 			if (m.storage_scrolling) {
 				m.storage_scrolling = false;
+				return;
+			}
+			if (m.hit_open(Impl::Drawer::Tables).has(m.screen_px, m.screen_py) && !m.press_on_chip && !m.pouring && m.tap_fill < 0 &&
+					(m.drag >= 0 || m.framing >= 0 || m.probing >= 0 || m.making >= 0 || m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0)) {
+				// (Stage 1712, the Judge's rule) a release over the open panel never reaches the bench under it: what was held goes back where it was taken
+				// from (a supply is simply let go), no menu opens; decided here, in screen positions, before any tool of the bench sees the release
+				if (m.carrying) {
+					m.lands();
+				}
+				m.carrying = m.putting_down = false;
+				m.drag = m.framing = m.probing = m.making = m.wiring = m.sensing = m.draining = -1;
+				m.frame_in_hand = m.probe_in_hand = m.making_carried = m.line_in_hand = false;
+				m.message = "the tables' panel is no place to set a thing down: it is back where it was";
+				m.follow(); // (a supply's copy taken in at the press goes now, as the normal drop's)
 				return;
 			}
 			if (m.cabinet_scrolling) {
@@ -2336,6 +2372,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
+	if (key == KeyEscape && impl_->tables_escape()) {
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 1712) the tables' panel shut: kept in the journal, as a pinned card's let go is
+		return;
+	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	if (impl_->tutor_rec) {
 		// (Stage 234) as a typing writes it: text, and Enter, Backspace and Escape as "\n", "\b", "\x1b"
@@ -2404,8 +2444,14 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
+				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
+			}
+			return;
+		}
 	}
-	if (m.ref_table_shown() && Impl::REF_LIST.has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
+	if (m.notebook_open && m.notebook_tab == 2 && m.ref_table_shown() && m.ref_list().has(x, y)) { // (Stage 1486) a table's rows: the same scroller, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 		}
@@ -2461,8 +2507,14 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+			if (std::isfinite(dy)) {
+				m.ref_scroll_by(-dy / host.s);
+			}
+			return;
+		}
 	}
-	if (m.ref_table_shown() && Impl::REF_LIST.has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
+	if (m.notebook_open && m.notebook_tab == 2 && m.ref_table_shown() && m.ref_list().has(m.name_px, m.name_py)) { // (Stage 1486) and a table's
 		if (std::isfinite(dy)) {
 			m.ref_scroll_by(-dy);
 		}
@@ -2810,7 +2862,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (Rect r; rest == "help") {
 			return m.help_rect(what, r) && centre(r); // (Stage 1382) the puzzle's help card's tab
 		}
-		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu }) {
+		for (const Impl::Drawer d : { Impl::Drawer::Supplies, Impl::Drawer::Storage, Impl::Drawer::Details, Impl::Drawer::Menu, Impl::Drawer::Tables }) {
 			if (rest == Impl::booknote_name(d)) {
 				return centre(Impl::booknote_rect(d));
 			}
@@ -3599,7 +3651,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what.starts_with("reference:")) { // (Stage 1486) a table's row, its source marker and box, its "why", while its page is shown
 		Rect r;
-		return m.ref_locate(what, r) && centre(r);
+		if (m.notebook_open && m.notebook_tab == 2 && m.ref_locate(what, r)) {
+			return centre(r);
+		}
+		for (const RefMap &host : m.ref_hosts()) { // (Stage 1712) the panel's page, in its host
+			const Impl::RefScope scope(m, &host);
+			if (!host.notebook && m.tables_hosting && m.ref_locate(what, r)) {
+				return centre(host.to_host(r));
+			}
+		}
+		return false;
 	}
 	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
@@ -3618,6 +3679,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (what.starts_with("tables:")) { // (Stage 1712) a button of the tables' panel, while it is shown
+		Rect r;
+		return m.tables_rect(what, r) && centre(r);
 	}
 	if (what == "notebook") { // (Stage 54)
 		return centre(Impl::notebook_button());
