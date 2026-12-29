@@ -34,11 +34,12 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit_records as R  # noqa: E402
 import audit_trend as T  # noqa: E402
+import meter  # noqa: E402
 import landing_kind  # noqa: E402
 import review_gate as G  # noqa: E402
 
 MODEL, EFFORT = "claude-fable-5-2", "high"
-PROMPT = "audit_v3.md"      # in tools/review, read from main as the reviewer's is
+PROMPT = "audit_v4.md"      # in tools/review, read from main as the reviewer's is
 FIRST_USD, FIRST = 15.0, 3  # (Stage 1635; the inbox, request 1776) an audit in all, the first three; then what the last one named
 LEAST_USD, MOST_USD = 5.0, 25.0  # its bounds: enough to decide, and (Stage 1702, the Judge) about 3 % of a week's use over seven days
 DECIDE_USD = 10.0           # of it, kept for the day's looks and decisions (Stage 1638: the first had $3 and reached it as it answered; Stage 1702: every area)
@@ -48,7 +49,7 @@ SAMPLE_H = 48.0             # landings an audit samples from
 CARD_H = 72.0               # the scorecard's window (the ideas' file: "measured over 72 h")
 LARGE = 300                 # lines of a change passed with no finding that is always looked at
 RUN_MOST_S = 45 * 60
-PCT_USD = 54.0              # dollars at list price a % of the week's use (the Inbox, 2026-12-27: $13 is 0.24 %)
+ASK_MOST = 5000             # (Stage 1726) characters of the audit's request: 12-29's, of 33000, was cut off before its second decision
 # dollars a million tokens (input, a cache write for 5 minutes, for an hour, a cache read, output), list prices of 2026-12-10;
 # they give back the costs of the runs in runs.jsonl
 PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
@@ -284,7 +285,8 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     spent = [a for a in (answers(since) if spent is None else spent) if a[0] >= since]
     lands = [x for x in (landings(since) if lands is None else lands) if x["at"] >= since]
     bad = broke(asks, since)
-    by, wrote = collections.defaultdict(collections.Counter), {}
+    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder())
+    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w)  # (Stage 1726: a review's dollars by its own model's weight)
     for x in lands:
         fam, session = written_by(x["n"], asks)
         wrote[x["n"]] = fam
@@ -296,22 +298,25 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     for _, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
         if s in of:
             by[family(m)]["author_usd"] += c
+            by[family(m)]["pct"] += meter.pct({m: c}, w)
     mine = [r for r in rows if r["at"] >= since]
     for r in mine:
         fam = wrote.get(number(r["branch"])) or written_by(number(r["branch"]), asks)[0]
         by[fam]["review_usd"] += r.get("cost_usd") or 0
+        by[fam]["pct"] += took(r)
     out = {"at": now, "hours": hours, "reviews": len(mine), "review_usd": round(sum(r.get("cost_usd") or 0 for r in mine), 2),
+           "review_pct": round(sum(map(took, mine)), 2), "meter": meter.said(w, now),
            "blocked": sum(r.get("verdict") == "block" for r in mine), "by_model": {}, "by_route": {}, "rounds": {}}
     for f, c in sorted(by.items()):
         n, usd = c["game"], c["author_usd"] + c["review_usd"]
         landed = c["game"] + c["fix"] + c["tooling"]
         out["by_model"][f] = {"game": n, "fix": c["fix"], "tooling": c["tooling"], "author_usd": round(c["author_usd"], 2), "review_usd": round(c["review_usd"], 2),
-                              "usd_per_game_landing": round(usd / n, 2) if n else None, "pct_per_game_landing": round(usd / n / PCT_USD, 3) if n else None,
+                              "usd_per_game_landing": round(usd / n, 2) if n else None, "pct_per_game_landing": round(c["pct"] / n, 3) if n else None,
                               "escapes_per_100": round(100 * c["broke"] / landed, 1) if landed else None}
     for name in sorted({(r["route"], bool(r.get("since"))) for r in mine}):
         got = [r for r in mine if (r["route"], bool(r.get("since"))) == name]
         out["by_route"][f"{name[0]}, {'going on' if name[1] else 'whole'}"] = {
-            "runs": len(got), "usd": round(sum(r.get("cost_usd") or 0 for r in got), 2), "blocked": sum(r.get("verdict") == "block" for r in got)}
+            "runs": len(got), "usd": round(sum(r.get("cost_usd") or 0 for r in got), 2), "pct": round(sum(map(took, got)), 2), "blocked": sum(r.get("verdict") == "block" for r in got)}
     out["without_gate"] = [{"branch": r["branch"], "why": r["without_gate"]} for r in mine if r.get("without_gate")]  # (Stage 1642; the inbox, request 1780)
     for r in mine:
         out["rounds"][r["branch"]] = out["rounds"].get(r["branch"], 0) + 1
@@ -325,19 +330,20 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
 
 
 def card_text(c):
-    out = [f"The last {c['hours']:.0f} h (at most {CARD_H:.0f}, and none before a stage's author was kept): {c['reviews']} reviews, ${c['review_usd']} (about {c['review_usd'] / PCT_USD:.1f} % of a week's use), "
+    out = [f"The last {c['hours']:.0f} h (at most {CARD_H:.0f}, and none before a stage's author was kept): {c['reviews']} reviews, ${c['review_usd']} ({c['review_pct']} % of a week's use), "
            f"{c['blocked']} blocked; audits ${c['audit_usd']}.",
            "written by       game  fix  tooling  authors $  reviews $  $ a game landing (% of a week)  broke main per 100"]
     for f, m in c["by_model"].items():
         per = f"{m['usd_per_game_landing']} ({m['pct_per_game_landing']} %)" if m["usd_per_game_landing"] is not None else "none landed"
         out.append(f"{f:15} {m['game']:5} {m['fix']:4} {m['tooling']:8} {m['author_usd']:10.2f} {m['review_usd']:10.2f}  {per:30} {m['escapes_per_100']}")
-    out += [f"{r}: {v['runs']} runs, ${v['usd']}, {v['blocked']} blocked" for r, v in c["by_route"].items()]
+    out += [f"{r}: {v['runs']} runs, ${v['usd']} ({v['pct']} %), {v['blocked']} blocked" for r, v in c["by_route"].items()]
     most = sorted(c["rounds"].items(), key=lambda kv: -kv[1])[:8]
     out.append(f"rounds a branch: {sum(c['rounds'].values()) / max(1, len(c['rounds'])):.1f}; the most: " + ", ".join(f"{b} {n}" for b, n in most))
     early = c.get("without_gate") or []
     out.append(f"reviews made before a gate had passed (WITHOUT_GATE): {len(early)}" + "".join(f"; {e['branch']}: {e['why'][:160]}" for e in early))
     out.append("blocks: " + (", ".join(f"{k} {v}" for k, v in sorted(c["outcomes"].items())) or "none")
                + (f"; right {c['precision']:.0%} of those judged" if c["precision"] is not None else ""))
+    out.append(f"The meter: {c['meter']}.")
     return "\n".join(out)
 
 
@@ -648,6 +654,31 @@ def told(day, said, looked, c, usd, seed, left, most):
     return "\n".join(out)
 
 
+def in_short(words, path, said):
+    """(Stage 1726) The request of an audit whose WORDS are kept whole at PATH: its summary, every decision with its line there, and
+    where each part begins; ASK_MOST characters at most, so that none is cut off on its way."""
+    rows = words.split("\n")
+    at = lambda start, frm=0: next((i for i, r in enumerate(rows[frm:], frm + 1) if r.startswith(start)), 0)
+    first, n = at("DECISIONS ("), len(said["decisions"])
+    clip = lambda text, most: text if len(text) <= most else text[:max(0, most - 3)].rsplit(" ", 1)[0] + "..."
+    parts = [(name, at(start)) for name, start in (("scorecard", "SCORECARD"), ("the trend", "THE TREND."), ("strategies", "THE STRATEGIES"), ("the deep look", "THE DEEP LOOK"), ("every area", "EVERY AREA"),
+                                                  ("earlier decisions", "EARLIER DECISIONS"), ("ruled to judge no less", "RULED TO"), ("stages looked at", "STAGES LOOKED AT"))]
+    tail = f"THE WHOLE, {len(rows)} lines: {path} (" + ", ".join(f"{name} line {i}" for name, i in parts if i) + ")."
+    wrong = [g["place"] for g in said["no_less"] if not g["holds"]]
+    tail += clip(f" RULED NO LESS, AND WRONG: {'; '.join(wrong)}.", 400) if wrong else ""
+    tail += "".join(f"\n{r}" for r in rows if r.startswith("!!"))
+    heads = []
+    for k, d in enumerate(said["decisions"], 1):
+        whole = f"{k}. " + (f"idea {d['idea']}" if d["idea"] else "its own") + f", {d['title']}".split("\n")[0]
+        head = f"{k}. " + (f"idea {d['idea']}, " if d["idea"] else "") + f"{clip(d['title'], 160)}: {d['decision'].upper()}, {d['gain']:+g} a week, line {at(whole, first)}."
+        heads.append(head + (" FOR THE USER, AT ONCE: it would change what is the user's own." if held(d) else ""))
+    top = clip(rows[0], 1800)
+    room = ASK_MOST - len(top) - len(tail) - sum(map(len, heads)) - 200 - 2 * n
+    out = [top, "", f"ALL {n} DECISIONS (none is made yet; each whole, with its numbers, at its line of the file below)" if n else "NO DECISIONS"]
+    out += [f"{h} {clip(' '.join(d['how'].split()), room // n)}" if room // n >= 60 else h for h, d in zip(heads, said["decisions"])]
+    return "\n".join([*out, "", tail])
+
+
 RECORDS = {
     "ideas.md": "the Inbox's suggestions and your earlier decisions on them", "scorecard.jsonl": "each audit's scorecard, the newest last",
     "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
@@ -765,6 +796,11 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     G.git("fetch", "-q", "origin", "main", ok=(0, 1, 128))
     system = G.git("show", f"{G.MAIN}:{G.DIR}/{PROMPT}")
     day, seed = time.strftime("%Y-%m-%d", time.gmtime(now)), int(now)
+    try:  # (Stage 1726) once a week, what a dollar of each family takes of the week, from the readings kept since
+        if fitted := meter.refit(G.folder(), inbox_root(), G.PROJECTS, PRICES, now):
+            print(f"review-audit: {fitted}", flush=True)
+    except Exception as e:  # the day's audit goes on with the weights it had
+        print(f"!! review-audit: the meter was not fitted: {type(e).__name__}: {e}", file=sys.stderr)
     rows, asks = runs(), requests()
     spent = answers(now - CARD_H * 3600) if spent is None else spent
     done = blocks(rows, asks, spent)
@@ -816,7 +852,11 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     words = told(day, said, looked, c, usd, seed, len(order), most) + f"\nWhere {shadow}."
     if said["deep"] not in may:
         words += f"\n!! Its deep look was at {said['deep']}, where one of {', '.join(may)} was due."
-    n = put(words)
+    path = os.path.join(G.folder(), f"audit_{day}.md")
+    path = path if not os.path.exists(path) else path[:-3] + f"_{seed}.md"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(words + "\n")
+    n = put(in_short(words, path, said))
     keep("audits.jsonl", {**row, "cost_usd": round(usd, 4), "asked": n, "said": said, "not_looked_at": len(order)})
     print(words + f"\nreview-audit: request {n} in the inbox")
     missing = len(fresh) - len({o["sha"] for o in said["outcomes"]} & set(fresh))

@@ -709,6 +709,8 @@ def not_ready(sha, before, without_gate=""):
         if not got["ok"]:
             out.append(f"{got['said']}. A red test is found by the gate for nothing. (WITHOUT_GATE='why', {OVERRIDE_LEAST} letters at least, "
                        "where the gate cannot pass before the review; the audit reads it)")
+        # (Stage 1726) the passes' record, another's or owed: a review was bought to say it, twice in 18 h
+        out += [f"{s}. Told here for nothing" for s in (ask_gate.budget_alone(sha, REPO), ask_gate.budget_owed(sha, REPO)) if s]
         import fail_first  # (Stage 1697)
         fail_first.ROOT = REPO
         out += fail_first.lacks(sha)
