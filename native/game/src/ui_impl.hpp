@@ -1596,7 +1596,8 @@ struct Ui::Impl {
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
 	std::string page_open; // "" the list; else "<species>", "element:<symbol>" or (Stage 1730) "mixture:<id>"
 	// ---- (Stage 1730, §13.27, §18 CV3) the named mixtures met: a page of the tables' panel, a row each (src/ui_mixtures.cpp)
-	bool mixture_page_open() const { return reference_page == 1 && page_open.starts_with("mixture:"); }
+	// a page of the mixtures' view: a mixture's, or one a person came to from one (a component's), however far: the view's button stays the chosen one, as back leads there
+	bool mixture_page_open() const { return reference_page == 1 && !page_open.empty() && (page_trail.empty() ? page_open : page_trail.front().page).starts_with("mixture:"); }
 	bool mixtures_shown() const; // the list, wholly the page shown
 	const std::vector<std::string> &mixture_rows() const; // the ids listed, in the order drawn: the file's as the list opens, one met while it is open after them (SM1: no row moves)
 	mutable std::vector<std::string> mix_rows;

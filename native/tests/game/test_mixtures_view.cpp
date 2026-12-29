@@ -37,6 +37,15 @@ void with_met(Hand &hand, const std::vector<std::string> &mixtures) {
 	hand.pause(0.5);
 }
 
+bool chosen(Hand &hand, const std::string &button) { // (its state in the tree: on)
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == button) {
+			return (e.state & lab::a11y::On) != 0;
+		}
+	}
+	return false;
+}
+
 void open_mixtures(Hand &hand) {
 	hand.press("booknote:tables");
 	hand.pause(0.8);
@@ -153,6 +162,9 @@ TEST_CASE("mixtures view: at a person's pace, a row opens the mixture's page, a 
 	hand.press("page:goto:sodium_chloride");
 	hand.pause(0.5);
 	CHECK(hand.ui->compendium_page() == "sodium_chloride");
+	CHECK(hand.alpha_of("Compendium: brine") > 200); // (where "back" goes, said)
+	CHECK(chosen(hand, "tables:mixtures")); // (the view it was come to from)
+	CHECK_FALSE(chosen(hand, "tables:compounds"));
 	CHECK(hand.seen("page:goto:mixture:brine")); // (and the way back in: the mixtures it is in)
 	CHECK(shown_mixtures(hand) == std::set<std::string>{ "brine" });
 	hand.press("page:back");
@@ -164,6 +176,25 @@ TEST_CASE("mixtures view: at a person's pace, a row opens the mixture's page, a 
 	CHECK(hand.seen("mixtures:brine"));
 	CHECK(hand.seen("mixtures:air"));
 	within_panel(hand);
+	// from a component's page the view's button goes to its list, and the compounds' to theirs
+	hand.press("mixtures:brine");
+	hand.pause(0.5);
+	hand.press("page:goto:sodium_chloride");
+	hand.pause(0.5);
+	hand.press("tables:mixtures");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(hand.seen("mixtures:brine"));
+	hand.press("mixtures:brine");
+	hand.pause(0.5);
+	hand.press("page:goto:sodium_chloride");
+	hand.pause(0.5);
+	hand.press("tables:compounds");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page().empty());
+	CHECK(hand.seen("compendium:search"));
+	hand.press("tables:mixtures");
+	hand.pause(0.6);
 	// the panel's button from a mixture's page: its list; the compounds' button: theirs
 	hand.press("mixtures:air");
 	hand.pause(0.5);

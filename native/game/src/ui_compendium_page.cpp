@@ -311,7 +311,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		words(m.scientific, INK, 15.0f, 60);
 		words("a mixture: a " + m.kind, DIM, 13.0f, 60);
 		heading("WHAT IT IS");
-		words(m.rule, INK, 13.0f, 70);
+		words(m.rule, INK, 13.0f, 84);
 		heading("WHAT IS IN IT");
 		for (size_t c = 0; c < m.components.size(); ++c) { // (each a name: its card, its page)
 			const std::string &s = m.components[c].species;
@@ -1231,7 +1231,13 @@ auto Ui::Impl::paint_page() -> void {
 	const double now = a11y_clock;
 	button(page_back(), "\xE2\x80\xB9 back", false, 14);
 	const std::string where = text_of("%.0f", static_cast<double>(comp().met)); // (review) the list's own count, of substances, in its words
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(k.element ? ": elements" : k.mix.mixture != nullptr ? ": mixtures you have met (" + std::to_string(compendium::mixtures_met(memory).size()) + ")" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	std::string came_from; // (Stage 1730) a page come to from a mixture's: the page "back" goes to, by name
+	if (mixture_page_open() && !page_trail.empty()) {
+		const std::string &last = page_trail.back().page;
+		cards::Content content;
+		came_from = cards::content_of(last.find(':') != std::string::npos ? last : "name:" + last, table_of(view.table), content) ? content.label : last;
+	}
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(!came_from.empty() ? ": " + came_from : k.element ? ": elements" : k.mix.mixture != nullptr ? ": mixtures you have met (" + std::to_string(compendium::mixtures_met(memory).size()) + ")" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);
