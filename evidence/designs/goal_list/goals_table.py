@@ -181,6 +181,34 @@ def label_for(pid, g, secret):
 	return lab, ch
 
 
+def every_term(pid, g, lab):
+	"""Judge's check (1915): each lower bound of the goal is in the label (a number within [term, term*1.05], in g of the stuff the player holds)
+	or the term is in WAIVED; every pH, temperature and volume limit is its number in the label. -> the terms the label leaves out"""
+	nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", lab)]
+	miss = []
+	mols = [t for t in g["terms"] if t["quantity"].get("measure") == "mol" and t["compare"] == "at_least"]
+	for t in g["terms"]:
+		q, c, v = t["quantity"], t["compare"], t.get("value")
+		what, meas = q["what"], q.get("measure")
+		if (pid, g["id"], what) in WAIVED:
+			continue
+		if c == "at_least" and meas in ("g", "mol"):
+			cands = [v] if meas == "g" else [v * m for m in {molar(what), ION.get(what, (0, 0))[1], ION_BY_PUZZLE.get((pid, what), (0, 0))[1]} if m]
+			if meas == "mol" and len(mols) > 1:
+				cands.append(sum(x["value"] * (molar(x["quantity"]["what"]) or 0) for x in mols))
+			if not any(c0 <= n <= c0 * 1.05 + 1e-9 for c0 in cands for n in nums):
+				miss.append(f"{what} {c} {v}")
+		elif what in ("ph", "celsius", "liquid_ml", "gas_ml", "mass_g") and v is not None:
+			if not any(abs(n - v) < 1e-9 for n in nums):
+				miss.append(f"{what} {c} {v}")
+	return miss
+
+
+# a lower bound the label leaves out on purpose: (puzzle, goal, what) -> why
+WAIVED = {("blue_yellow_blue", "blue_again", "bromothymol_blue_dianion"): "the dye is in the cup already: the colour says it",
+		  ("blue_yellow_blue", "blue_again", "chloride_ion"): "0.036 g of acid: \"with acid in it\" says it"}
+
+
 def SEC(d):  # a secret bench: any of its items hides its contents
 	return bool(d.get("limits", {}).get("secret"))
 
@@ -194,20 +222,25 @@ OVR = {("acid_water_base", "base"): "1.9 g caustic soda, nothing else", ("ammoni
 	   ("four_clear_cups", "saltpetre"): "15 g saltpetre water", ("four_clear_cups", "acid"): "8 g acid, pH under 2",
 	   ("four_clear_cups", "soda"): "25 g soda, pH over 12", ("four_clear_cups", "salt"): "10 g salt water, pH 5-9",
 	   ("four_clear_cups", "water"): "5 g water, nothing else",
-	   ("four_salts", "nacl"): "0.019 mol NaCl, pH 2-12", ("four_salts", "kcl"): "0.019 mol KCl, pH 2-12",
-	   ("four_salts", "nano3"): "0.019 mol NaNO3, pH 2-12", ("four_salts", "kno3"): "0.019 mol KNO3, pH 2-12",
-	   ("full_or_not", "full"): "55 g salt water, 0.33 mol Cl", ("nothing_takes", "salt_in"): "1 g salt dissolved, no chalk",
-	   ("nothing_takes", "chalk_in"): "1 g chalk dissolved, no salt", ("own_helper", "copper"): "0.24 g copper, no iron, no new salt",
+	   ("four_salts", "nacl"): "1.12 g dissolved NaCl, pH 2-12", ("four_salts", "kcl"): "1.42 g dissolved KCl, pH 2-12",
+	   ("four_salts", "nano3"): "1.62 g dissolved NaNO3, pH 2-12", ("four_salts", "kno3"): "1.93 g dissolved KNO3, pH 2-12",
+	   ("full_or_not", "full"): "55 g salt water, 0.33 mol Cl", ("nothing_takes", "salt_in"): "0.95 g salt dissolved, no chalk",
+	   ("nothing_takes", "chalk_in"): "0.96 g chalk dissolved, no salt", ("own_helper", "copper"): "0.25 g copper, no iron, no new salt",
 	   ("pure_water", "water"): "50 g water, nothing in it", ("water_three_ways", "boiled"): "cup empty: under 0.1 g water",
-	   ("water_three_ways", "frozen"): "9.5 g ice, no water", ("no_cold_bath", "frozen"): "9.5 g ice, no water",
+	   ("water_three_ways", "frozen"): "9.5 g ice, under 0.5 g water", ("no_cold_bath", "frozen"): "9.5 g ice, under 0.5 g water",
 	   ("carry_safely", "empty_on_a"): "empty beaker on A, bars full", ("carry_safely", "acid_on_b"): "acid on B, gear on all along",
 	   ("carry_safely", "hot_on_c"): "hot water on C, bars full", ("carry_safely", "gear_on"): "gloves, coat, goggles on",
 	   ("three_metals", "brown"): "0.3 g rust, nothing else", ("three_metals", "blue"): "0.25 g blue flakes, nothing else",
 	   ("three_metals", "white"): "0.19 g white solid, nothing else", ("two_small_cups", "cup_1_clear"): "nothing lying in cup 1",
 	   ("two_small_cups", "cup_2_clear"): "nothing lying in cup 2", ("two_small_cups", "salt_used"): "all the salt dissolved",
 	   ("two_small_cups", "saltpetre_used"): "all the saltpetre dissolved", ("hot_without_fire", "dissolved"): "28 g saltpetre dissolved",
-	   ("lighter", "lighter"): "scales 2 g lighter, 4.6 g chalk dissolved", ("blue_out", "clear"): "60 g clear water, no copper",
-	   ("without_a_bubble", "whole"): "no gas lost: 3.4 g bicarbonate, acid", ("weak_base", "white"): "0.25 g white solid",
+	   ("lighter", "lighter"): "scales 58 g or less, 49 g water, 4.6 g chalk", ("blue_out", "clear"): "60 g clear water, no copper",
+	   ("without_a_bubble", "whole"): "3.4 g bicarbonate, 1.61 g acid, kept", ("weak_base", "white"): "0.25 g white solid",
+	   ("two_in_one", "both_gone"): "6 g salt, 4 g saltpetre dissolved", ("both_alone", "saltpetre"): "8 g saltpetre, no salt",
+	   ("blue_no_acid", "no_acid"): "pH 3.5 or more", ("balloon_full", "cool"): "25 °C or less", ("white_vanishes", "white"): "0.38 g white solid",
+	   ("no_room", "water_kept"): "70 g water, no acid, no chalk", ("one_cup_short", "water_in_b"): "38 g water, no acid, no oil",
+	   ("one_cup_short", "oil_in_c"): "27 g oil, dry, no acid", ("pour_apart", "water_in_b"): "45 g water, no oil, no acid",
+	   ("wait_pour", "chalk_clean"): "1 g chalk, no salt",
 	   ("one_cup_short", "acid_in_a"): "1.43 g acid in A, no oil", ("sharp_or_deep", "dissolved"): "4 g chalk dissolved"}
 for _k, _v in list(OVR.items()):
 	assert len(_v) <= 44, (_k, len(_v))
@@ -216,6 +249,7 @@ for _k, _v in list(OVR.items()):
 def main():
 	rows = ["| puzzle | secret | slot | id | today's name | LABEL (<= 40 chars; * secret: today's words) | full terms (the hover card) |", "|---|---|---|---|---|---|---|"]
 	badl = 0
+	nmiss = 0
 	n = bad = 0
 	for p in sorted(glob.glob(os.path.join(ROOT, "data/puzzles/*.json"))):
 		d = json.load(open(p))
@@ -234,10 +268,14 @@ def main():
 				if not (tv - 1e-9 <= shown <= tv * 1.05 + 1e-9):
 					badl += 1
 					print("label number off:", pid, g["id"], shown, tv)
+			if not SEC(d) and lab != g["name"] and not lab.endswith("..."):
+				for m in every_term(pid, g, lab):
+					nmiss += 1
+					print("label leaves out a term:", pid, g["id"], "|", lab, "|", m)
 			rows.append(f"| {pid} | {'yes' if SEC(d) else ''} | {g.get('slot', '')} | {g['id']} | {g['name']} | {lab} | {words} |")
 	open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "goals_table.md"), "w").write("\n".join(rows) + "\n")
-	print(n, "goals;", bad, "numbers not held;", badl, "label numbers off")
-	if "--check" in sys.argv and (bad or badl):
+	print(n, "goals;", bad, "numbers not held;", badl, "label numbers off;", nmiss, "terms left out of a label")
+	if "--check" in sys.argv and (bad or badl or nmiss):
 		sys.exit(1)
 
 
