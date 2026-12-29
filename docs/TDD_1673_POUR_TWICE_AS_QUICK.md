@@ -70,6 +70,9 @@ passes on base: ui: a person pours the top of a layered beaker to a mark by its 
 passes on base: ui: a dry powder poured by hand has its bar as a liquid has, its bed as it stands, gaps and all; held still, all of it pours in the plan's five seconds after the bar's second, its stream leaving the lip as a liquid's (Stage 475): its frame counts follow the pace; its claim holds at pace 1 as well, the counts being waits that pace 1 passes with room (retimed guards of the same claim, not new claims)
 
 passes on base: tap held: a beaker carried to the tap and pressed over it goes under its nozzle over frames; its line raised and held still, it fills to it and the tap shuts itself, said once (Stage 1398): its frame counts follow the pace; its claim holds at pace 1 as well (a retimed guard)
+passes on base: ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: the turn's and the move's speed change by under ten a frame at 60 and 45 frames a second, a full bottle (Stage 1673): the claim is the same at pace 1 (main reads 1.94 and 1.75 at 60, 2.76 and 2.47 at 45); the case holds the doubled pace to the old limit, which the frames of the ramp and of the dying-away keep
+passes on base: ui: the let-go judged: a bottle that only stops passes, one thrown back by more than its speed fires the first rule (at 5 % of its speed too), a step of 12 two frames later the second (Stage 1673): the self-check of the let-go's judge, synthetic frames and no stage code
+passes on base: ui: what is in the air falls at the frame's clock, not by the lab's whole steps: at forty-five frames a second (a step of the lab a frame, or two), the colour where a layered pour's next layer begins comes down its stream ever faster, by no jump (Stage 208): it is main's case as on main, its two frame times now 1/90 and 1/120 s (the lab time a frame of a hand's pour holds at 45 and 60); the real rates are the next case's
 
 ## Records
 
