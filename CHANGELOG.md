@@ -277,6 +277,9 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1740.3 (2026-12-29, Stage 1736; the pour bars' coloured rails)
+- Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines take the region's colour (the words stay white, red only past the brim). The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
+
 ## 0.1740.2 (2026-12-29, Stage 1730; the compendium's Mixtures view)
 
 - `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
