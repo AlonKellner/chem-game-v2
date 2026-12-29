@@ -282,10 +282,11 @@ auto Ui::Impl::note_flows() -> void {
 		f.framed = frames_made > 0;
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
-		{ // (Stage 1743) its tip beginning to drip
+		{ // (Stage 1743) its tip beginning to drip: within a jump of the lab's clock, or a command with no step, what it drips is
+			// there at once; begun as the lab runs, what hangs grows from next to nothing by the lab's own account
 			const bool drips = v.hangs_ml > 0.0 || std::any_of(v.aloft.begin(), v.aloft.end(), [](const ItemView::Aloft &a) { return a.drop && !a.solid; });
 			if (drips && !f.drips) {
-				f.drip = shown && f.ticks >= 0 ? eased_now() : Flowing::Eased{};
+				f.drip = shown && f.ticks >= 0 && (stood || seconds_of_ticks(view.ticks - f.ticks) > DRIP_JUMP_S) ? eased_now() : Flowing::Eased{};
 			}
 			f.drips = drips;
 		}

@@ -5667,7 +5667,7 @@ of every ray through its area, and its colour is their average (a box filter).
       from, by the share of that cell's liquid that left, as its drain takes it; Stage 345: more than that cell holds,
       the rest from the layer under it, which comes up as it empties within the step, and so on down its column;
       saved, not digested: the air cell holds the matter). What leaves by an outlet (a funnel's stem, a burette's tip)
-      carries no solids, as the lab's drain there carries none, and is drawn with none (Stage 1743). What a tip drips swells from nothing over 0.3 s from when it begins to (Stage 1743). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
+      carries no solids, as the lab's drain there carries none, and is drawn with none (Stage 1743). What a tip drips swells from nothing over 0.3 s where it began within a jump of the clock (Stage 1743). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
       concentration apart by a fiftieth, `Ui::Impl::ALIKE`; sixteen at the most, a tube's slugs, the most alike
       neighbours one), each along the path from where its first bit is: so a layered vessel's stream is its top
       layer's colour, and the next layer's comes down it from the lip as that layer reaches the lip. A drop is its

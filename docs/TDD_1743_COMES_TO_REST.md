@@ -24,9 +24,12 @@ What is on the plane: 1 until the glass is 4 pixels from it, then less, to 0. St
 lets no solids out by an outlet (`Outflow::carried` is 0 there), so none are drawn: a drop under a filter is its filtrate.
 
 **The drops that begin.** A drop first seen part of its way down is drawn from the stem, at rest (Stage 1190), but at its whole size, so
-drops the lab made within one step were there at once. Now what a tip drips, from when it begins to (nothing hung from it nor fell),
-swells from nothing over the 0.3 s of any arrival (`ARRIVE_S`, by the screen's clock where the lab stands). A screen's first look at a tip
-that drips already shows it whole. So any tap's first drops are drawn a little small for 0.3 s; the lab's own volumes are as they were.
+drops the lab made within one step were there at once. Now what a tip drips swells from nothing over the 0.3 s of any arrival (`ARRIVE_S`,
+by the screen's clock where the lab stands) where it began to drip (nothing hung from it nor fell) within more than 0.05 s of the lab's
+clock between two looks (`DRIP_JUMP_S`), or by a command with no step. A tap opened as the lab runs is as it was: what hangs grows from
+next to nothing by itself. The first try swelled every tip's first drops, and Stage 174's `stream: a dripping burette's drop hangs at its
+tip, a ball of what is owed that grows` failed by it, rightly. A screen's first look at a tip that drips already shows it whole.
+At a clock fast enough that a frame is over 0.05 s (above three times), any drip begins so.
 
 **Whose rows.** These rows are older than Stage 1710, which made most of them smaller and changed the name they are told under.
 They were first seen between 69eee8b20 and 2ca60a809; which stage of that range began them was not searched.
@@ -35,7 +38,7 @@ They were first seen between 69eee8b20 and 2ca60a809; which stage of that range 
 |---|---|---|
 | 1 | the share, in the pass and in the reference | `hydrogen_volume: the syringe let go beside its clamp ...`, `charles: the syringe let down into its bath ...` (`test_sm1_rows.cpp`) |
 | 2 | no solids drawn out of an outlet | `quota: the drop that falls from the funnel's stem ...` |
-| 2b | a tip that begins to drip: its drops swell | `quota: an amount poured on the funnel's paper in one step ...` |
+| 2b | a tip that begins to drip within a jump of the clock: its drops swell | `quota: an amount poured on the funnel's paper in one step ...` |
 | 3 | `make screenshots` plays the demo to its end | the run itself (below) |
 | 4 | the infrared view has no glare | `glare drawn: the infrared view has none, and the visible has its own again after it` (`test_glare_drawn.cpp`) |
 
