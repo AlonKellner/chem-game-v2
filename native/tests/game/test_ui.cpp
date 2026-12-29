@@ -1827,7 +1827,8 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 
 // (Stage 1673; Judge, 2026-12-28) the frames from a let-go on, judged: the let-go's own frames (the frame the cut of the turning speed falls in and the one after,
 // the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than LET_GO_SLACK times the turning speed of
-// the frame before (the bottle stops, it is not thrown back), the same for the middle's speed; every other frame from there on by the limit, the change of the
+// the frame before the cut (the bottle stops, it is not thrown back; both frames of the cut are held to the speed before it: the second frame's own
+// speed before is already the stopped bottle's, near 0, where a ratio says nothing), the same for the middle's speed; every other frame from there on by the limit, the change of the
 // turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers; waits for the user's word (the
 // bottle stops at once as before, twice as sudden by the pace, or eases to a stop)
 // (Judge, 2026-12-28, after these numbers: 1.02: the dying-away begins in the let-go's own frame, the bottle turning back at up to 0.8 % of its speed and the middle
@@ -1841,6 +1842,7 @@ struct LetGoJudged {
 };
 LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit) {
 	LetGoJudged j;
+	double base_turn = 0.0, base_move = 0.0; // (the speeds before the cut: what both of its frames are held to)
 	for (size_t k = std::max<size_t>(let_go, 2); k < f.size(); ++k) {
 		const HandFrame &a = f[k - 2], &b = f[k - 1], &c = f[k];
 		if (a.angle == 0.0 || b.angle == 0.0 || c.angle == 0.0) {
@@ -1851,11 +1853,15 @@ LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double 
 		if (k <= let_go + 1) {
 			const double row[4] = { turn, before, move, move_before };
 			std::copy(row, row + 4, j.frame[k - let_go]);
+			if (k == let_go) {
+				base_turn = before;
+				base_move = move_before;
+			}
 			j.cut_turn = std::max(j.cut_turn, turn);
 			j.cut_turn_before = std::max(j.cut_turn_before, before);
 			j.cut_move = std::max(j.cut_move, move);
 			j.cut_move_before = std::max(j.cut_move_before, move_before);
-			j.cut_fails += (turn > before * LET_GO_SLACK + 1.0e-9 ? 1 : 0) + (move > move_before * LET_GO_SLACK + 1.0e-9 ? 1 : 0);
+			j.cut_fails += (turn > base_turn * LET_GO_SLACK + 1.0e-9 ? 1 : 0) + (move > base_move * LET_GO_SLACK + 1.0e-9 ? 1 : 0);
 		} else {
 			j.other_turn_fails += turn >= limit ? 1 : 0;
 			j.other_move_fails += move >= limit ? 1 : 0;
