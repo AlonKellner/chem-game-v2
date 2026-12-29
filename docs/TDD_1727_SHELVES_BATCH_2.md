@@ -21,3 +21,8 @@ answers. The floors in the second test case are the zooms above, rounded down.
 
 **Left out, named:** carry_safely (2a): the marks' distance is its mechanics (the tests walk "the quickest a person carries it across the bench", and the heat
 that reaches the hands depends on the walk), so it waits for a stage that can re-measure the carry. too_much_salt (11) stays after Flow's note 18.
+
+**Tests that held pixels or squares of the old layouts** (the gate's four failures, mended; no limit loosened): 1724's puzzle-4 pour reads the drawn
+layers' column at its new place (x 1222, the boundary line at 650); puzzle 1's carried-beaker test looks for a bare place the size of a beaker's footprint
+(3 wide) and not 13; the help card's squares are counted on column 28, rows 0..29 (14 and 15 are under it); 1670's zoom is 1.2 (puzzle 1 opens at 3.3x,
+and 2.0 on top put the view at 6.6x, where the carried beaker did not leave its place).
