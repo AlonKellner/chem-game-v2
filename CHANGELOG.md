@@ -7,7 +7,8 @@
   pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
 - What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
   its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
-  were in use; the panel's lists draw no line across the bench while it slides.
+  were in use.
+- A fault that came with Stage 1712: on every frame of the tables panel's slide its lists' rules ran across the whole bench to the supplies. Mended, and held frame by frame.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

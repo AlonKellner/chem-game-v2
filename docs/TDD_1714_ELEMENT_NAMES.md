@@ -21,7 +21,7 @@ finally, I want the pages to open to the right of the screen as a sidebar, in th
 - The card is no larger than main's in either size: the only change is that its last line (13 px) is gone, so its height is less and its width (250 px) equal.
   No measuring case was run (main's element cards were not redrawn: nothing is made larger).
 - `data/gestures/element_card.txt`: rests on copper in malachite's card, checks the page's heading is NOT on the screen, clicks, and says the heading
-  ("YOU HAVE MET WITH COPPER", which only the page draws). Its row's words say "open its page".
+  (its button "on the periodic table", which only an element's page has; a heading is told by no element of the tree, so the script's first words, the page's heading, could never be said: found by running it, since the gate leaves the gestures' shares out by their time). Its row's words say "open its page".
 
 ## What Stage 1712 left, taken here
 
@@ -61,8 +61,8 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | the card's place as it was | `at 4x, a chosen vessel's card is whole ...` | the vessel 590 to 770, its card from -30 |
 | hidden by the middle alone | `a rest on the part of a large vessel that stands in sight ...` | no card |
 
-- Found in the pictures, on main since Stage 1712: on every frame of the panel's slide the lists' rules ran slanted across the bench to the supplies' handle, and with the supplies open the
-  panel's words past the screen's edge were drawn in them: `onto_screen` took an x past 1920 for a shut panel's own space. The panel's commands (`panel_first` to `panel_end`) are the screen's
+- Found in the pictures, a fault that came with Stage 1712 (`slide-shut-main.png`, `slide-supplies-main.png` in the ask's evidence; mended: `slide-*-mended.png`): on every frame of the panel's slide the lists' rules ran slanted across the bench to the supplies' handle, and with the supplies
+  open straight through them: `onto_screen` took an x past 1920 for a shut panel's own space. The panel's commands (`panel_first` to `panel_end`) are the screen's
   own and go through as they are.
 - A card that changes its side (as the panel opens or shuts, or as its thing passes the middle) slides there over `PANEL_SLIDE_S` (`card_slid`, the vessel's and the burner's): SM1.
 
@@ -71,7 +71,9 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 | fails | `every frame of the panel's slide has its lists' lines and words in the panel alone ...` |
 | fails | `a chosen vessel's card that changes its side as the panel opens and shuts slides there ...` |
 
-A sweep of every second column (kept out of the suite: 54 s) also had, at 2x, a card from 1195 to 1767 over the panel before the mend, and none after.
+The gate's three cases hold every third column. The sweep of every column (0 to 53) at whole view, 2x and 4x ran once, on the final code (0ec5def39f, its test alone changed, on no branch):
+run 52475637381, 9 of 9 cases, 98 cards (46, 34 and 18), each whole on the screen, clear of the handles and of the panel; one of them had room on neither side. An earlier sweep by hand
+had, at 2x, a card from 1195 to 1767 over the panel before the mend.
 
 ## Tests
 
