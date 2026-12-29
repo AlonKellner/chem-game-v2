@@ -2404,6 +2404,7 @@ struct Ui::Impl {
 	std::pair<size_t, size_t> bar_wedge_cmds{ 0, 0 }; // (the last bar's snap wedges: eased in at the press like its rails)
 	std::pair<size_t, size_t> bar_rail_cmds{ 0, 0 }; // (the last bar's rails, and its solid ranges: the press's ease leaves the one out, the other whole)
 	std::vector<std::pair<size_t, size_t>> bar_solid_cmds;
+	void begin_bar_press(); // (Stage 1745: the one start of a bar's press: bar_press_y, bar_armed, bar_still_s, bar_aim_held)
 	float bar_press_y = 0.0f; // (Stage 1745: the press's own height, which the shake guard measures from)
 	std::optional<Bar> faint_last; // (the last pair it stood as: drawn while it eases out)
 	float press_ease = 1.0f; // (from the press that kept the pair: the pouring pair 62 % to whole, the target's pair in, over VEIL_EASE_S)

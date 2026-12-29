@@ -1054,6 +1054,15 @@ auto Ui::Impl::pin_chips() -> void {
 	hover_to = -1;
 }
 
+// (Stage 1745) a bar's press begins: everything bar_follow reads of it is set here together, for a pour's press and a tap's fill alike:
+// the press's own height (the pointer's, never the cup's, which eases off its hold, nor where a faint pair stood), no aim armed, still for no time
+auto Ui::Impl::begin_bar_press() -> void {
+	bar_press_y = pointer_screen_y;
+	bar_still_s = 0.0;
+	bar_armed = false;
+	bar_aim_held = false; // (Stage 1693)
+}
+
 auto Ui::Impl::chips_press(float, float) -> bool {
 	// the screen's point: a press in the room comes in the room's layout, which may fall on the chips' screen rectangle
 	const float x = pointer_screen_x, y = pointer_screen_y;
@@ -1956,7 +1965,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_press_y = pointer_screen_y; // (the shake guard measures from the press itself, the pointer's own height: not the cup's, which eases off its hold, nor where a faint pair stood)
 		if (!faint_kept) {
 			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 			bar_y = sy(py);
@@ -1965,9 +1973,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		press_ease_at = a11y_clock;
 		faint_kept = false;
 		bar_ml = 0.0;
-		bar_still_s = 0.0;
-		bar_armed = false;
-		bar_aim_held = false; // (Stage 1693)
+		begin_bar_press();
 		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();

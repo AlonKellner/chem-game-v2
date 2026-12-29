@@ -195,6 +195,46 @@ TEST_CASE("faint pour bars: the press eases the pair to whole and the target's p
 	CHECK_MESSAGE(worst <= 20, "the strongest fill's alpha moved by ", worst, " in one frame");
 }
 
+// (review of 041e9fc22, minor; Judge: smoothness is the user's rule) the wedges' and the word "all"'s alpha follow the press without a frame's jump: read off the
+// draw list from the frame of the press, the three-point polygons' strongest alpha and the words' "all"
+TEST_CASE("faint pour bars: the wedges and the word 'all' ease with the press, no frame jumps (Stage 1745)") {
+	Held h;
+	const auto read = [&](int &wedge, int &word) {
+		wedge = 0;
+		word = -1;
+		const lab::DrawList &d = h.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Polygon && c.count == 3) { // (a wedge's outline: 5 px across, 9 px down: the bar's own, no other triangle's)
+				const float *q = d.points.data() + 2 * c.first;
+				const float w = std::max({ q[0], q[2], q[4] }) - std::min({ q[0], q[2], q[4] }), t = std::max({ q[1], q[3], q[5] }) - std::min({ q[1], q[3], q[5] });
+				if (std::fabs(w - 5.0f) < 0.01f && std::fabs(t - 9.0f) < 0.01f) {
+					wedge = std::max(wedge, static_cast<int>(c.color & 0xffu));
+				}
+			}
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == "all") {
+				word = std::max(word, static_cast<int>(c.color & 0xffu));
+			}
+		}
+	};
+	int wedge = 0, word = 0;
+	read(wedge, word);
+	int pw = wedge, pword = word, worst_wedge = 0, worst_word = 0, top_wedge = 0;
+	h.ui->pointer(h.x, h.y, true);
+	for (int k = 0; k < 40; ++k) {
+		h.frames(1);
+		read(wedge, word);
+		worst_wedge = std::max(worst_wedge, std::abs(wedge - pw));
+		if (word >= 0 && pword >= 0) {
+			worst_word = std::max(worst_word, std::abs(word - pword));
+		}
+		top_wedge = std::max(top_wedge, wedge);
+		pw = wedge;
+		pword = word;
+	}
+	CHECK_MESSAGE(worst_wedge <= 40, "the wedges' alpha moved by ", worst_wedge, " in one frame (strongest ", top_wedge, ")");
+	CHECK_MESSAGE(worst_word <= 40, "the word 'all' alpha moved by ", worst_word, " in one frame");
+}
+
 // (test 12, Judge 2026-12-29) carried past: POSITION ONLY, no speed, no angle. The pair stands after CHIPS_REST_S over C and is held while the pointer is
 // in the zone (the chips' zone joined with the pair's box); the same place always gives the same answer.
 // EXPECTED, written before the first run:
