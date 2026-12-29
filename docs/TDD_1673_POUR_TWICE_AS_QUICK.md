@@ -160,3 +160,20 @@ The final tip's code before it (ace4439856) was run twice: run 52457963943 read 
 - the threaded path (the player's game): the clock is read among the steps on the stepper thread (`step_batch`, ui.cpp ~198, 271 and the `fits`/`spent` lambdas), and a throw there leaves `Impl::work` uncaught: the process ends, so no unsettled `owed` is left to carry. On the screen's thread only the unthreaded block (ui.cpp ~1478) reads it among steps; `finish_batch` settles `owed - done` for the threaded batch as the batch ends.
 - the hand-over case now has the second vessel (a beaker) on the bench from the start (`BarPour`'s `also`), asserts it is there, and mode 2 (let go, pressed again over it) asserts it gains.
 - minor: the let-go's comment sat 95 lines above its case; moved. The TDD's frame rates (two, not three), the let-go case off the passes-on-base list, and the means named by their runs (above).
+
+### The let-go: what still runs out, main beside this stage (2026-12-29; the user chose "A, then C", user_words.md 08:48:48Z, [1673 let-go])
+
+What this stage builds is **choice A**: a let-go with liquid running stops the turning at once; the vessel turns back over 0.8 s (main: 1.08 s) and the stream dies away over those 0.6 s of lab time, so what is let out is about the flow at the let-go times 0.38 s, and the flow is twice main's. **B** (worked out, not built) lets out its extra, flow at the let-go times T/2, ON TOP of A (T = 0.2 s: about 0.5, 4.5 and 9 mL at slow, middle and full; about 0.1 g of water in puzzle 2). **C** (measured on a scratch commit, not in the stage; its change is kept as a patch beside the evidence) halves the way back while liquid still runs; it is the next stage. The user chose A for this stage, C after it; 1.02 for the let-go's own frame and 10 for every other frame hold.
+
+Measured at 60 fps on the runner (runs 52479682547 main, 52479686825 this tip; the tip's numbers equal the local ones). The flask pour, bottle into flask, three aims (slow, middle, full), let go 30 + 2m frames after the first flow, m = 0..8; mL that runs out after the let-go, least / middle / most (flow at the let-go in mL/s):
+
+| | main | A, this stage | C, scratch |
+|---|---|---|---|
+| slow | 0.71 / 0.87 / 1.02 (1.9 to 2.7) | 1.51 / 1.80 / 2.06 (3.8 to 5.3) | 0.91 / 1.13 / 1.23 |
+| middle | 7.2 / 8.3 / 9.6 (18.5 to 25.0) | 12.6 / 15.0 / 17.3 (32.8 to 45.5) | 7.9 / 9.4 / 10.8 |
+| full | 14.1 / 16.5 / 18.8 (37.1 to 49.8) | 23.6 / 28.3 / 32.6 (62.9 to 88.2) | 14.9 / 17.9 / 20.7 |
+| way back, frames | 65 | 48 | 39 |
+
+Everything runs out while the vessel turns back; after it stands upright 0.000 mL, no drop at the lip, on all three. The run-out is about the flow at the let-go times 0.38 s on main and on A (0.375 to 0.387 and 0.376 to 0.397). Puzzle 2 (pour_apart, the cup and the layers, let go 2m frames after "met", m = 0..8): all nine stay met on main and on A; the water in cup C at the end: main 0.001 to 0.395 g, A 0.001 to 0.489 g (the goal's limit is 0.5 g), C 0.001 to 0.156 g. Playtest's 0.51 to 0.62 g on main (a let-go with about 1.3 g of oil still to go) was not reproduced by this recipe, which lets go from "met"; C's stage compares the two recipes.
+
+C as tried: the let-go's own frame passes (13.71 after 13.66 deg/s, 1.004 of the speed before, against 1.02), but the frames after a late let-go (12 frames after the press) jerk, 27 deg/s and 25 px/s at 60 fps and 112 and 103 at 45, against 10, because the Return begins while the press-ramp still runs; two cases of the hand's pour (the mark moved mid-pour; pressed anew after a let-go) fail on it. C needs a law, not a number: its stage.
