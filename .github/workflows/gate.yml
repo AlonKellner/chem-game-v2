@@ -486,7 +486,7 @@ jobs:
       - id: key
         run: |
           # (Stage 384) of .github, what the Godot job runs: its actions and this file (not every workflow)
-          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:.github/actions HEAD:.github/workflows/gate.yml \
+          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:tools/own_user.py HEAD:.github/actions HEAD:.github/workflows/gate.yml \
             | sha1sum | cut -c1-20)
           echo "key=godot-passed-$k" >> "$GITHUB_OUTPUT"
       - id: passed
