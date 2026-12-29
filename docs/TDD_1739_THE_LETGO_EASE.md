@@ -82,4 +82,6 @@ turn as above and its pour begins from the weakened flow, never above it.
   stream case (Stage 174) are the two limits the user's "A, yes." moves, each made looser (BACK 47/35 to 81/62 frames; the
   stream's `ran >= 15` to `>= 8`), so main passes a looser limit and no case of them can fail on main. What they hold on the
   branch is the new number; the cases that fail on main hold the ease itself.
+passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)
+passes on base: ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over a quarter of a second and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174)
 - Records: none moved by the digests.
