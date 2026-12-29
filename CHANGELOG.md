@@ -284,6 +284,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1726.1 (2026-12-29, Stage 1725; puzzles in shelves)
+
+- `docs/TDD_1725_PUZZLES_BY_SHELVES.md`. The user's play note 5: four puzzles (four_clear_cups, filter_hot, balloon_full, too_little_water) have
+  their things laid out in shelves, positions only, and `test_puzzle_fit_1725.cpp` holds the rectangle of the screen's ratio round them to 1.2 times
+  the least their sizes allow; the 50 puzzles not yet laid out are listed by name and the list only shrinks.
+
 ## 0.1726.0 (2026-12-29, Stage 1726; per cents of the week by the meter, no review bought for a record)
 
 - `docs/TDD_1726_THE_METER.md`. Tooling. What 1 % of the week's usage costs is told by family of models, fitted to the monitor's readings, in
