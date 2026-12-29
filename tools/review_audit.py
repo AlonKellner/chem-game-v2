@@ -214,7 +214,7 @@ def blocks(rows=None, asks=None, spent=()):
         nxt = next((x for x in after if x["sha"] != r["sha"]), None)
         until = next((k for k, x in enumerate(after) if x["verdict"] == "pass"), None)
         try:
-            rec = G.load(r["sha"]) or {}
+            rec = G.load(r["sha"], bool(r.get("final"))) or {}
         except G.Unknown:
             rec = {}
         found = rec.get("findings", [])
@@ -568,7 +568,7 @@ def looked_at(x, why, system, rows, ask_one):
         for r in rows:
             if number(r["branch"]) == x["n"] and r.get("verdict"):
                 try:
-                    rec = G.load(r["sha"]) or {}
+                    rec = G.load(r["sha"], bool(r.get("final"))) or {}
                 except G.Unknown:
                     rec = {}
                 reviews.append({"sha": r["sha"][:9], "route": r["route"], "model": r["model"], "verdict": r["verdict"], "cost_usd": r.get("cost_usd"),
@@ -684,7 +684,7 @@ RECORDS = {
     "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
     "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
     "shadow.jsonl": "the shadow (Stage 1642): unreviewed Opus stages read by Opus after they landed, its findings",
-    "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
+    "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit; final/: Fable's reads of science stages' final versions (Stage 1734)",
     "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
     "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
     "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "trend.tsv": "the efficiency: landings by kind, the usage and landings per 1 % of it, by UTC day and over a rolling 24 h; the week's landings as they were expected; a day's waits, times asked and dollars",
@@ -697,7 +697,10 @@ def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
     d = os.path.join(tree, "AUDIT")
     os.makedirs(d)
     root, reviews, own = inbox_root(), G.folder(), R.names()
-    shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")])
+    only = lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")]
+    shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=only)
+    if os.path.isdir(os.path.join(reviews, "final")):
+        shutil.copytree(os.path.join(reviews, "final"), os.path.join(d, "reviews", "final"), ignore=only)
     for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl", "shadow.jsonl")},
                      **{n: os.path.join(root, n) for n in ("efficiency.log", "efficiency.json", "METRIC.md", "sessions_plan.py", "review_gate_design.md", "verdicts.jsonl")},
                      "ideas.md": ideas_path(), "train.log": os.path.join(os.path.dirname(root), "land", "train.log")}.items():
