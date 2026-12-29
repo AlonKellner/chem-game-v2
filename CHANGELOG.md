@@ -3,12 +3,6 @@
 ## Unreleased (2026-12-29, Stage 1736; the pour bars' coloured rails)
 - Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines and words take the region's colour. The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
 
-## Unreleased (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
-- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
-
-- `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
-  the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -285,6 +279,24 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1734.1 (2026-12-29, Stage 1733; the game opened by a tool has a folder of its own)
+
+- `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`. `make sleep-cost`, `make minimise-probe` and the package's smoke opened the game on the
+  player's own progress, settings and journals; each has a temporary folder now, and the game ends with nothing read where it is not in
+  the folder a tool named. `make screenshots` that stops early fails.
+
+## 0.1734.0 (2026-12-29, Stage 1734; Fable reads a science stage's final version)
+
+- `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`. The user: "Fable: C." A stage whose files take the science route is reviewed by
+  Opus each round, and by Fable once, whole, on its final version: the sign-off and the land both ask for it, and only documents
+  or main merged may follow it. `make review-finals`: what Fable found that the rounds had passed. Tools only.
+
+## 0.1732.2 (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
+- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
+
+- `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
+  the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
 
 ## 0.1732.1 (2026-12-29, Stage 1731; a tool's play leaves the player's progress alone)
 
