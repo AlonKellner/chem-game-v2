@@ -2621,7 +2621,9 @@ void optics_pixel(const OpticsScene &scene, int x, int y, double rgba[4]) {
 // view) at `bands` shares. A vessel is read in its own frame, as it stands upright and turned back: the pixel's chord through
 // its outline at the pixel's height, all of it liquid where the room's level along its up lies over the place, else gas
 // (one liquid, no heap, nothing layered); its glass by its two surfaces' reflection (Schlick's, n = 1.5) of what is behind them all (the wall: a white room's light read brighter, 3.89 to 2.76 mean eye on the upright pour).
-// `chord` 1: the chord its mean over the vessel's width at that height (pi/4 of it), the same across it.
+// `chord` bit 1: the chord its mean over the vessel's width at that height (pi/4 of it), the same across it; bit 2 (the
+// Judge, 18:20Z): its glass outlined as the flat frame outlines it, a line 1.25 pixels wide at its outline's sides and its base
+// below its floor, of the glass's light grey (a stand-in, not a law: what shows a straight read's glass is the bending it lacks)
 void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chord, double rgba[4]) {
 	rgba[0] = rgba[1] = rgba[2] = 0.0;
 	rgba[3] = 1.0;
@@ -2634,6 +2636,7 @@ void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chor
 		shader::Path q = shader::at(x, y);
 		q.refractor = -1;
 		q.ways = false;
+		double edge = 0.0; // (bit 2) the outline's share
 		double reflect = 0.0; // the vessels' surfaces' share of what is behind them, turned back to the eye
 		const double px = x + 0.5, py = y + 0.5;
 		for (int k = 0; k < 4 && k < q.layers; ++k) {
@@ -2665,8 +2668,11 @@ void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chor
 				l.gas_cm = 0.0;
 				continue;
 			}
-			const double across = chord == 1 ? 0.7853981633974483 * 2.0 * reach : 2.0 * std::sqrt(r2);
+			const double across = (chord & 1) != 0 ? 0.7853981633974483 * 2.0 * reach : 2.0 * std::sqrt(r2);
 			const double floor_cm = shader::scene_vec(at + 5).z;
+			if ((chord & 2) != 0 && (reach - std::abs(along) < 1.25 * cm || height < floor_cm)) {
+				edge = edge + (1.0 - edge) * 0.6 * l.cover;
+			}
 			const double level = b3.x * along + b3.y * height;
 			const bool wet = height >= floor_cm && b3.z > 0.5 && level <= b3.w;
 			l.depth_cm = wet ? across : 0.0;
@@ -2695,6 +2701,9 @@ void optics_straight(const OpticsScene &scene, int x, int y, int bands, int chor
 			room.layers = 0; // what is behind them all: the wall
 			const shader::vec3 behind = read(room);
 			seen = seen * (1.0 - reflect) + behind * reflect;
+		}
+		if (edge > 0.0) {
+			seen = seen * (1.0 - edge) + shader::vec3(0.75) * edge;
 		}
 		rgb[0] = seen.x;
 		rgb[1] = seen.y;

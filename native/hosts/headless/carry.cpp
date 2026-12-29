@@ -202,6 +202,15 @@ std::array<float, 3> lab_of_rgba(const double rgba[4]) {
 double eye(const std::array<float, 3> &p, const std::array<float, 3> &q) {
 	return p == q ? 0.0 : lab::eye_difference(lab::CieLab{ p[0], p[1], p[2] }, lab::CieLab{ q[0], q[1], q[2] });
 }
+
+// (Stage 1747) the guard's own reading, no truth in it: how far the pass's pixel is from fast where the pass's is not settled
+// (PixelState's settled: points >= 128 over 4 frames, the noise within a quarter of them), else 0
+double unsettled_apart(const lab::OpticsFrames &frames, int x, int y, const double slow[4], const double fast[4]) {
+	double hist[4], prox[4], aux[4];
+	frames.state(x, y, hist, prox, aux);
+	const bool settled = !(hist[3] < 1.0 || aux[1] < 4.0 || frames.restarted(x, y)) && hist[3] >= 128.0 && aux[0] / 4.0 <= hist[3];
+	return settled ? 0.0 : eye(lab_of_rgba(slow), lab_of_rgba(fast));
+}
 } // namespace
 
 int carry_study(int argc, char **argv) {
@@ -213,7 +222,8 @@ int carry_study(int argc, char **argv) {
 	// too, pictures of these frames
 	std::vector<int> guard_bands, still_frames;
 	bool guard_flat = false;
-	std::string stills, guard_json;
+	std::string stills, guard_json, film;
+	int film_box[4] = { 0, 0, 0, 0 }; // (the Judge, 18:20Z) the film's window: every pixel of it, every frame of the marks
 	for (int i = 0; i < argc; ++i) {
 		const std::string a = argv[i];
 		if (a == "--play" && i + 1 < argc) {
@@ -244,6 +254,10 @@ int carry_study(int argc, char **argv) {
 			guard_flat = std::atoi(argv[++i]) != 0;
 		} else if (a == "--stills" && i + 1 < argc) {
 			stills = argv[++i];
+		} else if (a == "--film" && i + 1 < argc) {
+			film = argv[++i];
+		} else if (a == "--film-box" && i + 1 < argc) {
+			std::sscanf(argv[++i], "%d,%d,%d,%d", &film_box[0], &film_box[1], &film_box[2], &film_box[3]);
 		} else if (a == "--guard-json" && i + 1 < argc) {
 			guard_json = argv[++i];
 		} else {
@@ -258,8 +272,9 @@ int carry_study(int argc, char **argv) {
 							 "  --shots DIR: each mark's worst frame as a picture (shown, the truth, the kinds); --json FILE: the rows as a record\n"
 							 "  --guard K1,K2 (Stage 1747): the fast frame (optics_straight) at K1, K2 shares against the truth, beside the pass's; the ceiling (each\n"
 							 "    unsettled pixel the nearer of fast at K1 and the pass's) held to O50; what PixelState calls settled that is visibly off.\n"
-							 "    --guard-flat 1: the flat picture too; --stills DIR --still-frames a,b: flat | fast | slow | ceiling | truth at those frames;\n"
-							 "    --guard-json FILE: the sums\n");
+							 "    --guard-flat 1: the flat picture too; --stills DIR --still-frames a,b: flat | fast | fast outlined | slow | guard T16 | guard T48 | truth at those frames;\n"
+							 "    --guard-json FILE: the sums; --film DIR --film-box x0,y0,x1,y1: every pixel of that window, every frame of the marks,\n"
+							 "    slow | fast | fast outlined | guard T16, one picture a frame\n");
 		return 2;
 	}
 	const std::string id = play_file.substr(play_file.find_last_of('/') + 1, play_file.rfind('.') - play_file.find_last_of('/') - 1);
@@ -475,6 +490,8 @@ int carry_study(int argc, char **argv) {
 							double f[4];
 							lab::optics_straight(scene, x, y, k0, 1, f);
 							win.err["fast" + std::to_string(k0) + "_mean_chord"].add(eye(lab_of_rgba(f), *truth));
+							lab::optics_straight(scene, x, y, k0, 2, f);
+							win.err["fast" + std::to_string(k0) + "_outlined"].add(eye(lab_of_rgba(f), *truth));
 						}
 						fast_seen[key] = { fast[0], fast[1], fast[2], fast[3] };
 						const std::array<float, 3> fast_lab = lab_of_rgba(fast);
@@ -532,9 +549,10 @@ int carry_study(int argc, char **argv) {
 					};
 					fast_rows.add(mark, i, win.fast_tear->frame(scene, fast_only));
 					if (!stills.empty() && std::find(still_frames.begin(), still_frames.end(), i) != still_frames.end()) {
-						// flat | fast | slow | ceiling | truth over the mark's box, every `every`-th pixel
+						// flat | fast | fast outlined | slow | guard T16 | guard T48 | truth over the mark's box, every `every`-th pixel (the
+						// guard: fast where the pass's pixel is not settled and apart from fast by more than T)
 						const int bw = win.box[2] - win.box[0], bh = win.box[3] - win.box[1], every = std::max(1, std::max(bw, bh) / 400);
-						const int sw = bw / every, sh = bh / every, panels = 5;
+						const int sw = bw / every, sh = bh / every, panels = 7;
 						std::vector<uint8_t> rgb(static_cast<size_t>(sw * panels * sh * 3), 0);
 						const auto put = [&](int panel, int sx, int sy, const double c[4]) {
 							uint8_t *o = &rgb[static_cast<size_t>((sy * sw * panels + panel * sw + sx) * 3)];
@@ -549,24 +567,22 @@ int carry_study(int argc, char **argv) {
 								for (int sy = t0; sy < sh; sy += threads) {
 									for (int sx = 0; sx < sw; ++sx) {
 										const int x = win.box[0] + sx * every, y = win.box[1] + sy * every;
-										double slow[4], fast[4], truth[4], flat[4], ceil[4];
+										double slow[4], fast[4], outlined[4], truth[4], flat[4];
 										win.frames->shown(scene, x, y, slow);
 										lab::optics_straight(scene, x, y, k0, 0, fast);
+										lab::optics_straight(scene, x, y, k0, 2, outlined);
 										lab::optics_pixel(scene, x, y, truth);
 										if (flat_list == nullptr || !flat_at(*flat_list, x, y, flat)) {
 											std::copy(fast, fast + 4, flat);
 										}
-										double hist[4], prox[4], aux[4];
-										win.frames->state(x, y, hist, prox, aux);
-										const bool settled = !(hist[3] < 1.0 || aux[1] < 4.0 || win.frames->restarted(x, y)) && hist[3] >= 128.0 && aux[0] / 4.0 <= hist[3];
-										const std::array<float, 3> tl = lab_of_rgba(truth);
-										const bool use_fast = !settled && eye(lab_of_rgba(fast), tl) < eye(lab_of_rgba(slow), tl);
-										std::copy(use_fast ? fast : slow, (use_fast ? fast : slow) + 4, ceil);
+										const double apart = unsettled_apart(*win.frames, x, y, slow, fast);
 										put(0, sx, sy, flat);
 										put(1, sx, sy, fast);
-										put(2, sx, sy, slow);
-										put(3, sx, sy, ceil);
-										put(4, sx, sy, truth);
+										put(2, sx, sy, outlined);
+										put(3, sx, sy, slow);
+										put(4, sx, sy, apart > 16.0 ? fast : slow);
+										put(5, sx, sy, apart > 48.0 ? fast : slow);
+										put(6, sx, sy, truth);
 									}
 								}
 							});
@@ -580,6 +596,43 @@ int carry_study(int argc, char **argv) {
 							std::fprintf(stderr, "carry: could not write to %s\n", stills.c_str());
 							return 1;
 						}
+					}
+				}
+				if (!film.empty() && film_box[2] > film_box[0] && film_box[3] > film_box[1]) {
+					// (the Judge, 18:20Z) slow | fast | fast outlined | guard T16, every pixel of the window: what flickers
+					const int fx = std::max(film_box[0], 0), fy = std::max(film_box[1], 0), fw = std::min(film_box[2], 1920) - fx,
+							  fh = std::min(film_box[3], 1080) - fy, panels = 4, k = k0 > 0 ? k0 : 4;
+					std::vector<uint8_t> rgb(static_cast<size_t>(fw * panels * fh * 3), 0);
+					std::vector<std::thread> pool;
+					const int threads = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+					for (int t0 = 0; t0 < threads; ++t0) {
+						pool.emplace_back([&, t0] {
+							for (int sy = t0; sy < fh; sy += threads) {
+								for (int sx = 0; sx < fw; ++sx) {
+									double slow[4], fast[4], outlined[4];
+									win.frames->shown(scene, fx + sx, fy + sy, slow);
+									lab::optics_straight(scene, fx + sx, fy + sy, k, 0, fast);
+									lab::optics_straight(scene, fx + sx, fy + sy, k, 2, outlined);
+									const double apart = unsettled_apart(*win.frames, fx + sx, fy + sy, slow, fast);
+									const double *panel[4] = { slow, fast, outlined, apart > 16.0 ? fast : slow };
+									for (int q = 0; q < panels; ++q) {
+										uint8_t *o = &rgb[static_cast<size_t>((sy * fw * panels + q * fw + sx) * 3)];
+										for (int c = 0; c < 3; ++c) {
+											o[c] = static_cast<uint8_t>(std::lround(std::clamp(panel[q][c], 0.0, 1.0) * 255.0));
+										}
+									}
+								}
+							}
+						});
+					}
+					for (std::thread &worker : pool) {
+						worker.join();
+					}
+					char name[32];
+					std::snprintf(name, sizeof(name), "/film_%05d.png", i);
+					if (!write_png(film + name, fw * panels, fh, rgb)) {
+						std::fprintf(stderr, "carry: could not write to %s\n", film.c_str());
+						return 1;
 					}
 				}
 				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
