@@ -421,6 +421,11 @@ std::string Lab::report() const {
 		if (item.place == Place::Bench && item.kind != Kind::Tray) {
 			j["at"] = { item.col, item.row };
 		}
+		if (const KindDef *k = kind_def(item.kind); k != nullptr && !k->cell) {
+			// (Stage 1721) a thing with no cell of its own (a mark) reports its id, kind and place, and nothing of a cell
+			items.push_back(j);
+			continue;
+		}
 		if (item.kind == Kind::Bag) {
 			j["burst"] = item.burst;
 			j["capacity_ml"] = item.capacity * 1e6;

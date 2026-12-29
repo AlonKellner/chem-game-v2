@@ -1364,6 +1364,49 @@ TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one 
 	CHECK(goggles);
 }
 
+// (Stage 1721, 1713's review minor) the coat put on alone: its goal is met and the gear goal is not, and the three names are drawn
+TEST_CASE("puzzle 2a: the coat put on alone meets coat_on and not gear_on, and all three goals of the person are drawn (Stage 1721)") {
+	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	mine["goals"].push_back(worn_goal("coat_on", "lab_coat", "at_least", 1.0));
+	mine["goals"].push_back(worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wear", "gear": "lab_coat"})", why), why);
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		if (g.id == "coat_on") {
+			CHECK(g.met);
+		} else if (g.id == "gear_on") {
+			CHECK_FALSE(g.met);
+		}
+	}
+	const std::string all = readable(*ui);
+	for (const char *name : { "gloves, coat and goggles on", "coat_on", "gloves_off" }) {
+		CHECK_MESSAGE(all.find(name) != std::string::npos, name << " is not drawn: " << all.substr(0, 400));
+	}
+}
+
+// (Stage 1721, 1713's owed) a thing with no cell (a mark) is reported by its id, kind and place, and the report returns
+TEST_CASE("puzzle 2a: the report of a lab with marks returns, naming a mark and no cell of it (Stage 1721)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const nlohmann::json r = nlohmann::json::parse(l->report());
+	bool found = false;
+	for (const nlohmann::json &it : r["items"]) {
+		if (it["id"] == "spot_a") {
+			found = true;
+			CHECK(it["kind"] == "mark");
+			CHECK_FALSE(it.contains("contents"));
+			CHECK_FALSE(it.contains("celsius"));
+		}
+	}
+	CHECK(found);
+}
+
 // (Stage 1713, review) a hitch of a whole second does not put the ring up in one frame: the step is clamped like the goal strip's
 TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage 1713)") {
 	std::string why;
