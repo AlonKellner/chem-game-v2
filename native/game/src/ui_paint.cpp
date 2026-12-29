@@ -1058,7 +1058,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 1678, S2c; the user, 2026-12-27: "the target line follows the cursor's side: mL on the left, a percentage of the layer at that
 	// height on the right") a bar a pointer drives words its target by the side the pointer is on; the line eased (SM1) from where it was
 	// drawn when the pointer crossed to the other side, its two columns reading the one volume
-	const bool right = driven && pointer_on_layers(bar) && (tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
+	const bool pour_pair = driven && tap_fill < 0 && drag >= 0 && pouring && (bar.item == drag || bar.item == pour_over);
+	// (Stage 1709, Judge) a pour's pair reads its side by the pointer's x alone, as its words and bar_target's column do: the pointer's height
+	// above or under the pair is no crossing
+	const bool right = driven && pointer_on_layers(bar) && (pour_pair || tap_fill >= 0 || (pointer_screen_y >= bar.top() - 1.0f && pointer_screen_y <= bar.foot + 1.0f)); // (a tap's fill is pressed on the tap, over the bar)
 	float side_f = right ? 1.0f : 0.0f; // (Stage 1685) how far the target's words have eased to the layers' side
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
@@ -1083,7 +1086,11 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		// height is what the line goes to)
 		const auto y_in = [&](double ml) { return right ? layer_y(ml) : bar.y_of(ml); };
 		const double ty_now = y_in(target_ml), shown_y = y_in(c.shown);
-		const double move = ty_now - y_in(c.last_target), gap = ty_now - shown_y;
+		// (a pour's pair: its line goes up as the pointer goes away from the press's centre, the target pair's down: the line closes only so)
+		const double centre_y = bar.item == drag ? bar.foot + BAR_STACK_GAP : bar.top() - BAR_STACK_GAP;
+		const double away = std::fabs(pointer_screen_y - centre_y) - std::fabs(c.last_ptr - centre_y);
+		const double gap = ty_now - shown_y, ptr_move = fresh_bar ? 0.0 : static_cast<double>(pointer_screen_y) - c.last_ptr;
+		const bool away_ok = away == 0.0 || (away > 0.0) == ((bar.item == drag ? -1.0 : 1.0) * gap > 0.0);
 		if (c.easing) {
 			if (c.gap == 0.0) {
 				c.gap = gap;
@@ -1091,14 +1098,20 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			if (gap * c.gap <= 0.0 || std::fabs(gap) < 1e-3) { // (the pointer has reached the line, or the line the pointer)
 				c.easing = false;
 				c.shown = target_ml;
-			} else if (move == 0.0 || move * gap > 0.0) {
-				const double y = shown_y + gap * std::min(1.0, dt / (CROSS_EASE_S / 3.0));
-				c.shown = right ? layers_ml_at(bar, static_cast<float>(y), false) : bar.ml_at(static_cast<float>(y));
+			} else if (ptr_move == 0.0 || (ptr_move * gap > 0.0 && (!pour_pair || away_ok))) { // (it closes while the pointer stands still or goes the way the target lies; else it holds)
+				// (Judge) a fifth of the gap or half a pixel, a 1/60 s frame's, never past the target: the ease ends
+				const double step = std::max(std::fabs(gap) / 5.0, 0.5) * std::min(3.0, dt * 60.0);
+				const double y = std::fabs(gap) <= step ? ty_now : shown_y + (gap > 0.0 ? step : -step);
+				c.shown = y == ty_now ? target_ml : (right ? layers_ml_at(bar, static_cast<float>(y), false) : bar.ml_at(static_cast<float>(y)));
+				if (y == ty_now) {
+					c.easing = false;
+				}
 			}
 		} else {
 			c.shown = target_ml;
 		}
 		c.last_target = target_ml;
+		c.last_ptr = pointer_screen_y;
 		c.seen = a11y_clock;
 		target_ml = c.shown;
 		side_f = static_cast<float>(c.side ? u : 1.0 - u);

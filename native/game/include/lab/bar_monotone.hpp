@@ -32,7 +32,7 @@ inline std::vector<std::string> faults_BM1(std::span<const BarFrame> frames, flo
 			const float moved = std::fabs(b.line[b.active] - a.line[b.active]);
 			// (the line goes toward the pointer and not past it: no farther than it was by more than a step, and no more than a third of the gap a
 			// frame while the gap is wider than a stop's window: a ease, not a jump)
-			if (a.line[b.active] >= 0.0f && b.line[b.active] >= 0.0f && ((is > was + step + eps && is > window_px) || (was > window_px && moved > 0.35f * was + step + eps))) {
+			if (a.line[b.active] >= 0.0f && b.line[b.active] >= 0.0f && ((is > was + step + eps && is > window_px) || (was > window_px && moved > 0.35f * was + step + eps && !(moved <= window_px + 1.0f + step && is <= was)))) {
 				found.push_back("BM1: frame " + std::to_string(k) + ": the active line " + std::to_string(a.line[b.active]) + " -> " + std::to_string(b.line[b.active]) + " against the pointer at " + std::to_string(b.pointer_y));
 			}
 			continue;

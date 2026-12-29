@@ -26,7 +26,7 @@ the range stage, which moves every bar onto one function, and said so here, not 
 
 - `h` is the cursor's height within the bar's limits; the stops are the column's marks, bar ends and layers' boundaries in one sorted list
   (a mark within 6 px of a boundary dropped once, one within a pixel of another stop one with it).
-- Each stop has one window: 6 px for a mark, **15 px** for a boundary (the user: 14; Stage 1232's aim 14 px off the line failed at 14 by the
+- Each stop has one window: 6 px for a mark, **15 px** for a boundary (Judge's 15 for the user's 14: Stage 1232's aim 14 px off the line failed at 14 by the
   float's rounding, so the least whole number with a pixel to spare). Outside every window the line is at `h` and the volume follows from the
   height. The press's gap between the pairs is no longer a place of its own: it answers "all", as the foot does.
 - The law (Judge's, 2026-12-28): the pointer's height is first held to the bar's ends, then the stops are read. Each stop's window is
@@ -54,18 +54,11 @@ Invariant **BM1** (GAME_SPEC §18, `lab/bar_monotone.hpp`) with its self-test.
 What a frame is judged by: a frame is not judged when the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0 (and for three
 frames after), or when the holding changed. A level the liquid itself drifts by (evaporation, a drip too small for a stream) moves a held line by
 up to 0.14 px a frame without the pointer: BM1's step in these sweeps is `kLevelDrift` = 0.2 px, measured (0.14 px the most), not a sign step.
-Judged frames and turns (BM1 at `kLevelDrift`, the same reading on both trees; the run of `bar target monotone*`, 8 cases, 76 sweeps):
-**this branch: 0 turns in every sweep**; **main** (origin/main's `ui_controls.cpp`, `ui_paint.cpp`, `ui_impl.hpp` put on this tree, the same tests): 0 to 60
-turns a sweep (4 to 35 in most: 16 turns in each of the 704-frame sweeps, 60 in the worst, 0 in 7 of 76), 7 of 8 cases failing. Judged frames: sweeps
-above the press's centre 704 of 704, 1408 of 1408 and 2816 of 2816 on both trees, and 2597 to 2804 of 2816 (92 to 99 %) where a pour runs for a few frames;
-sweeps into the target pair 81 to 314 of 236 to 472 (34 % to 67 %). **Judge's 90 % does not hold there** (said to him with these counts): a press
-whose aim is "all" (the foot, the gap, the pair's top) dwells and pours in the fixture, and a pause leaves a planned pour's `pours_ml_s` as read, so
-only a third to two thirds of those frames are ones the liquid is still. The share required there is 10 % (and 2 % for a seeded hand's leg, which
-spends its time in the pair); above the centre 90 %. Frames that pour are judged by nothing else: a turn of a line at a frame with a pour is not read.
+Judged frames and turns: **this branch 0 turns** with the lab's clock held (every sweep and hand leg; see below for what the strict reading still finds), **main**
+(origin/main's `ui_controls.cpp`, `ui_paint.cpp`, `ui_impl.hpp` on this tree, same tests, BM1 at 0.2 px): 0 to 60 turns a sweep, 7 of 8 cases failing.
 
 Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at the narrowest in the bench's vessels; marks and ends 6 down to
-1.5 where two close marks share a third; main's third rule: 0.34. A stop with none: a bar end within 6 px of a boundary (the boundary keeps the
-gap).
+1.5 where two close marks share a third; main's third rule: 0.34. No stop has none: a bar end within 6 px of a boundary shares the gap in proportion (the end's window is the part its own 6 px leave).
 
 `tools/pass_budget.json`: main's is put back; the gate decides whether it holds (see the gate's line below).
 
