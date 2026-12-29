@@ -13,7 +13,7 @@ changes nothing; the scripted `pour all` stops with the liquid and drags none). 
 0.08 g: refuted by the review, which named this cause.)
 
 **What changed**
-- `ui_controls.cpp` (`pour_target`'s layers' branch): a line on the bed's top is the bed's volume plus `BAR_NEAR_ML` (one pourable drop, 0.05 mL,
+- `ui_controls.cpp` (`Ui::Impl::bar_target`'s layers' branch): a line on the bed's top is the bed's volume plus `BAR_NEAR_ML` (one pourable drop, 0.05 mL,
   "within this of its target what is in it is at it"): the pour ends when the liquid does and the bed is left whole (0.7374 mL before, 0.7374 after).
 - `data/puzzles.json`: puzzle 4's third hint and its explain no longer say "gently": they say to pour just the water layer, aimed by the
   right-hand bar at the line above the chalk. `docs/roadmap/PUZZLE_WALKTHROUGHS.md` and `data/sources.json` are brought into line.

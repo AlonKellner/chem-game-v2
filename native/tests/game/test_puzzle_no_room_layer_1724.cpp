@@ -15,7 +15,6 @@ namespace {
 
 struct Hand {
 	std::unique_ptr<lab::Ui> ui;
-	float x = 0.0f, y = 0.0f;
 	explicit Hand(int idle = 0) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
@@ -68,8 +67,6 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1490.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
 	}
 	REQUIRE_MESSAGE(line, "a boundary line of the layers' column at the aim's height");
-	h.x = kLayers;
-	h.y = 700.0f;
 	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
 		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
 		h.ui->pointer(kLayers, 700.0f + (kBoundary - 700.0f) * t + static_cast<float>(k % 3) - 1.0f, true);
