@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1734; Fable reads a science stage's final version)
+
+- `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`. The user: "Fable: C." A stage whose files take the science route is reviewed by
+  Opus each round, and by Fable once, whole, on its final version: the sign-off and the land both ask for it, and only documents
+  or main merged may follow it. `make review-finals`: what Fable found that the rounds had passed. Tools only.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

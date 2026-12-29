@@ -59,7 +59,8 @@ usage is off, so 100 % stops every session).
    Opus or Fable, needs a review that passes before it is asked: `make fail-first` (Stage 1697, beside the
    gate) and `make review` in the background on the final commit (some minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
    blocker and major in the file it names (mended, refuted, or a major left; and how), commit, gate, `make review` again
-   (it reads what is new alone). (Stage 1641) A stage that holds another's work not landed yet waits for that one's pass, merges the
+   (it reads what is new alone). (Stage 1734, the user, 2026-12-29) A science stage's rounds are Opus's; once they pass, `make
+   review` again has Fable read the final version whole, and after its pass only documents or main merged may follow. (Stage 1641) A stage that holds another's work not landed yet waits for that one's pass, merges the
    commit that has it, and is read for what it adds alone. A blocker you hold to be wrong: say why to the inbox, which alone may override it.
 6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask
    SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,
