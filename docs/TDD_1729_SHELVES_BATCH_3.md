@@ -5,12 +5,14 @@ positions only (`tools/relayout.py`); the fit check's `UNMOVED` list loses six n
 
 | puzzle | before (squares, ratio to the least) | after (squares, ratio) | opening zoom after |
 |---|---|---|---|
-| 17a same_room | 47 x 8, 2.82 | 28 x 8, 1.0 (lumps, jar, trays, scale) | 2.69 |
-| 17b same_weight | 47 x 8, 2.82 | 28 x 8, 1.0 | 2.69 |
-| 18 heavier_for_size | 47 x 8, 2.19 | 34 x 8, 1.15 (five lumps) | 2.12 |
-| 19 bead_hangs | 17 x 11, 1.89 | 9 x 8, 1.0 (the glass stood on the bench's row) | 4.0 |
+| 17a same_room | 47 x 8, 2.82 | 23 x 8, 1.0 (lumps, jar, trays, scale) | 2.69 |
+| 17b same_weight | 47 x 8, 2.82 | 23 x 8, 1.0 | 2.69 |
+| 18 heavier_for_size | 47 x 8, 2.19 | 29 x 8, 1.0 (five lumps) | 2.12 |
+| 19 bead_hangs | 17 x 11, 1.89 | 9 x 8, 1.0 (the tall glass at [24, 21], its foot level with the cups') | 4.0 |
 | 19a heavier_water | 44 x 7, 2.47 | 28 x 7, 1.0 | 2.20 |
-| 22 one_burner | 27 x 7, 3.24 | 15 x 7, 1.0 | 4.0 |
+| 22 one_burner | 27 x 7, 3.24 | 11 x 7, 1.0 | 4.0 |
+
+**The width a player sees** is the rectangle round what stands on the bench at the start: the fit check (`fit_of`) leaves out a balance or burner the setup puts under a vessel (it is the vessel's square then), which first counted its old square (17a, 17b, 18, 22 were told wider: 28, 28, 34 and 15 squares). No limit moved.
 
 Each keeps its things' left-to-right order; nothing stands over a burner. The floors in the fit test's second case are the zooms above, rounded down.
 

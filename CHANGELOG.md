@@ -3,8 +3,8 @@
 ## Unreleased (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
 
 - `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
-  one_burner have their things in one row, a square between, centred on column 28 (positions only); each fits 1.0 to 1.15 times the least its
-  sizes allow and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
+  one_burner have their things in one row, a square between, centred on column 28 (positions only); each fits 1.0 times the least its
+  sizes allow (the fit check no longer counts the old square of a balance or burner the setup puts under a vessel: 17a, 17b, 18, 22 are 23, 23, 29 and 11 squares wide, not 28, 28, 34, 15; bead_hangs' tall glass at [24, 21], feet level; no limit moved) and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

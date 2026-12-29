@@ -36,7 +36,7 @@ Fit fit_of(const lab::LabView &v) {
 	struct Box { int c, r, w, h; };
 	std::vector<Box> b;
 	for (const auto &i : v.items) {
-		if (i.col >= 0) {
+		if (i.col >= 0 && i.under < 0) { // not what the setup stands under a vessel: its square is the vessel's (Stage 1729)
 			b.push_back({ i.col, i.row, i.w, i.h });
 		}
 	}
@@ -55,7 +55,7 @@ Fit fit_of(const lab::LabView &v) {
 	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
 	std::vector<bool> funnel;
 	for (const auto &i : v.items) {
-		if (i.col >= 0) {
+		if (i.col >= 0 && i.under < 0) {
 			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
 		}
 	}
