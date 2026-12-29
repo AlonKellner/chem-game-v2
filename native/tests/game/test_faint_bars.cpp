@@ -651,3 +651,18 @@ TEST_CASE("faint pour bars: a press on the word '100' reads the height it stands
 	CHECK_MESSAGE(near_column, "on the word: ", by_word, " after; on the column at that height: ", by_column);
 	CHECK_MESSAGE(by_word < 340, "not all of it (all is 340 and more): ", by_word);
 }
+
+// (8) the "pour it all (hold: by hand)" button held is the same bars: the pair whole, the target's in, all of it as a press today
+TEST_CASE("faint pour bars: the 'pour it all (hold: by hand)' button held brings the same bars (Stage 1745)") {
+	Held h;
+	float bx = 0, by = 0;
+	REQUIRE(h.ui->locate("panel:pour", bx, by));
+	h.ui->pointer(bx, by, false);
+	h.frames(6);
+	h.ui->pointer(bx, by, true);
+	h.frames(40);
+	CHECK_MESSAGE(left_words(*h.ui) > 0, "the target's pair is in after the button is held");
+	CHECK_MESSAGE(fills(*h.ui).alpha >= 200, "and the bars are whole: ", fills(*h.ui).alpha);
+	const bool all_of_it = left_words(*h.ui) >= 330;
+	CHECK_MESSAGE(all_of_it, "all of it is the aim as at a press at the foot: ", left_words(*h.ui));
+}
