@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-1739-letgo-ease",
+ "kind": "check",
+ "made": 1798575470,
+ "os_split": {
+  "linux": null
+ },
+ "thorough": true,
+ "version": 1,
+ "what": "check area=lab",
+ "worktree": "flow-ease"
+}
