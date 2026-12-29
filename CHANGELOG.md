@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1752; a vessel put in a bath is held in it)
+
+- `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
+  its foot 5 mm off the floor, whichever is the higher, and is raised as the bath rises. Puzzles 24, 28 and 41's ice baths hold as much water as
+  ice, so the rim is clear of the ice too.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
