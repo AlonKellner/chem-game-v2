@@ -23,9 +23,10 @@ doesn't cause any other non visual issue, I want it to be shorter, half a second
 ## Limits (Judge, set before the numbers; the user's "less smooth, but along the path")
 - Turning: under 60 a frame (deg/s, second difference x 60) at 60 and 95 at 45 (main's own). Measured worst 23.7 at 60 and 42.3 at 45.
 - Moving, slow / middle / full aim: 135 / 86 / 69 at 60 and 216 / 138 / 112 at 45 (main's own at that aim). Measured 98.7 / 55.2 / 62.7 at 60 and 168 / 94 / 112 at 45. The old 10 / 15 / 26 go
-  for this way back alone; every other move keeps 10. Every frame between the let-go and the end moves and none covers more than the law's peak speed gives (the case judges each frame).
+  for this way back alone; every other move keeps 10. Every frame between the let-go and the end moves (the aims case checks `still_frames == 0`), the let-go's own two frames held to the same 60 / 95 and per-aim moving as every other (`cut_turn`, `cut_move`).
 - What leaves the bottle after the let-go: limits 1.17 / 10.4 / 20.6 mL unmoved; now 0.27 / 3.9 / 8.7 mL at 60 and 0.39 / 5.2 / 11.3 at 45 (before this rework 0.51 / 7.47 / 16.4 and 0.70 / 9.73 / 20.82).
-- Stream's place (Stage 174's case): `ran >= 3` (it was 15 on main, 8 in the first try): **for Judge to rule when asked**.
+- Stream's place (Stage 174's case): `ran >= 3` (15 on main, 8 in the first try): Judge allowed it (q1992).
+- Limits of main's own tests this stage loosens, all: the let-go's own two frames (main's 1.02 rule replaced by 60 / 95 and the per-aim moving); the 10 of every other frame of the way back (60 / 95, 135 / 86 / 69, 216 / 138 / 112); the moving at 45, now held; `fastest_running` (main 0.5, now the held acceleration's speed `13.0 * (ran + 1) / 60 * 1.05`); BACK 47 / 35 -> 33 / 25 (stricter); `ran >= 15` -> `>= 3`; the press-again bound (30 to 34 frames -> 45); the press and the release in the way back (a tenth over main's tap's peak); the sweep of a press again at 6..30 / 22 frames (not 45 and 60: the bottle is then in the hand); what leaves the bottle now held at 45 as well as 60.
 
 ## A press again
 - Pours again within **45 frames** at both rates (Judge): measured 32 / 42 / 32 frames when pressed 12 / 20 / 30 frames after the let-go (main's own 30 to 34); the sweep over every third frame of
@@ -33,15 +34,13 @@ doesn't cause any other non visual issue, I want it to be shorter, half a second
 - **Is the special ease for a press inside the way back still needed? Yes**: with it taken out (an ordinary press, `NOEASE` try) the sweep fails 8 times in turning or moving
   (16 failing checks against 8 for the ease, in `ui: a press again at any frame ...` and the press-and-release case), so it stays; `POUR_AGAIN_SECONDS` 0.75 -> 0.72 s (0.68 and 0.70 failed
   the tenth bar elsewhere in the sweep; at 0.75 two cells pour in 46 / 47 frames).
-- The press-and-release case (1, 2, 4 frames, then a let-go 3, 5, 8 frames later): the bar is "no more than a tenth over a plain press"; `plain` is now the press's own **peak over the three tap
-  lengths at that rate** (a press's start from rest turns 50 to 180 a frame by its own law, the tap lengths differ by that much): **for Judge to rule**, it is a looser reading than
-  the one-length plain press the case used (that failed 8 times: 83 to 152 against 50 to 141 for the plain).
+- The press-and-release case (1, 2, 4 frames, then a let-go 3, 5, 8 frames later): no more than a tenth over **main's own plain tap's peak over the three lengths** (Judge). The taps from rest, main | this build, turn at 60: 1 frame 45.6 | 49.7, 2 frames 81.1 | 82.8, 4 frames 104.2 | 106.8; at 45: 80.2 | 87.3, 139.3 | 141.4, 172.2 | 179.7. **This build's plain tap is up to 9 % more sudden at the release** (the shorter way back starts steeper): a question for the user, the case holds 1.1 x main's. A soft skip of the press-and-release (it stopped the bottle dead for one frame) was mended: `soft_skip` is not taken on a way that began in an Approach.
+- **A press again, main | this build** (turn deg/s / move px/s / frames until it pours, 60 fps 100 mL, then 25 mL, 45 fps 100, 25): plain press from rest 65 / 69 / 31 | 64 / 68 / 31; 72 / 75 / 36 | 70 / 74 / 32; 110 / 117 / 24 | 109 / 115 / 24; 122 / 128 / 27 | 119 / 125 / 24. After 6 / 12 / 20 / 30 frames (60 fps, 100 mL): main 5.5 / 5.5 / 23 / 113 turn, 36 / 36 / 36 / 31 frames; this build 31 / 24 / 24 / 24, 36 / 32 / 45 / 35 (the 25 mL, 45 fps rows are in the answer to Judge). Main's press at 20 and 30 frames reads up to 212 at 45 fps, past a plain press; this build's stays level or below one. The case holds 1.1 x a plain press from the press on; main's 10 for the press is **not** held: it is for the user to rule (A: 1.1 x plain, pours as soon as today; B: main's 10 held, about 3 to 6 frames later, not built).
 
 ## The oil of puzzle 1 (Judge's item 7)
 The same pour let go at every half gram (win = every goal met after the water pour), `held` seconds from the press to the let-go. 60 fps: main 8.5 / 8 / 7.5 g (1.183 to 1.217 s) | now 4.0 / 3.5 / 3.0 g
 (1.300 to 1.317 s); 45 fps: main 8.5 to 7.0 g (1.200 to 1.222 s) | now 5.0 / 4.5 / 4.0 / 3.5 g (1.289 to 1.311 s). Out of the window: above it the oil in B (water_in_b), below it water in C
-(oil_in_c). **The window is the same in grams (1 g at 60, 1.5 g at 45, main's 1 and 1.5) and about 0.025 s of the pour at about 40 g/s; at 60 fps the held seconds read 0.017 s against main's 0.033 s,
-which is the frame step (1 or 2 frames), nobody aims that on main either.** The pretend player (`puzzles: their list at a person's pace`) lets go at 3.75 g (the middle of the window common to both rates,
+(oil_in_c). **The window is the same in grams (1 g at 60, 1.5 g at 45, main's 1 and 1.5) but NARROWER in held seconds at 60 fps: 0.017 s against main's 0.033 s (one frame step less); at 45 fps 0.022 s both. Said plainly: the window the user was promised as wide as main's is as wide in grams, narrower by a frame in time at 60 fps; the pour is not changed.** The pretend player (`puzzles: their list at a person's pace`) lets go at 3.75 g (the middle of the window common to both rates,
 3.5 to 4.0 g); the new case lets go at 4.0 / 3.75 / 3.5 g at 60 and 45 fps.
 
 ## Readers of `Hand::Return` / `Hand::Back`, and what each does (every reader, `ui_controls.cpp` unless named; lines of this commit)
@@ -59,16 +58,22 @@ The flow never comes back to half in that window: the plan is near its end, or w
 turn as above and its pour begins from the weakened flow, never above it.
 
 ## Tests
-- `ui: after a let-go the bottle comes upright in one ease: every frame judged from the let-go to its rest ...`: every frame
-  from the let-go to rest, angle 0 and the arrival included: the turning speed changes by under 10 a frame at 60 and 45 (the
-  middle's at 60), the let-go's own two frames included (the ease begins in them from rest, a tipping speed not carried: under 10 as in every other frame, `cut_turn`; the Stage 1673 stop's slack, LET_GO_SLACK, belongs to the press-anew case), what leaves the bottle at most 1.17 / 10.4 / 20.6 mL (the
-  limits of 1673, never widened), the stream only weakens.
-- `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20, 30, 45 and 60 frames after the let-go, it pours
-  again within 45 frames. It fails on the first design (55, 86, 83, 68 frames).
+- `ui: after a let-go the bottle comes upright in one ease: every frame judged from the let-go to its rest ...` (the aims case): every frame from the let-go to rest, angle 0 and the arrival included, with the real last
+  two frames of the pour seeded: the turning's speed changes by under 60 a frame at 60 and 95 at 45 and the middle's by under the aim's 135 / 86 / 69 and 216 / 138 / 112, the let-go's own two frames included
+  (`cut_turn`, `cut_move`; the Stage 1673 stop's slack, LET_GO_SLACK, belongs to the press-anew case); every frame from the let-go's second to the end moves (`still_frames == 0`); what leaves the bottle at most
+  1.17 / 10.4 / 20.6 mL at both rates; the stream only weakens; the whole way at most 33 / 25 + 2 frames; and the shape (`judge_shape`, no number in it): the turn's own share (the item's tilt) never rises or passes
+  upright, the angle never tips on after the let-go's next frame nor goes below upright, the let-go's next frame drifts on no further than main's 1.02 rule. Its self-test, `ui: the way back judged by shape: ...`, fires on a
+  bottle that tips on for two frames, on one whose way back begins outward for two frames, and on one past upright. **The middle's swing is printed, not held**: at the full aim it goes 0.14 px (of 58.7) away from where the
+  way ends for 4 frames at 60 and 3 at 45 before it draws near, as the bottle turns about the hand's hold; Judge changed the measured point (from the middle to the turn's share) after seeing that figure, the middle being
+  the wrong point and the build not at fault; no cap on it.
+- `ui: a hand's pour pressed anew ...`: from the let-go to the press by 60 / 95 and 69 / 112, from the press on printed (24 to 31 at 60, 38 to 57 at 45 against main's 10; a plain press reads 64 to 119, held at 1.1 x by the press-again case below).
+- `ui: a press again over the same cup after a let-go pours on at once ...`: pressed 12, 20 and 30 frames after the let-go (a press after the way's 33 frames finds the bottle in the hand: the 45 and 60 of the first draft are dropped, the bottle is in hand), it pours
+  again within 45 frames (0.75 s at 60, 1.0 s at 45). It fails on the first design (55, 86, 83, 68 frames).
+- `ui: a press again at any frame ...`: 1.1 x a plain press from rest, turn and move, from the press on, and pours within 45 frames, at 6 to 30 frames (60) and 6 to 22 (45) after the let-go; the sweep of the way back stops there because the way back is 33 / 25 frames, not 90.
 - The pace test counts BACK over the whole way (angle 0 and the place unchanged), as main did.
 - `make fail-first` (run on main 52fac10ad): 5 of the 9 cases fail on main and hold the ease itself; four pass there, each for the reason after its line:
 passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673): fail-first runs the base with the case's old counts in the file, which main meets; the whole-way count of this case is held by the aims case (WHOLE, 33 / 25 + 2), which fails on main
-passes on base: ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed change by under ten a frame at 60 a second, printed at 45 (Stage 1673): a press anew after the let-go; its limits (10 a frame) are main's own and the stage keeps them for every move but the way back
-passes on base: ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over a quarter of a second and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174): its limit `ran >= 3` is looser than main's 15, so main passes it
-passes on base: ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739): its bar (a tenth over the press's own peak) is one main's quick stop also meets; the ease is held by the sweep case, which fails on main
+passes on base: ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed from the let-go to the press are held to the way back's limits (Stage 1673): a press anew after the let-go; from the let-go to the press it is held to the way back's 60 / 95 and 69 / 112, from the press on printed
+passes on base: ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over three frames and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174): its limit `ran >= 3` is looser than main's 15, so main passes it
+passes on base: ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739): its bar (a tenth over main's own tap's peak) is one main's quick stop also meets; the ease is held by the sweep case, which fails on main
 - Records: none moved by the digests.

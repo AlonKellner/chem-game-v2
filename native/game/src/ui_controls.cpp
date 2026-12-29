@@ -1545,6 +1545,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	// from where it is and as fast as it turns and moves now (a share a screen second)
 	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
 	const bool from_ease = hand == Hand::Return && soft_move;
+	const bool was_approach = hand == Hand::Approach; // (Stage 1739; review: a release in the way back after a press goes on at the speed it has, no frame of stopping)
 	move_tilt_v = by_lab ? tilt_v * rate : move_v;
 	move_eased_v = by_lab ? 0.0 : move_ev;
 	hand = goal;
@@ -1566,7 +1567,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 		move_long = len;
 	}
 	go_hand = false;
-	soft_skip = soft && goal == Hand::Return;
+	soft_skip = soft && goal == Hand::Return && !was_approach;
 	if (soft) {
 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
 	}
