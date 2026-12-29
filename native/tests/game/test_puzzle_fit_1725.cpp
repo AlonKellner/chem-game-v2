@@ -354,5 +354,5 @@ TEST_CASE("every free-standing burner stands on the row the vessels stand on (St
 			CHECK_MESSAGE((floor < 0 || i.row + i.h == floor), n << ": the burner's feet are at row " << i.row + i.h << ", the vessels' at " << floor);
 		}
 	}
-	CHECK(burners >= 15);
+	CHECK(burners >= 19);
 }

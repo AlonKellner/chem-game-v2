@@ -7,7 +7,7 @@ all nine, on today's game and on the faster pour (1673); Playtest's let-go, abou
 **The words now** (card in `data/tutorials/pour_apart.json`, hint 3 and the explain in `data/puzzles.json`): press and hold with the
 pointer on the pour bars at the line between the layers, and keep holding until the pour has stopped: it stops at the line. Aiming always works,
 where the moment of letting go does not. Nothing is promised about the run-on after a release; the goal and its limits are as they were.
-**Other pours:** puzzle 3's hint ("aim the right-hand bar at the line above the chalk") already says to aim; the tap puzzles' "the line comes down
+**Other pours:** the pour section's summary card (`data/puzzles.json`, explain) said the same and now says to aim at the line; puzzle 3's hint ("aim the right-hand bar at the line above the chalk") already says to aim; the tap puzzles' "the line comes down
 to the tap. Be ready." are a tap to close, not a pour to stop, and stay.
 
 ## (b) The free burners stand on the row
@@ -20,8 +20,8 @@ Records: none moved by the words; the burners' positions only.
 
 ## Debts of 1729 (Judge's)
 - **Why puzzle 18's jar cannot stand at row 21** (measured: set `cylinder` to [26, 21], the Stage 1402 walk-through fails at "the glass tells no level"): the hand's
-  right-click goes to the jar's centre, (940, 900) on the opening view, and there stands `label:tray_al:goal`, the first tray's goal label (937..1082 x 889..919)
-  hanging over the jar. In 17a and 17b the trays stand further right, clear of the jar. At row 22 the jar's centre is below the label.
+  right-click goes to the jar's centre, (940, 900) in the whole view, and there stands `label:tray_al:goal`, the first tray's goal label (937..1082 x 889..919)
+  hanging over the jar. The columns' offsets are the same in 17a, 17b and 18; what differs is not found (a label's place follows the tray's goal text and the zoom): 17a and 17b's jar at row 21 passes the right-click, 18's does not, so 18's stays at row 22, where its centre is below the label. The test clicks in the whole view, as the Stage 1402 hand does (not the fitted opening view).
 - **A right-click on the jar in 17a, 17b and 18 opens its details**: test `the density jar of 17a, 17b and 18 opens its details to a right-click at its centre` (passes on all three).
 
 passes on base: the density jar of 17a, 17b and 18 opens its details to a right-click at its centre (Stage 1740): it holds a debt's answer (the layouts as they stand work); it fails only if a jar is moved onto a goal label, as 18's at row 21.
