@@ -18,7 +18,7 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 ## Review round 1 (Opus, aa03389a3), mended
 
 - Double click: the view is now truly eased over frames (`goal_view_on`, most of the way in about 0.3 s); the test counts part-way frames and the final distance from the room's middle.
-- `lighter` label reworded to "2 g lighter, 49 g water, chalk dissolved" (round 3: the chalk is the calcium term, not an amount of chalk in the cup); the loader holds a label to 40 characters, not 48 bytes.
+- `lighter` label reworded to "2 g lighter, 49 g water kept" (the calcium term, 0.045 mol, is left out of the label on purpose: "chalk dissolved" would give the third hint away) (round 3: the chalk is the calcium term, not an amount of chalk in the cup); the loader holds a label to 40 characters, not 48 bytes.
 - A vessel named by a goal on a secret bench tells open / not met / met alone (no live count of terms); a goal read in a slot keeps its count (Stage 1513). A goal of the person shows open / met, never "0 %".
 - Row text cut at 30 characters; the card carries the whole label where cut.
 - Moving from row to row crossfades the cards (the leaving one fades while the next comes in); tested frame by frame.
@@ -35,8 +35,8 @@ passes on base: at a person's pace: nothing of a lost goal appears or vanishes i
 
 ## Review round 3, mended
 
-- Labels made true to their terms: `two_small_cups` "salt beaker empty" / "saltpetre beaker empty" (the term is the supply beaker holding at most 0.02 g, not a dissolving); `without_a_bubble` "all of both in A, no gas lost" (the terms are bicarbonate and chloride ions, and a number would name the product); `lighter` "2 g lighter, 49 g water, chalk dissolved".
-- `goals_table.py` now reads each goal's shipped `label` (40 characters at most) and holds it to its terms; the four terms a label says in words are named in its `WAIVED`.
+- Labels made true to their terms: `two_small_cups` "salt beaker empty" / "saltpetre beaker empty" (the term is the supply beaker holding at most 0.02 g, not a dissolving); `without_a_bubble` "all of both in A, no gas lost" (the terms are bicarbonate and chloride ions, and a number would name the product); `lighter` "2 g lighter, 49 g water kept" (the calcium term, 0.045 mol, is left out of the label on purpose: "chalk dissolved" would give the third hint away).
+- `goals_table.py` now reads each goal's shipped `label` (40 characters at most) and holds it to its terms; the terms a label says in words, or leaves out on purpose, are named in its `WAIVED` (each held to its words by `WAIVED_WORD`), and a goal of upper limits alone has its label read against them in `AT_MOST_REVIEWED`.
 - The notices branch of `next_under` is back (one line); an opened circuit moves the list right (`goal_strip_x`).
 - A row's element carries its label with the goal's name (a screen reader hears "0.3 g rust, no zinc white" too); `GOALS_PILL_AT` and GAME_SPEC's "goals' pill" are gone.
 

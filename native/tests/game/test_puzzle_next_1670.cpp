@@ -524,7 +524,7 @@ TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it
 	REQUIRE(ui->set_progress(progress.dump(), why));
 	REQUIRE_MESSAGE(ui->choose(ids.front(), why), why);
 	frames(*ui, 40);
-	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it goes with the circuit closed
+	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it goes with the circuit and the debug panel closed
 	away(*ui);
 	float most = 0.0f;
 	for (const std::string &id : ids) {

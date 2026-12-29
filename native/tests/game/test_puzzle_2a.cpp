@@ -860,9 +860,8 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 // looked at it. The mend is one eased share per goal id, `goal_lost_eased`, which the chip, the Storage slot and the
 // pill all read; this case watches the pill's own name through a loss and a pick-up, frame by frame.
 //
-// (Stage 1722: the pill is a row's box now.) The row's name is drawn in INK while open, BAD when lost, and mixed between
-// the two as the share eases. The reading is that name's REDNESS, (red - blue) / 255 of its colour, which is 0 in ink
-// and 1 in BAD -- not an alpha, since the row does not fade.
+// (Stage 1722: the pill is a row's box now.) The row's 14 px box takes its lost mark by an alpha, which this case reads
+// frame by frame (the name stays in INK; the box is what crossfades).
 TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)") {
 	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	std::string why;
@@ -893,7 +892,7 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 		}
 		if (was_red >= 0.0f && std::fabs(red - was_red) > 0.12f) {
 			++jumps;
-			MESSAGE("JUMP (" << std::string(phase) << "): the pill went " << was_red << " to " << red << " in one frame");
+			MESSAGE("JUMP (" << std::string(phase) << "): the row's box went " << was_red << " to " << red << " in one frame");
 		}
 		if (red > 0.1f && red < 0.9f) {
 			++between;

@@ -207,7 +207,20 @@ def every_term(pid, g, lab):
 		elif what in ("ph", "celsius", "liquid_ml", "gas_ml", "mass_g") and v is not None:
 			if not any(abs(n - v) < 1e-9 for n in nums):
 				miss.append(f"{what} {c} {v}")
+	atmost = [t for t in g["terms"] if t["compare"] == "at_most" and t["quantity"].get("measure") in ("g", "mol")]
+	only = atmost and not any(t["compare"] == "at_least" for t in g["terms"])  # a goal of upper limits alone: its label says only what they allow
+	if only and (pid, g["id"]) not in AT_MOST_REVIEWED:
+		miss.append("an upper limit in g or mol, whose label no one has read against it: add it to AT_MOST_REVIEWED once read")
+	elif only and AT_MOST_REVIEWED[(pid, g["id"])] != lab:
+		miss.append(f"an upper limit whose label changed since it was read: {AT_MOST_REVIEWED[(pid, g['id'])]!r}")
 	return miss
+
+
+# the goals of upper limits alone, each label read against its terms (12-29, Stage 1722 round 5): (puzzle, goal) -> the label read
+AT_MOST_REVIEWED = {("count_the_acid", "small_gone"): "no chalk left (small pile)", ("count_the_acid", "big_gone"): "no chalk left (big pile)",
+	("two_small_cups", "cup_1_clear"): "nothing lying in cup 1", ("two_small_cups", "cup_2_clear"): "nothing lying in cup 2",
+	("two_small_cups", "salt_used"): "salt beaker empty", ("two_small_cups", "saltpetre_used"): "saltpetre beaker empty",
+	("water_three_ways", "boiled"): "cup empty: under 0.1 g water"}
 
 
 # a lower bound the label leaves out on purpose: (puzzle, goal, what) -> why
