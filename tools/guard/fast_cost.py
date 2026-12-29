@@ -39,28 +39,34 @@ def es_checked(k: int) -> bool:
 
 
 def table(k: int, bodies: int, seed: int = 0) -> np.ndarray:
-    """N vessels across the bench, back to front, each 4 layers; their outlines a beaker's and a flask's."""
+    """N vessels across the bench, back to front, each 4 layers; their outlines a beaker's and a flask's; every third turned
+    (a pour's tilt), its liquid level along the room's up in its own frame."""
     rng = np.random.default_rng(seed)
     lt = 1 + k // 4
-    width = 14 + 8 * lt
+    width = 17 + 8 * lt
     t = np.zeros((bodies + 1, width, 4), dtype="f4")
     t[0, 0, 0] = bodies
     for b in range(bodies):
         w, h = rng.uniform(80, 220), rng.uniform(160, 420)
         x, y = rng.uniform(0, W - w), rng.uniform(H * 0.3, H - h)
+        angle = rng.uniform(0.3, 1.5) if b % 3 == 2 else 0.0
         row = t[b + 1]
-        row[0] = (x, y, w, h)
+        grow = h * np.sin(angle) / 2
+        row[0] = (x - grow, y - grow, w + 2 * grow, h + 2 * grow)
         row[1] = (x + w / 2, rng.uniform(20, 60), 1.0 if b % 7 == 6 else 0.0, 4)
         reach = np.full(32, w / 2, dtype="f4")
         if b % 2:
-            reach[:12] = np.linspace(w * 0.12, w / 2, 12)  # a flask's neck
+            reach[20:] = np.linspace(w / 2, w * 0.12, 12)  # a flask's neck, at its top
         row[2:10] = reach.reshape(8, 4)
         row[10:13] = rng.uniform(0.0, 0.2, (3, 4))
         row[13] = (*rng.uniform(0.0, 0.2, 3), 0.15)
+        row[14] = (x + w / 2, y + h / 2, np.cos(angle), np.sin(angle))
+        row[15] = (-np.sin(angle), np.cos(angle), 4.0, y + h)
+        row[16] = (y, h, 0.0, 0.0)
         for l in range(4):
-            top = y + h * (0.3 + 0.17 * l)
-            row[14 + l * lt] = (top, top + h * 0.17, rng.uniform(0, 0.2), 0.0)
-            row[14 + l * lt + 1 : 14 + (l + 1) * lt] = rng.uniform(0.0, 3.0, (lt - 1, 4))
+            lo = h * (0.05 + 0.12 * l)
+            row[17 + l * lt] = (lo, lo + h * 0.12, rng.uniform(0, 0.2), 0.0)
+            row[17 + l * lt + 1 : 17 + (l + 1) * lt] = rng.uniform(0.0, 3.0, (lt - 1, 4))
     return t
 
 
