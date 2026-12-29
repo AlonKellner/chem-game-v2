@@ -1523,8 +1523,8 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	soft_move = soft;
-	move_long = (goal == Hand::Return && slow_return ? RETURN_SECONDS : MOVE_SECONDS) * std::sqrt(way);
-	slow_return = false;
+	move_long = MOVE_SECONDS * std::sqrt(way);
+	go_hand = false;
 	soft_skip = soft && goal == Hand::Return;
 	if (soft) {
 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
@@ -2037,27 +2037,54 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			const double target = toward ? go_tilt : 0.0;
 			const int steps = 32;
 			const double h = seconds / steps;
-			for (int k = 0; k < steps; ++k) {
-				const double x = target - tilt, d = x >= 0.0 ? 1.0 : -1.0, vd = move_v * d, stop = vd * std::fabs(vd) / (2.0 * LETGO_TURN_ACCEL);
-				// (the slowing, once begun, is the one that reaches rest at the target exactly, v^2 / 2x: A where it begins, and no speed left to cut as it arrives)
-				const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * LETGO_TURN_ACCEL) * d : LETGO_TURN_ACCEL * d;
-				tilt += move_v * h + 0.5 * a * h * h;
-				move_v += a * h;
+			// (the one law, for the turn and for the way to the hand: the held acceleration `acc`, the slowing, once begun, the one that reaches rest at the target exactly,
+			// v^2 / 2x: acc where it begins, and no speed left to cut as it arrives)
+			const auto ease_step = [h](double &at, double &vel, double to, double acc) {
+				const double x = to - at, d = x >= 0.0 ? 1.0 : -1.0, vd = vel * d, stop = vd * std::fabs(vd) / (2.0 * acc);
+				const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * acc) * d : acc * d;
+				at += vel * h + 0.5 * a * h * h;
+				vel += a * h;
+			};
+			// (Stage 1739, Judge: the whole way is one) the way to the hand begins in the first frame in which nothing leaves the lip, beside the turn
+			if (!toward && !go_hand && runs_ml_s <= 0.05) { // (STILL_ML_S: the lip's last drops are not a pour)
+				go_hand = true;
+				move_ev = 0.0;
 			}
-			move_ev = 0.0;
-			if (std::fabs(target - tilt) < 5.0e-4 && std::fabs(move_v) < 0.3 * LETGO_TURN_ACCEL * seconds) {
+			const auto rested = [seconds](double at, double vel, double to, double acc) { return std::fabs(to - at) < 5.0e-4 && std::fabs(vel) < 0.3 * acc * seconds; };
+			const bool turn_rests = rested(tilt, move_v, target, LETGO_TURN_ACCEL), hand_rests = !go_hand || rested(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
+			for (int k = 0; k < steps; ++k) { // (one that has come to rest stays at rest while the other goes on)
+				if (!turn_rests) {
+					ease_step(tilt, move_v, target, LETGO_TURN_ACCEL);
+				}
+				if (go_hand && !hand_rests) {
+					ease_step(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
+				}
+			}
+			if (turn_rests) {
 				tilt = target;
 				move_v = 0.0;
-				if (toward) {
-					tilt_v = 0.0;
-					hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
-					ramp_due = true;
-					wait_since = BACK_SECONDS;
-					back_ml_s = 0.0;
-				} else {
-					slow_return = true; // (the bottle upright, its way to the hand is as slow as the screen reads smooth: RETURN_SECONDS)
-					begin_move(Hand::Return, rate); // (upright: back to the hand)
-				}
+			}
+			if (go_hand && hand_rests) {
+				eased = 0.0;
+				move_ev = 0.0;
+			}
+			if (!go_hand) {
+				move_ev = 0.0;
+			}
+			const bool turned = rested(tilt, move_v, target, LETGO_TURN_ACCEL);
+			const bool at_hand = go_hand && rested(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
+			if (turned && toward) {
+				tilt = target;
+				move_v = 0.0;
+				tilt_v = 0.0;
+				hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
+				ramp_due = true;
+				wait_since = BACK_SECONDS;
+				back_ml_s = 0.0;
+			} else if (turned && at_hand) {
+				tilt = 0.0;
+				eased = 0.0;
+				move_v = move_ev = tilt_v = 0.0; // (in the hand, at rest: both came to rest at once or one after the other)
 			}
 		} else {
 		const double u = move_long > 0.0 ? std::min(move_s / move_long, 1.0) : 1.0;

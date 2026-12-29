@@ -2044,8 +2044,8 @@ TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never bet
 // with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
 // does not make every frame one round). The wait's counts are those of d0a881b09 (the two-batch path); two frames of slack. (Stage 1739; the user, 2026-12-29, q1954
 // "1.1 s"; Judge: the way back's limit moved to 68 / 51 frames, the table the user saw) the bottle's way back after a let-go is one ease upright at a held
-// acceleration (about 1.09 s), no longer the pace's: 66 / 49 and two frames of slack
-constexpr int BACK60 = 66, BACK45 = 49, WAIT60 = 40, WAIT45 = 30;
+// acceleration (1.09 s) with the way to the hand beside it, no longer the pace's: counted over the whole way again, as on main (47 / 36 there): 81 / 62
+constexpr int BACK60 = 81, BACK45 = 62, WAIT60 = 40, WAIT45 = 30;
 TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
 	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
 	int which = 0;
@@ -2064,12 +2064,14 @@ TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second b
 			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
 				frame(true);
 			}
-			int back = 0;
-			for (; back < 600; ++back) {
+			// (Stage 1739; Judge: the whole way, as the count was on main: from the let-go to the frame after which neither the angle nor the place changes again)
+			int back = 0, quiet = 0;
+			for (int f = 1; f <= 600 && quiet < 6; ++f) {
 				frame(false);
-				if (frames.back().angle == 0.0) {
-					break;
-				}
+				const HandFrame &l = frames.back(), &o = frames[frames.size() - 2];
+				const bool still = l.angle == 0.0 && std::fabs(l.x - o.x) < 1e-6 && std::fabs(l.y - o.y) < 1e-6;
+				quiet = still ? quiet + 1 : 0;
+				back = still ? back : f;
 			}
 			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
 			CHECK(back <= back_base[which] + 2);
@@ -3333,7 +3335,9 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 		}
 	}
 	MESSAGE("its stream ran " << ran << " frames after it was let go, drops " << dripped << ", its last in the air " << tail << "; upright after " << upright);
-	CHECK(ran >= 15); // a quarter of a second and more: over the six tenths the hand takes to turn it back, or so
+	// (Stage 1739; the user, 2026-12-29, "A, yes.") the stream after a let-go runs 8 frames and more, was 15: the bottle comes upright in one ease at a held acceleration (about 1.1 s),
+	// what runs weakens with the tilt by the pour law, so the stream ends sooner than the stopped-then-turned-back one of Stage 174 (a quarter of a second and more)
+	CHECK(ran >= 8);
 	CHECK(ran <= 45);
 	CHECK(fastest_running < 0.5); // turned back as its law has that rate, not let fall back
 	(void)slowest_running;
@@ -4196,6 +4200,9 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 			const double leaves = held0 - c.p.item("acid").liquid_ml;
 			double turn = 0.0, move = 0.0;
 			int fails_turn = 0, fails_move = 0;
+			// (Stage 1739; the user, 2026-12-29, "A, yes."; Judge) the moving's limit for the way back after a let-go ONLY: 15 a frame at 60 and 26 at 45 (10 for all else): the way
+			// to the hand runs beside the turn, the whole way 1.2 to 1.3 s; measured 14.4 / 10.3 / 12.2 at 60 and 25.5 / 18.3 / 21.9 at 45; the turning stays under 10 at both
+			constexpr double MOVE_60 = 15.0, MOVE_45 = 26.0;
 			for (size_t k = let_go; k < fr.size(); ++k) {
 				const HandFrame &a = fr[k - 2], &b = fr[k - 1], &d = fr[k];
 				const double t = std::fabs((d.angle - b.angle) - (b.angle - a.angle)) * 60.0;
@@ -4204,7 +4211,7 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 					turn = std::max(turn, t);
 					move = std::max(move, m);
 					fails_turn += t >= 10.0 ? 1 : 0;
-					fails_move += m >= 10.0 ? 1 : 0;
+					fails_move += m >= (dt < 1.0 / 50.0 ? MOVE_60 : MOVE_45) ? 1 : 0;
 				}
 			}
 			MESSAGE((1.0 / dt) << " fps " << aim.name << ": leaves " << leaves << " mL (limit " << aim.leaves << "), the worst turning " << turn << " deg/s and moving " << move << " px/s a frame from the let-go on, the stream grew by " << worst_up << " mL/s at the most");
@@ -4212,11 +4219,47 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 				CHECK(leaves <= aim.leaves);
 			}
 			CHECK(fails_turn == 0);
-			if (dt < 1.0 / 50.0) {
-				CHECK(fails_move == 0);
-			}
+			CHECK(fails_move == 0);
 			CHECK(worst_up <= 1e-9);
 			CHECK(fr.back().angle == 0.0);
 		}
+	}
+}
+
+// (Stage 1739; Judge, 2026-12-29: the user was told at q1954 that with 1.1 s a press again "pours on at once") a press again over the same cup, 20, 30, 45 and 60
+// frames after a let-go, pours again in the frames main's own took (30 to 34 from the press) and five more: it does not wait for the hand's way back
+TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
+	for (const int after : { 20, 30, 45, 60 }) {
+		CAPTURE(after);
+		BarPour b;
+		const float y = b.fy + 60.0f;
+		const auto flow = [&] {
+			const lab::ItemView v = b.p.item("acid");
+			return v.pours_ml_s + v.drips_ml_s;
+		};
+		for (int k = 0; k < 600 && flow() <= 0.0; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < 38; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < after; ++k) {
+			b.p.ui->pointer(b.fx, y, false);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(flow() < 1.0); // (the old stream is out)
+		int pours = -1;
+		for (int k = 0; k < 200 && pours < 0; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+			if (flow() >= 1.0) {
+				pours = k;
+			}
+		}
+		MESSAGE("pressed " << after << " frames after the let-go: pours again after " << pours << " frames");
+		CHECK(pours >= 0);
+		CHECK(pours <= 34 + 5);
 	}
 }
