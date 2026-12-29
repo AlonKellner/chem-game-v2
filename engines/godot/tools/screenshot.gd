@@ -140,6 +140,11 @@ func _play(dir: String) -> void:
 	_drag("drawer:alarm", "square:17,16")
 	_drag("port:monitor1", "item:alarm1")
 	_click("valve:burner@1")
+	# (Stage 1743) the demo's own steps since Stage 773: an ice bath, and the wash water into it; its clock waits for them
+	_drag("item:bath", "square:45,27")
+	_drag("item:wash", "square:50,27")
+	_drag("item:wash", "item:bath", true)
+	_click("panel:stand")
 	if not _watch(func(): return _of("flask", "water") < 30.0, "the solution to boil down"):
 		return
 	_click("pause")
