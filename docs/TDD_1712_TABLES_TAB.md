@@ -131,8 +131,9 @@ Year1 and the Judge settled it after the first look).
    - **In front wins**: `Impl::over_tables(x, y)` is true where something pressable that is painted AFTER `paint_tables_panel` lies at the point; there `press()` does not ask the panel, and a
      word of the panel's page under it neither takes the press nor opens its card (`word_behind`: the words are asked before `press()`, so a name in the page under a vessel's fill bar took the
      bar's press; found by the bar's test, in no review). The table below says of each paint call where its press is taken; a test counts the calls and fails when one is added.
-   - **What is under is under**: a pointer resting on the panel rests on nothing beneath it: no fill bar of a hidden vessel (`tap_stand_frame`), no chips of a hidden vessel for the one carried
-     (`chips_hover`); the words of a lesson painted under the panel (the details kept open by the debug view) are dropped as the panel is painted.
+   - **What is under is under**, for presses, the chips and the fill bar: a pointer resting on the panel raises no fill bar of a hidden vessel (`tap_stand_frame`) and no chips of a hidden vessel
+     for the one carried (`chips_hover`). NOT for the vessel's card: a rest on the panel over a vessel hidden beneath still opens that vessel's card (`Ui::pointer`, `hud_hover_follow`, `hud_items`);
+     mended in Stage 1714, with its test. Also the words of a lesson painted under the panel (the details kept open by the debug view) are dropped as the panel is painted.
    - **A press elsewhere lets a field go**: `Impl::leave_fields()`, called as the panel takes a press, in `open_tables` and in `open_page`, ends the searches of Supplies and Storage, a vessel's label being
      typed, the note, calculator and planner fields, the author's inspector and tutorial fields (as main's press elsewhere ends them, what was typed dropped) and the authored bench's name. That last one main's press
      elsewhere does NOT end; it is ended here because `type()` asks it before the panel's search. The report's and the predictions' fields are left as they are: main's press elsewhere leaves them, and
@@ -140,6 +141,11 @@ Year1 and the Judge settled it after the first look).
    - **The covered region** is the whole panel's rectangle, head included (`Impl::tab_rect`: the keyboard's and the screen reader's regions, `covers()`, `tab_covers`).
    - **One line of main's changed**: a press in a label's field that stands at its label is judged by the screen's point, not the room's (zoomed, a press in the field let it go). At 1x the two are the same.
    - **With a part's or a goal's editor open** the panel takes its presses (before, it was drawn and dead); the editor's own rectangle, 440 to 1160 across, never meets the panel's (from 1340).
+
+   - **LEFT to Stage 1714** (request 1929; the last review's major and three minors, and older debts): the vessel's card above; most takers of the Escape list have no opener in its test (18 of 25);
+     the Escape that shuts the panel puts the keyboard's focus on the handle for a mouse user too; `CoverOpened` and `CoverClosed` are sent by the seeded test alone; tests of round 4's minors 5 and 6;
+     the chosen vessel's card sticks out from behind the panel. Left as they are: the details' pinned card is not put back when the panel shuts; the notices have no slide; a HELD chip over the panel
+     cannot be built in the tested layouts (that test slides onto the invert chip); a held chip let go just off the panel's edge passes also with its helper taken out.
 
 | painted after `paint_tables_panel`, in order | can it lie over the panel | where its press is taken |
 |---|---|---|
