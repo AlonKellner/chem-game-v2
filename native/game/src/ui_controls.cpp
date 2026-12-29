@@ -1699,6 +1699,14 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		const double e = std::min(layers_ml_at(on, y), on.capacity);
 		const double held = view.items[static_cast<size_t>(drag)].held_ml();
 		double at = std::clamp(by_into ? into0 + from0 - e : e, 0.0, most);
+		// (Stage 1724, the user's play note 10: "pouring just one layer, leaving the other") the line on the bed's top is the liquid poured and the
+		// bed left: the liquid's gone with the bed's own gaps held within BAR_NEAR_ML of it, and a hand that asked for the last hundredths of a mL
+		// tilted on and tipped the bed's top out after the liquid (0.04 mL of the chalk's 0.74)
+		bool bed = false;
+		const std::vector<double> edges = scale_edges(on, &bed);
+		if (!by_into && bed && edges.size() > 1 && std::fabs(e - edges[1]) < 1e-9) {
+			at = std::min(at + BAR_NEAR_ML, most);
+		}
 		if (held - at > 0.0 && held - at < BAR_NEAR_ML) {
 			at = held;
 		}
