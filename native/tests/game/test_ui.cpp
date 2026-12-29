@@ -4103,7 +4103,8 @@ struct BudgetRun {
 	std::string name;
 	int frames = 0, last_flow = -1;
 	double achieved_min = 1e9, wall_mean = 0.0, wall_max = 0.0, start_ml = 0.0;
-	int over8 = 0, over167 = 0, worst_at = -1;
+	int over8 = 0, over167 = 0, worst_at = -1, t99 = -1;
+	std::vector<double> poured;
 	double worst_wait = 0.0, wait_total = 0.0;
 };
 BudgetRun budget_pour(const std::string &name, const std::string &bench, const std::string &src, const std::string &dst, bool threaded) {
@@ -4164,6 +4165,7 @@ BudgetRun budget_pour(const std::string &name, const std::string &bench, const s
 		if (v.pours_ml_s + v.drips_ml_s > 1e-6) {
 			r.last_flow = k;
 		}
+		r.poured.push_back(r.start_ml - v.liquid_ml);
 		r.achieved_min = std::min(r.achieved_min, p->ui->achieved());
 		r.frames = k + 1;
 		if (r.last_flow > 30 && k > r.last_flow + 30) {
@@ -4171,6 +4173,12 @@ BudgetRun budget_pour(const std::string &name, const std::string &bench, const s
 		}
 	}
 	r.wall_mean = total / r.frames;
+	for (size_t i = 0; i < r.poured.size(); ++i) {
+		if (r.poured[i] >= 0.99 * r.poured.back()) {
+			r.t99 = static_cast<int>(i);
+			break;
+		}
+	}
 	return r;
 }
 }
@@ -4178,7 +4186,7 @@ TEST_CASE("scratch: hitch table (Flow)") {
 		for (int run = 0; run < 3; ++run) {
 		for (const auto &b : std::vector<std::array<std::string, 4>>{ { "plain", "", "", "" }, { "layers", "data/benches/layers.json", "beaker", "empty" }, { "extraction", "data/benches/extraction.json", "thiosulfate", "flask_1" } }) {
 			const BudgetRun r = budget_pour(b[0], b[1], b[2], b[3], true);
-			MESSAGE("HITCH run " << run << " " << r.name << ": last flow " << r.last_flow / 60.0 << " s, mean " << r.wall_mean << " ms, max " << r.wall_max << " at frame " << r.worst_at << " of " << r.frames << ", over 8 ms " << r.over8 << ", over 16.7 ms " << r.over167 << ", worst frame waited in collect() " << r.worst_wait << " ms, all frames waited " << r.wait_total << " ms");
+			MESSAGE("HITCH run " << run << " " << r.name << ": 99 percent poured at " << r.t99 / 60.0 << " s, last flow " << r.last_flow / 60.0 << " s, mean " << r.wall_mean << " ms, max " << r.wall_max << " at frame " << r.worst_at << " of " << r.frames << ", over 8 ms " << r.over8 << ", over 16.7 ms " << r.over167 << ", worst frame waited in collect() " << r.worst_wait << " ms, all frames waited " << r.wait_total << " ms");
 		}
 	}
 }
