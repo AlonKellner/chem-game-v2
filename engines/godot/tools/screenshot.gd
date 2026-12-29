@@ -127,10 +127,8 @@ func _play(dir: String) -> void:
 	_drag("outlet:condenser", "item:beaker") # its outlet led by a line dragged from its end (Stage 34)
 	_drag("drawer:monitor", "square:15,16") # a monitor on the flask's water, rigged to the valve and wired to an alarm (§13.3)
 	_drag("sense:monitor1", "item:flask") # what it senses (Stage 26): its settings open
-	for what in ["edit:kind:material", "edit:material:water", "edit:measure:g", "edit:compare:below", "edit:value:0"]:
-		_click(what)
-	for c in "12":
-		_lab.key(0, c.unicode_at(0))
+	for what in ["edit:kind:material", "edit:material:water", "edit:measure:g", "edit:compare:below", "edit:value:0"]: _click(what)
+	for c in "12": _lab.key(0, c.unicode_at(0))
 	await _shoot(dir, "6_monitor_editor")
 	_click("edit:set")
 	_drag("port:monitor1", "item:burner")
@@ -140,6 +138,11 @@ func _play(dir: String) -> void:
 	_drag("drawer:alarm", "square:17,16")
 	_drag("port:monitor1", "item:alarm1")
 	_click("valve:burner@1")
+	# (Stage 1743) the demo's own steps since Stage 773: an ice bath, and the wash water into it; its clock waits for them
+	_drag("item:bath", "square:45,27")
+	_drag("item:wash", "square:50,27")
+	_drag("item:wash", "item:bath", true)
+	_click("panel:stand")
 	if not _watch(func(): return _of("flask", "water") < 30.0, "the solution to boil down"):
 		return
 	_click("pause")
@@ -152,8 +155,7 @@ func _play(dir: String) -> void:
 		_click("pause")
 	if not _watch(func(): return _of("flask") < 30.0, "the flask to cool", 12000): # (Stage 53: its own outside, slow; crystals by 30 C)
 		return
-	for i in 90:
-		_lab.frame(1.0 / 60.0)
+	for i in 90: _lab.frame(1.0 / 60.0)
 	_click("pause")
 	await _shoot(dir, "5_crystals")
 	_click("notices") # what the lab told of the demo (GAME_SPEC §13.4)
@@ -205,15 +207,13 @@ func _play(dir: String) -> void:
 	_drag("drawer:writer", "square:16,19")
 	_click("edit:level:warning")
 	_click("edit:says")
-	for c in "the flask is nearly dry":
-		_lab.key(0, c.unicode_at(0))
+	for c in "the flask is nearly dry": _lab.key(0, c.unicode_at(0))
 	await _shoot(dir, "11_writer")
 	_click("edit:cancel")
 	# Stage 17: a goal of the player's, in the editor (GAME_SPEC §13.5)
 	_click("goal:4")
 	_click("edit:name")
-	for c in "blue liquor":
-		_lab.key(0, c.unicode_at(0))
+	for c in "blue liquor": _lab.key(0, c.unicode_at(0))
 	_click("edit:term:0:what")
 	_click("edit:pick:copper_sulfate_aq")
 	_click("edit:term:add")

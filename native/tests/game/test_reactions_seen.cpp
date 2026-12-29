@@ -345,7 +345,7 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	for (const nlohmann::json &m : row.at("makes")) {
 		CHECK_MESSAGE(std::find(names.begin(), names.end(), m.get<std::string>()) != names.end(), m.get<std::string>());
 	}
-	// a product's name rested on: its card; "open the page" on it: that substance's page lists the same row
+	// a product's name rested on: its card; a click on the name: that substance's page lists the same row
 	const std::string product = row.at("makes")[0].get<std::string>();
 	hand.open_by_card("name:" + product);
 	CHECK(hand.ui->compendium_page() == product);

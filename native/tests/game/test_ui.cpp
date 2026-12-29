@@ -2820,7 +2820,7 @@ TEST_CASE("ui: both bars lock onto both vessels' marks, whichever the pointer dr
 	}
 }
 
-TEST_CASE("ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, \"spills N mL\"; driven under its brim, none; the pour is not refused (Stage 381)") {
+TEST_CASE("ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, \"N mL over the brim\"; driven under its brim, none; the pour is not refused (Stage 381)") {
 	// (the user, 2026-12-09: "If the liquid will overflow, the target line should visually indicate so, perhaps with a
 	// change of color or a spill warning icon")
 	BarPour b(0.0f, 18, "phenolphthalein");
@@ -2834,7 +2834,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK(into.target() == doctest::Approx(into.foot - 300.0f).epsilon(1e-4)); // (at its brim)
 	const lab::DrawList &d = b.p.ui->draw();
 	char says[64];
-	std::snprintf(says, sizeof says, "spills %.0f mL", over);
+	std::snprintf(says, sizeof says, "%.0f mL over the brim", over); // (Stage 1736: reworded from "spills N mL": the liquid heaps some mL over the brim before it runs)
 	CHECK_FALSE(std::isnan(drawn_text(d, says, 0xf05a5affu)));
 	bool red = false;
 	for (const lab::DrawCommand &c : d.commands) {

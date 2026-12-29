@@ -277,6 +277,53 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
+
+- `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
+  afresh (O12, lab_tests kept.1 and kept.2 red). The cause: the start a ray's last turn at a liquid's edge left for its next edge search
+  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now. kept.2 is green. kept.1 is not:
+  past O12 it meets 3 of 1 564 800 shared-corner samples whose second colour is read in one and taken by ratio in the other (eye
+  metric at most 0.025): main's known failure, owned by Artifact.
+
+## 0.1744.1 (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
+
+- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
+  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
+  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once). The drops of an
+  amount poured in one step swell from nothing over 0.3 s (they were there whole at once).
+- The debug infrared view shows its bodies' temperatures again: the eye's glare (Stage 1332) was drawn over them, near white.
+- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
+
+## 0.1744.0 (2026-12-29, Stage 1744; puzzle 2's way back after too much is poured)
+
+Puzzle 2's third hint, its card's pouring step and its explain now say that if too much goes into cup C it can be poured back into the cup it came from and tried again (it wins by hand even after all 79 mL went in). The walk-through's step reads "aim at the layers' line".
+
+## 0.1741.0 (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
+
+- `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
+
+## 0.1740.3 (2026-12-29, Stage 1736; the pour bars' coloured rails)
+- Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines take the region's colour (the words stay white, red only past the brim). The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
+
+## 0.1740.2 (2026-12-29, Stage 1730; the compendium's Mixtures view)
+
+- `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
+  the mixture's page: what it is, what is in it (each component a name with its card and page), how much by its source. A rest on its name opens a card. A
+  compound's page says which met mixtures it is in. One not met is drawn and told nowhere (CV3, now held on what the screen draws and tells). No digest moves.
+- The line beside a page's "back" names where back goes, as the lit button does: the page this one was come to from, or the list behind it. It named the page's kind before
+  ("Compendium: elements" under a lit "compounds").
+
+## 0.1740.1 (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
+
+- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
+  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
+  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
+  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
+
+## 0.1740.0 (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
+
+- `docs/TDD_1740_PUZZLE_2_WORDS_AND_BURNERS_ON_THE_ROW.md`. Puzzle 2's card, hint and explain say to aim the pointer at the layers' line on the pour bars and hold until the pour has stopped (letting go by eye passed at 1 of 9 moments); 19 puzzles' burners stand with their feet on the row the vessels stand on, held by a check over every puzzle.
+
 ## 0.1734.4 (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
 
 - `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and

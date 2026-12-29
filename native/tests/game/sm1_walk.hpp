@@ -27,8 +27,9 @@ struct Walked {
 };
 
 // The tutorial played as a person plays it; walked from the first frame of step `step` (1 its first) at or past
-// `from_lab_s` of the lab's clock, the hand at rest, until step `last` stands at `to_lab_s`, then the play stopped
-inline Walked walked(const std::string &bench_file, const std::string &tutorial_file, int step, double from_lab_s, int last, double to_lab_s) {
+// `from_lab_s` of the lab's clock, the hand at rest, until step `last` stands at `to_lab_s`, or for
+// `for_lab_s` of the lab's clock, then the play stopped
+inline Walked walked(const std::string &bench_file, const std::string &tutorial_file, int step, double from_lab_s, int last, double to_lab_s, double for_lab_s = 1.0e9) {
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
 	std::string refused;
@@ -66,7 +67,7 @@ inline Walked walked(const std::string &bench_file, const std::string &tutorial_
 		}
 		if (walk && !stop.load()) {
 			walk->frame(seconds);
-			if (pupil->tutorial().step + 1 > last || (pupil->tutorial().step + 1 == last && lab_s() >= to_lab_s)) {
+			if (pupil->tutorial().step + 1 > last || (pupil->tutorial().step + 1 == last && lab_s() >= to_lab_s) || lab_s() >= out.began_lab_s + for_lab_s) {
 				stop.store(true);
 			}
 		} else {

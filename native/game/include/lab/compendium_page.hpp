@@ -23,7 +23,10 @@ class Reaction;
 
 namespace lab {
 struct ElementFacts;
+namespace mixtures {
+struct Mixture;
 }
+} // namespace lab
 
 namespace lab::page {
 
@@ -96,6 +99,17 @@ struct ElementPage {
 };
 // an element's page (data/elements.json), with the substances of MET that have it; false for a symbol it has not
 bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view symbol, const std::set<std::string> &met, ElementPage &out);
+
+// ---- a named mixture's page (Stage 1730, GAME_SPEC §13.28): a row of data/mixtures.json
+struct MixturePage {
+	const mixtures::Mixture *mixture = nullptr;
+	std::vector<Fact> facts; // its proportions as its source states them, only the sourced (PG1): a solution's named solute at least, or at most; a gas's shares, then what
+	// the source counts that the lab's air has not (each of a thousandth or more by itself, the rest summed)
+	std::vector<std::string> left_off; // "<id>: why" (a limit that is the game's own choice is no claim of a source: the row's rule says it in words)
+	std::vector<std::string> works; // the short form of each work the row cites, in its order
+};
+// false for an id data/mixtures.json has not
+bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out);
 
 // the works a page's facts cite, each once, in the order first cited; then the entries' own words where they cite none yet
 std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works);
