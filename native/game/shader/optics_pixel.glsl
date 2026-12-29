@@ -5429,6 +5429,7 @@ bool branch_take(float share, float whole, float total, float best) {
 
 Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm, vec4 from_here) {
 	Traced r;
+	edge_skip = 0.0; // (Stage 1742) a ray's own: what its last turn at an edge left is no other ray's start (the host traces ray after ray, pixel after pixel, in one thread)
 	vec3 o = from;
 	vec3 u = heading;
 	r.pass = 1.0;
@@ -5877,6 +5878,7 @@ Traced as_group(Traced r) {
 // (`k_core`, Stage 78: the core's k, a metal's; nought for a clear core. A ray that comes to a core with k is turned
 // back by metal_reflectance and the rest absorbed in its skin: it never goes in)
 Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, int root, float nm, float z_root, float row, vec4 from_here) {
+	edge_skip = 0.0; // (Stage 1742, as trace_one)
 	Traced r;
 	vec3 o = from;
 	vec3 u = heading;
