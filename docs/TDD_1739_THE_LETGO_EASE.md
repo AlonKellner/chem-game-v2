@@ -34,8 +34,25 @@ put after it: the bottle comes upright in one ease, at a held acceleration, inst
   the turn back first): the user is told "pours in 0.5 to 0.75 s". The 12-frame press at 45 fps, 25 mL left (Stage 1673's case), reads 9.5 against 103.6 by the first quick path.
   Presses 20 or more frames after the let-go are the ordinary approach (it starts at 12 D/T^2, about 70 a frame at 60 and 110 at 45 for a press from rest; the limit of 10 covers
   the approach only from the pouring place on, as since 1673). Beside a plain press from rest (400 frames, turning 64.6 / 70.8 at 60 and 109 / 120 at 45, full / 25 mL), the
-  carried speed makes these worse by up to 30 % (82 / 91 / 81 and 86 / 97 / 89 at 60; 145 / 145 / 119 and 153 / 159 / 132 at 45, pressed 20 / 30 / 45 frames after).
+  carried speed made these worse by up to 30 % (82 / 91 / 81 and 86 / 97 / 89 at 60; 145 / 145 / 119 and 153 / 159 / 132 at 45, pressed 20 / 30 / 45 frames after), so (Judge,
+  2026-12-29: "one try") the ordinary press that follows a let-go is lengthened from the speed it starts at: `begin_move` takes the shortest length (0.01 s steps, from
+  0.5 s x sqrt(way) up to `POUR_AGAIN_SECONDS` - 0.05) at which the curve's peak acceleration of the turn and of the hand's way (`approach_peak`) is no more than 1.05 of a
+  plain press from rest's (a twentieth: the frames read a little over the curve's own peak, the bar is a tenth). Turning / moving readings, pressed 20 / 30 / 40 / 50 frames
+  after the let-go, main | the ease as first made | this: 60 fps full 23.5 / 22.6 | 82.1 / 75.9 | 58.7 / 54.2, 112.7 / 108.7 | 90.9 / 87.7 | 66.4 / 64.0, 110.9 / 116.0 |
+  85.8 / 86.0 | 68.7 / 69.0, 65.2 / 69.0 | 76.9 / 79.6 | 66.8 / 69.2 (plain press from rest 65.2 / 69.0; the bar 71.1 / 75.2); 45 fps 25 mL left (bar 132.0 / 138.4): 153.4 / 136.4 |
+  153.4 / 143.7 | 114.7 / 107.6, 211.5 / 217.9 | 159.2 / 159.1 | 123.9 / 123.9, 122.0 / 127.6 | 140.2 / 144.9 | 126.4 / 130.8, 122.0 / 127.6 | 124.6 / 131.0 | 126.4 / 130.8.
+  No cell of the 32 (60 and 45 fps, 100 and 25 mL left, 20 / 30 / 40 / 50 frames, turning and moving) is over the bar; **worse than main** only where main happened to press
+  at the pouring place before the carried speed built up: 60 fps pressed 20 frames after (58.7 against 23.5 full, 61.8 against 27.0 at 25 mL) and 2 to 3 % at 50 and 60 frames.
+  The sweep test (`ui: a press again at any frame of the let-go's way back ...`) runs every third frame (every tenth in two of its four combinations); run once at every
+  frame (5.9 min here, on purpose, over the local limit): 2480 checks, none over the bar, none pouring later than 45 frames.
   a press over another cup waits for the whole way (about 109 frames after the let-go, then 30); a put-down is 4 frames and never waits.
+- **The held pour of puzzle 1's oil moves its let-go (for Judge, the user's "A, yes."):** the beaker pours on after the let-go while it turns back, and A turns back quicker than
+  main did, so a let-go at 7.5 g left (where `puzzles: their list at a person's pace` let go, main's run-on) pours on 4.6 g (5.9 mL), not all 7.5 g, and C holds 19.82 g (the goal:
+  20 g, with B's oil 1.5 g at most, so 21.1 g). The oil's window, the same pour let go at every half gram (win = every goal met after the water pour), `held` = seconds from
+  the press to the let-go: 60 fps MAIN 8.5 / 8 / 7.5 g (1.183 to 1.217 s, 0.033 s) | A 6 / 5.5 / 5 / 4.5 g (1.250 to 1.283 s, 0.033 s); 45 fps MAIN 8.5 to 7.0 g (1.200 to 1.222 s,
+  0.022 s) | A 5.5 / 5 / 4.5 g (1.267 to 1.289 s, 0.022 s). Out of the window: above it the oil in B (water_in_b: oil > 1.5 g), below it water comes into C (oil_in_c). The window
+  is as wide in seconds as main's, 2 to 3 frames, since the layer pours at about 40 g/s: nobody aims that, on main too (the 1.5 s pour's design takes it up). The puzzle's
+  limits are not moved; the pretend player lets go at 5.0 g, the middle of the common window 4.5 to 5.5 g, and a new case lets go at 5.5, 5.0 and 4.5 g at 60 and 45 fps.
 - The first design (the 1.3 s quintic after the turn) made the press again over the same cup wait 55 to 86 frames: refused; its patch is
   `evidence/designs/1739_overlap_try.patch` (the overlap try, which is this design).
 
