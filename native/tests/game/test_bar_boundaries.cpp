@@ -1446,6 +1446,35 @@ std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1,
 
 } // namespace
 
+// (Stage 1709, the review's case, asked by Judge to be seen working) a hand that crosses from the mL column to the layers' column and goes on up 100 px at 2 px a
+// frame: inside the 0.25 s after the crossing the lines glide (main's ease) so they differ from a hand that stood on the layers' side throughout, by more than
+// 2 px at some height; from 0.25 s on every drawn line (both pairs, both columns) is where that hand's is. A control that agrees at once would be a blind case
+TEST_CASE("bar target monotone: at a person's pace, a hand that crosses sides and goes on up: the lines glide in the 0.25 s, then are where a hand that stood on the layers' side puts them (Stage 1709)") {
+	float most_inside = 0.0f, worst_after = 0.0f;
+	for (const float y0 : { 420.0f, 520.0f, 600.0f, 680.0f, 730.0f, 745.0f, 800.0f, 900.0f }) {
+		Pouring a(false, true), c(false, true);
+		a.reach(810.0f, y0, 0.6, 0.5);
+		c.reach(850.0f, y0, 0.6, 0.5);
+		a.x = 850.0f; // (the crossing frame)
+		float inside = 0.0f, after = 0.0f;
+		for (int k = 0; k <= 70; ++k) {
+			const float y = y0 - 2.0f * static_cast<float>(std::min(k, 50));
+			a.y = y;
+			c.y = y;
+			a.frame();
+			c.frame();
+			const Lines la = lines_of(*a.ui), lc = lines_of(*c.ui);
+			const float d = std::max({ std::fabs(la.pour_ml - lc.pour_ml), std::fabs(la.pour_ly - lc.pour_ly), std::fabs(la.into_ml - lc.into_ml), std::fabs(la.into_ly - lc.into_ly) });
+			(k < 15 ? inside : after) = std::max(k < 15 ? inside : after, d);
+		}
+		MESSAGE("from y " << y0 << ": largest difference to the control inside the 0.25 s " << inside << " px, after it " << after << " px");
+		most_inside = std::max(most_inside, inside);
+		worst_after = std::max(worst_after, after);
+	}
+	CHECK_MESSAGE(most_inside > 2.0f, "no height shows the glide (largest ", most_inside, " px): the case would be blind");
+	CHECK_MESSAGE(worst_after < 0.05f, "a line stood ", worst_after, " px from the control's after the glide");
+}
+
 TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the screen's height by a pixel a frame never turns a line of either pair back, on the pouring vessel's side of the press (Stage 1709)") {
 	for (const float x : { 810.0f }) {
 		for (const float step : { 1.0f, 0.5f, 0.25f }) {
