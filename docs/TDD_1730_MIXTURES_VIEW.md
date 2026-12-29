@@ -97,3 +97,5 @@ Each taken out in turn (`test_mixtures_view.cpp`, this machine): each of these f
 | the page kept until its fade ends | the fade's (a step of the heading, another list's words) |
 | the notebook paints the page that goes | the fade's |
 | the calculator's link shuts the page | the panel's buttons |
+
+The second review (549531dd9: PASS, one minor): the new sentence gave the wrong cause of the shares not summing to 100 %. They are real air's; argon and the traces are the rest. Mended.
