@@ -256,13 +256,13 @@ bool Ui::undo_to(std::string_view save, bool back, std::string &why) {
 	return true;
 }
 
-// (Stage 1436, §18 U1) an undo followed by a redo gives the lab as it was before the undo: its digest and its save
+// (Stage 1436, §18 UD1) an undo followed by a redo gives the lab as it was before the undo: its digest and its save
 std::string check_u1(const Lab &before_undo, const Lab &after_redo) {
 	if (before_undo.digest() != after_redo.digest()) {
-		return "U1: an undo and its redo gave another digest (" + after_redo.digest() + ", where it was " + before_undo.digest() + ")";
+		return "UD1: an undo and its redo gave another digest (" + after_redo.digest() + ", where it was " + before_undo.digest() + ")";
 	}
 	if (before_undo.save() != after_redo.save()) {
-		return "U1: an undo and its redo gave another save";
+		return "UD1: an undo and its redo gave another save";
 	}
 	return {};
 }

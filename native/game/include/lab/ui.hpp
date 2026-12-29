@@ -110,7 +110,7 @@ struct PuzzleView {
 	bool operator==(const PuzzleView &) const = default;
 };
 
-// (Stage 1436, GAME_SPEC §18 U1) an undo followed by its redo gives the lab as it stood before the undo, its digest and
+// (Stage 1436, GAME_SPEC §18 UD1) an undo followed by its redo gives the lab as it stood before the undo, its digest and
 // its save: "" where it holds, else the violation (its message starts "U1")
 std::string check_u1(const Lab &before_undo, const Lab &after_redo);
 

@@ -425,5 +425,5 @@ TEST_CASE("undo: U1, an undo followed by its redo gives the lab as it stood befo
 	CHECK_MESSAGE(lab::check_u1(*before, p.ui->lab()).empty(), lab::check_u1(*before, p.ui->lab()));
 	// the self-test: a redo that gave the undone lab back (its entry corrupted) is found
 	const std::string fired = lab::check_u1(*before, *undone);
-	CHECK(fired.rfind("U1", 0) == 0);
+	CHECK(fired.rfind("UD1", 0) == 0);
 }

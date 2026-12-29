@@ -93,8 +93,8 @@ weight.
   replayed undo reaches past that checkpoint, the screen takes the lab from the journal's own `open/undo` record (its
   save), as `seek_by_saves` already does. `SmoothScreen` (SM1 walks) places a screen where another stood. It copies the
   log too (`Lab::copy` of each entry), so a walk that plays a Ctrl+Z again is exact.
-- A new invariant for the catalogue (§18), **U1**: an undo followed by a redo gives the lab's digest and save as they were
-  before the undo. Its self-test corrupts the redo entry and checks that U1 fires.
+- A new invariant for the catalogue (§18), **UD1**: an undo followed by a redo gives the lab's digest and save as they were
+  before the undo. Its self-test corrupts the redo entry and checks that UD1 fires.
 
 ## Keys, and what the screen says
 
@@ -166,7 +166,7 @@ bench, with the same ids, so it keeps them:
 - `native/hosts/godot/chem_lab.cpp`: Shift+Z and Ctrl+Y for redo.
 - `native/tests/game/test_undo.cpp` (this branch), `native/tests/game/test_ui.cpp` (Stage 34's last lines), and an
   invariant test for U1.
-- `GAME_SPEC.md` §13.1 "Undo" and §18 U1; `docs/ARCHITECTURE.md` (ui_undo.cpp); `CHANGELOG.md`; the
+- `GAME_SPEC.md` §13.1 "Undo" and §18 UD1; `docs/ARCHITECTURE.md` (ui_undo.cpp); `CHANGELOG.md`; the
   `docs/roadmap/REQUIREMENTS.md` R-UI-5 row (half met).
 
 ## Records
@@ -218,7 +218,7 @@ has run. The first real build and `make check LSF=test_undo.cpp`, `LSF=test_ui.c
 - `SmoothScreen` copies the log into a screen it places (`Ui::undo_kept`, `set_undo_kept`; the labs shared, so a base is
   cheap). `ScreenReplay` begun at a checkpoint places an undo or redo its log cannot reach from the journal's next
   `open` record (`Ui::can_undo`, `Ui::undo_to`).
-- U1: `lab::check_u1` (`lab/ui.hpp`), its test and self-test in `test_undo.cpp`; GAME_SPEC §13.1 "Undo" and the §18 row;
+- UD1: `lab::check_u1` (`lab/ui.hpp`), its test and self-test in `test_undo.cpp`; GAME_SPEC §13.1 "Undo" and the §18 row;
   CHANGELOG, ARCHITECTURE, R-UI-5 (half met).
 
 **Left:**
