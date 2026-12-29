@@ -65,3 +65,14 @@ reference tables (`ref_table_shown` took every page from 3 up for a table). Both
   put the vessel where its card changes its side with nothing else easing: none of the slide's frames is kept, and some are once it is there. With `cards_sliding()` out of `at_rest`, 17 to 19 of
   the 20 frames watched are kept, in each of four runs.
 - `docs/ARCHITECTURE.md` and a comment in `test_reactions_seen.cpp` still told of a card's "open the page"; `ui_a11y.cpp`'s did until Stage 1714's code was merged here.
+
+## The line beside "back" and the lit button (the Judge, on Stage 1714's picture of oxygen's page)
+
+The picture showed "Compendium: elements" with "compounds" lit. The button says where "back" goes, as Screen asked of a mixture's component; the line named the page's kind. Both say where back goes now,
+on every page: the page this one was come to from, by its name ("Compendium: brine"), else the list behind it: "elements" for the periodic table, "compounds you have met (n)", "mixtures you have
+met (n)". So an element's page opened from a name on the bench says the list its back goes to, whichever that is.
+
+- Held by "compendium page: at a person's pace, the line beside "back" names where back goes"; with the old line it fails (the compound's name is not there, "elements" is).
+- `test_compendium_compounds.cpp`: the count is read on the page opened from the list; on the one opened from copper's page the line names copper.
+- Moved, three pins of `test_reference_body_pins.cpp` (the notebook's own body: copper the metal's page, come to from the element's): the line's words alone. The commands are as many as they were
+  (100, 128, 84), and with the old line the old pins hold.

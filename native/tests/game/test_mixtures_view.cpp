@@ -7,6 +7,7 @@
 #include "lab/compendium.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/mixtures.hpp"
+#include "lab/name_cards.hpp"
 #include "lab/tables.hpp"
 
 #include <algorithm>
@@ -226,6 +227,53 @@ TEST_CASE("mixtures view: at a person's pace, a row opens the mixture's page, a 
 	hand.press("tables:compounds");
 	hand.pause(0.6);
 	CHECK(hand.seen("compendium:search"));
+	CHECK(hand.ui->compendium_page().empty());
+}
+
+TEST_CASE("compendium page: at a person's pace, the line beside \"back\" names where back goes, and the button lit is the list behind it: an element's page from a compound's, a compound's from its list, an element's from the periodic table (Stage 1730)") {
+	Hand hand;
+	with_met(hand, {});
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.6);
+	const std::string row = hand.ui->compendium_rows().front();
+	hand.press("compendium:open:" + row);
+	hand.pause(0.6);
+	const std::string compound = hand.ui->compendium_page();
+	REQUIRE_FALSE(compound.empty());
+	const auto starts_so = [&](const std::string &what) { return hand.ui->draw().text.find(what) != std::string::npos; };
+	CHECK(starts_so("Compendium: compounds you have met ("));
+	std::string element;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		element = element.empty() && e.name.rfind("element:", 0) == 0 && e.x >= 1340.0f && e.x + e.w < 1900.0f ? e.name : element;
+	}
+	REQUIRE_FALSE(element.empty());
+	hand.press(element);
+	hand.pause(0.6);
+	REQUIRE(hand.ui->compendium_page() == element);
+	lab::cards::Content content;
+	REQUIRE(lab::cards::content_of("name:" + compound, lab::builtin_table(), content));
+	CHECK_MESSAGE(hand.alpha_of("Compendium: " + content.label) > 200, content.label);
+	CHECK_FALSE(starts_so("Compendium: elements"));
+	CHECK(chosen(hand, "tables:compounds"));
+	hand.press("page:back");
+	hand.pause(0.6);
+	CHECK(hand.ui->compendium_page() == compound);
+	hand.press("tables:elements");
+	hand.pause(0.8);
+	std::string slot; // (an open one: its element met)
+	for (const lab::Ui::PtableSlotView &v : hand.ui->periodic_table()) {
+		slot = slot.empty() && v.open ? "ptable:" + std::to_string(v.z) : slot;
+	}
+	REQUIRE_FALSE(slot.empty());
+	hand.press(slot);
+	hand.pause(0.6);
+	REQUIRE(hand.ui->compendium_page().rfind("element:", 0) == 0);
+	CHECK(hand.alpha_of("Compendium: elements") > 200);
+	CHECK(chosen(hand, "tables:elements"));
+	hand.press("page:back");
+	hand.pause(0.6);
 	CHECK(hand.ui->compendium_page().empty());
 }
 

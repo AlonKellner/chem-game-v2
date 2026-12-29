@@ -5,6 +5,8 @@
 - `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
   the mixture's page: what it is, what is in it (each component a name with its card and page), how much by its source. A rest on its name opens a card. A
   compound's page says which met mixtures it is in. One not met is drawn and told nowhere (CV3, now held on what the screen draws and tells). No digest moves.
+- The line beside a page's "back" names where back goes, as the lit button does: the page this one was come to from, or the list behind it. It named the page's kind before
+  ("Compendium: elements" under a lit "compounds").
 
 ## Unreleased (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
 
