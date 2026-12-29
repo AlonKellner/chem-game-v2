@@ -16,7 +16,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <cstdio>
 #include <vector>
 
 namespace {
@@ -338,8 +337,8 @@ TEST_CASE("puzzle help: at a person's pace: the list's rows are numbered by plac
 }
 
 // (Stage 1338, Playtest on bff954172) a pour by hand goes where the hand is: puzzle 1 played by a hand player's lines, the
-// oil and water carried to cup C and poured there three seconds, let go, the pointer at cup B half a second later and
-// pressed four seconds. All of it went into C, the pointer over B; with 0.8 s it went into B. What C has is held to a
+// oil and water carried to cup C and poured there 1.5 s (Stage 1741: at the doubled pace of Stage 1673 that is the part of the pour that three seconds were before; three seconds pour the whole bottle), let go, the pointer at cup B half a second later and
+// pressed four seconds. All of it went into C, the pointer over B; with 0.8 s it went into B (Stage 1741: delays 0.1 to 1 s are played). What C has is held to a
 // play with no second press: what ran as it was let go dies away into C, and no more
 TEST_CASE("puzzle help: at a person's pace: a second press over another cup as the first pour comes back pours into the cup under the hand, never the one it left (Stage 1338)") {
 	const auto play = [](const char *move_s, bool again, double &c, double &b) {
