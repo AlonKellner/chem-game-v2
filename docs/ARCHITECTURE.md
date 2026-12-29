@@ -1726,6 +1726,8 @@ header. The clauses stage by stage follow, a section a layer.
 - The Godot project.
   `make native` builds the extension into `engines/godot/bin` and copies `data/` into `engines/godot/data` and the pixel shader source into `engines/godot/shaders`.
 
+- (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `tools/play.gd`, `tools/screenshot.gd`: their labs keep no progress and read no packs of the player's; held by `tools/check_tool_scripts.py` (ctest `tool_scripts`).
+
 ## `data/`
 
 - Source-of-truth data: `elements.json`, `species.json`, `reactions.json` (embedded at build), `instruments.json` (Stage 50, embedded in the lab), `benches/` (equipment and what it holds), `sessions/` (scripts), `tutorials/` (the demo and the experiments as steps with checks), `experiments.json` (the catalogue the screen lists;
