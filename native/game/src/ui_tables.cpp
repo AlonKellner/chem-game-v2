@@ -77,10 +77,34 @@ auto Ui::Impl::tables_sync() -> void {
 	}
 }
 
+// (Stage 1712) in front wins: whether something pressable that is painted AFTER the panel lies at a point of the screen. What the pointer meets
+// before press() (the names' cards, the experiments' list, "next puzzle", the questions) is not asked here: the TDD's table says where each is
+// handled, and test_tables_front.cpp counts the paint calls after paint_tables_panel, so one added is put here or there
+auto Ui::Impl::over_tables(float x, float y) const -> bool {
+	Rect r;
+	return hit_open(Drawer::Menu).has(x, y) || (debug_shown() && DEBUG.has(x, y)) || (chips_shown() && chip_at(x, y)) || (labels_take() && label_at(x, y)) ||
+			(!relabel_at.empty() && !relabel_of.empty() && relabel_rect(selected, r) && r.has(x, y)) || (draft.edit != Draft::None && EDITOR.has(x, y)) || help_at(x, y) ||
+			next_at(x, y) || (!(mods & Ui::ModRight) && stand_bar_at(x, y));
+}
+
+// (Stage 1712) a press elsewhere lets a field go: every field typed into that is not the panel's own, as a press outside it ends it. The bench's
+// name being authored too: type() asks it before the panel's search. (The report's and the predictions' come after the panel's in type(): as before)
+auto Ui::Impl::leave_fields() -> void {
+	search_focus = 0;
+	relabel_of.clear();
+	note_focus = 0;
+	calc_focus = -1;
+	plan_focus.clear();
+	author.naming = false;
+	author.inspect.field.clear();
+	author.inspect.typed.clear();
+}
+
 auto Ui::Impl::tables_press(float x, float y) -> bool {
-	if (!hit_open(Drawer::Tables).has(x, y) || hit_open(Drawer::Menu).has(x, y)) { // (the clock's menu is over it; as the other sliding panels: sliding shut, nothing of it is pressed)
+	if (!hit_open(Drawer::Tables).has(x, y)) { // (as the other sliding panels: sliding shut, nothing of it is pressed)
 		return false;
 	}
+	leave_fields();
 	for (const Group &g : groups()) {
 		for (const int k : g.pages) {
 			Rect r;
@@ -185,6 +209,10 @@ auto Ui::Impl::paint_tables_panel() -> void {
 	}
 	tables_sync();
 	const Rect p = drawn_open(Drawer::Tables);
+	std::erase_if(name_spots, [&](const NameSpot &s) { // (a lesson's word the panel is painted over, the details kept open by the debug view: no longer in sight)
+		float x = s.box.cx(), y = s.box.cy();
+		return from_panel(x, y) && p.has(x, y);
+	});
 	floating_card(p);
 	bold(p.x + PAD, p.y + 28.0f, "tables", INK, 20);
 	float y = p.y + TITLE_H;
@@ -239,8 +267,7 @@ auto Ui::Impl::open_tables(int page) -> void {
 	right_event(right_panel::Event::PageOpened);
 	reference_page = page;
 	comp_focus = false;
-	note_focus = 0;
-	calc_focus = -1;
+	leave_fields();
 	tables_sync();
 }
 

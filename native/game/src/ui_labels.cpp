@@ -651,8 +651,12 @@ auto Ui::Impl::label_leave(float x, float y) -> void {
 	}
 }
 
+auto Ui::Impl::labels_take() const -> bool {
+	return !(hand_full() || drag >= 0 || panel || draft.edit != Draft::None || menu || a11y_layer() != 0);
+}
+
 auto Ui::Impl::label_press(float x, float y) -> bool {
-	if (hand_full() || drag >= 0 || panel || draft.edit != Draft::None || menu || a11y_layer() != 0) {
+	if (!labels_take()) {
 		return false;
 	}
 	if (const LabelRing *ring = open_ring()) {

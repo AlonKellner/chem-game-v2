@@ -969,7 +969,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
-	const int t = item_at(x, y, drag, true);
+	const int t = hit_open(Drawer::Tables).has(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {

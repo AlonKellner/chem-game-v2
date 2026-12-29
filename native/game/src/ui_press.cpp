@@ -274,9 +274,9 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 auto Ui::Impl::press(float x, float y) -> void {
 	clearing = cleared = false; // (Stage 689)
 	// (Stage 1712) the tables' panel is over the room: where the pointer lies on it, in SCREEN positions, no tool of the bench gets the press (a lead's
-	// jack, a clip, a pour, the lift): it is decided first, here; the pour and tip chips are painted over it, in front, so a press on one is theirs
+	// jack, a clip, a pour, the lift): it is decided first, here, but where something painted in front of it lies (over_tables: its press)
 	press_on_chip = chips_shown() && chip_at(screen_px, screen_py);
-	if (draft.edit == Draft::None && !press_on_chip && tables_press(screen_px, screen_py)) {
+	if (!over_tables(screen_px, screen_py) && tables_press(screen_px, screen_py)) {
 		return;
 	}
 	put_down.reset(); // (Stage 1409: a gesture of its own)
@@ -292,7 +292,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
 	if (!relabel_of.empty()) {
 		// (Stage 1170) a press in the label's field leaves it; any other leaves the label as it was
-		if (Rect r; relabel_rect(selected, r) && r.has(x, y)) {
+		if (Rect r; relabel_rect(selected, r) && (relabel_at.empty() ? r.has(x, y) : r.has(screen_px, screen_py))) { // (Stage 1712: at its label it is the screen's, zoomed or not)
 			return;
 		}
 		relabel_of.clear();

@@ -4,7 +4,8 @@
 
 - `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
   and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
-  panel; every press that opens a page lands in it. Escape shuts it after what else is open (one ordered list); the panel opens by a press, never a rest, and one function decides it or the notices that lie on its place is open; a name's card opened in it belongs to it; a page goes to a table by the one fade. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  panel; every press that opens a page lands in it. Escape shuts it after what else is open (one ordered list); the panel opens by a press, never a rest, and one function decides it or the notices that lie on its place is open; a name's card opened in it belongs to it; a page goes to a table by the one fade. What is painted in front of the
+  panel (a pour's chips, a label's ring and field, a fill bar) takes its own press, and a press on the panel lets go of the field being typed into. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
   member goes. No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)

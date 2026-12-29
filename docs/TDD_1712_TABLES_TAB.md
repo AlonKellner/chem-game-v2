@@ -118,13 +118,61 @@ Year1 and the Judge settled it after the first look).
    - **The play** `data/plays/tables_tab.json` clicks the handle (a rest opens nothing); a test runs it and requires the panel open at its "open" step and `missed()` empty.
    - **Every other case needing an open panel** was searched for a rest on the handle: each opens it by a press (the helper requires the panel's own button on the screen) or requires it open first;
      the words 'rest' and 'hover' about the tables panel were searched in this TDD, CHANGELOG, GAME_SPEC §13.33, ARCHITECTURE, the gestures (`tables_tab.txt` clicks) and the screen's texts (none).
-   - **OWED**: the debug view's covered names (a press on the panel where a hidden lesson word lies opens that word's page) needs more than a line; minors 5 and 6 of round 4 have no test.
+   - **OWED**: minors 5 and 6 of round 4 have no test. (The debug view's covered names, owed here in round 5, are mended in item 12.)
 
 | mend (round 5) | taken out as | test | the failing line |
 |---|---|---|---|
 | a release over the panel is a drop outside | the guard out | `tables tab: a vessel carried onto the open panel ...` | `test_tables_tab.cpp:201` (the vessel is no longer where it was taken from) |
 | the toggle reads what is shown | `pinned` read instead | `tables round 3: the tables pinned and the details over them ...` | `test_tables_round3.cpp:720`, `:723` |
 | the play clicks the handle | the click out | `tables round 3: the tables' play ...` | `test_tables_round3.cpp:701` `opened`, `:703` `missed` |
+
+12. **The seventh review's findings and the Judge's two rules** (`make review` of 652e88e610, BLOCK: `tables_press` came first in `press()` and skipped both what is painted in front of the
+   panel and what a press does to a field elsewhere). Two rules replace the exemptions made one by one (tests `test_tables_front.cpp`):
+   - **In front wins**: `Impl::over_tables(x, y)` is true where something pressable that is painted AFTER `paint_tables_panel` lies at the point; there `press()` does not ask the panel, and a
+     word of the panel's page under it neither takes the press nor opens its card (`word_behind`: the words are asked before `press()`, so a name in the page under a vessel's fill bar took the
+     bar's press; found by the bar's test, in no review). The table below says of each paint call where its press is taken; a test counts the calls and fails when one is added.
+   - **What is under is under**: a pointer resting on the panel rests on nothing beneath it: no fill bar of a hidden vessel (`tap_stand_frame`), no chips of a hidden vessel for the one carried
+     (`chips_hover`); the words of a lesson painted under the panel (the details kept open by the debug view) are dropped as the panel is painted.
+   - **A press elsewhere lets a field go**: `Impl::leave_fields()`, called as the panel takes a press, in `open_tables` and in `open_page`, ends the searches of Supplies and Storage, a vessel's label being
+     typed, the note, calculator and planner fields, the author's inspector and tutorial fields (as main's press elsewhere ends them, what was typed dropped) and the authored bench's name. That last one main's press
+     elsewhere does NOT end; it is ended here because `type()` asks it before the panel's search. The report's and the predictions' fields are left as they are: main's press elsewhere leaves them, and
+     `type()` asks them after the panel's.
+   - **The covered region** is the whole panel's rectangle, head included (`Impl::tab_rect`: the keyboard's and the screen reader's regions, `covers()`, `tab_covers`).
+   - **One line of main's changed**: a press in a label's field that stands at its label is judged by the screen's point, not the room's (zoomed, a press in the field let it go). At 1x the two are the same.
+   - **With a part's or a goal's editor open** the panel takes its presses (before, it was drawn and dead); the editor's own rectangle, 440 to 1160 across, never meets the panel's (from 1340).
+
+| painted after `paint_tables_panel`, in order | can it lie over the panel | where its press is taken |
+|---|---|---|
+| `paint_reference_tab` | it is the panel's own body, or a host's tab | the panel's; `ref_tab_press` |
+| `paint_debug` (the debug view; its two buttons are the clock's menu's) | the view no (it stands on the left), the menu yes | `over_tables` (`DEBUG`, the menu's card) |
+| `paint_panel` (the pour's and the tip's chips) | yes | `over_tables` (`chip_at`) |
+| `paint_label_ring`: a label's ring of chips | yes | `over_tables` (`label_at`, where `label_press` takes it); the box of words over the ring is not pressed |
+| `paint_label_ring`: the field of a label being typed | yes | `over_tables` |
+| the count of mL poured by a held chip (a text) | yes | nothing in it is pressed |
+| `paint_editor` | no | `over_tables` (`EDITOR`) |
+| `paint_help` | no (its cards end at 1280) | `over_tables` (`help_at`) |
+| `paint_next` | no: it is not shown where the panel lies (`next_under`) | before `press()` (`next_press`), and `over_tables` |
+| `paint_menu` (the experiments' list) | yes | before `press()` (`menu_press`: while open it takes every press) |
+| `paint_guide` | yes | nothing in it is pressed (an outline about where to press) |
+| `paint_replay` | yes | outside the lab's screen (`ScreenReplay::pointer`) |
+| `paint_keep` | yes | before `press()` (`keep_press`) |
+| `paint_pour_bar`: a standing vessel's fill bar | yes | `over_tables` (`stand_bar_at`) |
+| `paint_pour_bar`: a pour's bars | yes | no press: the button is held, or the pointer's height is read as it moves |
+| `paint_flat` | the vessels where no optical pass runs | the room's: under the panel |
+| `paint_spoilt`, `paint_minimised` | yes | before `press()` (`spoil_press`, `mini_press`) |
+| `paint_name_cards` | yes | before `press()` (`names_press`) |
+| `paint_shown_text`, `paint_preview`, `paint_preparing`, `paint_frame_log`, `paint_focus` | yes | nothing in them is pressed (a host's text has its names, taken before `press()` by `names_press`) |
+
+| test (`test_tables_front.cpp`) | the failing line on 652e88e610's code |
+|---|---|
+| `a label's ring of chips and the field it opens ...` | `:137` (the chip "remove" did nothing, 1x and zoomed); the field's half passes there |
+| `a standing vessel's fill bar ...` | `:171`, `:173` (the press opened a page), `:189` (a hidden vessel's bar shown) |
+| `a vessel carried and rested on the open panel ...` | `:209` |
+| `a goal's editor open beside the panel ...` | `:227` |
+| `with the debug view keeping the details open ...` | `:256` (the hidden word's page opened) |
+| `each field typed into is let go ...` | `:336` for all nine fields, `:348` for the six that `type()` asks first |
+| `the open panel covers the room under its head ...` | `:368` |
+| `every paint call after the panel's own ...` | passes there (the calls are as they were); its last line is its self-check: a call added is found |
 
 ## The mends and the test that fails without each (mend taken out, its test run, the failing line)
 
@@ -203,6 +251,8 @@ the rows' content asserted by the buttons' test (the last line of its row above)
 - `calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes ... (Stage 1712 ...)`:
 passes on base: calculator screen: closing the screen with a prediction held on the page trail ends it before any member goes, and does not wait for a job that cannot end (Stage 1712, the teardown mend left by Stage 1699's review): no seam shows the destruction order without changing production code, and the freed read is a race that ASan did not catch
   in the run made; the mend is by reading the order in `Ui::~Impl` (the jobs end before any member goes).
+
+- `test_tables_front.cpp`, eight cases `tables front: ...` (item 12's table).
 
 ## Existing assertions changed
 

@@ -1,0 +1,395 @@
+// Stage 1712, the seventh review's mends (GAME_SPEC §13.33): what is painted in front of the tables' panel takes its own press, and nothing else on
+// the panel does; a press on the panel lets go of every field typed into; the panel covers the room with all of its rectangle, its head too.
+#include "reference_hand.hpp"
+
+#include <fstream>
+#include <functional>
+#include <map>
+#include <regex>
+#include <sstream>
+
+using namespace refbody;
+using nlohmann::json;
+
+namespace {
+
+constexpr float PANEL_X = 1340.0f; // (the panel's left edge, open)
+
+json vessel(const std::string &id, int col, int row, double water_g) {
+	return { { "id", id }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { col, row } }, { "contents", { { "water", { { "g", water_g } } } } } };
+}
+
+void open_bench(Hand &hand, const json &items, float zoom = 1.0f, float at_x = 1000.0f, float at_y = 700.0f) {
+	const json b = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
+	std::string why;
+	hand.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.ui->whole_view();
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	if (zoom != 1.0f) {
+		hand.ui->zoom(at_x, at_y, zoom);
+		hand.pause(0.5);
+	}
+}
+
+void open_panel(Hand &hand) {
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("compendium:search"));
+}
+
+// to a HUD label or a chip of its ring, and a click (name_at tells the bench's square there, not the label)
+void click_on(Hand &hand, const std::string &what) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(hand.seen(what, x, y), what << " not on the screen");
+	hand.glide(x, y, 0.4);
+	hand.pause(0.1);
+	hand.click();
+	hand.pause(0.5);
+}
+
+// what the panel shows, by name and place
+std::string shown(Hand &hand) {
+	std::string out;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.rfind("tables:", 0) == 0 || e.name.rfind("compendium:", 0) == 0 || e.name.rfind("page:", 0) == 0) {
+			out += e.name + "@" + std::to_string(std::lround(e.y)) + ";";
+		}
+	}
+	return out + hand.ui->compendium_page();
+}
+
+lab::ItemView item(Hand &hand, const std::string &id) {
+	for (const lab::ItemView &v : hand.ui->lab().view().items) {
+		if (v.id == id) {
+			return v;
+		}
+	}
+	FAIL("no " << id);
+	return {};
+}
+
+bool taker(Hand &hand, const std::string &name) {
+	for (const auto &t : hand.ui->escape_takers()) {
+		if (t.first == name) {
+			return t.second;
+		}
+	}
+	FAIL("no " << name << " in the list");
+	return false;
+}
+
+// the calls that paint, in the order they are made after the call FROM in the body of the function whose head is HEAD
+std::vector<std::string> paints_after(const std::string &source, const std::string &head, const std::string &from) {
+	std::vector<std::string> out;
+	const size_t at = source.find(head);
+	const size_t end = at == std::string::npos ? at : source.find("\n}", at), start = at == std::string::npos ? at : source.find(from, at);
+	if (start == std::string::npos || start >= end) {
+		return out;
+	}
+	std::istringstream lines(source.substr(start + from.size(), end - start - from.size()));
+	static const std::regex call(R"((paint_[a-z_]+)\()");
+	for (std::string line; std::getline(lines, line);) {
+		line = line.substr(0, line.find("//"));
+		for (std::sregex_iterator m(line.begin(), line.end(), call), none; m != none; ++m) {
+			out.push_back((*m)[1]);
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("tables front: a label's ring of chips and the field it opens lie in front of the open panel: a press there is theirs, the panel as it was, at 1x and zoomed (Stage 1712)") {
+	for (const float zoom : { 1.0f, 2.0f }) {
+		for (const std::string action : { "remove", "edit" }) {
+			INFO("zoom ", zoom, " ", action);
+			Hand hand;
+			open_bench(hand, json::array({ vessel("cup", zoom == 1.0f ? 42 : 35, 16, 20) }), zoom);
+			std::string why;
+			REQUIRE_MESSAGE(hand.ui->lab().command(R"({"do": "relabel", "item": "cup", "text": "my acid"})", why), why);
+			hand.pause(0.5);
+			open_panel(hand);
+			float x = 0.0f, y = 0.0f;
+			REQUIRE_MESSAGE(hand.seen("label:cup:own", x, y), "the label stands beside the panel");
+			click_on(hand, "label:cup:own");
+			const std::string before = shown(hand);
+			// a chip's part that lies over the panel
+			float left = 0.0f, right = 0.0f;
+			for (const lab::a11y::Element &e : hand.ui->elements()) {
+				if (e.name == "label:cup:own:" + action) {
+					left = e.x;
+					right = e.x + e.w;
+					y = e.y + 0.5f * e.h;
+				}
+			}
+			REQUIRE(right > left);
+			REQUIRE_MESSAGE((action == "edit" || right > PANEL_X + 8.0f), "the chip lies over the panel: " << left << " to " << right); // ("edit" stands on the label's other side: it is the field it opens that lies over the panel)
+			hand.glide(action == "edit" ? 0.5f * (left + right) : std::max(left, PANEL_X) + 4.0f, y, 0.4);
+			hand.pause(0.2);
+			hand.click();
+			hand.pause(0.5);
+			CHECK(shown(hand) == before);
+			if (action == "remove") {
+				CHECK(item(hand, "cup").second_label.empty());
+				continue;
+			}
+			REQUIRE(taker(hand, "relabel field"));
+			REQUIRE(hand.seen("relabel:cup", x, y));
+			hand.glide(PANEL_X + 10.0f, y, 0.4); // (its right part, over the panel)
+			REQUIRE_MESSAGE(PANEL_X + 10.0f < x + 110.0f, "the field reaches over the panel: its middle at " << x);
+			hand.click();
+			CHECK_MESSAGE(taker(hand, "relabel field"), "a press in the field leaves it open");
+			CHECK(shown(hand) == before);
+			hand.type("!");
+			hand.ui->key(lab::Ui::KeyEnter);
+			hand.pause(0.2);
+			CHECK(item(hand, "cup").second_label == "my acid!");
+		}
+	}
+}
+
+TEST_CASE("tables front: a standing vessel's fill bar lies in front of the open panel: a press on it fills the vessel, the panel as it was; a rest on the panel over a hidden vessel shows none (Stage 1712)") {
+	const json tap = { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 41, 12 } }, { "hangs", true } };
+	{
+		Hand hand;
+		open_bench(hand, json::array({ tap, vessel("beaker", 42, 16, 0.0) }));
+		open_panel(hand);
+		const std::string before = shown(hand);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen("item:beaker", x, y));
+		REQUIRE(x < PANEL_X);
+		hand.glide(x, y, 0.5);
+		hand.pause(0.8);
+		REQUIRE_MESSAGE(hand.seen("bar:tap", x, y), "the bar shown");
+		REQUIRE_MESSAGE(x > PANEL_X, "it lies over the panel: " << x);
+		hand.glide(x, y, 0.5);
+		hand.click();
+		CHECK(shown(hand) == before);
+		hand.pause(3.0);
+		CHECK_MESSAGE(item(hand, "beaker").liquid_ml > 1.0, "filling: " << item(hand, "beaker").liquid_ml);
+	}
+	{
+		json far = tap;
+		far["at"] = { 50, 12 };
+		Hand hand;
+		open_bench(hand, json::array({ far, vessel("beaker", 51, 16, 0.0) }));
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen("item:beaker", x, y));
+		REQUIRE(x > PANEL_X);
+		hand.glide(x, y, 0.5);
+		hand.pause(0.8);
+		REQUIRE_MESSAGE(hand.seen("bar:tap"), "with the panel shut a rest on it shows its bar");
+		open_panel(hand);
+		hand.glide(x, y, 0.5);
+		hand.pause(0.8);
+		CHECK_FALSE(hand.seen("bar:tap"));
+	}
+}
+
+TEST_CASE("tables front: a vessel carried and rested on the open panel shows no chips of a vessel hidden under it (Stage 1712)") {
+	for (const bool panel : { false, true }) {
+		Hand hand;
+		open_bench(hand, json::array({ vessel("mix", 10, 16, 20), vessel("hidden", 50, 16, 20) }));
+		float hx = 0.0f, hy = 0.0f, x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen("item:hidden", hx, hy));
+		REQUIRE(hx > PANEL_X);
+		if (panel) {
+			open_panel(hand);
+		}
+		REQUIRE(hand.seen("item:mix", x, y));
+		hand.glide(x, y, 0.5);
+		hand.click();
+		hand.glide(hx, hy, 0.8);
+		hand.pause(0.8);
+		INFO("panel open: ", panel);
+		CHECK(taker(hand, "chips") == !panel);
+	}
+}
+
+TEST_CASE("tables front: a goal's editor open beside the panel: a press on the editor is its own, a press on the panel the panel's (Stage 1712)") {
+	Hand hand("data/benches/lab.json");
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:storage");
+	hand.press("goal:4");
+	REQUIRE(taker(hand, "part or goal editor"));
+	open_panel(hand);
+	hand.press("tables:densities");
+	hand.pause(0.6);
+	bool row = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		row = row || e.name.rfind("reference:densities:", 0) == 0;
+	}
+	CHECK_MESSAGE(row, "the panel's button turned its page");
+	CHECK(taker(hand, "part or goal editor"));
+	const std::string before = shown(hand);
+	hand.press("edit:cancel");
+	CHECK_FALSE(taker(hand, "part or goal editor"));
+	CHECK(shown(hand) == before);
+}
+
+TEST_CASE("tables front: with the debug view keeping the details open under the panel, a press where a lesson's word lies hidden opens nothing of the lesson's (Stage 1712)") {
+	Hand hand("data/benches/lab.json");
+	std::string why;
+	hand.remember(progress_of(many(), {}));
+	REQUIRE_MESSAGE(hand.ui->choose("fizz", why), why);
+	hand.pause(0.5);
+	hand.press("booknote:clock");
+	hand.press("debug"); // (its details kept open: the lesson's card in them)
+	hand.glide(900.0f, 700.0f, 0.4);
+	hand.pause(0.5);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(hand.seen("name:malachite", x, y), "the lesson's word, in the details");
+	REQUIRE(x > PANEL_X);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:compounds"));
+	REQUIRE(hand.ui->compendium_page().empty());
+	CHECK(hand.ui->name_at(x, y) != "name:malachite");
+	hand.glide(x, y, 0.4);
+	hand.click();
+	hand.pause(0.5);
+	CHECK(hand.ui->compendium_page() != "malachite");
+}
+
+TEST_CASE("tables front: each field typed into is let go by a press on the panel, and the letters after go to the panel's search only (Stage 1712)") {
+	struct Field {
+		std::string taker;
+		std::function<void(Hand &)> open;
+	};
+	const auto notebook = [](Hand &hand, const std::string &tab, const std::string &field) {
+		hand.press("booknote:clock");
+		hand.press("notebook");
+		if (!tab.empty()) {
+			hand.press("notebook:tab:" + tab);
+		}
+		hand.press("notebook:" + field);
+	};
+	const auto authored = [](Hand &hand) {
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->author("fizz", why), why);
+		hand.pause(0.5);
+	};
+	const std::vector<Field> fields = {
+		{ "", [](Hand &) {} }, // (none: what the search alone gives)
+		{ "supplies or storage search", [](Hand &hand) {
+			 hand.press("booknote:supplies");
+			 hand.press("search:supplies");
+			 hand.type("s");
+		 } },
+		{ "supplies or storage search", [](Hand &hand) {
+			 hand.press("booknote:storage");
+			 hand.press("search:storage");
+			 hand.type("s");
+		 } },
+		{ "relabel field", [](Hand &hand) {
+			 open_bench(hand, json::array({ vessel("cup", 20, 16, 20) }));
+			 std::string why;
+			 REQUIRE_MESSAGE(hand.ui->lab().command(R"({"do": "relabel", "item": "cup", "text": "acid"})", why), why);
+			 hand.pause(0.5);
+			 click_on(hand, "label:cup:own");
+			 click_on(hand, "label:cup:own:edit");
+			 hand.type("s");
+		 } },
+		{ "author's name", [&](Hand &hand) {
+			 authored(hand);
+			 click_on(hand, "author:name");
+			 hand.type("s");
+		 } },
+		{ "inspector field", [&](Hand &hand) {
+			 authored(hand);
+			 hand.press("item:flask");
+			 hand.press("booknote:details");
+			 click_on(hand, "inspect:label");
+			 hand.type("s");
+		 } },
+		{ "tutorial author's field", [&](Hand &hand) {
+			 authored(hand);
+			 click_on(hand, "author:tutorial");
+			 hand.press("booknote:details");
+			 click_on(hand, "tutor:title");
+			 hand.type("s");
+		 } },
+		{ "note field", [&](Hand &hand) { notebook(hand, "", "write:label"); } },
+		{ "calculator field", [&](Hand &hand) { notebook(hand, "calculator", "calc:field:0"); } },
+		{ "planner field", [&](Hand &hand) { notebook(hand, "planner", "plan:target"); } },
+	};
+	std::vector<std::string> alone;
+	for (const Field &f : fields) {
+		INFO("field: ", f.taker);
+		Hand hand;
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		f.open(hand);
+		if (!f.taker.empty()) {
+			REQUIRE(taker(hand, f.taker));
+		}
+		hand.press("booknote:tables");
+		hand.pause(0.8);
+		hand.press("tables:compounds");
+		hand.pause(0.5);
+		if (!f.taker.empty()) {
+			CHECK_MESSAGE(!taker(hand, f.taker), "let go by the press on the panel");
+		}
+		const size_t all = hand.ui->compendium_rows().size();
+		hand.press("compendium:search");
+		hand.type("copper");
+		hand.pause(0.5);
+		const std::vector<std::string> rows = hand.ui->compendium_rows();
+		if (f.taker.empty()) {
+			alone = rows;
+			REQUIRE(!rows.empty());
+			REQUIRE(rows.size() < all);
+		}
+		CHECK_MESSAGE(rows == alone, "the letters went to the panel's search: " << rows.size() << " rows of " << all);
+	}
+}
+
+TEST_CASE("tables front: the open panel covers the room under its head as under its body (Stage 1712)") {
+	Hand hand;
+	open_bench(hand, json::array({ vessel("cup", 42, 2, 20) }), 2.5f, 1100.0f, 851.0f);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(hand.seen("item:cup", x, y));
+	REQUIRE_MESSAGE((x > PANEL_X && x < 1860.0f && y > 92.0f && y < 220.0f), "a vessel where the panel's head will be: " << x << ", " << y);
+	const auto told = [&] {
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if (e.name == "item:cup") {
+				return true;
+			}
+		}
+		return false;
+	};
+	REQUIRE(told());
+	open_panel(hand);
+	CHECK_FALSE(told());
+}
+
+TEST_CASE("tables front: every paint call after the panel's own is in the table of what lies in front of it, and one added is found (Stage 1712)") {
+	// (docs/TDD_1712_TABLES_TAB.md item 12 says of each where its press is taken: over_tables, before press(), or nothing in it is pressed)
+	const std::vector<std::string> own = { "paint_reference_tab", "paint_debug", "paint_panel", "paint_label_ring", "paint_editor", "paint_help", "paint_next", "paint_menu", "paint_guide", "paint_replay", "paint_keep" };
+	const std::vector<std::string> over = { "paint_pour_bar" };
+	const std::vector<std::string> last = { "paint_flat", "paint_flat", "paint_spoilt", "paint_shown_text", "paint_name_cards", "paint_preview", "paint_minimised", "paint_preparing", "paint_frame_log", "paint_focus" };
+	const std::string src = std::string(CHEM_REPO_ROOT) + "/native/game/src/";
+	const auto read = [&](const std::string &file) {
+		std::ifstream in(src + file);
+		std::ostringstream all;
+		all << in.rdbuf();
+		return all.str();
+	};
+	const std::string paint = read("ui_paint.cpp"), ui = read("ui.cpp");
+	const auto after_panel = [](const std::string &s) { return paints_after(s, "auto Ui::Impl::paint_screen_own() -> void {", "paint_tables_panel();"); };
+	const char *const why = "a paint call in front of the tables' panel was added or taken away: say where its press is taken (Impl::over_tables, or before press()) in the TDD's table, then here";
+	CHECK_MESSAGE(after_panel(paint) == own, why);
+	CHECK_MESSAGE(paints_after(paint, "auto Ui::Impl::paint() -> void {", "paint_screen_own();") == over, why);
+	CHECK_MESSAGE(paints_after(ui, "void Ui::Impl::draw_lab() {", "m.paint();") == last, why);
+	// the check itself: one more call in the source is found
+	std::string more = paint;
+	const size_t at = more.find("	paint_keep(); // and the closing question");
+	REQUIRE(at != std::string::npos);
+	more.insert(at, "	paint_something_new();\n");
+	CHECK(after_panel(more) != own);
+}

@@ -1366,6 +1366,7 @@ struct Ui::Impl {
 	CardLaid card_laid(const cards::Content &c, float x, float y, float w) const;
 	std::vector<NameSpot> names_shown() const; // every name on the screen now: a panel's (where it is open), an open card's
 	void names_pointer(float x, float y); // the pointer on the screen
+	bool word_behind(const NameSpot &s, float x, float y) const; // a word of the tables' panel under something painted in front of it
 	void names_follow(); // with each frame: a rest opens, leaving shuts, a word gone shuts
 	bool names_press(float x, float y, bool may_take); // a press on the screen: on a name or a card, pinned (taken); else unpinned
 	bool names_unpin(); // (Esc) false where none was pinned
@@ -1426,7 +1427,7 @@ struct Ui::Impl {
 	Rect ref_tab_rect; // the tab's body rectangle on the screen, where the screen last put it
 	bool ref_tab_open = false;
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
-	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
+	bool tab_covers(float x, float y) const { return tab_live() && tab_rect().has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
 	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1 || paint_page_one)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
@@ -1458,6 +1459,9 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
 	bool tables_escape();
 	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
+	void leave_fields(); // the fields typed into, let go by a press on the panel
+	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
@@ -2369,6 +2373,7 @@ struct Ui::Impl {
 	std::optional<Bar> bar_beside(int vessel, int tap) const;
 	double bar_line(const Bar &bar, double has, float y) const; // a height on the bar, as a line locked onto its stops
 	void tap_stand_frame(double seconds);
+	bool stand_bar_at(float x, float y) const; // the screen's point: on its bar, where a press fills it
 	bool press_stand_bar(); // a press on its bar: filled to it
 	void stand_fill(double ml); // filled to ml (at or under what it holds: the tap shut)
 	void tap_drawn(int index, Rect &r) const; // (in drawn) on its way to the nozzle, held there, or back to the hand
@@ -3079,6 +3084,7 @@ struct Ui::Impl {
 	std::vector<std::string> ring_lines(const HudLabel &l, const std::string &read) const; // the box over the ring
 	std::optional<Rect> ring_chip(std::string_view name) const; // one of the open ring's
 	bool label_at(float x, float y) const; // on the open ring
+	bool labels_take() const; // whether a press on a label or its ring is theirs now (nothing in hand, no editor)
 	bool label_press(float x, float y); // the screen's point: a press on a label or its ring, true where it was one
 	void label_leave(float x, float y); // the pointer out of both: closed
 	void paint_label_ring();

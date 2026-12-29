@@ -638,8 +638,7 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 		right_event(right_panel::Event::PageOpened); // (a page opened from outside the panel, a card's word: the panel stays, pinned)
 	}
 	comp_focus = false;
-	note_focus = 0;
-	calc_focus = -1;
+	leave_fields(); // (Stage 1712: a name on the panel's page is a press on it too)
 	page_focus.clear();
 	page_cite.clear();
 	page_cite_open = false;
