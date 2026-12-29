@@ -1803,7 +1803,7 @@ struct Ui::Impl {
 	Rect ref_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, ref_dh() - 266.0f }; } // (Stage 1712: the notebook's 744 at its 1010; a host's design is as tall as the host)
 	//  // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
-	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
+	std::array<float, 8> ref_from{ 0, 1 }; // (a share a page of PAGES: held to its count below it)
 	int ref_target = 1;
 	std::string ref_bench_seen;
 	double ref_since = -1.0e9, ref_last = -1.0e9;
@@ -3290,6 +3290,7 @@ struct Ui::Impl {
 	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
 	static constexpr int PAGE_COUNT = static_cast<int>(std::size(PAGES)), FIRST_TABLE_PAGE = 3;
+	static_assert(std::tuple_size_v<decltype(ref_from)> == static_cast<size_t>(std::size(PAGES)));
 	static constexpr int MIXTURES_PAGE = 7; // (Stage 1730) the named mixtures met: in the tables' panel alone (the notebook's strip has no entry for it)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)

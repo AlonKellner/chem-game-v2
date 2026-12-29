@@ -48,9 +48,13 @@ void open_mixtures(Hand &hand) {
 std::set<std::string> shown_mixtures(Hand &hand) {
 	std::set<std::string> out;
 	const lab::DrawList &list = hand.ui->draw();
+	const auto of_the_view = [&](const lab::DrawCommand &c) { // (in the panel or on a name's card: the bench's own writing says "air" of a flask's)
+		return (c.x >= 1340.0f && c.x < 1892.0f && c.y > 200.0f && c.y < 1040.0f) ||
+				std::any_of(hand.cards.begin(), hand.cards.end(), [&](const lab::Ui::NameCardView &n) { return Box{ n.x, n.y, n.w, n.h }.has(c.x, c.y); });
+	};
 	for (const lab::mixtures::Mixture &m : lab::mixtures::all()) {
 		for (const lab::DrawCommand &c : list.commands) {
-			if (c.type == lab::DrawCommand::Text && (c.color & 0xffu) > 0) {
+			if (c.type == lab::DrawCommand::Text && (c.color & 0xffu) > 0 && of_the_view(c)) {
 				const std::string text = list.text.c_str() + c.first;
 				if (text == m.everyday || text.find(m.scientific) != std::string::npos) {
 					out.insert(m.id);
@@ -81,7 +85,7 @@ std::string cv3(Hand &hand, const std::set<std::string> &shown) {
 void within_panel(Hand &hand) {
 	const lab::DrawList &list = hand.ui->draw();
 	for (const lab::DrawCommand &c : list.commands) {
-		if (c.type != lab::DrawCommand::Text || c.x < 1340.0f || c.y < 92.0f) {
+		if (c.type != lab::DrawCommand::Text || c.x < 1340.0f || c.x >= 1892.0f || c.y < 92.0f || c.y > 1040.0f) { // (right of it the handles, under it the view's buttons)
 			continue;
 		}
 		const std::string text = list.text.c_str() + c.first;
@@ -237,7 +241,7 @@ TEST_CASE("mixtures view: the panel's change to the mixtures and from them is a 
 			CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= 64, "in " << in << " frame " << k << ": " << a[k - 1] << " to " << a[k]);
 			between += a[k] > 0 && a[k] < 255 ? 1 : 0;
 		}
-		CHECK(between >= 4);
+		CHECK_MESSAGE(between >= 4, "in " << in << ": from " << a.front() << " to " << a.back());
 		CHECK((a.back() == 255) == in);
 	}
 }
