@@ -12,6 +12,8 @@
 
 #include <doctest/doctest.h>
 
+#include <nlohmann/json.hpp>
+
 namespace {
 
 struct Ring {
@@ -246,4 +248,96 @@ TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel
 		CHECK_MESSAGE(r.alpha > 100, "zoom " << factor << ": no outline on the hovered vessel");
 		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
 	}
+}
+
+namespace {
+
+// two beakers, the first with water: a small bench of the test's own
+std::unique_ptr<lab::Ui> two_beakers() {
+	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+		{ "items", nlohmann::json::array({
+			{ { "id", "src" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 20, 23 } }, { "contents", { { "water", { { "g", 150 } } } } } },
+			{ { "id", "dst" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 32, 23 } } } }) } };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	frames(*ui, 10);
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("hover outline: a pour by hand: the target is outlined in full over frames while it pours and eases away after; the source, turned about its lip, is drawn by its own turn (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = two_beakers();
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+	ui->pointer(ax, ay, true); // picked up
+	ui->pointer(ax, ay, false);
+	float px = ax, py = ay;
+	for (int k = 1; k <= 30; ++k) {
+		px = ax + (bx - ax) * static_cast<float>(k) / 30.0f;
+		py = ay + (by - ay) * static_cast<float>(k) / 30.0f;
+		ui->pointer(px, py, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(px, py, true); // held over it: it turns and pours
+	// (the target's own ring: the rects below its middle, which the source turned above its mouth does not reach)
+	const auto below = [&](float cx, float cy) {
+		int top = 0;
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1900.0f && std::min(c.w, c.h) <= 6.0f && std::fabs(c.x + c.w / 2.0f - cx) < 60.0f && c.y + c.h / 2.0f > cy + 8.0f && c.y + c.h / 2.0f < cy + 120.0f) {
+				top = std::max(top, static_cast<int>(c.color & 0xffu));
+			}
+		}
+		return top;
+	};
+	int was = below(bx, by), jump = 0, most = 0;
+	for (int k = 0; k < 90; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int a = below(bx, by);
+		jump = std::max(jump, std::abs(a - was));
+		was = a;
+		most = std::max(most, a);
+	}
+	CHECK_MESSAGE(most > 200, "the target of a pour was not outlined in full (strongest " << most << ")");
+	CHECK_MESSAGE(jump < 100, "its outline changed in a frame by " << jump);
+	ui->pointer(px, py, false); // let go: back in the hand, the pour ends
+	ui->pointer(px, py, true);
+	ui->pointer(px, py, false);
+	walk(*ui, px, py, 960.0f, 200.0f, 30);
+	frames(*ui, 90);
+	CHECK_MESSAGE(below(bx, by) == 0, "the target's outline stays after the pour");
+}
+
+TEST_CASE("hover outline: a stirred vessel is outlined in full while it is stirred with the pointer away, and eases away when it stops (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = two_beakers();
+	float x = 0.0f, y = 0.0f, sx = 0.0f, sy = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:src", x, y));
+	ui->pointer(x, y, false, lab::Ui::ModRight); // (an item's controls are shown for the item chosen: the right button)
+	ui->pointer(x, y, true, lab::Ui::ModRight);
+	ui->pointer(x, y, false, lab::Ui::ModRight);
+	frames(*ui, 10);
+	REQUIRE(ui->locate("stir:src", sx, sy));
+	walk(*ui, px, py, sx, sy);
+	ui->pointer(sx, sy, true);
+	ui->pointer(sx, sy, false);
+	ui->key(lab::Ui::KeyEscape);
+	walk(*ui, px, py, 960.0f, 200.0f, 30);
+	frames(*ui, 400);
+	CHECK_MESSAGE(ring_near(*ui, x, y, 60.0f).alpha > 200, "a stirred vessel has no full outline");
+	REQUIRE(ui->locate("item:src", x, y));
+	// stopped: the same button again
+	ui->pointer(x, y, false, lab::Ui::ModRight);
+	ui->pointer(x, y, true, lab::Ui::ModRight);
+	ui->pointer(x, y, false, lab::Ui::ModRight);
+	frames(*ui, 10);
+	REQUIRE(ui->locate("stir:src", sx, sy));
+	ui->pointer(sx, sy, true);
+	ui->pointer(sx, sy, false);
+	ui->key(lab::Ui::KeyEscape);
+	walk(*ui, px, py, 960.0f, 200.0f, 30);
+	frames(*ui, 600);
+	CHECK_MESSAGE(ring_near(*ui, x, y, 60.0f).alpha == 0, "the outline stays after the stirring stops");
 }
