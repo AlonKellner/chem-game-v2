@@ -53,9 +53,13 @@ minutes, not 2.7. So it waits for that puzzle's new bath, then is decided. Owner
 | 3 | dry, a film, `at_mm`: on the floor, or where it is said | passes (a control) |
 | 4 | a second vessel and a pour raise it, never in a jump; saved and loaded alike; on the bench again when taken out | fails |
 | 5 | every puzzle bench with a bath | fails |
-| 6 | drawn at the height it is held | fails |
-| 7 | puzzles 24, 28, 41: the rim over the ice too, for 30 minutes | not run without it |
-| 8 | puzzle 24 as a player may: the bath stirred, the cup out for a minute and back: 7.4 g of saltpetre | not run without it |
+| 6 | drawn at the height it is held | passes with the rule off (held at 0, drawn at 0); fails where the screen does not lift it |
+| 7 | puzzles 24, 28, 41: the rim over the ice too, for 30 minutes | fails, and fails with the rule and the old amounts of ice and water |
+| 8 | puzzle 24 as a player may: the bath stirred, the cup out for a minute and back: 7.4 g of saltpetre | fails |
+
+Each was run with the rule switched off by hand: `make fail-first` cannot build these cases on main, which has no `held_cm`.
+
+passes on base: bath: on the screen, a tube carried over a beaker stands in it by the menu's "stand it in", drawn in it (Stage 71): its title alone changed, "drawn on its floor" being no longer so.
 
 ## Records
 
