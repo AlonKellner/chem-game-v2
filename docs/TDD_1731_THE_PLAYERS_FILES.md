@@ -37,3 +37,26 @@ of the three labs.
 **Who opens `scenes/main.tscn`.** `tools/sleep_cost.py` (`make sleep-cost`) and `tools/minimise_probe.py` (`make
 minimise-probe`), both by hand, and `tools/package.py`'s `--smoke` of the packaged game. These run the game itself on the player's
 folder, and are not mended here. No script of `engines/godot/tools` loads the scene.
+
+**The fault seen, and gone.** `screenshot.gd` played on the Mac three times on 2026-12-29, each in a home of its own (`user://`
+printed first: inside it). Main's script on a copy of the player's `progress.json` changed four of its reactions' rows to its own
+(`demo`'s). The new script on the same copy left it byte for byte as it was. The player's own `progress.json`,
+`pictures.json`, `resume.json` and `settings.json` had the same time, size and checksum after the three as before. The copies are deleted.
+
+**The pictures.** Four of the 15 shots were reached and compared (below). Pixels more than 8 apart (of 255), the pulsing yellow
+frames of the tutorial and the focus apart, which follow the clock:
+
+| Shot | main's with progress, new | main's with, without progress | main's without progress, new |
+|---|---|---|---|
+| 1_set_up | 0 | 0 | 0 |
+| 2_decomposing | 1 | 19 | 19 |
+| 3_pour_panel | 0 | 50 | 49 |
+| 6_monitor_editor | 28 | 106 | 86 |
+
+The last column holds two runs with no progress in use, and they are not equal: the pixels lie at the flask and its flame, at
+most 31 apart. So a run differs from the next by this much with nothing changed, and no difference was found that comes from the
+progress. The player's progress as it is today is all that was tried. No golden is made again (`bench/o4/screenshots.json` holds counts of pixels against the truth, not pictures).
+
+**Found beside it, not mended here.** `make screenshots` stops after its fourth shot, on main's script as on this one: "gave up
+waiting for the solution to boil down". The other eleven shots were not reached, so they are not compared. The script ends with exit 0
+there; its record's check (`tools/o4_record.py`) does fail on a shot not reached.
