@@ -260,24 +260,17 @@ TEST_CASE("tables round 3: a name in the panel's page has its card, and the pane
 	CHECK((held.open[2] == 6 || held.open[3] == 6)); // (the panel still the open one: Tables)
 	CHECK(hand.seen("tables:compounds"));
 	CHECK_FALSE(hand.cards.empty());
-	// the card's door to the page, on the card beside the panel, pressed: its page opens in the panel
-	std::string element;
+	// (Stage 1714: the card has no door of its own; the name it is of opens the page) back on the name, and a click
 	for (const lab::a11y::Element &e : hand.ui->elements()) {
-		if (element.empty() && e.name.rfind("page:open:", 0) == 0 && e.x + e.w < 1340.0f && e.x >= card.x - 1.0f) {
-			element = e.name;
-		}
+		CHECK_MESSAGE(e.name.rfind("page:open:", 0) != 0, e.name);
 	}
-	{
-		std::string seen_names;
-		for (const lab::a11y::Element &e : hand.ui->elements()) {
-			seen_names += e.x < 1340.0f && (e.name.find("element") != std::string::npos || e.name.find("card") != std::string::npos || e.name.find("name") != std::string::npos) ? e.name + " " : "";
-		}
-		INFO("names left of the panel: ", seen_names, " card at ", card.x, ",", card.y, " ", card.w, "x", card.h);
-		REQUIRE_MESSAGE(!element.empty(), "an element's name on the card");
-	}
-	hand.press(element);
+	REQUIRE(name.rfind("element:", 0) == 0);
+	hand.glide(nx, ny, 0.6);
+	hand.pause(0.3);
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == name);
+	hand.click();
 	hand.pause(0.8);
-	CHECK(hand.ui->compendium_page().rfind("element:", 0) == 0);
+	CHECK(hand.ui->compendium_page() == name);
 	CHECK(hand.seen("tables:compounds"));
 }
 
@@ -355,13 +348,157 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 			hand.frame();
 		}
 	};
-	const std::vector<std::string> before = { "calculator field", "note field" }; // (opened in the notebook first, the panel's handle pressed after)
-	// those the list names that this test has no hand's way to open: named here so a NEW name in the list that is in neither fails
-	const std::vector<std::string> owed = { "relabel field", "ring", "tutorial author's field", "inspector field", "author's name", "tubing being laid", "prediction field", "report field",
-		"planner field", "pour menu", "part or goal editor", "brush", "line in hand", "probe in hand", "camera frame in hand", "part in hand", "chips", "vessel in hand" };
+	const auto bench = [](Hand &hand, const std::string &text) { // (another bench than the first, the hand on it)
+		std::string why;
+		hand.ui = lab::Ui::open(text, why);
+		REQUIRE_MESSAGE(hand.ui != nullptr, why);
+		hand.ui->whole_view();
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+	};
+	const auto lab_bench = [bench](Hand &hand, const std::vector<std::string> &commands) {
+		bench(hand, pupil::read("data/benches/lab.json"));
+		std::string why;
+		for (const std::string &c : commands) {
+			REQUIRE_MESSAGE(hand.ui->lab().command(c, why), c << ": " << why);
+		}
+		hand.pause(0.5);
+	};
+	const auto click_on = [](Hand &hand, const std::string &what) { // (a label, an inspector's row: name_at tells what lies under it)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(hand.seen(what, x, y), what << " not on the screen");
+		hand.glide(x, y, 0.4);
+		hand.pause(0.1);
+		hand.click();
+		hand.pause(0.5);
+	};
+	const auto panel_first = [](Hand &hand) { // (what is carried is taken up with the panel open already)
+		hand.press("booknote:tables");
+		hand.pause(0.8);
+		REQUIRE(hand.seen("tables:compounds"));
+	};
+	const auto authored = [](Hand &hand) {
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->author("fizz", why), why);
+		hand.pause(0.5);
+	};
+	const auto labelled = [bench, click_on, panel_first](Hand &hand) {
+		bench(hand, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 16], "contents": {"water": {"g": 20}}}]})");
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->lab().command(R"({"do": "relabel", "item": "cup", "text": "acid"})", why), why);
+		hand.pause(0.5);
+		panel_first(hand); // (a press on the handle after it would shut the ring, as any press elsewhere)
+		click_on(hand, "label:cup:own");
+	};
+	const auto over = [bench, panel_first](Hand &hand, const std::string &onto) { // (a beaker clicked, in the hand, over the flask or over nothing)
+		bench(hand, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [)"
+				R"({"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [10, 12], "contents": {"water": {"g": 20}}},)"
+				R"({"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [25, 12]}]})");
+		panel_first(hand);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen("item:mix", x, y));
+		hand.glide(x, y, 0.5);
+		hand.click();
+		REQUIRE(hand.seen(onto, x, y));
+		hand.glide(x, y, 0.8);
+		hand.pause(0.8);
+	};
+	openers["ring"] = labelled;
+	openers["relabel field"] = [labelled, click_on](Hand &hand) {
+		labelled(hand);
+		click_on(hand, "label:cup:own:edit");
+	};
+	openers["author's name"] = [authored, click_on](Hand &hand) {
+		authored(hand);
+		click_on(hand, "author:name");
+	};
+	openers["inspector field"] = [authored, click_on](Hand &hand) {
+		authored(hand);
+		hand.press("item:flask");
+		hand.press("booknote:details");
+		click_on(hand, "inspect:label");
+	};
+	openers["tutorial author's field"] = [authored, click_on](Hand &hand) {
+		authored(hand);
+		click_on(hand, "author:tutorial");
+		hand.press("booknote:details");
+		click_on(hand, "tutor:title");
+	};
+	openers["brush"] = [authored, click_on](Hand &hand) {
+		authored(hand);
+		hand.ui->key(lab::Ui::KeyEscape); // (nothing chosen: the inspector tells the bench)
+		hand.press("booknote:details");
+		click_on(hand, "inspect:bench:scope:new");
+	};
+	openers["planner field"] = [](Hand &hand) {
+		hand.press("booknote:clock");
+		hand.press("notebook");
+		hand.press("notebook:tab:planner");
+		hand.press("notebook:plan:target");
+	};
+	openers["part or goal editor"] = [lab_bench](Hand &hand) {
+		lab_bench(hand, {});
+		hand.press("booknote:storage");
+		hand.press("goal:4");
+	};
+	openers["tubing being laid"] = [lab_bench, panel_first](Hand &hand) {
+		lab_bench(hand, {});
+		panel_first(hand);
+		hand.press("booknote:supplies");
+		hand.pause(0.8);
+		hand.press("tab:glass");
+		hand.press("tubing:new");
+	};
+	openers["part in hand"] = [lab_bench, panel_first](Hand &hand) {
+		lab_bench(hand, {});
+		panel_first(hand);
+		hand.press("booknote:supplies");
+		hand.pause(0.8);
+		hand.press("tab:parts");
+		hand.press("drawer:alarm");
+		hand.glide(700.0f, 300.0f, 0.5);
+	};
+	openers["probe in hand"] = [lab_bench, panel_first](Hand &hand) {
+		lab_bench(hand, { R"({"do":"place","item":"viewer","at":[25,16]})" });
+		panel_first(hand);
+		hand.press("probe:viewer");
+	};
+	openers["camera frame in hand"] = [lab_bench, panel_first](Hand &hand) {
+		lab_bench(hand, { R"({"do":"place","item":"camera","at":[17,1]})" });
+		panel_first(hand);
+		hand.press("frame:camera");
+	};
+	openers["line in hand"] = [bench, panel_first](Hand &hand) {
+		bench(hand, pupil::read("data/benches/demo.json"));
+		panel_first(hand);
+		hand.press("outlet:condenser");
+	};
+	openers["vessel in hand"] = [over](Hand &hand) { over(hand, "square:18,6"); };
+	openers["chips"] = [over](Hand &hand) { over(hand, "item:flask"); };
+	openers["pour menu"] = [over](Hand &hand) {
+		over(hand, "item:flask");
+		hand.ui->pointer(hand.x, hand.y, true, lab::Ui::ModRight);
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight);
+		hand.pause(0.5);
+	};
+	const auto reported = [](Hand &hand, bool predict) { // (a lesson of one step: not done yet, its prediction is asked; done, its report)
+		const nlohmann::json t = { { "format", "chem-tutorial/1" }, { "title", "one step" },
+			{ "steps", nlohmann::json::array({ { { "title", "a step" }, { "text", "a step" }, { "why", "a step" }, { "checks", nlohmann::json::array({ { { "text", "the jar's malachite" }, { "when", { { "item", "jar" }, { "species", "malachite" }, { "below_g", predict ? 0.01 : 1000.0 } } } } }) } } }) },
+			{ "report", nlohmann::json::array({ { { "label", "the flask's liquid" }, { "unit", "mL" }, { "truth", "flask.liquid_ml" }, { "tolerance", 1.0 }, { "why", "as it is" }, { "predict", predict } } }) } };
+		std::string why;
+		REQUIRE_MESSAGE(hand.ui->tutor(t.dump(), why), why);
+		hand.pause(0.5);
+		hand.press("booknote:details");
+		hand.pause(0.5);
+		hand.press(predict ? "predict:0" : "report:0");
+	};
+	openers["prediction field"] = [reported](Hand &hand) { reported(hand, true); };
+	openers["report field"] = [reported](Hand &hand) { reported(hand, false); };
+	// (these are opened with the panel shut, the panel's handle pressed after, or open the panel themselves first; the others in the open panel or beside it)
+	const std::vector<std::string> beside = { "compendium search", "page", "source box", "supplies or storage search", "experiments' list" };
 	for (const auto &t : list) {
-		const bool known = openers.count(t.first) != 0 || std::find(owed.begin(), owed.end(), t.first) != owed.end();
-		CHECK_MESSAGE(known, "a taker of Escape in the list with no opener in this test and not named owed: " << t.first);
+		CHECK_MESSAGE(openers.count(t.first) != 0, "a taker of Escape in the list with no opener in this test: " << t.first);
 	}
 	for (const auto &[name, open] : openers) {
 		const bool listed = std::any_of(list.begin(), list.end(), [&](const auto &t) { return t.first == name; });
@@ -372,14 +509,16 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		Hand hand;
 		hand.remember(progress_of(many(), {}));
 		hand.pause(0.5);
-		const bool opened_first = std::find(before.begin(), before.end(), name) != before.end();
+		const bool opened_first = std::find(beside.begin(), beside.end(), name) == beside.end();
 		if (opened_first) {
 			open(hand);
 			hand.pause(0.5);
 		}
-		hand.press("booknote:tables");
-		hand.pause(0.8);
-		REQUIRE(hand.seen("tables:compounds"));
+		if (const lab::Ui::Booknotes held = hand.ui->booknotes_state(); held.open[2] != 6 && held.open[3] != 6) {
+			hand.press("booknote:tables");
+			hand.pause(0.8);
+			REQUIRE(hand.seen("tables:compounds"));
+		}
 		if (!opened_first) {
 			open(hand);
 		}
@@ -396,9 +535,15 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		CHECK_MESSAGE(std::find(after.begin(), after.end(), name) == after.end(), name << " still open after Escape");
 		const lab::Ui::Booknotes held = hand.ui->booknotes_state();
 		CHECK_MESSAGE((held.open[2] == 6 || held.open[3] == 6), name << ": the panel shut with the first Escape, the taker's");
+		for (int more = 0; more < 2 && !open_names(hand).empty(); ++more) { // (the chips shut, the vessel is still in the hand: Escape's next)
+			hand.ui->key(lab::Ui::KeyEscape);
+			hand.pause(0.8);
+			const lab::Ui::Booknotes still = hand.ui->booknotes_state();
+			CHECK_MESSAGE((still.open[2] == 6 || still.open[3] == 6), name << ": the panel shut with an Escape that was another's");
+		}
 		hand.ui->key(lab::Ui::KeyEscape);
 		hand.pause(0.8);
-		CHECK_MESSAGE(open_names(hand).empty(), name << ": something still open at the second Escape");
+		CHECK_MESSAGE(open_names(hand).empty(), name << ": something still open at the panel's own Escape");
 		CHECK_FALSE(hand.seen("tables:compounds"));
 	}
 }
@@ -494,7 +639,7 @@ TEST_CASE("tables round 3: a rest on the handle opens nothing (Stage 1712)") {
 TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one panel open, the last asked for the one open, nothing opens unasked (Stage 1712)") {
 	using lab::right_panel::Event;
 	using lab::right_panel::State;
-	const Event all[] = { Event::HandlePressed, Event::PageOpened, Event::NoticesPressed, Event::Escape, Event::CoverOpened, Event::CoverClosed };
+	const Event all[] = { Event::HandlePressed, Event::PageOpened, Event::NoticesPressed, Event::Escape };
 	uint64_t seed = 12345;
 	const auto rnd = [&seed](int n) {
 		seed = seed * 6364136223846793005ull + 1442695040888963407ull;
@@ -503,7 +648,8 @@ TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one 
 	for (int run = 0; run < 3000; ++run) {
 		State s;
 		for (int k = 0; k < 12; ++k) {
-			const Event e = all[rnd(6)];
+			const Event e = all[rnd(4)];
+			s.covered = s.tables && rnd(3) == 0; // (the details over the tables or not: the screen reads it from what is drawn before each event)
 			const State was = s;
 			s = lab::right_panel::next(s, e);
 			INFO("run ", run, " step ", k, " event ", static_cast<int>(e));
@@ -525,9 +671,9 @@ TEST_CASE("tables round 3: thousands of seeded sequences of events: at most one 
 				REQUIRE(s.tables == (was.tables && !was.shown())); // (a pin hidden under the details is not Escape's to drop)
 			}
 			// nothing opens unasked
-			// (the inbox's ruling) pinned turns on only by the handle or a page, also under a cover; shown only by those two, or by a cover's going where it was pinned before
+			// (the inbox's ruling) pinned turns on only by the handle or a page, also under a cover; shown only by those two
 			REQUIRE((!s.tables || was.tables || e == Event::HandlePressed || e == Event::PageOpened));
-			REQUIRE((!s.shown() || was.shown() || e == Event::HandlePressed || e == Event::PageOpened || (e == Event::CoverClosed && was.tables)));
+			REQUIRE((!s.shown() || was.shown() || e == Event::HandlePressed || e == Event::PageOpened));
 			REQUIRE((!s.notices || was.notices || e == Event::NoticesPressed));
 		}
 	}

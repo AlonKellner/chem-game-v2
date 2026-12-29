@@ -5,6 +5,8 @@
 - `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is
   drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
   pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
+- What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
+  its card clear of the panel; Escape on the panel shows the keyboard's focus only where the keys were in use.
 
 ## Unreleased (2026-12-28, Stage 1712; the tables tab, under the details' handle)
 

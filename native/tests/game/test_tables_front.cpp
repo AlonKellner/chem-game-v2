@@ -393,3 +393,195 @@ TEST_CASE("tables front: every paint call after the panel's own is in the table 
 	more.insert(at, "	paint_something_new();\n");
 	CHECK(after_panel(more) != own);
 }
+
+namespace {
+
+// the card of a thing on the screen's cards, where one is shown: its left and right edges
+bool card_of(Hand &hand, const std::string &id, float &left, float &right) {
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name == "card:" + id) {
+			left = e.x;
+			right = e.x + e.w;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool focus_shown(Hand &hand) {
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if ((e.state & lab::a11y::Focused) != 0u) {
+			return true;
+		}
+	}
+	return false;
+}
+
+} // namespace
+
+TEST_CASE("tables front: a rest on the open panel over a vessel hidden under it opens no card of the vessel's, and with the panel shut it does (Stage 1714)") {
+	Hand hand;
+	open_bench(hand, json::array({ vessel("underneath", 50, 16, 20) }));
+	float x = 0.0f, y = 0.0f, left = 0.0f, right = 0.0f;
+	REQUIRE(hand.seen("item:underneath", x, y));
+	REQUIRE(x > PANEL_X);
+	open_panel(hand);
+	hand.glide(900.0f, 300.0f, 0.4);
+	hand.pause(0.8);
+	REQUIRE_FALSE(card_of(hand, "underneath", left, right));
+	hand.glide(x, y, 0.5);
+	for (int k = 0; k < 90; ++k) {
+		hand.frame();
+		REQUIRE_MESSAGE(!card_of(hand, "underneath", left, right), "the hidden vessel's card, frame " << k << " of the rest, at " << left);
+	}
+	hand.press("booknote:tables"); // (shut)
+	hand.pause(0.8);
+	hand.glide(x, y, 0.5);
+	hand.pause(1.0);
+	CHECK_MESSAGE(card_of(hand, "underneath", left, right), "with the panel shut a rest on it opens its card");
+}
+
+TEST_CASE("tables front: a chosen vessel hidden under the open panel shows no card out from behind it, and one beside it has its card clear of the panel (Stage 1714)") {
+	for (const int col : { 50, 36 }) {
+		INFO("column ", col);
+		Hand hand;
+		open_bench(hand, json::array({ vessel("chosen", col, 16, 20) }));
+		float x = 0.0f, y = 0.0f, left = 0.0f, right = 0.0f;
+		REQUIRE(hand.seen("item:chosen", x, y));
+		REQUIRE((x > PANEL_X) == (col == 50));
+		hand.glide(x, y, 0.4);
+		hand.ui->pointer(hand.x, hand.y, true); // (a click chooses it; Escape puts it back, chosen)
+		hand.ui->frame(1.0 / 60.0);
+		hand.ui->pointer(hand.x, hand.y, false);
+		hand.pause(0.3);
+		hand.ui->key(lab::Ui::KeyEscape);
+		hand.glide(700.0f, 200.0f, 0.5);
+		hand.pause(1.0);
+		REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "chosen, its card is shown with the panel shut");
+		if (col == 36) {
+			REQUIRE_MESSAGE(right > PANEL_X, "its card would lie under the panel: to " << right);
+		}
+		hand.press("booknote:tables");
+		hand.glide(700.0f, 200.0f, 0.5);
+		hand.pause(1.0);
+		if (col == 50) {
+			CHECK_MESSAGE(!card_of(hand, "chosen", left, right), "hidden, it shows none: at " << left);
+		} else {
+			REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "in sight, its card is shown");
+			CHECK_MESSAGE((left > 0.0f && right < PANEL_X), "clear of the panel: " << left << " to " << right);
+		}
+	}
+}
+
+TEST_CASE("tables front: Escape shuts the panel for a hand on the mouse with no focus shown, and the Enter after it opens nothing; for the keys the focus goes to the handle (Stage 1714)") {
+	const auto open = [](Hand &hand) { return hand.ui->booknotes_state().open[2] == 6 || hand.ui->booknotes_state().open[3] == 6; };
+	{
+		Hand hand;
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		open_panel(hand);
+		hand.glide(900.0f, 700.0f, 0.4);
+		REQUIRE_FALSE(focus_shown(hand));
+		hand.ui->key(lab::Ui::KeyEscape);
+		hand.pause(0.8);
+		REQUIRE_FALSE(open(hand));
+		CHECK_FALSE(focus_shown(hand));
+		hand.ui->key(lab::Ui::KeyEnter);
+		hand.pause(0.8);
+		CHECK_FALSE(open(hand));
+		hand.ui->key(lab::Ui::KeyText, ' ');
+		hand.pause(0.8);
+		CHECK_FALSE(open(hand));
+	}
+	{
+		Hand hand;
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		hand.ui->focus("booknote:tables");
+		hand.ui->key(lab::Ui::KeyEnter);
+		hand.pause(0.8);
+		REQUIRE(open(hand));
+		hand.ui->key(lab::Ui::KeyEscape);
+		hand.pause(0.8);
+		REQUIRE_FALSE(open(hand));
+		CHECK(hand.ui->focused() == "booknote:tables");
+		CHECK(focus_shown(hand));
+		hand.ui->key(lab::Ui::KeyEnter);
+		hand.pause(0.8);
+		CHECK(open(hand));
+	}
+}
+
+TEST_CASE("tables front: a prediction made is no longer typed into: Escape is the panel's at once, though another prediction is still to make (Stage 1714)") {
+	Hand hand;
+	const auto guess = [](const std::string &label) { return json{ { "label", label }, { "unit", "mL" }, { "truth", "flask.liquid_ml" }, { "tolerance", 1.0 }, { "why", "as it is" }, { "predict", true } }; };
+	const json t = { { "format", "chem-tutorial/1" }, { "title", "one step" },
+		{ "steps", json::array({ { { "title", "a step" }, { "text", "a step" }, { "why", "a step" }, { "checks", json::array({ { { "text", "the jar empty" }, { "when", { { "item", "jar" }, { "species", "malachite" }, { "below_g", 0.01 } } } } }) } } }) },
+		{ "report", json::array({ guess("the first"), guess("the second") }) } };
+	std::string why;
+	REQUIRE_MESSAGE(hand.ui->tutor(t.dump(), why), why);
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:details");
+	hand.pause(0.5);
+	hand.press("predict:0");
+	hand.type("5");
+	REQUIRE(taker(hand, "prediction field"));
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.3);
+	REQUIRE_MESSAGE(hand.seen("predict:1"), "the second is still to make");
+	CHECK_FALSE(taker(hand, "prediction field"));
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:compounds"));
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("tables:compounds"));
+}
+
+TEST_CASE("tables front: the reactions scrolled to their end, the last one stands whole, out of the fade at the panel's foot (Stage 1714)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:reactions");
+	hand.pause(0.6);
+	const auto last = [&](float &y, int &alpha, int &most) { // (the lowest equation in the panel, its strength, and the strongest of all)
+		const lab::DrawList &list = hand.ui->draw();
+		std::string out;
+		y = 0.0f;
+		alpha = most = 0;
+		for (const lab::DrawCommand &c : list.commands) {
+			const std::string text = c.type == lab::DrawCommand::Text ? list.text.c_str() + c.first : "";
+			if (c.x < PANEL_X || text.find(" -> ") == std::string::npos) {
+				continue;
+			}
+			const int a = static_cast<int>(c.color & 0xffu);
+			most = std::max(most, a);
+			if (c.y > y) {
+				y = c.y;
+				alpha = a;
+				out = text;
+			}
+		}
+		return out;
+	};
+	hand.glide(1600.0f, 700.0f, 0.4);
+	float y = 0.0f;
+	int alpha = 0, most = 0, still = 0;
+	const std::string first = last(y, alpha, most);
+	std::string was = first;
+	for (int notch = 0; notch < 600 && still < 12; ++notch) { // (a person's wheel, until nothing moves any more)
+		const float at = y;
+		hand.ui->zoom(1600.0f, 700.0f, 1.0f / 1.1f);
+		hand.pause(0.1);
+		const std::string now = last(y, alpha, most);
+		still = now == was && std::fabs(at - y) < 0.01f ? still + 1 : 0;
+		was = now;
+	}
+	REQUIRE(still >= 12);
+	REQUIRE(was != first);
+	REQUIRE(most > 0);
+	CHECK_MESSAGE(alpha == most, was << " at " << y << ": its strength " << alpha << " of " << most);
+}

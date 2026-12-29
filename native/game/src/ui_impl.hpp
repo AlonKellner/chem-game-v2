@@ -1459,6 +1459,8 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
 	bool tables_escape();
 	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool on_tables(float x, float y) const; // (Stage 1714) a point of the screen on the open tables' panel: what lies under it is not under the pointer
+	float card_room(float edge) const; // (Stage 1714) how far right a thing's card may reach: `edge`, or the tables' open panel
 	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
 	void leave_fields(); // the fields typed into, let go by a press on the panel
 	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too

@@ -1079,12 +1079,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.lights_let_go(); // (Stage 1222: let go where it was pressed, a click)
 		}
 		if (!down) {
-			const int at = m.item_at(x, y);
+			const bool on_tables = m.on_tables(screen_x, screen_y); // (Stage 1714: resting on the tables' panel is on nothing under it)
+			const int at = on_tables ? -1 : m.item_at(x, y);
 			if (at >= 0) {
 				m.hover = at;
 			}
 			m.hud_hover_follow(screen_x, screen_y, x, y); // (Stage 779: the cards the screen's, the room's things its layout's)
-			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
+			m.hover_area = on_tables ? -1 : m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
 			m.alongside.later.push_front({ [&m] {

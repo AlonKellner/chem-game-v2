@@ -23,6 +23,30 @@ finally, I want the pages to open to the right of the screen as a sidebar, in th
 - `data/gestures/element_card.txt`: rests on copper in malachite's card, checks the page's heading is NOT on the screen, clicks, and says the heading
   ("YOU HAVE MET WITH COPPER", which only the page draws). Its row's words say "open its page".
 
+## What Stage 1712 left, taken here
+
+Its last review (PASS, one major and three minors, each answered "left" to this stage) and two older debts:
+
+1. (major) A rest on the open tables panel over a vessel hidden beneath opened that vessel's card. `Impl::on_tables(x, y)` is the one question "is this point on the open
+   panel", asked by `Ui::pointer` (the thing pointed at, an area's outline), `hud_hover_follow` (a card's bar, a card, a thing), `chips_hover` and `tap_stand_frame`.
+   `hud_items` leaves out a thing whose middle lies under the panel, so a chosen vessel hidden there shows no card out from behind it; a card beside the panel is laid
+   clear of it (`Impl::card_room`: the vessel's card and the burner's), on its thing's other side where it must.
+2. `tables_escape` puts the keyboard's focus on the handle only where it was shown; else none is shown, and an Enter or a Space after it is not the handle's.
+3. The Escape list's test opens every one of the list's takers by a hand's way: no name is owed any more, and one added to the list without an opener fails it.
+4. `CoverOpened` and `CoverClosed`, sent by no screen code, are out of `lab/right_panel.hpp`; the seeded sequences set `covered` before each event, as the screen does.
+5. Round 4's minors 5 (a prediction made is no longer typed into) and 6 (the reactions' scroll ends with the last one whole) have their tests.
+6. The details' card pinned before the panel opened is not put back when the panel shuts: that is the rule of `lab/right_panel.hpp` ("what was replaced comes back only
+   when asked for again"), so nothing is owed there.
+
+| mend taken out | test (`test_tables_front.cpp`) | the failing line |
+|---|---|---|
+| `on_tables` answers no | `a rest on the open panel over a vessel hidden under it ...` | `:435`, frame 6 of the rest (and Stage 1712's two cases, `:189`, `:209`) |
+| `on_tables` answers no | `a chosen vessel hidden under the open panel ...` | `:468` |
+| `card_room` gives the screen's edge | the same case | `:471` (the card from 1220 to 1792, the panel from 1340) |
+| the focus always shown | `Escape shuts the panel for a hand on the mouse ...` | `:488`, `:491` (Enter opened the panel again) |
+| the made prediction's term out of the list | `a prediction made is no longer typed into ...` | `:533`, `:539` |
+| the 6 px out | `the reactions scrolled to their end ...` | `:586` (strength 146 of 255) |
+
 ## Tests
 
 New (names end `(Stage 1714)`), in `test_name_cards.cpp`:
@@ -52,6 +76,10 @@ has its name, a 96 px tile and three facts: making it the head would change its 
    now `... and its name opens the page`): for the element it asserted `page:open:element:Cu` is seen, below the card's top and above its foot; it asserts
    neither card has a `page:open:` line (the compound branch's assertion, now for both). The card's place assertions (whole on the screen, moved up from its word)
    are as they were; "a line taller" in the name is no longer true of an element's card (it is as tall as its facts need).
+
+7. `test_tables_round3.cpp` (Stage 1712's case `a name in the panel's page has its card, and the panel stays while the pointer goes to it; its element name opens`): its last part
+   pressed the element card's "open the page" line. It now asserts no such line is there, goes back to the name and clicks it; the page asserted is that element's by name.
+8. `test_tables_round3.cpp`, Stage 1712's Escape list and seeded sequences: as items 3 and 4 above (the list of owed names is gone; two events that no screen sends are gone).
 
 Every other assertion stands. Nothing was dropped; the asserted Enter/Tab on a pinned element card were not in main's tests (only compounds').
 

@@ -77,6 +77,15 @@ auto Ui::Impl::tables_sync() -> void {
 	}
 }
 
+auto Ui::Impl::on_tables(float x, float y) const -> bool {
+	return hit_open(Drawer::Tables).has(x, y);
+}
+
+auto Ui::Impl::card_room(float edge) const -> float {
+	const Rect p = hit_open(Drawer::Tables);
+	return p.w > 0.0f ? std::min(edge, p.x - 8.0f) : edge;
+}
+
 // (Stage 1712) in front wins: whether something pressable that is painted AFTER the panel lies at a point of the screen. What the pointer meets
 // before press() (the names' cards, the experiments' list, "next puzzle", the questions) is not asked here: the TDD's table says where each is
 // handled, and test_tables_front.cpp counts the paint calls after paint_tables_panel, so one added is put here or there
@@ -182,10 +191,13 @@ bool Ui::Impl::tables_escape() {
 		}
 	}
 	right_event(right_panel::Event::Escape);
-	kb_focus = "booknote:tables";
-	kb_shown = true;
-	kb_still_px = note_px; // (the pointer on its handle, unmoved since the key: its rest does not open it again)
-	kb_still_py = note_py;
+	if (kb_shown) { // (Stage 1714: the keyboard's focus goes to the handle where it was in use; a hand on the mouse is shown none, so its next Enter or Space is not the handle's)
+		kb_focus = "booknote:tables";
+		kb_still_px = note_px; // (the pointer unmoved since the key)
+		kb_still_py = note_py;
+	} else if (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0) {
+		kb_focus.clear();
+	}
 	return true;
 }
 
