@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
+
+- `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
+  one_burner have their things in one row, a square between, centred on column 28 (positions only); each fits 1.0 to 1.15 times the least its
+  sizes allow and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
+
 ## Unreleased (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
 
 - `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
