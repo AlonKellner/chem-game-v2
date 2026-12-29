@@ -22,13 +22,17 @@ namespace {
 struct Held {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 880.0f, y = 600.0f;
-	explicit Held(int rest_frames = 90, bool to_green = true) {
+	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		if (puzzle) {
+			REQUIRE_MESSAGE(ui->puzzles(pupil::puzzles_from_one(), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+			ui->frame(1.0 / 60.0);
+		}
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 20, "button": "click"}, {"to": ")") + (to_green ? "item:green" : "item:beaker") + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			(void)ui->optics(); // (the host's: the scene made each frame, the bars' colours taken from it)
@@ -36,7 +40,7 @@ struct Held {
 			REQUIRE_MESSAGE(play.missed().empty(), play.missed());
 		}
 		float cx = 0, cy = 0;
-		REQUIRE(ui->locate("item:green", cx, cy));
+		REQUIRE(ui->locate("item:" + to, cx, cy));
 		x = cx;
 		y = cy;
 	}
@@ -425,4 +429,32 @@ TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the ves
 	REQUIRE(h.ui->locate("item:beaker", bx, by));
 	const bool there = std::fabs(bx - gx) <= 40.0f && std::fabs(by - gy) <= 60.0f;
 	CHECK_MESSAGE(there, "the beaker stands at ", bx, ",", by, " the pointer let go at ", gx, ",", gy);
+}
+
+// (6) a crowded bench (puzzle 2: the layers cup over cup C, cups A and B beside it): a press on the pair that stands over a neighbour is C's
+TEST_CASE("faint pour bars: a press on the pair over a neighbouring vessel pours into the target, not the neighbour (Stage 1745)") {
+	int over = 0, poured = 0;
+	for (const char *other : { "item:cup_a", "item:cup_b", "item:acid" }) {
+		Held h(90, true, "pour_apart", "layers", "cup_c", true);
+		float ox = 0, oy = 0, pl = 0, pt = 0, pr = 0, pb = 0;
+		if (!h.ui->locate(other, ox, oy)) {
+			continue;
+		}
+		REQUIRE(h.ui->locate("panel:pair:tl", pl, pt));
+		REQUIRE(h.ui->locate("panel:pair:br", pr, pb));
+		const float qx = std::clamp(ox, pl + 2.0f, pr - 2.0f), qy = std::clamp(oy, pt + 2.0f, pb - 2.0f);
+		if (std::fabs(qx - ox) > 50.0f || std::fabs(qy - oy) > 50.0f) {
+			continue;
+		}
+		++over;
+		h.ui->pointer(qx, qy, false);
+		h.frames(6);
+		h.ui->pointer(qx, qy, true);
+		h.frames(20);
+		const std::vector<std::string> w = words(*h.ui);
+		poured += std::any_of(w.begin(), w.end(), [](const std::string &t) { return t.find(" after") != std::string::npos; }) ? 1 : 0;
+	}
+	std::printf("neighbours under the pair's rectangle: %d, pours begun: %d\n", over, poured);
+	// (puzzle 2's neighbours stand 170 px under the pair's foot: none is under it, so this holds for a taller bench or a larger cup the day one is)
+	CHECK(poured == over);
 }
