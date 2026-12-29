@@ -234,6 +234,14 @@ bool corrections_pending(vec3 est, float took) {
 	return true;
 }
 #endif
+#if defined(OPTICS_METER_PASS) || defined(OPTICS_GLARE_PASS)
+// (Stage 1751) Whether a pixel shows the wall from its table: the wall's own key, or the wall past a flame's shimmer (w -3,
+// Stage 319). Its history is not its light: what a body or another view left in it (a flame seen nearer, its light past
+// the white) is read as the wall's, never as a glare's source (a flame's ghost after a zoom: the user, 2026-12-29)
+bool shows_wall(vec4 k) {
+	return k == wall_key() || k.w == -3.0;
+}
+#endif
 layout(local_size_x = OPTICS_GROUP_X, local_size_y = OPTICS_GROUP_Y, local_size_z = 1) in;
 // ---- one invocation a pixel
 // The pass over the whole screen (OPTICS_SCREEN_PASS) is compiled without the reading by a pixel's own rays, and
@@ -257,7 +265,7 @@ void main() {
 		vec3 light = vec3(0.0); // (Stage 1332: and the eye's glare's light past the white, from what it reads here)
 		if (!in_panels(p)) {
 			vec4 k = imageLoad(key_image, at);
-			if (k == wall_key()) {
+			if (shows_wall(k)) {
 				y = wall_span(wall_profile(p.y), p.x - 0.5, p.x + 0.5);
 			} else {
 				vec4 hst = imageLoad(hist_image, at), prx = imageLoad(prox_image, at);
@@ -364,7 +372,7 @@ void main() {
 			}
 		} else if (!in_panels(p)) {
 			vec4 k = imageLoad(key_image, at);
-			if (!(k == wall_key()) && k.x != -3.0) {
+			if (!shows_wall(k) && k.x != -3.0) {
 				vec4 hst = imageLoad(hist_image, at), prx = imageLoad(prox_image, at);
 				c = vec3(hst.x + prx.x, hst.y + prx.y, hst.z + prx.z);
 			}
@@ -2771,6 +2779,7 @@ void OpticsCompute::glare(const float now[4], const float from[4], const float r
 		std::printf("\n");
 	}
 	if (probing) {
+		probe_scale_ = now[0]; // (Stage 1751: the view's scale the probe saw, the zoom's check by it)
 		probe_glare();
 	}
 }
@@ -2804,7 +2813,15 @@ void OpticsCompute::probe_glare() {
 		for (int k = 0; k < 5; ++k) {
 			std::printf(" %.5g/%.5g", static_cast<double>(check.drawn[k]), static_cast<double>(check.reference[k]));
 		}
-		std::printf("\n");
+		// (Stage 1751) and how much light is past the white, where: a flame's ghost is light past it where none is shown
+		int64_t past = 0;
+		double light = 0.0;
+		for (int64_t i = 0; i < n; ++i) {
+			const float e = excess[static_cast<size_t>(3 * i)] + excess[static_cast<size_t>(3 * i + 1)] + excess[static_cast<size_t>(3 * i + 2)];
+			past += e > 0.0f ? 1 : 0;
+			light += static_cast<double>(e);
+		}
+		std::printf("; past white %lld px, light %.5g; the scale %.5g\n", static_cast<long long>(past), light, static_cast<double>(probe_scale_));
 	} else {
 		const godot::PackedByteArray a = rd_->texture_get_data(shown_, 0), b = rd_->texture_get_data(seen_, 0);
 		int64_t apart = 0;

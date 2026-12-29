@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1751; a flame leaves no copy of itself when the view is zoomed)
+
+- `docs/TDD_1751_FLAME_GHOSTS.md`. Zoomed in at a lit burner and back out, the eye's glare drew a large orange copy of the
+  flame above it (the user, 2026-12-29). The cause was pixels past the flame's shimmer, which show the wall under a key of
+  their own. The meter and the glare took them for a body's pixels and read the light they last held, the near flame's. Any
+  pixel that shows the wall now takes the wall's light. `make glare-zoom` holds it: zoomed 8 times and back, main had
+  9 914 pixels past the white against 263 before the zoom; this stage has 265.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

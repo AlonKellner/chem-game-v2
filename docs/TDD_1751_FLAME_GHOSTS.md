@@ -1,0 +1,60 @@
+# Stage 1751: a flame leaves no ghost when the view is zoomed (GAME_SPEC §12.3 "The eye's glare")
+
+**The finding (the user, 2026-12-29T18:36:05Z):** "zooming in and out when a flame is on makes it glitch and leave copies
+and ghost images of itself". The user's save: puzzle one_burner ("17. One burner, a little water"), the view at 2.8 times,
+the burner low (gas 2 %, air 2 %), its yellow flame under a beaker on a tripod.
+
+## Reproduced
+`data/plays/flame_zoom.json` (the bench as in the save, built by the play's own commands): a beaker of water heated by a
+burner lit low, the view zoomed in at the burner by the wheel's notches at a person's pace, and out again, then at rest.
+On main, at rest after the zoom out, a large orange copy of the flame stands above the real one, at the zoomed-in view's
+scale, blurred (`build/flame/ghost-0-out-rest.png` of the first runs; the pictures in the ask). The tear's measure reads 0 %
+there: the pixels the passes show are right, so O50 cannot see it.
+
+## The cause
+- With the eye's glare off (`LAB_GLARE=0`) the copy is gone, so it is the glare's light, not the picture.
+- The glare's light past the display's white is written by the meter's pass (at rest) and the glare's own step 0 (while
+  the view moves) from each pixel's state: the wall's own light where its key is the wall's (`wall_key()`), otherwise its
+  history plus its proximate light (`hist + prox`).
+- A pixel past a flame's shimmer (Stage 319) shows the wall again every frame under its own key: the wall's with w = -3
+  ("keyed apart from the wall's own"). Neither reader knew it, so both read its state: what it last held as a body's pixel.
+- Zoomed in, the flame covers many pixels; zoomed out, many of those pixels are the wall above the flame, inside its hot
+  plume's shimmer. Their states still held the near flame's light, past the white: the glare drew it, the size of the
+  flame seen nearer, above the burner.
+
+## The mend (at the cause, general)
+`shows_wall(k)` (the host's meter and glare passes): a pixel shows the wall from its table when its key is the wall's own
+or the shimmer's (w = -3). The meter takes the wall's light there; the glare's step 0 none of its state. No case for a
+flame: any pixel the wall is drawn at reads as the wall.
+
+Tried first and dropped: clearing the bubbles' and flame's colours (`anim`, `tap`) where the wall is written (the copy
+stayed).
+
+## Held
+`make glare-zoom` (folded into `make glare-check`; `tools/glare_check.py --zoom`): the play under `LAB_GLARE_PROBE=20`, the
+view zoomed in by 7 notches (2.8 times, the save's) and by 14 (8 times), and out. The low flame's core is past the white
+itself (every probe finds light past it, before any zoom too), so the probe now prints how many pixels are past the white,
+their light summed and the view's scale (`glare held ...; past white N px, light S; the scale V`). Back at the scale before
+the zoom, after the view went in, neither count passes twice the most under `before`: the limit written before main's
+numbers were read. A probe is judged by its own scale, not by the play's mark: the marks run some frames behind the view
+(a probe under `zoomed` was still zooming in at 8 times, 17 573 pixels past the white, on main and here alike).
+
+| at the scale before the zoom (2) | main | 1751 |
+|---|---|---|
+| before the zoom, the most (3 probes) | 263 px, light 711 | 263 px, light 711 |
+| after 7 notches in and out (9 probes) | 264 px, light 710 | 264 px, light 710 |
+| after 14 notches in and out (8 probes) | **9 914 px, light 34 310** | 265 px, light 711 |
+| `glare_check.py --zoom` | FAILED | passes |
+
+After 7 notches (the save's 2.8 times) main left no copy in this play; after 14 it left one, the near flame's light at
+37 times the pixels. The pictures (`build/gz_base`, `build/glare`, the ask's
+`inbox/pictures/stage1751_ghost_before_main_mend.png`): before the zoom; main after it, the copy standing over the burner;
+this stage after it, none.
+
+## Left out
+- The O-catalogue has no row for it: the fault is in the host's passes (the GPU's per-pixel state and its shimmer key), which
+  no engine-free check reaches. The GPU check above holds it.
+- Main's 7-notch zoom left no copy here, while the user saw one at 2.8 times: the copy needs the near flame's pixels to be
+  left as the wall's shimmer, which depends on how far the plume reaches at the moment of the zoom. The 14-notch zoom
+  showed it on main (9 914 px; the first runs, a shorter play at 8 times, as well).
+- `glare-check` is a Mac run (the GPU), not on CI, as since Stage 1332.
