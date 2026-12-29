@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-29, Stage 1746; the first moments of a liquid poured in at once)
+
+- `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`. A liquid poured in at once was eased in by its volume, so in a funnel's point it shot up; its
+  surface now rises smoothly in any vessel, and falls so when it leaves at once. What it holds up comes in with it (a trace of
+  powder was drawn black in its first drop). The dew on the vessel's glass no longer goes for a frame as the pour begins.
+  Drawing alone: the lab's amounts are as they were.
+
 ## 0.1744.1 (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
 
 - `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
