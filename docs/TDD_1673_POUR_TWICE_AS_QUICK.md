@@ -91,3 +91,15 @@ The major and the minor below are mended: `m.collect()` follows each round (so t
 - major, threaded budget: round two's share is worked out before its `frame()` collects round one's batch, so with the steps on their own thread the two rounds may take up to 1.5 times the budget (the unthreaded case holds); the fix is `collect()` before each later share plus a threaded case, with the heavy bench timed once when the user's game is closed. GAME_SPEC says so.
 - minor, `achieved` rescaled at every change of the clock's speed, not only the pour's: a slider change from a held-back 600x to 1x may show "keeping 1/10x" for about 20 frames; to be rescaled for the pour's pace only.
 - the inbox rules (request 1917): the layered bar case's last look ends a frame before the wait does (29 of 30), its drift limit of 0.05 mL held over 3 frames (6 lab frames) where main held it over 8: same limit, fewer frames at the doubled pace.
+
+## The pour with the host's budget (Flow, 2026-12-29; Judge's order)
+
+A full pour from the press to the last flowing frame, budget 3 ms, the real clock, on a GitHub Linux x64 runner (not ARM, not the Mac), the unthreaded steps' frame ms being the steps alone. The 2.6 s above is "all out, budget off"; with the budget on, the pace-2 plain bench takes 3.1 to 3.2 s. No limit moves.
+
+| bench (source -> target) | main, s (unthr / thr) | pace 2, s | pace 2 frame ms mean (max), unthr / thr | main frame ms, unthr / thr | pace 5, s |
+|---|---|---|---|---|---|
+| plain, 240 mL | 5.97 / 5.97 | 3.13 / 3.20 | 4.1 (81) / 3.1 (20) | 2.8 (88) / 1.1 (2.0) | 1.98 / 2.08 |
+| layers, 160 mL | 7.08 / 7.08 | 3.87 / 4.00 | 5.0 (8.0) / 3.7 (22) | 3.8 (7.2) / 1.0 (2.0) | 2.22 / 2.22 |
+| extraction, 400 mL (thiosulfate -> flask_1) | 6.35 / 6.60 | 3.93 / 4.37 | 6.1 (8.6) / 4.6 (61) | 5.1 (12.0) / 1.3 (2.3) | 2.25 / 2.25 |
+
+Pace 5 (scratch only, not in this stage) reaches 2.0 to 2.3 s, not the ideal 1.5 s: the budget holds the lab to about 1.3 lab seconds a screen second and a frame costs 7.6 to 14 ms. The threaded screen thread takes 3.1 to 4.6 ms a frame at pace 2 where main takes 1.0 to 1.3 (it waits for round one's batch): see the next section for the hitch count.
