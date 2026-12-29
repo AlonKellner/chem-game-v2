@@ -1,0 +1,205 @@
+// A vessel in a bath is held in it (Stage 1752, GAME_SPEC §6 "A vessel in a vessel"; the user, 2026-12-29, on puzzle 21:
+// "The rim of the placed vessel is out of the bath surface with some margin", "The bottom of the placed vessel doesn't touch
+// the bottom of the bath with some margin", "Both should hold, and the restrictive one makes the decision").
+#include "chem/world.hpp"
+#include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "part.hpp"
+#include "pupil.hpp"
+#include "reach.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <memory>
+#include <string>
+
+namespace {
+
+using nlohmann::json;
+
+lab::ItemView item(const lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			return v;
+		}
+	}
+	FAIL("no " << id);
+	return lab::ItemView{};
+}
+
+void ok(lab::Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+
+std::unique_ptr<lab::Lab> open(const std::string &bench) {
+	std::string why;
+	auto l = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+
+struct Stands {
+	double foot = 0.0, rim = 0.0, level = 0.0; // the foot over the bath's floor; the rim over its surface; that over its floor, cm
+};
+
+Stands stands(const lab::Lab &l, const std::string &id) {
+	const lab::ItemView x = item(l, id), o = item(l, x.stands_in);
+	const lab::glass::Vessel *gx = lab::glass::find(x.glassware, x.nominal_ml), *go = lab::glass::find(o.glassware, o.nominal_ml);
+	REQUIRE(gx != nullptr);
+	REQUIRE(go != nullptr);
+	Stands s;
+	s.level = go->level(o.condensed_ml + o.displaced_ml) - go->floor;
+	s.foot = x.held_cm;
+	s.rim = x.held_cm + gx->height - s.level;
+	return s;
+}
+
+// a `size` mL beaker of `ml` of water and a 50 mL one of `held` g beside it, a 250 mL one of water to pour
+std::string bench(double ml, int size = 1000) {
+	return R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+		{"id": "bath", "at": [14, 20], "kind": "vessel", "volume_ml": )" + std::to_string(size) + R"(, "wall": "glass", "glassware": "beaker", "wall_g": 230, "contents": {"water": {"g": )" +
+			std::to_string(ml) + R"(}}},
+		{"id": "jug", "at": [30, 20], "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 230, "contents": {"water": {"g": 800}}},
+		{"id": "cup", "at": [6, 23], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "contents": {"water": {"g": 20}}},
+		{"id": "cup_2", "at": [2, 23], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "contents": {"water": {"g": 20}}}]})";
+}
+
+} // namespace
+
+TEST_CASE("bath held: puzzle 21's cup stands in its ice bath with its rim over the surface and its foot off the floor (Stage 1752)") {
+	json b = json::parse(pupil::read("data/puzzles/cold_back.json"));
+	auto l = open(b.dump());
+	ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	const Stands s = stands(*l, "cup");
+	MESSAGE("foot " << s.foot << " cm over the floor, rim " << s.rim << " cm over the surface, the bath " << s.level << " cm deep");
+	CHECK(s.foot >= 0.5 - 1e-6);
+	CHECK(s.rim >= 1.0 - 1e-3);
+}
+
+TEST_CASE("bath held: the more restrictive of the rim and the foot decides, in a bath of any depth (Stage 1752)") {
+	for (const double ml : { 60.0, 150.0, 300.0, 400.0, 500.0, 700.0, 900.0 }) {
+		CAPTURE(ml);
+		auto l = open(bench(ml));
+		ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+		const Stands s = stands(*l, "cup");
+		MESSAGE(ml << " mL: foot " << s.foot << ", rim " << s.rim << ", deep " << s.level);
+		CHECK(s.foot >= 0.5 - 1e-6);
+		CHECK(s.rim >= 1.0 - 1e-3);
+		CHECK(std::min(s.foot - 0.5, s.rim - 1.0) < 1e-2); // (one of them is at its margin: no higher than it need be)
+		CHECK(s.foot < s.level); // (its foot is in the liquid)
+	}
+}
+
+TEST_CASE("bath held: an empty vessel or a film is no bath, and at_mm is where it is said (Stage 1752)") {
+	auto dry = open(bench(0.0));
+	ok(*dry, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	CHECK(item(*dry, "cup").held_cm == 0.0);
+	auto film = open(bench(10.0)); // (under the foot's margin deep: held over it, it would be out of it)
+	ok(*film, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	CHECK(item(*film, "cup").held_cm == 0.0);
+	auto said = open(bench(700.0));
+	ok(*said, R"({"do": "stand", "item": "cup", "in": "bath", "at_mm": 0})");
+	CHECK(item(*said, "cup").held_cm == 0.0);
+	ok(*said, R"({"do": "wait", "seconds": 5})");
+	CHECK(item(*said, "cup").held_cm == 0.0);
+}
+
+TEST_CASE("bath held: a second vessel, and a pour into the bath, raise what is held there, never in a jump (Stage 1752)") {
+	auto l = open(bench(900.0, 2000)); // (room on its floor for two)
+	ok(*l, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	ok(*l, R"({"do": "stand", "item": "cup_2", "in": "bath"})");
+	double was = item(*l, "cup").held_cm, clock = chem::ticks_seconds(l->ticks());
+	const double first = was;
+	ok(*l, R"({"do": "pour", "from": "jug", "to": "bath", "ml": 300})");
+	for (int k = 0; k < 400; ++k) {
+		ok(*l, R"({"do": "wait", "seconds": 0.05})");
+		const double now = item(*l, "cup").held_cm;
+		CHECK(now >= was);
+		const double s = chem::ticks_seconds(l->ticks());
+		CHECK(now - was <= (s - clock) * 2.0 + 1e-6); // (a typed pour runs on for seconds of the lab's clock)
+		was = now;
+		clock = s;
+	}
+	for (const std::string id : { "cup", "cup_2" }) {
+		const Stands s = stands(*l, id);
+		MESSAGE(id << ": from " << first << " to " << s.foot << " cm; rim " << s.rim);
+		CHECK(s.rim >= 0.7 - 1e-2);
+	}
+	CHECK(was > first + 1.0);
+	// saved and loaded, it is held as it was, and goes on so
+	const std::string saved = l->save();
+	std::string why;
+	auto again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(item(*again, "cup").held_cm == item(*l, "cup").held_cm);
+	ok(*l, R"({"do": "pour", "from": "jug", "to": "bath", "ml": 50})");
+	ok(*again, R"({"do": "pour", "from": "jug", "to": "bath", "ml": 50})");
+	ok(*l, R"({"do": "wait", "seconds": 10})");
+	ok(*again, R"({"do": "wait", "seconds": 10})");
+	CHECK(item(*again, "cup").held_cm == item(*l, "cup").held_cm);
+	// taken out, it stands on the bench
+	ok(*l, R"({"do": "place", "item": "cup", "at": [6, 23]})");
+	CHECK(item(*l, "cup").held_cm == 0.0);
+}
+
+TEST_CASE("bath held: every bench with a bath: what fits in it stands with its rim over the surface (Stage 1752)") {
+	int held = 0;
+	for (const char *id : { "cold_back", "first_crystal", "both_alone", "no_cold_bath", "water_three_ways", "four_clear_cups", "copper_from_blue", "salt_fire", "clean_chalk", "blue_out" }) {
+		CAPTURE(id);
+		json b = json::parse(pupil::read("data/puzzles/" + std::string(id) + ".json"));
+		b.erase("setup");
+		for (const json &o : b.at("items")) {
+			const std::string bath = o.at("id");
+			for (const json &i : b.at("items")) {
+				if (i.at("id") == bath || o.value("glassware", "") != "beaker" || !o.contains("contents") || !o.at("contents").contains("water") /* a dry salt is no bath */ || (i.value("glassware", "") != "beaker" && i.value("glassware", "") != "test_tube")) {
+					continue;
+				}
+				auto l = open(b.dump());
+				std::string why;
+				if (!l->command(json{ { "do", "stand" }, { "item", i.at("id") }, { "in", bath } }.dump(), why)) {
+					continue;
+				}
+				const Stands s = stands(*l, i.at("id"));
+				if (s.foot > 0.0) {
+					++held;
+					CHECK_MESSAGE(s.rim >= 1.0 - 1e-3, i.at("id") << " in " << bath << ": " << s.rim);
+					CHECK(s.foot >= 0.5 - 1e-6);
+				} else {
+					const lab::ItemView v = item(*l, bath);
+					const lab::glass::Vessel *g = lab::glass::find(v.glassware, v.nominal_ml);
+					CHECK_MESSAGE(g->level(v.condensed_ml) - g->floor <= 0.5, i.at("id") << " in " << bath << " stands on its floor under " << s.level << " cm");
+				}
+			}
+		}
+	}
+	MESSAGE(held << " held");
+	CHECK(held >= 6);
+}
+
+TEST_CASE("bath held: on the screen it is drawn as high as the lab holds it (Stage 1752)") {
+	const auto at = [](const char *mm) {
+		std::string why;
+		auto ui = lab::Ui::open(bench(500.0), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ok(ui->lab(), std::string(R"({"do": "stand", "item": "cup", "in": "bath")") + mm + "}");
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		float x = 0, y = 0;
+		REQUIRE(reach::locate(*ui, "item:cup", x, y));
+		return std::pair<double, double>{ item(ui->lab(), "cup").held_cm, y };
+	};
+	const auto [low_cm, low] = at(R"(, "at_mm": 0)");
+	const auto [mid_cm, mid] = at(R"(, "at_mm": 20)");
+	const auto [held_cm, held] = at("");
+	const double px_cm = (low - mid) / 2.0;
+	MESSAGE(px_cm << " px a cm; held " << held_cm << " cm, drawn " << (low - held) / px_cm);
+	CHECK(low_cm == 0.0);
+	CHECK(mid_cm == doctest::Approx(2.0));
+	CHECK(px_cm > 3.0);
+	CHECK((low - held) / px_cm == doctest::Approx(held_cm).epsilon(0.03));
+}

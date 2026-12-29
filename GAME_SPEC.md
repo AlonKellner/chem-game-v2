@@ -1839,6 +1839,15 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     base the other's lowest cell. Its rings lose to the room only by what of them stands over the other's brim;
   - the other holds where it stands (it cannot be moved, stowed or poured from) while one stands in it; saved and
     loaded, the edges are the world's, found again.
+  - **held in a bath** (Stage 1752, `docs/TDD_1752_HELD_IN_A_BATH.md`; the user, 2026-12-29: "The rim of the placed
+    vessel is out of the bath surface with some margin", "The bottom of the placed vessel doesn't touch the bottom of
+    the bath with some margin", "Both should hold, and the restrictive one makes the decision"): a vessel put in another's
+    liquid is held there by a clamp, its foot 5 mm or more over the bath's floor and its rim 10 mm or more over the
+    bath's surface as the vessel itself raises it (a low dish's rim: a quarter of its height), at the lowest height where
+    both hold. A vessel with no liquid, or liquid no deeper than 5 mm, is no bath: what is put in it stands on its floor. As
+    the bath rises (a pour, another vessel put in it), what is held there is raised once its rim is under 7 mm over the
+    surface, at 2 cm/s at most of the lab's clock; it is never let down by itself. `at_mm` says another height, and is
+    kept. A tied vessel, a syringe, a thermometer, an electrode and a burner stand as they did.
 
 - **Layers of liquids that do not mix** (Stage 99; `docs/TDD_99_LIQUIDS.md`; the user's word above, "water and oil to
   not mix permanently"). Whether two liquids mix is §10's hull, and a column gives it a place:

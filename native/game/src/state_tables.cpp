@@ -441,6 +441,7 @@ Record<Item> make_item_record() {
 	// how far over the other's floor it stands: a lab with neither saves as before
 	f.push_back(text<Item>("membrane", ITEM(membrane)).when([](const Item &x) { return !x.membrane.empty(); }).since(900));
 	f.push_back(num<Item>("lift_cm", ITEM(lift_cm)).when([](const Item &x) { return x.lift_cm != 0.0; }).since(900));
+	f.push_back(truth<Item>("bath_held", ITEM(bath_held)).when([](const Item &x) { return x.bath_held; }).since(1752));
 	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before
 	f.push_back(tuple<Item>("held", { whole<Item>("by", ITEM(held_by)), whole<Item>("at", ITEM(held_at)) }).when([](const Item &x) { return x.held_by >= 0; }).since(423));
 	f.push_back(rings());

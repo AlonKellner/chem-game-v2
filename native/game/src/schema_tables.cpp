@@ -766,7 +766,7 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
-			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim)"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim); (Stage 1752) none said, one put in a bath is held with its rim over the bath's surface and its foot off the floor"),
 		} };
 	static const Object tie{ .name = "tie",
 		.keys = {

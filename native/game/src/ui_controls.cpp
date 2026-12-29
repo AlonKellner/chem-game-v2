@@ -163,7 +163,9 @@ auto Ui::Impl::rect(int index) const -> Rect {
 					const float room = static_cast<float>(std::fmax(0.0, room_cm) * px_cm);
 					cx = std::clamp(cx, outer.cx() - room, outer.cx() + room);
 				}
-				return Rect{ cx - w / 2, outer.y + outer.h - floor_px - h, w, h };
+				// (Stage 1752) held over the floor, as high as the lab holds it
+				const float held_px = g != nullptr ? static_cast<float>(v.held_cm / g->height) * outer.h : 0.0f;
+				return Rect{ cx - w / 2, outer.y + outer.h - floor_px - held_px - h, w, h };
 			}
 		}
 	}

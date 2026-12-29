@@ -843,7 +843,7 @@ auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
 		if (inner == nullptr) {
 			continue;
 		}
-		const double all = inner->outside_below(deep);
+		const double sunk = std::max(deep - it.held_cm, 0.0), all = inner->outside_below(sunk); // (Stage 1752: held over the floor)
 		under += all;
 		if (i == drag && hand_has(i)) {
 			out += all;
@@ -852,7 +852,7 @@ auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
 		Rect stands = i == drag ? lift_place : drawn(i); // (in hand, drawn() is where the pointer has it)
 		stands.y += i == drag || hand_has(i) ? 0.0f : rising(i);
 		const double up_cm = static_cast<double>(stands.y - seen(i).y) / static_cast<double>(glass_px_per_cm());
-		out += up_cm > 0.0 ? all - inner->outside_below(std::max(deep - up_cm, 0.0)) : 0.0;
+		out += up_cm > 0.0 ? all - inner->outside_below(std::max(sunk - up_cm, 0.0)) : 0.0;
 	}
 	return under > 0.0 ? std::min(v.displaced_ml * out / under, v.displaced_ml) : 0.0;
 }
@@ -1907,7 +1907,8 @@ auto Ui::Impl::supports_follow() -> void {
 			wants(v.id + "/" + s.holds, s);
 			continue;
 		}
-		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : -1;
+		const bool in_bath = v.place == "in" && v.held_cm > 0.0; // (Stage 1752)
+		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : in_bath ? item_index(v.stands_in) : -1;
 		if (under < 0 || !on_bench(under) || v.kind == "stopper") { // a stopper holds by its friction
 			continue;
 		}
@@ -1919,6 +1920,10 @@ auto Ui::Impl::supports_follow() -> void {
 		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
+		if (in_bath) { // over the bath's brim, never through its glass
+			s.grip = std::min(s.held.y + s.held.h * 0.1f, s.under.y - 8.0f);
+			s.hangs = std::max(s.held.y + 4.0f - s.grip, 0.0f);
+		}
 		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
 		needed.insert(key);
 		wants(key, s);
@@ -3056,6 +3061,10 @@ auto Ui::Impl::compose() -> void {
 			}
 			if (across > 0.0f) {
 				bar(who, "clamp", rod, grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, grip, 2.5f, "burner_metal", false);
+				if (const float reach_down = part(0.9, 1.0) * s.hangs; reach_down > 0.0f) { // (it comes down as the clamp reaches)
+					const float x = s.held.cx() - s.held.w * 0.3f;
+					bar(who, "hanger", x, grip, x, grip + reach_down, 2.0f, "burner_metal", false);
+				}
 			}
 		} else {
 			// its gauze out from under the middle of what stands on it, its legs down from that
