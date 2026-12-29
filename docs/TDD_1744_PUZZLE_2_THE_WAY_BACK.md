@@ -16,7 +16,5 @@ is not the end: pour C back into the cup it came from and aim again." The explai
 Tests: `puzzle 2: the way back by hand ...` (failed first: the three sentences; its hand part holds what already worked).
 Records: none moved.
 
-## A test mended on the way
-`puzzle help: ... a second press over another cup as the first pour comes back ...` (Stage 1338) held the first pour 3 s; since the faster pour
-(1673) that pours all 79 mL, leaving nothing for B, so it failed on main's data too (`lab_tests.puzzle_help.8`). The first press is now held 1 s.
-The card's sentence is "pour C back and try again" (a longer one is no cause; it was not the card).
+## puzzle_help.8
+Fails on main's own data (the first pour held 3 s now pours all 79 mL): Flow's Stage 1741 mends it; not touched here.

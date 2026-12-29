@@ -354,7 +354,7 @@ TEST_CASE("puzzle help: at a person's pace: a second press over another cup as t
 		};
 		std::string all = h.act("wait 1"); // (the puzzle's view settled first: the cups found where they then stand)
 		const std::string a = at("item:layers"), bb = at("item:cup_b"), cc = at("item:cup_c"); // (the oil and water, poured into C, then B)
-		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 1"), std::string("release") }) {
+		for (const std::string &line : { "move " + a + " in 0.5", std::string("click"), "move " + cc + " in 0.6", std::string("press"), std::string("wait 3"), std::string("release") }) {
 			all += h.act(line);
 		}
 		if (again) {
