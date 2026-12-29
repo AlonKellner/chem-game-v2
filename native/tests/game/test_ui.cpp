@@ -1742,7 +1742,7 @@ TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps
 		MESSAGE(target << ": the bottle holds " << b.from0 << " mL, the target " << b.into0 << " mL");
 		for (const float dir : { 1.0f, -1.0f }) {
 			std::vector<lab::BarFrame> frames;
-			const float top = b.foot - 300.0f, bottom = b.foot + 28.0f + 300.0f; // (the target pair's foot: a pointer farther under it is out of both bars' range)
+			const float top = b.foot - 300.0f - 28.0f, bottom = b.foot + 28.0f + 300.0f + 28.0f; // (28 px beyond each bar's end: the pointer is read there too, held to the bar's end)
 			// (the hand arrives and takes its aim, a move of more than a shake from where it pressed (Stage 381): a sweep begins from a line at rest, not from the press's "all")
 			b.frames(2, b.fx, (dir > 0.0f ? top : bottom) - dir * 12.0f);
 			for (float y = (dir > 0.0f ? top : bottom) - dir * 12.0f; (dir > 0.0f ? y < top : y > bottom); y += dir) {

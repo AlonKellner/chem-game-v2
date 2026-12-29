@@ -100,3 +100,4 @@ property is on the function as a model of the fault, the real function passes it
 lines move from where the crossing found them and settle. (3b, run on the runners, run 52437300016) with the ease never allowed to close (`may_close` false) the passive-pair case fails, with the code as it is it passes. Rounds 1 and 2 (the thin top layer's end; the overflow case's target) were taken out in the
 round they were mended (the film case and the overflow case's REQUIRE fail without them); **not re-run in this round**.
 Not taken out: the overflow case's target (its own REQUIRE that the pour overflows is the check, and stays), the words' place and unit (no mend of these rounds touches them).
+The overflow sweep runs from 28 px over the pouring pair's top to 28 px under the target pair's foot (the inbox's ruling); its run-in and 40 frames at rest begin outside that range and are not judged.
