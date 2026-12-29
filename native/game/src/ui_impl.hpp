@@ -2401,6 +2401,7 @@ struct Ui::Impl {
 	double faint_at = 0.0;
 	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
 	std::string faint_last_id; // (the item faint_last stood for: dropped if the index now names another)
+	std::pair<size_t, size_t> bar_wedge_cmds{ 0, 0 }; // (the last bar's snap wedges: eased in at the press like its rails)
 	std::pair<size_t, size_t> bar_rail_cmds{ 0, 0 }; // (the last bar's rails, and its solid ranges: the press's ease leaves the one out, the other whole)
 	std::vector<std::pair<size_t, size_t>> bar_solid_cmds;
 	float bar_press_y = 0.0f; // (Stage 1745: the press's own height, which the shake guard measures from)

@@ -669,7 +669,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		for (size_t k = begin; k < list.commands.size(); ++k) {
 			DrawCommand &c = list.commands[k];
 			const bool whole = faint_solid && std::any_of(bar_solid_cmds.begin(), bar_solid_cmds.end(), [&](const auto &r) { return k >= r.first && k < r.second; });
-			const bool rail = faint_solid && k >= bar_rail_cmds.first && k < bar_rail_cmds.second;
+			const bool rail = faint_solid && ((k >= bar_rail_cmds.first && k < bar_rail_cmds.second) || (k >= bar_wedge_cmds.first && k < bar_wedge_cmds.second));
 			const float share = whole ? 1.0f : rail ? press_ease : f; // (Stage 1745: the faint pair's line and words were whole, its rails not there: no frame jumps)
 			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * share));
 		}
@@ -1238,6 +1238,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			}
 		}
 	}
+	const size_t wedges_from = list.commands.size();
 	for (int c = 0; driven && c < 2; ++c) {
 		const float x0 = (c == 0 ? left : rx) + 1.0f, x1 = (c == 0 ? left : rx) + BAR_W - 1.0f;
 		for (const float y0 : c == 0 ? wedge_left : wedge_right) {
@@ -1247,6 +1248,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			polygon({ x1, y0 - 3.0f, x1 - 3.5f, y0, x1, y0 + 3.0f }, line);
 		}
 	}
+	bar_wedge_cmds = { wedges_from, list.commands.size() }; // (Stage 1745: the press eases these in from nothing too)
 	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
 	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
 	struct Note {
