@@ -2,7 +2,6 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
-#include "lab/bar_ease.hpp"
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
@@ -2379,8 +2378,7 @@ struct Ui::Impl {
 	struct BarCross {
 		bool side = false, wright = false; // (wright, wsince: the words' own side, a pour's pairs)
 		double wsince = -1.0e9;
-		double shown = 0.0, since = 0.0, seen = -1.0e9, last_ptr = 0.0, last_ty = 0.0; // (Stage 1709: the pointer's last height, the target's last height)
-		BarEase ease; // (the crossing's ease: lab/bar_ease.hpp)
+		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
 	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
@@ -2403,7 +2401,7 @@ struct Ui::Impl {
 		}
 		for (const auto &[item, c] : bar_cross) {
 			(void)item;
-			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && (c.ease.on || a11y_clock - c.since < CROSS_EASE_S)) {
+			if (a11y_clock - c.seen <= 0.5 && a11y_clock >= c.seen && a11y_clock - c.since < CROSS_EASE_S) {
 				return true;
 			}
 		}

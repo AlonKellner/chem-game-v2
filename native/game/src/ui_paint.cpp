@@ -1066,47 +1066,18 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (driven) {
 		BarCross &c = bar_cross[bar.item];
 		const bool fresh_bar = a11y_clock - c.seen > 0.5 || a11y_clock < c.seen;
-		bool crossed = false; // (this frame the side changed: the target's last height is in the other column's scale)
-		const double dt = fresh_bar ? 0.0 : a11y_clock - c.seen;
 		if (fresh_bar) {
 			c.side = right;
 			c.since = a11y_clock - CROSS_EASE_S;
 			c.shown = target_ml;
-			c.ease = BarEase{};
 		} else if (c.side != right) {
-			crossed = true;
 			c.side = right;
+			c.from = c.shown;
 			c.since = a11y_clock;
-			c.ease = BarEase{ std::fabs(c.shown - target_ml) > 1e-9, 0.0, 0.0 }; // (a new crossing, a fresh ease)
 		}
 		const double t = std::clamp((a11y_clock - c.since) / CROSS_EASE_S, 0.0, 1.0), u = t * t * (3.0 - 2.0 * t);
-		// (Stage 1709; the user, 2026-12-28: "full monotonicity guaranteed") the line eased from where it was drawn goes toward the pointer's height
-		// and never away from it: while the pointer goes toward the line it holds, as the pointer comes up to it, and the line is the pointer's
-		// from there; while the pointer goes the way the line lies behind it, the line closes the gap, never passing it
-		// (in the height of the column the pointer is on: the two columns' scales differ, so a volume's height jumps as the side does; the pointer's
-		// height is what the line goes to)
-		const auto y_in = [&](double ml) { return right ? layer_y(ml) : bar.y_of(ml); };
-		const double ty_now = y_in(target_ml), shown_y = y_in(c.shown);
-		// (a pour's pair: its line goes up as the pointer goes away from the press's centre, the target pair's down: the line closes only so)
-		const double centre_y = bar.item == drag ? bar.foot + BAR_STACK_GAP : bar.top() - BAR_STACK_GAP;
-		const double away = std::fabs(pointer_screen_y - centre_y) - std::fabs(c.last_ptr - centre_y);
-		const double gap = ty_now - shown_y, ptr_move = fresh_bar ? 0.0 : static_cast<double>(pointer_screen_y) - c.last_ptr;
-		const bool away_ok = away == 0.0 || (away > 0.0) == ((bar.item == drag ? -1.0 : 1.0) * gap > 0.0);
-		{
-			const bool may_close = ptr_move == 0.0 || (pour_pair ? away_ok : ptr_move * gap > 0.0); // (it closes while the pointer stands still or goes the way the target lies; else it holds)
-			const double follow = fresh_bar || crossed ? 0.0 : std::clamp(ty_now - c.last_ty, -std::fabs(ptr_move), std::fabs(ptr_move)); // (what the target moved: no more than the pointer's own step)
-			const bool was_on = c.ease.on;
-			const BarEaseOut out = ease_bar(shown_y, ty_now, follow, may_close, std::min(dt, CROSS_EASE_S), c.ease, CROSS_EASE_S);
-			c.ease = out.state;
-			if (!was_on || !out.state.on) {
-				c.shown = target_ml;
-			} else if (out.shown != shown_y) {
-				c.shown = right ? layers_ml_at(bar, static_cast<float>(out.shown), false) : bar.ml_at(static_cast<float>(out.shown));
-			}
-		}
-		c.last_ty = ty_now;
-		c.last_ptr = pointer_screen_y;
 		c.seen = a11y_clock;
+		c.shown = t < 1.0 ? c.from + (target_ml - c.from) * u : target_ml;
 		target_ml = c.shown;
 		side_f = static_cast<float>(c.side ? u : 1.0 - u);
 		// (Stage 1685, the review) a pour's pairs: the words stand on the pointer's side of the centre line whatever the pointer's height,

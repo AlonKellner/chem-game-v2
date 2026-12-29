@@ -1770,6 +1770,48 @@ TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps
 	}
 }
 
+// (Stage 1709, the review's own case) a hand that crosses from the mL column to the layers' column 40 px above the pouring pair's foot and goes on
+// 100 px up at 2 px a frame: from 0.25 s after the crossing both pairs' target lines are where a hand that stood on the layers' side all along puts them
+// (the crossing's glide is main's 0.25 s ease; no gap is left piling up behind a target that moves faster than the pointer)
+TEST_CASE("ui: a crossing 40 px above the foot, then 100 px up at 2 px a frame: 0.25 s after the crossing both target lines are at the target, in every frame (Stage 1709)") {
+	BarPour a(0.0f, 18, "flask", 0.0f, true), c(0.0f, 18, "flask", 0.0f, true); // (a: crosses; c: the control, on the layers' side throughout)
+	REQUIRE(a.foot == doctest::Approx(c.foot));
+	const float y0 = a.foot - 40.0f;
+	const auto both = [&](int n, float ay, float ax, float cx) {
+		for (int k = 0; k < n; ++k) {
+			a.p.ui->pointer(ax, ay, true);
+			a.p.ui->frame(1.0 / 60.0);
+			c.p.ui->pointer(cx, ay, true);
+			c.p.ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto line = [](BarPour &b, const char *which) {
+		float x = 0, y = 0;
+		REQUIRE(reach::locate(*b.p.ui, which, x, y));
+		return y;
+	};
+	for (int k = 1; k <= 20; ++k) { // (the hand comes to the start at a person's pace, then rests)
+		both(1, a.fy + (y0 - a.fy) * static_cast<float>(k) / 20.0f, a.fx - 20.0f, a.fx + 20.0f);
+	}
+	both(20, y0, a.fx - 20.0f, a.fx + 20.0f);
+	both(1, y0, a.fx + 20.0f, a.fx + 20.0f); // (the crossing frame)
+	int worst_frame = -1;
+	float worst = 0.0f;
+	for (int k = 1; k <= 100; ++k) {
+		const float y = y0 - 2.0f * static_cast<float>(std::min(k, 50));
+		both(1, y, a.fx + 20.0f, a.fx + 20.0f);
+		if (k >= 15) { // (0.25 s at 60 frames a second, counted from the crossing frame)
+			for (const char *which : { "pourbar:target", "intobar:target" }) {
+				const float d = std::fabs(line(a, which) - line(c, which));
+				if (d > worst) {
+					worst = d, worst_frame = k;
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(worst < 0.05f, "a target line stood " << worst << " px from the target at frame " << worst_frame << " after the crossing");
+}
+
 TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 381)") {
 	// (the user, 2026-12-09: "The cursor height is not in sync with the bar target line"; "limited to ... 0ml and
 	// current ml in vessel"; Stage 381: its foot at the pivot, over the press)
