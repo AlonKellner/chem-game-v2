@@ -363,15 +363,18 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	REQUIRE(reach::locate(*ui, "item:jar", x, y));
 	// (none is kept short while an outline moves: at_rest() counts it; the level moves with every frame of the ease)
 	const auto ease = [&](int target, const char *what) {
-		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, stuck = 0;
-		for (int f = 0; f < 100; ++f) { // (the hover's half second and the ease of 0.15 s, and more)
+		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, stuck = 0, kept_moving = 0;
+		for (int f = 0; f < 100; ++f) { // (the hover's wait of 0.2 s and the ease of 0.15 s: about 35 frames, and more)
+			const int64_t before = ui->frames_kept();
 			ui->frame(1.0 / 120.0);
 			ui->draw();
 			const int at = ring_near(*ui, x, y, 60.0f).alpha;
+			kept_moving += (at > 5 && at < 135 && was > 5 && was < 135 && ui->frames_kept() != before) ? 1 : 0; // (a frame in the middle of the ease, kept short)
 			jump = std::max(jump, std::abs(at - was));
 			stuck += (at == was && at > 5 && at < 135) ? 1 : 0; // (part way, and it did not move)
 			was = at;
 		}
+		CHECK_MESSAGE(kept_moving == 0, what << ": " << kept_moving << " frames in the middle of the ease were kept short (at_rest() counts an outline on its way)");
 		CHECK_MESSAGE(stuck == 0, what << ": " << stuck << " frames part way did not move the outline");
 		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
 		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
