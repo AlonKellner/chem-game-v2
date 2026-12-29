@@ -14,6 +14,15 @@ namespace lab {
 
 namespace {
 
+// (Stage 1722) a text's length in characters (UTF-8 lead bytes), for a goal label's 40
+size_t chars_of(const std::string &s) {
+	size_t n = 0;
+	for (const char c : s) {
+		n += (static_cast<unsigned char>(c) & 0xc0u) != 0x80u ? 1 : 0;
+	}
+	return n;
+}
+
 // (Stage 830) the oxygen a kilogram of water holds under `pa` of it at `kelvin`, mol/kg: Henry's constant by the two species' own rows (GAME_SPEC §9)
 double air_oxygen(const SpeciesTable &table, SpeciesId gas, SpeciesId dissolved, double kelvin, double pa) {
 	const SpeciesDef &g = table.species(gas), &d = table.species(dissolved);
@@ -1212,8 +1221,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				g.for_s = j.at("for_s").get<double>();
 			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
-				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || j.at("label").get<std::string>().size() > 48) {
-					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 48 bytes";
+				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {
+					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 40 characters";
 					return nullptr;
 				}
 				g.label = j.at("label").get<std::string>();

@@ -19,24 +19,6 @@
 
 namespace lab {
 
-namespace {
-// (Stage 1644) the screen's two colour helpers, as ui_goal_strip.cpp and seven other files of the screen keep them:
-// a colour at a share of its own alpha, and a colour eased toward another.
-uint32_t faded(uint32_t colour, float share) {
-	const float a = static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f);
-	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(a));
-}
-uint32_t mix(uint32_t a, uint32_t b, float t) {
-	t = std::clamp(t, 0.0f, 1.0f);
-	uint32_t out = 0;
-	for (int s = 0; s < 32; s += 8) {
-		const float ca = static_cast<float>((a >> s) & 0xffu), cb = static_cast<float>((b >> s) & 0xffu);
-		out |= static_cast<uint32_t>(std::lround(ca + (cb - ca) * t)) << s;
-	}
-	return out;
-}
-} // namespace
-
 auto Ui::Impl::booknotes(bool left) -> std::vector<Drawer> {
 	if (left) {
 		return { Drawer::Supplies, Drawer::Storage };
@@ -486,57 +468,6 @@ auto Ui::Impl::paint_clock_pill() -> void {
 	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), DIM, 16);
 	if (right_notes.pinned == Drawer::Menu) {
 		circle(r.x + r.w - 12, r.y + 10, 3.0f, INK); // (pinned open)
-	}
-}
-
-// (Stage 779, the mockup) the goals at a glance, at the top left: each its name, ticked once met, a ring while open
-auto Ui::Impl::paint_goals_pill() -> void {
-	return; // (Stage 1722) every game goal is a row of the goal list now (ui_goal_strip.cpp), its #n on its target: the pill told the same goals twice
-	// (Stage 1644, found in review) its mark says LOST as well as met: a goal that cannot be met again kept the ring
-	// that means "still open", directly above the corner card saying it cannot be met. Behind `lost_shown()`, as
-	// every other sign of a loss is, so nothing of it shows while the thing is still in hand.
-	std::vector<std::tuple<std::string, bool, float>> goals;
-	for (const Goal &g : view.goals) { // (Stage 1713) a goal of the person (no slot, no item) comes first, with the others
-		if (g.game && g.item.empty() && g.slot <= 0) {
-			goals.emplace_back(g.name, g.met, lost_eased(g));
-		}
-	}
-	for (int k = 1; k <= storage_count(); ++k) {
-		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
-			goals.emplace_back(g->name, g->met, lost_eased(*g)); // (Stage 1644, found in review) the EASED share, 0 to 1
-		}
-	}
-	if (goals.empty()) {
-		return;
-	}
-	float w = 16;
-	for (const auto &[name, met, lost] : goals) {
-		w += 22 + 9.2f * static_cast<float>(name.size()) + 14;
-	}
-	const Rect r{ GOALS_PILL_AT.x, GOALS_PILL_AT.y, w, GOALS_PILL_AT.h };
-	card(r, BACKGROUND, 10.0f, 8);
-	float x = r.x + 16;
-	const float cy = r.cy();
-	for (const auto &[name, met, lost] : goals) {
-		if (met) {
-			line(x, cy, x + 5, cy + 6, GOOD, 3.0f);
-			line(x + 5, cy + 6, x + 14, cy - 7, GOOD, 3.0f);
-		} else {
-			// (Stage 1644, found in review) the ring crossfades OUT as the cross crossfades IN, over the strip's own
-			// 0.25 s: a cross, not a ring, because the shape says it as well as the colour (§13.5), but never in one
-			// frame (SM1). At lost = 0 this is the ring alone, as it was before a loss was drawn here at all.
-			if (lost < 1.0f) {
-				circle(x + 7, cy, 6.0f, faded(DIM, 1.0f - lost));
-				circle(x + 7, cy, 4.0f, faded(BACKGROUND, 1.0f - lost));
-			}
-			if (lost > 0.0f) {
-				line(x + 2, cy - 6, x + 12, cy + 6, faded(BAD, lost), 3.0f);
-				line(x + 12, cy - 6, x + 2, cy + 6, faded(BAD, lost), 3.0f);
-			}
-		}
-		x += 22;
-		bold(x, cy + 6, name, mix(INK, BAD, lost), 17); // (Stage 1644) INK to BAD over the same 0.25 s
-		x += 9.2f * static_cast<float>(name.size()) + 14;
 	}
 }
 

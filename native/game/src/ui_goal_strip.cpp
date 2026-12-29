@@ -1,3 +1,4 @@
+// (Stage 1722: now a LIST of rows, GAME_SPEC §13.5 "The goal list"; a row each, its #n, label and small bar, a card on hover)
 // (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559: B, the corner stack, dark chips, a percent, only the
 // goals handed in) a bench's handed-in game goals on the HUD: a chip each, stacked in the room's top-left corner, its
 // target sign, its name, its way (a bar, or counted by terms where the bench keeps what a term reads, or a box) and its
@@ -29,9 +30,13 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 }
 
 constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
-constexpr std::size_t NAME_MOST = 36; // characters on the chip; the tree says all of it
+constexpr std::size_t NAME_MOST = 30; // characters on the row (208 px before its bar); the card says all of it
 
 } // namespace
+
+auto Ui::Impl::goal_plain(const Goal &g) const -> bool {
+	return g.shown == "box" || (g.item.empty() && g.slot <= 0) || (view.secret && !g.item.empty() && goal_counted(g, g.item));
+}
 
 // the goals it shows: the bench's game goals handed in to a slot (no item: a vessel's own goal is on its label), in order
 auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
@@ -121,7 +126,7 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 		met_terms = 0;
 		return 0.0f;
 	}
-	if (g.shown == "box") {
+	if (goal_plain(g)) {
 		return 0.0f;
 	}
 	if (goal_counted(g, held)) {
@@ -162,7 +167,7 @@ auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	if (!goal_judged(g)) {
 		return "open";
 	}
-	if (g.shown == "box") {
+	if (goal_plain(g)) {
 		return "not met";
 	}
 	int met_terms = 0;
@@ -242,15 +247,34 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
 	goal_lost_said = goal_lost_alpha <= 0.0f && lost_to <= 0.0f ? std::string() : goal_lost_said;
 	goal_lost_alpha = lost_to > goal_lost_alpha ? std::min(lost_to, goal_lost_alpha + dt / 0.5f) : std::max(lost_to, goal_lost_alpha - dt / 0.5f);
-	// (Stage 1722) the hover card: a row under the pointer takes it (a fading card is dropped at once for another row's)
+	// (Stage 1722) the hover card: a row under the pointer takes it; the card it leaves fades out as the new one comes in (SM1)
 	const std::string under = goal_hover_now();
 	if (!under.empty() && under != goal_hover_id) {
+		goal_hover_prev = goal_hover_id;
+		goal_hover_prev_a = goal_hover_a;
 		goal_hover_id = under;
 		goal_hover_a = 0.0f;
 	}
 	goal_hover_a = !under.empty() ? std::min(1.0f, goal_hover_a + dt / 0.15f) : std::max(0.0f, goal_hover_a - dt / 0.15f);
+	goal_hover_prev_a = std::max(0.0f, goal_hover_prev_a - dt / 0.15f);
+	if (goal_hover_prev_a <= 0.0f) {
+		goal_hover_prev.clear();
+	}
 	if (goal_hover_a <= 0.0f && under.empty()) {
 		goal_hover_id.clear();
+	}
+	// a double click's view, eased: most of the way in 0.15 s, at most as fast as a zoom is wheeled; done, it is the target itself
+	if (goal_view_on) {
+		const float view_k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.3));
+		View v = vw;
+		v.scale += (goal_view_to.scale - v.scale) * view_k;
+		v.x += (goal_view_to.x - v.x) * view_k;
+		v.y += (goal_view_to.y - v.y) * view_k;
+		if (std::fabs(v.scale - goal_view_to.scale) < 0.002f && std::fabs(v.x - goal_view_to.x) < 0.5f && std::fabs(v.y - goal_view_to.y) < 0.5f) {
+			v = goal_view_to;
+			goal_view_on = false;
+		}
+		set_view(v);
 	}
 }
 
@@ -286,7 +310,7 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 		return true; // (Stage 1644) its line easing in or out
 	}
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
-	if (goal_hover_a != (goal_hover_now().empty() ? 0.0f : 1.0f)) {
+	if (goal_view_on || goal_hover_prev_a > 0.0f || goal_hover_a != (goal_hover_now().empty() ? 0.0f : 1.0f)) {
 		return true; // (Stage 1722) the hover card easing
 	}
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
@@ -359,7 +383,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		// empty and the fill eases down to nothing, dimmed as it goes)
 		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
 		const std::string held = goal_held(g);
-		if (g.shown != "box" && goal_counted(g, held) && !g.terms.empty()) {
+		if (!goal_plain(g) && goal_counted(g, held) && !g.terms.empty()) {
 			const float n = static_cast<float>(g.terms.size()), gap = 2.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
 			for (std::size_t t = 0; t < g.terms.size(); ++t) {
 				const Rect s{ bar.x + static_cast<float>(t) * (seg + gap), bar.y, seg, bar.h };
@@ -389,16 +413,20 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			text(bar.x + 6.0f, mid_y + 4.0f, "lost", faded(BAD, a * lost), 11);
 		}
 	}
-	// (Stage 1722) the hover card: the goal's whole name, its state, beside its row
-	if (goal_hover_a > 0.0f) {
+	// (Stage 1722) the hover card: the goal's whole name (and its label where the row cut it), its state, beside its row;
+	// the one a pointer has left is still fading out as the next comes in
+	for (const auto &[hover_id, hover_a] : { std::pair<std::string, float>{ goal_hover_prev, goal_hover_prev_a }, std::pair<std::string, float>{ goal_hover_id, goal_hover_a } }) {
+		if (hover_a <= 0.0f || hover_id.empty()) {
+			continue;
+		}
 		for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
-			if (goals[k]->id != goal_hover_id) {
+			if (goals[k]->id != hover_id) {
 				continue;
 			}
 			const Goal &g = *goals[k];
 			const Rect row = goal_chip_rect(k);
-			const float h_a = a * goal_hover_a;
-			// (Stage 1722) and its vessel lit, in orange, eased with the card (SM1): the room's layout carried to the screen
+			const float h_a = a * hover_a;
+			// and its vessel lit, in orange, eased with the card (SM1): the room's layout carried to the screen
 			if (Rect body{}; goal_target(g, body)) {
 				float x0 = body.x, y0 = body.y, x1 = body.x + body.w, y1 = body.y + body.h;
 				to_screen(x0, y0);
@@ -406,6 +434,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				rounded_outline(Rect{ x0 - 3.0f, y0 - 3.0f, x1 - x0 + 6.0f, y1 - y0 + 6.0f }, faded(0xf08a24ffu, h_a), 6.0f, 2.0f);
 			}
 			std::vector<std::string> lines = wrapped(g.name, 44);
+			if (!g.label.empty() && g.label.size() > NAME_MOST) {
+				for (const std::string &l : wrapped(g.label, 44)) { // the row's own words, whole: what it cut
+					lines.push_back(l);
+				}
+			}
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
 			const float h = 14.0f + static_cast<float>(lines.size()) * 17.0f;
 			const Rect r{ row.x + row.w + 8.0f, row.y, 330.0f, h };
@@ -490,7 +523,8 @@ auto Ui::Impl::goal_strip_press(float x, float y) -> bool {
 			goal_press_id = goals[k]->id;
 			goal_press_ms = twice ? -1.0e9 : screen_ms();
 			if (Rect body{}; twice && goal_target(*goals[k], body)) {
-				set_view(view_within(view_centred_on(VIEW_ROOM, body.x + body.w / 2.0f, body.y + body.h / 2.0f, vw.scale), VIEW_ROOM));
+				goal_view_to = view_within(view_centred_on(VIEW_ROOM, body.x + body.w / 2.0f, body.y + body.h / 2.0f, vw.scale), VIEW_ROOM);
+				goal_view_on = goal_view_to != vw;
 				return true;
 			}
 			if (goals[k]->slot > 0 && goals[k]->item.empty()) { // (Stage 1722) a row of a vessel's or a person's goal has no slot to open

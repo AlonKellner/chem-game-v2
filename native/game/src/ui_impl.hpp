@@ -1329,7 +1329,6 @@ struct Ui::Impl {
 	bool knob_press(float x, float y);
 	void turn_knob(float x, float y);
 	bool knob_turning = false; // (Stage 779) valve_drag's by its knob on the burner card: it follows the pointer about the knob
-	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
@@ -4464,8 +4463,11 @@ struct Ui::Impl {
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
 	// (Stage 1722) the row the pointer stands on, and its hover card's share (0 to 1, eased over 0.15 s: SM1); the id is kept while it fades out
-	std::string goal_hover_id;
-	float goal_hover_a = 0.0f;
+	std::string goal_hover_id, goal_hover_prev; // the card coming in, and the one leaving (a move from row to row crossfades: SM1)
+	float goal_hover_a = 0.0f, goal_hover_prev_a = 0.0f;
+	bool goal_plain(const Goal &g) const; // a row that tells met or not met alone: a box; a goal of the person (no vessel to read); a vessel's on a bench that keeps what it holds secret
+	bool goal_view_on = false; // a double click's easing of the view, its goal
+	View goal_view_to;
 	double goal_press_ms = -1.0e9; // (Stage 1722) the last press on a row, for a double click: 0.4 s, the same row
 	std::string goal_press_id;
 	bool goal_target(const Goal &g, Rect &body) const; // the vessel a goal is judged on, in the room's layout

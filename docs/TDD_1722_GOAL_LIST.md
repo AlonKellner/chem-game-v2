@@ -14,3 +14,13 @@ The #n pill on marks, gear and health bars; a sweep of long lists at every zoom;
 
 ## Fail-first
 passes on base: at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644): its only change is that it no longer asserts the chip's "open" word (rows carry no state word now); the other readings in it are unchanged and held already on main.
+
+## Review round 1 (Opus, aa03389a3), mended
+
+- Double click: the view is now truly eased over frames (`goal_view_on`, most of the way in about 0.3 s); the test counts part-way frames and the final distance from the room's middle.
+- `lighter` label reworded to "2 g lighter, 49 g water, 4.6 g chalk" (true to the term's weighing); the loader holds a label to 40 characters, not 48 bytes.
+- A vessel named by a goal on a secret bench tells open / not met / met alone (no live count of terms); a goal read in a slot keeps its count (Stage 1513). A goal of the person shows open / met, never "0 %".
+- Row text cut at 30 characters; the card carries the whole label where cut.
+- Moving from row to row crossfades the cards (the leaving one fades while the next comes in); tested frame by frame.
+- Dead pill code and the stale words removed.
+- Checks judged less: the on-screen 60 % draw check was dropped with the pill's own drawing (rows' bars are tested by their element values); the "open" word check is the row's value, tested in `test_goal_strip`; the repainted-pill check looks for the short label because the pill is gone (its full name is now checked absent); the notices-panel case in `next_under` is covered by the rewritten 1670 case, whose notices branch still stands by its own earlier test.

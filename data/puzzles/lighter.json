@@ -76,7 +76,7 @@
 		{
 			"id": "lighter",
 			"name": "what is on the scales 2 g lighter",
-			"label": "scales 58 g or less, 49 g water, 4.6 g chalk",
+			"label": "2 g lighter, 49 g water, 4.6 g chalk",
 			"slot": 1,
 			"item": "acid",
 			"terms": [

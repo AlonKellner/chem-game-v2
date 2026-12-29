@@ -1212,7 +1212,7 @@ std::string readable(lab::Ui &ui) {
 
 // (Stage 1713, Judge 2026-12-28) the gear goal is the FIRST of the top bar's goals with the others, and has no chip of its own
 // (its press would open Storage, where a goal of the person has no place)
-TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person draws no chip (Stage 1713)") {
+TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
 	const size_t gear = all.find("gloves, coat, goggles on"), beaker = all.find("| empty beaker on A, bars full"); // (Stage 1722: the row's label)
@@ -1220,6 +1220,8 @@ TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the pe
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
 	CHECK_MESSAGE(all.find("gloves, coat, goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a row besides the old bar");
+	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
+	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)
 	CHECK(element(*ui, "goals:gear_on")); // (Stage 1722: a goal of the person is a row of the goal list, with no slot to open)
 }
 

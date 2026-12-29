@@ -268,4 +268,77 @@ TEST_CASE("goal strip: a double click on a vessel goal's row moves the view to i
 	ui->pointer(x, y, false);
 	frames(*ui, 2);
 	CHECK_FALSE(ui->view() == before); // the second: the view is on its way
+	// by frames: part-way views are drawn, each frame's step small, and it stops with the vessel nearer the room's middle
+	float cx0 = 0.0f, cy0 = 0.0f, cx1 = 0.0f, cy1 = 0.0f;
+	REQUIRE(ui->locate("item:cup", cx0, cy0));
+	lab::View was = ui->view();
+	int part = 0;
+	float biggest = 0.0f;
+	for (int f = 0; f < 90; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::View now = ui->view();
+		biggest = std::max(biggest, std::fabs(now.x - was.x));
+		part += now != was ? 1 : 0;
+		was = now;
+	}
+	CHECK(part >= 8); // (a jump is one frame)
+	CHECK(biggest < 600.0f);
+	frames(*ui, 30);
+	CHECK(ui->view() == was); // at rest
+	REQUIRE(ui->locate("item:cup", cx1, cy1));
+	const float d0 = std::hypot(cx0 - 960.0f, cy0 - 540.0f), d1 = std::hypot(cx1 - 960.0f, cy1 - 540.0f);
+	CHECK_MESSAGE(d1 < d0 + 1.0f, "the vessel went from " << d0 << " to " << d1 << " px from the middle");
+}
+
+TEST_CASE("goal strip: the pointer moving from one row to the next crossfades their cards: the first fades out as the second comes in, no frame's jump (Stage 1722, review)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	float x1 = 0.0f, y1 = 0.0f, x2 = 0.0f, y2 = 0.0f;
+	REQUIRE(ui->locate("goals:red", x1, y1));
+	REQUIRE(ui->locate("goals:grit", x2, y2));
+	ui->pointer(x1, y1, false);
+	frames(*ui, 20);
+	const auto strength = [&](const std::string &words) {
+		float most = 0.0f;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == words) {
+				most = std::max(most, static_cast<float>(c.color & 0xffu) / 255.0f);
+			}
+		}
+		return most;
+	};
+	CHECK(strength("#1: open") > 0.9f);
+	float was1 = 1.0f, was2 = 0.0f;
+	int part = 0;
+	ui->pointer(x2, y2, false);
+	for (int f = 0; f < 20; ++f) {
+		ui->frame(1.0 / 60.0);
+		const float a = strength("#1: open"), b = strength("#2: open");
+		CHECK_MESSAGE(std::fabs(a - was1) < 0.4f, "the first card went " << was1 << " to " << a << " in one frame");
+		CHECK_MESSAGE(std::fabs(b - was2) < 0.4f, "the second card went " << was2 << " to " << b << " in one frame");
+		part += a > 0.05f && a < 0.95f && b > 0.05f ? 1 : 0;
+		was1 = a;
+		was2 = b;
+	}
+	CHECK(part >= 2); // both are on the screen part-way together
+	CHECK(was1 < 0.05f);
+	CHECK(was2 > 0.9f);
+}
+
+TEST_CASE("goal strip: a vessel's goal on a bench that keeps what its cups hold secret tells open, not met or met, never a count of terms or a percent (Stage 1722, review)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/acid_or_water.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	int rows = 0;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.rfind("goals:", 0) == 0) {
+			++rows;
+			CHECK_MESSAGE((e.value == "open" || e.value == "not met" || e.value == "met"), e.name << " reads " << e.value);
+		}
+	}
+	CHECK(rows >= 2);
 }
