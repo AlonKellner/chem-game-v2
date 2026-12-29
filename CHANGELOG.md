@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1740.0 (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
+
+- `docs/TDD_1740_PUZZLE_2_WORDS_AND_BURNERS_ON_THE_ROW.md`. Puzzle 2's card, hint and explain say to aim the pointer at the layers' line on the pour bars and hold until the pour has stopped (letting go by eye passed at 1 of 9 moments); 19 puzzles' burners stand with their feet on the row the vessels stand on, held by a check over every puzzle.
+
 ## 0.1734.4 (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
 
 - `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
