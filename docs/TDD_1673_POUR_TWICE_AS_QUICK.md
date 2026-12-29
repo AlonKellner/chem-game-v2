@@ -110,3 +110,15 @@ The host's hitch (ARM, threaded, budget 3 ms: the press frame 22 to 70 ms, mean 
 - The 70 ms: on main the same first steps run in the thread too and the next frame's `collect()` finds them done (the frame between them is 16 ms of drawing); the scratch on ARM printed the time inside `collect()`: 0 ms in every frame of all nine runs, so this branch's next frame does not wait either.
 - ARM (Neoverse-N2, threaded, budget 3 ms, three runs each; scratch branch stage-1673-ob-scratch, run 52446207915): frames over 8 ms and over 16.7 ms: 0 and 0 on plain, layers and extraction, in all three runs; the worst frame 3.0 to 3.2 ms; the mean 1.9 (plain), 1.2 to 1.4 (layers), 1.7 to 1.8 ms (extraction) (main's 1.0 to 1.3). Judge's limit (no more over 16.7 ms than main's plus one; mean under 5 ms) met.
 - Tests changed to the simpler truth: a pour's frame is one frame and its steps take no more than the budget and a piece; a threaded pour's frame waits for the thread once, never between rounds. The cases for the marks, the let-go, the re-press and the jerks run unchanged on the new path.
+
+### The final tip's table (ARM, Neoverse-N2, threaded, budget 3 ms, three runs each; stage-1673-ob-scratch = tip b0f2286f45 merged, run 52449542805; main 861f3ec68, run 52442696352)
+
+This replaces the earlier numbers of this document (3.2 / 4.0 / 4.4 s: Linux x86, the two-batch path). The measure: from the press to the last flowing frame, the budget on and the steps on their thread.
+
+| bench | main | this tip | frames over 8 / 16.7 ms (tip) | worst frame (tip; main) | mean (tip; main) | `collect()` wait |
+|---|---|---|---|---|---|---|
+| plain | 5.97 s | 2.97 s | 0 / 0 in all 3 runs | 2.5 ms; 2.3 | 1.39 ms; 1.25 | 0 ms |
+| layers | 7.08 s | 3.18 s | 0 / 0 | 2.5 ms; 2.0 | 0.99 ms; 0.98 | 0 ms |
+| extraction | 6.3 to 6.43 s | 3.50 s | 0 / 0 | 2.5 ms; 2.4 | 1.36 ms; 1.34 | 0 ms |
+
+The way back after a let-go and the still second before the next pour keep main's pace (test: "the way back after a let-go and the still second before the next pour keep the pace"; 47 / 35 and 40 / 30 frames on d0a881b09, 47 / 36 and 40 / 30 here).
