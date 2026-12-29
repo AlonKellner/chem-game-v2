@@ -36,3 +36,11 @@ mixtures on the way. Cases: ethanol and water, and acetone and water (they shrin
 | A stream or a drop in the air, a puddle | not known there: drawn by its liquids' volumes apart. Not scaled wrongly: the index is steady and between its liquids', about 0.01 under the vessel's for ethanol and water. Left as it is |
 
 **What the check costs the walk:** 27 µs a new scene (some 360 000 numbers, by their bits), on the bench of ammine.
+
+**What a player could have seen** (the Mac's screen, at 120 frames a second of the play, ammine's bench, its wash of water, ethanol and
+ammonia poured; each version run on the same play). In a cuvette, 3.5 mL at once: were every pixel drawn anew, the foot of it is grey
+and opaque for one frame, and clear with the mend. As the game draws, some of its pixels a frame, that is some thin grey strokes in
+the foot for 8 frames, a fifteenth of a second. In a wide flask, 30 mL by hand: the lines of the wall seen through the new liquid lie some pixels off for about a twelfth of a
+second; the liquid is too thin to be seen when its index is at its worst.
+
+**ammine on an x86:** main (e410fbc08, run 52484658135) crashes in step 12 of 38 after 601 s.
