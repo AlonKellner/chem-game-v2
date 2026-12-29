@@ -897,11 +897,15 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 			CHECK_MESSAGE((oil != std::string::npos && (water == std::string::npos || oil < water)), s);
 		}
 	}
-	away(*ui);
+	{ // (the card is the hovered vessel's: the pointer back on it, Stage 1749)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:blue", x, y));
+		ui->pointer(x, y, false); // (on the glass: the card is the hovered vessel's, and names the layer there, Stage 1749)
+	}
 	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
-	CHECK(card_now().find("in 2 layers") != std::string::npos);
+	CHECK(card_now().find("of 2") != std::string::npos); // (still the two-layer vessel's card: "layer n of 2")
 }
 
 // (Stage 1345, found by Stage 773's yield) a text player's steps, nothing painted between them: a burner's card painted

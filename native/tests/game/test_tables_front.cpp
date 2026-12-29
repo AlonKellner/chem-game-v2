@@ -728,6 +728,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 		REQUIRE(hand.ui->locate("item:chosen", ix, iy));
 		const float before = left - ix;
 		REQUIRE_MESSAGE(hand.ui->lab().command(json{ { "do", "place" }, { "item", "chosen" }, { "at", { col, 16 } } }.dump(), why), why);
+		hand.ui->focus("item:chosen"); // (the vessel moved from under the pointer: the keys are on it, which counts as hovered, Stage 1749)
 		hand.ui->frame(1.0 / 120.0);
 		hand.ui->draw(); // (the slide begins as it is drawn)
 		const int64_t kept = hand.ui->frames_kept();
@@ -746,6 +747,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	const float began = left;
 	hand.ui->focus("booknote:tables");
 	hand.ui->key(lab::Ui::KeyEnter);
+	hand.ui->focus("item:chosen"); // (and the keys back on the vessel: hovered, Stage 1749)
 	float was = left, most = 0.0f;
 	int ended = -1;
 	for (int f = 1; f <= 200; ++f) {
@@ -776,6 +778,7 @@ TEST_CASE("tables front: a chosen vessel's card that changes its side as the pan
 		float was = left, most = 0.0f;
 		hand.ui->focus("booknote:tables"); // (opened by the keys, the pointer on the vessel)
 		hand.ui->key(lab::Ui::KeyEnter);
+		hand.ui->focus("item:chosen"); // (the keys back on the vessel: hovered, Stage 1749)
 		int between = 0;
 		for (int k = 0; k < 60; ++k) {
 			hand.frame();

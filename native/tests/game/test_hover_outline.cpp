@@ -144,7 +144,7 @@ TEST_CASE("hover outline: moving from one vessel to the next crosses over by fra
 	std::unique_ptr<lab::Ui> ui = demo();
 	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f, px = 960.0f, py = 200.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
-	REQUIRE(reach::locate(*ui, "item:burner", bx, by));
+	REQUIRE(reach::locate(*ui, "item:jar", bx, by)); // (left of the beaker: its card stands at its right, and holds the hover over it)
 	walk(*ui, px, py, ax, ay);
 	frames(*ui, 30);
 	const Ring first = ring_near(*ui, ax, ay, 60.0f);
