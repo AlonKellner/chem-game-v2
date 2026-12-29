@@ -84,7 +84,9 @@ No digest moves (the lab and kernel are untouched; no golden holds a hand's pour
 
 passes on base: ui: a pour doubling the clock does not flash the budget's "keeping" warning (Stage 1673): main has no pour that doubles the clock, so nothing there can flash it; what it holds is the rescale of `achieved` (without it the speed kept to stays under 0.9 of the doubled clock for some 16 rounds: the review's reading, not run without the mend)
 
-## Left by the third review (PASS on 9ba7f00b4), owed
+## Left by the third review (PASS on 9ba7f00b4), mended (Judge's orders, 2026-12-29)
+
+The major and the minor below are mended: `m.collect()` follows each round (so the next share counts what the batch took; test: threaded pour frame), `achieved` is rescaled for the pour's pace alone (test: 600x to 1x by the slider). The threaded case holds the rounds' count and that none hangs: a thread's batch time is not in `budget_used_ms`, so the share itself is not measured (said plainly: the heavy bench's frame time at 4 vs 2 rounds, with the game closed, stays owed to the 1.5 s stage). The third item stays owed.
 
 - major, threaded budget: round two's share is worked out before its `frame()` collects round one's batch, so with the steps on their own thread the two rounds may take up to 1.5 times the budget (the unthreaded case holds); the fix is `collect()` before each later share plus a threaded case, with the heavy bench timed once when the user's game is closed. GAME_SPEC says so.
 - minor, `achieved` rescaled at every change of the clock's speed, not only the pour's: a slider change from a held-back 600x to 1x may show "keeping 1/10x" for about 20 frames; to be rescaled for the pour's pace only.

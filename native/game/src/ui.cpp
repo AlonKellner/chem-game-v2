@@ -1245,14 +1245,13 @@ void Ui::frame(double seconds) {
 	if (!m.in_rounds) {
 		m.budget_used_ms = 0.0; // (Stage 1673: what this frame's rounds' steps took of the budget, summed)
 		// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
-		// is rescaled with it, so that the warning of a budget's hold-back does not flash at every pour
-		const double speed = m.clock_speed();
-		if (speed > 0.0 && m.achieved_for > 0.0 && speed != m.achieved_for) {
-			m.achieved *= speed / m.achieved_for;
+		// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
+		// so that the warning of a budget's hold-back does not flash at every pour
+		const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+		if (m.achieved_for > 0.0 && pace != m.achieved_for) {
+			m.achieved *= pace / m.achieved_for;
 		}
-		if (speed > 0.0) {
-			m.achieved_for = speed;
-		}
+		m.achieved_for = pace;
 	}
 	if (!m.in_rounds) { // (Stage 1673: the rounds of a pour's frame count its seconds once, in the frame that holds them)
 		m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
@@ -1283,6 +1282,7 @@ void Ui::frame(double seconds) {
 				m.budget_ms = std::max(0.05, left / (rounds - r));
 			}
 			frame(seconds / rounds);
+			m.collect(); // (a threaded round's batch is collected before the next round's share is worked out: the rounds share the budget)
 		}
 		return;
 	}

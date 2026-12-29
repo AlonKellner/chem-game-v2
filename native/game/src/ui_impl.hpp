@@ -1172,7 +1172,7 @@ struct Ui::Impl {
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 	double achieved = 0.0; // the clock's speed kept to, over the last frames
-	double achieved_for = 1.0; // (Stage 1673) the clock's speed `achieved` was last kept to, to rescale it by when the speed changes
+	double achieved_for = 1.0; // (Stage 1673) the pour's pace `achieved` was last kept to, to rescale it by when the speed changes
 	double budget_used_ms = 0.0; // (Stage 1673) what the steps of a frame's rounds took of the budget, summed (its test)
 	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
 	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on

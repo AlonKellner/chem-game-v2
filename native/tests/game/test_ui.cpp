@@ -1962,6 +1962,45 @@ TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\"
 	}
 }
 
+// (Stage 1673; the third review, 2026-12-29) with the steps on their own thread, round two's share is worked out after round one's batch is collected
+// (what it took counts). What this holds is that a threaded pour's frame is its rounds, each collected before the next, under a budget, without a hang or a
+// throw; the time a thread's batch took is not in budget_used_ms (the thread's own clock reads), so the share itself is timed on the heavy bench, owed
+TEST_CASE("ui: a threaded hand's pour frame: its rounds, each collected before the next, under a budget (Stage 1673)") {
+	BarPour b;
+	double fake = 0.0;
+	b.p.ui->set_clock([&] {
+		fake += 0.5;
+		return fake;
+	});
+	b.p.ui->set_threaded(true);
+	b.p.ui->set_budget(4.0);
+	double most_used = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		const uint64_t was = b.p.ui->frames_made();
+		b.p.ui->pointer(b.fx, b.fy, true);
+		b.p.ui->frame(1.0 / 60.0);
+		CHECK(b.p.ui->frames_made() - was == static_cast<uint64_t>(lab::HAND_POUR_PACE));
+		most_used = std::max(most_used, b.p.ui->budget_used_ms());
+	}
+	MESSAGE("the steps of a threaded pour's frame took " << most_used << " ms of the budget of 4 at the most");
+	CHECK(b.p.ui->frames_made() >= 60 * static_cast<uint64_t>(lab::HAND_POUR_PACE));
+}
+
+// (Stage 1673; the third review, 2026-12-29) the speed kept to is rescaled with the pour's pace alone: a slider moved from a held-back 600x to 1x says no "keeping 1/10x"
+TEST_CASE("ui: from a held-back 600x to 1x by the slider, the budget's warning does not say keeping a tenth (Stage 1673)") {
+	Player p;
+	p.ui->set_budget(0.5);
+	p.click("speed:600");
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	p.click("speed:1");
+	for (int k = 0; k < 10; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		CHECK_MESSAGE(p.ui->draw().text.find("keeping 1/10") == std::string::npos, "frame " << k);
+	}
+}
+
 // (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
 // two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
