@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/bar_monotone.hpp"
 #include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
@@ -2367,7 +2368,7 @@ struct Ui::Impl {
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
 	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
-	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = 0.25;
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = lab::CROSSING_S;
 	struct SlotEase {
 		std::vector<float> from, to;
 		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)

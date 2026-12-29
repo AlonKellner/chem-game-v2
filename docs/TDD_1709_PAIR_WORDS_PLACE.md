@@ -61,13 +61,11 @@ One sweep up and one down above the press's centre run with the clock running (`
 held line by 0.14 px a frame the most; a frame is not judged while the vessel's own `pours_ml_s`/`drips_ml_s`/`pours_solid_ml_s` read above 0, or
 holds changed); it judges 704 of 704 with 0 turns at 0.2 px and at 1e-4.
 
-Judged frames and turns, same nine cases, same reading (held clock, 1e-4): **this branch 0 turns**; **main** (origin/main's `ui_controls.cpp`,
-`ui_paint.cpp`, `ui_impl.hpp` on this tree): 54 sweeps and legs judged, all frames judged, 1161 turns, 4 to 60 a sweep, 8 of 9 cases failing.
+Judged frames and turns: the cases print them (pairs of frames compared: not the liquid's own motion, not a crossing's glide, a line found); sweeps without crossings must judge 90 %, crossing runs half. Counts of turns on main and on this tip are not stated here: they are the prints of the gate's run.
 
 What turned under the strict reading, mended in the code (paint_bar): a pour's pair read its side by the pointer's height as well as its x, so a
 pointer entering or leaving the pair's height began an ease with no crossing (now the x alone, as the words and `bar_target`). The ease itself is
 main's, so a crossing's 0.25 s is not judged. A bar's end is never dropped for a boundary within a pixel of it (a thin top layer's): within a pixel of an end the boundary goes.
-Counts must be re-measured on this tip (the crossing frames are exempt now); the figures of earlier rounds were of a mechanism no longer in the tree.
 
 Main's test lines changed: the Stage 1685 gap case (replaced in place: the gap pours all after the wait); Stage 1678's off-bar-height case (states
 the share); Stage 345's line case keeps main's 20 frames; test_ui's `bar_lock` oracle is main's. Stage 1232's stay.
@@ -75,7 +73,7 @@ the share); Stage 345's line case keeps main's 20 frames; test_ui's `bar_lock` o
 Narrowest windows over `bar target*` (px): boundary 15 against 1232's 14.28 at the narrowest in the bench's vessels; marks and ends 6 down to
 1.5 where two close marks share a third; main's third rule: 0.34. No stop has none: a bar end within 6 px of a boundary shares the gap in proportion (the end's window is the part its own 6 px leave).
 
-`tools/pass_budget.json`: main's is put back; the gate decides whether it holds (see the gate's line below).
+`tools/pass_budget.json`: main's is put back; the gate decides whether it holds.
 
 Left over from the review (ffc04516a), said not hidden:
 - The gap answers "all" (0 left); the target pair's top, with a pour that would overflow the target, reads what is left over its brim; the law

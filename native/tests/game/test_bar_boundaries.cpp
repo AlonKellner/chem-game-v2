@@ -1388,7 +1388,7 @@ constexpr float kCentre = 764.0f; // (the gap's centre: the press's height on th
 // Returns the faults, each described
 // the sweep ends where a pour begins (an aim that stood still its second pours, and the liquid falling pulls a line down to what is held: the pour's
 // own cases below); `frames` counts the frames read
-size_t judged_frames = 0; // (the frames of the last sweep BM1 judged: those not the liquid's own motion)
+size_t judged_frames = 0; // (the pairs of frames of the last sweep BM1 compared: not the liquid's own motion, not a crossing's glide, a line found)
 // the frames of a sweep, by BM1's frame: the pointer from y0 to y1 by `step` a frame, its side crossed every `cross_every` frames (0: never)
 std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1, float step, int cross_every = 0, int rest = 0, int ease_frames = static_cast<int>(lab::CROSSING_S * 60.0)) {
 	std::vector<lab::BarFrame> out;
@@ -1437,10 +1437,7 @@ std::vector<lab::BarFrame> sweep_frames(Pouring &p, float x, float y0, float y1,
 		++after_cross;
 		out.push_back(f);
 	}
-	judged_frames = 0;
-	for (const lab::BarFrame &f : out) {
-		judged_frames += f.liquid_moving ? 0 : 1;
-	}
+	judged_frames = lab::judged_BM1(out);
 	return out;
 }
 
@@ -1517,6 +1514,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
 				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ")");
 				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames (the 0.25 s after each crossing are not), ", lab::faults_BM1(frames).size(), " turns");
+				CHECK_MESSAGE(judged_frames * 2 >= frames.size(), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames");
 			}
 		}
 	}
@@ -1532,6 +1530,7 @@ TEST_CASE("bar target monotone: at a person's pace, a pointer sweeping the scree
 				const std::vector<lab::BarFrame> frames = sweep_frames(p, 810.0f, run.first, run.second, step, every);
 				CHECK_MESSAGE(lab::check_BM1(frames).empty(), lab::check_BM1(frames), " (run ", run.first, " to ", run.second, ")");
 				MESSAGE("BM1 judged ", judged_frames, " of ", frames.size(), " frames (the 0.25 s after each crossing are not), ", lab::faults_BM1(frames).size(), " turns");
+				CHECK_MESSAGE(judged_frames * 2 >= frames.size(), "BM1 judged only ", judged_frames, " of ", frames.size(), " frames");
 			}
 		}
 	}
@@ -1552,6 +1551,7 @@ TEST_CASE("bar target monotone: seeded random hands (the first six) that go one 
 			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
 			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
 			MESSAGE("hand ", hand, " leg ", leg, ": BM1 judged ", judged_frames, " of ", part.size(), " frames (the 0.25 s after each crossing are not)");
+			CHECK_MESSAGE(judged_frames * 2 >= part.size(), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
 			y = to;
 			x = p.x;
 		}
@@ -1573,6 +1573,7 @@ TEST_CASE("bar target monotone: seeded random hands (six more) that go one way f
 			// (a leg is one way: its frames are read alone, a turn of the hand between legs is not a turn of a line)
 			CHECK_MESSAGE(lab::check_BM1(part).empty(), lab::check_BM1(part), " (hand ", hand, " leg ", leg, " from ", y, " to ", to, ")");
 			MESSAGE("hand ", hand, " leg ", leg, ": BM1 judged ", judged_frames, " of ", part.size(), " frames (the 0.25 s after each crossing are not)");
+			CHECK_MESSAGE(judged_frames * 2 >= part.size(), "BM1 judged only ", judged_frames, " of ", part.size(), " frames");
 			y = to;
 			x = p.x;
 		}

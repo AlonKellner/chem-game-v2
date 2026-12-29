@@ -12,7 +12,7 @@
 namespace {
 
 // a bar of 300 px, 0 mL at the foot (y 1000) up to `most` mL at y 700, the vessel holding `held` mL, marks every 10 mL
-std::string run_stops(unsigned seed, bool drop_ends) {
+std::string run_stops(unsigned seed) {
 	std::mt19937 rng(seed);
 	const auto u = [&](double a, double b) { return std::uniform_real_distribution<double>(a, b)(rng); };
 	const double most = u(1.0, 500.0);
@@ -49,14 +49,14 @@ std::string run_stops(unsigned seed, bool drop_ends) {
 		prev = line;
 	}
 	// the ends are reachable: the pointer on the foot reads 0, on the bar's top reads `most`
-	if (!drop_ends) {
+	{
 		if (lab::read_bar_stops(-1.0, all, layers, most, y_on, 1000.0f, 6.0f, 15.0f) != 0.0) {
 			return "the foot is not reachable (seed " + std::to_string(seed) + ")";
 		}
 		if (lab::read_bar_stops(-1.0, all, layers, most, y_on, y_on(most), 6.0f, 15.0f) != most) {
 			return "the top is not reachable (seed " + std::to_string(seed) + ")";
 		}
-		if (top_used > 1e-9 && top_used < most - 1e-9) { // (the pointer on the top of what it holds reads within a pixel of it: its own height, or the stop that took it in)
+		if (top_used > 1e-9 && top_used < most - 1e-9) { // (the pointer on the top of what it holds reads its own height, or the stop that took it in: within the widest window, 15 px)
 			const double got = lab::read_bar_stops(-1.0, all, layers, most, y_on, y_on(top_used), 6.0f, 15.0f);
 			const double line = got < 0.0 ? top_used : got;
 			if (std::fabs(y_on(line) - y_on(top_used)) > 15.0) {
@@ -71,7 +71,7 @@ std::string run_stops(unsigned seed, bool drop_ends) {
 
 TEST_CASE("bar stops: over random holdings (empty to full, films, nearly empty) the ends are always reachable and the line is monotone over the bar and 28 px beyond each end (Stage 1709)") {
 	for (unsigned seed = 1; seed <= 3000; ++seed) {
-		const std::string why = run_stops(seed, false);
+		const std::string why = run_stops(seed);
 		REQUIRE_MESSAGE(why.empty(), why);
 	}
 }
