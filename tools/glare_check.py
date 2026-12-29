@@ -17,11 +17,16 @@ TENTH = 0.1
 
 
 def zoomed(text):
-	"""(Stage 1751) The flame play's failures: back at the view's scale before the zoom (a probe's own scale, the scene's: a
-	play's mark runs some frames behind the view it names), after the view went in, more light past the white than before
+	"""(Stage 1751) The flame play's failures: back at the view's scale before the zoom (a probe's own scale, the scene's:
+	the play's mark is set only on frames at rest, so a moving view's probes carry the last resting mark), after the view went in, more light past the white than before
 	it: its pixels past the white, or their light summed, past twice the most of any probe under `before` (the limit
 	written before main's numbers were read; a lit flame's own light moves as it burns)."""
 	failed = []
+	# the GPU run's own lines: from its first probe on (the headless run before it, in the same log, prints `play.gd: done` too)
+	first = text.find("glare held")
+	gpu = text[first:] if first >= 0 else ""
+	pan_from, pan_to = gpu.find("play: ghost-nearer-out.png"), gpu.find("play: ghost-panned.png")
+	panned = [m for m in re.finditer(r"glare held \[[^\]]*\]: .*; the scale ([0-9.eE+-]+)", gpu) if 0 <= pan_from < m.start() < pan_to]
 	rows = [(m.group(1), int(m.group(2)), float(m.group(3)), float(m.group(4))) for m in re.finditer(r"glare held \[([^\]]*)\]: .*; past white (\d+) px, light ([0-9.eE+-]+); the scale ([0-9.eE+-]+)", text)]
 	before = [(n, e, s) for k, n, e, s in rows if k == "before"]
 	if not before:
@@ -40,8 +45,10 @@ def zoomed(text):
 		failed.append(f"the view went in only {rows[deepest][3] / scale:.3g} times (the play's nearer round is 8): the run ended early?")
 	elif not any(i > deepest and at(s) for i, (_, _, _, s) in enumerate(rows)):
 		failed.append("no probe back at the scale before the zoom after the nearest view")
-	if "play.gd: done" not in text:
-		failed.append("the play did not finish (no `play.gd: done`)")
+	if "play.gd: done" not in gpu:
+		failed.append("the GPU's play did not finish (no `play.gd: done` after its first probe)")
+	if not any(at(float(m.group(1))) for m in panned):
+		failed.append("no probe while the view panned at the scale before the zoom (between the shots ghost-nearer-out and ghost-panned)")
 	for n, e in after:
 		if n > 2 * most_n or e > 2.0 * most_e:
 			failed.append(f"back at the scale {n} px past the white, light {e:.5g}: more than twice the most before the zoom ({most_n} px, {most_e:.5g})")

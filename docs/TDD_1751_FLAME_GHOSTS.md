@@ -48,7 +48,10 @@ the zoom, after the view went in, neither count passes twice the most under `bef
 numbers were read. A probe is judged by its own scale, not by the play's mark: `chem_lab.cpp` sets the mark only on frames
 at rest, so a moving view's probes carry the last resting mark (a probe under `zoomed` was still zooming in at 8 times,
 17 573 pixels past the white, on main and here alike). The check fails too if the view never went in past 6 times, if no
-probe came back to the first scale after the nearest view, or if the play did not finish (`play.gd: done`).
+probe came back to the first scale after the nearest view, if no probe was taken while the view panned (between the shots
+`ghost-nearer-out` and `ghost-panned`), or if the GPU's play did not finish (`play.gd: done` after its first probe: the
+headless run before it prints the line to the same log). Each held on logs cut short (the pan's shot taken out, the log cut
+before the pan): each fails.
 
 | at the scale before the zoom (2) | main | 1751 |
 |---|---|---|
