@@ -272,7 +272,7 @@ solution's range makeable by the model), the id space unique over species and mi
 component the table lacks refused, the CV2 self-test. **Needs first**: nothing of A (the file reads species only);
 Critic may check the brine reading later (the Inbox's rejection of request 1755, 2026-12-27: "Critic may check it later"); the air and limewater sources' owed read is made by stage D's own science review (see D's "Needs first"); Critic was not reachable when stage C was asked.
 
-**D. Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
+**D. (first part built: Stage 1704, `docs/TDD_1704_MIXTURES_MEMORY.md`: `Memory::met_mixtures`, `meet_mixture`, `mixtures_met`, the progress round trip, the three recognizer mends and the one trace; the tab, the list, the page, the names, the hover and the person-paced pointer tests are not built)** **Files**: `compendium.hpp/.cpp` (`Memory::met_mixtures`, `meet_mixture`, `mixtures_met(view)`), `ui.cpp`
 (progress round trip), `ui_compendium.cpp`, `ui_compendium_page.cpp` (the mixture page), names (`{name:id}`), tests
 `test_mixtures_screen.cpp`: **person-paced**: pour salt into water in a beaker the hand holds, a rest on the brine's name,
 the mixtures list shows brine only after, the page's component names open the cards, a press goes to sodium chloride's

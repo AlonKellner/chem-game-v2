@@ -1,5 +1,6 @@
 // A substance's names for a reader (Stage 1163): lab/names.hpp.
 #include "lab/names.hpp"
+#include "lab/mixtures.hpp"
 
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
@@ -172,7 +173,7 @@ std::string made_label(const ItemView &item) {
 	}
 	bool dissolved = false;
 	for (const SubstanceView &s : item.contents) {
-		dissolved = dissolved || (!s.wall && s.phase == 'a' && s.g >= 0.00005); // (as the readout's rows: a trace tells nothing)
+		dissolved = dissolved || (!s.wall && s.phase == 'a' && s.g >= lab::mixtures::TRACE_G); // (as the readout's rows: a trace tells nothing)
 		if (s.wall || (s.phase != 's' && s.phase != 'l') || s.g < 1e-3 * most) {
 			continue;
 		}

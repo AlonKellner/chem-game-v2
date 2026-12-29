@@ -6341,7 +6341,7 @@
 			"custom": {
 				"access": "open copy",
 				"licence": "us_gov",
-				"checked": "the certificate of 23 December 2024, page 2: 'approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)' of Ca(OH)2 at 25 C (2026-12-27)"
+				"checked": "the certificate of 23 December 2024, page 2: 'approximately 1 week is required to obtain a truly saturated solution (0.0203 mol kg-1)' of Ca(OH)2 at 25 C (2026-12-27); fetched again 2026-12-28 (Stage 1720) from that URL, sha256 da4aef6b4faf3ecdbad35563ff7de7332429f2c9e659cd5eed063cf3e686bd45, kept in ~/Library/Caches/chem-game-v2/sources/mixtures_1720_srm2193b/ (docs/reads/MIXTURES_SOURCES_READ.md)"
 			}
 		},
 		{
@@ -6740,7 +6740,7 @@
 			"custom": {
 				"access": "open copy",
 				"licence": "facts",
-				"checked": "the NIST-hosted copy, page 3, Table 1 (composition of dry air: N2 0.780 848, O2 0.209 390, Ar 0.009 332, CO2 0.000 40, and the minor constituents), and page 2: the sum of the fractions is 1 - 2.9e-6 (2026-12-27)"
+				"checked": "the NIST-hosted copy, page 3, Table 1 (composition of dry air: N2 0.780 848, O2 0.209 390, Ar 0.009 332, CO2 0.000 40, and the minor constituents), and page 2: the sum of the fractions is 1 - 2.9e-6 (2026-12-27); fetched again 2026-12-28 (Stage 1720) from that URL, sha256 0266277b62e34253a36af817e70af4ffbe74f079ed7c35ce3770477c2ea822e3, kept in ~/Library/Caches/chem-game-v2/sources/mixtures_1720_cipm2007/ (docs/reads/MIXTURES_SOURCES_READ.md)"
 			}
 		},
 		{
