@@ -46,7 +46,7 @@ auto Ui::Impl::begin_tap_fill(int tap) -> bool {
 	tap_run_to = -1.0;
 	bar_on = true;
 	bar_x = sx(px);
-	bar_y = sy(py);
+	bar_y = pointer_screen_y; // (Stage 1745: the pointer's own height, as on main: sy(py) carries the faint pair's hold offset for a moment after it)
 	bar_ml = v.held_ml(); // (what it holds: nothing to fill until the line is raised)
 	begin_bar_press();
 	bar_colours.clear();

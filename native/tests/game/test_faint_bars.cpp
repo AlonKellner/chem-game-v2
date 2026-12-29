@@ -218,6 +218,7 @@ TEST_CASE("faint pour bars: the wedges and the word 'all' ease with the press, n
 	};
 	int wedge = 0, word = 0;
 	read(wedge, word);
+	CHECK_MESSAGE(word >= 0, "the word 'all' stands on the faint pair before the press");
 	bool seen_word = false;
 	int pw = wedge, pword = word, worst_wedge = 0, worst_word = 0, top_wedge = 0;
 	h.ui->pointer(h.x, h.y, true);
