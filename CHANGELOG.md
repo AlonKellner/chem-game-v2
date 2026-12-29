@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1728.0 (2026-12-29, Stage 1728; the sanitizers' shards planned from the runners' own seconds)
+
+- `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`. Tooling. `tools/ci/costs_seed.json`'s seconds for the sanitizers are the runners' own, with
+  the run, commit and date they come from; a plan made from seeds says so; each shard starts its longest entries first; a shard or
+  an entry planned past 6300 s less a fifth is named.
+
 ## 0.1727.0 (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
 
 - `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
