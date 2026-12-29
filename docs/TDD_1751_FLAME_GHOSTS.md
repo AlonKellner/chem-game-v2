@@ -58,3 +58,5 @@ this stage after it, none.
   left as the wall's shimmer, which depends on how far the plume reaches at the moment of the zoom. The 14-notch zoom
   showed it on main (9 914 px; the first runs, a shorter play at 8 times, as well).
 - `glare-check` is a Mac run (the GPU), not on CI, as since Stage 1332.
+- The passes' budget (`tools/pass_budget.json`) rises by `shows_wall`: the glare's pass 59 to 60 functions, 3 864 to 3 881
+  instructions; the meter's 22 to 23, 1 353 to 1 370.
