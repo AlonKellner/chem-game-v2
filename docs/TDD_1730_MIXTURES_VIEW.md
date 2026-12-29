@@ -107,7 +107,8 @@ The second review (549531dd9: PASS, one minor): the new sentence gave the wrong 
 - **The busy bench's case** was said to fail on main where nothing on its path had changed: that verdict was the first run's, kept (its main had not Stage 1714 yet). Its waits on the thread's steps are longer now
   (4000 frames, not 240 and 480); what it claims, that no frame of the slide is kept, does not depend on the machine's pace.
 - **Words that fitted today's rows alone** are the row's own: what a molality is counted in, whose air (or other gas) a constituent is not in.
-- **A trackpad's two fingers, and the wheel, over the mixtures' list** moved the bench behind the panel: they do nothing there now.
+- **A trackpad's two fingers, and the wheel, over the mixtures' list** moved the bench behind the panel: they do nothing there now. In the panel alone: over the same list in the old
+  notebook two fingers still move the bench, as over its reactions; that tab is to be taken out (the backlog's next compendium stage).
 - **A mixture's page open as another progress is loaded** is shut where that one has not met it (CV3), its component's page too.
 - **CV3 is checked as the list is laid**, as Stage 1704's row promised, and in the tests on what is drawn.
 
