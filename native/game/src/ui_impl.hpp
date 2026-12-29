@@ -3109,8 +3109,13 @@ struct Ui::Impl {
 	FocusRing focus_ring(const std::vector<int> &parts, float width) const;
 	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
-	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
-	double focus_changed_at = -1.0e9;
+	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
+	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card and the arc read too)
+	std::map<int, float> focus_level;
+	double focus_at = -1.0e9;
+	static constexpr float HOVER_LEVEL = 0.55f;
+	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
+	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
 	struct ChipRing {

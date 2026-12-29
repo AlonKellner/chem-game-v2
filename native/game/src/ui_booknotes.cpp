@@ -601,17 +601,15 @@ auto Ui::Impl::hud_items() const -> std::vector<int> {
 	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
 		return out; // (the details open tell it in full)
 	}
-	// (Stage 1714) a thing that lies under the tables' open panel shows no card out from behind it: a chosen one shows its card while a side of it stands in
-	// sight beside the panel, the one under the pointer while any of it does (the pointer rests on what is seen of it: hud_hover_follow)
+	// (Stage 1714) a thing that lies under the tables' open panel shows no card out from behind it: the one hovered while any of it stands in sight (the pointer rests on what is seen of it: hud_hover_follow)
 	const auto hidden = [&](int i, float in_sight) {
 		const Rect e = on_screen(drawn(i));
 		return on_tables(e.cx(), e.cy()) && hit_open(Drawer::Tables).x - e.x < in_sight;
 	};
-	if (const std::vector<int> chosen = focus_chosen(); !chosen.empty() && !hidden(chosen.front(), 16.0f)) {
-		out.push_back(chosen.front());
-	}
-	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover) && !hidden(hud_hover, 1.0f) && (out.empty() || out.front() != hud_hover)) {
-		out.push_back(hud_hover);
+	// (Stage 1749, the user 12-29: "the info card only while the pointer is over the vessel") the card of the hovered vessel alone;
+	// a vessel chosen and not hovered has none; with the keys the vessel they are on counts as hovered
+	if (const int at = hovered_item(); at >= 0 && !hidden(at, 1.0f)) {
+		out.push_back(at);
 	}
 	return out;
 }
@@ -1324,17 +1322,81 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 	return now;
 }
 
+// (Stage 1749, the user 12-27 and 12-29: "the vessel's outline in every direct interaction") the hovered vessel: one state,
+// read by the outline, the card and the action arc. The pointer's (the one a press would take, once it has stayed
+// HOVER_SWITCH_S); with no pointer on one, the vessel the keys are on (kb_shown: a pointer's press hides it)
+int Ui::Impl::hovered_item() const {
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover)) {
+		return hud_hover;
+	}
+	if (!kb_shown || kb_focus.empty()) {
+		return -1;
+	}
+	int at = -1;
+	if (kb_focus.rfind("item:", 0) == 0) {
+		at = item_index(kb_focus.substr(5));
+	} else if (kb_focus.rfind("square:", 0) == 0) {
+		float x = 0.0f, y = 0.0f;
+		kb_square_point(kb_focus, x, y, at);
+	}
+	return at >= 0 && at < supply_base && at < static_cast<int>(view.items.size()) && visible(at) ? at : -1;
+}
+
+void Ui::Impl::focus_targets(std::map<int, float> &out) const {
+	const auto put = [&](int i, float level) {
+		if (i >= 0 && i < static_cast<int>(view.items.size()) && visible(i)) {
+			out[i] = std::max(out.count(i) != 0 ? out[i] : 0.0f, level);
+		}
+	};
+	for (const int i : focus_chosen()) {
+		put(i, 1.0f);
+	}
+	// held: in the hand (a pour's tilted one is drawn by its own turn); a pour's target, and its source while the pair's bars stand
+	if (drag >= 0 && !pouring && !panel) {
+		put(drag, 1.0f);
+	}
+	if (alongside.on && !pouring) {
+		put(alongside.drag, 1.0f);
+	}
+	if (pouring && pour_over >= 0) {
+		put(pour_over, 1.0f);
+	}
+	if (panel) {
+		put(to, 1.0f);
+	}
+	for (std::size_t i = 0; i < view.items.size(); ++i) {
+		if (view.items[i].stirred && static_cast<int>(i) < supply_base) {
+			put(static_cast<int>(i), 1.0f);
+		}
+	}
+	put(hovered_item(), HOVER_LEVEL);
+}
+
 void Ui::Impl::focus_follow() {
-	if (std::vector<int> now = focus_chosen(); now != focus_now) {
-		focus_before = std::move(focus_now);
-		focus_now = std::move(now);
-		focus_changed_at = a11y_clock;
+	const double dt = focus_at < -1.0e8 ? 1.0e9 : std::clamp(a11y_clock - focus_at, 0.0, 1.0);
+	if (dt <= 0.0) {
+		return;
+	}
+	focus_at = a11y_clock;
+	std::map<int, float> want;
+	focus_targets(want);
+	const float step = static_cast<float>(dt / static_cast<double>(FOCUS_FADE_S));
+	for (auto &[i, level] : focus_level) { // (what is no longer asked for fades out, a level at a time)
+		if (want.count(i) == 0) {
+			level = std::max(0.0f, level - step);
+		}
+	}
+	for (const auto &[i, target] : want) { // (SM1: from one vessel to the next crosses over, never switches)
+		float &level = focus_level[i];
+		level = level < target ? std::min(target, level + step) : std::max(target, level - step);
+	}
+	for (auto it = focus_level.begin(); it != focus_level.end();) {
+		it = it->second <= 0.0f ? focus_level.erase(it) : std::next(it);
 	}
 }
 
 void Ui::Impl::paint_focus_outline() {
 	focus_follow(); // (a choice painted before a frame has passed: from now)
-	const float share = static_cast<float>(std::clamp((a11y_clock - focus_changed_at) / static_cast<double>(FOCUS_FADE_S), 0.0, 1.0));
 	if (focus_rings.size() > 64) {
 		focus_rings.clear();
 	}
@@ -1358,18 +1420,15 @@ void Ui::Impl::paint_focus_outline() {
 		}
 		room_paint = was;
 	};
-	const auto still = [&](int i) { return i >= 0 && i < static_cast<int>(view.items.size()) && visible(i) && i != drag; };
-	for (const int i : focus_before) {
-		if (share < 1.0f && still(i) && std::find(focus_now.begin(), focus_now.end(), i) == focus_now.end()) {
-			paint_ring(complex_of(i), FOCUS_WIDTH, 1.0f - share);
+	for (const auto &[i, level] : focus_level) {
+		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
+			continue;
 		}
-	}
-	for (const int i : focus_now) {
 		const std::vector<int> parts = complex_of(i);
-		paint_ring(parts, FOCUS_WIDTH, share);
-		if (std::find(parts.begin(), parts.end(), hover) != parts.end()) {
+		paint_ring(parts, FOCUS_WIDTH, level);
+		if (level >= 1.0f && std::find(parts.begin(), parts.end(), hover) != parts.end()) {
 			for (const int j : joined_to(parts)) {
-				paint_ring(complex_of(j), JOINED_WIDTH, share);
+				paint_ring(complex_of(j), JOINED_WIDTH, level);
 			}
 		}
 	}

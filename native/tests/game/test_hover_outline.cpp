@@ -1,0 +1,178 @@
+// A vessel's outline in every direct interaction, its card only while it is hovered (GAME_SPEC §13.1 "In focus"; Stage 1749;
+// the user, 2026-12-27 and 2026-12-29, user_words.md: "the vessel's outline on hover, not only when selected; also while held,
+// and in focus ... the info card only while the pointer is over the vessel"). At a person's pace: the pointer comes by frames.
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+#include "reach.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <string>
+#include <vector>
+
+#include <doctest/doctest.h>
+
+namespace {
+
+struct Ring {
+	int rects = 0;
+	int alpha = 0;
+};
+
+// the white of the outline, near a vessel's middle (within `reach` px): thin rectangles, white, over the room
+Ring ring_near(lab::Ui &ui, float cx, float cy, float reach) {
+	Ring out;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Rect || (c.color >> 8) != 0xffffffu || c.w > 1900.0f || std::min(c.w, c.h) > 6.0f) {
+			continue;
+		}
+		if (std::fabs(c.x + c.w / 2.0f - cx) < reach && std::fabs(c.y + c.h / 2.0f - cy) < reach) {
+			++out.rects;
+			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return out;
+}
+
+bool card_of(lab::Ui &ui, const std::string &name) { // its card's name line, then a reading in degrees
+	const lab::DrawList &d = ui.draw();
+	std::vector<std::string> t;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			t.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+		}
+	}
+	for (size_t k = 0; k + 1 < t.size(); ++k) {
+		if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void frames(lab::Ui &ui, int n) {
+	for (int k = 0; k < n; ++k) {
+		ui.frame(1.0 / 60.0);
+	}
+}
+
+void walk(lab::Ui &ui, float &px, float &py, float x, float y, int n = 20) {
+	for (int k = 1; k <= n; ++k) {
+		const float s = static_cast<float>(k) / static_cast<float>(n);
+		ui.pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui.frame(1.0 / 60.0);
+	}
+	px = x;
+	py = y;
+}
+
+std::unique_ptr<lab::Ui> demo() {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	frames(*ui, 5);
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("hover outline: the pointer on a vessel draws its outline, weaker than a chosen one's, over 0.15 s by frames, with its card; away, both go (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->pointer(px, py, false);
+	frames(*ui, 5);
+	CHECK(ring_near(*ui, x, y, 90.0f).rects == 0);
+	CHECK_FALSE(card_of(*ui, "beaker"));
+	walk(*ui, px, py, x, y);
+	int most = 0, part = 0, was = 0, biggest = 0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int a = ring_near(*ui, x, y, 90.0f).alpha;
+		biggest = std::max(biggest, std::abs(a - was));
+		part += a > 0 && a < most ? 0 : (a > 0 && a < 140 ? 1 : 0);
+		was = a;
+		most = std::max(most, a);
+	}
+	CHECK_MESSAGE(most > 100, "the hovered vessel's outline never stood (strongest " << most << ")");
+	CHECK_MESSAGE(most < 255, "a hovered outline is weaker than a chosen one's (strongest " << most << ")");
+	CHECK_MESSAGE(biggest < 100, "the outline came in a frame (a jump of " << biggest << ")");
+	CHECK(part >= 2);
+	CHECK(card_of(*ui, "beaker"));
+	walk(*ui, px, py, 960.0f, 200.0f);
+	frames(*ui, 40);
+	CHECK(ring_near(*ui, x, y, 90.0f).rects == 0);
+	CHECK_FALSE(card_of(*ui, "beaker"));
+}
+
+TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointer gone, and no card; the pointer back on it brings the card (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	walk(*ui, px, py, x, y);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	frames(*ui, 5);
+	walk(*ui, px, py, 960.0f, 200.0f);
+	frames(*ui, 40);
+	CHECK(ring_near(*ui, x, y, 90.0f).alpha == 255);
+	CHECK_FALSE(card_of(*ui, "beaker"));
+	walk(*ui, px, py, x, y);
+	frames(*ui, 20);
+	CHECK(card_of(*ui, "beaker"));
+	CHECK(ring_near(*ui, x, y, 90.0f).alpha == 255);
+}
+
+TEST_CASE("hover outline: held in the hand, the vessel is outlined; set down, it fades (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	walk(*ui, px, py, x, y);
+	ui->pointer(x, y, true);
+	walk(*ui, px, py, x + 160.0f, y - 60.0f, 20); // (carried: the press stays down for a drag)
+	frames(*ui, 20);
+	const Ring held = ring_near(*ui, px, py, 120.0f);
+	CHECK_MESSAGE(held.rects > 0, "a vessel in the hand has no outline");
+	CHECK(held.alpha > 200);
+	CHECK_FALSE(card_of(*ui, "beaker")); // (the cards stand aside while a hand carries)
+}
+
+TEST_CASE("hover outline: moving from one vessel to the next crosses over by frames, never two hovered outlines at rest (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:burner", bx, by));
+	walk(*ui, px, py, ax, ay);
+	frames(*ui, 30);
+	const Ring first = ring_near(*ui, ax, ay, 60.0f);
+	CHECK(first.alpha > 0);
+	int was_a = first.alpha, jump = 0;
+	px = ax;
+	py = ay;
+	for (int k = 1; k <= 40; ++k) {
+		const float s = static_cast<float>(k) / 40.0f;
+		ui->pointer(ax + (bx - ax) * s, ay + (by - ay) * s, false);
+		ui->frame(1.0 / 60.0);
+		const int a = ring_near(*ui, ax, ay, 60.0f).alpha;
+		jump = std::max(jump, std::abs(a - was_a));
+		was_a = a;
+	}
+	frames(*ui, 40);
+	CHECK_MESSAGE(jump < 100, "the first vessel's outline went in a frame (" << jump << ")");
+	CHECK(ring_near(*ui, ax, ay, 60.0f).rects == 0);
+	CHECK(ring_near(*ui, bx, by, 60.0f).alpha > 0);
+}
+
+TEST_CASE("hover outline: the keys on a vessel count as hovering it: its outline and its card, no pointer (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f;
+	ui->pointer(960.0f, 200.0f, false);
+	frames(*ui, 20);
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->focus("item:beaker"); // (the keys' focus, as Tab brings it)
+	frames(*ui, 30);
+	CHECK(card_of(*ui, "beaker"));
+	CHECK(ring_near(*ui, x, y, 90.0f).alpha > 0);
+}
