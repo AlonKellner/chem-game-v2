@@ -397,11 +397,19 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	CHECK(bottle > 400 / (sparse() * sparse()));
 }
 
-TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned to pour and back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turns, where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
+TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned to pour and back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turns, eight of the righting each held to main's own share (the user's word), where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
 	// poured.json's "tilt far" and "upright far": the dichromate bottle turned to pour into a beaker by hand, the room whole in
 	// view, and back upright. Before Stage 1737 a body that turned was not carried (GAME_SPEC §12.3): its pixels waited their
 	// tiles' turns up to eight frames, showing the bottle as it stood then, in strips. The same frames without the carry are
 	// the corrupted trace O50 is proved to fire on.
+	// (the user, 2026-12-29T15:16:28Z, "Yes to both."): eight frames of "upright far", where the bottle's draining liquid lags
+	// on main too (main equal to 1737 in every count over frames 506 to 545), are each held to main's own share of the pixels a
+	// move changed that show an earlier frame, main's counts written here; every other judged frame to O50's 20 %
+	struct Main {
+		int frame;
+		int64_t torn, changed;
+	};
+	const Main mains[] = { { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } };
 	for (const char *marked : { "tilt far", "upright far" }) {
 		CAPTURE(marked);
 		Across a;
@@ -440,7 +448,13 @@ TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned to
 				if (tw.judged) {
 					++judged;
 					changed += tw.changed;
-					const std::string o50 = lab::check_O50(tw, lab::TearLimits{});
+					lab::TearLimits limits;
+					for (const Main &m : mains) {
+						if (std::string(marked) == "upright far" && m.frame == i) {
+							limits.share = static_cast<double>(m.torn) / static_cast<double>(m.changed);
+						}
+					}
+					const std::string o50 = lab::check_O50(tw, limits);
 					broke_with += o50.empty() ? 0 : 1;
 					if (first.empty()) {
 						first = o50.empty() ? "" : "frame " + std::to_string(i) + ": " + o50;
