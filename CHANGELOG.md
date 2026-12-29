@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1734.1 (2026-12-29, Stage 1733; the game opened by a tool has a folder of its own)
+
+- `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`. `make sleep-cost`, `make minimise-probe` and the package's smoke opened the game on the
+  player's own progress, settings and journals; each has a temporary folder now, and the game ends with nothing read where it is not in
+  the folder a tool named. `make screenshots` that stops early fails.
+
 ## 0.1734.0 (2026-12-29, Stage 1734; Fable reads a science stage's final version)
 
 - `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`. The user: "Fable: C." A stage whose files take the science route is reviewed by
