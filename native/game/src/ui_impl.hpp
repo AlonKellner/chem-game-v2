@@ -979,8 +979,10 @@ struct Ui::Impl {
 		std::string query, only; // (the view's cabinet: Impl::composed)
 		int tab = 0;
 		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
-		std::string why;
+		std::string why, mid_why;
 		int64_t done = 0, steps = 0;
+		std::vector<std::pair<int64_t, std::string>> mids; // (Stage 1673) a turn's command, at the tick of its round
+		size_t next_mid = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
 		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
 		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
@@ -2190,7 +2192,17 @@ struct Ui::Impl {
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
 	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
-	bool in_rounds = false; // (a frame of a hand's pour is being run as its rounds)
+	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
+	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
+	struct Mid {
+		int round;
+		std::string text;
+	};
+	std::vector<Mid> mids;
+	int mid_rounds = 1;
+	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
+	double steps_share = 1.0; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock

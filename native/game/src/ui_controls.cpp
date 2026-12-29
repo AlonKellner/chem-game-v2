@@ -1871,9 +1871,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
 	// (Stage 475) anything it holds pours as a liquid does: its liquids, then its bed, as they stand
-	const double held = v != nullptr ? v->held_ml() : 0.0;
+	// (Stage 1673) a pour's frame is its rounds' turns before its steps: a later turn goes by the state carried forward from the
+	// turn before (what that turn meant to pour, in the plan's own time), not by a lab that has not stepped yet
+	const double held = v != nullptr ? std::max(v->held_ml() - carry_ml, 0.0) : 0.0;
 	const bool liquid = held > 0.0;
-	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
+	const double runs_ml_s = carry_flow >= 0.0 ? carry_flow : v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
 	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
 	// (Stage 1693) a pointer that stays inside the band, off the aim, for BAR_DWELL_S is meant (a nudge lasts a frame or two): it is the aim
 	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_on && bar_aim_held && down) {
@@ -2059,6 +2061,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		ramp_s = 0.0;
 	}
 	say_poured(held, runs_ml_s);
+	turn_flow = hand == Hand::Pours && liquid ? pour_means(held) : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
+	turn_lab_s = lab_seconds;
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {

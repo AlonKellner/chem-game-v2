@@ -206,6 +206,16 @@ void Ui::Impl::step_batch() {
 	// (Stage 586) a frame that kept its time gave its ticks and its share of the thread to this batch
 	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms + b.most_ms * more_frames.load(); };
 	const auto owed_now = [&] { return b.owed + more_ticks.load(); };
+	// (Stage 1673) a pour's later turns, each said to the lab where its round begins among the steps: the steps run to it first
+	const auto fire = [&](bool all) {
+		while (b.next_mid < b.mids.size() && (all || b.done >= b.mids[b.next_mid].first)) {
+			std::string said;
+			if (!l.command(b.mids[b.next_mid++].second, said) && !said.empty()) {
+				b.mid_why = said;
+			}
+		}
+	};
+	const auto bound = [&] { fire(false); return b.next_mid < b.mids.size() ? std::min(owed_now(), b.mids[b.next_mid].first) : owed_now(); };
 	const auto spent = [&] { return b.budget_ms > 0.0 ? clock_ms() - start >= until() : b.steps >= 1200; };
 	const auto fits = [&]() -> int64_t {
 		if (!(b.budget_ms > 0.0)) {
@@ -228,7 +238,7 @@ void Ui::Impl::step_batch() {
 		if (b.guided && tutorial) {
 			o.until = tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
 		}
-		b.ok = l.run(b.guided ? std::min(owed_now() - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : owed_now() - b.done, b.why, o, &ran);
+		b.ok = l.run(b.guided ? std::min(bound() - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : bound() - b.done, b.why, o, &ran);
 		l.set_checking(false);
 		first = false;
 		b.done += ran;
@@ -253,6 +263,7 @@ void Ui::Impl::step_batch() {
 			}
 		}
 	}
+	fire(true);
 	// (Stage 512) the views the screen will show, made here: while it paints, where the steps end before it asks
 	if (l.stamp() == stood) {
 		return; // (no step run: the screen has the lab's view)
@@ -282,6 +293,8 @@ void Ui::Impl::finish_batch() {
 	}
 	if (!b.ok) {
 		message = b.why; // (before the view and the tutorial's following, as a frame says it)
+	} else if (!b.mid_why.empty()) {
+		message = b.mid_why; // (Stage 1673: a turn's command the lab refused)
 	}
 	refresh();
 	if (tutorial) {
@@ -327,6 +340,9 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 	batch.most_ms = thread_most_ms;
 	batch.asked = asked;
 	batch.seconds = seconds;
+	for (const Mid &mid : mids) {
+		batch.mids.emplace_back(owed_ticks * mid.round / mid_rounds, mid.text); // (Stage 1673)
+	}
 	batch.query = supplies_query;
 	batch.only = capture_only;
 	batch.tab = cabinet_tab;
@@ -1242,51 +1258,18 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
-	if (!m.in_rounds) {
-		m.budget_used_ms = 0.0; // (Stage 1673: what this frame's rounds' steps took of the budget, summed)
-		// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
-		// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
-		// so that the warning of a budget's hold-back does not flash at every pour
-		const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
-		if (m.achieved_for > 0.0 && pace != m.achieved_for) {
-			m.achieved *= pace / m.achieved_for;
-		}
-		m.achieved_for = pace;
+	m.budget_used_ms = 0.0; // (Stage 1673: what this frame's steps took of the budget)
+	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
+	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
+	// so that the warning of a budget's hold-back does not flash at every pour
+	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
+		m.achieved *= pace / m.achieved_for;
 	}
-	if (!m.in_rounds) { // (Stage 1673: the rounds of a pour's frame count its seconds once, in the frame that holds them)
-		m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
-		if (m.sleep_frame(seconds)) {
-			return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
-		}
-	}
-	if (!m.in_rounds && !m.replaying && m.pouring && m.drag >= 0 && seconds > 0.0 && !m.paused) { // (a replayed frame is a recorded round: not split again)
-		// (Stage 1673; the user, 2026-12-27, play note 8, the Inbox's answer to question 1829) a hand's pour at twice the clock:
-		// a frame is HAND_POUR_PACE rounds, each the hand's turn and the lab's step of what it used to be (1/60 of a lab
-		// second), so the hand and the lab go through the sequence they did before, only quicker: the stop at a boundary is as exact
-		// the frame's budget for the lab's steps is the frame's, not each round's: a round gets an equal share of what is left of it (the wall
-		// time the rounds so far took off it), and the flag and the budget are put back whatever a round throws (cg_ui_frame catches it)
-		struct Rounds {
-			Impl &m;
-			double budget;
-			~Rounds() {
-				m.in_rounds = false;
-				m.budget_ms = budget;
-			}
-		} guard{ m, m.budget_ms };
-		m.in_rounds = true;
-		const int rounds = static_cast<int>(lab::HAND_POUR_PACE);
-		const double begun = guard.budget > 0.0 ? m.clock_ms() : 0.0;
-		for (int r = 0; r < rounds; ++r) {
-			if (guard.budget > 0.0) {
-				const double left = std::max(0.0, guard.budget - (m.clock_ms() - begun));
-				m.budget_ms = std::max(0.05, left / (rounds - r));
-			}
-			frame(seconds / rounds);
-			if (r + 1 < rounds) {
-				m.collect(); // (a threaded round's batch is collected before the next round's share is worked out: the rounds share the budget; the last round's is the next frame's, as ever: the steps run beside the drawing)
-			}
-		}
-		return;
+	m.achieved_for = pace;
+	m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
+	if (m.sleep_frame(seconds)) {
+		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
@@ -1348,26 +1331,55 @@ void Ui::frame(double seconds) {
 	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
 	m.record_follow(); // (Stage 234) a recording's playback, once its verdict is in
 	m.test_follow(); // (Stage 237) the author's test: its verdict once in; stopped where its files changed
+	m.mids.clear();
+	m.steps_share = 1.0;
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
-		const double before = m.tilt;
-		m.hand_frame(seconds);
-		if (m.tilt != before) {
-			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
-		}
-		if (!m.down) {
-			m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
-		}
-		if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
-			// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
-			// is over it still
-			const int next = m.pour_next;
-			m.stop_pouring();
-			if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
-				m.begin_pour(next);
+		// (Stage 1673; the user, 2026-12-27, play note 8) at twice the clock a frame holds HAND_POUR_PACE turns of the hand, each
+		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
+		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
+		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
+		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
+		m.mid_rounds = rounds;
+		m.carry_ml = 0.0;
+		m.carry_flow = -1.0;
+		for (int r = 0; r < rounds && m.pouring && m.drag >= 0; ++r) {
+			if (r > 0) {
+				const double flow_ml = m.turn_flow * m.turn_lab_s;
+				const ItemView *held = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
+				if (held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml) {
+					m.steps_share = static_cast<double>(r) / rounds; // (less to pour than two rounds mean to: one at a time, as exact as ever)
+					break;
+				}
+				m.carry_ml += flow_ml;
+				m.carry_flow = m.turn_flow;
+			}
+			const double before = m.tilt;
+			m.hand_frame(seconds / rounds);
+			if (m.tilt != before) {
+				const json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+				if (r == 0) {
+					m.act(pour);
+				} else {
+					m.mids.push_back({ r, pour.dump() });
+				}
+			}
+			if (!m.down) {
+				m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
+			}
+			if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+				// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
+				// is over it still
+				const int next = m.pour_next;
+				m.stop_pouring();
+				if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
+					m.begin_pour(next);
+				}
 			}
 		}
+		m.carry_ml = 0.0;
+		m.carry_flow = -1.0;
 	}
 	m.tap_fill_frame(seconds); // (Stage 1398)
 	m.tap_stand_frame(seconds); // (Stage 1400)
@@ -1383,7 +1395,7 @@ void Ui::frame(double seconds) {
 		// (D1), what a frame overran owed back. What the budget leaves is owed, a frame's worth at most.
 		const double speed = m.clock_speed();
 		const int64_t longest = std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
-		const double asked = seconds * speed * TICKS_PER_SECOND;
+		const double asked = seconds * m.steps_share * speed * TICKS_PER_SECOND; // (Stage 1673: a pour's frame near its mark runs one round of it)
 		if (speed != m.owed_speed) { // what is owed (or overrun) is the speed's that ran it
 			m.owed = 0.0;
 			m.owed_speed = speed;
@@ -1447,19 +1459,33 @@ void Ui::frame(double seconds) {
 			const double each = std::max((m.clock_ms() - start) / static_cast<double>(std::max<int64_t>(steps, 1)), 1e-6);
 			return std::clamp<int64_t>(static_cast<int64_t>((m.budget_ms - (m.clock_ms() - start)) / each), 1, steps < 9 ? 8 : 1 << 20);
 		};
+		// (Stage 1673) a pour's later turns, each said to the lab where its round begins among the steps: the steps run to it first
+		size_t next = 0;
+		const auto at = [&](size_t k) { return owed * m.mids[k].round / m.mid_rounds; };
+		const auto fire = [&](bool all) {
+			while (next < m.mids.size() && (all || done >= at(next))) {
+				std::string said;
+				if (!m.lab->command(m.mids[next++].text, said) && !said.empty()) {
+					why = said;
+					ok = false;
+				}
+			}
+		};
+		const auto bound = [&] { fire(false); return next < m.mids.size() ? std::min(owed, at(next)) : owed; };
 		if (!m.tutorial) {
 			while (ok && done < owed && !stopped && !(done > 0 && spent())) {
-				run(owed - done, fits());
+				run(bound() - done, fits());
 			}
 		} else {
 			// a tutorial's clock stands while its step asks for a gesture (§13.2): the lab advances a second at a time,
 			// and stops in the second where a wait ends
 			while (ok && done < owed && !m.held() && !m.paused && !stopped && !(done > 0 && spent())) {
-				run(std::min(owed - done, static_cast<int64_t>(TICKS_PER_SECOND)), fits());
+				run(std::min(bound() - done, static_cast<int64_t>(TICKS_PER_SECOND)), fits());
 				m.refresh();
 				m.follow();
 			}
 		}
+		fire(true); // (what the frame's budget did not reach: the lab has it still, for the next frame's steps)
 		if (m.budget_ms > 0.0) {
 			m.budget_used_ms += m.clock_ms() - start; // (Stage 1673: what the steps of a round took of the frame's budget, summed over the rounds)
 		}
