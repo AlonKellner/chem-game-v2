@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <unordered_map>
 // What moves is shown where it is (Stage 578, GAME_SPEC §12.3, §18 O50): lab/tear.hpp
 #include "lab/tear.hpp"
 
@@ -13,6 +14,9 @@
 namespace lab {
 bool (*probe_traced)(int, int) = nullptr;
 long long probe_jumps[4] = { 0, 0, 0, 0 };
+long long probe_where[2][6] = {}; // (changed, jumped) by where: 0 outside the moved, 1 within 3 px of the surface (up or down), 2 liquid, 3 liquid's side at the glass, 4 glass, 5 bare
+long long probe_age[2][2][6] = {}; // (traced?, changed/jumped) by frames since its last trace: 1, 2-3, 4-6, 7-9, 10+, never
+std::unordered_map<uint32_t, int> probe_last;
 
 namespace {
 
@@ -268,6 +272,36 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		out.over_changed += over && changed ? 1 : 0;
 		out.jumps += changed && jumped ? 1 : 0;
 		p.jumped_now = changed && jumped;
+		if (probe_traced != nullptr) {
+			const bool tr = probe_traced(x, y);
+			const auto lt = probe_last.find(k);
+			const int age = lt == probe_last.end() ? -1 : frame_ - lt->second;
+			if (changed) {
+				int where = 0;
+				if (p.ring[0].in_moved) {
+					const auto wet = [&](int xx, int yy, int *bent) {
+						const OpticsRay r = optics_ray(scene, xx + 0.5, yy + 0.5, 550.0);
+						if (bent != nullptr) {
+							*bent = r.bent;
+						}
+						return r.chord[0] + r.chord[1] + r.chord[2] > 0.0;
+					};
+					int bent = 0;
+					const bool w = wet(x, y, &bent);
+					const bool up = wet(x, y - 3, nullptr) != w || wet(x, y + 3, nullptr) != w;
+					const bool side = wet(x - 3, y, nullptr) != w || wet(x + 3, y, nullptr) != w;
+					where = up ? 1 : w ? (side ? 3 : 2) : side ? 3 : bent > 0 ? 4 : 5;
+				}
+				const int bin = age < 0 ? 5 : age <= 1 ? 0 : age <= 3 ? 1 : age <= 6 ? 2 : age <= 9 ? 3 : 4;
+				for (int j = 0; j < (jumped ? 2 : 1); ++j) {
+					++probe_where[j][where];
+					++probe_age[tr ? 0 : 1][j][bin];
+				}
+			}
+			if (tr) {
+				probe_last[k] = frame_;
+			}
+		}
 		if (changed && jumped && probe_traced != nullptr) {
 			++(probe_traced(x, y) ? probe_jumps[0] : probe_jumps[1]);
 		}
