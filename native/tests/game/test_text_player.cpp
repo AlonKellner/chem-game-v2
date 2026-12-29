@@ -293,8 +293,8 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	took(t, "click booknote:help"); // (Stage 1382) its card folded to its tab: pinned open by a click
 	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
-	for (int r = 0; r < 12; ++r) {
-		under += has(t.act("hover square:23," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
+	for (int r = 0; r < 30; ++r) { // (the opening view is the rectangle round the things, Stage 1727: the squares in it are the middle ones)
+		under += has(t.act("hover square:28," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
 	}
 	CHECK(under >= 1);
 	CHECK(under <= 6);

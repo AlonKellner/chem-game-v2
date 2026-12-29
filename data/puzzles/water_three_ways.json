@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				18,
+				22,
 				22
 			],
 			"label": "water",
@@ -74,7 +74,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				33,
+				30,
 				23
 			],
 			"label": "water",
@@ -96,7 +96,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				42,
+				32,
 				22
 			]
 		}
