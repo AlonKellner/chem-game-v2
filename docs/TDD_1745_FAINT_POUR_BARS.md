@@ -55,6 +55,7 @@ passes on base: faint pour bars: the 'pour it all (hold: by hand)' button held b
 - Snap wedges: on main they appear with the pair at the press, eased with it (the pair is new then). With 1745 the pair is already there, so they would have shown at 62 % at once: a new situation, mended: they ease in from nothing like the rails (`bar_wedge_cmds`). The spill warning's triangle belongs to the TARGET's pair, which is new at the press on main and here alike, drawn whole after its ease on both: main's reading, left to the smoothness stage. The line/words/rails ease has no test of its own beyond the frame-jump case.
 
 passes on base: faint pour bars: a press soon after leaving the bars and a tremor still pours all of it (Stage 1745): it holds main's pour-all for a tremor after a visit to the bars, which the stage's aim must keep; main has no pair to visit, so it passes there, and it fails only with the shake guard measured from the cup's height (the review's blocker).
+passes on base: tap held: at a person's pace, a hand's 1 to 3 px tremor at the press chooses no line, a real move does, also after a pour at another height (Stage 1745): the stale press height arms a tap's line a tremor early, but the line moves only by the tremor's pixels, inside BAR_NEAR_ML of what the vessel holds, so no fill differs on main; the case holds the outcome, begin_bar_press the cause
 
 ## Review of 041e9fc22, mended (the third blocked round)
 
