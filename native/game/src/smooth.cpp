@@ -6,6 +6,9 @@
 #include "optics_frames.hpp"
 
 #include <algorithm>
+#include <type_traits>
+#include <limits>
+#include <bit>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -975,7 +978,16 @@ void SmoothWalk::large(const Seen &frame, const std::shared_ptr<SmoothPicture> &
 
 std::shared_ptr<SmoothPicture> SmoothWalk::pictured(const std::shared_ptr<SmoothPicture> &before) {
 	const OpticsScene &now = timeline_.scene();
-	return smooth_same(before->scene(), now) ? before : std::make_shared<SmoothPicture>(now);
+	if (smooth_same(before->scene(), now)) {
+		return before;
+	}
+	if (const std::string none = scene_no_number(now); !none.empty()) { // (Stage 1738: said, and not read)
+		if (report_.no_numbers++ == 0) {
+			report_.no_number = none + ", " + std::to_string(screen_s_) + " s into the play (the lab's " + std::to_string(timeline_.lab_s()) + " s)";
+		}
+		return before;
+	}
+	return std::make_shared<SmoothPicture>(now);
 }
 
 // The estimate's tiles that moved most, read by the truth in both scenes, one after another until one holds: the
@@ -1218,7 +1230,42 @@ bool SmoothWalk::refine(Piece first) {
 	return broken;
 }
 
+std::string scene_no_number(const OpticsScene &scene) {
+	// (by the bits, an exponent all ones: a table a time, many numbers at once, and the place looked for only where one is)
+	const auto none_in = [](const auto &of) -> int64_t {
+		using Number = typename std::decay_t<decltype(of)>::value_type;
+		using Bits = std::conditional_t<sizeof(Number) == 4, uint32_t, uint64_t>;
+		constexpr Bits ONES = std::bit_cast<Bits>(std::numeric_limits<Number>::infinity());
+		Bits any = 0;
+		for (const Number x : of) {
+			any |= static_cast<Bits>((std::bit_cast<Bits>(x) & ONES) == ONES);
+		}
+		return any == 0 ? -1 : std::find_if(of.begin(), of.end(), [](Number x) { return !std::isfinite(x); }) - of.begin();
+	};
+	if (const int64_t at = none_in(scene.table); at >= 0) {
+		return "number " + std::to_string(at) + " of the scene's table is none (" + (at / 4 < L::HEADER_VECS ? "its header's" : "body " + std::to_string((at / 4 - L::HEADER_VECS) / L::BODY_VECS) + "'s") + ")";
+	}
+	if (const int64_t at = none_in(scene.shapes_exact); at >= 0) {
+		return "number " + std::to_string(at % (L::SHAPE_BLOCK * 4)) + " of body " + std::to_string(at / (L::SHAPE_BLOCK * 4)) + "'s shape is none";
+	}
+	if (const int64_t at = none_in(scene.rows); at >= 0) {
+		const int64_t row = at / L::ROW, set = row / L::ROWS_PER_SET;
+		std::string whose;
+		for (int b = 0; b < bodies_of(scene); ++b) {
+			if (static_cast<int64_t>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]) == set) {
+				whose = " (body " + std::to_string(b) + "'s)";
+				break;
+			}
+		}
+		return "row " + std::to_string(row % L::ROWS_PER_SET) + " of spectra set " + std::to_string(set) + whose + " holds no number at place " + std::to_string(at % L::ROW);
+	}
+	return "";
+}
+
 std::string check_SM1(const SmoothReport &report) {
+	if (report.no_numbers > 0) {
+		return "SM1: " + std::to_string(report.no_numbers) + " pictures could not be read, for a number of their scene is none: the first, " + report.no_number;
+	}
 	for (const SmoothFound &f : report.found) {
 		if (f.excluded.empty()) {
 			return "SM1: the picture changed at once, " + std::to_string(f.move.samples) + " samples of a tile at (" + std::to_string(f.move.x) + ", " + std::to_string(f.move.y) + ") by up to " +

@@ -327,3 +327,32 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 				   "the jug lost " << lost << " mL, cup B gained " << gained << " mL");
 	CHECK_MESSAGE(std::abs(grams("cup_a") - cup_a_back) < 0.05, "cup A, put down, changed by " << grams("cup_a") - cup_a_back << " mL");
 }
+
+// (Stage 1740) A burner that stands free at the start has its feet on the row the vessels stand on (water_three_ways' stood at row 22, three
+// squares tall, over a floor at 29: it was drawn about four squares up in the air). Where a vessel stands over it (view().under), it is held.
+TEST_CASE("every free-standing burner stands on the row the vessels stand on (Stage 1740)") {
+	size_t burners = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		const std::string n = f.path().stem().string();
+		std::string why;
+		auto l = lab::Lab::open(pupil::read("data/puzzles/" + n + ".json"), why);
+		if (!l) {
+			continue;
+		}
+		const auto &items = l->view().items;
+		int floor = -1;
+		for (const auto &i : items) {
+			if (i.kind == "vessel" && i.col >= 0) {
+				floor = std::max(floor, i.row + i.h);
+			}
+		}
+		for (const auto &i : items) {
+			if (i.kind != "burner" || i.col < 0 || i.under >= 0) {
+				continue;
+			}
+			++burners;
+			CHECK_MESSAGE((floor < 0 || i.row + i.h == floor), n << ": the burner's feet are at row " << i.row + i.h << ", the vessels' at " << floor);
+		}
+	}
+	CHECK(burners >= 19);
+}
