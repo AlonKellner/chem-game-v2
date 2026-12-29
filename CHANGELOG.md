@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
+
+- `docs/TDD_1740_PUZZLE_2_WORDS_AND_BURNERS_ON_THE_ROW.md`. Puzzle 2's card, hint and explain say to aim the pointer at the layers' line on the pour bars and hold until the pour has stopped (letting go by eye passed at 1 of 9 moments); 19 puzzles' burners stand with their feet on the row the vessels stand on, held by a check over every puzzle.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
