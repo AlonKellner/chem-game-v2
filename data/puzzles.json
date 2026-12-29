@@ -12,7 +12,7 @@
 			"id": "pour",
 			"title": "Pour it all, or a little at a time",
 			"summary": "A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first. Liquids that mix can never be parted again; liquids that lie in layers can share a cup for a while.",
-			"explain": "Water and hydrochloric acid are both watery liquids: their molecules attract each other, so poured together they mix into one liquid, and no pour can part them again. Oil (cyclohexane) is made of molecules that water does not hold on to, so the two stay apart, and the lighter one, the oil, lies on top. A cup tips its top layer out first, which is why layers can be poured apart: hold the pour, and stop when the line between them reaches the lip. That is also why oil can wait in another liquid's cup and be poured off again later, while water and acid can never share one."
+			"explain": "Water and hydrochloric acid are both watery liquids: their molecules attract each other, so poured together they mix into one liquid, and no pour can part them again. Oil (cyclohexane) is made of molecules that water does not hold on to, so the two stay apart, and the lighter one, the oil, lies on top. A cup tips its top layer out first, which is why layers can be poured apart: hold the pour with the pointer on the pour bars at the line between them: it stops there. That is also why oil can wait in another liquid's cup and be poured off again later, while water and acid can never share one."
 		},
 		{
 			"id": "water_takes",
@@ -122,17 +122,17 @@
 			"id": "carry_safely",
 			"title": "Carry it safely",
 			"number": "2a",
-			"summary": "Put each beaker on its marked place, and let no bar fall.",
+			"summary": "Put each beaker on its marked place, with your gear on: no bar may fall on the way.",
 			"kind": "I",
 			"section": "safety",
 			"bench": "puzzles/carry_safely.json",
 			"tutorial": null,
 			"hints": [
-				"Pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
-				"One of the beakers is hot, and the rule of this bench is that no heat reaches your hands. Look at the gear above the bench: goggles for the eyes, the coat for the body, gloves for the hands, the mask for the lungs. Put on the gear for each part of you that a beaker could hurt.",
-				"Put on goggles, the coat and gloves, carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
+				"First, put on your gloves, coat and goggles: the goal lists them, and each icon it asks is ringed until it is on. Then pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
+				"One of the beakers is hot, and the rule of this bench is that nothing reaches you. Each part of you has its guard among the four small gear icons at the top of the screen, left of the clock, each beside its bar: goggles for the eyes, the lab coat for the body, gloves for the hands, the gas mask for the lungs. The hot beaker reaches the hands. The acid here is corrosive (pH 2 or below): this bench asks for gloves, the coat and goggles on you for the whole carry, put on before you lift it. The mask is for foul air, and there is none here. Gear put on after you lift it does not count for that carry, but carrying it again with the gear on does.",
+				"Every goal here reads all four of your bars at the lowest each has been since the bench opened: once any bar has fallen, the three beaker goals are lost, and a lost goal does not come back when the bar heals (open the puzzle again to try again). So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
 			],
-			"explain": "First: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: each beaker on its mark, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. The gear is what guards them, so put it on before you carry what can hurt you."
+			"explain": "First: put on your gloves, coat and goggles (the first goal; each icon it asks is ringed until it is on). Then: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: the gear on, each beaker on its mark, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so a bar that fell loses the goals for good, even healed. The gear is what guards the bars: put it on before you carry what can hurt you. The acid's goal also reads which pieces you wore while you carried it, and if any piece was missing, the notice when you put it down names those worn and those not worn."
 		},
 		{
 			"id": "pour_apart",
@@ -146,9 +146,9 @@
 			"hints": [
 				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
 				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
-				"Hold the pour on the oil-and-water cup over cup C, and stop when the line between the layers reaches the lip. The water left behind goes into B."
+				"Hold the pour on the oil-and-water cup over cup C and aim the pointer at the line between the layers on the pour bars: the pour stops there by itself, with the oil out and the water kept back. The water left behind goes into B. If too much goes into C, pour cup C back into the cup it came from and try again."
 			],
-			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Hold the pour on the oil-and-water cup over C, watching the pour bars, and stop when the line between the layers reaches the lip: the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first."
+			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Then hold the pour on the oil-and-water cup over C, with the pointer on the line between the layers on the pour bars, until the pour has stopped, and the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first. Too much into C is not the end: pour C back into the cup it came from and aim again."
 		},
 		{
 			"id": "one_cup_short",
@@ -194,9 +194,9 @@
 			"hints": [
 				"Stir the chalk and wait. Then watch what happens at the rim when you pour anything into cup A.",
 				"Cup A is full, and the water and the acid must not meet. Ask whether the chalk needs the water at all.",
-				"Pour the water off gently into cup B, leaving the chalk behind. Then pour the acid onto the chalk."
+				"Pick up cup A and pour just its water layer into cup B: aim the right-hand bar at the line above the chalk. Then pour the acid onto the chalk."
 			],
-			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour the water off gently into B, leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
+			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour only the water layer off into B (the right-hand bar's line above the chalk), leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
 		},
 		{
 			"id": "nothing_takes",

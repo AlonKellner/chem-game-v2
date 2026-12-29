@@ -134,20 +134,14 @@ struct Hand {
 		}
 		return nullptr;
 	}
-	// a name rested on until its card opens, then a press on its "open the page" (Stage 1295's way to a page)
-	void open_by_card(const std::string &name, const std::string &page) {
+	// a name rested on until its card opens, then a click on it: its page
+	void open_by_card(const std::string &name) {
 		float nx = 0.0f, ny = 0.0f;
 		REQUIRE_MESSAGE(seen(name, nx, ny), name << " not on the screen");
 		glide(nx, ny, 0.4);
 		pause(0.6);
 		REQUIRE_MESSAGE(card(name) != nullptr, "no card for " << name);
-		const std::string open = "page:open:" + page;
-		float ox = 0.0f, oy = 0.0f;
-		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");
-		glide(ox, oy, 0.4); // (from the word into its card: held all the way)
-		pause(0.1);
-		REQUIRE_MESSAGE(ui->name_at(x, y) == open, "at " << open << ": " << ui->name_at(x, y));
-		click();
+		click(); // (Stages 1699 and 1714, the user: a click on a name opens its page: the word itself is the door)
 		pause(0.3);
 	}
 	// a substance's page opened from a line of words naming it (a card's way: Stage 1295)
@@ -155,7 +149,7 @@ struct Hand {
 		const chem::SpeciesTable &table = lab::builtin_table();
 		ui->show_text(lab::typeset::markup("Some {name:" + species + "} here.", table), 600.0f, 300.0f, 18.0f, 400.0f);
 		pause(0.1);
-		open_by_card("name:" + species, species);
+		open_by_card("name:" + species);
 		REQUIRE(ui->compendium_page() == species);
 	}
 	// down the page by a person's wheel over it until its reactions' section is wholly in view (SM1: eased, no jump)
@@ -351,9 +345,9 @@ TEST_CASE("reactions seen: at a person's pace, chalk seen fizzing in acid is the
 	for (const nlohmann::json &m : row.at("makes")) {
 		CHECK_MESSAGE(std::find(names.begin(), names.end(), m.get<std::string>()) != names.end(), m.get<std::string>());
 	}
-	// a product's name rested on: its card; "open the page" on it: that substance's page lists the same row
+	// a product's name rested on: its card; a click on the name: that substance's page lists the same row
 	const std::string product = row.at("makes")[0].get<std::string>();
-	hand.open_by_card("name:" + product, product);
+	hand.open_by_card("name:" + product);
 	CHECK(hand.ui->compendium_page() == product);
 	hand.scroll_to_reactions();
 	const std::vector<lab::a11y::Element> theirs = hand.reaction_rows();
@@ -405,6 +399,7 @@ TEST_CASE("reactions seen: at a person's pace, a secret bench's process is on no
 			hand.press("page:back");
 		}
 		// the notebook's reactions tab: the row says a process ran, and its heat; no formula of it
+		hand.press("booknote:clock"); hand.press("notebook"); // (Stage 1712: a page opens in the tables' panel, no longer the notebook: it is opened here, as a person does)
 		hand.press("notebook:tab:reactions");
 		bool said = false;
 		for (const lab::a11y::Element &e : hand.ui->elements()) {
@@ -470,7 +465,7 @@ TEST_CASE("reactions seen: at a person's pace, a row kept from a puzzle hiding w
 	CHECK(has(rows[0].value, "\u221217.8 kJ/mol"));
 	const std::vector<std::string> names = hand.names_in(rows[0]);
 	CHECK(std::find(names.begin(), names.end(), "calcium_carbonate") != names.end());
-	hand.open_by_card("name:calcium_carbonate", "calcium_carbonate");
+	hand.open_by_card("name:calcium_carbonate");
 	CHECK(hand.ui->compendium_page() == "calcium_carbonate");
 }
 

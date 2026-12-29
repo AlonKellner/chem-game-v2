@@ -1,0 +1,9 @@
+move <booknote:tables>
+click
+says pinned
+move <tables:densities>
+click
+wait 1
+move <reference:densities:0>
+click
+says acetone

@@ -540,6 +540,7 @@ struct Item : Air {
 	rivulet::Way coat_way;
 	std::vector<Air::Aloft> coat_runs;
 	double coat_owed_m3 = 0.0, coat_rate = 0.0;
+	double coat_over_rate = -1.0; // (Stage 1707) what went over in the last step over its length, m^3/s: the inflow the brim's hold is let by; under 0, not known (a save before it): `coat_rate`
 	int64_t coat_owed_began = -1;
 	double coat_hangs_along = 0.0;
 	// (Stage 633) the clock as something was last on its wall (-1: never): what comes over within SPILL_APART_S of it is
@@ -709,6 +710,11 @@ struct Item : Air {
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
+	// (Stage 1708, GAME_SPEC §13.24) the item's LAST HAZARDOUS HOLD: `hazard_hold` once it has had one (a hold of a vessel
+	// that was hot or corrosive), `hold_open` while that hold goes on, `unguarded` the pieces the hazard asked and the person
+	// did not wear at some step of it. A later hold of the item once harmless (an emptied beaker) never replaces it.
+	bool hazard_hold = false, hold_open = false;
+	std::set<std::string> unguarded, guarded; // asked and missing at some step; asked and worn at every step so far
 	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
 	// so that indices stand and its id is never given again
 	bool retired = false;
@@ -1225,6 +1231,10 @@ struct Lab::Impl {
 	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
 	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
+	double grip_wall(const Item &i, const shock::Material *&m) const; // (Stage 1708) the hottest gripped ring, -273.15 with none
+	double item_burn(const Item &i) const; // (Stage 1708) one item's burn on a bare hand a second (held_burn's, gloves aside)
+	std::set<std::string> hold_asks(const Item &i) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
+	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;
@@ -1291,6 +1301,8 @@ struct Lab::Impl {
 	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
 	std::vector<Notice> notices;
 	size_t notices_read = 0; // what the notice parts have read
+	std::string person_said; // (Stage 1713) the last words about the person's gear (a lift's, a put-down's), and how many were said: the screen tells each once
+	uint64_t person_said_n = 0;
 	std::vector<uint8_t> present; // item * species: a solid, liquid or dissolved species is there
 	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
@@ -1711,6 +1723,8 @@ struct Lab::Impl {
 	// (Stage 773) m^3 of its liquid that its solids keep, drained: a filter's cake as its drain leaves it (cake_keeps_m3,
 	// less its paper's or frit's own), any other vessel's bed by bed_keeps_m3; none with no liquid
 	double solids_keep_m3(const Item &x) const;
+	bool slurry_of(const Item &x) const; // (Stage 1689) grains (not a lump) with liquid standing free: not tipped, poured through a filter
+	double free_liquid_m3(const Item &x) const; // (Stage 1689) its liquid less what its solids' pores and a filter's paper keep: it stands free
 	// (Stage 1167) a drop of its liquid off a wet lip, as a dribble's are; (Stage 1625) off a delivery outlet's (a pipette's or a
 	// burette's) own tip rim instead. Asked by cmd_pour's least (Stage 1561) and its last-drop check of a dissolving bed
 	double lip_drop_m3(const Item &x) const;

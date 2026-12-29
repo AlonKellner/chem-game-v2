@@ -607,14 +607,14 @@ struct ExactGroup {
 	bool out = true, solid = false;
 };
 
-// (Stage 1690) the pass's stands_apart: a body the ray met stands off its layer's plane
-bool stands_apart_of(const ExactGroup &g) {
+// (Stage 1690, 1743) the pass's stands_apart: how much a flat thing is met by its depth against the bodies the ray met
+double stands_apart_of(int k, const ExactGroup &g) {
+	double off = 0.0, from_k = shader::APART_PX;
 	for (size_t j = 0; j < g.bodies.size() && j < 4; ++j) {
-		if (std::abs(depth_of(g.bodies[j])) > 1.0e-3) {
-			return true;
-		}
+		off = std::max(off, std::abs(depth_of(g.bodies[j])));
+		from_k = std::min(from_k, std::abs(depth_of(k) - depth_of(g.bodies[j])));
 	}
-	return false;
+	return std::clamp((std::min(off, from_k) - 1.0e-3) / shader::APART_PX, 0.0, 1.0);
 }
 
 ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0, const Branch *start = nullptr) {
@@ -1065,18 +1065,24 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				continue;
 			}
 			double cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
-			if (hit >= 0 && k != hit && !bends(k) && stands_apart_of(hit_group)) { // (the pass's own)
+			if (const double apart_k = hit >= 0 && k != hit && !bends(k) ? stands_apart_of(k, hit_group) : 0.0; apart_k > 0.0) { // (the pass's own)
+				const double rests_x = cross_k, rests_y = cross_ky;
 				if (zk > in_z && zk < hit_line.z) {
 					const double along_it = std::clamp((zk - in_z) / std::max(hit_line.z - in_z, 1.0e-6), 0.0, 1.0);
 					cross_k = in_x + (hit_line.x - in_x) * along_it;
 					cross_ky = in_y + (hit_line.y - in_y) * along_it;
 				} else if (zk >= hit_line.z && zk > in_z) {
 					if (!hit_group.out || hit_group.solid || hit_line.uz <= 0.05) {
-						continue;
+						if (apart_k > 0.5) {
+							continue;
+						}
+					} else {
+						cross_k = hit_line.x + (zk - hit_line.z) * hit_line.ux / hit_line.uz;
+						cross_ky = hit_line.y + (zk - hit_line.z) * hit_line.uy / hit_line.uz;
 					}
-					cross_k = hit_line.x + (zk - hit_line.z) * hit_line.ux / hit_line.uz;
-					cross_ky = hit_line.y + (zk - hit_line.z) * hit_line.uy / hit_line.uz;
 				}
+				cross_k = rests_x + (cross_k - rests_x) * apart_k;
+				cross_ky = rests_y + (cross_ky - rests_y) * apart_k;
 			}
 			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3).cover > 0.5))) {
 				through_hand = true; // (after this layer)

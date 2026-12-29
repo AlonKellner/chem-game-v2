@@ -263,3 +263,12 @@ TEST_CASE("burn: a hand takes the wall it grips, not the liquid inside nor the f
 	run(*cold, 60.0);
 	CHECK(lab::measure(cold->view(), lab::Quantity{ "", "hands", "" }).value_or(-1.0) == 1.0);
 }
+
+TEST_CASE("burn: every wall material of the shock table has a Table A.1 group with a one-minute threshold (Stage 1708)") {
+	for (const lab::shock::Material &m : lab::shock::materials()) {
+		const std::string g = lab::burn::wall_group(m.id);
+		CHECK_MESSAGE(!g.empty(), "wall material " << m.id << " has no group in data/burn.json");
+		CHECK_MESSAGE(lab::burn::threshold_celsius(g, 60.0) > 0.0, "group " << g << " of " << m.id << " has no threshold");
+	}
+	CHECK(lab::burn::lowest_threshold_celsius(60.0) == 51.0);
+}

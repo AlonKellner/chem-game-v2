@@ -153,8 +153,8 @@ water; three empty cups, A, B and C.*
 **Then:** the oil lies on top, so it reaches the lip first. To keep the water back, the pour has to stop at the line.
 **Solved:**
 1. The acid all at once into A.
-2. Hold the pour on the oil-and-water cup. The pour bars show how much is leaving, and the pour is stopped when the line between the layers
-   reaches the lip: the oil is in C.
+2. Hold the pour on the oil-and-water cup over C, aim the pointer at the layers' line on the pour bars and hold until it stops:
+   the oil is in C. (Too much in C: pour C back into its cup and aim again.)
 3. The water, all at once, into B.
 
 *A cup can be poured out whole, or a little at a time. Layers pour apart, the top one first.*
@@ -211,7 +211,7 @@ under the water, the chalk fizzes and goes, and some of the solution is pushed o
 but the water is not all kept: the goal's water bar stops short. Pour the acid into B first and tip cup A into it, and all the water is
 kept, but now it is acid water, not clean. The water and the acid must not meet, and there is no room for both in cup A.
 Does the chalk need the water at all?
-**Solved:** pour the water off gently into cup B; the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
+**Solved:** pour the water layer off into cup B, the right-hand bar's line on the chalk's top (Stage 1724, the user's note 10: one layer poured, the other left); the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
 fizzes, the glass grows warm, and the chalk is gone. B holds about 70 mL of clean water.
 *Not every solid goes into every liquid. Acid does not just take chalk in, it changes it: the first reaction. And a full cup has no room:
 what goes in pushes something out.*

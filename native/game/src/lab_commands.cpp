@@ -509,8 +509,16 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			parts[static_cast<size_t>(thing - n)].col += dc;
 			parts[static_cast<size_t>(thing - n)].row += dr;
 		} else {
-			items[static_cast<size_t>(thing)].col += dc;
-			items[static_cast<size_t>(thing)].row += dr;
+			Item &x = items[static_cast<size_t>(thing)];
+			x.col += dc;
+			x.row += dr;
+			if (!x.in_hand) { // (Stage 1708) a move of what is not in the hand is a carry in one command: lifted, carried, set down
+				x.in_hand = true;
+				track_hold(x, true);
+				x.in_hand = false;
+				track_hold(x, false);
+				read_view.valid = false; // (the pretend set-down may have said a notice and opened a record)
+			}
 		}
 	}
 	return true;
@@ -1985,6 +1993,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	x.in_hand = lift;
+	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
 }
@@ -2307,6 +2316,19 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		}
 		if (sealed(items[static_cast<size_t>(from)]) || sealed(items[static_cast<size_t>(to)])) { // Stage 28
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
+			return false;
+		}
+		// (Stage 1689, GAME_SPEC §13 `tip`) a hand tips pieces, not grains in liquid: where grains (a solid over the kernel's line
+		// between a lump and a bed, `lump`) lie in liquid that stands free, the way is the pour through a filter; unchanged
+		if (what == "tip" && slurry_of(items[static_cast<size_t>(from)])) {
+			// (wording by the target, one rule: where it is itself a filter the way is to pour into it, not to tip)
+			const Item &target = items[static_cast<size_t>(to)];
+			const glass::Vessel *g = target.kind == Kind::Vessel && !target.glassware.empty() ? glass::find(target.glassware, target.nominal_ml) : nullptr;
+			if (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0)) {
+				why = refuse("pour_through_filter_into", "pour it through a filter: pour it into \"{id}\", not tip it", { { "id", target.id } });
+			} else {
+				why = refuse("pour_through_filter", "pour it through a filter");
+			}
 			return false;
 		}
 		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);

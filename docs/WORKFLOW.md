@@ -18,6 +18,10 @@ usage is off, so 100 % stops every session).
   another, a record remade for nothing, a re-ask, a rework round, a fix forward of something that should not have
   landed: each costs usage and lands nothing.
 - Judge a stage by how it raises that number, and report it the same way.
+- `make trend`: landings per 1 % of usage by day, and each strategy begun with its figure before and since (Stage 1711); `make strategy WHAT='...'
+  [BEGAN='2026-12-26 18:44'] [FIGURE='asks a landing'] [BY='the user'] [ENDED=1]` tells one begun or ended. The daily audit answers for both.
+- `python3 -I tools/meter.py`: what 1 % of the week costs by family of models (Stage 1726): a list dollar of Sonnet or Fable takes more of it
+  than one of Opus. `--rate`: the last 24 h's use an hour, by the meter itself and by the weights. The daily audit fits them anew weekly.
 - `make efficiency`: the number now (`tools/efficiency.py`: the landings from main's merges, the land queue, the usage as
   the inbox last measured it; nothing written). The inbox measures it hourly (`--record --usage`: the log
   `~/Library/Caches/chem-game-v2/inbox/efficiency.log`).
@@ -258,15 +262,21 @@ review of its commit by Opus or Fable. `make review` (committed, its gate passed
 answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), `make review-show [SHA=]`,
 `make review-check [B=stage-N]`: whether a sign-off would be refused for it, and why. A place that judges less is no
 blocker: the inbox rules on it once (Stage 1696, `make inbox-rule ID= PLACE= RULING=allowed WORDS=` the user's, as recorded, or
-`RULING=refused WHY=`), and nothing lands before. `make fail-first` (Stage 1697,
+`RULING=refused WHY=`; a bare "approved" counts only where it was said of that request or stage, Stage 1700), and nothing lands before. One refused whose mend
+stands elsewhere: `make review-again PLACE=n MEND=file:line COMMIT= WHY=` asks once more (Stage 1703). A test
+only moved or reworded: `RULING=no_less WHY=`, refused where a number or a wait changed or a check went, told to the user weekly (Stage 1705). `make fail-first` (Stage 1697,
 `docs/TDD_1697_FAIL_FIRST.md`), beside the gate: the test cases the stage adds or changes, run on the runners on main without the
 stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
-case's name>: <the reason>`. `make review-audit` (Stage 1632): the day's audit
-by Fable; `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
+case's name>: <the reason>`. `make review-audit` (Stage 1632; Stage 1702,
+`docs/TDD_1702_THE_WIDER_AUDIT.md`): the day's audit by Fable, of everything that makes landings, the reviews among it; a stage that builds
+one of its decisions says so in its document's head ("audit 2026-12-29, decision 1"); `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
 unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
 stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
-alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`.
+alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`. (Stage 1734, `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`; the user,
+2026-12-29: "Fable: C.") A science stage (`routing.json`) is read each round by Opus, and once by Fable, whole, on its final version:
+`make review` again after the rounds have passed. After Fable's pass only `docs/`, `CHANGELOG.md` and main merged may follow.
+`make review-show FINAL=1`: that read; `make review-finals`: what it found that the rounds had passed, by stage.
 
 ## Sign-off: the inbox (Stage 599)
 
@@ -912,6 +922,10 @@ which the train does (main's verification runs it as ever).
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
   no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
   cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
+  (Stage 1728) The sanitizers' seeds are the runners' own seconds, made by `tools/ci/seed_costs.py` from a run's results; the
+  file's `from` holds the run, the commit, the date and the entries whose seconds are a floor (cut, never measured). A plan
+  that reads seeds says so in one line, with their date, and names a shard or an entry past `GATE_SHARD_MOST_S` less a
+  fifth. Each shard starts its longest entries first, by the plan's seconds.
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner; since
   Stage 676 the Mac holds its instructions in its place, and a runner counts none);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
@@ -1241,6 +1255,7 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `core_no_libm` | the core calls no C-library transcendental function |
 | `godot_adapter_includes` | the Godot adapter includes only `chem_api.h`, godot-cpp, the standard library, its own headers |
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
+| `tool_scripts` | (Stage 1731) a script of `engines/godot/tools` that makes a lab turns off the player's own files (progress, pictures, authored benches, packs) before the lab opens; (Stage 1733) and a tool of `tools/` that opens the game itself does it in a folder of its own, `tools/own_user.py` (`tools/check_tool_scripts.py`) |
 | `chem_tool_run_every_bench` | (Stage 1469) every bench in data/benches run 2 s by `chem_tool run` to its closing report, its totals unchanged; every failure named; fewer than 100 benches fails |
 | `make_passes_words` | (Stage 1481) a person's words given to make (RE=, TC=, WHY=, RUN=, SUMMARY= ...) reach the tool as written, read from `make -n` |
 | `data_source_changes_self_test` | (Stage 1450) the check that a branch's changes in data/ are said in data/sources.json fires on a row no entry speaks for (the check itself: the commit gate's verdict job, `make source-changes`) |
@@ -1321,7 +1336,9 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
-  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back.
+  (Stage 1695) An ask that changes the record and nothing the passes are made of is told to put main's back. (Stage 1726) One that
+  changes what they are made of and leaves other counts than the record's is told to write it (`pass_compile.py --recorded` tells;
+  `--write`). `make review` refuses both before it spends anything.
 - `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
   `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
   --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
@@ -1452,6 +1469,11 @@ tree's.
 what the lab must already be, `says WORDS` for what must be told. Try it: `chem_tool gestures ID --say`, or unlisted, `chem_tool gestures
 --at fizz --script FILE --say`; the marks its hand left are told. A few seconds of the lab's time at most: every gate plays it.
 `make gestures` tells what a beginner has still to play; Playtest plays it and records it (`make gestures PLAYED='a,b' RESULT=passed`).
+
+**A landed change is played** (Stage 1706, `docs/TDD_1706_PLAYED.md`; the user, 2026-12-28). `make plays` tells which stages on main a player can
+meet and nobody has played; past three days the error ledger names them. It holds no landing. Playtest keeps a play: `make plays STAGE=1685 PLAYER='haiku 2'
+RESULT=passed` (`failed` or `unseen` with `NOTE=`), `make plays PUZZLE='a,b' HAND=1 ...` for puzzles played by hand gestures, `make plays RUN=1 ...` for the
+run through all puzzles. Every puzzle by hand and one run to the end are due each week: over 8 days old is an alarm.
 
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it

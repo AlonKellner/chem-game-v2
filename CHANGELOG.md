@@ -288,6 +288,252 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
+
+- `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
+  afresh (O12, lab_tests kept.1 and kept.2 red). The cause: the start a ray's last turn at a liquid's edge left for its next edge search
+  was taken by the next ray or pixel. Each ray now begins with none: 2 of 173 101 kept beams differed in the pour before, none now. kept.2 is green. kept.1 is not:
+  past O12 it meets 3 of 1 564 800 shared-corner samples whose second colour is read in one and taken by ratio in the other (eye
+  metric at most 0.025): main's known failure, owned by Artifact.
+
+## 0.1744.1 (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
+
+- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
+  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
+  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once). The drops of an
+  amount poured in one step swell from nothing over 0.3 s (they were there whole at once).
+- The debug infrared view shows its bodies' temperatures again: the eye's glare (Stage 1332) was drawn over them, near white.
+- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
+
+## 0.1744.0 (2026-12-29, Stage 1744; puzzle 2's way back after too much is poured)
+
+Puzzle 2's third hint, its card's pouring step and its explain now say that if too much goes into cup C it can be poured back into the cup it came from and tried again (it wins by hand even after all 79 mL went in). The walk-through's step reads "aim at the layers' line".
+
+## 0.1741.0 (2026-12-29, Stage 1741; puzzle help's second press at the doubled pace)
+
+- `docs/TDD_1741_PUZZLE_HELP_8_AT_THE_DOUBLED_PACE.md`. The test of a second press over another cup held the first pour 3 s, which at Stage 1673's pace pours the whole bottle; it holds 1.5 s now (the same part of the pour) and checks that liquid is left. No game code changed.
+
+## 0.1740.3 (2026-12-29, Stage 1736; the pour bars' coloured rails)
+- Each pour bar column has a 6 px rail on its outer side: green where a pour ends within the target's maximum mark, yellow over the mark under the brim, red past the brim, none where impossible; drops mark the least and the most green; the lines take the region's colour (the words stay white, red only past the brim). The red begins at the brim: up to about 5 % more (15 mL on a 250 mL beaker) can stand above it before it runs over. The words read `N mL over the brim` (was `spills N mL`); the hazard icons are hidden while a pour bar stands. `docs/TDD_1736_POUR_BAR_RAILS.md`.
+
+## 0.1740.2 (2026-12-29, Stage 1730; the compendium's Mixtures view)
+
+- `docs/TDD_1730_MIXTURES_VIEW.md`. The tables tab has a "mixtures" page: the named mixtures the player has met (brine, limewater, air), a row each. A row opens
+  the mixture's page: what it is, what is in it (each component a name with its card and page), how much by its source. A rest on its name opens a card. A
+  compound's page says which met mixtures it is in. One not met is drawn and told nowhere (CV3, now held on what the screen draws and tells). No digest moves.
+- The line beside a page's "back" names where back goes, as the lit button does: the page this one was come to from, or the list behind it. It named the page's kind before
+  ("Compendium: elements" under a lit "compounds").
+
+## 0.1740.1 (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
+
+- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
+  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
+  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
+  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
+
+## 0.1740.0 (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
+
+- `docs/TDD_1740_PUZZLE_2_WORDS_AND_BURNERS_ON_THE_ROW.md`. Puzzle 2's card, hint and explain say to aim the pointer at the layers' line on the pour bars and hold until the pour has stopped (letting go by eye passed at 1 of 9 moments); 19 puzzles' burners stand with their feet on the row the vessels stand on, held by a check over every puzzle.
+
+## 0.1734.4 (2026-12-29, Stage 1729; six more puzzles laid out in shelves)
+
+- `docs/TDD_1729_SHELVES_BATCH_3.md`. The user's play note 5, third batch: same_room, same_weight, heavier_for_size, bead_hangs, heavier_water and
+  one_burner have their things in one row, a square between (positions only); each fits 1.0 times the least its
+  sizes allow (the fit check holds two rectangles to the same limit: the old one, every thing counted as on main, and beside it the one a player sees, without what the setup puts under a vessel: 17a, 17b, 18, 22 are 23, 23, 29 and 11 squares wide by it, 28, 28, 34 and 15 by the old; bead_hangs' tall glass at [24, 21], feet level; no limit moved) and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
+
+## 0.1734.3 (2026-12-28, Stage 1714; an element's name opens its page, as a compound's does)
+
+- `docs/TDD_1714_ELEMENT_NAMES.md`. A press, or Enter, on an element's name opens the element's compendium page at once and pins no card, wherever the name is
+  drawn (a compound's "made of" line, a page, a text); a rest on it opens its card as before, without the "open the page" line; a press on the card's body
+  pins it. A periodic table's slot opens the page as before. HV1 is held for an element's card too. No digest moves.
+- What Stage 1712 left: a rest on the open tables panel opens no card of a vessel hidden under it, a chosen vessel under it shows none, and one beside it has
+  its card whole on the screen and clear of the panel at any zoom, sliding where it changes its side; Escape on the panel shows the keyboard's focus only where the keys
+  were in use.
+- A fault that came with Stage 1712: on every frame of the tables panel's slide its lists' rules ran across the whole bench to the supplies. Mended, and held frame by frame.
+
+## 0.1734.2 (2026-12-27, Stage 1673; a hand's pour twice as quick)
+
+- `docs/TDD_1673_POUR_TWICE_AS_QUICK.md`. Play note 8: while a hand pours, the lab's clock runs twice as fast (`lab::HAND_POUR_PACE`), and the bar's second still is halved (the chips' rest keeps its 0.3 s): a 240 mL bottle is all out in 2.6 s of the screen's clock where it took 5.2 (no budget; with the host's budget of 3 ms and its thread, from the press to the last flowing frame: plain bench 6.0 s on main, 3.0 s now; layers 7.1 to 3.2 to 3.7; extraction 6.4 to 3.5 to 4.0, on ARM, over two runs: run 52463079500 on ace4439856 and run 52471774016 on 578ccabecf, the later one slower by up to 0.5 s, the runner's spread the likely cause; the worst frame 2.5 to 3.9 ms, the mean frame 0.99 to 1.81 ms, no frame over 8 ms). The hand's own turn and reach keep their half second. No kernel or lab behaviour changes; the screen's tests' frame counts follow the pace. A pour begun again is as smooth: `ramp_due` also where the bar's wait ends, and a press while the pour dies away goes on on the dying-away's own curve. The let-go still cuts the turning speed (the bottle must turn on no further; the cut is a step the screen sees twice as big at the doubled clock): its own two frames are held to 1.02 times the speed before (13.7 deg/s at 60 and 18.5 at 45 mid-pour, over 10, main 6.8 and 9.0), every other frame under 10 (the moving at 45, 10.49 mid-pour, is printed); whether it eases to a stop was put to the user, who chose (2026-12-29) A, as built (it stops at once), and C, a quicker way back that is smooth, as the next stage. A frame's rounds are one batch of steps (the screen waits for the thread once a frame, never between rounds; no frame over 8 ms in three runs on three benches on ARM, run 52446207915 on an earlier tip, the mean 1.2 to 1.9 ms), and the clock menu's "keeping" warning does not flash at a pour.
+
+## 0.1734.1 (2026-12-29, Stage 1733; the game opened by a tool has a folder of its own)
+
+- `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`. `make sleep-cost`, `make minimise-probe` and the package's smoke opened the game on the
+  player's own progress, settings and journals; each has a temporary folder now, and the game ends with nothing read where it is not in
+  the folder a tool named. `make screenshots` that stops early fails.
+
+## 0.1734.0 (2026-12-29, Stage 1734; Fable reads a science stage's final version)
+
+- `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`. The user: "Fable: C." A stage whose files take the science route is reviewed by
+  Opus each round, and by Fable once, whole, on its final version: the sign-off and the land both ask for it, and only documents
+  or main merged may follow it. `make review-finals`: what Fable found that the rounds had passed. Tools only.
+
+## 0.1732.2 (2026-12-28, Stage 1709; the target's words read in the unit of the place they stand in)
+- The pour bars' line is monotone (BM1): one stop-list law (marks 6 px, boundaries 15 px, windows shared never overlapping), the gap answers "all". The target is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, when it glides to the pointer (main's ease, unchanged). `docs/TDD_1709_PAIR_WORDS_PLACE.md`.
+
+- `docs/TDD_1709_PAIR_WORDS_PLACE.md`. A pour's target words beside the layers' column read as a share of the layer, never mL, even with
+  the pointer beyond the pair's height (Judge's words on 1685, picture 5); the unit follows the place through a crossing.
+
+## 0.1732.1 (2026-12-29, Stage 1731; a tool's play leaves the player's progress alone)
+
+- `docs/TDD_1731_THE_PLAYERS_FILES.md`. The measured plays (`make pass-cost`, `pass-times`, `compile-cost`, `carry-gpu`, the
+  glare's) and `make screenshots` no longer read or write the player's own progress and kept pictures, nor read their
+  authored benches and packs.
+
+## 0.1732.0 (2026-12-29, Stage 1732; a test's pointer does not outlive its view)
+
+- `docs/TDD_1732_THE_POUR_TESTS_VIEW.md`. Tests only. Stage 1725's pour between shelves read a view's item after the view was
+  freed, and main's sanitizers failed on it; it holds the view now. No check, limit or wait has moved.
+
+## 0.1728.1 (2026-12-28, Stage 1712; the tables tab, under the details' handle)
+
+- `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
+  and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
+  panel; every press that opens a page lands in it. Escape shuts it after what else is open (one ordered list); the panel opens by a press, never a rest, and one function decides it or the notices that lie on its place is open; a name's card opened in it belongs to it; a page goes to a table by the one fade. What is painted in front of the
+  panel (a pour's chips, a label's ring and field, a fill bar) takes its own press, and a press on the panel lets go of the field being typed into. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  member goes. No record moves.
+
+## 0.1728.0 (2026-12-29, Stage 1728; the sanitizers' shards planned from the runners' own seconds)
+
+- `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`. Tooling. `tools/ci/costs_seed.json`'s seconds for the sanitizers are the runners' own, with
+  the run, commit and date they come from; a plan made from seeds says so; each shard starts its longest entries first; a shard or
+  an entry planned past 6300 s less a fifth is named.
+
+## 0.1727.0 (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
+
+- `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
+  wait_pour, wrong_kept, two_small_cups and water_three_ways have their things close together (positions only: no goal, amount or limit
+  moves); each now fits 1.0 times the least its sizes allow, opens at 3.0x to 4x, and holds its floor in `test_puzzle_fit_1725.cpp`.
+
+## 0.1726.1 (2026-12-29, Stage 1725; puzzles in shelves)
+
+- `docs/TDD_1725_PUZZLES_BY_SHELVES.md`. The user's play note 5: four puzzles (four_clear_cups, filter_hot, balloon_full, too_little_water) have
+  their things laid out in shelves, positions only, and `test_puzzle_fit_1725.cpp` holds the rectangle of the screen's ratio round them to 1.2 times
+  the least their sizes allow; the 50 puzzles not yet laid out are listed by name and the list only shrinks.
+
+## 0.1726.0 (2026-12-29, Stage 1726; per cents of the week by the meter, no review bought for a record)
+
+- `docs/TDD_1726_THE_METER.md`. Tooling. What 1 % of the week's usage costs is told by family of models, fitted to the monitor's readings, in
+  place of one price. A review is refused at no cost where the shader passes' record is another stage's or is owed. The daily audit's request
+  carries every decision, and the whole is kept in a file.
+
+## 0.1724.0 (2026-12-29, Stage 1724; puzzle 4 by the right-hand bar)
+
+- `docs/TDD_1724_POUR_THE_WATER_LAYER.md`. The user's play note 10: a pour aimed at the bar's line on a bed's top is the liquid poured and
+  the bed left: the target is the bed's volume plus one pourable drop's tolerance, so a hand no longer tilts on and tips the bed's top out after
+  the liquid (0.04 mL of puzzle 4's chalk, 0.053 g of it into B). Puzzle 4's hint and explain no longer say "gently".
+
+## 0.1721.0 (2026-12-29, Stage 1721; a mark is reported without a cell)
+
+- `docs/TDD_1721_REPORT_WITHOUT_A_CELL.md`. `Lab::report` no longer reads a cell for a thing that has none (a mark): it names its id, kind and place. 1713's review minor tested.
+
+## 0.1713.0 (2026-12-28, Stage 1713; puzzle 2a's first goal is to put the gear on)
+
+- `docs/TDD_1713_THE_GEAR_GOAL.md`. A goal quantity `worn` (a piece on the person now), a goal of the person (no slot, no item), and a
+  ring on each gear icon an unmet goal's `worn` term points at, eased in and out. 1708's review minors.
+
+## 0.1711.4 (2026-12-28, Stage 1704; the mixtures remembered, stage C's mends)
+
+- `docs/TDD_1704_MIXTURES_MEMORY.md`. First part of stage D of the compendium's four views (GAME_SPEC §13.27, §18 CV3): a mixture of `data/mixtures.json` is met when a vessel the player
+  handled holds one, kept with progress (`"met_mixtures"`, additive: an older file loads as none met); a gas that is mostly steam is no longer air, two salts that share an ion are not counted twice, and
+  the trace of a vessel is one named constant. The tab, the list, the page and the names are not built.
+
+## 0.1711.3 (2026-12-28, Stage 1710; a beaker's contents no longer flip between dark and clear)
+
+- `docs/TDD_1710_BEAKER_FLIP.md`. A beaker with dew on its glass keeps its look as it is lifted, let go and set down: the
+  dew, a mark, a crack or soot is drawn where the line of sight meets the glass, at whatever depth the vessel is held
+  (quota: its blue crystals flashed clear for a moment at each lift). And a stirred mixture that is poured off is drawn
+  with its powder going down as its level does, not clear at once with the beaker still full (separate).
+
+## 0.1711.2 (2026-12-28, Stage 1699; a hover over a compound name shows its page's head, a click opens its page)
+
+- `docs/TDD_1699_HOVER_PREVIEW.md`. A compound name's card is its page's head (names, formula, picture: no chips, no properties) by the page's own code,
+  with its "made of" line and the element cards nested from it; a click on the name opens its page at once and pins nothing (the compendium's rows too);
+  the "open the page" line of a compound's card is gone. `Ui::show_preview` matches a place to one entry (a fix of Stage 1691's), and its header says a
+  caller gives the same place each frame. HV1 (§18). No record moves.
+
+## 0.1711.1 (2026-12-28, Stage 1707; the rivulet's top steady)
+
+- `docs/TDD_1707_RIVULET_TOP_STEADY.md`. What stands over a brim lets onto the rivulet by the hold's own law, the exact
+  integral over a step and over each of its parts, so a lab step shorter than 1/60 s no longer lumps the rivulet's
+  first lengths and its drawn top: under a rising flow the top turned back in 10 of 65 frames by 0.105 px; it now does
+  in no frame (a move and the next one back over 0.005 px on even frames or 0.02 px on uneven ones); its largest move against the flow, of any size, is 0.0052 px (even frames), 0.0190 (uneven), 0.0126 (even at twice the clock) and 0.0245 (uneven at twice), on main 0.09 to 0.12 px. A stopped pour's rivulet
+  still thins from its brim down. Volumes kept; Stage 1673's doubled hand's pace waited for it.
+
+## 0.1711.0 (2026-12-28, Stage 1711; tooling: the daily audit explains the efficiency's trend)
+
+- `docs/TDD_1711_THE_TREND.md`. The daily audit is given the landings per 1 % of usage by day and over a rolling 24 h, must say what
+  the curve shows, its likeliest causes and what would tell them apart, and says of every strategy begun whether its figure moved.
+  `make trend`, `make strategy`. The hourly line says "game with fixes" where it counts them, and the non-fix number beside it.
+
+## 0.1708.0 (2026-12-28, Stage 1708; carrying the acid asks the gear worn)
+
+- `docs/TDD_1708_THE_GEAR_REQUIRED.md`. The "require" half of the user's note 3. A goal quantity `worn_throughout` (measure: a piece's id)
+  reads 1 where that piece was on at every step of the item's last hazardous hold; a hold is hazardous where the wall burns a bare hand
+  (the burn law) or the liquid's pH is <= 2 or >= 11.5 (UN GHS Rev. 10 3.2.2.5), and what it asks of the person is GHS P280's: the gloves,
+  coat and goggles for a corrosive, the gloves for heat, the mask for none. Puzzle 2a's acid goal now asks all three; the lift says which are
+  missing, the put-down says which were worn and which not. A save from before loads with no record.
+
+## 0.1706.2 (2026-12-28, Stage 1685; the pour's bars stacked about the press)
+
+- `docs/TDD_1685_STACKED_POUR_BARS.md`. The target's words stand on the pointer's side too, right of the layers' column at that column's line while the aim is on it, eased across as the line is, in both pairs. The pouring vessel's bars stand above the press and the target's under it, one margin each side, one
+  height, the same columns; the target line is on the pointer's side of the pair's centre line; nothing pours with the pointer moved and rested in the gap (a press held still pours all of it after the bar's wait, as before);
+  a running pour's bars are 25 % opaque but for the target's line. 1678's review majors: the bars' eases keep the clock moving, a wedge only where the line can lock.
+
+## 0.1706.1 (2026-12-28, Stage 1705; a test only moved or reworded may be ruled to judge no less)
+
+- `docs/TDD_1705_NO_LESS.md`. Tooling. The inbox may rule that a test only moved or reworded judges no less than before, with its reason, by the
+  user's rule of 2026-12-28. Refused where a number, a comparison or a wait changed or a check went. The user gets each week's rulings on
+  Saturday; the daily audit reads a sample.
+
+## 0.1706.0 (2026-12-28, Stage 1706; what landed is played within three days)
+
+- `docs/TDD_1706_PLAYED.md`. Tooling. A landed change a player can meet is played by Playtest within three days, or the error ledger names
+  its stage; every puzzle by hand gestures and one run through all of them are due each week. Never a condition of a landing.
+
+## 0.1703.1 (2026-12-28, Stage 1701; puzzle 2a's words ask for the gear)
+
+Puzzle 2a: the summary and hints ask for the gear, each piece named against its bar, and say a fallen bar loses the goals for good (the user's
+note 3). Words only; goals and solution unchanged. It meets the "ask" half of note 3 and not the "require" half: only the gloves are required (the eyes' and the body's bars take no harm on this bench), and note 3 stays open until all the gear is required. docs/TDD_1701_THE_GEAR_ASKED.md.
+
+## 0.1703.0 (2026-12-28, Stage 1703; tooling: a refused place is asked again when its mend stands elsewhere)
+
+- `docs/TDD_1703_ASKED_AGAIN.md`. Tooling. A place that judges less and was refused can be asked of the inbox once more, by naming the later
+  commit and the line where the mend was made. It waits for the ruling as before; an allowance still needs the user's words.
+
+## 0.1702.0 (2026-12-28, Stage 1702; tooling: the daily audit looks at everything that makes landings)
+
+- `docs/TDD_1702_THE_WIDER_AUDIT.md`. Tooling. The daily audit by Fable looks at the whole setup and not at the reviews alone: every
+  area shortly each day, one group of them deeply, none waiting more than 7 days. It is given figures of what happens there, and says of
+  its earlier decisions whether their gain came. Its most is $25 at list price, where it was about $15.
+
+## 0.1700.3 (2026-12-28, Stage 1687; the first puzzles' liquids wear real dyes)
+
+Puzzles 1 and 2: the acid carries bromothymol blue, the water the dye made basic by dissolved bicarbonate, the oil iodine, each named on
+its label, so the three liquids look different (the user's note 6). Goals and solutions unchanged. docs/TDD_1687_DYES.md.
+
+## 0.1700.2 (2026-12-28, Stage 1689; grains in liquid are not tipped, a piece is)
+
+- `docs/TDD_1689_TIP_NOT_A_SLURRY.md`. The user's note 14, step 1: a `tip` from a vessel holding grains (a solid of `SETTLING_GRAINS`, 1000,
+  or more: the kernel's line between a bed and a lump) with liquid standing free (over 0.1 mL beyond what its pores and a filter's
+  paper keep) is refused with "pour it through a filter", changing nothing, and the pair offers no tip chip. A lump alone in liquid, grains
+  dry, wetted or damp on a paper tip as before; a lump among grains is in the slurry. No record moves.
+
+## 0.1700.1 (2026-12-28, Stage 1693; a pour's aim is held as aimed)
+
+- `docs/TDD_1693_POUR_AIM_HELD.md`. Judge's order after the sweep of Stage 1673: a hand's pour to a mark takes no new aim from a pointer within 1.1 px of it, unless it stands there a quarter second (the shake: a pixel's nudge in the pour's last second poured 1.7 to 2.0 mL past the mark); a crossing to the other column stays a new aim. Stage 1678's own fixtures read "half the bottom layer" from the liquid's surface line, which goes down as it pours; they read the slot's foot now. Tests: the nudge sweep, a true move of 4 px at every twentieth frame, a move over eight frames, the crossing, the late pointer. No digest moves.
+
+## 0.1700.0 (2026-12-28, Stage 1700; tooling: a bare approval counts for what it answered)
+
+- `docs/TDD_1700_BARE_WORDS.md`. Tooling. A ruling that lets a test judge less cites the user's word on that very request or stage first;
+  "Recommendation approved", said of another matter, no longer allows it. The user's answer on such a request can be kept as a note.
+
+## 0.1698.0 (2026-12-28, Stage 1698; a refusal's reason is read on the screen)
+
+- `docs/TDD_1698_THE_NOTICE_LINE.md`. The reason of a refused action was painted only in the shut Details panel; it is now told
+  by the one notice line (Stage 1663's), eased in and out, held by its length (3 s, 1 s more per 15 characters past 40, 8 at
+  most), a new one replacing the standing one by easing, the same refusal told again after it has gone. Mishap's leftovers of
+  1644 and 1663 are mended in tests and comments; the 1663 entry's quotation of the line is corrected.
+
 ## 0.1697.0 (2026-12-28, Stage 1697; a new test is run on main without its stage)
 
 - `docs/TDD_1697_FAIL_FIRST.md`. Tooling: the test cases a stage adds or changes run on GitHub's runners on main's own code before
@@ -412,7 +658,7 @@
   that same command), and the spill's case ends with `REQUIRE(judged > 0)` so a blind count fails loudly. Found by the
   review (the 600x case, which failed on a runner) and by Watch (the spill's case, which passed).
 - Not silently: when the cap holds a tilt back, the lab says what it HELD BACK of the command it took
-  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in ice".
+  (`LabView::held_back`) and the screen shows it where a refusal's reason goes -- "the solids stay packed in the beaker" (the vessel's own glassware name; `lab_boilover.cpp`, `lab.cpp`; the entry first quoted a line the screen never says, Stage 1698).
   All 22 of the lab's Event notices reach the screen nowhere, so this is a general line rather than one notice made
   special: refused, and taken but not in full. No golden moves, since before this stage such a shake stopped the lab.
   It is PAINTED by `paint_held_back` under the bench, eased half a second each way: `message` alone is painted only

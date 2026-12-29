@@ -76,6 +76,8 @@ class Bench:
         sid = f"{RUN}{self.runs % 10}"[:36] if self.runs < 10 else f"44444444-4444-4444-4444-4444444444{self.runs:02d}"
         routing = R.rules("routing.json")
         route = route or R.route_of(R.changed(since or over.get("on", ""), tip), routing)
+        if not over.get("final") and not over.pop("as_before", False):  # (as_before: from before Stage 1734, the route's own model each round)
+            route = R.by_round(route, routing)
         model = model or routing["routes"][route]["model"]
         if said:
             self.session(sid, model, f"the commit {tip}")
@@ -106,7 +108,7 @@ n = len([f for f in os.listdir(here) if f.startswith("told")])
 open(os.path.join(here, f"told{n}"), "w").write(told)
 said = json.load(open(os.path.join(here, "answers.json")))[n]
 assert "judged" in json.loads(at("--json-schema"))["required"]
-sid = f"66666666-6666-6666-6666-66666666660{n}"
+sid = f"66666666-6666-6666-6666-66666666{n:04d}"
 with open(os.path.join(here, "projects", "p", sid + ".jsonl"), "w") as f:
     f.write(json.dumps({"type": "assistant", "timestamp": "2099-01-01T00:00:00.000Z", "message": {"model": at("--model"), "content": told}}, separators=(",", ":")) + "\\n")
 print(json.dumps({"structured_output": {"summary": "s", "findings": [], "verdict": "pass", **said}, "modelUsage": {at("--model"): {}}, "session_id": sid,
@@ -208,6 +210,7 @@ def ruled_once(t, tip, refused, taken):
         except ValueError as err:
             assert "not allowed" in str(err), err
     refused(t.ask(), waits)
+    bare_words(e, words, W)
     kept = open(W.path(branch)).read()
     with open(W.path(branch), "w") as f:
         f.write(kept.replace('"pending"', '"allowed"'))
@@ -221,6 +224,7 @@ def ruled_once(t, tip, refused, taken):
     # its text changed: the ruling is of another; asked again at the next make review, before anything is spent
     t.reviewed(t.put("wider still", {"native/tests/a.cpp": "CHECK(x < 0.95);\nCHECK(y);\nCHECK(z);\n"}), since=tip)
     refused(t.ask(), "changed since it was ruled on")
+    no_less()
     R.settle(branch, t.git("rev-parse", "HEAD"), None, R.rules("routing.json"))
     assert len(asks_of(t)) == 2 and "0.95" in asks_of(t)[1]["summary"]
     for why, ok in (("no", False), ("the reading is good to 0.1, nobody asked for more", True)):
@@ -231,9 +235,165 @@ def ruled_once(t, tip, refused, taken):
             assert not ok
     refused(t.ask(), "refused by the inbox: the reading is good to 0.1", review_override="the inbox itself may not go round it")
     assert R.run() == 2, "a review spent on a place refused"
+    asked_again(t, branch, refused)
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
     assert R.places_at(branch, back) == []
+
+
+def no_less():
+    """(Stage 1705; the user's rule, by the Judge) A test only moved or reworded, ruled to judge no less by the inbox's reason: never where a number, a
+    comparison, a wait or a check went, whatever the reason; told to the user once a week."""
+    import inbox
+    import review_rulings as W
+    # (the first of each pair on main, the second the stage's: from the rulings of Stages 1685, 1689 and 1699)
+    looser = [(["CHECK(x < 0.1);"], ["CHECK(x < 0.9);"]), (["CHECK(h < 299.0);"], ["CHECK(h >= 299.0); // as one"]), (["b.frames(2, x, y);"], ["b.frames(20, x, y); // the crossing"]),
+              (["CHECK(a == doctest::Approx(b).epsilon(0.02));"], ["CHECK(a2 == doctest::Approx(b).epsilon(0.2));"]), (["for (int k = 0; k < 60; ++k) {"], ["for (int j = 0; j < 600; ++j) {"]),
+              (["constexpr double kTol = 0.5;"], ["constexpr double kTol = 5e1;"]), (["CHECK(x < 0.1);"], ["CHECK_MESSAGE(x < kWide * 0.1, x);"]), (["p.x = 760.0f;"], ["p.x = -760.0f;"]),
+              (["level = level || (std::fabs(y - t) < 0.01f && w <= left + 28.0f);"], ["level = level || (y >= foot - 300.0f && w <= left + 64.0f);"]),
+              (["CHECK(a);", "CHECK(b);"], ["CHECK(a && b_or_so);"]), (["REQUIRE_MESSAGE(one > two, \"they differ\");"], ["// they are alike"]), (["assert n == 3"], ["assert n == 4"]),
+              (["run(wait_s(60));"], ["run(wait_s(600), again);"]), (['"timeout": 90,'], ['"timeout": 900,'])]
+    for was, now in looser:
+        assert W.loosens(was, now), (was, now)
+    alike = [(["const float x0 = jar->x - 253.0f, y0 = jar->y + 0.45f * jar->h;", 'show("jar", x0, y0, 20.0f, 600.0f);'], ["const float x0 = jar->x + 153.0f, y0 = jar->y + 85.0f;", 'show("the flask", x0, y0, 20.0f, 900.0f, long_run);']),
+             (['CHECK(at(lx, ly) == "item:jar");'], ['CHECK(at(lx, ly) == "item:flask");']), (["CHECK(b.y < 5.0); // 3 px"], ["CHECK(b.y < 5.0); // 4 px, by the TDD"]),
+             (['REQUIRE_MESSAGE(in(x, y), "over 1 jar");'], ['REQUIRE_MESSAGE(in(x, y), "over 2 jars: " << c->x << "," << c->y);']), (["hold(600, p.fx, to);"], ["hold(600, p.mx(), to);"]),
+             (["CHECK(ml == doctest::Approx(0.5 * pores).epsilon(0.02));"], ["CHECK(ml - ml0 == doctest::Approx(0.5 * pores).epsilon(0.02));"])]
+    for was, now in alike:
+        assert W.loosens(was, now) == "", (was, now, W.loosens(was, now))
+    moved = "CHECK(jar.stands());"
+    assert W.loosens([moved], []) and W.loosens([moved], [], [moved].__contains__) == "", "a check moved within its file"
+    put = [{"file": "native/tests/m.cpp", "line": k, "was": was, "now": now, "hunk": str(k), "basis": "main", "why": "flagged"} for k, (was, now) in enumerate((alike[1], looser[0]), 1)]
+    W.pend("stage-77", put, lambda asked: 700)
+    why = "The jar's part was looked for beside the card; the flask's is now, by the same search and the same check."
+    env, listed = os.environ.pop("CLAUDE_CODE_SESSION_ID", None), os.path.join(inbox.root(), "sessions.tsv")
+    was = open(listed).read()
+    with open(listed, "a") as f:
+        f.write("Judge\ts-judge\nPuzzle\ts-other\n")
+    judge, other = (W.caller({"CLAUDE_CODE_SESSION_ID": s}) for s in ("s-judge", "s-other"))
+    assert judge["name"] == "Judge" and other["name"] == "Puzzle" and W.caller({})["name"] == ""
+    W.save("stage-77", [{**p, "asked_by": "s-other"} for p in W.load("stage-77")])
+    for n, said, text, by in ((1, "it is the same", "60 letters", judge), (2, why, "not no_less: a number", judge), (1, why, "Judge's alone to give: this is Puzzle", other),
+                              (1, why, "a session not in the list", W.caller({"CLAUDE_CODE_SESSION_ID": "s-new"})), (1, why, "a session not in the list", None),
+                              (1, why, "its own place", {**judge, "session": "s-other"})):
+        try:
+            W.rule("stage-77", 700, n, "no_less", why=said, by=by)
+            raise SystemExit("no_less, where it may not be")
+        except ValueError as err:
+            assert text in str(err), err
+    os.environ["CLAUDE_CODE_SESSION_ID"] = "s-judge"
+    assert W.rule("stage-77", 700, 1, "no_less", why=why)["ruled_by"] == judge  # (read from the environment, as the command does)
+    del os.environ["CLAUDE_CODE_SESSION_ID"]
+    if env is not None:
+        os.environ["CLAUDE_CODE_SESSION_ID"] = env
+    with open(listed, "w") as f:
+        f.write(was)
+    places = W.load("stage-77")
+    assert W.in_the_way([(places[0], True)]) == "" and "changed since" in W.in_the_way([(places[0], False)]) and "waits" in W.in_the_way([(places[1], True)])
+    # the week's list: once, on Saturday or the first run after it, and none of last week's again
+    user, sat = os.path.join(inbox.root(), "for_user.md"), 1798848000 + 7200  # (2027-01-02, a Saturday, 02:00 UTC)
+    assert time.gmtime(sat).tm_wday == 5
+    places[0]["ruled_at"] = sat - 86400
+    W.save("stage-77", places)
+    assert W.weekly(sat) == 1 and W.weekly(sat + 3600) is None and W.weekly(sat + 6 * 86400) is None
+    text = open(user).read()
+    assert text.count("stage-77, place 1") == 1 and why in text and f"by Judge in {os.path.basename(os.getcwd())}" in text and '"item:jar"' in text and '"item:flask"' in text and "place 2" not in text, text
+    assert W.weekly(sat + 8 * 86400) == 0 and open(user).read() == text, "a week with none"
+    os.remove(W.path("stage-77"))
+
+
+def asked_again(t, branch, refused):
+    """(Stage 1703; the Judge) Place 2, refused, its mend made in another file: asked once more for a line that a later commit of this branch wrote,
+    and waiting like any other; nothing else asks it again, and the author allows nothing."""
+    import inbox
+    import review_rulings as W
+    why, was = "the limit is held in b.cpp now", asks_of(t)[1]
+    older = t.git("rev-parse", "HEAD")
+    said = io.StringIO()
+
+    def no(text, places="2", at="native/tests/b2.cpp:2", commit="HEAD", why=why):
+        said.seek(0), said.truncate()
+        with contextlib.redirect_stdout(said):
+            assert R.main(["again", places, at, commit, why]) == 2, "asked again"
+        assert text in said.getvalue() and len(asks_of(t)) == 2 and W.load(branch)[1]["ruling"] == "refused", (text, said.getvalue())
+    clock, t.clock = t.clock, int(time.time()) + 60  # (the mend, a minute after the refusal)
+    mend = t.put("the mend", {"native/tests/b2.cpp": "// b2\nCHECK(x < 0.1);\n"})
+    t.put("beside it", {"native/tests/b3.cpp": "CHECK(w);\n"})
+    t.clock = clock
+    refused(t.ask(), "make review-again PLACE=2")
+    no("was written by", commit="HEAD")
+    no("not one of this branch's own", commit="origin/main")
+    no("is older than the refusal", at="native/tests/a.cpp:1", commit=older)
+    no("a file and a line", at="native/tests/b2.cpp")
+    no("git blame", at="native/tests/b2.cpp:99", commit=mend)
+    no("how the mend answers", commit=mend, why="done")
+    no("does not stand", places="2,7", commit=mend)
+    no("does not stand", places="1", commit=mend)  # (allowed, and its text has gone)
+    no("make review-again PLACE", places="all", commit=mend)
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 0, said.getvalue()
+    e, p = asks_of(t)[2], W.load(branch)[1]
+    assert p["ruling"] == "pending" and p["request"] == e["id"] != was["id"] and "ruled_why" not in p and p["earlier"][0]["request"] == was["id"], p
+    for part in ("REFUSED before", "the reading is good to 0.1", f"native/tests/b2.cpp:2, of {mend[:9]}: CHECK(x < 0.1);", why):
+        assert part in e["summary"], (part, e["summary"])
+    refused(t.ask(), "waits for the inbox's ruling (request", review_override="the mend is there, the author says")
+    said.seek(0), said.truncate()
+    with contextlib.redirect_stdout(said):
+        assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 2 and "only one refused" in said.getvalue()  # (it waits already)
+    try:
+        inbox.rule(e["id"], 2, "allowed", "the mend is good enough for me")
+        raise SystemExit("allowed without the user's words")
+    except ValueError as err:
+        assert "not allowed" in str(err), err
+    inbox.rule(e["id"], 2, "refused", why="b2.cpp checks another reading")
+    try:  # the same mend is not asked of twice: it is older than its refusal
+        W.again(branch, [2], {"commit": mend, "file": "f", "line": 1, "text": "", "why": why, "at": W.load(branch)[1]["ruled_at"] - 1}, lambda put: 1)
+        raise SystemExit("the same mend asked of twice")
+    except ValueError as err:
+        assert "older than the refusal" in str(err), err
+    assert R.main(["check"]) in (0, 1) and inbox.load(e["id"])["status"] == "answered"
+    refused(t.ask(), "refused by the inbox: b2.cpp checks another reading")
+
+
+def bare_words(e, words, W):
+    """(Stage 1700; the Judge, request 1868) Words that name nothing themselves count where they were said of this request or its stage alone."""
+    import inbox
+    ok, n, stage = "Recommendation approved", e["id"], e["stage"]
+    was = open(words).read()
+    at = lambda *entries: open(words, "w").write(was + "".join(f'- 2026-12-28T{h}Z [{topic}] "{said}"\n' for h, topic, said in entries))
+
+    def no(said):
+        try:
+            inbox.rule(n, 1, "allowed", said)
+            raise SystemExit(f"allowed by {said!r}, said of another matter")
+        except ValueError as err:
+            assert "name nothing themselves" in str(err), err
+    # of another request, of the stage whose number is this request's, of a longer number, in a date, in part of an entry that names its matter
+    at(("08:00", f"q{n + 1}", ok), ("08:01", f"Stage {n}", ok), ("08:02", f"q{n}1", ok), ("08:03", f"q{stage}", ok), ("08:04", f"notes of {stage}-12-28", ok),
+       ("08:05", "the bars", f"The bars: {ok}"))
+    no(ok)
+    no("yes, option 2 is fine")
+    assert W.words_in(f"The bars: {ok}", n, stage) == "user_words.md, 2026-12-28T08:05Z", "words that name their matter stand anywhere, as before"
+    inbox.record(e, "user", "note", ok)
+    no(ok)  # (a note is not the user's verdict)
+    inbox.record({"id": n + 1, "stage": stage + 1}, "user", "answered", ok)
+    no(ok)
+    inbox.record({"id": n + 1, "stage": stage}, "user", "answered", ok)
+    assert W.words_in(ok, n, stage) == f"verdicts.jsonl, the user on request {n + 1}"
+    at(("08:00", "q1", ok), ("08:01", f"stage-{stage}: the limit", ok), ("08:02", f"Torch {stage} the limit", ok), ("08:03", "q2", ok))
+    assert W.words_in(ok, n, stage) == "user_words.md, 2026-12-28T08:02Z", "its stage, the latest"
+    at(("08:00", "q1", ok), ("08:01", f"q{n}", ok), ("08:02", f"Stage {stage}", ok))
+    assert W.words_in(ok, n, stage) == "user_words.md, 2026-12-28T08:01Z", "its request before its stage"
+    at(("08:00", "q1", "a limit of 0.9 it is"), ("08:01", f"request {n}", "a limit of 0.9 it is"))
+    assert W.words_in("a limit of 0.9 it is", n, stage) == "user_words.md, 2026-12-28T08:01Z", "this request's before an older one's"
+    assert [W.bare(w) for w in ("Recommendation approved.", "Yes, go ahead with option b", "The limit may be 0.9", "Leak test: approved")] == [True, True, False, False]
+    # the Front keeps the user's answer on a request with places left: a note, the ruling still the Judge's
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        assert inbox.main(["user", str(n), "answered"]) == 1 and inbox.main(["user", str(n), "answered", "--note", ok]) == 0
+    assert "is the Judge's" in said.getvalue() and inbox.load(n)["status"] == "open" and inbox.unruled_of(inbox.load(n)) == [1], said.getvalue()
+    with open(words, "w") as f:
+        f.write(was)
 
 
 def places_of_an_older_review(t, refused, taken):
@@ -433,6 +593,109 @@ def stacked(t, d, refused, taken):
     taken(t.ask())
 
 
+def final_read(t, d, refused, taken):
+    """(Stage 1734; the user, 2026-12-29: "Fable: C.") A science stage: Opus each round, Fable once on the final version, whole; both locks ask for it."""
+    unread, final = f"{FABLE} has not read its final version", dict(final=True, route="science")
+    tip = t.branch({"native/core/a.cpp": "1\n2\n", "tools/x.py": "f\n"})
+    e = t.ask()
+    refused(e, "it has no review")
+    t.reviewed(tip)
+    refused(e, unread)
+    assert unread in R.brief(e)
+    # Fable's pass alone is no round, and a round by another is no final read
+    os.remove(R.kept_at(tip))
+    t.reviewed(tip, **final)
+    refused(e, "it has no review")
+    t.reviewed(tip)
+    taken(e)
+    assert f"its final version read by {FABLE} at {tip[:9]}: pass" in R.brief(e)
+    for bad, word in ((dict(model=OPUS), "its model is claude-opus-5-6"), (dict(route="full"), "which reads no final version"), (dict(said=False), "no run of"),
+                      (dict(verdict="block", findings=[BLOCKER]), f"{FABLE} blocks its final version (1 blockers)"), (dict(findings=[BLOCKER]), "blocks its final version")):
+        t.reviewed(tip, **{**final, **bad})
+        refused(t.ask(), word)
+    t.reviewed(tip, **final)
+    # after it: documents, main merged, the sign-off's commit; nothing else, and not the science's alone
+    on = t.put("words", {"docs/TDD_1.md": "words\n", "CHANGELOG.md": "words\n"})
+    refused(t.ask(), "stale")
+    t.reviewed(on, since=tip)
+    taken(t.ask())
+    t.main("main goes on", {"tools/z.py": "1\n", "native/core/z.cpp": "1\n"})
+    t.git("merge", "-q", "--no-edit", "origin/main")
+    t.put(f"Stage {t.stage}: signed off by the inbox, on the user's behalf (d; inbox request 1)", {}, None)
+    taken(t.ask())
+    before = t.git("rev-parse", "HEAD")
+    for file in ("native/core/a.cpp", "tools/x.py", "GAME_SPEC.md"):
+        later = t.put("changed after", {file: "1\n3\n"})
+        t.reviewed(later, since=on)
+        refused(t.ask(), f"{FABLE} read {tip[:9]}, not its final version ({file} changed since)")
+        t.git("reset", "-q", "--hard", before)
+    # the read of an older version, and a blocked one's mend: Fable's, going on from its own
+    t.reviewed(tip, "block", [BLOCKER], **final)
+    mend = t.put("the mend", {"native/core/a.cpp": "1\n4\n"})
+    t.reviewed(mend, since=on)
+    refused(t.ask(), "not its final version")
+    t.reviewed(mend, since=tip, **final)
+    taken(t.ask())
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        assert R.finals() == 0
+    assert f"stage-{t.stage} {tip[:9]} block: 1 blockers" in out.getvalue() and "its author: not answered" in out.getvalue(), out.getvalue()
+    assert f"the mend of {tip[:9]}" in out.getvalue() and "in 1 of them" in out.getvalue(), out.getvalue()
+    # what Fable passed each round by the rule before this one stands
+    tip = t.branch({"native/core/a.cpp": "1\n5\n"})
+    t.reviewed(tip, as_before=True)
+    refused(t.ask(), unread)
+    t.reviewed(tip, as_before=True, at=R.final_since() - 60)
+    taken(t.ask())
+    # an ordinary stage asks nothing of Fable
+    t.reviewed(t.branch({"tools/x.py": "plain\n"}))
+    taken(t.ask())
+    runs_final(t, d, refused, taken)
+
+
+def runs_final(t, d, refused, taken):
+    """make review itself: Opus; then, once the rounds have passed it and are answered, Fable once, told nothing of the rounds' findings."""
+    ran = lambda: len([f for f in os.listdir(d) if f.startswith("told")])
+    major = {"severity": "major", "category": "c", "file": "native/core/a.cpp", "line": 2, "text": "Opus says so"}
+    fault = {"severity": "blocker", "category": "c", "file": "native/core/a.cpp", "line": 2, "text": "Fable says so"}
+    tip = t.branch({"native/core/a.cpp": "1\n6\n"})
+    n, said = ran(), json.load(open(os.path.join(d, "answers.json")))
+    json.dump([*said[:n], {"judged": [], "findings": [major]}, {"judged": [], "findings": [fault]}, {"judged": []}, {"judged": []}, {"judged": []}],
+              open(os.path.join(d, "answers.json"), "w"))
+    told = lambda k: open(os.path.join(d, f"told{k}")).read()
+    rows = lambda: [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))]
+    path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
+    out, long = io.StringIO(), "held by the test at line 9 now"
+
+    def answer(rec):
+        R.unanswered(rec)
+        at = R.answers_path(rec["sha"], rec.get("final"))
+        json.dump([{**a, "answer": "mended", "how": long} for a in json.load(open(at))], open(at, "w"))
+    try:
+        with contextlib.redirect_stdout(out):
+            assert R.run() == 0 and R.load(tip)["model"] == OPUS and "once more" in out.getvalue(), out.getvalue()
+            assert R.run() == 2 and ran() == n + 1 and "not answered" in out.getvalue(), "the final read is made once: after the rounds' findings are answered"
+            answer(R.load(tip))
+            assert R.run() == 1 and rows()[-1]["model"] == FABLE and rows()[-1]["final"] is True, out.getvalue()
+            assert R.load(tip)["verdict"] == "pass" and R.load(tip, final=True)["verdict"] == "block" and not R.load(tip, final=True)["since"]
+            assert "Opus says so" not in told(n + 1) and "+6" in told(n + 1), "Fable is told what Opus found: the count would be worth nothing"
+            assert R.run() == 1 and ran() == n + 2, "a commit it blocked is read by it again"
+            refused(t.ask(), "blocks its final version")
+            mend = t.put("mended", {"native/core/a.cpp": "1\n7\n"})
+            assert R.run() == 2 and ran() == n + 2 and f"final-{tip}" in out.getvalue(), out.getvalue()
+            answer(R.load(tip, final=True))
+            assert R.run() == 0 and rows()[-1]["model"] == OPUS and "final" not in rows()[-1], out.getvalue()
+            assert R.run() == 0 and rows()[-1]["model"] == FABLE and rows()[-1]["since"] == tip and "Fable says so" in told(n + 3), out.getvalue()
+            taken(t.ask())
+            assert R.run() == 0 and ran() == n + 4, "a stage read at its final version is read again"
+            # an ordinary stage: one run, by Opus
+            t.branch({"tools/x.py": "an ordinary one\n"})
+            assert R.run() == 0 and R.run() == 0, out.getvalue()[-1500:]
+            assert ran() == n + 5 and rows()[-1]["model"] == OPUS
+    finally:
+        os.environ["PATH"] = path
+    assert mend
+
+
 def not_yet(t, d, out):
     """(Stage 1639) A review is not spent before a gate has passed, nor on findings nobody answered."""
     import ask_gate
@@ -447,6 +710,15 @@ def not_yet(t, d, out):
         assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
     finally:
         ask_gate.look = was
+    for name in ("budget_alone", "budget_owed"):  # (Stage 1726) nor on a branch whose passes' record is not its own, or is owed
+        was = getattr(ask_gate, name)
+        try:
+            setattr(ask_gate, name, lambda tip, root=None, **k: "the record is not as it should be" if (tip, root) == (sha, R.REPO) else 1 / 0)
+            assert R.not_ready(sha, None) == ["the record is not as it should be. Told here for nothing"], (name, R.not_ready(sha, None))
+            assert R.run(again=True) == 2 and runs() == n, name
+            assert not R.not_ready(sha, None, "the record is main's own, put right by its owner")
+        finally:
+            setattr(ask_gate, name, was)
     import fail_first
     lacks, fail_first.lacks = fail_first.lacks, lambda tip: ["1 of the 1 cases was not run on main"] if (tip, fail_first.ROOT) == (sha, R.REPO) else 1 / 0
     try:  # (Stage 1697) nor before its new tests were run on main; the same word goes past both
@@ -603,13 +875,15 @@ def self_test():
             refused(t.ask(new), "the session that asked is claude-sonnet-5-5's")
             refused(t.ask(CHEM, author=None), "not known: asked with a branch's tools from before Stage 1591: merge main and ask again")
 
-            # the kernel and the physics go to Fable; what a puzzle's words need, to the light route; the strongest of a change's
+            # the kernel and the physics go to Fable at the end; what a puzzle's words need, to the light route; the strongest of a change's
             t.branch({"native/core/a.cpp": "2\n", "data/puzzles/p.json": "{1}\n"})
             tip = t.git("rev-parse", "HEAD")
             e = t.ask()
-            t.reviewed(tip, route="full")
-            refused(e, "its files need science")
-            assert t.reviewed(tip)["model"] == FABLE
+            t.reviewed(tip, route="light")
+            refused(e, "its files need full")
+            assert t.reviewed(tip)["model"] == OPUS
+            refused(e, f"{FABLE} has not read its final version")
+            assert t.reviewed(tip, final=True, route="science")["model"] == FABLE
             taken(e)
             routing = R.rules("routing.json")
             for files, want in ((["data/puzzles/p.json", "docs/TDD_1.md"], "light"), (["data/thermal.json"], "science"), (["native/game/src/ui.cpp"], "full"),
@@ -618,6 +892,8 @@ def self_test():
                                 *((["data/%s.json" % f], "full") for f in ("gestures", "about", "knobs", "palette", "structure_pictures")),
                                 (["data/glass_modes.json"], "science"), (["data/palette.json", "data/thermal.json"], "science")):
                 assert R.route_of(files, routing) == want, (files, want)
+
+            final_read(t, d, refused, taken)
 
             # the inbox's override: with a reason, kept and said; for the commit it was given for alone
             t.branch({"tools/x.py": "8\n"})
@@ -677,6 +953,7 @@ def self_test():
     assert "no ask" in R.judged("stage-1", None, "def" + "0" * 37)
     # the rules as they stand here
     routing = json.load(open(os.path.join(here, "routing.json"), encoding="utf-8"))
+    assert routing["rounds"] == {"science": "full"} and routing["routes"]["science"]["model"].startswith("claude-fable-"), "the user, 2026-12-29: \"Fable: C.\""
     assert set(routing["order"]) == set(routing["routes"]) and all(r["route"] in routing["order"] for r in routing["rules"])
     assert all(r["model"].startswith(("claude-opus-", "claude-fable-")) for r in routing["routes"].values()), "a reviewer weaker than the gate allows"
     print("review_gate: self-test ok")

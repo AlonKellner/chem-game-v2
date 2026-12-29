@@ -38,6 +38,8 @@ for f in $(cd engines/godot && find tests $( [ -d scripts ] && echo scripts ) $(
 		exit 1
 	fi
 done
+# (Stage 1733) the game itself, opened by a tool, keeps to the folder it is given (Windows: held by the package's smoke alone)
+case "$(uname -s)" in Darwin|Linux) at_home python3 -I tools/own_user.py --try "$GODOT" || exit 1 ;; esac
 LOG=$(mktemp "${TMPDIR:-/tmp}/chem_gut.XXXXXX")
 # (Stage 797) at most SUITE_MOST_S (it takes some 20 s), and one stopped by it fails: hung, it held a runner two hours
 at_home perl -e 'alarm shift; exec @ARGV' "${SUITE_MOST_S:-300}" "$GODOT" --headless --path engines/godot -s addons/gut/gut_cmdln.gd -gconfig= -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit > "$LOG" 2>&1

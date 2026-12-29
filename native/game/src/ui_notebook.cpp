@@ -272,6 +272,15 @@ auto Ui::Impl::refresh_face() -> void {
 		message = held;
 		held_back_said = held;
 	}
+	// (Stage 1713) the words about the person's gear at a hazardous hold, told once by the notice line, whole: the Warning is
+	// in the notices panel, which is shut in play. A bench's first view only sets the count (what was said before is not news).
+	if (lab_view.person_said_n != person_said_seen) {
+		if (lab_view.person_said_n > person_said_seen && person_said_seen_set) {
+			message = lab_view.person_said;
+		}
+		person_said_seen = lab_view.person_said_n;
+	}
+	person_said_seen_set = true;
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
 	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);
@@ -332,7 +341,7 @@ auto Ui::Impl::circuit_press(float x, float y) -> bool {
 
 auto Ui::Impl::notices_press(float x, float y) -> bool {
 	if (notices_button().has(x, y)) {
-		notices_open = !notices_open;
+		right_event(right_panel::Event::NoticesPressed);
 		debug_open = debug_open && !notices_open;
 		return true;
 	}
@@ -340,7 +349,7 @@ auto Ui::Impl::notices_press(float x, float y) -> bool {
 		return false;
 	}
 	if (notices_close().has(x, y)) {
-		notices_open = false;
+		right_event(right_panel::Event::NoticesPressed); // (open: this shuts them)
 		return true;
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -696,12 +705,8 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	}
 	if (notebook_tab == 1) {
 		if (notebook_rect("calc:compendium").has(x, y)) { // (Stage 1404) the compendium's list, where a page's calculator is
-			notebook_tab = 2;
-			reference_page = 1;
-			page_trail.clear();
-			if (!page_open.empty()) {
-				page_back_to();
-			}
+			open_tables(1); // (Stage 1712) the tables' tab, where the compendium is now
+			page_shut();
 			calc_focus = -1;
 			return true;
 		}
@@ -720,9 +725,8 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 			if (Rect strip; ref_button(k, strip) && strip.has(x, y)) { // (Stage 1486: the pages the bench gives, in two rows)
 				if (k <= 1) { // (Stage 1487) "elements" and "compendium": the compendium's table and its list, one state with its switch
 					const bool table = k == 0, gently = comp_views_shown();
-					if (!page_open.empty() && (reference_page == 1 || table)) { // (Stage 1295) the compendium again: its views
-						page_trail.clear();
-						page_back_to();
+					if (reference_page == 1 || table || from_mixture()) { // (Stage 1295) the compendium again: its views
+						page_shut();
 					}
 					comp_choose(table, gently);
 					reference_page = 1;
@@ -735,6 +739,8 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		}
 		if (ref_table_shown()) {
 			ref_press(x, y); // (Stage 1486, §13.35) a table's why, a marker, a row
+		} else if (reference_page == MIXTURES_PAGE) {
+			mixtures_press(x, y); // (Stage 1730)
 		} else if (nb_body() && page_shown()) { // (Stage 1649: the notebook's own: not what the reference tab shows under another page)
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
 		} else if (nb_body() && compendium_shown()) {
@@ -949,7 +955,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const int in_hand = std::exchange(drag, -1);
 	// (Stage 679) Supplies open while it is made: the supply's body where the panel opens on the screen, as it is seen
 	const Side left_was = left_notes;
-	const std::array<double, 6> drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
+	const decltype(drawn_share) drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
 	left_notes.hover = Drawer::Supplies;
 	drawn_share[static_cast<size_t>(Drawer::Supplies)] = 1.0;
 	capture_only = supply;

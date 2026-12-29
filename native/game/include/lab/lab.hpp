@@ -311,6 +311,12 @@ struct ItemView {
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
 	double pores_ml = 0.0; // (Stage 773) the liquid its solids' pores hold, drained (GAME_SPEC §11 A wet solid holds its liquid)
+	// (Stage 1689, GAME_SPEC §13 `tip`) the liquid that stands free, mL: what neither its solids' pores nor a filter's paper keep
+	// wet (`free_liquid_m3`); over `SLURRY_FREE_ML` with a solid of grains (SETTLING_GRAINS or more, not a lump) in it, it is a
+	// slurry: a hand tips pieces, not grains in liquid (`slurry_of`: the lab's verdict, the one the screen offers its chip by)
+	static constexpr double SLURRY_FREE_ML = 0.1; // (a drop or two, as `residue_only`'s: Stage 773)
+	double loose_ml = 0.0;
+	bool slurry = false;
 	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
 	bool block = false;
 	// (Stage 661) and it has let go of its glass, melted at its faces: one free piece, afloat where its liquid bears it
@@ -387,6 +393,8 @@ struct ItemView {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
+	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
+	std::vector<std::string> hold_unguarded;
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength; cracked, where (cm over
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
@@ -877,6 +885,11 @@ struct LabView {
 	// the screen, since an Event notice is read only in the notebook's notices panel, which is shut. A refusal has
 	// `message` and this is its other half: taken, but not in full. The screen shows it where a refusal's reason goes.
 	std::string held_back;
+	// (Stage 1713, GAME_SPEC §13) the last words said of the gear the person wore at a hazardous hold (a lift without it, a put-down
+	// after), and how many such words the lab has said: the screen tells each once, by its notice line, where a Warning in the
+	// notices panel is read by nobody. Not state.
+	std::string person_said;
+	uint64_t person_said_n = 0;
 	double mass_g = 0.0;
 	double energy_j = 0.0;
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person at the bench: their lungs' health and what the room's air is

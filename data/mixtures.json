@@ -30,11 +30,12 @@
 					{"constituent": "xenon", "x": 0.0000001}
 				],
 				"ignore": ["steam"],
+				"ignored_at_most": 0.5,
 				"foreign": 0.01,
 				"total": 0.9999971
 			},
 			"source": ["picard2008cipm"],
-			"rule": "dry air as the CIPM-2007 formula's Table 1 states it: the table's air is nitrogen, oxygen and carbon dioxide (the last the source's assumed background for laboratory air); argon (9.332 mmol/mol) is not a species of the table, and the noble and trace gases are left out, so the fractions are the source's own and do not sum to one"
+			"rule": "dry air: nitrogen, oxygen and a little carbon dioxide, here in real air's shares (the CIPM-2007 formula, for a laboratory's air). They do not sum to 100 %: argon and traces of other gases are the rest, and the lab's own air is made without those"
 		},
 		{
 			"id": "brine",
@@ -60,7 +61,7 @@
 			],
 			"proportions": {"solute": "calcium_hydroxide", "basis": "molality", "min": 0.01827, "foreign": 0.01},
 			"source": ["nist2024srm2193b"],
-			"rule": "water near saturation with calcium hydroxide, which is 0.0203 mol per kg at 25 C (NIST SRM 2193b's certificate): a solution from nine tenths of that up, the lime lying or not; one that is not saturated is not called so"
+			"rule": "water saturated, or nearly, with calcium hydroxide: 0.0203 mol per kg at 25 °C (NIST SRM 2193b's certificate). A solution from nine tenths of that up is called limewater here, with or without lime lying in it; a weaker one is not"
 		}
 	]
 }

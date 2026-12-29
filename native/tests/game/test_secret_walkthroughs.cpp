@@ -166,3 +166,14 @@ TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight
 		CHECK(weighed);
 	}
 }
+
+// (Stage 1740, the review minor of 1729) The density jar of 17a, 17b and 18 tells its details to a right-click at its centre: nothing else stands there
+// (a goal's label above a tray covered it when 18's jar stood at row 21, the square 17a and 17b's stands at; so 18's stays at row 22).
+TEST_CASE("the density jar of 17a, 17b and 18 opens its details to a right-click at its centre (Stage 1740)") {
+	for (const char *puzzle : { "same_room", "same_weight", "heavier_for_size" }) {
+		CAPTURE(puzzle);
+		Hand h(puzzle);
+		const std::string d = h.details("cylinder");
+		CHECK_MESSAGE(!std::isnan(told(d, "mL solids and liquids")), "the jar's details were not opened: [" << d << "]");
+	}
+}

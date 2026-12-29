@@ -6500,6 +6500,30 @@ are known and neither is mended: the guide's skin temperature is measured 80 µm
 temperature used here, and its thresholds under one minute are **drawings** (Figures A.2 to A.6) rather than numbers,
 so nothing holds this law at the ten-second contact a carry actually lasts -- the very range puzzle 2a turns on.
 
+## What a held vessel asks of the person (Stage 1708)
+
+GAME_SPEC §13.24. Read 2026-12-28. `data/burn.json` ("corrosive", "guards"); `lab::burn::corrosive`, `lab::burn::guards`.
+
+**UN GHS**, *Globally Harmonized System of Classification and Labelling of Chemicals*, Tenth revised edition
+(ST/SG/AC.10/30/Rev.10), **read** from the UN Digital Library's copy,
+`https://digitallibrary.un.org/record/4030607/files/1391662_EN.pdf` (UNECE's own page refuses automated fetches), its text layer.
+
+- **3.2.2.5** (and 3.2.3.1.3 for a mixture): "A substance with pH <= 2 or >= 11.5 is therefore considered to cause skin
+  corrosion (Category 1) in this tier if it has a significant acid/alkaline reserve or if no data for acid/alkaline
+  reserve are available. However, if consideration of acid/alkaline reserve suggests the substance may not be corrosive
+  despite the extreme pH value, the result is considered inconclusive within this tier". The lab takes the **pH alone**
+  (the lab models no acid/alkaline reserve), so a weakly buffered liquid of extreme pH, which the GHS may class lower, is
+  classed corrosive here: the lab reads as the GHS does where no reserve data are available.
+- **Annex 3, P280**: "Wear protective gloves/protective clothing/eye protection/face protection/hearing protection/...".
+  It names no respiratory protection: that is **P284**, "In case of inadequate ventilation wear respiratory protection".
+  The lab has gloves, a lab coat (protective clothing) and goggles (eye protection), and **no face shield and no ear
+  defenders**: a corrosive liquid asks the three it has, not the two it has not.
+
+What the lab does with it: a held vessel is hazardous where its wall burns a bare hand (the burn law above, whatever is
+worn) or its liquid is corrosive by that pH; heat asks the gloves, a corrosive asks the gloves, coat and goggles; no hold
+hazard asks the mask (the air's harm is the room's, not a held vessel's). Gate test: `worn_throughout: puzzle 2a's own
+acid is at pH 2 or below on the opened bench, read from the lab (Stage 1708)`.
+
 ## Salt flames held to their spectra (Stage 1195)
 GAME_SPEC §12.5. Read 2026-12-24 (`docs/TDD_1195_FLAME_COLOURS.md`). `data/flame.json` "bands", "model"; `lab::flame`.
 - **Meyerriecks and Kosanke**, "Color values and spectra of the principal emitters in colored flames", J. Pyrotechnics
@@ -6894,6 +6918,8 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   gases are `omitted`, kept with their fractions so that the row's own total is checked, never renormalised: argon because the table lacks it, the rest (helium,
   hydrogen and methane are species of the table) because each is a part in a million or less of air, which a vessel is not asked to hold.
   The recognizer's relative tolerances (nitrogen 1 %, oxygen 3 %, carbon dioxide 50 %) and the `foreign` share (1 % of a vessel's gas or dissolved mass) are choices, not a source's.
+- (Stage 1704) `ignored_at_most` 0.5, air's: a vessel whose gas is more than half steam is steam's, not air (the source's air is dry and counts vapour as a separate mole fraction a vessel of air cannot raise past saturation); a stated choice, `data/sources.json`'s design entry.
+- (Stage 1704) NIST SRM 2193b's 0.0203 mol/kg does not say per kg of water or per kg of solution; at this strength the two differ by about 0.15 %, far inside the row's nine tenths (0.01827). Read from the page images by the Judge, 2026-12-28 (the certificate's pH(S) table was compared from the text layer only, not by him): `docs/reads/MIXTURES_SOURCES_READ.md`.
 - **Brine**: USGS, "National Brackish Groundwater Assessment: Sources of Dissolved Solids in Brackish Groundwater" (archived 2025-02-02): "Brine is water that contains
   very large amounts of dissolved salts (total dissolved-solids concentration greater than 35,000 milligrams per liter)"; and the Water Science School's "Saline Water
   and Salinity" (archived 2025-08-01): the concentration is "the amount (by weight) of salt in water, as expressed in parts per million", 10,000 ppm is one percent,
@@ -6910,3 +6936,8 @@ Nothing is fitted: a number is a source's or a choice named as one (`data/source
   bronze: no material in the kernel), dilute acids and normal saline (the sources that were found give per volume, which the recognizer does not read).
 
 Confidence: good for air's fractions and brine's threshold, medium for the limewater range's lower end (a choice).
+
+Read again (Stage 1720, `docs/reads/MIXTURES_SOURCES_READ.md`), fetched 2026-12-28 from the publishers' open copies, kept in `~/Library/Caches/chem-game-v2/sources/` (not in git):
+- Picard et al. 2008 (NIST-hosted copy), https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf, sha256 `0266277b62e34253a36af817e70af4ffbe74f079ed7c35ce3770477c2ea822e3`, folder `mixtures_1720_cipm2007/`: all twelve fractions and the total 1 - 2.9e-6 are Table 1's and the text's.
+- NIST SRM 2193b certificate (23 December 2024), https://tsapps.nist.gov/srmext/certificates/2193b.pdf, sha256 `da4aef6b4faf3ecdbad35563ff7de7332429f2c9e659cd5eed063cf3e686bd45`, folder `mixtures_1720_srm2193b/`: 0.0203 mol kg-1 at 25 C, p. 2.
+No number differs; the table lists what could not be checked.

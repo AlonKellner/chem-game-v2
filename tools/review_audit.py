@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""The review gate's step 2 (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md): what the reviews cost and what they were worth.
+"""The daily audit (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md: what the reviews cost and what they were worth; Stage 1702,
+docs/TDD_1702_THE_WIDER_AUDIT.md: of everything that makes landings).
 
   review_audit.py run [--if-due]   # make review-audit: the day's audit by Fable, its request put in the inbox (some minutes)
   review_audit.py card [--hours N] # make review-card: the scorecard alone, no model asked
   review_audit.py blocks           # every block, what became of it
+  review_audit.py trend            # make trend: the efficiency by day, the strategies and what they moved (Stage 1711)
+  review_audit.py strategy 'WHAT' [--began '2026-12-26 18:44'] [--figure NAME] [--by WHO] [--ended [WHEN]]   # make strategy: one begun, or ended
   review_audit.py --self-test
 
 The user, 2026-12-26: "randomly sample some of the reviews each day, and inspect them with ... Fable, whose goal will be to
@@ -14,7 +17,7 @@ all, it should not adhere to your [the Inbox's] preferences if it decides agains
 
 An audit changes no rule by itself. It writes down, marks its decisions in the ideas' file and asks the Inbox; a change is a
 stage of its own. One that would change a rule of the user's own (a cheaper model's stage never lands unreviewed; required.json)
-goes to the user at once.
+goes to the user at once; so does (Stage 1702) one on money, releases, git history, CLAUDE.md, permissions, hooks or a loosened test.
 """
 import collections
 import fcntl
@@ -29,27 +32,40 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audit_records as R  # noqa: E402
+import audit_trend as T  # noqa: E402
+import meter  # noqa: E402
 import landing_kind  # noqa: E402
 import review_gate as G  # noqa: E402
 
 MODEL, EFFORT = "claude-fable-5-2", "high"
-PROMPT = "audit_v1.md"      # in tools/review, read from main as the reviewer's is
+PROMPT = "audit_v4.md"      # in tools/review, read from main as the reviewer's is
 FIRST_USD, FIRST = 15.0, 3  # (Stage 1635; the inbox, request 1776) an audit in all, the first three; then what the last one named
-LEAST_USD, MOST_PCT = 5.0, 2.0  # its bounds: enough to decide, and about 2 % of a week's use over seven days
-DECIDE_USD = 5.0            # of it, kept for the day's decisions (Stage 1638: the first had $3 and reached it as it answered)
+LEAST_USD, MOST_USD = 5.0, 25.0  # its bounds: enough to decide, and (Stage 1702, the Judge) about 3 % of a week's use over seven days
+DECIDE_USD = 10.0           # of it, kept for the day's looks and decisions (Stage 1638: the first had $3 and reached it as it answered; Stage 1702: every area)
 SAMPLE_USD = 3.0            # a sampled stage's most, both its turns; a new one is begun only with this left
 DUE_H = 20.0
 SAMPLE_H = 48.0             # landings an audit samples from
 CARD_H = 72.0               # the scorecard's window (the ideas' file: "measured over 72 h")
 LARGE = 300                 # lines of a change passed with no finding that is always looked at
 RUN_MOST_S = 45 * 60
-PCT_USD = 54.0              # dollars at list price a % of the week's use (the Inbox, 2026-12-27: $13 is 0.24 %)
+ASK_MOST = 5000             # (Stage 1726) characters of the audit's request: 12-29's, of 33000, was cut off before its second decision
 # dollars a million tokens (input, a cache write for 5 minutes, for an hour, a cache read, output), list prices of 2026-12-10;
 # they give back the costs of the runs in runs.jsonl
 PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
 OUTCOMES = ("confirmed", "refuted", "petty", "cannot_tell")
 DECISIONS = ("implement", "shadow", "reject", "wait")
 USERS = "required.json"
+# (Stage 1702) what is the user's alone to change: said by the auditor, or named by a decision's words
+USERS_OWN = re.compile(r"required\.json|CLAUDE\.md|settings(\.local)?\.json|\bpermissions?\b|\bhooks?\b|\breleases?\b|force.push|rewrit\w+ (of )?(git )?history|git history"
+                       r"|\b(money|billing|subscription|paid|pay for)\b|\bloosen|\bwiden\w* (a |the )?(test|limit|tolerance)|\b(drop|delete|remove|skip)\w* (a |the )?tests?\b", re.I)
+# (the user, 2026-12-28) what the audit looks at: every area shortly each day, one group of them deeply, each group within DEEP_DAYS
+AREAS = {"stages": ("stage quality and the fixes that follow", "stage choice"), "reviews": ("reviews", "the audit itself"), "sessions": ("open sessions", "prompts"),
+         "setup": ("processes", "the setup's structure", "automations"), "machines": ("CI", "the host machine"), "playtests": ("playtests",)}
+DEEP_DAYS = 7
+MOVED = ("moved", "did not move", "cannot tell")
+SURE = ("the figures show it", "likely", "a guess")
+CAME = ("yes", "in part", "no", "too early", "cannot tell")
 
 
 def inbox_root():
@@ -198,7 +214,7 @@ def blocks(rows=None, asks=None, spent=()):
         nxt = next((x for x in after if x["sha"] != r["sha"]), None)
         until = next((k for k, x in enumerate(after) if x["verdict"] == "pass"), None)
         try:
-            rec = G.load(r["sha"]) or {}
+            rec = G.load(r["sha"], bool(r.get("final"))) or {}
         except G.Unknown:
             rec = {}
         found = rec.get("findings", [])
@@ -269,7 +285,8 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     spent = [a for a in (answers(since) if spent is None else spent) if a[0] >= since]
     lands = [x for x in (landings(since) if lands is None else lands) if x["at"] >= since]
     bad = broke(asks, since)
-    by, wrote = collections.defaultdict(collections.Counter), {}
+    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder())
+    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w)  # (Stage 1726: a review's dollars by its own model's weight)
     for x in lands:
         fam, session = written_by(x["n"], asks)
         wrote[x["n"]] = fam
@@ -281,22 +298,25 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     for _, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
         if s in of:
             by[family(m)]["author_usd"] += c
+            by[family(m)]["pct"] += meter.pct({m: c}, w)
     mine = [r for r in rows if r["at"] >= since]
     for r in mine:
         fam = wrote.get(number(r["branch"])) or written_by(number(r["branch"]), asks)[0]
         by[fam]["review_usd"] += r.get("cost_usd") or 0
+        by[fam]["pct"] += took(r)
     out = {"at": now, "hours": hours, "reviews": len(mine), "review_usd": round(sum(r.get("cost_usd") or 0 for r in mine), 2),
+           "review_pct": round(sum(map(took, mine)), 2), "meter": meter.said(w, now),
            "blocked": sum(r.get("verdict") == "block" for r in mine), "by_model": {}, "by_route": {}, "rounds": {}}
     for f, c in sorted(by.items()):
         n, usd = c["game"], c["author_usd"] + c["review_usd"]
         landed = c["game"] + c["fix"] + c["tooling"]
         out["by_model"][f] = {"game": n, "fix": c["fix"], "tooling": c["tooling"], "author_usd": round(c["author_usd"], 2), "review_usd": round(c["review_usd"], 2),
-                              "usd_per_game_landing": round(usd / n, 2) if n else None, "pct_per_game_landing": round(usd / n / PCT_USD, 3) if n else None,
+                              "usd_per_game_landing": round(usd / n, 2) if n else None, "pct_per_game_landing": round(c["pct"] / n, 3) if n else None,
                               "escapes_per_100": round(100 * c["broke"] / landed, 1) if landed else None}
     for name in sorted({(r["route"], bool(r.get("since"))) for r in mine}):
         got = [r for r in mine if (r["route"], bool(r.get("since"))) == name]
         out["by_route"][f"{name[0]}, {'going on' if name[1] else 'whole'}"] = {
-            "runs": len(got), "usd": round(sum(r.get("cost_usd") or 0 for r in got), 2), "blocked": sum(r.get("verdict") == "block" for r in got)}
+            "runs": len(got), "usd": round(sum(r.get("cost_usd") or 0 for r in got), 2), "pct": round(sum(map(took, got)), 2), "blocked": sum(r.get("verdict") == "block" for r in got)}
     out["without_gate"] = [{"branch": r["branch"], "why": r["without_gate"]} for r in mine if r.get("without_gate")]  # (Stage 1642; the inbox, request 1780)
     for r in mine:
         out["rounds"][r["branch"]] = out["rounds"].get(r["branch"], 0) + 1
@@ -310,19 +330,20 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
 
 
 def card_text(c):
-    out = [f"The last {c['hours']:.0f} h (at most {CARD_H:.0f}, and none before a stage's author was kept): {c['reviews']} reviews, ${c['review_usd']} (about {c['review_usd'] / PCT_USD:.1f} % of a week's use), "
+    out = [f"The last {c['hours']:.0f} h (at most {CARD_H:.0f}, and none before a stage's author was kept): {c['reviews']} reviews, ${c['review_usd']} ({c['review_pct']} % of a week's use), "
            f"{c['blocked']} blocked; audits ${c['audit_usd']}.",
            "written by       game  fix  tooling  authors $  reviews $  $ a game landing (% of a week)  broke main per 100"]
     for f, m in c["by_model"].items():
         per = f"{m['usd_per_game_landing']} ({m['pct_per_game_landing']} %)" if m["usd_per_game_landing"] is not None else "none landed"
         out.append(f"{f:15} {m['game']:5} {m['fix']:4} {m['tooling']:8} {m['author_usd']:10.2f} {m['review_usd']:10.2f}  {per:30} {m['escapes_per_100']}")
-    out += [f"{r}: {v['runs']} runs, ${v['usd']}, {v['blocked']} blocked" for r, v in c["by_route"].items()]
+    out += [f"{r}: {v['runs']} runs, ${v['usd']} ({v['pct']} %), {v['blocked']} blocked" for r, v in c["by_route"].items()]
     most = sorted(c["rounds"].items(), key=lambda kv: -kv[1])[:8]
     out.append(f"rounds a branch: {sum(c['rounds'].values()) / max(1, len(c['rounds'])):.1f}; the most: " + ", ".join(f"{b} {n}" for b, n in most))
     early = c.get("without_gate") or []
     out.append(f"reviews made before a gate had passed (WITHOUT_GATE): {len(early)}" + "".join(f"; {e['branch']}: {e['why'][:160]}" for e in early))
     out.append("blocks: " + (", ".join(f"{k} {v}" for k, v in sorted(c["outcomes"].items())) or "none")
                + (f"; right {c['precision']:.0%} of those judged" if c["precision"] is not None else ""))
+    out.append(f"The meter: {c['meter']}.")
     return "\n".join(out)
 
 
@@ -370,7 +391,98 @@ def budget(before):
     whole = [a["said"] for a in before if a.get("said")]
     if len(whole) < FIRST:
         return FIRST_USD
-    return min(max(float(whole[-1].get("budget_usd") or FIRST_USD), LEAST_USD), MOST_PCT * PCT_USD / 7)
+    return min(max(float(whole[-1].get("budget_usd") or FIRST_USD), LEAST_USD), MOST_USD)
+
+
+# (Stage 1702) the figures of a scorecard a decision can be held to: each from one card
+def _of(c, *names):
+    return sum(m[n] or 0 for m in c["by_model"].values() for n in names)
+
+
+FIGURES = {
+    "game landings a day": lambda c: 24 * _of(c, "game") / c["hours"],
+    "dollars a game landing": lambda c: _of(c, "author_usd", "review_usd") / _of(c, "game"),
+    "dollars of reviews a landing": lambda c: c["review_usd"] / _of(c, "game", "fix", "tooling"),
+    "rounds a branch": lambda c: sum(c["rounds"].values()) / len(c["rounds"]),
+    "share of blocks that were right": lambda c: c["precision"],
+    "landings that broke main, of 100": lambda c: sum((m["escapes_per_100"] or 0) * (m["game"] + m["fix"] + m["tooling"]) for m in c["by_model"].values()) / _of(c, "game", "fix", "tooling"),
+    "another": lambda c: None}
+
+
+def figure(name, c):
+    """The figure NAME of the card C; "" where that card cannot say it."""
+    try:
+        got = FIGURES[name](c)
+    except (KeyError, TypeError, ZeroDivisionError):
+        return ""
+    return "" if got is None else round(got, 2)
+
+
+def called(a, k):
+    """What the K-th decision (from 1) of the audit A is called: a stage that builds it says so in the head of its document."""
+    return f"audit {a['day']}, decision {k}"
+
+
+HEADS = {}
+
+
+def head_of(x):
+    """What the landing X says it is: its title and the head of its own document."""
+    if x["sha"] not in HEADS:
+        m = re.search(r"docs/TDD_\w+\.md", x["subject"])
+        try:
+            HEADS[x["sha"]] = x["subject"] + ("\n" + "\n".join(G.git("show", f"{x['sha']}:{m[0]}").splitlines()[:25]) if m else "")
+        except (G.Unknown, OSError):
+            HEADS[x["sha"]] = x["subject"]
+    return HEADS[x["sha"]]
+
+
+def builders(a, k, d, lands):
+    """The stages of LANDS that say they build D, the K-th decision of the audit A, the oldest first."""
+    cite = called(a, k) if d.get("figure") else f"request {a['asked']}"
+    return [x for x in reversed(lands) if re.search(re.escape(cite) + r"\b", head_of(x))]
+
+
+def begun(before, lands):
+    """(Stage 1711) The strategies the audits BEFORE began: each stage of LANDS that says it builds a decision of theirs, once."""
+    out = {}
+    for a in before:
+        for k, d in enumerate((a.get("said") or {}).get("decisions", []), 1):
+            for x in builders(a, k, d, lands) if d["decision"] in ("implement", "shadow") else ():
+                whose = called(a, k) if d.get("figure") else f"audit {a['day']}"
+                out.setdefault(x["n"], {"at": x["at"], "what": f"Stage {x['n']}: {x['subject'][:140]}", "by": whose, "figure": T.OF_CARD.get(d.get("figure"), T.MAIN)})
+    return list(out.values())
+
+
+def built(before, lands, cards, c):
+    """Every decision to build of the audits BEFORE, with the stages of LANDS that say they build it, the gain it was to bring,
+    and its figure on the day and now (the card C). Those of the first form name their audit's request alone."""
+    out = []
+    for a in before:
+        then = next((x for x in cards if x["at"] == a["at"]), None)
+        for k, d in enumerate((a.get("said") or {}).get("decisions", []), 1):
+            if d["decision"] not in ("implement", "shadow"):
+                continue
+            name = d.get("figure")
+            got = builders(a, k, d, lands)
+            row = {"decision": called(a, k), "title": d["title"], "landed": [f"{x['n']} on {R.day(x['at'])}" for x in got]}
+            if name:
+                row.update(expected_a_week=d["gain"], figure=name, on_the_day=figure(name, then) if then else "", now=figure(name, c))
+            else:
+                row.update(landed_note="every stage of that audit's request, not this decision's alone", expected=d["numbers"][-200:])
+            out.append(row)
+    return out
+
+
+def deep(before, now):
+    """(the groups of areas the deep look may be at, {group: days since its last one, None for never}). Free, until the groups that
+    wait need every day left: then one of those that cannot wait."""
+    first = min((a["at"] for a in before if (a.get("said") or {}).get("deep")), default=now)
+    last = {g: max((a["at"] for a in before if (a.get("said") or {}).get("deep") == g), default=None) for g in AREAS}
+    left = {g: DEEP_DAYS - round((now - (last[g] if last[g] is not None else first)) / 86400) for g in AREAS}
+    order = sorted(AREAS, key=left.get)
+    tight = next((order[:i] for i in range(1, len(order) + 1) if left[order[i - 1]] < i), list(AREAS))
+    return tight, {g: None if at is None else round((now - at) / 86400, 1) for g, at in last.items()}
 
 
 def shape(**fields):
@@ -378,12 +490,19 @@ def shape(**fields):
 
 
 TEXT = {"type": "string"}
+TREND = shape(shows=TEXT, causes={"type": "array", "items": shape(cause=TEXT, sure={"type": "string", "enum": list(SURE)}, separates=TEXT)})
 BLIND = shape(summary=TEXT, findings=FINDINGS)
 COMPARE = shape(missed=FINDINGS, wrong={"type": "array", "items": shape(finding=TEXT, why=TEXT)}, grade={"type": "string", "enum": ["good", "fair", "poor"]}, why=TEXT)
 DAY = shape(
+    trend=TREND, strategies={"type": "array", "items": shape(strategy=TEXT, moved={"type": "string", "enum": list(MOVED)}, why=TEXT)},
     outcomes={"type": "array", "items": shape(sha=TEXT, outcome={"type": "string", "enum": list(OUTCOMES)}, why=TEXT)},
     decisions={"type": "array", "items": shape(idea={"type": "integer"}, title=TEXT, decision={"type": "string", "enum": list(DECISIONS)},
-                                               how=TEXT, numbers=TEXT, users_word={"type": "boolean"})},
+                                               how=TEXT, numbers=TEXT, users_word={"type": "boolean"},
+                                               figure={"type": "string", "enum": list(FIGURES)}, gain={"type": "number"})},
+    areas={"type": "array", "items": shape(area={"type": "string", "enum": [a for g in AREAS.values() for a in g]}, said=TEXT)},
+    deep={"type": "string", "enum": list(AREAS)}, deep_found=TEXT,
+    gains={"type": "array", "items": shape(decision=TEXT, came={"type": "string", "enum": list(CAME)}, why=TEXT)},
+    no_less={"type": "array", "items": shape(place=TEXT, holds={"type": "boolean"}, why=TEXT)},
     look_at={"type": "array", "items": {"type": "integer"}}, budget_usd={"type": "number"}, note=TEXT, summary=TEXT)
 
 
@@ -449,7 +568,7 @@ def looked_at(x, why, system, rows, ask_one):
         for r in rows:
             if number(r["branch"]) == x["n"] and r.get("verdict"):
                 try:
-                    rec = G.load(r["sha"]) or {}
+                    rec = G.load(r["sha"], bool(r.get("final"))) or {}
                 except G.Unknown:
                     rec = {}
                 reviews.append({"sha": r["sha"][:9], "route": r["route"], "model": r["model"], "verdict": r["verdict"], "cost_usd": r.get("cost_usd"),
@@ -472,9 +591,8 @@ def ideas_path():
 
 
 def held(d):
-    """Whether decision D waits for the user: it would change one of the user's own two rules, by the auditor's word or because
-    it names their file."""
-    return d["decision"] in ("implement", "shadow") and (bool(d["users_word"]) or USERS in f"{d['title']} {d['how']}")
+    """Whether decision D waits for the user: it would change what is theirs alone, by the auditor's word or by its own words."""
+    return d["decision"] in ("implement", "shadow") and (bool(d["users_word"]) or bool(USERS_OWN.search(f"{d['title']} {d['how']}")))
 
 
 def marked(text, day, decisions):
@@ -514,9 +632,17 @@ def marked(text, day, decisions):
 
 def told(day, said, looked, c, usd, seed, left, most):
     """The request's words."""
-    out = [f"REVIEW AUDIT of {day} (Fable, ${usd:.2f}, seed {seed}). {said['summary']}", "", "SCORECARD", card_text(c), "", "DECISIONS (marked in review_efficiency_ideas.md; none is made yet: each is a stage)"]
-    out += [("- idea %d" % d["idea"] if d["idea"] else "- its own") + f", {d['title']}: {d['decision'].upper()}. {d['how']} [{d['numbers']}]"
-            + (" FOR THE USER, AT ONCE: it would change one of the user's own rules." if held(d) else "") for d in said["decisions"]] or ["- none"]
+    out = [f"DAILY AUDIT of {day} (Fable, ${usd:.2f}, seed {seed}). {said['summary']}", "", "SCORECARD", card_text(c), "", "DECISIONS (marked in review_efficiency_ideas.md; none is made yet: each is a stage, "
+           f"and one of them is built at a time; the stage says in its document's head which it is, as \"{called({'day': day}, 1)}\")"]
+    out += [f"{k}. " + ("idea %d" % d["idea"] if d["idea"] else "its own") + f", {d['title']}: {d['decision'].upper()}. {d['how']} [{d['numbers']}] Expected: {d['gain']:+g} a week, by {d['figure']}."
+            + (" FOR THE USER, AT ONCE: it would change what is the user's own." if held(d) else "") for k, d in enumerate(said["decisions"], 1)] or ["- none"]
+    out += ["", f"THE TREND. {said['trend']['shows']}"] + [f"- {x['sure']}: {x['cause']} What would separate it: {x['separates']}" for x in said["trend"]["causes"]]
+    out += ["", "THE STRATEGIES IN FORCE"] + ([f"- {x['strategy']}: {x['moved']}. {x['why']}" for x in said["strategies"]] or ["- none judged"])
+    seen = {a["area"]: a["said"] for a in said["areas"]}
+    out += ["", f"THE DEEP LOOK: {said['deep']} ({', '.join(AREAS[said['deep']])}). {said['deep_found']}", "", "EVERY AREA"]
+    out += [f"- {a}: {seen.get(a) or 'NOT LOOKED AT'}" for g in AREAS.values() for a in g]
+    out += ["", "EARLIER DECISIONS: DID THE GAIN COME?"] + ([f"- {g['decision']}: {g['came']}. {g['why']}" for g in said["gains"]] or ["- none judged"])
+    out += ["", "RULED TO JUDGE NO LESS, READ AGAIN"] + ([f"- {g['place']}: {'holds' if g['holds'] else 'WRONG, IT JUDGES LESS'}. {g['why']}" for g in said["no_less"]] or ["- none read"])
     out += ["", "STAGES LOOKED AT"]
     for s in looked:
         out.append(f"- {s['stage']} ({s['why_sampled']}, ${s['cost_usd']:.2f}): " + (f"no answer: {s['failed']}" if "failed" in s else
@@ -524,8 +650,33 @@ def told(day, said, looked, c, usd, seed, left, most):
         out += [f"    missed, {f['severity']}: {f['file']}:{f['line']} {f['text']}" for f in s.get("missed", []) if f["severity"] != "minor"]
     if left:
         out.append(f"- not looked at, the audit's ${most:.2f} being spent: {left} more of the sample")
-    out.append(f"\nIts budget: ${most:.2f}; for the next it asks ${said['budget_usd']:.2f} (its own word counts from audit {FIRST + 1} on, ${MOST_PCT * PCT_USD / 7:.2f} at most).")
+    out.append(f"\nIts budget: ${most:.2f}; for the next it asks ${said['budget_usd']:.2f} (its own word counts from audit {FIRST + 1} on, ${MOST_USD:.2f} at most).")
     return "\n".join(out)
+
+
+def in_short(words, path, said):
+    """(Stage 1726) The request of an audit whose WORDS are kept whole at PATH: its summary, every decision with its line there, and
+    where each part begins; ASK_MOST characters at most, so that none is cut off on its way."""
+    rows = words.split("\n")
+    at = lambda start, frm=0: next((i for i, r in enumerate(rows[frm:], frm + 1) if r.startswith(start)), 0)
+    first, n = at("DECISIONS ("), len(said["decisions"])
+    clip = lambda text, most: text if len(text) <= most else text[:max(0, most - 3)].rsplit(" ", 1)[0] + "..."
+    parts = [(name, at(start)) for name, start in (("scorecard", "SCORECARD"), ("the trend", "THE TREND."), ("strategies", "THE STRATEGIES"), ("the deep look", "THE DEEP LOOK"), ("every area", "EVERY AREA"),
+                                                  ("earlier decisions", "EARLIER DECISIONS"), ("ruled to judge no less", "RULED TO"), ("stages looked at", "STAGES LOOKED AT"))]
+    tail = f"THE WHOLE, {len(rows)} lines: {path} (" + ", ".join(f"{name} line {i}" for name, i in parts if i) + ")."
+    wrong = [g["place"] for g in said["no_less"] if not g["holds"]]
+    tail += clip(f" RULED NO LESS, AND WRONG: {'; '.join(wrong)}.", 400) if wrong else ""
+    tail += "".join(f"\n{r}" for r in rows if r.startswith("!!"))
+    heads = []
+    for k, d in enumerate(said["decisions"], 1):
+        whole = f"{k}. " + (f"idea {d['idea']}" if d["idea"] else "its own") + f", {d['title']}".split("\n")[0]
+        head = f"{k}. " + (f"idea {d['idea']}, " if d["idea"] else "") + f"{clip(d['title'], 160)}: {d['decision'].upper()}, {d['gain']:+g} a week, line {at(whole, first)}."
+        heads.append(head + (" FOR THE USER, AT ONCE: it would change what is the user's own." if held(d) else ""))
+    top = clip(rows[0], 1800)
+    room = ASK_MOST - len(top) - len(tail) - sum(map(len, heads)) - 200 - 2 * n
+    out = [top, "", f"ALL {n} DECISIONS (none is made yet; each whole, with its numbers, at its line of the file below)" if n else "NO DECISIONS"]
+    out += [f"{h} {clip(' '.join(d['how'].split()), room // n)}" if room // n >= 60 else h for h, d in zip(heads, said["decisions"])]
+    return "\n".join([*out, "", tail])
 
 
 RECORDS = {
@@ -533,32 +684,35 @@ RECORDS = {
     "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
     "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
     "shadow.jsonl": "the shadow (Stage 1642): unreviewed Opus stages read by Opus after they landed, its findings",
-    "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit",
+    "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit; final/: Fable's reads of science stages' final versions (Stage 1734)",
     "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
     "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
-    "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "verdicts.jsonl": "every request's verdict and why",
-    "train.log": "the land trains' log: what failed, what waited"}
+    "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "trend.tsv": "the efficiency: landings by kind, the usage and landings per 1 % of it, by UTC day and over a rolling 24 h; the week's landings as they were expected; a day's waits, times asked and dollars",
+    "strategies.tsv": "every strategy begun, by an audit's stage or by the Judge or the user: its figure before and since, and what else began with it", "verdicts.jsonl": "every request's verdict and why",
+    "train.log": "the land trains' log: what failed, what waited", "decisions.json": "every decision to build of the earlier audits: the stages that say they built it, its figure then and now"}
 
 
-def desk(tree, c, rows, asks, spent, now):
+def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
     """The records an audit may read, copied into TREE's AUDIT/: what it does there touches nothing."""
     d = os.path.join(tree, "AUDIT")
     os.makedirs(d)
-    root, reviews = inbox_root(), G.folder()
-    shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")])
+    root, reviews, own = inbox_root(), G.folder(), R.names()
+    only = lambda at, names: [n for n in names if os.path.isdir(os.path.join(at, n)) or not n.endswith(".json")]
+    shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=only)
+    if os.path.isdir(os.path.join(reviews, "final")):
+        shutil.copytree(os.path.join(reviews, "final"), os.path.join(d, "reviews", "final"), ignore=only)
     for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl", "shadow.jsonl")},
                      **{n: os.path.join(root, n) for n in ("efficiency.log", "efficiency.json", "METRIC.md", "sessions_plan.py", "review_gate_design.md", "verdicts.jsonl")},
                      "ideas.md": ideas_path(), "train.log": os.path.join(os.path.dirname(root), "land", "train.log")}.items():
         if os.path.exists(at):
-            shutil.copy(at, os.path.join(d, name))
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write(R.clean(open(at, encoding="utf-8", errors="replace").read(), own))
     with open(os.path.join(d, "scorecard.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(c) + "\n")
     utc = lambda t, form="%m-%d %H:%M": time.strftime(form, time.gmtime(t))
     with open(os.path.join(d, "landings.tsv"), "w", encoding="utf-8") as f:
         for x in landings(now - 14 * 86400):
-            mine = [e for e in asks if e.get("stage") == x["n"] and e.get("kind", "signoff") == "signoff"]
-            first = min((h["at"] for e in mine for h in [e, *e.get("history", [])] if h.get("at")), default=None)
-            again = sum(len([h for h in e.get("history", []) if h.get("verdict") == "asked again"]) + 1 for e in mine)
+            first, again = T.asked(x["n"], asks)
             got = [r for r in rows if number(r["branch"]) == x["n"]]
             f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], title(written_by(x["n"], asks)[1] or "") or "not known", round((x["at"] - first) / 3600, 1) if first else "", again,
                                         len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"]))) + "\n")
@@ -568,11 +722,21 @@ def desk(tree, c, rows, asks, spent, now):
         sums[utc(at, "%m-%d"), names[session], model] += usd
     with open(os.path.join(d, "spending.tsv"), "w", encoding="utf-8") as f:
         f.writelines(f"{day}\t{who}\t{model}\t{usd:.2f}\n" for (day, who, model), usd in sorted(sums.items()))
+    for name, text in (trend or {}).items():
+        if text:
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write(R.clean(text, own))
+    with open(os.path.join(d, "decisions.json"), "w", encoding="utf-8") as f:
+        json.dump(list(standing), f, indent=1, ensure_ascii=False)
     with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
         f.writelines(f"- {n}: {what}{'' if os.path.exists(os.path.join(d, n)) else ' (none yet)'}\n" for n, what in RECORDS.items())
+        without = R.write(d, root, tree, G.PROJECTS, landings(now - 14 * 86400), asks, broke(asks, 0), head_of, now)
+        f.writelines(f"- {n}: {what}{f' (MISSING today: {without[n]})' if n in without else ''}\n" for n, what in R.TABLES.items())
+        f.write("- prompts/: the scripts that start, resume and wake the sessions, their prompts in them\n")
+        f.write("\nNot kept by anything yet:\n" + "".join(f"- {m}\n" for m in R.MISSING))
 
 
-def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow=""):
+def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None):
     fresh = [b for b in done if "outcome" not in b and not b.get("repeat_of")]
     again = collections.Counter(b["branch"] for b in done if b.get("repeat_of"))
     rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
@@ -584,7 +748,29 @@ def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow=""):
             + "\n\nThe stages you looked at today:\n<looked>\n" + json.dumps(looked, indent=1, ensure_ascii=False)
             + "\n</looked>\n\nThe ideas, with what was decided before:\n<ideas>\n" + ideas + "\n</ideas>"
             + (f"\n\nWhere {shadow}. Its blocked stages are among the blocks to judge." if shadow else "")
+            + "".join(f"\n\n<{n}>\n{(trend or {}).get(n) or '(nothing kept, or it could not be made)'}\n</{n}>" for n in ("trend.tsv", "strategies.tsv"))
+            + "\n\nThe groups of areas, with the days since each was last looked at deeply: "
+            + "; ".join(f"{g} ({', '.join(AREAS[g])}): {'never' if (since or {}).get(g) is None else f'{since[g]:g}'}" for g in AREAS)
+            + (". Your deep look may be at any." if len(may) == len(AREAS) else f". None may wait more than {DEEP_DAYS} days: today's deep look is at one of: {', '.join(may)}.")
+            + "\n\nEarlier decisions to build; say of each that has landed whether its gain came:\n<decisions>\n" + json.dumps(list(standing), indent=1, ensure_ascii=False) + "\n</decisions>"
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
+
+
+def mended_later(lands):
+    """The game's stages of LANDS that a later fix names."""
+    rows = [r.split("\t") for r in R.fixes(lands, head_of, {}).splitlines()[1:]]
+    return {int(r[1]) for r in rows if r[2] != "0"}
+
+
+def trend_of(now, before, rows, asks, spent):
+    """(Stage 1711) The trend's two tables; one that cannot be made is said so in its place, no audit lost."""
+    try:
+        lands = landings(now - 21 * 86400)
+        mended = mended_later(lands)
+        return T.tables(inbox_root(), G.folder(), now, now - CARD_H * 3600, lands, rows, asks, spent, title, begun(before, lands), mended)
+    except Exception as e:  # (as audit_records.write: a record whose form changed)
+        print(f"!! review-audit: the trend could not be made: {type(e).__name__}: {e}", file=sys.stderr)
+        return {"trend.tsv": f"(it could not be made: {type(e).__name__}: {e})\n", "strategies.tsv": ""}
 
 
 def run(if_due=False, **more):
@@ -613,6 +799,11 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     G.git("fetch", "-q", "origin", "main", ok=(0, 1, 128))
     system = G.git("show", f"{G.MAIN}:{G.DIR}/{PROMPT}")
     day, seed = time.strftime("%Y-%m-%d", time.gmtime(now)), int(now)
+    try:  # (Stage 1726) once a week, what a dollar of each family takes of the week, from the readings kept since
+        if fitted := meter.refit(G.folder(), inbox_root(), G.PROJECTS, PRICES, now):
+            print(f"review-audit: {fitted}", flush=True)
+    except Exception as e:  # the day's audit goes on with the weights it had
+        print(f"!! review-audit: the meter was not fitted: {type(e).__name__}: {e}", file=sys.stderr)
     rows, asks = runs(), requests()
     spent = answers(now - CARD_H * 3600) if spent is None else spent
     done = blocks(rows, asks, spent)
@@ -622,6 +813,9 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     last = next((a["said"] for a in reversed(before) if a.get("said")), {})
     wanted = [x for x in landings(now - 14 * 86400) if x["n"] in last.get("look_at", []) and x["at"] < now - SAMPLE_H * 3600]
     order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))
+    standing = built(before, landings(now - 14 * 86400), lines(os.path.join(G.folder(), "scorecard.jsonl")), c)
+    may, since = deep(before, now)
+    trend = trend_of(now, before, rows, asks, spent)
     looked, usd, most = [], 0.0, budget(before)
     while order and usd + SAMPLE_USD * 0.8 <= most - DECIDE_USD:
         x, why = order.pop(0)
@@ -632,9 +826,9 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     tree = os.path.join(G.folder(), f"tree-audit-day-{os.getpid()}")
     try:
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
-        desk(tree, c, rows, asks, spent, now)
+        desk(tree, c, rows, asks, spent, now, standing, trend)
         left = max(DECIDE_USD, most - usd)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow), DAY, tree, left)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend), DAY, tree, left)
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
@@ -657,9 +851,15 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         print(f"!! review-audit: the ideas' file is not marked: {e}", file=sys.stderr)
     if put is None:
         import inbox
-        put = lambda words: inbox.ask(words, question="Which of these do you order built? What is marked FOR THE USER goes to them at once.", kind="question", cwd=G.REPO)
+        put = lambda words: inbox.ask(words, question="Which of these do you order built? One is built at a time. What is marked FOR THE USER goes to them at once.", kind="question", cwd=G.REPO)
     words = told(day, said, looked, c, usd, seed, len(order), most) + f"\nWhere {shadow}."
-    n = put(words)
+    if said["deep"] not in may:
+        words += f"\n!! Its deep look was at {said['deep']}, where one of {', '.join(may)} was due."
+    path = os.path.join(G.folder(), f"audit_{day}.md")
+    path = path if not os.path.exists(path) else path[:-3] + f"_{seed}.md"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(words + "\n")
+    n = put(in_short(words, path, said))
     keep("audits.jsonl", {**row, "cost_usd": round(usd, 4), "asked": n, "said": said, "not_looked_at": len(order)})
     print(words + f"\nreview-audit: request {n} in the inbox")
     missing = len(fresh) - len({o["sha"] for o in said["outcomes"]} & set(fresh))
@@ -673,9 +873,23 @@ def main(argv):
         import review_audit_test
         return review_audit_test.self_test()
     if argv[:1] == ["run"]:
+        try:  # (Stage 1705: the week's list for the user goes with the daily run, whether an audit is due or not)
+            import review_rulings
+            if n := review_rulings.weekly():
+                print(f"review-audit: {n} no_less rulings listed for the user")
+        except (OSError, ValueError) as e:
+            print(f"!! review-audit: the week's no_less rulings are not listed for the user: {e}", file=sys.stderr)
         return run("--if-due" in argv)
     if argv[:1] == ["card"]:
         print(card_text(card(hours=float(argv[argv.index("--hours") + 1]) if "--hours" in argv else CARD_H)))
+        return 0
+    if argv[:1] == ["strategy"]:
+        print(T.note(G.folder(), argv[1:]))
+        return 0
+    if argv[:1] == ["trend"]:
+        now = time.time()
+        for name, text in trend_of(now, lines(os.path.join(G.folder(), "audits.jsonl")), runs(), requests(), answers(now - CARD_H * 3600)).items():
+            print(f"{name}\n{text}")
         return 0
     if argv[:1] == ["blocks"]:
         for b in blocks():

@@ -6,6 +6,7 @@
 // press on a row pinning its substance's card. The rows of what is not met are never made.
 #include "ui_impl.hpp"
 
+#include "lab/mixtures.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/names.hpp"
 
@@ -70,9 +71,16 @@ auto Ui::Impl::meet_frame() -> void {
 		if (lab_view.secret && lab_view.limits.hides(v.id, "contents")) { // (Stage 1691, §13.10) a secret vessel's contents are told to nobody: not met, so not listed
 			continue;
 		}
+		std::vector<SubstanceView> held; // (the same readout's test, kept for the mixtures' recognizers)
 		for (const SubstanceView &s : v.contents) {
-			if (!s.wall && !(s.phase == 'a' && s.g < 0.00005)) {
+			if (!s.wall && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
 				meet(s.species);
+				held.push_back(s);
+			}
+		}
+		for (const mixtures::Mixture *m : compendium::mixtures_in(held, table_of(view.table))) { // (Stage 1704) a blend of a row is met; one of no row adds none
+			if (memory.meet_mixture(m->id)) {
+				++memory_stamp;
 			}
 		}
 	}
@@ -218,6 +226,26 @@ auto Ui::Impl::comp_chips() const -> std::vector<std::pair<std::string, Rect>> {
 		out.emplace_back(name, r);
 	}
 	return out;
+}
+
+auto Ui::Impl::panel_list_top() const -> float {
+	float foot = 176.0f + CHIP_H;
+	for (const auto &[name, r] : comp_label_layout(comp().labels)) {
+		foot = std::max(foot, r.y + r.h - NOTEBOOK.y);
+	}
+	const float target = std::min(reflayout::LIST_TOP, foot + 12.0f);
+	const auto shown = [&]() {
+		const double t = std::clamp((a11y_clock - ptop_since) / FOCUS_FADE_S, 0.0, 1.0), e = t * t * (3.0 - 2.0 * t);
+		return ptop_from + (ptop_to - ptop_from) * static_cast<float>(e);
+	};
+	if (ptop_to < 0.0f) {
+		ptop_from = ptop_to = target;
+	} else if (target != ptop_to) {
+		ptop_from = shown();
+		ptop_to = target;
+		ptop_since = a11y_clock;
+	}
+	return shown();
 }
 
 auto Ui::Impl::comp_scroll() const -> float {
@@ -368,7 +396,7 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 	if (comp_focus) {
 		return true;
 	}
-	if (ptable_door() && comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
+	if (ptable_door() && !doors_dropped() && comp_ptable_rect().has(x, y)) { // (Stage 1581) the "periodic table" button: the view the reference's "elements" entry opens, eased as it eases
 		comp_choose(true, true);
 		return true;
 	}
@@ -408,17 +436,8 @@ auto Ui::Impl::comp_press(float x, float y) -> bool {
 			open_page(k.rows[e.row].species);
 			return true;
 		}
-		// a row pressed pins its substance's card, beside its name
-		const std::string name = "name:" + k.rows[e.row].species;
-		for (const NameSpot &s : name_spots) {
-			if (s.name == name && comp_list().has(ref_ux(s.box.cx()), ref_uy(s.box.cy()))) { // (a spot is on the screen, the list in the host's design)
-				open_card(s);
-				for (NameCard &c : name_cards) {
-					c.pinned = c.pinned || (c.open && c.name == name && c.level == 0);
-				}
-				break;
-			}
-		}
+		// (Stage 1699, the user 2026-12-27: a click on a compound name opens its page, always) a row pressed opens its substance's page
+		open_page(k.rows[e.row].species);
 		return true;
 	}
 	return false;
@@ -550,7 +569,7 @@ auto Ui::Impl::paint_compendium() -> void {
 			}
 		}
 	}
-	if (ptable_door()) {
+	if (ptable_door() && !doors_dropped()) {
 		button(comp_ptable_rect(), "periodic table", false, 13.0f); // (Stage 1581)
 	}
 	// the rows, each faded as it leaves the list's edge (never cut, never a jump); (Stage 1581, SM1) a change of rows eases: a row
@@ -613,6 +632,15 @@ auto Ui::Impl::paint_compendium() -> void {
 	const std::string foot = (below > 0 ? text_of("... %.0f more below \xC2\xB7 ", static_cast<double>(below)) : std::string()) + "substances not yet met stay hidden";
 	const float w = static_cast<float>(typeset::width(foot, 12.0f));
 	text_in(NOTEBOOK.x + (NOTEBOOK.w - w) / 2.0f, NOTEBOOK.y + ref_dh() - 12.0f, foot, DIM, 12.0f, typeset::Face::Regular);
+}
+
+std::vector<std::string> Ui::met_mixtures() const {
+	impl_->collect();
+	std::vector<std::string> out;
+	for (const mixtures::Mixture *m : compendium::mixtures_met(impl_->memory)) {
+		out.push_back(m->id);
+	}
+	return out;
 }
 
 std::vector<std::string> Ui::met_substances() const {

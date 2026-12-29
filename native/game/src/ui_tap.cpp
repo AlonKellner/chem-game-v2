@@ -50,6 +50,7 @@ auto Ui::Impl::begin_tap_fill(int tap) -> bool {
 	bar_ml = v.held_ml(); // (what it holds: nothing to fill until the line is raised)
 	bar_still_s = 0.0;
 	bar_armed = false;
+	bar_aim_held = false; // (Stage 1693)
 	bar_colours.clear();
 	bar_bed = BED_COLOUR;
 	return true;
@@ -244,7 +245,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 	int over = -1;
 	const bool empty = drag < 0 && !carrying && !panel && tap_fill < 0;
 	if (empty && !kb_shown) {
-		over = item_at(px, py, -1, true);
+		over = on_tables(pointer_screen_x, pointer_screen_y) ? -1 : item_at(px, py, -1, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
 	} else if (empty && kb_shown) {
 		float x = 0.0f, y = 0.0f;
 		if (kb_focus.rfind("square:", 0) == 0) {
@@ -292,7 +293,7 @@ auto Ui::Impl::tap_stand_frame(double) -> void {
 	stand_preview_y = on_bar && Rect{ line_zone.x - BAR_GAP, line_zone.y - BAR_GAP, BAR_FULL + BAR_GAP, line_zone.h + 2.0f * BAR_GAP }.has(pointer_screen_x, pointer_screen_y) ? pointer_screen_y : -1.0f;
 }
 
-auto Ui::Impl::press_stand_bar() -> bool {
+auto Ui::Impl::stand_bar_at(float x, float y) const -> bool {
 	if (stand_vessel < 0 || drag >= 0 || carrying || tap_fill >= 0 || kb_pressing) {
 		return false;
 	}
@@ -301,8 +302,12 @@ auto Ui::Impl::press_stand_bar() -> bool {
 		return false;
 	}
 	const Rect b = bar->box();
-	const Rect zone{ b.x - BAR_GAP, b.y, BAR_FULL + BAR_GAP, b.h }; // (Stage 1678: both columns, the layers' read by its own scale)
-	if (!zone.has(pointer_screen_x, pointer_screen_y)) {
+	return Rect{ b.x - BAR_GAP, b.y, BAR_FULL + BAR_GAP, b.h }.has(x, y); // (Stage 1678: both columns, the layers' read by its own scale)
+}
+
+auto Ui::Impl::press_stand_bar() -> bool {
+	const std::optional<Bar> bar = stand_bar_at(pointer_screen_x, pointer_screen_y) ? bar_beside(stand_vessel, stand_tap) : std::nullopt;
+	if (!bar) {
 		return false;
 	}
 	const double has = std::min(view.items[static_cast<size_t>(stand_vessel)].held_ml(), bar->capacity);

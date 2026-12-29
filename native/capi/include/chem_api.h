@@ -448,7 +448,8 @@ typedef struct cg_optics {
 	uint64_t carry_from;
 	float carry_box[4];
 	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
-	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn (Stage 1743: the
+	 * infrared view). */
 	float eye_deg_per_px;
 } cg_optics;
 
@@ -601,7 +602,7 @@ CG_API cg_status cg_ui_choose(cg_ui *ui, const char *id);
 CG_API const char *cg_ui_experiment(cg_ui *ui);
 /* Progress through the experiments (Stage 55): a chem-progress/1 document, {"format", "done": [ids]}, of those
  * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. (Stage 1277)
- * It keeps what the player has met too, "met", "looked", "looked_new" (GAME_SPEC §13.27), each only when not empty. */
+ * It keeps what the player has met too, "met", "looked", "looked_new" (GAME_SPEC §13.27), and (Stage 1704) "met_mixtures", each only when not empty. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 

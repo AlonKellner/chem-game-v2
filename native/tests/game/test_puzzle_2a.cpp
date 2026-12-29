@@ -77,26 +77,34 @@ TEST_CASE("puzzle 2a: the bench puts out four pieces of gear, none worn, three m
 	for (const char *piece : { "goggles", "lab_coat", "gloves", "gas_mask" }) {
 		const auto g = element(*ui, std::string("gear:") + piece);
 		REQUIRE_MESSAGE(g, piece);
-		CHECK(g->value == "not worn");
+		CHECK_MESSAGE(g->value.rfind("not worn", 0) == 0, g->value); // (Stage 1713: and asked, where a goal asks it)
 	}
 	for (const char *mark : { "spot_a", "spot_b", "spot_c" }) {
 		CHECK(element(*ui, std::string("item:") + mark));
 	}
 	CHECK(element(*ui, "item:spot_a")->label == "mark A");
 	CHECK(element(*ui, "item:spot_c")->label == "mark C");
-	CHECK(ui->lab().view().goals.size() == 3);
+	CHECK(ui->lab().view().goals.size() == 4);
 	for (const lab::Goal &g : ui->lab().view().goals) {
 		CHECK_FALSE(g.met);
 	}
 }
 
+// (Stage 1708) the acid's goal asks the gloves, the coat and the goggles worn while it is carried: put on, each by its pill
+void wear_the_gear(lab::Ui &ui, float &px, float &py) {
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		float gx = 0.0f, gy = 0.0f;
+		REQUIRE(ui.locate(std::string("gear:") + piece, gx, gy));
+		walk(ui, px, py, gx, gy);
+		click(ui, gx, gy);
+		REQUIRE_MESSAGE(element(ui, std::string("gear:") + piece)->value == "worn", piece);
+	}
+}
+
 TEST_CASE("puzzle 2a: at a person's pace: gloves put on by the pill, each beaker carried to its mark in turn, the three goals met after their 2 s and the four bars whole (Stage 1615)") {
 	auto ui = opened();
-	float px = 960.0f, py = 540.0f, gx = 0.0f, gy = 0.0f;
-	REQUIRE(ui->locate("gear:gloves", gx, gy));
-	walk(*ui, px, py, gx, gy);
-	click(*ui, gx, gy);
-	CHECK(element(*ui, "gear:gloves")->value == "worn");
+	float px = 960.0f, py = 540.0f;
+	wear_the_gear(*ui, px, py);
 	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
 	for (const auto &t : trips) {
 		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
@@ -268,9 +276,12 @@ TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab
 	}
 	const lab::LabView after = ui->lab().view();
 	double worst = -2.0;
-	for (const lab::GoalTerm &t : after.goals.front().terms) {
-		worst = t.quantity.what == "hands" ? t.worst : worst;
+	for (const lab::Goal &g : after.goals) { // (Stage 1713: by id, the front goal is the gear's now)
+		for (const lab::GoalTerm &t : g.terms) {
+			worst = g.id == "hot_on_c" && t.quantity.what == "hands" ? t.worst : worst;
+		}
 	}
+	REQUIRE_MESSAGE(worst >= 0.0, "the hot beaker's goal read no hands term");
 	MESSAGE("after eight undos the hands' worst reads " << worst);
 	CHECK(worst < 0.99); // (it is NOT taken back; the day undo arrives this check is the one to turn round)
 	// (the word itself, strictly: the notice is worded "does not take it back" precisely so that any mention of undo
@@ -796,10 +807,7 @@ TEST_CASE("at a person's pace: a bench opened again carries nothing of the last 
 TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot beaker: the loss is said, and no start again (Stage 1644)") {
 	auto ui = opened();
 	float px = 960.0f, py = 540.0f, gx = 0.0f, gy = 0.0f;
-	REQUIRE(ui->locate("gear:gloves", gx, gy));
-	walk(*ui, px, py, gx, gy);
-	click(*ui, gx, gy);
-	REQUIRE(element(*ui, "gear:gloves")->value == "worn");
+	wear_the_gear(*ui, px, py);
 	const struct { const char *item, *mark; } trips[] = { { "empty", "spot_a" }, { "acid", "spot_b" }, { "hot", "spot_c" } };
 	for (const auto &t : trips) {
 		float ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
@@ -818,6 +826,7 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 		REQUIRE_MESSAGE(g.met, "the puzzle was not solved first: " << g.name);
 	}
 	// the gloves come off, and the hot beaker is lifted bare-handed
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
 	walk(*ui, px, py, gx, gy);
 	click(*ui, gx, gy);
 	REQUIRE(element(*ui, "gear:gloves")->value != "worn");
@@ -1005,10 +1014,26 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 	ui.pointer(bx, by, true);
 	ui.frame(1.0 / 60.0);
 	ui.pointer(bx, by, false);
+	// (Stage 1698) the slot's "lost" word, frame by frame over the first 0.5 s: it eases in over a quarter second, and
+	// where its word is not drawn at all by the 0.25 s the case says so
+	const auto lost_alpha = [&]() {
+		float a = 0.0f;
+		for (const auto &[s, share] : words(0.0f, 2000.0f)) {
+			if (s == "lost") {
+				a = std::max(a, share);
+			}
+		}
+		return a;
+	};
+	float lost_was = lost_alpha(), lost_worst = 0.0f, lost_most = lost_was;
 	float was = reason_alpha();
 	int jumps = 0;
 	for (int f = 0; f < 90; ++f) {
 		ui.frame(1.0 / 60.0);
+		const float lost_now = lost_alpha();
+		lost_worst = std::max(lost_worst, std::fabs(lost_now - lost_was));
+		lost_most = std::max(lost_most, lost_now);
+		lost_was = lost_now;
 		const float now = reason_alpha();
 		if (std::fabs(now - was) > 0.12f) {
 			++jumps;
@@ -1023,6 +1048,7 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 		said_open = said_open || s == "open";
 	}
 	MESSAGE("with Storage open: the card at " << was << ", lost=" << said_lost << ", open=" << said_open << ", jumps " << jumps);
+	CHECK_MESSAGE(lost_worst <= 0.2f, "the slot's lost word changed by " << lost_worst << " of 1 in one frame (SM1): it is to ease over a quarter second");
 	CHECK_MESSAGE(said_lost, "no slot said lost with Storage open: the drawer did not open, or the slot kept its old word");
 	CHECK_MESSAGE(!said_open, "a slot still says open of a goal that can never be met again");
 	CHECK_MESSAGE(was < 0.05f, "the corner card still stands at " << was << " with Storage open over it");
@@ -1036,7 +1062,7 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 // words at full strength. The reviewer was right: the chip is there, and the reading is its bar.
 //
 // The bench is 2a with a slot-only safety goal, which `strip_goals` keeps (no `item`) and so draws a chip for. The
-// goal is lost by a bare hand on the hot beaker; then a vessel is handed into its slot and the bars heal for 4 s. The
+// goal is lost by a bare hand on the hot beaker; then a vessel is handed into its slot and the bars heal, past what the term asks (about 255 s of the lab's clock, `breath.json`, read by the loop below). The
 // bar's row is read by counting the rectangles drawn in it: a track for each term always, and a fill over it only
 // where that term's share is above nothing. Without the mend `goal_way` reads the healed bar and fills again, against
 // the card's own "Waiting does not take it back".
@@ -1122,4 +1148,278 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	CHECK_MESSAGE(lost->progress == 0.0, "the lab still gives a lost goal progress: " << lost->progress);
 	CHECK_MESSAGE(says("lost") > 0.9f, "the chip never said lost: the strip was not drawn, and the bar below proves nothing");
 	CHECK_MESSAGE(after <= before, "the lost goal's bar filled again as the hands healed: " << before << " rectangles to " << after);
+}
+
+// (Stage 1713, the user 2026-12-28: "the puzzle doesn't say anywhere to put on my gear") The first goal asks the gear on, and the
+// screen points at each piece it asks until it is on: a goal that reads what is worn (`worn`), a ring on what a goal asks.
+TEST_CASE("puzzle 2a: the first goal is to put on the gloves, coat and goggles, each piece pointed at until it is on (Stage 1713)") {
+	auto ui = opened();
+	const auto goal = [&](const char *id) {
+		for (const lab::Goal &g : ui->lab().view().goals) {
+			if (g.id == id) {
+				return g;
+			}
+		}
+		FAIL("no goal " << id);
+		return lab::Goal{};
+	};
+	CHECK(ui->lab().view().goals.front().id == "gear_on"); // the first of the list
+	CHECK(goal("gear_on").name == "gloves, coat and goggles on");
+	CHECK_FALSE(goal("gear_on").met);
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		CHECK(element(*ui, std::string("gear:") + piece)->value == "not worn, a goal asks it");
+	}
+	CHECK(element(*ui, "gear:gas_mask")->value == "not worn"); // no goal asks the mask
+	float px = 960.0f, py = 540.0f;
+	for (const char *piece : { "gloves", "lab_coat", "goggles" }) {
+		CHECK_FALSE(goal("gear_on").met);
+		float gx = 0.0f, gy = 0.0f;
+		REQUIRE(ui->locate(std::string("gear:") + piece, gx, gy));
+		walk(*ui, px, py, gx, gy);
+		click(*ui, gx, gy);
+		ui->frame(1.0 / 60.0);
+		CHECK(element(*ui, std::string("gear:") + piece)->value == "worn"); // pointed at no more
+	}
+	CHECK(goal("gear_on").met);
+	// taken off again: unmet, and pointed at again
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:goggles", gx, gy));
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy);
+	ui->frame(1.0 / 60.0);
+	CHECK_FALSE(goal("gear_on").met);
+	CHECK(element(*ui, "gear:goggles")->value == "not worn, a goal asks it");
+}
+
+namespace {
+
+// what a person can read: drawn text, inside the screen, at half strength or more, in the order drawn
+std::string readable(lab::Ui &ui) {
+	const lab::DrawList &d = ui.draw();
+	std::string all;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 0x80u || c.x < 0.0f || c.y < 0.0f || c.y > 1080.0f || c.x + 0.5f * c.h * static_cast<float>(c.count) > 1920.0f) {
+			continue;
+		}
+		all.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+		all += " | ";
+	}
+	return all;
+}
+
+} // namespace
+
+// (Stage 1713, Judge 2026-12-28) the gear goal is the FIRST of the top bar's goals with the others, and has no chip of its own
+// (its press would open Storage, where a goal of the person has no place)
+TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person draws no chip (Stage 1713)") {
+	auto ui = opened();
+	const std::string all = readable(*ui);
+	const size_t gear = all.find("gloves, coat and goggles on"), beaker = all.find("the empty beaker on A");
+	REQUIRE(gear != std::string::npos);
+	REQUIRE(beaker != std::string::npos);
+	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
+	CHECK_MESSAGE(all.find("gloves, coat and goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a chip besides the bar");
+	CHECK_FALSE(element(*ui, "goals:gear_on"));
+}
+
+// (Stage 1713, Judge) the words about the person's gear are read with every panel shut: lift the acid bare-handed, then the
+// lift's words are on the screen whole; put it down and the put-down's are
+TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the screen, whole, every panel shut (Stage 1713)") {
+	auto ui = opened();
+	CHECK(readable(*ui).find("You lifted") == std::string::npos);
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:acid", ix, iy));
+	REQUIRE(ui->locate("item:spot_b", mx, my));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	bool whole = false;
+	for (int f = 0; f < 90 && !whole; ++f) {
+		ui->frame(1.0 / 60.0);
+		whole = readable(*ui).find("You lifted \"hydrochloric acid, 1 M\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
+	}
+	CHECK_MESSAGE(whole, "the lift's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
+	walk(*ui, px, py, mx, my, 50);
+	click(*ui, mx, my);
+	for (int f = 0; f < 600; ++f) { // the first line eases out, the put-down's eases in after it
+		ui->frame(1.0 / 60.0);
+		if (readable(*ui).find("While you carried \"hydrochloric acid, 1 M\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
+			return;
+		}
+	}
+	FAIL("the put-down's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
+}
+
+// (Stage 1713, review) THE RING ITSELF, drawn: the outline round the gloves' icon (3 px wide, 3 px outside it), its alpha read frame by frame.
+// It rises over 0.4 s without one jump above a third of the whole (SM1), stands whole while the gear is off, and falls away over 0.4 s once it is on.
+TEST_CASE("puzzle 2a: the ring round an asked piece is drawn, eased in and out frame by frame (Stage 1713)") {
+	std::unique_ptr<lab::Ui> ui;
+	{
+		std::string why;
+		ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+	}
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
+	const auto ring = [&]() { // the alpha of the outline round the gloves' icon, or -1 where none is drawn
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f && std::fabs(c.y + c.h / 2.0f - gy) < 2.0f) {
+				return static_cast<int>(c.color & 0xffu);
+			}
+		}
+		return -1;
+	};
+	std::vector<int> rise;
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+		rise.push_back(ring());
+	}
+	CHECK_MESSAGE(rise.front() < 80, "the ring stood at once on the first frames: " << rise.front());
+	int biggest = 0;
+	for (size_t f = 1; f < rise.size(); ++f) {
+		CHECK_MESSAGE(rise[f] >= rise[f - 1], "the ring fell while it should rise, frame " << f);
+		biggest = std::max(biggest, rise[f] - std::max(rise[f - 1], 0));
+	}
+	CHECK_MESSAGE(biggest <= 30, "the ring rose by " << biggest << " of 255 in one frame");
+	CHECK_MESSAGE(rise.back() == 255, "the ring never stood whole: " << rise.back());
+	float px = 960.0f, py = 540.0f;
+	walk(*ui, px, py, gx, gy);
+	click(*ui, gx, gy); // the gloves on
+	std::vector<int> fall;
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+		fall.push_back(ring());
+	}
+	CHECK_MESSAGE(fall.front() > 0, "the ring went at once when the gloves went on");
+	CHECK_MESSAGE(fall.back() == -1, "the ring still stands with the gloves on: " << fall.back());
+	for (size_t f = 1; f < fall.size(); ++f) {
+		CHECK_MESSAGE((fall[f] <= fall[f - 1] || fall[f - 1] < 0), "the ring rose while it should fall, frame " << f);
+	}
+}
+
+namespace {
+nlohmann::json worn_goal(const char *id, const char *piece, const char *compare, double value) {
+	return nlohmann::json{ { "id", id }, { "name", id },
+		{ "terms", nlohmann::json::array({ nlohmann::json{ { "quantity", nlohmann::json{ { "what", "worn" }, { "measure", piece } } },
+			{ "compare", compare }, { "value", value } } }) } };
+}
+} // namespace
+
+// (Stage 1713, review) a goal of the person is general: any number stand, each judged on its own; and a goal asking a piece OFF rings nothing
+TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one asking a piece off rings nothing (Stage 1713)") {
+	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	mine["goals"].push_back(worn_goal("coat_on", "lab_coat", "at_least", 1.0));
+	mine["goals"].push_back(worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why); // (two more slotless goals: the old slot check refused the second)
+	for (int f = 0; f < 90; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const lab::LabView v = ui->lab().view();
+	int person = 0;
+	for (const lab::Goal &g : v.goals) {
+		person += g.slot <= 0 && g.item.empty() ? 1 : 0;
+	}
+	CHECK(person == 3);
+	const auto ringed = [&](const char *piece) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(std::string("gear:") + piece, x, y));
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - x) < 2.0f && std::fabs(c.y + c.h / 2.0f - y) < 2.0f) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK(ringed("lab_coat"));
+	CHECK(ringed("goggles")); // (gear_on's)
+	for (const lab::Goal &g : v.goals) { // each judged alone: only gloves_off holds from the start
+		CHECK_MESSAGE((g.id == "coat_on" || g.id == "gear_on" || g.id == "gloves_off" ? g.met == (g.id == "gloves_off") : true), g.id << " met = " << g.met);
+	}
+	// one UNMET goal with two terms: the gloves at most 0 (holds with them off: no ring) and the goggles at least 1 (ring)
+	std::unique_ptr<lab::Ui> alone;
+	nlohmann::json off = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	off["goals"].erase(off["goals"].begin()); // (gear_on leaves)
+	nlohmann::json two = worn_goal("goggles_on_gloves_off", "goggles", "at_least", 1.0);
+	two["terms"].push_back(worn_goal("x", "gloves", "at_most", 0.0)["terms"][0]);
+	off["goals"].insert(off["goals"].begin(), two);
+	alone = lab::Ui::open(off.dump(), why);
+	REQUIRE_MESSAGE(alone != nullptr, why);
+	for (int f = 0; f < 90; ++f) {
+		alone->frame(1.0 / 60.0);
+	}
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(alone->locate("gear:gloves", gx, gy));
+	bool ring = false;
+	for (const lab::DrawCommand &c : alone->draw().commands) {
+		ring = ring || (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f);
+	}
+	CHECK_FALSE(ring);
+	float kx = 0.0f, ky = 0.0f;
+	REQUIRE(alone->locate("gear:goggles", kx, ky));
+	bool goggles = false;
+	for (const lab::DrawCommand &c : alone->draw().commands) {
+		goggles = goggles || (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - kx) < 2.0f);
+	}
+	CHECK(goggles);
+}
+
+// (Stage 1721, 1713's review minor) the coat put on alone: its goal is met and the gear goal is not, and the three names are drawn
+TEST_CASE("puzzle 2a: the coat put on alone meets coat_on and not gear_on, and all three goals of the person are drawn (Stage 1721)") {
+	nlohmann::json mine = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	mine["goals"].push_back(worn_goal("coat_on", "lab_coat", "at_least", 1.0));
+	mine["goals"].push_back(worn_goal("gloves_off", "gloves", "at_most", 0.0));
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(mine.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wear", "gear": "lab_coat"})", why), why);
+	for (int f = 0; f < 120; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	for (const lab::Goal &g : ui->lab().view().goals) {
+		if (g.id == "coat_on") {
+			CHECK(g.met);
+		} else if (g.id == "gear_on") {
+			CHECK_FALSE(g.met);
+		}
+	}
+	const std::string all = readable(*ui);
+	for (const char *name : { "gloves, coat and goggles on", "coat_on", "gloves_off" }) {
+		CHECK_MESSAGE(all.find(name) != std::string::npos, name << " is not drawn: " << all.substr(0, 400));
+	}
+}
+
+// (Stage 1721, 1713's owed) a thing with no cell (a mark) is reported by its id, kind and place, and the report returns
+TEST_CASE("puzzle 2a: the report of a lab with marks returns, naming a mark and no cell of it (Stage 1721)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const nlohmann::json r = nlohmann::json::parse(l->report());
+	bool found = false;
+	for (const nlohmann::json &it : r["items"]) {
+		if (it["id"] == "spot_a") {
+			found = true;
+			CHECK(it["kind"] == "mark");
+			CHECK_FALSE(it.contains("contents"));
+			CHECK_FALSE(it.contains("celsius"));
+		}
+	}
+	CHECK(found);
+}
+
+// (Stage 1713, review) a hitch of a whole second does not put the ring up in one frame: the step is clamped like the goal strip's
+TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage 1713)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(ui->locate("gear:gloves", gx, gy));
+	ui->frame(1.0);
+	int alpha = -1;
+	for (const lab::DrawCommand &c : ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && std::fabs(c.x + c.w / 2.0f - gx) < 2.0f) {
+			alpha = static_cast<int>(c.color & 0xffu);
+		}
+	}
+	CHECK_MESSAGE((alpha > 0 && alpha < 128), "one second-long frame left the ring at " << alpha << " (a step of it, not none, not whole)");
 }

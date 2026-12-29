@@ -328,7 +328,7 @@ TEST_CASE("compounds: at a person's pace, a compound's page tells its state at 2
 	CHECK(list.text.find("at 25 \xC2\xB0" "C: liquid") != std::string::npos);
 	hand.ui->key(lab::Ui::KeyEscape);
 	hand.pause(0.3);
-	// copper oxide's page, its element's name rested on until its card opens, the card's "open the page": copper's page
+	// copper oxide's page, its element's name rested on until its card opens, then clicked: copper's page
 	hand.press("compendium:open:copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
 	float nx = 0.0f, ny = 0.0f;
@@ -336,10 +336,8 @@ TEST_CASE("compounds: at a person's pace, a compound's page tells its state at 2
 	hand.glide(nx, ny, 0.4);
 	hand.pause(0.6);
 	float ox = 0.0f, oy = 0.0f;
-	REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
-	hand.glide(ox, oy, 0.4);
-	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+	CHECK_FALSE(hand.seen("page:open:element:Cu", ox, oy)); // (Stage 1714: an element's card has no "open the page" line either)
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "element:Cu"); // (the name, still under the pointer, is the door)
 	hand.click();
 	hand.pause(0.3);
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");
@@ -528,7 +526,7 @@ TEST_CASE("compounds: at a person's pace, the strip's seven words fit, apart, in
 
 namespace {
 
-// a hand at an element's page: copper's, by a compound's page, its element's name and the card's "open the page" (as a person goes)
+// a hand at an element's page: copper's, by a compound's page, its element's name rested on and clicked (as a person goes)
 void to_copper_page(Hand &hand, bool open = true) {
 	if (open) {
 		hand.open_compounds();
@@ -540,10 +538,8 @@ void to_copper_page(Hand &hand, bool open = true) {
 	hand.glide(nx, ny, 0.4);
 	hand.pause(0.6);
 	float ox = 0.0f, oy = 0.0f;
-	REQUIRE(hand.seen("page:open:element:Cu", ox, oy));
-	hand.glide(ox, oy, 0.4);
-	hand.pause(0.1);
-	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "page:open:element:Cu");
+	CHECK_FALSE(hand.seen("page:open:element:Cu", ox, oy)); // (Stage 1714: an element's card has no "open the page" line either)
+	REQUIRE(hand.ui->name_at(hand.x, hand.y) == "element:Cu"); // (the name, still under the pointer, is the door)
 	hand.click();
 	hand.pause(0.3);
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");
@@ -731,6 +727,10 @@ TEST_CASE("compounds: an element's page names ions in its heading, and the page'
 	CHECK(text.find("COMPOUNDS YOU HAVE MET WITH") == std::string::npos);
 	hand.press("page:goto:copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+	CHECK(hand.ui->draw().text.find("Compendium: compounds you have met (") == std::string::npos); // (Stage 1730: back goes to copper's page, and is said to)
+	hand.press("page:back");
+	hand.press("page:back");
+	REQUIRE(hand.ui->compendium_page() == "copper_oxide"); // (the first one, opened from the list)
 	// the list's words and count: substances, not species (water met in three states is one; an element or an ion is none)
 	const size_t substances = cp::compound_rows(lab::builtin_table(), { COPPER_MET.begin(), COPPER_MET.end() }).size();
 	CHECK(hand.ui->draw().text.find("Compendium: compounds you have met (" + std::to_string(substances) + ")") != std::string::npos);

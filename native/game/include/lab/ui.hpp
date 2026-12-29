@@ -33,6 +33,11 @@
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
 
+// (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
+// bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
+	inline constexpr double HAND_POUR_PACE = 2.0;
+
+
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
 // it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
 inline constexpr double BOOKNOTE_REST_S = 0.15;
@@ -69,6 +74,7 @@ struct DrawList {
 	std::vector<float> points; // x, y pairs
 	std::string text; // the strings, each ended by a NUL
 	std::vector<DrawImage> images; // (Stage 61) the pictures painted, borrowed until the next frame
+	int32_t panel_first = 0, panel_end = 0; // (Stage 1714) the tables' panel's commands: in the screen's own coordinates, wherever they lie
 };
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
@@ -172,6 +178,7 @@ public:
 	float pass_scale() const;
 	// (Stage 1275) the angle a pass's pixel subtends at the eye of a person at the bench (optics_eye_deg_per_px at the
 	// view's scale: the bench's glassware's pixels a centimetre)
+	// (Stage 1743) 0, no glare, while the view is the infrared's
 	double eye_deg_per_px() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the
@@ -264,6 +271,10 @@ public:
 	// the clock's speed the lab has kept to over the last frames (the speed chosen, or less where the budget
 	// held it back); 0 while paused
 	double achieved() const;
+	// (Stage 1673) what the steps of the last frame took of the budget (ms), and the frames made so far (a hand's
+	// pour frame is one, its HAND_POUR_PACE rounds one batch): both for tests
+	double budget_used_ms() const;
+	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself
 	// (what is in the vessels and the balloons, from optics()), the commands over it.
 	const DrawList &draw();
@@ -505,6 +516,8 @@ public:
 	// card they read named it), the elements looked at with whether each is new, and the ids of the reference's list's rows
 	// as its search and chips have them now, in its order
 	std::vector<std::string> met_substances() const;
+	// (Stage 1704, COMPENDIUM_VIEWS.md stage D) the mixtures met (ids of data/mixtures.json's rows: a vessel the player handled held one; no other route is built yet), in the file's order
+	std::vector<std::string> met_mixtures() const;
 	std::vector<std::pair<std::string, bool>> looked_elements() const;
 	std::vector<std::string> compendium_rows() const;
 	// (Stage 1295, GAME_SPEC §13.28) the compendium's page shown in the list's place: "<species>", "element:<symbol>", or ""
@@ -571,10 +584,12 @@ public:
 	// booknote (0: none) and how long since, a side each
 	struct Booknotes {
 		std::array<int, 4> open{};
-		std::array<double, 2> drawn{};
+		std::array<double, 3> drawn{}; // (Stage 1712: Supplies', Storage' and the tables' share)
 		std::array<int, 2> resting{};
 		std::array<double, 2> rested_s{};
 	};
+	// (Stage 1712) what takes Escape before the tables' panel, innermost first, each with whether it is open: one list, data
+	std::vector<std::pair<std::string, bool>> escape_takers() const;
 	std::array<int, 4> booknotes_open() const;
 	void set_booknotes_open(const std::array<int, 4> &open);
 	Booknotes booknotes_state() const; // (Stage 1326) and where each panel stands in its slide and a rest begun
@@ -739,7 +754,10 @@ public:
 	// shut the one before and starts its own card from nothing; so does the same species asked for at another place (a card is a
 	// species at a place); one asked for again within its fade turns back from its share, the newest, over the cards shutting; each card fades as a name's card does. A species not yet met is
 	// drawn as the compendium draws an unmet name (grey, plain), and a glance meets nothing: only a page opened (or a card read)
-	// does. A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
+	// does. The place is the card's identity (Stage 1699): a caller gives the SAME (x, y) each frame it asks for the card, fixed while
+	// its word stays (the word's own rectangle, never the pointer); a place within 0.5 px of an entry of the species is that entry (the one
+	// shown, else the nearest), one that moves 0.5 px or more a frame starts a new card from nothing every frame, so the preview never
+	// becomes visible and leaves faint cards (a name's card allows its word FOLLOW_PX = 2 px). A preview holds only general facts of a named species, and is shown for any name, on a secret bench too (its absence
 	// would tell what a secret vessel holds). Whoever hovers a name anywhere calls it; it names nothing of its own
 	void show_preview(std::string_view species, float x, float y);
 	// where the newest preview card lies now (its share above 0), false where none does

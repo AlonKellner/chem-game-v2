@@ -5,6 +5,8 @@
 #include "lab/compendium.hpp"
 
 #include "lab/a11y.hpp"
+#include "lab/lab.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/labels_data.hpp"
 #include "lab/names.hpp"
 #include "lab/search.hpp"
@@ -393,6 +395,59 @@ bool keepable(const chem::SpeciesTable &table, std::string_view species) {
 
 bool Memory::meet(const chem::SpeciesTable &table, std::string_view species) {
 	return keepable(table, species) && met.insert(std::string(species)).second;
+}
+
+bool Memory::meet_mixture(std::string_view id) {
+	return mixtures::find(id) != nullptr && met_mixtures.insert(std::string(id)).second;
+}
+
+std::vector<const mixtures::Mixture *> mixtures_in(const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table) {
+	std::vector<const mixtures::Mixture *> out;
+	for (const mixtures::Mixture &m : mixtures::all()) {
+		if (mixtures::recognizes(m, contents, table)) {
+			out.push_back(&m);
+		}
+	}
+	return out;
+}
+
+std::vector<const mixtures::Mixture *> mixtures_met(const Memory &memory) {
+	std::vector<const mixtures::Mixture *> out;
+	for (const mixtures::Mixture &m : mixtures::all()) {
+		if (memory.met_mixtures.count(m.id) != 0) {
+			out.push_back(&m);
+		}
+	}
+	return out;
+}
+
+std::vector<const mixtures::Mixture *> mixtures_with(const chem::SpeciesTable &table, const Memory &memory, std::string_view species) {
+	const Substance *whole = substance_of(table, species);
+	std::vector<const mixtures::Mixture *> out;
+	for (const mixtures::Mixture *m : mixtures_met(memory)) {
+		if (std::any_of(m->components.begin(), m->components.end(), [&](const mixtures::Component &c) {
+			    return c.species == species || (whole != nullptr && std::find(whole->species.begin(), whole->species.end(), c.species) != whole->species.end());
+		    })) {
+			out.push_back(m);
+		}
+	}
+	return out;
+}
+
+std::string check_CV3(const Memory &memory, std::span<const std::string> listed) {
+	std::set<std::string> seen;
+	for (const std::string &id : listed) {
+		if (mixtures::find(id) == nullptr) {
+			return "CV3: " + id + " is listed and is no row of data/mixtures.json";
+		}
+		if (memory.met_mixtures.count(id) == 0) {
+			return "CV3: " + id + " is listed and is not met";
+		}
+		if (!seen.insert(id).second) {
+			return "CV3: " + id + " is listed twice";
+		}
+	}
+	return {};
 }
 
 bool Memory::look(std::string_view symbol) {

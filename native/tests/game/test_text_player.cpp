@@ -293,8 +293,8 @@ TEST_CASE("text player: a square under a puzzle's help card is said to be under 
 	took(t, "click booknote:help"); // (Stage 1382) its card folded to its tab: pinned open by a click
 	REQUIRE(has(t.look(), "walkthrough \"walk-through\", button")); // the help's card is up
 	int under = 0; // (the card stands at the top of the screen: some squares of the grid are behind it at any view)
-	for (int r = 0; r < 12; ++r) {
-		under += has(t.act("hover square:23," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
+	for (int r = 0; r < 30; ++r) { // (the opening view is the rectangle round the things, Stage 1727: the squares in it are the middle ones)
+		under += has(t.act("hover square:28," + std::to_string(r)), "is under the open puzzle help") ? 1 : 0;
 	}
 	CHECK(under >= 1);
 	CHECK(under <= 6);
@@ -320,8 +320,8 @@ TEST_CASE("text player: hold keeps the button down: what is in hand pours by han
 		return -1.0;
 	};
 	// (a second is spent in turning it until its liquid is at its lip)
-	const double shorter = poured("hold item:empty 2.5"), longer = poured("hold item:empty 3.5");
-	INFO("held 2.5 s " << shorter << " mL, 3.5 s " << longer << " mL");
+	const double shorter = poured("hold item:empty 1.25"), longer = poured("hold item:empty 1.75"); // (Stage 1673: a pour twice as quick, the user, 2026-12-27, play note 8: the same pours in half the seconds, past its half second to the lip)
+	INFO("held 1.25 s " << shorter << " mL, 1.75 s " << longer << " mL");
 	CHECK(shorter > 0.0);
 	CHECK(longer > shorter + 5.0);
 	CHECK(poured("click item:empty") == 0.0);
@@ -551,7 +551,6 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	took(t, to(x, y));
 	took(t, "click");
 	place(bench, "\"cup c, beaker\"", x, y, w, h);
-	const double over_x = x;
 	took(t, to(x, y));
 	const std::string held = took(t, "press");
 	INFO(held);
@@ -567,18 +566,18 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	CHECK(boundary == doctest::Approx(50.0).epsilon(0.02)); // the water under the oil
 	CHECK(has(held, "\"target bar, cup c\""));
 	CHECK(has(held, "to be left: none"));
-	// the target bar runs past the screen's foot: the part on it is told, and what that part's foot reads
+	// the target bar stands whole (Stage 1685; before it ran past the screen's foot, the part on it told): what its foot reads
 	place(held, "\"target bar, cup c\"", x, y, w, h);
 	double foot = -1.0, top = 0.0;
 	const size_t f = held.find("its foot ", held.find("\"target bar, cup c\""));
 	REQUIRE(f != std::string::npos);
 	REQUIRE(std::sscanf(held.c_str() + f, "its foot %lf mL, its top %lf mL", &foot, &top) == 2);
 	CHECK(y + 0.5 * h <= 1081.0);
-	CHECK(h < 299.0);
+	CHECK(h >= 299.0); // (Stage 1685: the stacked pairs shift as one to stand whole in the screen, none of it past the foot)
 	CHECK(foot == doctest::Approx(top * (1.0 - h / 300.0)).epsilon(0.03)); // (300 pixels from nothing to its brim)
 	place(held, "\"pour bar, layers\"", x, y, w, h);
 	// its foot nothing, its top the brim: the pointer to a millilitre over the boundary
-	const std::string aimed = took(t, to(over_x, y + 0.5 * h - (boundary + 1.0) / brim * h));
+	const std::string aimed = took(t, to(x - 36.0, y + 0.5 * h - (boundary + 1.0) / brim * h)); // (the told bar is the layers' column; its mL column stands 36 px left of it, and the stack was kept clear of the screen's right edge, so the press is right of its centre line)
 	INFO(aimed);
 	// (Stage 1232) a hand pointed a millilitre off the liquids' boundary: the bar's target snaps to the boundary itself
 	const std::string left = std::to_string(std::lround(boundary)) + " mL";
@@ -603,7 +602,7 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 	lab::TextPlayer t(std::move(ui), {}, "test");
 	took(t, "click item:acid");
 	CHECK(!has(took(t, "hold item:cup_a 0.4") + took(t, "wait 2"), "The pour has stopped"));
-	const std::string some = took(t, "hold item:cup_a 3") + took(t, "wait 2");
+	const std::string some = took(t, "hold item:cup_a 1.5") + took(t, "wait 2");
 	INFO(some);
 	const size_t at = some.find("The pour has stopped: ");
 	REQUIRE(at != std::string::npos);

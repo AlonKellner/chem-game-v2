@@ -302,6 +302,9 @@ const char *ChemLab::read_beside_catalogue(void *user, const char *path) {
 // (Stage 220) a file of the author's own catalogue, from user://authored/ (borrowed until the next)
 const char *ChemLab::read_authored(void *user, const char *path) {
 	ChemLab *self = static_cast<ChemLab *>(user);
+	if (self->authored_folder_.is_empty()) {
+		return nullptr; // (Stage 1731: "" is no folder, never the working one)
+	}
 	const godot::String text = godot::FileAccess::get_file_as_string(self->authored_folder_.path_join(godot::String::utf8(path)));
 	if (text.is_empty()) {
 		return nullptr;
@@ -368,7 +371,7 @@ void ChemLab::open_replay_text(const godot::CharString &text, const godot::Strin
 		return;
 	}
 	for (const godot::String &pictures : { pictures_built_, pictures_kept_ }) {
-		const godot::String kept = godot::FileAccess::file_exists(pictures) ? godot::FileAccess::get_file_as_string(pictures) : godot::String();
+		const godot::String kept = !pictures.is_empty() && godot::FileAccess::file_exists(pictures) ? godot::FileAccess::get_file_as_string(pictures) : godot::String();
 		if (!kept.is_empty()) {
 			cg_replay_add_pictures(opened, kept.utf8().get_data());
 		}
@@ -456,6 +459,22 @@ godot::String ChemLab::get_progress_path() const {
 
 void ChemLab::set_journals_folder(const godot::String &folder) {
 	journals_folder_ = folder;
+}
+
+void ChemLab::set_authored_folder(const godot::String &folder) {
+	authored_folder_ = folder;
+}
+
+godot::String ChemLab::get_authored_folder() const {
+	return authored_folder_;
+}
+
+void ChemLab::set_pictures_path(const godot::String &path) {
+	pictures_kept_ = path;
+}
+
+godot::String ChemLab::get_pictures_path() const {
+	return pictures_kept_;
 }
 
 void ChemLab::set_packs_folder(const godot::String &folder) {
@@ -572,7 +591,7 @@ void ChemLab::keep_journal(bool last) {
 
 // progress through the experiments (Stage 55): written whenever it has changed
 void ChemLab::keep_pictures() {
-	if (ui_ == nullptr || !cg_ui_pictures_changed(ui_)) {
+	if (ui_ == nullptr || pictures_kept_.is_empty() || !cg_ui_pictures_changed(ui_)) {
 		return;
 	}
 	const char *now = cg_ui_pictures(ui_);
@@ -680,6 +699,16 @@ void ChemLab::_ready() {
 	if (godot::Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
+	// (Stage 1733, tools/own_user.py) a tool that opens the game names the folder user:// must be in, never the player's: where
+	// it is not, the game ends with nothing read
+	if (const godot::String under = godot::OS::get_singleton()->get_environment("LAB_USER_UNDER").simplify_path(); !under.is_empty()) {
+		const godot::String user = godot::OS::get_singleton()->get_user_data_dir().simplify_path();
+		if (!user.to_lower().begins_with(under.to_lower() + "/")) {
+			godot::UtilityFunctions::push_error("ChemLab: user:// is ", user, ", not in LAB_USER_UNDER (", under, "): nothing read, the game ends");
+			get_tree()->quit(3);
+			return;
+		}
+	}
 	const godot::String bench = godot::FileAccess::get_file_as_string(bench_path_);
 	if (bench.is_empty()) {
 		godot::UtilityFunctions::push_error("ChemLab: cannot read the bench ", bench_path_);
@@ -714,7 +743,7 @@ void ChemLab::_ready() {
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
 	// apart, a supply at a time, and kept
 	for (const godot::String &path : { pictures_built_, pictures_kept_ }) {
-		const godot::String text = godot::FileAccess::file_exists(path) ? godot::FileAccess::get_file_as_string(path) : godot::String();
+		const godot::String text = !path.is_empty() && godot::FileAccess::file_exists(path) ? godot::FileAccess::get_file_as_string(path) : godot::String();
 		if (!text.is_empty() && cg_ui_add_pictures(ui_, text.utf8().get_data()) != CG_OK) {
 			godot::UtilityFunctions::push_warning("ChemLab: the pictures ", path, ": ", godot::String::utf8(cg_last_error()));
 		}
@@ -743,7 +772,7 @@ void ChemLab::_ready() {
 	}
 	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
 	const godot::String authored = authored_folder_.path_join("experiments.json");
-	if (godot::FileAccess::file_exists(authored)) {
+	if (!authored_folder_.is_empty() && godot::FileAccess::file_exists(authored)) {
 		const godot::String catalogue = godot::FileAccess::get_file_as_string(authored);
 		if (cg_ui_authored(ui_, catalogue.utf8().get_data(), &ChemLab::read_authored, this) != CG_OK) {
 			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
@@ -1585,7 +1614,7 @@ void ChemLab::write_exports(const godot::String &folder) {
 void ChemLab::keep_authored() {
 	cg_exports set{};
 	set.size = sizeof set;
-	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0) {
+	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0 || authored_folder_.is_empty()) {
 		return;
 	}
 	for (int32_t i = 0; i < set.count; ++i) {
@@ -2241,6 +2270,12 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_authored_folder", "folder"), &ChemLab::set_authored_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_authored_folder"), &ChemLab::get_authored_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "authored_folder"), "set_authored_folder", "get_authored_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_pictures_path", "path"), &ChemLab::set_pictures_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_pictures_path"), &ChemLab::get_pictures_path);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "pictures_path"), "set_pictures_path", "get_pictures_path");
 	godot::ClassDB::bind_method(godot::D_METHOD("set_packs_folder", "folder"), &ChemLab::set_packs_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_packs_folder"), &ChemLab::get_packs_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "packs_folder"), "set_packs_folder", "get_packs_folder");

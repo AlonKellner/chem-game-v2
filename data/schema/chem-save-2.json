@@ -1037,6 +1037,9 @@
         "flame_load": {
           "type": "array"
         },
+        "hold": {
+          "type": "object"
+        },
         "flame_bead": {
           "type": "array"
         },
@@ -2094,6 +2097,9 @@
           "type": "string"
         },
         "coming": {
+          "type": "string"
+        },
+        "over_rate": {
           "type": "string"
         },
         "wet_last": {

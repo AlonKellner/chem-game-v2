@@ -98,6 +98,44 @@ Field<T> knobs_field() {
 	return f;
 }
 
+// (Stage 1708) an item's last hazardous hold: whether it goes on, and the pieces it asked, worn at every step or missed at one.
+// Written only once it had one, so a save from before loads with none.
+Field<Item> hold_record() {
+	return custom<Item>(
+		"hold", { "hold" }, schema::OBJECT, [](const Item &x) { return x.hazard_hold; },
+		[](const Item &x, const Ctx &) {
+			json out = json::object();
+			out["open"] = x.hold_open;
+			out["unguarded"] = json::array();
+			out["guarded"] = json::array();
+			for (const std::string &g : x.unguarded) {
+				out["unguarded"].push_back(g);
+			}
+			for (const std::string &g : x.guarded) {
+				out["guarded"].push_back(g);
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			if (!j.is_object() || !j.contains("open") || !j.at("open").is_boolean() || !j.contains("unguarded") || !j.at("unguarded").is_array() || !j.contains("guarded") || !j.at("guarded").is_array()) {
+				return false;
+			}
+			x.hazard_hold = true;
+			x.hold_open = j.at("open").get<bool>();
+			for (const char *k : { "unguarded", "guarded" }) {
+				for (const json &g : j.at(k)) {
+					if (!g.is_string()) {
+						return false;
+					}
+					(std::string(k) == "unguarded" ? x.unguarded : x.guarded).insert(g.get<std::string>());
+				}
+			}
+			return true;
+		})
+		.since(1708)
+		.not_digested();
+}
+
 // a vessel's wall as rings (Stage 53): its cells, floor first
 Field<Item> rings() {
 	return custom<Item>(
@@ -387,6 +425,8 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(derived<Item>({ "hazard_hold", "hold_open", "unguarded", "guarded" }, "(Stage 1708) written and read by the one \"hold\" field above: its last hazardous hold, what was worn through it"));
+	f.push_back(hold_record()); // (Stage 1708) its last hazardous hold, what was worn through it
 	f.push_back(flame_bead()); // (Stage 1575) a dipped loop in its flame: what it holds, its temperature, its drop's water
 	f.push_back(tuple<Item>("flame_loop", { num<Item>("kelvin", IN(flame_bead.kelvin)), num<Item>("water_mol", IN(flame_bead.water_mol)) })
 			.when([](const Item &x) { return !x.flame_bead.metals.empty(); })
@@ -720,6 +760,7 @@ Record<Item> make_item_record() {
 										 // (Stage 265: its rivulet, what is on its way: written while it is wet)
 										 nums<Item>("way", IN(coat_way.m3)).since(265), num<Item>("front", IN(coat_way.front)).since(265),
 										 num<Item>("coming", IN(coat_way.coming)).since(265),
+										 num<Item>("over_rate", ITEM(coat_over_rate)).when([](const Item &x) { return x.coat_over_rate >= 0.0; }).since(1707), // (Stage 1707: the last step's inflow, m^3/s)
 										 whole<Item>("wet_last", ITEM(coat_wet_last)).since(633).not_digested(), // (Stage 633: what the notices read)
 										 whole<Item>("foot_let_go", IN(foot.let_go)).since(265).not_digested() })
 			.when([](const Item &x) { return x.coat.index >= 0; })
@@ -2134,6 +2175,7 @@ Record<Lab::Impl> make_bench_record() {
 			return m.shadow.lab != nullptr && m.shadow.lab->ideal() == nullptr;
 		}).since(300).refused_as("the save holds an ideal lab that cannot be read"));
 	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
+	f.push_back(derived<M>({ "person_said", "person_said_n" }, "(Stage 1713) the last words about the person's gear at a hazardous hold, and how many were said: for the screen's notice line to tell each once, not state (the notice itself is saved)"));
 	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
 		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g", "untested" }, schema::OBJECT | schema::ARRAY, nullptr,

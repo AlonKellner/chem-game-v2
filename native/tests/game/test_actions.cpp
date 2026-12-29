@@ -175,7 +175,7 @@ TEST_CASE("the pair's chips: carried over a vessel they are shown beside it; a c
 		float x = 0, y = 0;
 		REQUIRE(p->ui->locate("panel:pour", x, y));
 		p->ui->pointer(x, y, true, 0);
-		for (int k = 0; k < 180; ++k) {
+		for (int k = 0; k < 90; ++k) { // (Stage 1673: three seconds of the lab's, at twice its speed)
 			p->ui->pointer(x, y, true, 0);
 			p->frame(1.0 / 60.0);
 		}

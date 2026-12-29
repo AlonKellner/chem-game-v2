@@ -246,7 +246,13 @@ def rule(n, place, ruling, words="", why=""):
     e = load(n)
     if kind_of(e) != "judge":
         raise ValueError(f"request {n} is a {kind_of(e)}: a ruling is on places that judge less")
-    p = review_rulings.rule(e["branch"], n, place, ruling, words, why)
+    def text_of(file):  # (Stage 1705) at the commit asked of
+        import review_gate
+        try:
+            return review_gate.git("show", f"{e['head']}:{file}").splitlines()
+        except (review_gate.Unknown, OSError, KeyError):
+            return []
+    p = review_rulings.rule(e["branch"], n, place, ruling, words, why, stage=e.get("stage"), text_of=text_of)
     said = f"place {place} ({p['file']}:{p['line']}) {ruling}" + (f": \"{p['words']}\" ({p['words_in']})" if ruling == "allowed" else f": {p['ruled_why']}")
     e["history"].append({"at": time.time(), "by": "inbox", "verdict": "ruled", "why": said})
     save(e)
@@ -273,7 +279,7 @@ def decide(n, verdict, why, by="inbox", provisional="", review_override=""):
     if e["status"] in FINAL and by == "inbox":
         raise ValueError(f"request {n} is {e['status']} already")
     if kind_of(e) == "judge" and verdict == "answered" and (left := unruled_of(e)):
-        raise ValueError(f"places {left} wait for a ruling: inbox.py rule {n} --place N allowed --words '...', or refused --why '...'")
+        raise ValueError(f"places {left} wait for a ruling: inbox.py rule {n} --place N allowed --words '...', or no_less or refused --why '...'")
     if kind_of(e) == "signoff" and (verdict == "signed" or provisional.strip()):
         import review_gate
         over = review_override.strip()
@@ -935,7 +941,7 @@ def main(argv):
     dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
     ru = sub.add_parser("rule")
     ru.add_argument("id", type=int)
-    ru.add_argument("ruling", choices=("allowed", "refused"))
+    ru.add_argument("ruling", choices=("allowed", "no_less", "refused"))
     ru.add_argument("--place", type=int, required=True)
     ru.add_argument("--words", default="", help="the user's own, as they are recorded")
     ru.add_argument("--why", default="")
@@ -968,6 +974,8 @@ def main(argv):
                 return 1
             if budget := ask_gate.budget_alone("HEAD", os.getcwd()):  # (Stage 1695)
                 lacks = [*lacks, budget]
+            if owed := ask_gate.budget_owed("HEAD", os.getcwd()):  # (Stage 1726)
+                lacks = [*lacks, owed]
             import fail_first  # (Stage 1697)
             lacks = [*lacks, *fail_first.lacks()]
             gate = ask_gate.look("HEAD", os.getcwd())
@@ -1093,6 +1101,14 @@ def main(argv):
             e = load(args.id)
             record(e, "user", "note", args.note)
             print(f"inbox: the user's note on request {args.id} kept")
+            return 0
+        if kind_of(e := load(args.id)) == "judge" and (left := unruled_of(e)):  # (Stage 1700) kept, not refused: the ruling is the inbox's
+            if not args.note.strip():
+                print(f"inbox: request {args.id}: the user's words in NOTE: a ruling on places {left} needs them", file=sys.stderr)
+                return 1
+            record(e, "user", "note", args.note)
+            print(f"inbox: the user's answer on request {args.id} kept as a note. The ruling on its places {left} is the Judge's (make inbox-rule), "
+                  f"with the words as they stand in user_words.md under [q{args.id}]: put them there too")
             return 0
         e = decide(args.id, args.verdict, args.note or UNSAID, by="user")
         print(f"inbox: request {e['id']} {e['status']} by the user")

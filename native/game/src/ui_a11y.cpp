@@ -83,6 +83,9 @@ a11y::Role role_of(std::string_view name) {
 			return Role::TextField;
 		}
 	}
+	if (starts(name, "mixtures:")) {
+		return Role::Row; // (Stage 1730) a named mixture met
+	}
 	if (name == "compendium:ptable") {
 		return Role::Button; // (Stage 1581) the "periodic table" button atop the compounds' list
 	}
@@ -119,7 +122,7 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Region; // (Stage 1404) its answer, in words
 	}
 	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
-		const std::string_view rest = starts(name, "page:element:") ? name.substr(13) : name.substr(5);
+		const std::string_view rest = starts(name, "page:element:") || starts(name, "page:mixture:") ? name.substr(13) : name.substr(5);
 		if (rest.find(':') == std::string_view::npos) {
 			return Role::Region;
 		}
@@ -352,7 +355,7 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 		out.emplace_back("notebook", NOTEBOOK);
 	}
 	if (tab_live()) {
-		out.emplace_back("reference tab", ref_tab_rect); // (Stage 1649) the screen's right-edge tab, over the room
+		out.emplace_back("reference tab", tab_rect()); // (Stage 1649) the screen's right-edge tab, over the room
 	}
 	if (scanning() >= 0) { // (Stage 546)
 		out.emplace_back("scan", SCAN);
@@ -448,14 +451,20 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "sign:")) {
 		return "bench"; // (Stage 1367, §13.24) a vessel's reaction sign: Tab comes to it after its vessel's controls
 	}
-	if (starts(name, "name:") || starts(name, "element:") || starts(name, "card:") || starts(name, "page:open:")) {
-		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "mixture:") || starts(name, "card:")) {
+		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
 	}
 	if (starts(name, "page:")) {
 		return "page"; // (Stage 1295, §13.28) a page's parts: one stop of Tab, the arrows between them, scrolling it at its edge
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
+	if (starts(name, "mixtures:")) {
+		return "mixtures rows"; // (Stage 1730)
+	}
+	if (starts(name, "tables:")) {
+		return "reference tab"; // (Stage 1712) the tables tab's buttons, with its handle
 	}
 	if (name == "booknote:help") {
 		return "booknotes"; // (Stage 1382) the puzzle help card's tab, a booknote of its own
@@ -811,7 +820,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 													 : "its gas's valve shut: press to hold";
 			}
 		}
-		if (cards::Content content; (starts(name, "name:") || starts(name, "element:")) && cards::content_of(name, table_of(view.table), content)) {
+		if (cards::Content content; (starts(name, "name:") || starts(name, "element:") || starts(name, "mixture:")) && cards::content_of(name, table_of(view.table), content)) {
 			e.label = content.label; // (Stage 1254, §13.26) a name, told with its card's facts; pinned, on
 			e.value = content.said;
 			for (const NameCard &c : name_cards) {
@@ -870,7 +879,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.state |= (what == "none" ? pred_add.empty() : pred_add == what) ? a11y::On : 0u;
 			} else if (starts(part, "unmet:")) {
 				e.label = pred_name(part.substr(6));
-				e.value = "not yet met: press to open its card";
+				e.value = "not yet met: press to open its page";
 			} else if (part == "note") {
 				e.label = "write it in the notebook";
 			} else if (part == "working") {
@@ -881,12 +890,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.value = page_now().pred_said;
 			}
 		}
-		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+		if (starts(name, "page:goto:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
 			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
 			cards::Content content;
-			const bool known = cards::content_of(page_of_it.starts_with("element:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
+			const bool known = cards::content_of(page_of_it.starts_with("element:") || page_of_it.starts_with("mixture:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);
 			e.label = "open the page of " + (known ? content.label : page_of_it);
-			if (starts(name, "page:goto:") && page_shown() && !starts(page_open, "element:")) { // (mend) an other state of this page's substance: which state
+			if (starts(name, "page:goto:") && page_shown() && !starts(page_open, "element:") && !starts(page_open, "mixture:")) { // (mend) an other state of this page's substance: which state
 				if (const chem::SpeciesId id = table_of(view.table).find(page_of_it); table_of(view.table).has(id)) {
 					const chem::Phase ph = table_of(view.table).species(id).phase;
 					e.label += std::string(", ") + (ph == chem::Phase::Solid ? "solid" : ph == chem::Phase::Liquid ? "liquid" : ph == chem::Phase::Gas ? "gas" : "dissolved");
@@ -897,6 +906,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "compounds"; // (Stage 1649) the table's button back to the list
 		} else if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
+		}
+		if (starts(name, "mixtures:")) { // (Stage 1730) a named mixture's row, in words
+			mixtures_said(name, e.label, e.value);
 		}
 		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words
 			ref_said(name, e.label, e.value, e.state);
@@ -930,7 +942,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (k >= 0) {
 				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
 				e.label = WORDS[k];
-				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : "not worn";
+				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
 			}
 		}
 		if (starts(name, "speed:")) {
@@ -1485,6 +1497,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
 			d = drawer_in(fx);
 		}
+		if (name == "booknote:tables") {
+			d = right_notes.hover == Drawer::Tables ? Drawer::Tables : Drawer::None; // (Stage 1712) the handle's own focus opens nothing: Enter pins the panel; the ring runs on
+		}
 		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
 		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
 		panels_slide(1e300); // (Stage 1326) the keys are no brush, nor a hand that slides it: where they leave it, at once
@@ -1526,6 +1541,8 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		kb_pressing = true;
 		ui.pointer(r.cx(), r.cy(), false, 0); // (the pointer there: what it carries follows, the readout shows what is under it)
 		kb_pressing = false;
+		kb_still_px = note_px; // (Stage 1712) the keys put it there: its rest on a handle opens no panel (the focus opens what it should)
+		kb_still_py = note_py;
 	}
 	// what is said: an element's label, role, value and state; a square's place, and what stands on it
 	if (square) {

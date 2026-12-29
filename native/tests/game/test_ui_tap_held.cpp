@@ -110,7 +110,7 @@ TEST_CASE("tap held: a beaker carried to the tap and pressed over it goes under 
 	CHECK(b.item("water_tap").cap == 0.0);
 	CHECK(b.item("beaker").liquid_ml == 0.0);
 	b.go(b.at.x, b.at.y - 90.0f, true); // the line raised, held down
-	b.frames(30); // (moved within its second: not yet)
+	b.frames(15); // (moved within its half second: not yet)
 	CHECK(b.item("water_tap").cap == 0.0);
 	b.frames(420);
 	const double got = b.item("beaker").liquid_ml;
@@ -140,7 +140,7 @@ TEST_CASE("tap held: moved mid-fill the tap shuts until it is still again; let g
 	b.frames(3);
 	CHECK(b.item("water_tap").cap == 0.0);
 	const double moved = b.item("beaker").liquid_ml;
-	b.frames(75); // still again: filling on
+	b.frames(45); // still again: filling on
 	CHECK(b.item("water_tap").cap > 0.0);
 	CHECK(b.item("beaker").liquid_ml > moved + 1.0);
 	b.most_jump = 0.0f;
@@ -273,4 +273,22 @@ TEST_CASE("tap held: at a person's pace, a hand's sideways pixel within a column
 	}
 	REQUIRE_MESSAGE(got[0] > 20.0, "the fill: ", got[0]);
 	CHECK_MESSAGE(std::fabs(got[1] - got[0]) < 3.0, "a pixel's shake fills the same: ", got[1], " against ", got[0]);
+}
+
+TEST_CASE("tap held: the fill bar's words stand on the mL side, its target told in mL after the fill, never as a share of a layer (Stage 1685: the pour bars' side is the pour pair's own)") {
+	Bench b;
+	b.held_under();
+	b.go(b.at.x, b.at.y - 90.0f, true); // the line raised, held down
+	b.frames(10);
+	const lab::DrawList &d = b.ui->draw();
+	bool ml = false, share = false;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.first >= 0 && static_cast<size_t>(c.first) < d.text.size()) {
+			const std::string w(d.text.c_str() + c.first);
+			ml = ml || w.find(" mL after") != std::string::npos;
+			share = share || w.find("of the layer") != std::string::npos;
+		}
+	}
+	CHECK_MESSAGE(ml, "the tap's fill bar words its target in mL after the fill");
+	CHECK_MESSAGE(!share, "and never as a share of a layer");
 }

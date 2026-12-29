@@ -479,6 +479,11 @@ errors:
 .PHONY: gestures
 gestures:
 	@python3 -I tools/gestures.py $(if $(PLAYED),played '$(PLAYED)' $(RESULT) $(if $(MAIN),--main $(MAIN),) $(if $(NOTE),--note '$(NOTE)',),$(if $(OWED),why '$(OWED)' '$(WHY)',owed))
+# (Stage 1706) what a player has still to play of what landed, and the weekly rounds (tools/plays.py); kept by: STAGE=n[,n] or
+# PUZZLE='a,b' [HAND=1] or RUN=1, with PLAYER='haiku 2' RESULT=passed|failed|unseen [NOTE='what was found'] [MAIN=sha: what was played]
+.PHONY: plays
+plays:
+	@python3 -I tools/plays.py $(if $(STAGE),stage $(call text,STAGE),$(if $(PUZZLE),puzzle $(call text,PUZZLE),$(if $(RUN),run))) $(if $(STAGE)$(PUZZLE)$(RUN),$(call text,PLAYER) $(call text,RESULT) $(if $(HAND),--hand) $(if $(MAIN),--main $(call text,MAIN)) $(if $(NOTE),--note $(call text,NOTE)))
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -843,15 +848,23 @@ shares-smoke: core
 # (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
 # review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
-.PHONY: review review-show review-check review-audit review-card review-shadow
+.PHONY: review review-show review-finals review-check review-audit review-card review-shadow
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+# (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
+# PLACE=n[,n] MEND=file:line COMMIT=sha WHY='how it answers the refusal'
+.PHONY: review-again
+review-again:
+	@python3 -I tools/review_gate.py again $(call text,PLACE) $(call text,MEND) $(call text,COMMIT) $(call text,WHY)
 # (Stage 1697) the cases the branch adds or changes, run on the runners on main without it, before its review or its ask (some 15 min)
 .PHONY: fail-first
 fail-first:
 	@python3 -I tools/fail_first.py $(if $(filter 1,$(SHOW)),show)
 review-show:
-	@python3 -I tools/review_gate.py show $(SHA)
+	@python3 -I tools/review_gate.py show $(SHA) $(if $(filter 1,$(FINAL)),--final)
+# (Stage 1734, docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md) what Fable's read of each science stage's final version found (FINAL=1 above: one's)
+review-finals:
+	@python3 -I tools/review_gate.py finals
 review-check:
 	@python3 -I tools/review_gate.py check $(B)
 # (Stage 1632, docs/TDD_1632_REVIEW_AUDIT.md) the reviews' audit by Fable, its request put in the inbox (in the background, some
@@ -860,6 +873,14 @@ review-audit:
 	@python3 -I tools/review_audit.py run $(if $(filter 1,$(IF_DUE)),--if-due)
 review-card:
 	@python3 -I tools/review_audit.py card $(if $(HOURS),--hours $(HOURS))
+# (Stage 1711, docs/TDD_1711_THE_TREND.md) the efficiency by day and the strategies begun, each with its figure before and since;
+# make strategy WHAT='...' [BEGAN='2026-12-26 18:44' (UTC)] [FIGURE='asks a landing'] [BY='the user']; ENDED=1 or a time: it is over
+.PHONY: trend strategy
+trend:
+	@python3 -I tools/review_audit.py trend
+strategy:
+	@python3 -I tools/review_audit.py strategy $(call text,WHAT) $(if $(BEGAN),--began $(call text,BEGAN)) $(if $(FIGURE),--figure $(call text,FIGURE)) \
+		$(if $(BY),--by $(call text,BY)) $(if $(ENDED),--ended $(if $(filter 1,$(ENDED)),,$(call text,ENDED)))
 # (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
 review-shadow:
 	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)
@@ -901,7 +922,8 @@ inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
-# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...'
+# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
+# or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded
 .PHONY: inbox-rule
 inbox-rule:
 	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))

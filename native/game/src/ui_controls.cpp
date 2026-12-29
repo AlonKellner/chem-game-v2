@@ -1,4 +1,5 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/bar_stops.hpp"
 #include "ui_kinds.hpp"
 #include "lab/actions.hpp"
 #include "lab/play.hpp"
@@ -969,7 +970,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
-	const int t = item_at(x, y, drag, true);
+	const int t = on_tables(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
@@ -1043,8 +1044,24 @@ auto Ui::Impl::chip_let_go() -> void {
 	const Rect r = chip_rect(chip_held);
 	chip_held.clear();
 	if (panel && r.w > 0.0f) {
-		press(r.cx(), r.cy()); // let go in time: a click, all of it at once
+		press_at_chip(r); // let go in time: a click, all of it at once
 	}
+}
+
+// (Stage 1712) press() reads the pointer's last place (screen_px, pointer_screen_x ...) in its checks (the tables' panel, names, labels, knobs, the chips):
+// a synthetic press on a chip puts the pointer's place on the chip's centre, the screen's and the bench's, and puts it back, so a pointer resting on
+// the open panel (a density being read) neither takes the press nor is moved by it
+auto Ui::Impl::press_at_chip(const Rect &chip) -> void {
+	const float sx = screen_px, sy = screen_py, ox = pointer_screen_x, oy = pointer_screen_y, bx = px, by = py;
+	screen_px = pointer_screen_x = px = chip.cx();
+	screen_py = pointer_screen_y = py = chip.cy();
+	press(chip.cx(), chip.cy());
+	screen_px = sx;
+	screen_py = sy;
+	pointer_screen_x = ox;
+	pointer_screen_y = oy;
+	px = bx;
+	py = by;
 }
 
 auto Ui::Impl::chip_hold_frame() -> void {
@@ -1083,9 +1100,9 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 		panel = false; // still in hand
 	} else if (key == Ui::KeyEnter && typed()) {
 		if (amount_in_ml()) {
-			press(pour_button().cx(), pour_button().cy());
+			press_at_chip(pour_button());
 		} else if (const auto tips = tip_buttons(); !tips.empty()) {
-			press(tips.front().second.cx(), tips.front().second.cy());
+			press_at_chip(tips.front().second);
 		}
 	}
 }
@@ -1518,23 +1535,31 @@ auto Ui::Impl::bar_scale() const -> double {
 	return f > 0.0 ? f : 1.0;
 }
 
-auto Ui::Impl::bar_anchor() -> void {
-	// (Stage 381) where the vessel in hand will pour from, as `drawn` places it: its lip's tip, the pivot it turns about,
-	// over the middle of the other's mouth; and its farthest corner from that pivot, upright (at any turn, no further)
-	bar_pivot_x = bar_pivot_y = bar_turn_r = 0.0f;
-	float lx = 0, ly = 0, tx = 0, ty = 0, w = 0, h = 0;
-	if (drag < 0 || pour_over < 0 || !lip_in(drag, pour_side, lx, ly, tx, ty)) {
-		return;
+// (Stage 1685) where the two stacked pairs stand: the left of both pairs' mL columns, and the height of the press the pairs keep a margin
+// from; the stack kept in the view (shifted as one, nearer neither pair to the press than the other) where the press is near its edge
+auto Ui::Impl::bar_stack(float &left, float &y) const -> void {
+	const float lo = VIEWED.x + BAR_WRITE + RAIL_PAD + 2.0f, hi = VIEWED.x + VIEWED.w - (BAR_FULL + 8.0f + RAIL_PAD + 132.0f) - 2.0f; // (room on the right for "100% of the layer", the review; Stage 1736: the rails' and drops' 40 px more each side)
+	left = std::clamp(bar_x - 0.5f * BAR_FULL, lo, std::max(lo, hi));
+	const float top = VIEWED.y + BAR_STACK_GAP + BAR_PX + 2.0f, bottom = VIEWED.y + VIEWED.h - BAR_STACK_GAP - BAR_PX - 2.0f;
+	y = std::clamp(bar_y, top, std::max(top, bottom));
+}
+
+// (Stage 1685, the review) the side of the centre line the pointer reads: a side is kept until the pointer is SIDE_PLAY_PX past the line the other way, in both directions (the press starts on the side the pointer stands on against its pair's centre line, the layers' side where it stands more than the play right of the line, else the mL side), so a hand's pixel of shake at the line is not a crossing each frame
+auto Ui::Impl::side_follow() -> bool {
+	if (tap_fill >= 0 || !pouring || drag < 0) {
+		return false;
 	}
-	size_of(view.items[static_cast<size_t>(drag)], w, h);
-	const Rect over = rect(pour_over);
-	bar_pivot_x = over.cx() - stream_reach(drag);
-	bar_pivot_y = over.y - LIP_GAP;
-	for (const float cx : { 0.0f, w }) {
-		for (const float cy : { 0.0f, h }) {
-			bar_turn_r = std::max(bar_turn_r, static_cast<float>(chem::portable::hypot(cx - tx, cy - ty)));
-		}
+	const std::optional<Bar> bar = pour_bar();
+	if (!bar) {
+		return false;
 	}
+	const float centre = bar->left + 0.5f * BAR_FULL, was = pour_layers;
+	if (pointer_screen_x > centre + SIDE_PLAY_PX) {
+		pour_layers = true;
+	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
+		pour_layers = false;
+	}
+	return was != pour_layers;
 }
 
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
@@ -1552,12 +1577,13 @@ auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
 		return std::nullopt;
 	}
-	// (Stage 381) its foot at the pivot it turns about; on its side away from what it pours into, clear of the circle
-	// its farthest corner turns on
-	bar.out = -pour_side;
-	bar.foot = sy(bar_pivot_y);
-	const float pivot = sx(bar_pivot_x), r = std::fabs(sx(bar_pivot_x + bar_turn_r) - pivot);
-	bar.left = bar.out > 0 ? pivot + r + BAR_GAP + BAR_WRITE : pivot - r - BAR_GAP - BAR_FULL;
+	// (Stage 1685; the user, 2026-12-27 23:53Z and 2026-12-28 07:44Z "Pouring bars: 2, Stacked") the pouring vessel's pair above the
+	// press, the target's below it, one equal margin each side of it, the same height and the same columns
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y);
+	bar.out = 1;
+	bar.foot = stack_y - BAR_STACK_GAP;
+	bar.left = stack_left;
 	return bar;
 }
 
@@ -1574,11 +1600,12 @@ auto Ui::Impl::into_bar() const -> std::optional<Bar> {
 	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
 		return std::nullopt;
 	}
-	// (Stage 381) its top at the vessel's top, on its side away from the vessel in hand
-	const Rect over = rect(pour_over);
-	bar.out = pour_side;
-	bar.foot = sy(over.y) + BAR_PX;
-	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP + BAR_WRITE : sx(over.x) - BAR_GAP - BAR_FULL;
+	// (Stage 1685) the pair under the press: its top a margin under it, in the same columns as the pouring vessel's
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y);
+	bar.out = 1;
+	bar.foot = stack_y + BAR_STACK_GAP + BAR_PX;
+	bar.left = stack_left;
 	return bar;
 }
 
@@ -1675,8 +1702,12 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	// (Stage 381; the user, 2026-12-09: "if the cursor is at the height of the pouring bar, it should move the pouring
 	// bar target line, if it's at the height of the target bar, it should move the target bar target line ... both
 	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
-	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, its foot
+	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, in the gap about the press, all of it, as the pour bar's foot is (Stage 1709)
 	const std::optional<Bar> into = into_bar();
+	// (Stage 1709; the user, 2026-12-28 18:02Z) the gap about the press answers "all of it", as the pair's foot just over it does; the target pair's
+	// top just under it reads the line as the pointer's height says, but where the pour would overflow the target: there its top reads what is left
+	// over its brim and the line leaps by that amount where the gap meets it, the pointer's own way (a leap, not a turn; the range stage ends
+	// that by bounding the pour by the room)
 	const bool by_into = into && y >= into->top();
 	// (Stage 1678, S2c; the user: "the target line follows the cursor's side ... a pour aimed at a right-side boundary stops exactly at it")
 	// the pointer on a bar's layers' column reads its slots by their own scale (a boundary within a third of a slot is the boundary, else
@@ -1685,6 +1716,14 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		const double e = std::min(layers_ml_at(on, y), on.capacity);
 		const double held = view.items[static_cast<size_t>(drag)].held_ml();
 		double at = std::clamp(by_into ? into0 + from0 - e : e, 0.0, most);
+		// (Stage 1724, the user's play note 10: "pouring just one layer, leaving the other") the line on the bed's top is the liquid poured and the
+		// bed left: the liquid's gone with the bed's own gaps held within BAR_NEAR_ML of it, and a hand that asked for the last hundredths of a mL
+		// tilted on and tipped the bed's top out after the liquid (0.04 mL of the chalk's 0.74)
+		bool bed = false;
+		const std::vector<double> edges = scale_edges(on, &bed);
+		if (!by_into && bed && edges.size() > 1) {
+			at = lab::bed_top_target(at, edges[1], BAR_NEAR_ML, most); // (Stage 1709: never below the line's own above it: the line stays monotone in the pointer's height)
+		}
 		if (held - at > 0.0 && held - at < BAR_NEAR_ML) {
 			at = held;
 		}
@@ -1698,60 +1737,14 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		ml = pour->ml_at(y);
 	}
 	ml = std::clamp(ml, 0.0, most);
-	// to the nearest of either bar's marks on the bar it is read on (and its foot, nothing left in it): within SNAP_PX,
-	// and within a third of the way to the next stop either side of it, so that between any two there is room for a
-	// target of one's own (two vessels' marks together may stand a few pixels apart)
-	const std::vector<double> stops = bar_stops();
-	std::vector<float> ys;
-	for (const double at : stops) {
-		ys.push_back(y_on(at));
-	}
-	// (Stage 1232) a mark within a mark's lock of a boundary between layers is one with the boundary: it gives way to it
+	// (Stage 1709; the user, 2026-12-28 18:02Z: "Heights are rounded to the nearest cursor height neighbor under some distance threshold,
+	// otherwise they match the cursor height exactly. Full monotonicity guaranteed") one sorted list of this column's stops, its marks and its
+	// boundaries (and its ends); a mark within a mark's lock of a boundary is one with the boundary and dropped; each stop has one window about
+	// it, SNAP_PX a mark or an end of the bar, LAYER_SNAP_PX a boundary, shared where they meet (below), so the windows never overlap and
+	// rounding to the stop inside its window cannot go back; outside every window the line is the pointer's height exactly
 	const std::vector<double> layers = bar_layers();
-	const auto beside_boundary = [&](double at, float at_y) {
-		for (const double b : layers) {
-			if (b > 0.0 && b < most && std::fabs(b - at) > 1e-9 && std::fabs(y_on(b) - at_y) <= SNAP_PX) {
-				return true;
-			}
-		}
-		return false;
-	};
-	float nearest = SNAP_PX + 1.0f;
-	for (size_t k = 0; k < stops.size(); ++k) {
-		const float off = std::fabs(y - ys[k]);
-		if (beside_boundary(stops[k], ys[k])) {
-			continue;
-		}
-		if (off <= lock_px(ys, k) && off < nearest) {
-			nearest = off;
-			ml = stops[k];
-		}
-	}
-	// (Stage 1232) a boundary between its layers locks from further: within LAYER_SNAP_PX, within half the way to the
-	// next boundary (a thin layer's two boundaries each keep their side of it), and up to either end (all of it, or none,
-	// is chosen past the bar's end); a mark the pointer is nearer to keeps it
-	std::vector<float> ends{ y_on(0.0), y_on(most) };
-	for (const double at : layers) {
-		ends.push_back(y_on(at));
-	}
-	float closest = nearest <= SNAP_PX ? nearest : LAYER_SNAP_PX + 1.0f; // (a mark locked onto: only nearer)
-	for (size_t k = 0; k < layers.size(); ++k) {
-		if (!(layers[k] > 0.0 && layers[k] < most)) {
-			continue;
-		}
-		const float at = ends[k + 2], off = std::fabs(y - at);
-		float reach = LAYER_SNAP_PX;
-		for (size_t j = 0; j < ends.size(); ++j) {
-			if (j != k + 2 && std::fabs(ends[j] - at) >= 1.0f) {
-				reach = std::min(reach, std::fabs(ends[j] - at) / (j < 2 ? 1.0f : 2.0f));
-			}
-		}
-		if (off <= reach && off < closest) {
-			closest = off;
-			ml = layers[k];
-		}
-	}
-	return ml;
+	const std::vector<double> all = bar_stops();
+	return read_bar_stops(ml, all, layers, most, y_on, y, SNAP_PX, LAYER_SNAP_PX);
 }
 
 auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
@@ -1765,12 +1758,27 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 	return reach;
 }
 
-auto Ui::Impl::bar_follow(float y) -> void {
+auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
 	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
+	// (Stage 1693) while a hand's pour to a mark runs (Pours, and every Waits, to its end): the pointer within
+	// BAR_BAND_PX of where the aim stands is no new aim; past it, the aim comes up to half a pixel behind the pointer, without a step (at the band's
+	// edge it is where it was), and the next frame's move follows it); a held aim reads the pointer where it was taken, not where it is; a change of side (the crossing to
+	// the other column, Stage 1678) is always a new aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_aim_held && !crossed) {
+		const float d = y - bar_aim_y;
+		if (std::fabs(d) <= BAR_BAND_PX) {
+			return;
+		}
+		// the aim leaves the band without a step: at its edge the aim is where it was, and as the pointer goes on it comes up to BAR_LAG_PX behind it
+		const float off = std::max(BAR_LAG_PX, 2.0f * BAR_BAND_PX - std::fabs(d));
+		y = y - (d > 0.0f ? off : -off);
+	}
 	const double ml = bar_target(y);
+	bar_aim_y = y;
+	bar_aim_held = true;
 	if (ml != bar_ml) {
 		bar_ml = ml;
 		bar_still_s = 0.0; // (moved: its second again)
@@ -1798,6 +1806,7 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_still_s = 0.0;
 	}
 	bar_armed = true;
+	bar_aim_held = false; // (Stage 1693: the keys take the aim, not the pointer)
 	if (tap_fill >= 0 || stand_keyed()) { // (Stage 1398; 1400)
 		const std::optional<Bar> bar = tap_bar();
 		spoken = text_of("%.0f mL to be held", bar_ml * (bar ? bar->scale : 1.0));
@@ -1841,10 +1850,29 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
 	// (Stage 475) anything it holds pours as a liquid does: its liquids, then its bed, as they stand
-	const double held = v != nullptr ? v->held_ml() : 0.0;
+	// (Stage 1673) a pour's frame is its rounds' turns before its steps: a later turn goes by the state carried forward from the
+	// turn before (what that turn meant to pour, in the plan's own time), not by a lab that has not stepped yet
+	const double held = v != nullptr ? std::max(v->held_ml() - carry_ml, 0.0) : 0.0;
 	const bool liquid = held > 0.0;
-	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
+	const double runs_ml_s = carry_flow >= 0.0 ? carry_flow : v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
 	const bool held_here = down && pour_next < 0; // (Stage 1338: held over another vessel, the last pour is let go)
+	// (Stage 1693) a pointer that stays inside the band, off the aim, for BAR_DWELL_S is meant (a nudge lasts a frame or two): it is the aim
+	if ((hand == Hand::Pours || hand == Hand::Waits) && pouring && tap_fill < 0 && bar_on && bar_aim_held && down) {
+		const float off = std::fabs(pointer_screen_y - bar_aim_y);
+		if (off > 0.01f && off <= BAR_BAND_PX) {
+			if (pointer_screen_y != bar_dwell_y) {
+				bar_dwell_s = 0.0; // (a pointer that moves is not standing: the count starts again)
+				bar_dwell_y = pointer_screen_y;
+			}
+			bar_dwell_s += seconds;
+			if (bar_dwell_s >= BAR_DWELL_S) {
+				bar_dwell_s = 0.0;
+				bar_follow(pointer_screen_y, true);
+			}
+		} else {
+			bar_dwell_s = 0.0;
+		}
+	}
 	if (held_here && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
@@ -1858,20 +1886,26 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;
+		bar_aim_held = false; // (Stage 1693)
+		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
-		bar_anchor();
 		aim_tilt = -1.0;
+		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
+			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
+		}
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
 			// (pressed again as what it poured died away: it pours on from there; with a bar, once it has held)
 			if (bar_on) {
-				back_ml_s = runs_ml_s;
-				back_tilt = tilt;
+				if (hand != Hand::Back) {
+					back_ml_s = runs_ml_s;
+					back_tilt = tilt;
+				} // (Stage 1673: pressed while it dies away, the dying-away goes on on its own curve: what it means does not step down to what runs now over again)
 				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
 				hand = Hand::Waits;
 			} else {
@@ -1933,6 +1967,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since = MOVE_SECONDS;
 			pour_ml = held;
 			pour_to = bar_ml;
+			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
 		}
 	} else if (hand == Hand::Pours) {
 		pour_since += lab_seconds;
@@ -1941,10 +1976,19 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			aim_tilt = seen().pour_tilt(v->id, pour_means(held), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			if (ramp_s <= 0.0) {
+				ramp_tilt = tilt;
+			}
+			ramp_s += lab_seconds;
+			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			if (e >= 1.0) {
+				ramp_due = false;
+			}
+			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (pour_to > 0.0) {
-				follow(aim_tilt);
+				follow(aim);
 			} else {
-				follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
+				follow(std::max(aim, tilt)); // (its full tilt, 1, eased into as any target)
 				if (tilt < was) {
 					tilt = was;
 					tilt_v = 0.0;
@@ -1986,12 +2030,20 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			if (toward) {
 				// (Stage 345) a liquid's, with its bar: it waits there for the bar's second
 				hand = bar_on ? Hand::Waits : Hand::Pours;
+				ramp_due = true; // (Stage 1673: its pour begins eased in)
 				wait_since = BACK_SECONDS;
 				back_ml_s = 0.0;
 			}
 		}
 	}
-	say_poured(held, runs_ml_s);
+	if (hand != Hand::Pours) {
+		ramp_s = 0.0;
+	}
+	if (carry_flow < 0.0) {
+		say_poured(held, runs_ml_s); // (the lab's own flow: a later turn's is the flow it means, which a lip's last drops never run)
+	}
+	turn_flow = hand == Hand::Pours && liquid ? pour_means(held) : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
+	turn_lab_s = lab_seconds;
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
