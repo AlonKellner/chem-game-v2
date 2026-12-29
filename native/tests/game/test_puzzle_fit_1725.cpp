@@ -51,11 +51,22 @@ Fit fit_of(const lab::LabView &v) {
 		y0 = std::min(y0, a.r);
 		y1 = std::max(y1, a.r + a.h);
 		total_w += a.w;
-		int top = a.r; // the stack a thing is the foot of: what stands right over it, and what over that
+	}
+	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
+	std::vector<bool> funnel;
+	for (const auto &i : v.items) {
+		if (i.col >= 0) {
+			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
+		}
+	}
+	for (size_t ai = 0; ai < b.size(); ++ai) {
+		const Box &a = b[ai];
+		int top = a.r;
 		for (bool more = true; more;) {
 			more = false;
-			for (const Box &o : b) {
-				if (&o != &a && o.c < a.c + a.w && a.c < o.c + o.w && o.r + o.h == top) {
+			for (size_t oi = 0; oi < b.size(); ++oi) {
+				const Box &o = b[oi];
+				if (oi != ai && funnel[oi] && o.c < a.c + a.w && a.c < o.c + o.w && o.r + o.h == top) {
 					top = o.r;
 					more = true;
 				}
@@ -184,7 +195,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.1f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;
