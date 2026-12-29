@@ -1134,6 +1134,12 @@ if(CHEM_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the Godot host's GDScript stays under budget
     add_test(NAME gdscript_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_gdscript_budget.py)
+    # (Stage 1731) a tool's script leaves the player's own files (user://) alone
+    add_test(NAME tool_scripts COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py)
+    add_test(NAME tool_scripts_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_tool_scripts.py --self-test)
+    foreach(t tool_scripts tool_scripts_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_tool_scripts.py" "reads:engines/godot/tools")
+    endforeach()
     # (Stage 552) the core asks a mixture's excess through its models' interface: no other source reads a model's parameters
     add_test(NAME excess_behind_interface COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py)
     add_test(NAME excess_behind_interface_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py --self-test)

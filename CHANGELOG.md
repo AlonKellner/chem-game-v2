@@ -283,6 +283,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1732.1 (2026-12-29, Stage 1731; a tool's play leaves the player's progress alone)
+
+- `docs/TDD_1731_THE_PLAYERS_FILES.md`. The measured plays (`make pass-cost`, `pass-times`, `compile-cost`, `carry-gpu`, the
+  glare's) and `make screenshots` no longer read or write the player's own progress and kept pictures, nor read their
+  authored benches and packs.
+
+## 0.1732.0 (2026-12-29, Stage 1732; a test's pointer does not outlive its view)
+
+- `docs/TDD_1732_THE_POUR_TESTS_VIEW.md`. Tests only. Stage 1725's pour between shelves read a view's item after the view was
+  freed, and main's sanitizers failed on it; it holds the view now. No check, limit or wait has moved.
+
 ## 0.1728.1 (2026-12-28, Stage 1712; the tables tab, under the details' handle)
 
 - `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
