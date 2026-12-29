@@ -4,7 +4,8 @@
 
 - `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
   its foot 5 mm off the floor, whichever is the higher, and is raised as the bath rises. Puzzles 24, 28 and 41's ice baths hold as much water as
-  ice, so the rim is clear of the ice too.
+  ice, so the rim is clear of the ice too. A supercooled tube's ice, ice that comes to rest on its floor, and floating ice packed anew within a
+  step are drawn going there over 0.3 s, not at once; a heap that stands out of its liquid stays as the first of it floats.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

@@ -60,11 +60,33 @@ minutes, not 2.7. So it waits for that puzzle's new bath, then is decided. Owner
 | 5 | every puzzle bench with a bath | fails |
 | 6 | drawn at the height it is held | passes with the rule off (held at 0, drawn at 0); fails where the screen does not lift it |
 | 7 | puzzles 24, 28, 41: the rim over the ice too, for 30 minutes | fails, and fails with the rule and the old amounts of ice and water |
+| 9 | the three baths tell no process but their ice's melting for 20 s | fails with the baths at 0 °C (`sign_truth.23`) |
 | 8 | puzzle 24 as a player may: the bath stirred, the cup out for a minute and back: 7.4 g of saltpetre | fails |
 
-Each was run with the rule switched off by hand: `make fail-first` cannot build these cases on main, which has no `held_cm`.
+| 10 | `test_sm1_rows.cpp`: `mixtures` 6 and 7, `freezing_ideal` 8 and 9, `freezing_point` 11 to 14 walked for what changes at once | the walks' rows below |
+
+Phases 1 to 8 were run with the rule switched off by hand: `make fail-first` cannot build these cases on main, which has no `held_cm`.
 
 passes on base: bath: on the screen, a tube carried over a beaker stands in it by the menu's "stand it in", drawn in it (Stage 71): its title alone changed, "drawn on its floor" being no longer so.
+
+passes on base: mixtures: the third tube let down into the bath passes behind no clamp of the two that stand in it, nor before one, at once (Stage 1752): on main a tube in a bath has no clamp; it failed on this stage's 93e49591d (by 77.2).
+
+## What changed at once (SM1)
+
+The first walk with the tubes held (run 52616832566) found these. A tube held clear of its bath is seen, so what was hidden behind the ice on main
+shows. All are gone; main's own rows at the same steps went with them.
+
+| Where | Main | With the tubes held | Cause and mend |
+|---|---|---|---|
+| `mixtures` 7, a clamp | none | 77.2 | A tube on its way in was drawn before the clamps, one that stands behind them. A bath's stands are given before the vessels, so they are behind both; and the tube's depth comes to the bench's by when its foot is at the mouth, not by a clock of its own |
+| `freezing_ideal` 8, the bath | not found | 16.6 | The first speck of ice that floated took the place of the heap standing out of the liquid: the shader kept one cone of the two (`optics_trace.cpp`, the truth, keeps both). It keeps both |
+| `freezing_ideal` 9, `freezing_point` 12 and 13: the tubes freeze | 10.3 to 11.6 | 14.4 to 18.3 | 1.3 mL of ice in one of the lab's steps at 60 times. Drawn coming over 0.3 s, as what is poured in is, the water it was going as it comes |
+| `freezing_point` 14, both tubes | 11.2 | 13.9 | Ice that reaches the floor was drawn lower at once, and lower again as a block. It stands on the floor as high as it is, and what freezes on fills its pores, down to the block's height |
+| `freezing_point` 11, the bath; 14, 8.0 | 11.7 | 11.7 | The lab packs what floats anew in a step (stirring takes it up, its last grains come to rest). Its span is drawn going over 0.3 s |
+
+Only what is drawn is eased; the lab, its steps and its readings are as they were. Two older faults were in the way. An ease of a vessel's solids read their
+amounts as it changed them, so what lay of a solid got another share than its contents (since Stage 764). And a tube's ice taking more room than its
+water, while the bath's ice melted, was taken for a tip of ice from one to the other (Stage 720's rule).
 
 ## Records
 
