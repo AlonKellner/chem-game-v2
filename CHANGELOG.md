@@ -277,7 +277,7 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2026-12-29, Stage 1746; the first moments of a liquid poured in at once)
+## 0.1750.1 (2026-12-29, Stage 1746; the first moments of a liquid poured in at once)
 
 - `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`. A liquid poured in at once was eased in by its volume, so in a funnel's point it shot up; its
   surface now rises smoothly in any vessel, and falls so when it leaves at once. What it holds up comes in with it (a trace of
