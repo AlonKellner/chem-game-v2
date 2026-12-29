@@ -211,20 +211,20 @@ def every_term(pid, g, lab):
 	only = atmost and not any(t["compare"] == "at_least" for t in g["terms"])  # a goal of upper limits alone: its label says only what they allow
 	if only and (pid, g["id"]) not in AT_MOST_REVIEWED:
 		miss.append("an upper limit in g or mol, whose label no one has read against it: add it to AT_MOST_REVIEWED once read")
-	elif only and AT_MOST_REVIEWED[(pid, g["id"])] != (lab, tuple((t["quantity"]["what"], t["value"]) for t in atmost)):
+	elif only and AT_MOST_REVIEWED[(pid, g["id"])] != (lab, tuple((t["quantity"]["what"], t["quantity"]["measure"], t["value"]) for t in atmost)):
 		miss.append(f"an upper limit or its label changed since it was read: {AT_MOST_REVIEWED[(pid, g['id'])]!r}")
 	return miss
 
 
 # the goals of upper limits alone, each label read against its terms (12-29, Stage 1722 round 5): (puzzle, goal) -> (the label read, the upper limits it was read against)
 AT_MOST_REVIEWED = {
-	('count_the_acid', 'small_gone'): ('no chalk left (small pile)', (('calcium_carbonate', 0.01),)),
-	('count_the_acid', 'big_gone'): ('no chalk left (big pile)', (('calcium_carbonate', 0.01),)),
-	('two_small_cups', 'cup_1_clear'): ('nothing lying in cup 1', (('sodium_chloride', 0.02), ('potassium_nitrate', 0.02))),
-	('two_small_cups', 'cup_2_clear'): ('nothing lying in cup 2', (('sodium_chloride', 0.02), ('potassium_nitrate', 0.02))),
-	('two_small_cups', 'salt_used'): ('salt beaker empty', (('sodium_chloride', 0.02),)),
-	('two_small_cups', 'saltpetre_used'): ('saltpetre beaker empty', (('potassium_nitrate', 0.02),)),
-	('water_three_ways', 'boiled'): ('cup empty: under 0.1 g water', (('water', 0.1),)),
+	('count_the_acid', 'small_gone'): ('no chalk left (small pile)', (('calcium_carbonate', 'g', 0.01),)),
+	('count_the_acid', 'big_gone'): ('no chalk left (big pile)', (('calcium_carbonate', 'g', 0.01),)),
+	('two_small_cups', 'cup_1_clear'): ('nothing lying in cup 1', (('sodium_chloride', 'g', 0.02), ('potassium_nitrate', 'g', 0.02))),
+	('two_small_cups', 'cup_2_clear'): ('nothing lying in cup 2', (('sodium_chloride', 'g', 0.02), ('potassium_nitrate', 'g', 0.02))),
+	('two_small_cups', 'salt_used'): ('salt beaker empty', (('sodium_chloride', 'g', 0.02),)),
+	('two_small_cups', 'saltpetre_used'): ('saltpetre beaker empty', (('potassium_nitrate', 'g', 0.02),)),
+	('water_three_ways', 'boiled'): ('cup empty: under 0.1 g water', (('water', 'g', 0.1),)),
 }
 
 
