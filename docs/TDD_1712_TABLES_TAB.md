@@ -92,7 +92,7 @@ Year1 and the Judge settled it after the first look).
      lab's save unchanged. It does NOT fail with the old order put back (checked: N3 below): the jacks under the panel are protected earlier in the press, so that finding is a
      property held and tested, with no mend of mine to show failing; the order is kept as the Judge asked.
    - **The notebook's own densities row** turns the notebook to the page as before and opens no panel (`open_page`: the notebook's reference tab, not hosting).
-   - **Minors**: 5 (the prediction field is open only as `type_predict` takes it) and 6 (the reactions' scroll ends 6 px longer) are one line each, no test (OWED: a test of each);
+   - **Minors**: 5 (the prediction field is open only as `type_predict` takes it) and 6 (the reactions' scroll ends 6 px longer) are one line each, no test (a test of each: Stage 1714);
      8 the source markers are REQUIRED (the review's densities case, and at least two of the four tables of the RB1 case); 9 the comment names `test_tables_round3.cpp` and the entry is
      the experiments' list.
    - **Tests**: `tables round 3: the clock's menu opened by RESTING ...` (the first finding, with the tables pinned), `thousands of seeded sequences` (3000 sequences of the four events
@@ -118,7 +118,7 @@ Year1 and the Judge settled it after the first look).
    - **The play** `data/plays/tables_tab.json` clicks the handle (a rest opens nothing); a test runs it and requires the panel open at its "open" step and `missed()` empty.
    - **Every other case needing an open panel** was searched for a rest on the handle: each opens it by a press (the helper requires the panel's own button on the screen) or requires it open first;
      the words 'rest' and 'hover' about the tables panel were searched in this TDD, CHANGELOG, GAME_SPEC §13.33, ARCHITECTURE, the gestures (`tables_tab.txt` clicks) and the screen's texts (none).
-   - **OWED**: minors 5 and 6 of round 4 have no test. (The debug view's covered names, owed here in round 5, are mended in item 12.)
+   - Minors 5 and 6 of round 4 have their tests in Stage 1714. (The debug view's covered names, owed here in round 5, are mended in item 12.)
 
 | mend (round 5) | taken out as | test | the failing line |
 |---|---|---|---|

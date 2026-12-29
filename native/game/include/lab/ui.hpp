@@ -74,6 +74,7 @@ struct DrawList {
 	std::vector<float> points; // x, y pairs
 	std::string text; // the strings, each ended by a NUL
 	std::vector<DrawImage> images; // (Stage 61) the pictures painted, borrowed until the next frame
+	int32_t panel_first = 0, panel_end = 0; // (Stage 1714) the tables' panel's commands: in the screen's own coordinates, wherever they lie
 };
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)

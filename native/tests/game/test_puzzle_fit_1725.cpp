@@ -31,11 +31,15 @@ struct Fit {
 	int cols = 0, rows = 0;
 };
 
-// the rectangle round the footprints, and the least by shelves
-Fit fit_of(const lab::LabView &v) {
+// the rectangle round the footprints, and the least by shelves; visible: leaving out what the setup stands under a vessel (its square is the vessel's:
+// the rectangle a player sees, Stage 1729), else every thing counted
+Fit fit_of(const lab::LabView &v, bool visible = false) {
 	struct Box { int c, r, w, h; };
 	std::vector<Box> b;
 	for (const auto &i : v.items) {
+		if (visible && i.under >= 0) {
+			continue;
+		}
 		if (i.col >= 0) {
 			b.push_back({ i.col, i.row, i.w, i.h });
 		}
@@ -55,6 +59,9 @@ Fit fit_of(const lab::LabView &v) {
 	// a stack is a real one: a funnel standing over what it drains into, and that over what it stands on; not shelves that happen to touch
 	std::vector<bool> funnel;
 	for (const auto &i : v.items) {
+		if (visible && i.under >= 0) {
+			continue;
+		}
 		if (i.col >= 0) {
 			funnel.push_back(i.glassware.find("funnel") != std::string::npos);
 		}
@@ -94,7 +101,6 @@ const std::set<std::string> UNMOVED = {
 	"acid_or_water",
 	"acid_water_base",
 	"base_leaves",
-	"bead_hangs",
 	"blue_no_acid",
 	"blue_no_base",
 	"blue_yellow_blue",
@@ -112,21 +118,16 @@ const std::set<std::string> UNMOVED = {
 	"four_salts",
 	"full_or_not",
 	"green",
-	"heavier_for_size",
-	"heavier_water",
 	"hold_salt",
 	"hot_without_fire",
 	"lighter",
 	"no_cold_bath",
 	"not_that_one",
-	"one_burner",
 	"one_dye_a_little_base",
 	"red_out_of_black",
 	"rust_clean",
 	"salt_fire",
 	"salt_from_two",
-	"same_room",
-	"same_weight",
 	"sharp_or_deep",
 	"spend_the_acid",
 	"too_much_salt",
@@ -163,6 +164,10 @@ TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's rati
 		++seen;
 		const bool fits = f.area <= LIMIT * f.least;
 		const bool listed = UNMOVED.count(n) > 0;
+		if (!listed) { // and the rectangle a player sees, without what stands under a vessel, is held to the same limit (Stage 1729)
+			const Fit s = fit_of(l->view(), true);
+			CHECK_MESSAGE(s.area <= LIMIT * s.least, n << ": as a player sees it " << s.cols << " x " << s.rows << " squares, " << s.area / s.least << " times the least");
+		}
 		over += fits ? 0 : 1;
 		if (listed) {
 			CHECK_MESSAGE(!fits, n << " now fits (" << f.cols << " x " << f.rows << " squares): take it out of UNMOVED");
@@ -194,7 +199,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;
@@ -321,4 +326,33 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 	CHECK_MESSAGE((lost > 0.5 && std::abs(lost - gained) < 0.05 * lost), // (within a twentieth: the water a pour carries of its own, 0.5 mL in 25)
 				   "the jug lost " << lost << " mL, cup B gained " << gained << " mL");
 	CHECK_MESSAGE(std::abs(grams("cup_a") - cup_a_back) < 0.05, "cup A, put down, changed by " << grams("cup_a") - cup_a_back << " mL");
+}
+
+// (Stage 1740) A burner that stands free at the start has its feet on the row the vessels stand on (water_three_ways' stood at row 22, three
+// squares tall, over a floor at 29: it was drawn about four squares up in the air). Where a vessel stands over it (view().under), it is held.
+TEST_CASE("every free-standing burner stands on the row the vessels stand on (Stage 1740)") {
+	size_t burners = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		const std::string n = f.path().stem().string();
+		std::string why;
+		auto l = lab::Lab::open(pupil::read("data/puzzles/" + n + ".json"), why);
+		if (!l) {
+			continue;
+		}
+		const auto &items = l->view().items;
+		int floor = -1;
+		for (const auto &i : items) {
+			if (i.kind == "vessel" && i.col >= 0) {
+				floor = std::max(floor, i.row + i.h);
+			}
+		}
+		for (const auto &i : items) {
+			if (i.kind != "burner" || i.col < 0 || i.under >= 0) {
+				continue;
+			}
+			++burners;
+			CHECK_MESSAGE((floor < 0 || i.row + i.h == floor), n << ": the burner's feet are at row " << i.row + i.h << ", the vessels' at " << floor);
+		}
+	}
+	CHECK(burners >= 19);
 }
