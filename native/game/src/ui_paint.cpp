@@ -1535,6 +1535,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_notices();
 	paint_scan(); // (Stage 546)
 	paint_notebook();
+	paint_tables_panel(); // (Stage 1712) the tables' tab's panel, its buttons; its body under them
 	paint_reference_tab(); // (Stage 1649) the compendium's body in the rectangle the screen gave it, if it did
 	paint_debug();
 	if (chips_shown()) {

@@ -41,7 +41,7 @@ auto Ui::Impl::booknotes(bool left) -> std::vector<Drawer> {
 	if (left) {
 		return { Drawer::Supplies, Drawer::Storage };
 	}
-	return { Drawer::Menu, Drawer::Details };
+	return { Drawer::Menu, Drawer::Details, Drawer::Tables }; // (Stage 1712: the tables' below the details')
 }
 
 auto Ui::Impl::drawer_shown(Drawer d) const -> bool {
@@ -70,6 +70,8 @@ auto Ui::Impl::space_of(Drawer d) -> float {
 		return 4 * PANEL_SPACE;
 	case Drawer::Menu:
 		return 5 * PANEL_SPACE;
+	case Drawer::Tables:
+		return 0.0f; // (Stage 1712: on the screen itself)
 	case Drawer::None:
 		break;
 	}
@@ -115,6 +117,9 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	case Drawer::Menu:
 		r = MENU_CARD;
 		break;
+	case Drawer::Tables:
+		r = TABLES;
+		break;
 	case Drawer::None:
 		return r;
 	}
@@ -156,6 +161,9 @@ auto Ui::Impl::hit_shift(Drawer d) const -> float {
 }
 
 auto Ui::Impl::to_panel(float &x, float &y, bool through_right) const -> bool {
+	if (hit_open(Drawer::Tables).has(x, y) && !hit_open(Drawer::Menu).has(x, y)) {
+		return false; // (Stage 1712) the tables' panel is the screen's own, painted over the details the debug view keeps open: a point of it is its own
+	}
 	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		// (Stage 1191) `through_right`: the details the right button opened, not yet gone to, passed (what lies under them)
 		// (Stage 1326) sliding in, it passes over the booknotes at its edge: they stay theirs (on_booknote), so a press on the
@@ -211,7 +219,7 @@ auto Ui::Impl::booknote_rect(Drawer d) -> Rect {
 			if (d == Drawer::Menu) {
 				return CLOCK_PILL; // (Stage 779: the clock's pill, its menu under it)
 			}
-			const float top = d == Drawer::Storage ? OUTBOX.y + 8.0f : BOOKNOTE_TOP + 8.0f;
+			const float top = d == Drawer::Storage ? OUTBOX.y + 8.0f : d == Drawer::Tables ? BOOKNOTE_TOP + 8.0f + BOOKNOTE_H + BOOKNOTE_GAP : BOOKNOTE_TOP + 8.0f; // (Stage 1712: the tables' under the details')
 			return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, top, BOOKNOTE_W, BOOKNOTE_H };
 		}
 	}
@@ -228,6 +236,8 @@ auto Ui::Impl::booknote_name(Drawer d) -> const char * {
 		return "details";
 	case Drawer::Menu:
 		return "clock";
+	case Drawer::Tables:
+		return "tables";
 	case Drawer::Circuit:
 	case Drawer::None:
 		break;
@@ -290,7 +300,7 @@ auto Ui::Impl::under_panel(float x, float y, bool held) const -> bool {
 }
 
 auto Ui::Impl::panel_over(float x, float y, bool held) const -> Drawer {
-	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Menu, Drawer::Tables, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (Stage 1712: the tables' over the details, under the clock's menu)
 		// (Stage 1028) the details the right button opened, `held` false: what lies under them is found there, as a press on
 		// it shuts them
 		if (hit_open(d).has(x, y) && (held || !under_details_by_right(d)) && !(sliding(d) && on_booknote(x, y))) { // (Stage 1326: as drawn, sliding)
@@ -305,6 +315,9 @@ auto Ui::Impl::booknotes_hover(float x, float y) -> void {
 	note_py = y;
 	help_follow(x, y); // (Stage 1382) the puzzle's help card, folded to its tab
 	if (const Drawer d = drawer_in(x); d != Drawer::None) {
+		if (kb_pressing && right_notes.hover == Drawer::Tables && !on_left(d)) {
+			return; // (Stage 1712) a press by the keys on a name in the details opened the tables' panel: its release, at the same point of the details' space, shuts nothing
+		}
 		if (d != Drawer::Circuit) {
 			side_of(d).hover = d; // (a point of a panel's own space, as the keys press there: it stays open)
 		}
@@ -359,8 +372,10 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 		if (side->resting == Drawer::None) {
 			continue;
 		}
-		if (!booknote_rect(side->resting).has(note_px, note_py)) {
-			side->resting = Drawer::None;
+		if (!booknote_rect(side->resting).has(note_px, note_py) || side->resting == Drawer::Tables) {
+			side->resting = Drawer::None; // (the tables' panel opens by a press, never by a rest: Stage 1712)
+		} else if (kb_shown && note_px == kb_still_px && note_py == kb_still_py) {
+			side->rest_since = notes_clock; // (Stage 1712) the keys have the focus and the pointer has not moved since: its rest opens nothing
 		} else if (notes_clock - side->rest_since >= BOOKNOTE_REST_S - 1e-9) {
 			side->hover = side->resting;
 			side->resting = Drawer::None;
@@ -371,12 +386,15 @@ auto Ui::Impl::booknotes_rest(double seconds) -> void {
 }
 
 auto Ui::Impl::panels_slide(double seconds) -> void {
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Tables }) {
 		double &in = drawn_share[static_cast<size_t>(d)];
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
 		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
 	}
+	tables_sync(); // (Stage 1712) the tables' body follows its panel
 }
+
+std::vector<std::pair<std::string, bool>> Ui::escape_takers() const { return impl_->escape_takers(); }
 
 std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
 
@@ -392,7 +410,7 @@ Ui::Booknotes Ui::booknotes_state() const {
 	const Impl &m = *impl_;
 	Booknotes out;
 	out.open = { static_cast<int>(m.left_notes.hover), static_cast<int>(m.left_notes.pinned), static_cast<int>(m.right_notes.hover), static_cast<int>(m.right_notes.pinned) };
-	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] };
+	out.drawn = { m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)], m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] };
 	out.resting = { static_cast<int>(m.left_notes.resting), static_cast<int>(m.right_notes.resting) };
 	out.rested_s = { m.notes_clock - m.left_notes.rest_since, m.notes_clock - m.right_notes.rest_since };
 	return out;
@@ -407,6 +425,7 @@ void Ui::set_booknotes_state(const Booknotes &notes) {
 	// draws the panel where the one it stands for drew it, and opens it when that one would
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Supplies)] = notes.drawn[0];
 	m.drawn_share[static_cast<size_t>(Impl::Drawer::Storage)] = notes.drawn[1];
+	m.drawn_share[static_cast<size_t>(Impl::Drawer::Tables)] = notes.drawn[2];
 	m.left_notes.resting = static_cast<Impl::Drawer>(notes.resting[0]);
 	m.right_notes.resting = static_cast<Impl::Drawer>(notes.resting[1]);
 	m.left_notes.rest_since = m.notes_clock - notes.rested_s[0];
@@ -418,9 +437,13 @@ auto Ui::Impl::booknote_press(float x, float y) -> bool {
 		for (const Drawer d : booknotes(left)) {
 			if (booknote_rect(d).has(x, y)) {
 				Side &side = side_of(d);
-				side.pinned = side.pinned == d ? Drawer::None : d;
-				side.hover = d;
-				panels_slide(1e300); // (Stage 1326) a press is no brush: where it leaves the panels, at once
+				if (d == Drawer::Tables) {
+					right_event(right_panel::Event::HandlePressed); // (the tables' pin is the one function's)
+				} else {
+					side.pinned = side.pinned == d ? Drawer::None : d;
+					side.hover = d;
+				}
+				panels_slide(d == Drawer::Tables ? 0.0 : 1e300); // (the tables' panel eases in and out as a press asks, SM1: Stage 1712) (Stage 1326) a press is no brush: where it leaves the panels, at once
 				return true;
 			}
 		}

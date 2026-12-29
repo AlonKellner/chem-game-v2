@@ -194,7 +194,7 @@ auto Ui::Impl::pt_open(int z) -> void {
 }
 
 auto Ui::Impl::pt_press(float x, float y) -> bool {
-	if (ptable_shown() && !ref_has_strip() && pt_back_rect().has(x, y)) { // (Stage 1649) a host without the strip: back to the list, eased as the strip's "compounds" eases it
+	if (ptable_shown() && !ref_has_strip() && !doors_dropped() && pt_back_rect().has(x, y)) { // (Stage 1649) a host without the strip: back to the list, eased as the strip's "compounds" eases it
 		comp_choose(false, true);
 		return true;
 	}
@@ -212,7 +212,7 @@ auto Ui::Impl::pt_locate(std::string_view what, Rect &r) const -> bool {
 	const std::string_view rest = what.substr(7);
 	if (rest == "compounds") { // (Stage 1649) a host without the strip: its way back to the list
 		r = pt_back_rect();
-		return !ref_has_strip();
+		return !ref_has_strip() && !doors_dropped();
 	}
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		if (rest == b.name) {
@@ -257,7 +257,7 @@ auto Ui::Impl::paint_ptable() -> void {
 	text_in(x0, NOTEBOOK.y + 120, "Compendium: periodic table", INK, 17.0f, typeset::Face::Bold);
 	text_in(x0, NOTEBOOK.y + 154, text_of("%.0f", static_cast<double>(found)) + " of 118 found", INK, 14.0f, typeset::Face::Regular);
 	text_in(x0, NOTEBOOK.y + 182, "A slot opens when you meet its element and look at it.", DIM, 12.0f, typeset::Face::Regular);
-	if (!ref_has_strip()) {
+	if (!ref_has_strip() && !doors_dropped()) {
 		button(pt_back_rect(), "compounds", false, 13.0f); // (Stage 1649) a host without the strip: its way back to the list
 	}
 	// the f-block's two rows: their names at the left; group 3's place above them, its numbers only

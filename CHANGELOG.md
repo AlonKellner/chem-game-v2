@@ -6,12 +6,6 @@
   one_burner have their things in one row, a square between, centred on column 28 (positions only); each fits 1.0 to 1.15 times the least its
   sizes allow and holds its opening-zoom floor in `test_puzzle_fit_1725.cpp`.
 
-## Unreleased (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
-
-- `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
-  wait_pour, wrong_kept, two_small_cups and water_three_ways have their things close together (positions only: no goal, amount or limit
-  moves); each now fits 1.0 times the least its sizes allow, opens at 3.0x to 4x, and holds its floor in `test_puzzle_fit_1725.cpp`.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -288,6 +282,26 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1728.1 (2026-12-28, Stage 1712; the tables tab, under the details' handle)
+
+- `docs/TDD_1712_TABLES_TAB.md`. GAME_SPEC §13.33. The screen has a handle `booknote:tables` under the details', its panel the compendium's
+  and the reference tables' buttons in two rows (elements, compounds, reactions; densities, solubility, dyes, metals), the body of Stage 1649 in the
+  panel; every press that opens a page lands in it. Escape shuts it after what else is open (one ordered list); the panel opens by a press, never a rest, and one function decides it or the notices that lie on its place is open; a name's card opened in it belongs to it; a page goes to a table by the one fade. What is painted in front of the
+  panel (a pour's chips, a label's ring and field, a fill bar) takes its own press, and a press on the panel lets go of the field being typed into. The notebook's reference tab stays as it was. `Ui::~Impl` ends a running prediction before any
+  member goes. No record moves.
+
+## 0.1728.0 (2026-12-29, Stage 1728; the sanitizers' shards planned from the runners' own seconds)
+
+- `docs/TDD_1728_THE_SANITIZERS_SEEDS.md`. Tooling. `tools/ci/costs_seed.json`'s seconds for the sanitizers are the runners' own, with
+  the run, commit and date they come from; a plan made from seeds says so; each shard starts its longest entries first; a shard or
+  an entry planned past 6300 s less a fifth is named.
+
+## 0.1727.0 (2026-12-29, Stage 1727; nine more puzzles laid out in shelves)
+
+- `docs/TDD_1727_SHELVES_BATCH_2.md`. The user's play note 5, second batch: pour_apart, one_cup_short, two_in_one, no_room, nothing_takes,
+  wait_pour, wrong_kept, two_small_cups and water_three_ways have their things close together (positions only: no goal, amount or limit
+  moves); each now fits 1.0 times the least its sizes allow, opens at 3.0x to 4x, and holds its floor in `test_puzzle_fit_1725.cpp`.
 
 ## 0.1726.1 (2026-12-29, Stage 1725; puzzles in shelves)
 
