@@ -511,7 +511,7 @@ TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades 
 	CHECK(ui->experiment() == "pour_apart");
 }
 
-TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and clear of the notices panel's left edge, whichever puzzle is open (Stage 1670; Stage 1722: the list is one column of rows, so no puzzle brings the button under the panel and next_under has no notices branch)") {
+TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and clear of the notices panel's left edge, whichever puzzle is open (Stage 1670; Stage 1722: the list is one column of rows, so no puzzle brings the button under the panel, though next_under keeps its notices branch for an opened circuit)") {
 	std::unique_ptr<lab::Ui> ui = screen(true);
 	std::string why;
 	nlohmann::json progress{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() } };
@@ -524,7 +524,7 @@ TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it
 	REQUIRE(ui->set_progress(progress.dump(), why));
 	REQUIRE_MESSAGE(ui->choose(ids.front(), why), why);
 	frames(*ui, 40);
-	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it ever does
+	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it goes with the circuit closed
 	away(*ui);
 	float most = 0.0f;
 	for (const std::string &id : ids) {

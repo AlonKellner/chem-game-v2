@@ -860,9 +860,9 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 // looked at it. The mend is one eased share per goal id, `goal_lost_eased`, which the chip, the Storage slot and the
 // pill all read; this case watches the pill's own name through a loss and a pick-up, frame by frame.
 //
-// The pill stands at GOALS_PILL_AT, well above the bench, and draws each goal's name in bold: INK while open, BAD when
-// lost, and mixed between the two as the share eases. The reading is that name's REDNESS, (red - blue) / 255 of its
-// colour, which is 0 in ink and 1 in BAD -- not an alpha, since the pill does not fade.
+// (Stage 1722: the pill is a row's box now.) The row's name is drawn in INK while open, BAD when lost, and mixed between
+// the two as the share eases. The reading is that name's REDNESS, (red - blue) / 255 of its colour, which is 0 in ink
+// and 1 in BAD -- not an alpha, since the row does not fade.
 TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)") {
 	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	std::string why;

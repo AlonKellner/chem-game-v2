@@ -393,3 +393,13 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 		CHECK_MESSAGE(ui->view() == theirs, how << ": the ease went on pulling the view after the player's own hand moved it");
 	}
 }
+
+TEST_CASE("goal strip: a shipped puzzle's row element tells the goal's name and then its label, \"name: label\" (Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/lighter.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	const std::optional<lab::a11y::Element> row = element(*ui, "goals:lighter");
+	REQUIRE(row);
+	CHECK(row->label == "what is on the scales 2 g lighter: 2 g lighter, 49 g water kept");
+}

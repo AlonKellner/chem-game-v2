@@ -194,6 +194,9 @@ def every_term(pid, g, lab):
 		q, c, v = t["quantity"], t["compare"], t.get("value")
 		what, meas = q["what"], q.get("measure")
 		if (pid, g["id"], what) in WAIVED:
+			word = WAIVED_WORD.get((pid, g["id"], what))
+			if word and not re.search(word, lab):
+				miss.append(f"{what} {c} {v}: waived for its words /{word}/, which the label lacks")
 			continue
 		if c == "at_least" and meas in ("g", "mol"):
 			cands = [v] if meas == "g" else [v * m for m in {molar(what), ION.get(what, (0, 0))[1], ION_BY_PUZZLE.get((pid, what), (0, 0))[1]} if m]
@@ -209,11 +212,16 @@ def every_term(pid, g, lab):
 
 # a lower bound the label leaves out on purpose: (puzzle, goal, what) -> why
 WAIVED = {("lighter", "lighter", "mass_g"): "'2 g lighter' is the mass term, in the puzzle's own words (the cup's contents: 58 g)",
-		  ("lighter", "lighter", "calcium_ion"): "'chalk dissolved' is the calcium term (0.045 mol), in words",
+		  ("lighter", "lighter", "calcium_ion"): "the calcium term (0.045 mol) is left to the third hint: 'chalk dissolved' would give the way away",
 		  ("without_a_bubble", "whole", "bicarbonate_ion"): "'all of both in A' is both ion terms, in words: a number would name the product",
 		  ("without_a_bubble", "whole", "chloride_ion"): "'all of both in A' is both ion terms, in words: a number would name the product",
 		  ("blue_yellow_blue", "blue_again", "bromothymol_blue_dianion"): "the dye is in the cup already: the colour says it",
 		  ("blue_yellow_blue", "blue_again", "chloride_ion"): "0.036 g of acid: \"with acid in it\" says it"}
+
+
+# a waiver holds only while the label still has the words it waives for: (puzzle, goal, what) -> regex
+WAIVED_WORD = {("lighter", "lighter", "mass_g"): r"2 g lighter", ("without_a_bubble", "whole", "bicarbonate_ion"): r"all of both", ("without_a_bubble", "whole", "chloride_ion"): r"all of both",
+	       ("blue_yellow_blue", "blue_again", "bromothymol_blue_dianion"): r"blue", ("blue_yellow_blue", "blue_again", "chloride_ion"): r"acid"}
 
 
 def SEC(d):  # a secret bench: any of its items hides its contents
@@ -241,7 +249,7 @@ OVR = {("acid_water_base", "base"): "1.9 g caustic soda, nothing else", ("ammoni
 	   ("three_metals", "white"): "0.19 g white solid, nothing else", ("two_small_cups", "cup_1_clear"): "nothing lying in cup 1",
 	   ("two_small_cups", "cup_2_clear"): "nothing lying in cup 2", ("two_small_cups", "salt_used"): "salt beaker empty",
 	   ("two_small_cups", "saltpetre_used"): "saltpetre beaker empty", ("hot_without_fire", "dissolved"): "28 g saltpetre dissolved",
-	   ("lighter", "lighter"): "2 g lighter, 49 g water, chalk dissolved", ("blue_out", "clear"): "60 g clear water, no copper",
+	   ("lighter", "lighter"): "2 g lighter, 49 g water kept", ("blue_out", "clear"): "60 g clear water, no copper",
 	   ("without_a_bubble", "whole"): "all of both in A, no gas lost", ("weak_base", "white"): "0.25 g white solid",
 	   ("two_in_one", "both_gone"): "6 g salt, 4 g saltpetre dissolved", ("both_alone", "saltpetre"): "8 g saltpetre, no salt",
 	   ("blue_no_acid", "no_acid"): "pH 3.5 or more", ("balloon_full", "cool"): "25 °C or less", ("white_vanishes", "white"): "0.38 g white solid",

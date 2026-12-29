@@ -9137,7 +9137,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   no partial at all. A press on a chip opens Storage pinned at its slot (Storage stays the one road a thing is handed in
   by); the strip fades out under Storage and a spoilt bench's card. Its fill eases (most of the way in 0.15 s, at most a
   bar in 0.5 s), met crossfades over 0.25 s (SM1). The tree: a group "goals", an element `goals:<id>` each (role item),
-  its label the goal's whole name, its value its state.
+  its label the goal's name and then its label, "name: label" (Stage 1722), its value its state.
 - **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
