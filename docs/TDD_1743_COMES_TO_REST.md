@@ -31,6 +31,7 @@ They were first seen between 69eee8b20 and 2ca60a809; which stage of that range 
 | 1 | the share, in the pass and in the reference | `hydrogen_volume: the syringe let go beside its clamp ...`, `charles: the syringe let down into its bath ...` (`test_sm1_rows.cpp`) |
 | 2 | no solids drawn out of an outlet | `quota: the drop that falls from the funnel's stem ...` |
 | 3 | `make screenshots` plays the demo to its end | the run itself (below) |
+| 4 | the infrared view has no glare | `glare drawn: the infrared view has none, and the visible has its own again after it` (`test_glare_drawn.cpp`) |
 
 **Tried and left out.** A second rule put every held glass that reaches the bench's plane on the bench's layer. The rows are smooth
 without it, so it is not here. Stage 1636's rule for bars cannot go: without it the barium's row comes back (110.1 over 2 tiles).
@@ -42,3 +43,11 @@ once, at half the share. A reflected ray's own choice (`stands_off`) still turns
 
 `make screenshots` stopped after 4 of its shots, three runs of three: since Stage 773 the demo asks for an ice bath and for the wash
 water to be put in it, and the script made neither gesture, so the tutorial's clock stood.
+
+**What it hid.** The first whole run found the infrared shot off in 76,416 pixels (18 recorded). The eye's glare (Stage 1332) takes a
+pixel's light past the display's white and draws it again with its veil. In the infrared view a pixel holds the band's signal, the
+room's its 1, so every body at the room's temperature and over was drawn near white over the camera's palette. A player who opens
+the debug panel's infrared view on the GPU sees this (by the code, since Stage 1332). The angle at the eye is now 0 in that view, which is how
+the host is told to draw no glare. After it: 6 pixels off, and the flask, the condenser and the bench in their own colours.
+
+In the 4_boiling shot the wash water's card covers the rig: O4 is measured with the panels hidden, so it does not touch the check.

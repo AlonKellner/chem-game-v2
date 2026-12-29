@@ -2670,6 +2670,9 @@ void Ui::set_pass_scale(float s) {
 }
 
 double Ui::eye_deg_per_px() const {
+	if (impl_->infrared) {
+		return 0.0; // (Stage 1743: a camera's false colours, not a light an eye is dazzled by)
+	}
 	return optics_eye_deg_per_px(impl_->glass_px_per_cm() * scene_view().scale * pass_scale());
 }
 
