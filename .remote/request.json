@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1738",
+ "kind": "check",
+ "made": 1798535775,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "verify_golden|lab_tests\\.(optics|pour|pour_drop|stream|layers|liquids_lab|immiscible_lab|strata_lab|refraction|puddles|drops_lab|drop_body|drop_plume_bench|smooth_screen|sm1_fizz|glassware|spirit|over_brim|kept|foam|flocs_lab|lay|view|truth3d|reference_body|reflection|surface|vortex|alum_lab|column_lab|screen_replay|spill|next_body|experiments)\\.",
+ "version": 1,
+ "what": "check regex=verify_golden|lab_tests\\.(optics|pour|pour_drop|stream|layers|liquids_lab|immiscible_lab|strata_lab|refraction|puddles|drops_lab|drop_body|drop_plume_bench|smooth_screen|sm1_fizz|glassware|spirit|over_brim|kept|foam|flocs_lab|lay|view|truth3d|reference_body|reflection|surface|vortex|alum_lab|column_lab|screen_replay|spill|next_body|experiments)\\.",
+ "worktree": "watch11"
+}
