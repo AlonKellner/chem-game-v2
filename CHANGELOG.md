@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
-
-- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
-  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
-  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once). The drops of an
-  amount poured in one step swell from nothing over 0.3 s (they were there whole at once).
-- The debug infrared view shows its bodies' temperatures again: the eye's glare (Stage 1332) was drawn over them, near white.
-- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -285,6 +276,15 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1744.1 (2026-12-29, Stage 1743; what is let go comes to its picture at rest)
+
+- `docs/TDD_1743_COMES_TO_REST.md`. A syringe let go kept its plunger bent by its glass, and its clamp's end showing in it,
+  until the frame it stood; both now go smoothly to how they look at rest. The drop that falls from a filter's stem
+  stays the clear filtrate it is as more slurry is poured on the paper (it turned dark at once). The drops of an
+  amount poured in one step swell from nothing over 0.3 s (they were there whole at once).
+- The debug infrared view shows its bodies' temperatures again: the eye's glare (Stage 1332) was drawn over them, near white.
+- `make screenshots` plays the demo to its end again (it stopped after 4 of its shots since Stage 773).
 
 ## 0.1744.0 (2026-12-29, Stage 1744; puzzle 2's way back after too much is poured)
 
