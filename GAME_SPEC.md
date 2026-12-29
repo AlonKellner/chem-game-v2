@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1750.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1751.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6415,8 +6415,13 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25, pigmentation 0.5, the person
   half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
   to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
-  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. Held: within
-  a tenth of the reference at 0.1 to 2 degrees, on the CPU's build and on the GPU (`make glare-check`).
+  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. A pixel that
+  shows the wall (its own, or past a flame's shimmer: Stage 319) has the wall's light, never what its state last held: its
+  state is cleared where the wall is written, so the anchor carries none of it into a moving view (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`: a flame seen nearer left its light there, and the glare drew it at the
+  view's old scale, the user's flame ghosts). Held: within a tenth of the reference at 0.1 to 2 degrees, on the CPU's
+  build and on the GPU (`make glare-check`); a burner lit low, the view zoomed in at it by the wheel's notches and out,
+  then panned, back at the scale before the zoom no more light past the white than before it, within twice (`make glare-zoom`,
+  `data/plays/flame_zoom.json`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):

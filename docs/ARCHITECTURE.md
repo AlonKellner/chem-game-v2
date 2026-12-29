@@ -1731,6 +1731,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 - (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `ChemLab`'s `authored_folder` and `pictures_path`: settable, "" for none.
 - (Stage 1733, `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`) `LAB_USER_UNDER`: `ChemLab::_ready` ends the game, nothing read, where `user://` is not in the folder it names; set by `tools/own_user.py`.
+- (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`) `optics_compute.cpp`: `shows_wall` (the meter and glare passes): a pixel keyed the wall's, or past a flame's shimmer (w -3), takes the wall's light, never its state's; the screen pass clears `hist` and `prox` where it writes the wall; `probe_glare`'s line adds the pixels past the white, their light and the view's scale (`probe_scale_`); `make glare-zoom` (`tools/glare_check.py --zoom`, `data/plays/flame_zoom.json`).
 
 ## `engines/godot/`
 
