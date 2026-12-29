@@ -1711,8 +1711,16 @@ TEST_CASE("pour rails: a real pour aimed just inside each region of the pouring 
 				rx = std::min(rx, c.x);
 			}
 		}
-		const std::vector<RailRect> rail = rail_at(*p.ui, rx, 0.0f, 780.0f);
-		REQUIRE_MESSAGE(rail.size() >= 2, "the pouring bar's rail has regions");
+		// (the pouring pair's rail: the first run of strips from the top, a gap over 2 px ends it; where the target's begins depends on the layout)
+		std::vector<RailRect> rail;
+		for (const RailRect &r : rail_at(*p.ui, rx, 0.0f, 5000.0f)) {
+			if (rail.empty() || r.y0 - rail.back().y1 <= 2.01f) {
+				rail.push_back(r);
+			} else {
+				break;
+			}
+		}
+		REQUIRE_MESSAGE(rail.size() >= 2, "the pouring bar's rail has regions: ", rail.size(), " strips, the rails' x ", rx);
 		const double into0 = held_by(*p.ui, "green");
 		const double from0 = held_by(*p.ui, "beaker");
 		// (green: nearest the top; its low end, then each next strip's two ends, a pixel inside)
