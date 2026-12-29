@@ -577,6 +577,8 @@ TEST_CASE("puzzle next: a goal list of two columns (Supplies pinned open) puts t
 	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 	REQUIRE(b);
 	CHECK(b->x > 584.0f + 2.0f * 312.0f); // right of both columns
+	REQUIRE(chips_in(ui->elements()) == 30); // (every goal of the made bench is a row)
+	CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
 	glide_press(*ui, "notices");
 	const std::vector<float> shares = fade_series(*ui, 30);
 	CHECK_MESSAGE(b->x + b->w > 1340.0f, "the button is not under the notices panel's edge: it ends at " << b->x + b->w);
