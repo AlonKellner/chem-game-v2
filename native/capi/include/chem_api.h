@@ -448,7 +448,8 @@ typedef struct cg_optics {
 	uint64_t carry_from;
 	float carry_box[4];
 	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
-	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn (Stage 1743: the
+	 * infrared view). */
 	float eye_deg_per_px;
 } cg_optics;
 
