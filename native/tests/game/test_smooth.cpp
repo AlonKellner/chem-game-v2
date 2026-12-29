@@ -12,6 +12,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -170,6 +171,46 @@ TEST_CASE("smooth: a line of pixels along the grid meets two samples of a tile, 
 		CHECK(in_row[static_cast<size_t>(k)] == cells / m.cell_px);
 	}
 	CHECK(cells / m.cell_px * 2 <= m.most); // (two lines' worth at once is no jump)
+}
+
+// (Stage 1738) A scene with a number that is none is said and not read (by the pass on an x86 it is read past the wall's
+// table), wherever in it the number is, and for the frames it is there alone
+TEST_CASE("smooth: a play whose scene holds no number for two frames is refused by SM1, which names the first; the same play without it passes (Stage 1738)") {
+	const auto none = std::numeric_limits<double>::quiet_NaN();
+	for (const int where : { 0, 1, 2, 3 }) { // (0: nowhere)
+		CAPTURE(where);
+		struct Faulty : Made {
+			int where = 0;
+			double none = 0.0;
+			lab::OpticsScene bad;
+			const lab::OpticsScene &scene() override {
+				const lab::OpticsScene &good = Made::scene();
+				if (where == 0 || t < 0.2 || t > 0.2 + 2.0 / 60.0) {
+					return good;
+				}
+				bad = good;
+				bad.revision = good.revision + 1000000;
+				(where == 1 ? bad.table[5] : bad.rows[static_cast<size_t>(3 * lab::optics_layout::ROW + 7)]) = static_cast<float>(where == 2 ? std::numeric_limits<double>::infinity() : none);
+				if (where == 3) {
+					bad = good;
+					bad.revision = good.revision + 1000000;
+					bad.shapes_exact[9] = none;
+				}
+				return bad;
+			}
+		} made;
+		made.where = where;
+		made.none = none;
+		made.shown = [](double, int) { return Shown{}; };
+		CHECK(lab::scene_no_number(made.scene()).empty());
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 30);
+		const std::string said = lab::check_SM1(r);
+		MESSAGE(where << ": " << r.no_numbers << " pictures; " << said);
+		CHECK((where == 0) == said.empty());
+		CHECK((r.no_numbers > 0) == (where != 0));
+		CHECK(r.no_numbers <= 3);
+		CHECK(r.found.empty());
+	}
 }
 
 TEST_CASE("smooth: SM1 fires on a colour shown at once and on a ramp counted in frames, and passes a ramp of a millisecond and a vessel swept across the screen (Stage 526)") {

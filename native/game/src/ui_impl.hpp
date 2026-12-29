@@ -1988,7 +1988,8 @@ struct Ui::Impl {
 		std::vector<Change> changes;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
-		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; };
 		Tint tint;
 		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
 		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then

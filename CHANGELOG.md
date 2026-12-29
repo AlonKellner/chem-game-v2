@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1740.1 (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
+
+- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
+  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
+  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
+  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
+
 ## 0.1740.0 (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
 
 - `docs/TDD_1740_PUZZLE_2_WORDS_AND_BURNERS_ON_THE_ROW.md`. Puzzle 2's card, hint and explain say to aim the pointer at the layers' line on the pour bars and hold until the pour has stopped (letting go by eye passed at 1 of 9 moments); 19 puzzles' burners stand with their feet on the row the vessels stand on, held by a check over every puzzle.
