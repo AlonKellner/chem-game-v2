@@ -134,6 +134,14 @@ each of the eight is held to main's own share, written in the test; every other 
 CPU at a person's pace tilt far has no frame over; on the GPU one frame reads 21.7 % (frame 386, main 43.6 %), told to the
 user.
 
+Those counts are every 2nd pixel's, the test's step here; on CI (LAB_SPARSE=3) it reads every 6th, where the gate on
+48da054 found 522 and 523 over (9 of 25, 36.0 %, against the 26.6 % written for 522 and the 20 % for 523). Main reads the
+same 9 of 25 on both at that step, with Stage 1742 merged as before it (the study's per-frame probe on each, runs
+run_probe-1737-pf-main_120288dfd and run_probe-1737-pf-1737_83b942d78). So the test holds each frame to main's counts at
+the step it samples: at every 6th pixel the drain's other frames over 20 % (510, 512, 513, 519 to 521, 524, 525) have no
+more than O50's few torn (8), so only 522 and 523 are written. The case took 893 s of its 900 s on CI: "tilt far" and
+"upright far" are now a case each (tear.6 and tear.7), no limit raised.
+
 ## O50 frames over 20 %, main against 1737
 
 The CPU study at step 6 (the runners), every mark of carried.json and poured.json (the near marks the study's own
