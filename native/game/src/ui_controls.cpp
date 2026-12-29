@@ -1508,7 +1508,7 @@ double carried_speed(double u) {
 
 } // namespace
 
-auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
+auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	// from where it is and as fast as it turns and moves now (a share a screen second)
 	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
 	move_tilt_v = by_lab ? tilt_v * rate : move_v;
@@ -1519,7 +1519,11 @@ auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
 	move_to = goal == Hand::Approach ? go_tilt : 0.0;
 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
+	soft_move = soft;
 	move_long = MOVE_SECONDS * std::sqrt(way);
+	if (soft) {
+		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
+	}
 	move_s = 0.0;
 }
 
@@ -1916,7 +1920,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
 				reach_v = 0.0;
 			}
-			begin_move(Hand::Approach, rate);
+			begin_move(Hand::Approach, rate, hand == Hand::Return && soft_move && eased >= 1.0); // (Stage 1739: pressed again in the let-go's ease: the turn slows, stops and goes forward again at the same acceleration)
 		}
 	} else if (!held_here && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
@@ -1927,8 +1931,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		back_tilt = tilt;
 		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
-			hand = Hand::Back;
-			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
+			// (Stage 1739, the user: "A, then C") one ease of the tilt to upright, from rest or from a speed already toward upright (a tipping
+			// speed is not carried), what runs weakening with the tilt by the pour law
+			tilt_v = std::min(tilt_v, 0.0);
+			begin_move(Hand::Return, rate, true);
 		} else {
 			begin_move(Hand::Return, rate);
 		}
@@ -2016,6 +2022,32 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since += lab_seconds; // (the five seconds are the lab's from the press)
 		}
 		move_s += seconds;
+		if (soft_move) {
+			// (Stage 1739, the user: "A, then C"; Judge: one law with one number) the turn at a held acceleration, the quickest way to rest at the
+			// target (the same acceleration to it and the same slowing after, a press inside it taking the same: slows, stops, goes forward again)
+			const double target = toward ? go_tilt : 0.0;
+			const int steps = 16;
+			const double h = seconds / steps;
+			for (int k = 0; k < steps; ++k) {
+				const double stop = move_v * std::fabs(move_v) / (2.0 * LETGO_TURN_ACCEL), side = target - tilt - stop >= 0.0 ? 1.0 : -1.0;
+				tilt += move_v * h + 0.5 * side * LETGO_TURN_ACCEL * h * h;
+				move_v += side * LETGO_TURN_ACCEL * h;
+			}
+			move_ev = 0.0;
+			if (std::fabs(target - tilt) < 2.0e-4 && std::fabs(move_v) < LETGO_TURN_ACCEL * seconds) {
+				tilt = target;
+				move_v = 0.0;
+				if (toward) {
+					tilt_v = 0.0;
+					hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
+					ramp_due = true;
+					wait_since = BACK_SECONDS;
+					back_ml_s = 0.0;
+				} else {
+					begin_move(Hand::Return, rate); // (upright: back to the hand as it always did)
+				}
+			}
+		} else {
 		const double u = move_long > 0.0 ? std::min(move_s / move_long, 1.0) : 1.0;
 		const double share = toward ? approach_share(u) : return_share(u), pace = toward ? approach_speed(u) : return_speed(u);
 		const double eased_to = toward ? 1.0 : 0.0, along = move_long > 0.0 ? move_long : 1.0;
@@ -2034,6 +2066,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				wait_since = BACK_SECONDS;
 				back_ml_s = 0.0;
 			}
+		}
 		}
 	}
 	if (hand != Hand::Pours) {
