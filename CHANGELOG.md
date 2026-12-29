@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-29, Stage 1750; every written puzzle is shipped as written, or it is said why not)
+
+- `docs/TDD_1750_WRITTEN_AND_SHIPPED.md` (the user, 2026-12-29). Tooling only: no behaviour of the lab and no record moves. A gate holds each
+  puzzle's bench to the text it was compared with; one that differs or is not built has a reason, an owner and a date.
+
 ## 0.1744.2 (2026-12-29, Stage 1742; kept beams are the beams traced afresh through a pour)
 
 - `docs/TDD_1742_KEPT_BEAMS_THROUGH_A_POUR.md`. Since Stage 1673's quicker pour, a beam a pixel kept was not always bit for bit the beam traced
