@@ -110,3 +110,5 @@ The second review (549531dd9: PASS, one minor): the new sentence gave the wrong 
 - **A trackpad's two fingers, and the wheel, over the mixtures' list** moved the bench behind the panel: they do nothing there now.
 - **A mixture's page open as another progress is loaded** is shut where that one has not met it (CV3), its component's page too.
 - **CV3 is checked as the list is laid**, as Stage 1704's row promised, and in the tests on what is drawn.
+
+passes on base: tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714): the mend it holds (`cards_sliding()` in `at_rest`) landed with Stage 1714; this stage makes its test show it, as that stage's last review asked: with the term taken out it fails, 17 to 19 of 20 frames kept, in each of four runs.
