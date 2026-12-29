@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
-
-- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
-  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
-  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
-  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1740.1 (2026-12-29, Stage 1738; a liquid coming in keeps the index of what it is made of)
+
+- `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`. A mixture of ethanol and water poured into an empty vessel was drawn for a few
+  hundredths of a second with an index of up to 234, then with none: what it shrinks by, mixed, was not scaled with it as it
+  came in. It is now. What a liquid has dissolved comes in and goes with it too: 50 mL of 1 M ammonia stood a millilitre deep at
+  once, and hid the crystals it was poured on. The walk (SM1) refuses a scene that holds no number and names it, where it crashed on an x86.
 
 ## 0.1740.0 (2026-12-29, Stage 1740; puzzle 2's words and the free burners on the row)
 
