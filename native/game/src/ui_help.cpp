@@ -360,7 +360,7 @@ auto Ui::Impl::next_rect() const -> Rect {
 auto Ui::Impl::next_under() const -> bool {
 	const Rect r = next_rect();
 	const auto over = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
-	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit }) {
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Circuit, Drawer::Tables }) {
 		if (drawer_shown(d) && over(panel_open(d))) {
 			return true;
 		}

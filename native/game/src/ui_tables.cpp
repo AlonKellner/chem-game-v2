@@ -113,11 +113,49 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 	return true; // (the panel takes what falls on it: nothing goes through to the room)
 }
 
+// What is open that Escape takes before the tables' panel, innermost first: ONE ordered list, data (Stage 1712 review 2; the Judge's rule).
+// Each is what type()'s chain (or the a11y keys) lets Escape end; the panel is the list's last. A taker added to type() is added here, and the
+// test (test_tables_escape.cpp) goes through this whole list by itself and counts the places that take Escape in the sources.
+std::vector<std::pair<std::string, bool>> Ui::Impl::escape_takers() {
+	const bool editing = draft.edit != Draft::None;
+	return {
+		{ "relabel field", !relabel_of.empty() },
+		{ "ring", open_ring() != nullptr },
+		{ "tutorial author's field", author.on && author.tutoring && (!author.picking.target.empty() || author.inspect.field.rfind("tutor:", 0) == 0) },
+		{ "inspector field", !author.inspect.field.empty() && author.inspect.field.rfind("tutor:", 0) != 0 },
+		{ "author's name", author.on && author.naming },
+		{ "clock's menu", menu },
+		{ "tubing being laid", laying },
+		{ "supplies or storage search", search_focus != 0 },
+		{ "page", page_shown() },
+		{ "compendium search", comp_focus && compendium_shown() },
+		{ "source box", ref_table_shown() && ref_cite_open },
+		{ "prediction field", predict_shown() && guess_focus >= 0 },
+		{ "report field", report_active() && report_focus >= 0 },
+		{ "planner field", notebook_open && notebook_tab == 3 && !plan_focus.empty() },
+		{ "calculator field", notebook_open && notebook_tab == 1 && calc_focus >= 0 },
+		{ "note field", notebook_open && note_focus != 0 },
+		{ "pour menu", panel },
+		{ "part or goal editor", editing },
+		{ "brush", brushing },
+		{ "line in hand", line_in_hand },
+		{ "probe in hand", probing >= 0 },
+		{ "camera frame in hand", framing >= 0 },
+		{ "part in hand", making >= 0 },
+		{ "chips", hovering_chips() },
+		{ "vessel in hand", carrying },
+	};
+}
+
 bool Ui::Impl::tables_escape() {
 	const bool mine = right_notes.pinned == Drawer::Tables || (right_notes.hover == Drawer::Tables && (kb_focus == "booknote:tables" || kb_focus.rfind("tables:", 0) == 0));
-	// what else in view takes Escape first (type(): the experiments' list, a source box, the search, a calculator's field, a page back)
-	if (!mine || panel || line_in_hand || carrying || menu || page_shown() || comp_focus || calc_focus >= 0 || ref_cite_open || (notebook_open && !tables_hosting)) {
+	if (!mine) {
 		return false;
+	}
+	for (const auto &taker : escape_takers()) {
+		if (taker.second) {
+			return false; // it takes Escape first (type(): the list's order)
+		}
 	}
 	right_notes.hover = right_notes.pinned = Drawer::None;
 	kb_focus = "booknote:tables";
@@ -125,6 +163,24 @@ bool Ui::Impl::tables_escape() {
 	kb_still_px = note_px; // (the pointer on its handle, unmoved since the key: its rest does not open it again)
 	kb_still_py = note_py;
 	return true;
+}
+
+// ONE panel at the right of the room's place (x 1340): the notices' and the tables' lie on it. Whichever opened last stays; the other shuts
+// (the tables' slides away, its page and scroll kept for its return; the notices have no slide of their own)
+void Ui::Impl::one_right_panel() {
+	const bool tables = drawer_shown(Drawer::Tables);
+	if (tables && !one_tables_was && notices_open) {
+		notices_open = false;
+	} else if (notices_open && !one_notices_was && tables) {
+		if (right_notes.pinned == Drawer::Tables) {
+			right_notes.pinned = Drawer::None;
+		}
+		if (right_notes.hover == Drawer::Tables) {
+			right_notes.hover = Drawer::None;
+		}
+	}
+	one_notices_was = notices_open;
+	one_tables_was = drawer_shown(Drawer::Tables);
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
@@ -170,7 +226,9 @@ auto Ui::Impl::paint_tables_pages() -> void {
 			continue;
 		}
 		const size_t c0 = list.commands.size(), s0 = name_spots.size();
+		paint_page_one = k == 1;
 		paint_reference_body(ref_tab_rect, k);
+		paint_page_one = false;
 		fade_commands(c0, share);
 		if (share < 1.0f) {
 			name_spots.resize(std::min(name_spots.size(), s0));

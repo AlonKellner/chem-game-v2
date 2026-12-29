@@ -1426,7 +1426,7 @@ struct Ui::Impl {
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && ref_tab_rect.has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1 || paint_page_one)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
 	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
 	struct RefScope { // (works in a host's coordinates while it lives; nests)
@@ -1447,12 +1447,16 @@ struct Ui::Impl {
 	// space 0) the compendium, the periodic table and the reference tables, each a button with its words on it; the body below is the
 	// Stage 1649 reference body in a rectangle (ref_tab_rect is the panel's, followed each frame by tables_sync)
 	bool tables_hosting = false;
+	bool paint_page_one = false; // (Stage 1712: the compendium's body painted going out, the panel on another page: it is still the one hosted, as it was drawn, so its page fades and no list is drawn in its place)
+	bool one_notices_was = false, one_tables_was = false; // (Stage 1712: one panel at the right, the notices' or the tables': the newer one shuts the other, one_right_panel)
 	// (Stage 1712) the panel's own row has the "elements" and "compounds" buttons: its host has neither the list's "periodic table" door button nor the table's "compounds" way back
 	bool doors_dropped() const { return tables_hosting && (ref_cur != nullptr ? !ref_cur->notebook : !nb_body()); } // ref_tab_rect and ref_tab_open are the tables' panel's now
 	void tables_sync(); // the body's rectangle follows the panel as it is drawn; shut with it
 	Rect tables_body() const; // the body's rectangle in the panel as drawn
 	bool tables_rect(std::string_view name, Rect &r) const; // "tables:<word>": a button of the panel as drawn, the pages this bench gives
-	bool tables_escape(); // (Stage 1712) Escape shuts the panel when nothing else in view takes it first: the list, a field, a source box, a page
+	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
+	bool tables_escape();
+	void one_right_panel(); // (Stage 1712) Escape shuts the panel when nothing else in view takes it first: the list, a field, a source box, a page
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)

@@ -219,7 +219,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	// beside its word, on the side away from what it is read in: the panel it is in (level 0), or its card (1)
 	Rect away = word.box;
 	if (word.level == 0) {
-		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 			if (card.drawer == Drawer::None && drawer_shown(d) && panel_open(d).has(word.box.cx(), word.box.cy())) {
 				card.drawer = d;
 				away = panel_open(d);

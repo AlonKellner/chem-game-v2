@@ -577,6 +577,8 @@ public:
 		std::array<int, 2> resting{};
 		std::array<double, 2> rested_s{};
 	};
+	// (Stage 1712) what takes Escape before the tables' panel, innermost first, each with whether it is open: one list, data
+	std::vector<std::pair<std::string, bool>> escape_takers() const;
 	std::array<int, 4> booknotes_open() const;
 	void set_booknotes_open(const std::array<int, 4> &open);
 	Booknotes booknotes_state() const; // (Stage 1326) and where each panel stands in its slide and a rest begun

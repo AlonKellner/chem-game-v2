@@ -1,0 +1,409 @@
+// Stage 1712, the second review's mends and the Judge's rules for the third pass (GAME_SPEC §13.33): one panel at the right, Escape by one list,
+// a name's card that belongs to the panel, a page to a table by the one ease; each test is made to FAIL with its mend taken out (the TDD lists
+// the line each fails on).
+#include "reference_hand.hpp"
+
+#include "lab/play.hpp"
+#include "lab/tutorial.hpp"
+
+#include <filesystem>
+#include <functional>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+using namespace refbody;
+
+namespace {
+
+// the heading of the panel's body (under its two rows of buttons): the one to watch fade, a text no other page has
+std::string strongest(Hand &hand, int &alpha) {
+	const lab::DrawList &list = hand.ui->draw();
+	std::string best;
+	alpha = 0;
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type != lab::DrawCommand::Text || c.x < 1340.0f || c.y < 245.0f || c.y > 300.0f) {
+			continue;
+		}
+		const int a = static_cast<int>(c.color & 0xffu);
+		if (a > alpha) {
+			alpha = a;
+			best = list.text.c_str() + c.first;
+		}
+	}
+	return best;
+}
+
+// the press on BUTTON, sampled on EVERY frame from the click's own (the frame the pointer goes down) on: the strength of TEXT each frame
+std::vector<int> fade_from_press(Hand &hand, const std::string &button, const std::string &text) {
+	float px = 0.0f, py = 0.0f;
+	REQUIRE_MESSAGE(hand.seen(button, px, py), button);
+	hand.glide(px, py, 0.4);
+	hand.pause(0.1);
+	REQUIRE_MESSAGE(hand.ui->name_at(hand.x, hand.y) == button, hand.ui->name_at(hand.x, hand.y));
+	std::vector<int> a;
+	hand.held = true;
+	hand.frame();
+	hand.held = false;
+	a.push_back(std::max(0, hand.alpha_of(text)));
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		a.push_back(std::max(0, hand.alpha_of(text)));
+	}
+	return a;
+}
+
+void check_eased(const std::vector<int> &a, int full, const std::string &what) {
+	REQUIRE(full > 0);
+	int between = 0;
+	for (size_t k = 0; k < a.size(); ++k) {
+		between += a[k] > 0 && a[k] < full ? 1 : 0;
+		if (k > 0) {
+			INFO(what, ": frame ", k, ": ", a[k - 1], " to ", a[k]);
+			CHECK(std::abs(a[k] - a[k - 1]) <= full / 4 + 1);
+		}
+	}
+	CHECK_MESSAGE(between >= 4, what << ": the intermediate strengths seen: " << between << " (a jump has none)");
+	CHECK(a.front() > 0); // (still there on the press's own frame)
+	CHECK(a.back() == 0);
+}
+
+} // namespace
+
+TEST_CASE("tables round 3: a page change fades the outgoing list on every frame from the click, none after it (SM1) (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.8);
+	int full = 0;
+	const std::string probe = strongest(hand, full);
+	REQUIRE_FALSE(probe.empty());
+	check_eased(fade_from_press(hand, "tables:densities", probe), full, "the list to the densities");
+}
+
+TEST_CASE("tables round 3: from an open compound's page to a table the page fades out as any page does, no list drawn in its place (SM1) (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:compounds");
+	hand.pause(0.5);
+	const std::vector<std::string> rows = hand.ui->compendium_rows();
+	REQUIRE(!rows.empty());
+	hand.press("compendium:open:" + rows.front());
+	hand.pause(0.8);
+	REQUIRE(hand.ui->compendium_page() == rows.front());
+	int full = 0;
+	const std::string probe = strongest(hand, full);
+	REQUIRE_FALSE(probe.empty());
+	const int list_before = hand.count_prefix("Compounds you have met");
+	check_eased(fade_from_press(hand, "tables:densities", probe), full, "the page to the densities");
+	CHECK(list_before == 0);
+	// the list never shows, going out, in the page's place: replay it and look at every frame for the list's heading
+	Hand again;
+	again.remember(progress_of(many(), {}));
+	again.pause(0.5);
+	again.press("booknote:tables");
+	again.pause(0.8);
+	again.press("tables:compounds");
+	again.pause(0.5);
+	again.press("compendium:open:" + rows.front());
+	again.pause(0.8);
+	float px = 0.0f, py = 0.0f;
+	REQUIRE(again.seen("tables:densities", px, py));
+	again.glide(px, py, 0.4);
+	again.pause(0.1);
+	again.held = true;
+	again.frame();
+	again.held = false;
+	int heading = 0;
+	for (int k = 0; k < 20; ++k) {
+		again.frame();
+		heading += again.count_prefix("Compounds you have met");
+	}
+	CHECK_MESSAGE(heading == 0, "the list's heading drawn " << heading << " times while the page went out");
+}
+
+TEST_CASE("tables round 3: sliding shut, a press where a button was is the bench's: the panel's page is the one it had (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.4);
+	hand.pause(0.6);
+	REQUIRE(hand.seen("tables:densities"));
+	// the hand leaves: the panel starts to slide shut; at the point the densities' button is drawn, a few frames in, a press
+	hand.glide(900.0f, 700.0f, 0.15);
+	float bx = 0.0f, by = 0.0f;
+	for (int k = 0; k < 40; ++k) {
+		hand.frame();
+		const double share = hand.ui->booknotes_state().drawn[2];
+		if (share > 0.2 && share < 0.8 && hand.seen("tables:densities", bx, by) && bx < 1900.0f) {
+			break;
+		}
+	}
+	const double share = hand.ui->booknotes_state().drawn[2];
+	REQUIRE_MESSAGE((share > 0.0 && share < 1.0), "sliding: " << share);
+	REQUIRE(hand.seen("tables:densities", bx, by));
+	hand.x = bx;
+	hand.y = by;
+	hand.held = true;
+	hand.frame();
+	hand.held = false;
+	hand.frame();
+	hand.glide(900.0f, 700.0f, 0.2);
+	hand.pause(1.0);
+	// the panel opened again by its handle: its page is the one it had (a press the sliding panel took would have turned it to the densities)
+	hand.glide(hx, hy, 0.5);
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:densities"));
+	bool densities_page = false;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		densities_page = densities_page || e.name.rfind("reference:densities:", 0) == 0;
+	}
+	CHECK_FALSE(densities_page);
+}
+
+TEST_CASE("tables round 3: ONE panel at the right: the notices and the tables each ease the other shut and come back as they were, both ways (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	hand.press("tables:densities");
+	hand.pause(0.6);
+	const auto densities_rows = [&] {
+		int n = 0;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			n += e.name.rfind("reference:densities:", 0) == 0 ? 1 : 0;
+		}
+		return n;
+	};
+	const int rows = densities_rows();
+	REQUIRE(rows > 0);
+	// the tables open, the notices opened: the tables shut (slid away), the notices are the ones standing
+	hand.press("booknote:clock");
+	hand.press("notices");
+	hand.pause(0.8);
+	CHECK(hand.seen("notices:close"));
+	CHECK_FALSE(hand.seen("tables:densities"));
+	CHECK(densities_rows() == 0);
+	hand.glide(900.0f, 700.0f, 0.4); // (the clock's menu, where the notices were opened, shut behind the hand)
+	hand.pause(0.8);
+	hand.press("notices"); // (the notices' own button shuts them: they are the ones standing)
+	hand.pause(0.4);
+	CHECK_FALSE(hand.seen("notices:close"));
+	hand.press("notices");
+	hand.pause(0.4);
+	REQUIRE(hand.seen("notices:close"));
+	// the tables' handle pressed over the notices: the notices shut, the tables back as they were (its page), its body pressed down to the notices' foot
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("notices:close"));
+	CHECK(hand.seen("tables:densities"));
+	CHECK(densities_rows() == rows);
+	hand.press("tables:compounds");
+	hand.pause(0.5);
+	CHECK(hand.seen("compendium:search"));
+	// and by rest alone: the notices open, the pointer rests on the handle: the panel eases in and the notices shut
+	hand.press("booknote:clock");
+	hand.press("notices");
+	hand.pause(0.5);
+	REQUIRE(hand.seen("notices:close"));
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.5);
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("notices:close"));
+	CHECK(hand.seen("tables:compounds"));
+}
+
+TEST_CASE("tables round 3: a name in the panel's page has its card, and the panel stays while the pointer goes to it; its element name opens (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	float hx = 0.0f, hy = 0.0f;
+	REQUIRE(hand.seen("booknote:tables", hx, hy));
+	hand.glide(hx, hy, 0.4);
+	hand.pause(0.8); // (opened by its rest, not pinned)
+	REQUIRE(hand.seen("tables:compounds"));
+	hand.press("tables:compounds");
+	hand.pause(0.5);
+	hand.press("compendium:open:" + hand.ui->compendium_rows().front());
+	hand.pause(0.8);
+	std::string name;
+	float nx = 0.0f, ny = 0.0f;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (name.empty() && (e.name.rfind("name:", 0) == 0 || e.name.rfind("element:", 0) == 0) && e.x >= 1340.0f && e.x + e.w < 1900.0f) {
+			name = e.name;
+			nx = e.x + 0.5f * e.w;
+			ny = e.y + 0.5f * e.h;
+		}
+	}
+	REQUIRE_MESSAGE(!name.empty(), "a name on the page");
+	hand.glide(nx, ny, 0.4);
+	hand.pause(0.8);
+	REQUIRE_MESSAGE(!hand.cards.empty(), "the name's card opened");
+	const lab::Ui::NameCardView card = hand.cards.front();
+	CHECK(card.x + card.w <= 1340.0f + 1.0f); // (to the panel's left)
+	hand.glide(card.x + 0.5f * card.w, card.y + 0.5f * card.h, 0.6);
+	hand.pause(0.8);
+	const lab::Ui::Booknotes held = hand.ui->booknotes_state();
+	CHECK((held.open[2] == 6 || held.open[3] == 6)); // (the panel still the open one: Tables)
+	CHECK(hand.seen("tables:compounds"));
+	CHECK_FALSE(hand.cards.empty());
+}
+
+TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, innermost first: each that can be opened here is, and the panel stays until the last (Stage 1712)") {
+	Hand first;
+	first.remember(progress_of(many(), {}));
+	first.pause(0.5);
+	const std::vector<std::pair<std::string, bool>> list = first.ui->escape_takers();
+	REQUIRE(list.size() >= 20);
+	for (const auto &t : list) {
+		CHECK_MESSAGE(!t.second, t.first << " open on a fresh bench");
+	}
+	const auto open_names = [](Hand &hand) {
+		std::vector<std::string> out;
+		for (const auto &t : hand.ui->escape_takers()) {
+			if (t.second) {
+				out.push_back(t.first);
+			}
+		}
+		return out;
+	};
+
+	// each opener, by name in the list: a hand's own way to open it
+	std::map<std::string, std::function<void(Hand &)>> openers;
+	openers["compendium search"] = [](Hand &hand) {
+		hand.press("tables:compounds");
+		hand.press("compendium:search");
+	};
+	openers["page"] = [](Hand &hand) {
+		hand.press("tables:compounds");
+		const std::vector<std::string> rows = hand.ui->compendium_rows();
+		hand.press("compendium:open:" + rows.front());
+	};
+	openers["source box"] = [](Hand &hand) {
+		hand.press("tables:densities");
+		std::string cite;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			cite = cite.empty() && e.name.rfind("reference:densities:cite:", 0) == 0 ? e.name : cite;
+		}
+		REQUIRE(!cite.empty());
+		hand.press(cite);
+	};
+	openers["supplies or storage search"] = [](Hand &hand) {
+		float sx = 0.0f, sy = 0.0f;
+		if (!hand.seen("search:supplies")) {
+			REQUIRE(hand.seen("booknote:supplies", sx, sy));
+			hand.glide(sx, sy, 0.4);
+			hand.pause(0.8);
+		}
+		hand.press("search:supplies");
+	};
+	openers["calculator field"] = [](Hand &hand) { // (the notebook's own calculator, a field clicked in it)
+		hand.press("booknote:clock");
+		hand.press("notebook");
+		hand.press("notebook:tab:calculator");
+		hand.press("notebook:calc:field:0");
+	};
+	openers["note field"] = [](Hand &hand) {
+		hand.press("booknote:clock");
+		hand.press("notebook");
+		float x = 0.0f, y = 0.0f;
+		std::string field;
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			field = field.empty() && e.name.rfind("notebook:write:", 0) == 0 ? e.name : field;
+		}
+		REQUIRE_MESSAGE(!field.empty(), "a note's write row");
+		REQUIRE(hand.seen(field, x, y));
+		hand.press(field);
+	};
+	openers["clock's menu"] = [](Hand &hand) { // (as a play's hand opens it: no press outside the panel)
+		lab::Play p;
+		std::string why;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}]})", p, why), why);
+		while (p.next(*hand.ui)) {
+			hand.frame();
+		}
+	};
+	const std::vector<std::string> before = { "calculator field", "note field" }; // (opened in the notebook first, the panel's handle pressed after)
+	// those the list names that this test has no hand's way to open: named here so a NEW name in the list that is in neither fails
+	const std::vector<std::string> owed = { "relabel field", "ring", "tutorial author's field", "inspector field", "author's name", "tubing being laid", "prediction field", "report field",
+		"planner field", "pour menu", "part or goal editor", "brush", "line in hand", "probe in hand", "camera frame in hand", "part in hand", "chips", "vessel in hand" };
+	for (const auto &t : list) {
+		const bool known = openers.count(t.first) != 0 || std::find(owed.begin(), owed.end(), t.first) != owed.end();
+		CHECK_MESSAGE(known, "a taker of Escape in the list with no opener in this test and not named owed: " << t.first);
+	}
+	for (const auto &[name, open] : openers) {
+		const bool listed = std::any_of(list.begin(), list.end(), [&](const auto &t) { return t.first == name; });
+		CHECK_MESSAGE(listed, "an opener for a name the list does not hold: " << name);
+	}
+	for (const auto &[name, open] : openers) {
+		INFO("taker: ", name);
+		Hand hand;
+		hand.remember(progress_of(many(), {}));
+		hand.pause(0.5);
+		const bool opened_first = std::find(before.begin(), before.end(), name) != before.end();
+		if (opened_first) {
+			open(hand);
+			hand.pause(0.5);
+		}
+		hand.press("booknote:tables");
+		hand.pause(0.8);
+		REQUIRE(hand.seen("tables:compounds"));
+		if (!opened_first) {
+			open(hand);
+		}
+		hand.pause(0.8);
+		const std::vector<std::string> now = open_names(hand);
+		CHECK_MESSAGE(std::find(now.begin(), now.end(), name) != now.end(), name << " not open after its opener; open: " << now.size());
+		if (name == "clock's menu") {
+			hand.glide(900.0f, 600.0f, 0.4);
+			hand.pause(0.8);
+		}
+		hand.ui->key(lab::Ui::KeyEscape);
+		hand.pause(0.8);
+		const std::vector<std::string> after = open_names(hand);
+		CHECK_MESSAGE(std::find(after.begin(), after.end(), name) == after.end(), name << " still open after Escape");
+		const lab::Ui::Booknotes held = hand.ui->booknotes_state();
+		CHECK_MESSAGE((held.open[2] == 6 || held.open[3] == 6), name << ": the panel shut with the first Escape, the taker's");
+		hand.ui->key(lab::Ui::KeyEscape);
+		hand.pause(0.8);
+		CHECK_MESSAGE(open_names(hand).empty(), name << ": something still open at the second Escape");
+		CHECK_FALSE(hand.seen("tables:compounds"));
+	}
+}
+
+TEST_CASE("tables round 3: a new place that takes Escape in the screen's sources is not in the list until it is put there (Stage 1712)") {
+	// the places in native/game/src/ui_*.cpp that name KeyEscape, counted: a taker added to type()'s chain changes a count and fails here until
+	// it is put into Impl::escape_takers (the list) and this table
+	const std::map<std::string, int> pinned = { { "ui_a11y.cpp", 2 }, { "ui_aids.cpp", 4 }, { "ui_author.cpp", 1 }, { "ui_compendium.cpp", 1 }, { "ui_compendium_page.cpp", 2 },
+		{ "ui_controls.cpp", 3 }, { "ui_input.cpp", 10 }, { "ui_inspector.cpp", 1 }, { "ui_library.cpp", 1 }, { "ui_menu.cpp", 3 }, { "ui_packs.cpp", 2 }, { "ui_predict.cpp", 1 },
+		{ "ui_reference.cpp", 1 }, { "ui_reports.cpp", 2 }, { "ui_settings.cpp", 3 }, { "ui_tubing.cpp", 1 }, { "ui_tutor_panel.cpp", 2 } };
+	std::map<std::string, int> found;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/native/game/src")) {
+		const std::string file = f.path().filename().string();
+		if (file.rfind("ui_", 0) != 0 || f.path().extension() != ".cpp" || file == "ui_tables.cpp") {
+			continue;
+		}
+		std::ifstream in(f.path());
+		std::ostringstream all;
+		all << in.rdbuf();
+		const std::string text = all.str();
+		int n = 0;
+		for (size_t at = text.find("KeyEscape"); at != std::string::npos; at = text.find("KeyEscape", at + 1)) {
+			++n;
+		}
+		if (n > 0) {
+			found[file] = n;
+		}
+	}
+	CHECK_MESSAGE(found == pinned, "a place that takes Escape was added or taken away: put it in Impl::escape_takers (ui_tables.cpp), its opener in test_tables_round3.cpp, then its count here");
+}

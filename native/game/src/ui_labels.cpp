@@ -56,7 +56,7 @@ uint32_t faded(uint32_t color, float alpha) {
 
 bool Ui::Impl::label_covered(const Rect &r) const {
 	const auto meets = [&](const Rect &o) { return r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; };
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 		if (drawer_shown(d) && meets(panel_open(d))) {
 			return true;
 		}

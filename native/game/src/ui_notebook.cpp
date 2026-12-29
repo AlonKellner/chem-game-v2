@@ -286,6 +286,7 @@ auto Ui::Impl::notices_press(float x, float y) -> bool {
 	if (notices_button().has(x, y)) {
 		notices_open = !notices_open;
 		debug_open = debug_open && !notices_open;
+		one_right_panel();
 		return true;
 	}
 	if (!notices_open) {

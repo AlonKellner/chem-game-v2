@@ -391,8 +391,11 @@ auto Ui::Impl::panels_slide(double seconds) -> void {
 		const double aim = drawer_shown(d) ? 1.0 : 0.0, step = seconds > 0.0 ? seconds / PANEL_SLIDE_S : 0.0;
 		in = aim > in ? std::min(aim, in + step) : std::max(aim, in - step);
 	}
+	one_right_panel();
 	tables_sync(); // (Stage 1712) the tables' body follows its panel
 }
+
+std::vector<std::pair<std::string, bool>> Ui::escape_takers() const { return impl_->escape_takers(); }
 
 std::array<int, 4> Ui::booknotes_open() const { return booknotes_state().open; }
 
