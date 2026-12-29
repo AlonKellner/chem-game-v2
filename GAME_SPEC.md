@@ -9127,8 +9127,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
 - **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
-  312 by 22 px, 2 apart, one column (24 a column), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
-  where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's whole name and its state
+  22 px high, 2 apart, one column (24 a column), as wide as its widest label in the screen's font (never under 312 px; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
+  where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's label, each term with its limit, what is there now (none on a secret bench, nor where `card_values` is false; a secret bench's card is the name and the state alone) and its state
   and lights the goal's vessel (a goal with an `item`) in orange; a double click on it eases the view to that vessel; a single click opens Storage at the goal's
   slot where it has one. The goals pill is not painted.
 - **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark

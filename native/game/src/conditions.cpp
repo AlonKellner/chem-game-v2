@@ -734,6 +734,10 @@ bool stands_on_square(int col, int row, int w, int h, int c, int r) {
 	return c >= col && c < col + w && r == row + h - 1;
 }
 
+static bool bar_of_person(const std::string &what) { // (Stage 1722) the person's four bars, each 0 to 1
+	return what == "lungs" || what == "eyes" || what == "body" || what == "hands";
+}
+
 std::string unit(const Quantity &q) {
 	if (const Display *d = display(q.what)) {
 		return d->unit;
@@ -750,7 +754,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
 		return "%";
 	}
-	if (q.what == "met" || q.what == "ph" || q.what == "absorbance") {
+	if (q.what == "met" || q.what == "ph" || q.what == "absorbance" || bar_of_person(q.what)) { // (Stage 1722) a bar is a share, said in % by shown()
 		return "";
 	}
 	if (q.what == "nm") {
@@ -925,6 +929,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
+	if (bar_of_person(q.what)) { // (Stage 1722) 0.99 of a bar is "99 %", not millilitres
+		return fmt("%.0f %%", 100.0 * value);
+	}
 	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);
 	}
@@ -1017,8 +1024,8 @@ std::string shown(const Quantity &q, double value) {
 	if (q.measure == "rests_ml" && !fixed(q.what)) { // (Stage 485) a cylinder's graduations, read to half a millilitre
 		return fmt("%.1f mL", value);
 	}
-	if (q.measure == "mol" && !fixed(q.what)) {
-		return fmt("%.5f mol", value);
+	if (q.measure == "mol" && !fixed(q.what)) { // (Stage 1722) a small limit keeps its digits: 4.5e-06 mol is not "0.00000"
+		return value != 0.0 && std::fabs(value) < 1e-4 ? fmt("%.2e mol", value) : fmt("%.5f mol", value);
 	}
 	if (fixed(q.what)) { // (Stage 1158) in its own unit: a flame's load in umol, a head in mm, a share suspended in % (not all mL)
 		const std::string u = unit(q);

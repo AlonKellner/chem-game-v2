@@ -466,9 +466,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					}
 				}
 				const std::string held = goal_held(g);
-				std::string now;
+				std::string now; // (the review) none where the bench hides live values (`card_values: false`)
 				for (const GoalTerm &t : g.terms) {
-					if (const std::optional<double> v = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now += (now.empty() ? "now " : ", ") + shown(t.quantity, *v) + " " + term_name(t);
 					}
 				}
