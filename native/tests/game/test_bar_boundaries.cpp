@@ -1678,6 +1678,24 @@ std::vector<RailRect> rail_at(lab::Ui &ui, float x, float lo, float hi) {
 	return out;
 }
 
+// (Stage 1736) the mL rails' x: the leftmost tinted 6-wide rects, waited for up to 6 s of frames (the bar shows once the vessel has tilted: on a
+// runner's slower clock the press had not got there when the fixture returned)
+float mL_rails_x(Pouring &p) {
+	for (int k = 0; k < 60 * 6; ++k) {
+		float rx = 1e9f;
+		for (const lab::DrawCommand &c : p.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+				rx = std::min(rx, c.x);
+			}
+		}
+		if (rx < 1e8f) {
+			return rx;
+		}
+		p.frame();
+	}
+	return 1e9f;
+}
+
 } // namespace
 
 TEST_CASE("pour rails: each of the four bars has its rail on its outer side, its colours run unbroken from one end to the other with a pixel at most between them (Stage 1736)") {
@@ -1705,12 +1723,7 @@ TEST_CASE("pour rails: each of the four bars has its rail on its outer side, its
 TEST_CASE("pour rails: a real pour aimed just inside each region of the pouring rail ends as its colour says, in true mL (Stage 1736)") {
 	for (int region = 0; region < 6; ++region) {
 		Pouring p(true, false, false, true);
-		float rx = 1e9f; // (the mL rails' x: the leftmost tinted 6-wide rects; this bench has its pair elsewhere than the others')
-		for (const lab::DrawCommand &c : p.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
-				rx = std::min(rx, c.x);
-			}
-		}
+		const float rx = mL_rails_x(p); // (this bench has its pair elsewhere than the others')
 		// (the pouring pair's rail: the first run of strips from the top, a gap over 2 px ends it; where the target's begins depends on the layout)
 		std::vector<RailRect> rail;
 		for (const RailRect &r : rail_at(*p.ui, rx, 0.0f, 5000.0f)) {
@@ -1767,12 +1780,7 @@ namespace {
 
 void lines_take_the_rails_colour(const bool pours) {
 	Pouring p(true, !pours, false, true);
-	float ml_x = 1e9f; // (the mL rails' x: the leftmost tinted 6-wide rects; this bench has its pair elsewhere than the others')
-	for (const lab::DrawCommand &c : p.ui->draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
-			ml_x = std::min(ml_x, c.x);
-		}
-	}
+	const float ml_x = mL_rails_x(p); // (this bench has its pair elsewhere than the others')
 	const float kMlHere = ml_x + 9.0f;
 	size_t judged = 0;
 	std::set<uint32_t> seen_colours;
