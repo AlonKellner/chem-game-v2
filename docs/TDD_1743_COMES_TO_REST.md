@@ -48,6 +48,16 @@ without it, so it is not here. Stage 1636's rule for bars cannot go: without it 
 **Left as it is.** A ray that ends in the glass, or leaves it sideways, has no way out to share: there the choice still turns at
 once, at half the share. A reflected ray's own choice (`stands_off`) still turns at a thousandth of a pixel. No walk has shown either.
 
+## The walks
+
+`make smooth-check` on the runners, each row held to main's walk 52436608510 or 52483729929:
+- 16 experiments at 192bd5196 (run 52521122692): hydrogen_volume 4, molar_volume 4, charles 6 and quota 14 are gone; nothing is new or worse than main's.
+- 8 experiments with a dripping tip at e5789413c, the first try of the drops' rule (quota, sulfate, hardness, standardise, titration, separate,
+  separating_funnel, yield): quota 13 is gone too. One row is not in main's walk: yield 14, the funnel by 6.2 over 4 tiles. It is not this
+  stage's: the same step walked on the base, 850d78969, has the same jump to the last digit, and it stays with either rule of
+  `ui_compose.cpp` switched off. Main's walk was of 0af35bf38, before Stages 1733, 1734, 1673, 1714, 1729, 1740 and 1738.
+- At the tip, with the rule as it is: quota's steps 12 to 14 by the two tests, and the drop, stream, row and glare tests (26 cases).
+
 ## The screenshots
 
 `make screenshots` stopped after 4 of its shots, three runs of three: since Stage 773 the demo asks for an ice bath and for the wash
