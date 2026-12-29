@@ -511,7 +511,7 @@ TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades 
 	CHECK(ui->experiment() == "pour_apart");
 }
 
-TEST_CASE("puzzle next: pushed right by two columns of chips (Supplies pinned open), the notices panel over it fades it and takes its press, the puzzle staying open (Stage 1670)") {
+TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and the notices panel, opening further right, does not cover it (Stage 1670; Stage 1722: the list is one column of rows)") {
 	std::unique_ptr<lab::Ui> ui = screen(true);
 	std::string why;
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["make_solids"]})", why));
@@ -521,19 +521,12 @@ TEST_CASE("puzzle next: pushed right by two columns of chips (Supplies pinned op
 	away(*ui);
 	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 	REQUIRE(b);
-	CHECK(b->x > 1240.0f); // right of two columns of chips
+	CHECK(b->x > 584.0f + 312.0f); // right of the list's one column of rows
 	REQUIRE(chips_in(ui->elements()) == 5);
 	CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
-	glide_press(*ui, "notices"); // 1340 on: over the button's right part
-	const std::vector<float> shares = fade_series(*ui, 30);
-	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
-	CHECK(shares.back() == 0.0f); // (its smooth fall is the editor case's: this series begins after the glide)
-	// a press where the button stood (under the panel) is the panel's: the puzzle stays open
-	const float bx = b->x + b->w / 2.0f, by = b->y + b->h / 2.0f;
-	ui->pointer(bx, by, true);
-	frames(*ui, 1);
-	ui->pointer(bx, by, false);
-	frames(*ui, 10);
+	glide_press(*ui, "notices");
+	frames(*ui, 30);
+	CHECK(there(*ui, "puzzle:next_solved")); // (the panel opens over 1340 on: the button is left of it)
 	CHECK(ui->experiment() == "make_solids");
 }
 
