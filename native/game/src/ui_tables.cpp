@@ -224,7 +224,7 @@ void Ui::Impl::right_event(right_panel::Event e) {
 }
 
 auto Ui::Impl::paint_tables_panel() -> void {
-	panel_first = panel_end = list.commands.size();
+	list.panel_first = list.panel_end = static_cast<int32_t>(list.commands.size());
 	if (!drawn_shown(Drawer::Tables)) {
 		return;
 	}
@@ -253,7 +253,7 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		y += any ? LABEL_H + BUTTON_H + GROUP_GAP : 0.0f;
 	}
 	paint_tables_pages();
-	panel_end = list.commands.size();
+	list.panel_end = static_cast<int32_t>(list.commands.size());
 }
 
 // the reactions' and the tables' pages in the body's rectangle: each painted in the notebook's design under the host's scale while any of it

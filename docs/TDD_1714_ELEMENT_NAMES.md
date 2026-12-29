@@ -17,7 +17,7 @@ finally, I want the pages to open to the right of the screen as a sidebar, in th
   opens the page as before).
 - `card_laid`: the card's "open the page" line (`page:open:`) is gone; an element's card was the only one that had it. A rest on the name still opens the card
   (`ELEMENT_CARD_W`, the tile, symbol, number, weight); a press on the card's body pins it, Escape lets it go (unchanged).
-- The `page:open:` handlers (`names_press`, the tree, `Ui::press`) stay as they were: nothing draws the word now (they cost nothing, and a saved script may name it).
+- The `page:open:` handlers (`names_press`, `names_shown`, `Ui::locate`, the tree) are gone: nothing draws the word.
 - The card is no larger than main's in either size: the only change is that its last line (13 px) is gone, so its height is less and its width (250 px) equal.
   No measuring case was run (main's element cards were not redrawn: nothing is made larger).
 - `data/gestures/element_card.txt`: rests on copper in malachite's card, checks the page's heading is NOT on the screen, clicks, and says the heading
@@ -70,6 +70,18 @@ Its last review (PASS, one major and three minors, each answered "left" to this 
 |---|---|
 | fails | `every frame of the panel's slide has its lists' lines and words in the panel alone ...` |
 | fails | `a chosen vessel's card that changes its side as the panel opens and shuts slides there ...` |
+
+### After its second review (988c118c9: BLOCK, one blocker, two majors, one minor)
+
+- The panel's range stood beside the draw list, as two numbers of the screen's: stale where the room is drawn flat (`paint_flat` puts the bodies in before the panel: the web build always, the desktop until
+  its passes compile), and not seen for a pair's swapped half. It is the list's own now (`DrawList::panel_first`, `panel_end`), moved by `paint_flat` and swapped with the list.
+- `at_rest` knows of a card on its way (`cards_sliding`), as of every other ease on the screen's clock.
+
+| before the mend | test (`test_tables_front.cpp`) |
+|---|---|
+| fails: with the room flat, 4 lines over the bench on every frame of the slide | `every frame of the panel's slide has its lists' lines and words in the panel alone ... drawn by the pass or flat` |
+| fails: the swapped half, and either half drawn flat | `a pair's two halves side by side ...` |
+| passes: the panel's own slide, as long, keeps the frames from being kept short | `on a busy bench whose step outlasts a frame ...` (it fails on main, where the card jumps) |
 
 The gate's three cases hold every third column. The sweep of every column (0 to 53) at whole view, 2x and 4x ran once, on the final code (0ec5def39f, its test alone changed, on no branch):
 run 52475637381, 9 of 9 cases, 98 cards (46, 34 and 18), each whole on the screen, clear of the handles and of the panel; one of them had room on neither side. An earlier sweep by hand
@@ -124,11 +136,12 @@ passes on base: tables front: at a person's pace, a rest on the part of a large 
 
 ## Runs
 
-Syntax only before the first remote run (`-fsyntax-only` of the four test files: clean). The runs are in the report of the stage (the tests-alone run before the code,
-the 45-file batch, the a11y run, the gate).
+- The sweep of every column: run 52475637381 (above). The accessibility entries over 10 s (a11y 1, 3 and 10, a11y_twins 3, secret_log 2 and 3): run 52475515090, passed, on 0ec5def39f.
+- Fail-first on 0ec5def39f: every case that passes on the base has its line above.
+- The gestures' four shares (66 to 67 s each, 55 s the third: over a branch gate's limit, so the gate leaves them out): passed on this machine with the script as it stands.
+- After 0ec5def39f only the script `data/gestures/element_card.txt`, documents and main's Stages 1731 and 1732 came in: the screen's code is the same.
 
 ## Not built / not proven
 
 - The element's card is not the page's head (above). The sidebar is Stage 1712's.
-- The gesture `element_card` is not run locally (a window); the remote gate runs it.
 - Pictures: a card beside the open panel at whole view and zoomed in, and an element's page opened by its name (the ask's evidence).

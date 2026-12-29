@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/bar_monotone.hpp"
 #include "lab/right_panel.hpp"
 
 #include "lab/sound.hpp"
@@ -1307,6 +1308,7 @@ struct Ui::Impl {
 	};
 	mutable std::map<int, CardSlide> card_slides; // by item; a burner's card by -1 - its item
 	Rect card_slid(int key, const Rect &of, Rect to) const;
+	bool cards_sliding() const; // one drawn a moment ago is still on its way (at_rest)
 	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
 	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
 	int hud_layer_of = -1, hud_layer = -1;
@@ -1474,7 +1476,6 @@ struct Ui::Impl {
 	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
 	bool tables_press(float x, float y); // a button, or anything else of the open panel (taken: nothing of it falls through)
 	void paint_tables_panel();
-	size_t panel_first = 0, panel_end = 0; // (Stage 1714) the panel's commands in `list`: in the screen's own coordinates, wherever they lie (onto_screen)
 	void paint_tables_pages(); // the panel's reactions and reference tables, each faded in as the notebook's are (SM1)
 	void paint_reactions(); // the reactions page, in the notebook's design (the notebook's and the panel's)
 	void open_tables(int page); // (Stage 1712) the tables' panel opened and pinned, at a page: where every press that opens a page lands
@@ -2362,7 +2363,7 @@ struct Ui::Impl {
 	std::vector<double> bar_layers() const;
 	// how near a layer's boundary the pointer locks onto it: a band of its own, wider than a mark's, so a hand pointed at
 	// the line between two layers stops there (Stage 1232)
-	static constexpr float LAYER_SNAP_PX = 24;
+	static constexpr float LAYER_SNAP_PX = 15; // (Stage 1709: was 24; Stage 1232 aims 14 px off the line, one to spare)
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
 	// (Stage 1398, GAME_SPEC §13 water tap, held under it; ui_tap.cpp) a vessel in hand held under a water tap's spout and
@@ -2428,7 +2429,7 @@ struct Ui::Impl {
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
 	// (SM1) the layers' slot edges eased where the count of slots changes; the target's line eased when the pointer crosses sides
-	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = 0.25;
+	static constexpr double SLOT_EASE_S = 0.4, CROSS_EASE_S = lab::CROSSING_S;
 	struct SlotEase {
 		std::vector<float> from, to;
 		std::vector<uint32_t> cols, ghost; // (the colours last drawn, and those of slots poured away, collapsing while it eases)
@@ -2442,14 +2443,14 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
-	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
 	float veil_goal() const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
 		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
 	}
+	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
+	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)

@@ -451,8 +451,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "sign:")) {
 		return "bench"; // (Stage 1367, §13.24) a vessel's reaction sign: Tab comes to it after its vessel's controls
 	}
-	if (starts(name, "name:") || starts(name, "element:") || starts(name, "mixture:") || starts(name, "card:") || starts(name, "page:open:")) {
-		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them (Stage 1295: a card's "open the page")
+	if (starts(name, "name:") || starts(name, "element:") || starts(name, "mixture:") || starts(name, "card:")) {
+		return "names"; // (Stage 1254, §13.26) the names on the screen, one stop of Tab, the arrows between them
 	}
 	if (starts(name, "page:")) {
 		return "page"; // (Stage 1295, §13.28) a page's parts: one stop of Tab, the arrows between them, scrolling it at its edge
@@ -890,7 +890,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.value = page_now().pred_said;
 			}
 		}
-		if (starts(name, "page:goto:") || starts(name, "page:open:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
+		if (starts(name, "page:goto:") || starts(name, "compendium:open:")) { // (Stage 1295) a page opened by it: whose, in words
 			const std::string page_of_it = name.substr(starts(name, "compendium:open:") ? 16 : 10);
 			cards::Content content;
 			const bool known = cards::content_of(page_of_it.starts_with("element:") || page_of_it.starts_with("mixture:") ? page_of_it : "name:" + page_of_it, table_of(view.table), content);

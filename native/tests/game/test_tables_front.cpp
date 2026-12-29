@@ -1,6 +1,7 @@
 // Stage 1712, the seventh review's mends (GAME_SPEC §13.33): what is painted in front of the tables' panel takes its own press, and nothing else on
 // the panel does; a press on the panel lets go of every field typed into; the panel covers the room with all of its rectangle, its head too.
 #include "reference_hand.hpp"
+#include "pupil.hpp"
 
 #include <fstream>
 #include <functional>
@@ -583,39 +584,141 @@ TEST_CASE("tables front: at a person's pace, a rest on the part of a large vesse
 	CHECK_MESSAGE(tried, "no column put the vessel's middle under the panel and its side beside it");
 }
 
-TEST_CASE("tables front: every frame of the panel's slide has its lists' lines and words in the panel alone, the supplies open or shut (Stage 1714)") {
-	for (const bool supplies : { false, true }) {
-		INFO("supplies open: ", supplies);
-		Hand hand;
-		open_bench(hand, json::array({ vessel("chosen", 20, 16, 20) }));
-		if (supplies) {
-			hand.press("booknote:supplies");
-			hand.pause(0.8);
-		}
-		int slid = 0;
-		for (const bool in : { true, false }) {
-			float x = 0.0f, y = 0.0f;
-			REQUIRE(hand.seen("booknote:tables", x, y));
-			hand.glide(x, y, 0.5);
-			hand.click();
-			for (int k = 0; k < 40; ++k) {
-				const lab::DrawList &list = hand.ui->draw();
-				for (const lab::DrawCommand &c : list.commands) {
-					if (c.type == lab::DrawCommand::Line) {
-						CHECK_MESSAGE((std::fabs(c.x - c.w) < 700.0f || c.y == c.h || c.x == c.w), "in " << in << " frame " << k << ": a line from " << c.x << ", " << c.y << " to " << c.w << ", " << c.h);
-					} else if (c.type == lab::DrawCommand::Text) {
-						const std::string text = list.text.c_str() + c.first;
-						if (text == "reference tables" || text == "solubility" || text.rfind("Compounds you have met", 0) == 0) {
-							slid += c.x > 1400.0f ? 1 : 0;
-							CHECK_MESSAGE(c.x > PANEL_X, "in " << in << " frame " << k << ": \"" << text << "\" at " << c.x);
-						}
-					}
-				}
-				hand.frame();
+namespace {
+
+int lines_across(const lab::DrawList &list) {
+	return static_cast<int>(std::count_if(list.commands.begin(), list.commands.end(), [](const lab::DrawCommand &c) { return c.type == lab::DrawCommand::Line && std::fabs(c.x - c.w) >= 700.0f; }));
+}
+
+// a frame of the panel's slide, as LIST draws it: no line across the bench, the panel's words in the panel, and (SUPPLIES open) theirs in their own; how
+// many of the panel's words stood past where they rest is added to SLID; no line as long as the bench's grid's but the LONG_LINES it had
+void slide_frame(const lab::DrawList &list, bool supplies, int long_lines, const std::string &where, int &slid) {
+	bool title = false, trash = false;
+	int longs = 0;
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type == lab::DrawCommand::Line) {
+			CHECK_MESSAGE((std::fabs(c.x - c.w) < 700.0f || c.y == c.h || c.x == c.w), where << ": a line from " << c.x << ", " << c.y << " to " << c.w << ", " << c.h);
+			longs += std::fabs(c.x - c.w) >= 700.0f ? 1 : 0;
+		} else if (c.type == lab::DrawCommand::Text) {
+			const std::string text = list.text.c_str() + c.first;
+			title = title || (text == "supplies" && c.x > 20.0f && c.x < 560.0f);
+			trash = trash || (text == "trash" && c.x > 20.0f && c.x < 560.0f);
+			if (text == "reference tables" || text == "solubility" || text.rfind("Compounds you have met", 0) == 0) {
+				slid += c.x > 1400.0f ? 1 : 0;
+				CHECK_MESSAGE(c.x > PANEL_X, where << ": \"" << text << "\" at " << c.x);
 			}
 		}
-		CHECK_MESSAGE(slid > 10, "the slide was not seen: " << slid);
 	}
+	CHECK_MESSAGE(longs <= long_lines, where << ": " << longs << " lines over 700 px long, " << long_lines << " before the slide");
+	CHECK_MESSAGE((!supplies || (title && trash)), where << ": the supplies' words are gone");
+}
+
+} // namespace
+
+TEST_CASE("tables front: every frame of the panel's slide has its lists' lines and words in the panel alone, the supplies open or shut, the room drawn by the pass or flat (Stage 1714)") {
+	for (const bool flat : { false, true }) {
+		for (const bool supplies : { false, true }) {
+			Hand hand;
+			json row = json::array({ vessel("chosen", 20, 16, 20) });
+			for (int k = 0; k < 6; ++k) { // (drawn flat, each is commands spliced in before the panel's)
+				row.push_back(vessel("v" + std::to_string(k), 2 + 6 * k + (k > 2 ? 6 : 0), 16, 50));
+			}
+			open_bench(hand, row);
+			hand.ui->set_flat(flat);
+			if (supplies) {
+				hand.press("booknote:supplies");
+				hand.pause(0.8);
+			}
+			int slid = 0;
+			const int across = lines_across(hand.ui->draw());
+			for (const bool in : { true, false }) {
+				float x = 0.0f, y = 0.0f;
+				REQUIRE(hand.seen("booknote:tables", x, y));
+				hand.glide(x, y, 0.5);
+				hand.click();
+				for (int k = 0; k < 40; ++k) {
+					slide_frame(hand.ui->draw(), supplies, across, "flat " + std::to_string(flat) + ", in " + std::to_string(in) + ", frame " + std::to_string(k), slid);
+					hand.frame();
+				}
+			}
+			CHECK_MESSAGE(slid > 10, "the slide was not seen: " << slid);
+		}
+	}
+}
+
+TEST_CASE("tables front: a pair's two halves side by side: every frame of the panel's slide has its lines and words in the panel alone, in either half (Stage 1714)") {
+	for (const bool flat : { false, true }) {
+		Hand hand;
+		const json b = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "shadow", { { "preset", "no_losses" }, { "show", "both" } } },
+			{ "items", json::array({ vessel("chosen", 20, 16, 20), vessel("other", 30, 16, 50) }) } };
+		std::string why;
+		hand.ui = lab::Ui::open(b.dump(), why);
+		REQUIRE_MESSAGE(hand.ui != nullptr, why);
+		hand.remember(progress_of(many(), {}));
+		hand.ui->frame(1.0 / 60.0);
+		REQUIRE(hand.ui->side_screen(0) != nullptr);
+		REQUIRE(hand.ui->side_screen(1) != nullptr);
+		int slid[2] = { 0, 0 }, across[2] = { 0, 0 };
+		for (const int half : { 0, 1 }) {
+			hand.ui->side_screen(half)->set_flat(flat);
+			across[half] = lines_across(hand.ui->side_screen(half)->draw());
+		}
+		for (const bool in : { true, false }) {
+			hand.ui->focus("booknote:tables");
+			hand.ui->key(lab::Ui::KeyEnter);
+			for (int k = 0; k < 40; ++k) {
+				hand.ui->frame(1.0 / 60.0);
+				for (const int half : { 0, 1 }) {
+					slide_frame(hand.ui->side_screen(half)->draw(), false, across[half], "half " + std::to_string(half) + ", flat " + std::to_string(flat) + ", in " + std::to_string(in) + ", frame " + std::to_string(k), slid[half]);
+				}
+			}
+		}
+		CHECK_MESSAGE(slid[0] > 10, "the slide was not seen: " << slid[0]);
+		CHECK_MESSAGE(slid[1] > 10, "the slide was not seen: " << slid[1]);
+	}
+}
+
+TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714)") {
+	json b = json::parse(pupil::read("data/benches/demo.json"));
+	b["items"].push_back(vessel("chosen", 36, 16, 20));
+	Hand hand;
+	std::string why;
+	hand.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.remember(progress_of(many(), {}));
+	hand.ui->whole_view();
+	hand.pause(0.5);
+	float x = 0.0f, y = 0.0f, left = 0.0f, right = 0.0f;
+	REQUIRE(hand.seen("item:chosen", x, y));
+	hand.glide(x, y, 0.4);
+	hand.click();
+	hand.ui->key(lab::Ui::KeyEscape); // (put back, chosen)
+	hand.glide(700.0f, 200.0f, 0.5);
+	hand.pause(1.0);
+	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(hand.ui->lab().command(c, why), why);
+	}
+	hand.ui->set_threaded(true);
+	hand.ui->set_unwaited(true);
+	for (int f = 0; f < 30; ++f) {
+		hand.ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(card_of(hand, "chosen", left, right));
+	const float began = left;
+	hand.ui->focus("booknote:tables");
+	hand.ui->key(lab::Ui::KeyEnter);
+	float was = left, most = 0.0f;
+	int ended = -1;
+	for (int f = 1; f <= 200; ++f) {
+		hand.ui->frame(1.0 / 120.0);
+		REQUIRE_MESSAGE(card_of(hand, "chosen", left, right), "frame " << f);
+		most = std::max(most, std::fabs(left - was));
+		ended = left != was ? f : ended;
+		was = left;
+	}
+	CHECK_MESSAGE(std::fabs(left - began) > 400.0f, "it changed its side: from " << began << " to " << left);
+	CHECK_MESSAGE(most < 0.15f * std::fabs(left - began), most << " px in one frame of 1/120 s, of " << std::fabs(left - began));
+	CHECK_MESSAGE(ended <= 90, "still moving at frame " << ended);
 }
 
 TEST_CASE("tables front: a chosen vessel's card that changes its side as the panel opens and shuts slides there, no frame's jump (SM1) (Stage 1714)") {

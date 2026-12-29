@@ -157,12 +157,11 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	}
 	for (const NameCard &c : name_cards) {
 		cards::Content content;
-		if (!c.open || c.level > 1 || !card_content(c.name, content)) {
+		if (!c.open || c.level > 0 || !card_content(c.name, content)) { // (a nested card's words are no names of the screen)
 			continue;
 		}
 		for (const typeset::Laid &l : card_laid(content, c.at.x, c.at.y, c.at.w).runs) {
-			// a word's card: its names and its page's line; a nested one's: its page's line alone (Stage 1295)
-			if (!l.run.hover.empty() && (c.level == 0 || l.run.hover.starts_with("page:open:"))) {
+			if (!l.run.hover.empty()) {
 				out.push_back(NameSpot{ l.run.hover, hover_box(l.run, l.at), c.level + 1 });
 			}
 		}
@@ -350,11 +349,6 @@ auto Ui::Impl::names_press(float x, float y, bool may_take) -> bool {
 			}
 			if (kb_pressing && it->name != kb_focus) {
 				continue; // (Stage 1525) a press the keyboard sends is its focus's: a badge or a word over it takes none of it
-			}
-			if (it->name.starts_with("page:open:")) { // (Stage 1295, §13.28) "open the page": the compendium on it
-				open_page(it->name.substr(10));
-				names_unpin();
-				return true;
 			}
 			if (const int z = it->level == 0 ? pt_at_screen(x, y) : 0; z > 0) { // (Stage 1411, §13.33) an open slot of the periodic table: its page
 				pt_open(z);
