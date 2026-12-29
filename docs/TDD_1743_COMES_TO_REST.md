@@ -8,7 +8,7 @@ GAME_SPEC §12.3 "A layer is only a depth", §11 "The air between", §18 SM1.
 | hydrogen_volume 4, molar_volume 4 (47.2, 17 tiles) | the syringe let go beside its clamp: its plunger's edge, and the clamp's end seen in its glass | smooth |
 | charles 6 (9.9, 10 tiles, 9 frames alike) | the syringe let down into its bath: its plunger's edge, as its foot passes the bath's mouth | smooth |
 | quota 14 (48.0, 1 tile) | the drop under the funnel's stem, light blue, dark at once as more slurry is poured | smooth |
-| quota 13 (26.1) | not found again when steps 13 and 14 were walked alone, on main either | not explained |
+| quota 13 (26.1, 1 tile) | an amount poured on the funnel's paper in one step of a quarter second: two drops falling and a third hanging, each whole under the stem at once | smooth |
 
 **The syringe.** A flat thing of a layer (a plunger, a clamp's bar) is met in one of two ways by a ray that goes through glass
 of that layer: where the line of sight crosses it (at rest), or by its depth against the glass (Stage 1616, where the glass stands
@@ -23,6 +23,11 @@ What is on the plane: 1 until the glass is 4 pixels from it, then less, to 0. St
 **The drop.** What falls from an outlet knows its own liquid (Stage 208), but its haze was read from the vessel as it is now. The lab
 lets no solids out by an outlet (`Outflow::carried` is 0 there), so none are drawn: a drop under a filter is its filtrate.
 
+**The drops that begin.** A drop first seen part of its way down is drawn from the stem, at rest (Stage 1190), but at its whole size, so
+drops the lab made within one step were there at once. Now what a tip drips, from when it begins to (nothing hung from it nor fell),
+swells from nothing over the 0.3 s of any arrival (`ARRIVE_S`, by the screen's clock where the lab stands). A screen's first look at a tip
+that drips already shows it whole. So any tap's first drops are drawn a little small for 0.3 s; the lab's own volumes are as they were.
+
 **Whose rows.** These rows are older than Stage 1710, which made most of them smaller and changed the name they are told under.
 They were first seen between 69eee8b20 and 2ca60a809; which stage of that range began them was not searched.
 
@@ -30,6 +35,7 @@ They were first seen between 69eee8b20 and 2ca60a809; which stage of that range 
 |---|---|---|
 | 1 | the share, in the pass and in the reference | `hydrogen_volume: the syringe let go beside its clamp ...`, `charles: the syringe let down into its bath ...` (`test_sm1_rows.cpp`) |
 | 2 | no solids drawn out of an outlet | `quota: the drop that falls from the funnel's stem ...` |
+| 2b | a tip that begins to drip: its drops swell | `quota: an amount poured on the funnel's paper in one step ...` |
 | 3 | `make screenshots` plays the demo to its end | the run itself (below) |
 | 4 | the infrared view has no glare | `glare drawn: the infrared view has none, and the visible has its own again after it` (`test_glare_drawn.cpp`) |
 
@@ -51,3 +57,15 @@ the debug panel's infrared view on the GPU sees this (by the code, since Stage 1
 the host is told to draw no glare. After it: 6 pixels off, and the flask, the condenser and the bench in their own colours.
 
 In the 4_boiling shot the wash water's card covers the rig: O4 is measured with the panels hidden, so it does not touch the check.
+
+**Against main.** The same script on main's code (850d78969), on the same Mac: pixels visibly off, the most of one run.
+
+| Shot | Recorded (2026-12-22) | main | this stage |
+|---|---|---|---|
+| 4_infrared | 18 | 76,413 | 6 |
+| 12_goal_editor | 0 | 10 | 10 |
+| 1_set_up | 0 | 1 | 1 |
+| the other twelve, together | 42 | 1 | 6 |
+
+So `make screenshots` still fails, by two shots that are as on main (at most 11 on the eye metric, where 8 is visible). Their record is not made again here:
+it is a golden, and waits for an approval. What moved them since 2026-12-22 was not searched.

@@ -64,3 +64,13 @@ TEST_CASE("quota: the drop that falls from the funnel's stem as more slurry is p
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("quota: an amount poured on the funnel's paper in one step: the drops it has under the stem swell from nothing (Stage 1743)") {
+	// main's walk: step 13's first frame, by 26.1: the pour's quarter second in one step, two drops fallen part of their way
+	// and a third hanging, each drawn whole at the stem at once. Walked over the pour's step to the frame it ends in
+	const sm1::Walked w = sm1::walked("data/benches/quota.json", "data/tutorials/quota.json", 12, 0.0, 14, 0.0, 0.2);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

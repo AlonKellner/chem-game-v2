@@ -282,6 +282,13 @@ auto Ui::Impl::note_flows() -> void {
 		f.framed = frames_made > 0;
 		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
 		const bool stood = f.ticks == view.ticks;
+		{ // (Stage 1743) its tip beginning to drip
+			const bool drips = v.hangs_ml > 0.0 || std::any_of(v.aloft.begin(), v.aloft.end(), [](const ItemView::Aloft &a) { return a.drop && !a.solid; });
+			if (drips && !f.drips) {
+				f.drip = shown && f.ticks >= 0 ? eased_now() : Flowing::Eased{};
+			}
+			f.drips = drips;
+		}
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
@@ -3196,8 +3203,9 @@ auto Ui::Impl::compose() -> void {
 		// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
 		// (Stage 1743) out of an outlet (a funnel's stem, a burette's tip) the lab lets the liquid alone (Outflow::carried): a
 		// drop under a filter's stem is its filtrate, clear, though a slurry has just been poured onto the paper over it
-		const bool leaves_solids = has_outlet(v) && v.pours_into < 0 && !v.inverted;
-		const bool hazy = !powder && !leaves_solids && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
+		const bool over_brim = id.find("~coat") != std::string::npos || id.find("~foot") != std::string::npos || id.find("~hangs") != std::string::npos; // (its overflow down its outside carries them)
+		const bool by_outlet = has_outlet(v) && v.pours_into < 0 && !v.inverted && !over_brim;
+		const bool hazy = !powder && !by_outlet && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
 		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml * share : 0.0;
 		stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
 		for (const SubstanceView &c : v.contents) {
@@ -3779,6 +3787,9 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
 		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;
 		const auto made_of = [](const ItemView::Aloft &a) -> const LayerView * { return a.made.liquid_ml > 0.0 && !a.made.contents.empty() ? &a.made : nullptr; };
+		// (Stage 1743, SM1) what a tip drips, by volume: from nothing as it begins to
+		const auto drips_from = flowing.find(v.id);
+		const double swelled = drips_from != flowing.end() ? smooth_share(eased_u(drips_from->second.drip)) : 1.0;
 		// --- what stands out over a lip toward its next drop, and the drop that hangs at a tip
 		if (v.hangs_ml > 0.0 && v.drop_ml > 0.0 && v.liquid_ml > 0.0 && (at_lip || at_tip)) {
 			if (at_lip) {
@@ -3789,7 +3800,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
 			} else {
-				const double radius = chem::portable::cbrt(0.75 * v.hangs_ml / STREAM_PI);
+				const double radius = chem::portable::cbrt(0.75 * swelled * v.hangs_ml / STREAM_PI);
 				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
 			}
 		}
@@ -3823,7 +3834,7 @@ auto Ui::Impl::compose() -> void {
 					continue;
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
-				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
+				const double whole = chem::portable::cbrt(0.75 * (lip ? 1.0 : swelled) * a.ml / STREAM_PI);
 				// (Stage 1190, GAME_SPEC §11 A falling drop seen; SM1: the user, "a sudden shift in colour, shape and size")
 				// the body that hung, of the pass as it was: its liquid's own colour through its own thickness, its own
 				// volume, from where it hung; drawn long by what it fell in the frame's lab time (Stage 1087's smear, so that

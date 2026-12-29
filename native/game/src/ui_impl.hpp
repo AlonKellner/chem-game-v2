@@ -1984,6 +1984,10 @@ struct Ui::Impl {
 			int64_t ticks = 0; // the lab's, then
 			double speed = 1.0; // the clock's speed, then
 		};
+		// (Stage 1743, SM1) what drips from its tip, since nothing hung from it nor fell: drawn swelling to its size over
+		// ARRIVE_S (an amount poured in one step has its drops in the air at once); first seen so: whole
+		bool drips = false;
+		Eased drip;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
 		std::vector<Change> changes;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
