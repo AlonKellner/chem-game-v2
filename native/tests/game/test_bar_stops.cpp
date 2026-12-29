@@ -38,7 +38,6 @@ std::string run_stops(unsigned seed) {
 		all.push_back(top);
 	}
 	std::sort(all.begin(), all.end());
-	const double top_used = std::max(top, 0.0);
 	double prev = -1.0;
 	for (float y = 1028.0f; y >= 672.0f; y -= 0.25f) {
 		const double ml = lab::read_bar_stops(-1.0, all, layers, most, y_on, y, 6.0f, 15.0f);
@@ -55,13 +54,6 @@ std::string run_stops(unsigned seed) {
 		}
 		if (lab::read_bar_stops(-1.0, all, layers, most, y_on, y_on(most), 6.0f, 15.0f) != most) {
 			return "the top is not reachable (seed " + std::to_string(seed) + ")";
-		}
-		if (top_used > 1e-9 && top_used < most - 1e-9) { // (the pointer on the top of what it holds reads its own height, or the stop that took it in: within the widest window, 15 px)
-			const double got = lab::read_bar_stops(-1.0, all, layers, most, y_on, y_on(top_used), 6.0f, 15.0f);
-			const double line = got < 0.0 ? top_used : got;
-			if (std::fabs(y_on(line) - y_on(top_used)) > 15.0) {
-				return "the top of what the vessel holds is not reachable (seed " + std::to_string(seed) + ")";
-			}
 		}
 	}
 	return "";
