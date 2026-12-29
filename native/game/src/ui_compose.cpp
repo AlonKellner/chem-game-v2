@@ -127,6 +127,19 @@ static std::vector<SubstanceView> mixed(const std::vector<SubstanceView> &from, 
 	}
 	return out;
 }
+// (Stage 1738) and what its liquids and solutes take beyond their own volumes (under nought: ethanol and water mixed), the
+// same share of the way: left whole over a liquid just begun, its volume came to nothing and its index to no number
+template <typename Of>
+static std::array<double, 2> mixing_of(const Of &v) { return { v.solutes_mixing_ml, v.liquids_mixing_ml }; }
+static std::array<double, 2> mixed(const std::array<double, 2> &from, const std::array<double, 2> &to, double s) {
+	return { from[0] + (to[0] - from[0]) * s, from[1] + (to[1] - from[1]) * s };
+}
+template <typename Of>
+static void mix_from(Of &v, const std::array<double, 2> &from, double s) {
+	const std::array<double, 2> m = mixed(from, mixing_of(v), s);
+	v.solutes_mixing_ml = m[0];
+	v.liquids_mixing_ml = m[1];
+}
 
 // (Stage 1710) what is up in a vessel's liquid and what lies, and its vortex, `left` of the way back to what they were in
 // `from`: of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
@@ -376,13 +389,18 @@ auto Ui::Impl::note_flows() -> void {
 			const bool tinting = u < 1.0;
 			const double s = tinting ? smooth_share(u) : 1.0;
 			f.tint.from = tinting ? mixed(f.tint.from, f.last.contents, s) : f.last.contents;
+			f.tint.mixing = tinting ? mixed(f.tint.mixing, mixing_of(f.last), s) : mixing_of(f.last);
 			std::vector<std::vector<SubstanceView>> layers;
+			std::vector<std::array<double, 2>> layers_mixing;
 			if (f.last.layers.size() == v.layers.size()) {
 				for (size_t k = 0; k < v.layers.size(); ++k) {
-					layers.push_back(tinting && f.tint.layers.size() == v.layers.size() ? mixed(f.tint.layers[k], f.last.layers[k].contents, s) : f.last.layers[k].contents);
+					const bool goes_on = tinting && f.tint.layers.size() == v.layers.size(); // (from what is drawn now)
+					layers.push_back(goes_on ? mixed(f.tint.layers[k], f.last.layers[k].contents, s) : f.last.layers[k].contents);
+					layers_mixing.push_back(goes_on ? mixed(f.tint.layers_mixing[k], mixing_of(f.last.layers[k]), s) : mixing_of(f.last.layers[k]));
 				}
 			}
 			f.tint.layers = std::move(layers);
+			f.tint.layers_mixing = std::move(layers_mixing);
 			f.tint.at = eased_now();
 		}
 		// (Stage 1710) poured off at once: what it held up of its solids, and its vortex, go from as they are drawn to what
@@ -1041,6 +1059,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const double was = at.liquid_ml;
 			at.liquid_ml *= e;
 			at.condensed_ml -= was - at.liquid_ml;
+			at.solutes_mixing_ml *= e; // (Stage 1738: as a layer's, below)
+			at.liquids_mixing_ml *= e;
 			grow(at.contents, e);
 			continue;
 		}
@@ -1322,9 +1342,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const Flowing::Tint &t = f->second.tint;
 		const double s = smooth_share(eased_u(t.at));
 		at.contents = mixed(t.from, at.contents, s);
+		mix_from(at, t.mixing, s);
 		if (t.layers.size() == at.layers.size()) {
 			for (size_t k = 0; k < at.layers.size(); ++k) {
 				at.layers[k].contents = mixed(t.layers[k], at.layers[k].contents, s);
+				mix_from(at.layers[k], t.layers_mixing[k], s);
 			}
 		}
 	}
@@ -1364,6 +1386,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					c.ml *= took;
 				}
 			}
+			l.solutes_mixing_ml = took * l.solutes_mixing_ml + of_own * theirs.solutes_mixing_ml; // (Stage 1738: as its contents)
+			l.liquids_mixing_ml = took * l.liquids_mixing_ml + of_own * theirs.liquids_mixing_ml;
 			for (const SubstanceView &c : theirs.contents) {
 				if (c.wall || c.phase == 's' || c.phase == 'g') {
 					continue;
