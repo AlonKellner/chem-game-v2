@@ -12,7 +12,7 @@ The user's play of 2026-12-27, note 8: "pouring should be twice as fast in all a
 
 Halving `POUR_SECONDS` alone made the hand's half-second reach a fifth of the plan: the bottle's flow peaked at 214 mL/s where the plan meant 193 and fell early (31 frames), failing the plan's shape checks. The clock at twice the speed leaves the plan's shape whole.
 
-At twice the clock one frame held two frames' worth of the lab, and the hand's control (`hand_frame`) acted once: a pour to a layer boundary overshot (1.52 g of water in the cup, where 0.5 g is allowed). The Inbox's answer to question 1829 (2026-12-27): while a hand pours, a screen frame is `HAND_POUR_PACE` rounds (`Ui::frame` calls itself that many times with the frame's time over it), each the hand's turn and one lab step of the 1/60 lab second it was, so the hand and the lab go through the sequence they did before, quicker. The limits are the ones they were.
+At twice the clock one frame held two frames' worth of the lab, and the hand's control (`hand_frame`) acted once: a pour to a layer boundary overshot (1.52 g of water in the cup, where 0.5 g is allowed). The Inbox's answer to question 1829 (2026-12-27): while a hand pours, a screen frame is `HAND_POUR_PACE` rounds (first built as `Ui::frame` calling itself that many times; since the review's fourth round, one frame whose hand runs that many turns before one batch of steps: see the last section), each the hand's turn and one lab step of the 1/60 lab second it was, so the hand and the lab go through the sequence they did before, quicker. The limits are the ones they were.
 
 ## Tests
 
@@ -86,7 +86,7 @@ passes on base: ui: a pour doubling the clock does not flash the budget's "keepi
 
 ## Left by the third review (PASS on 9ba7f00b4), mended (Judge's orders, 2026-12-29)
 
-The major and the minor below are mended: `m.collect()` follows each round (so the next share counts what the batch took; test: threaded pour frame), `achieved` is rescaled for the pour's pace alone (test: 600x to 1x by the slider). The threaded case holds the rounds' count and that none hangs: a thread's batch time is not in `budget_used_ms`, so the share itself is not measured (said plainly: the heavy bench's frame time at 4 vs 2 rounds, with the game closed, stays owed to the 1.5 s stage). The third item stays owed.
+(Superseded by the last section: the per-round `collect()` is gone, a frame is one batch.) The major and the minor below were mended then: `m.collect()` followed each round, `achieved` is rescaled for the pour's pace alone (test: 600x to 1x by the slider). The threaded case holds the rounds' count and that none hangs: a thread's batch time is not in `budget_used_ms`, so the share itself is not measured (said plainly: the heavy bench's frame time at 4 vs 2 rounds, with the game closed, stays owed to the 1.5 s stage). The third item stays owed.
 
 - major, threaded budget: round two's share is worked out before its `frame()` collects round one's batch, so with the steps on their own thread the two rounds may take up to 1.5 times the budget (the unthreaded case holds); the fix is `collect()` before each later share plus a threaded case, with the heavy bench timed once when the user's game is closed. GAME_SPEC says so.
 - minor, `achieved` rescaled at every change of the clock's speed, not only the pour's: a slider change from a held-back 600x to 1x may show "keeping 1/10x" for about 20 frames; to be rescaled for the pour's pace only.
@@ -127,3 +127,16 @@ passes on base: ui: a hand's pour frame is one frame, and its steps take no more
 passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673): written against d0a881b09's counts (47 / 35 and 40 / 30 frames), which it meets; it fails on 6c6c8082e1 (94 / 71 and 70 / 52).
 passes on base: screen replay: a play recorded through the screen (a bench set up, a bottle carried, poured by hand, stirred, run at 600x) replays on a screen from its inputs and frames to every lab record (Stage 200: D9): its journal now holds each played frame once (main's too, 2061), where the stage's earlier path held a hand's pour frame twice; what it holds, that a recorded play replays to every record and its digest, is unchanged, and the count it had added for the rounds is gone with them
 passes on base: ui: from a held-back 600x to 1x by the slider, the budget's warning does not say keeping a tenth (Stage 1673): main has no pour that doubles the clock, so the warning of a slider's change holds there as here; it guards the pour's pace rescale of the speed kept to, which only this stage introduced, against a regression of that rescale
+
+### The fourth review's findings (2026-12-29), mended
+- blocker: a turn queued among the steps (`mids`) when the way back ended in a frame's second round ran after `stop_pouring()`'s unpour and was refused ("is not over a vessel"): the queued turns are now said before the unpour. Test: no message after a let-go, at three frame rates.
+- blocker: `say_poured` took a later turn's meant flow as the lab's: said again every frame at an emptied bottle held. Now only the first turn says it. Test: said once while an emptied bottle is held.
+- major: a pour a hair past its mark (nothing left to pour) was one round every frame, the lab at 1x under a 2x menu: one round now only while something is left to pour and under two rounds' flow. Test: a pour held at its mark keeps the clock's warning out and its rounds at two.
+- major (docs): GAME_SPEC and this document said the rounds share a budget and are collected one by one: rewritten to the one batch.
+- minor: a threaded tutorial's held clock returned before the later turns were said: they are said first.
+- the inbox's two "judges less": the case that a round that threw leaves the next frame split watched `in_rounds` and the guard's budget, both gone with the rounds; the per-frame state (`mids`, `steps_share`, the carry) is set anew at the top of every frame's pour block, and the replaced case now throws a clock read and checks the next frames are one frame each with no message.
+
+Hand_frame's other reads of the carried flow or holding (asked by the inbox): `back_ml_s` (at a let-go, at a moved mark) and `pour_ml` (a new segment) are taken from `runs_ml_s` and `held` in a later turn too, which are the carried ones: right there, since they are what the plan means the lab to have run by then (the lab's own state is a turn behind); the lip's last drops (under 1 mL held) no longer carry `pour_means` as a flow.
+
+passes on base: the let-go case (its refused turn needs a later turn queued, which the base's two-batch path has not)
+passes on base: the emptied bottle held (the base's rounds said it once a frame as well, but the case is its own check)

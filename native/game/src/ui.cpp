@@ -324,6 +324,10 @@ void Ui::Impl::finish_batch() {
 void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds) {
 	if (tutorial && (held() || paused)) {
 		// (its clock stands: nothing runs, as the frame's own loop finds)
+		for (const Mid &mid : mids) {
+			std::string said;
+			lab->command(mid.text, said); // (Stage 1673: a later turn's tilt is said all the same)
+		}
 		owed = std::min(owed, std::max(asked, 1.0));
 		achieved = 0.9 * achieved;
 		owed = 0.0;
@@ -1349,7 +1353,8 @@ void Ui::frame(double seconds) {
 			if (r > 0) {
 				const double flow_ml = m.turn_flow * m.turn_lab_s;
 				const ItemView *held = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
-				if (let_go_frame || (m.hand == Impl::Hand::Pours && held != nullptr && held->held_ml() - m.carry_ml - m.pour_to < 2.0 * flow_ml)) {
+				const double left = held != nullptr ? held->held_ml() - m.carry_ml - m.pour_to : 0.0; // (nothing left to pour: both rounds run, nothing pours in either)
+				if (let_go_frame || (m.hand == Impl::Hand::Pours && left > 0.0 && left < 2.0 * flow_ml)) {
 					m.steps_share = static_cast<double>(r) / rounds; // (the let-go's own frame, or a pour with less to pour than two rounds mean to: one at a time, as exact as ever; every other frame runs both)
 					break;
 				}
@@ -1373,6 +1378,10 @@ void Ui::frame(double seconds) {
 				// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
 				// is over it still
 				const int next = m.pour_next;
+				for (const Impl::Mid &mid : m.mids) {
+					m.act(json::parse(mid.text)); // (a turn queued for the steps is said before the unpour, which it would follow into a refusal)
+				}
+				m.mids.clear();
 				m.stop_pouring();
 				if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
 					m.begin_pour(next);
