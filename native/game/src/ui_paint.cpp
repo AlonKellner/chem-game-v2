@@ -634,6 +634,19 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);
 		bar_veil = bar_veil < want ? std::min(want, bar_veil + step) : std::max(want, bar_veil - step);
 	}
+	{
+		// (Stage 1745) the faint pair before the press: eased in and out on the screen's clock (SM1), a pair of the pouring vessel alone, its line at the foot ("all")
+		const std::optional<Bar> faint = faint_bar();
+		const double dt = std::clamp(a11y_clock - faint_at, 0.0, 0.1);
+		faint_at = a11y_clock;
+		const float step = static_cast<float>(dt / VEIL_EASE_S);
+		faint_level = faint ? std::min(1.0f, faint_level + step) : std::max(0.0f, faint_level - step);
+		if (faint) {
+			faint_paint = true;
+			paint_bar(*faint, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
+			faint_paint = false;
+		}
+	}
 	if (!pour) {
 		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
 		// it holds
@@ -1321,6 +1334,14 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		};
 		rail_of(left - 2.0f - RAIL_W, -1.0f, [&](double ml) { return bar.y_of(ml); });
 		rail_of(rx + BAR_W + 2.0f, 1.0f, [&](double ml) { return layer_y(ml); });
+	}
+	// (Stage 1745) the faint pair: all of it, the line and the words too, at FAINT_ALPHA of its alpha, eased in
+	if (faint_paint) {
+		const float share = FAINT_ALPHA * faint_level;
+		for (size_t k = cmd0; k < list.commands.size(); ++k) {
+			DrawCommand &c = list.commands[k];
+			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * share));
+		}
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
 	if (driven && bar_veil < 1.0f) {

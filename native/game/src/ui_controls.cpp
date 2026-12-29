@@ -990,6 +990,8 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 auto Ui::Impl::chips_rest_frame() -> void {
 	if (hover_at >= 0 && hover_to < 0 && !panel && carrying && clock - hover_since >= CHIPS_REST_S) {
 		hover_to = hover_at;
+		bar_x = sx(px); // (Stage 1745: where the faint pair stands, and the press keeps it: the pointer's place at the rest)
+		bar_y = sy(py);
 	}
 }
 
@@ -1562,6 +1564,34 @@ auto Ui::Impl::side_follow() -> bool {
 	return was != pour_layers;
 }
 
+auto Ui::Impl::faint_bars() const -> bool {
+	if (tap_fill >= 0 || pouring || !hovering_chips() || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return false;
+	}
+	const ItemView &source = view.items[static_cast<size_t>(drag)];
+	return source.held_ml() > 0.0 && source.kind != "burner" && !has_chip("drop") && bar_capacity() > 0.0; // (a burner's and a dropper's chips have no pour bars: their card stays)
+}
+
+auto Ui::Impl::faint_bar() const -> std::optional<Bar> {
+	if (!faint_bars()) {
+		return std::nullopt;
+	}
+	Bar bar;
+	bar.item = drag;
+	bar.g = glass_of(view.items[static_cast<size_t>(drag)]);
+	bar.capacity = bar_capacity();
+	bar.scale = bar_scale();
+	if (bar.g == nullptr) {
+		return std::nullopt;
+	}
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y); // (the same place the press will put it)
+	bar.out = 1;
+	bar.foot = stack_y - BAR_STACK_GAP;
+	bar.left = stack_left;
+	return bar;
+}
+
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	if (tap_fill >= 0) {
 		return tap_bar(); // (Stage 1398)
@@ -1881,8 +1911,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
-		bar_y = sy(py);
+		if (!faint_kept) {
+			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
+			bar_y = sy(py);
+		} // (Stage 1745: after the faint pair, where it stood)
+		faint_kept = false;
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;

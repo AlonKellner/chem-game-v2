@@ -2393,6 +2393,15 @@ struct Ui::Impl {
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
+	// (Stage 1745) the pouring vessel's pair before the press: held over a vessel it can pour into, its chips (not pinned) shown, the pair stands faintly
+	// where the pointer rested (bar_x, bar_y), in place of the grey card; the target's pair comes at the press
+	bool faint_bars() const;
+	std::optional<Bar> faint_bar() const;
+	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
+	double faint_at = 0.0;
+	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
+	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
+	static constexpr float FAINT_ALPHA = 0.4f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
 	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)
@@ -2501,6 +2510,9 @@ struct Ui::Impl {
 	bool bars_easing() const {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
+		}
+		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
+			return true; // (Stage 1745: the faint pair easing in)
 		}
 		for (const auto &[item, e] : slot_ease) {
 			(void)item;

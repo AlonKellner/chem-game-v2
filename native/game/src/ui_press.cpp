@@ -809,7 +809,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 				not_now(); // a tutorial pours by the menu, an amount
 				return;
 			}
-			begin_pour(target);
+			faint_kept = faint_bars(); // (Stage 1745: pressed over the faint pair's vessel: the pair stays where it stands)
+			if (!begin_pour(target)) {
+				faint_kept = false;
+			}
 			return;
 		}
 		if (!(mods & Ui::ModRight)) {
