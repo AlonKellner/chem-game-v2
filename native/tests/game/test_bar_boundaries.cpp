@@ -184,7 +184,7 @@ TEST_CASE("bar boundaries: at a person's pace, a pour's target bar has its lines
 	lab::Play play;
 	// the bottle of green taken by hand to the layered beaker and turned to pour, the button held there
 	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:layers", "button": "click"},
-		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})", play, why), why);
+		{"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 20, "button": "click"}, {"to": "item:beaker", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 30}]})", play, why), why);
 	while (play.next(*ui)) {
 		ui->frame(1.0 / 60.0);
 		ui->draw();
@@ -498,6 +498,7 @@ TEST_CASE("bar boundaries: at a person's pace, every word of mL on a pour's bars
 // 835 (layers) with its foot at y 750, on the layers bench (the stack shifted up to fit the bench's height); the centre line is at x 830
 namespace {
 
+double held_by(lab::Ui &ui, const std::string &id); // (below)
 constexpr float kMl = 799.0f, kLy = 835.0f, kFoot = 750.0f, kPourBelow = 764.0f; // (the upper pair's mL column, layers' column, foot; the stack's centre)
 
 struct Pouring {
@@ -509,7 +510,7 @@ struct Pouring {
 	explicit Pouring(bool reach_now = true, bool stands = false, bool film = false, bool crowded = false, const std::string *bench_text = nullptr, float zoom = 0.0f) {
 		std::string why;
 		std::string bench = pupil::read("data/benches/lab.json");
-		const std::string steps = std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 60}]})";
+		const std::string steps = std::string(stands ? R"({"to": "pause", "frames": 5, "button": "click"}, )" : "") + R"({"to": "item:beaker", "frames": 20, "button": "click"}, {"to": "item:green", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 30}]})";
 		if (film) {
 			bench = pupil::read("data/benches/layers.json");
 			// (the bench's text: the first "g": 80.0 and the "mol": 0.064 after "layers" are the top layer's)
@@ -818,10 +819,11 @@ TEST_CASE("bar target by side: at a person's pace, a pour aimed part way up a la
 	const float mid = bs.back() + 0.5f * (bs.back() - bs.front()); // (halfway up the bottom layer's slot: slots of one height)
 	p.reach(850.0f, mid, 0.5, 0.3);
 	const double held0 = held_by(*p.ui, "beaker");
-	for (int k = 0; k < 230; ++k) {
-		p.frame(); // (held still 3.8 s: the pour waits one, the top layer is gone and the bottom's pouring; it runs, the layers pouring away under the line)
+	for (int k = 0; k < 900 && held_by(*p.ui, "beaker") > 60.0; ++k) {
+		p.frame(); // (held still until the top layer is gone and the bottom's part way poured, 60 mL of its 80 left: main's 3.8 s, 230 frames, got there at pace 1 and the doubled pace gets there sooner; the layers pouring away under the line)
 	}
 	const double mid_pour = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE(mid_pour <= 60.0, "the pour reached 60 mL held: ", mid_pour);
 	REQUIRE_MESSAGE((mid_pour < before.back() - 1.0 && mid_pour > 0.5 * before.back() + 1.0), "the pour is part way through the bottom layer at 3.8 s: ", held0, " to ", mid_pour);
 	for (int k = 0; k < 60 * 20; ++k) {
 		p.y = mid + (k < 2 ? 1.0f : 0.0f); // (a pixel's nudge mid-pour, then still again)
@@ -991,7 +993,23 @@ TEST_CASE("bar target by side: at a person's pace, a running pour's bars are a q
 	const float whole = tick_alpha(), solid = line_alpha();
 	REQUIRE(whole > 0.0f);
 	REQUIRE(solid > 0.0f);
-	p.reach(810.0f, kFoot - 4.0f, 0.1, 5.0); // (held still: the pour runs)
+	p.reach(810.0f, kFoot - 4.0f, 0.1, 0.0); // (held still: the pour begins, and runs; read half a second into it, whatever pace the hand pours at)
+	const auto pouring_now = [&]() {
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "beaker") {
+				return v.pours_ml_s;
+			}
+		}
+		return 0.0;
+	};
+	for (int k = 0; k < 900 && !(pouring_now() > 0.0); ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(pouring_now() > 0.0, "the pour began within 900 frames");
+	for (int k = 0; k < 30; ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(pouring_now() > 0.0, "and still runs half a second on");
 	CHECK_MESSAGE((tick_alpha() < 0.4f * whole && tick_alpha() > 0.1f * whole), "a mark's alpha is a quarter of what it was: ", tick_alpha(), " of ", whole);
 	CHECK_MESSAGE(line_alpha() == doctest::Approx(solid), "the target's line stays solid: ", line_alpha(), " of ", solid);
 	const float running = tick_alpha();
@@ -1245,8 +1263,15 @@ TEST_CASE("bar target by side: at a person's pace, a pointer coming late to the 
 	const std::vector<float> first = bounds_at(*p.ui, kLy);
 	REQUIRE(first.size() >= 2);
 	const std::vector<double> before = layers_of(*p.ui, "beaker");
-	// (the pointer stays off the column while the top layer pours)
-	for (int k = 0; k < 120; ++k) {
+	// (Judge, 2026-12-28: the case tests what its name says: the pointer rests on the target until the beaker has visibly begun to pour, 5 mL
+	// of it gone (where the case starts, not a limit; main's 120 frames at pace 1 poured nothing at all in them), leaves the column for a
+	// moment, and comes back late)
+	const double h0 = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 900 && held_by(*p.ui, "beaker") > h0 - 5.0; ++k) {
+		p.frame();
+	}
+	REQUIRE_MESSAGE(held_by(*p.ui, "beaker") <= h0 - 5.0, "the pour began: 5 mL gone, ", h0, " mL held before and ", held_by(*p.ui, "beaker"), " after 900 frames");
+	for (int k = 0; k < 60; ++k) { // (the pointer off the column)
 		p.x = 760.0f;
 		p.frame();
 	}

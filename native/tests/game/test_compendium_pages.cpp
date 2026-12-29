@@ -139,24 +139,14 @@ struct Hand {
 		std::string why;
 		REQUIRE_MESSAGE(ui->set_progress(nlohmann::json{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() }, { "met", met } }.dump(), why), why);
 	}
-	// a name rested on until its card opens, then a press on its "open the page"
-	void open_by_card(const std::string &name, const std::string &page) {
+	// a name rested on until its card opens, then clicked: its page (Stage 1714: an element's name too; Stage 1699, the user 2026-12-27: "a click on a compound name should
+	// open the compendium page, always")
+	void open_by_card(const std::string &name) {
 		float nx = 0.0f, ny = 0.0f;
 		REQUIRE_MESSAGE(seen(name, nx, ny), name << " not on the screen");
 		glide(nx, ny, 0.4);
 		pause(0.6);
 		REQUIRE_MESSAGE(card(name) != nullptr, "no card for " << name);
-		if (name.rfind("name:", 0) == 0) { // (Stage 1699, the user 2026-12-27: "a click on a compound name should open the compendium page, always") the word itself is the door: its card has no "open the page" line
-			click();
-			pause(0.3);
-			return;
-		}
-		const std::string open = "page:open:" + page;
-		float ox = 0.0f, oy = 0.0f;
-		REQUIRE_MESSAGE(seen(open, ox, oy), open << " not on the screen");
-		glide(ox, oy, 0.4); // (from the word into its card: held all the way)
-		pause(0.1);
-		REQUIRE_MESSAGE(ui->name_at(x, y) == open, "at " << open << ": " << ui->name_at(x, y));
 		click();
 		pause(0.3);
 	}
@@ -307,7 +297,7 @@ TEST_CASE("pages: at a person's pace, a press on a name opens the compendium on 
 	hand.ui->show_text(lab::typeset::markup("Some {name:calcium_carbonate|chalk} fizzes.", table), 600.0f, 300.0f, 18.0f, 400.0f);
 	hand.pause(0.1);
 	CHECK(hand.ui->compendium_page().empty());
-	hand.open_by_card("name:calcium_carbonate", "calcium_carbonate");
+	hand.open_by_card("name:calcium_carbonate");
 	CHECK(hand.ui->compendium_page() == "calcium_carbonate");
 	float px = 0.0f, py = 0.0f;
 	CHECK(hand.seen("page:calcium_carbonate", px, py));
@@ -341,7 +331,7 @@ TEST_CASE("pages: at a person's pace, a press on a name opens the compendium on 
 	CHECK(hand.drawn("Prohaska et al. (2022)"));
 }
 
-TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is moved up whole, a line taller, and its \"open the page\" is reached and pressed (Stage 1295)") {
+TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is moved up whole, a line taller, and its name opens the page (Stage 1295, Stage 1714)") {
 	for (const std::string &which : { std::string("name:calcium_carbonate"), std::string("element:Cu") }) {
 		CAPTURE(which);
 		Hand hand;
@@ -361,14 +351,8 @@ TEST_CASE("pages: at a person's pace, a card opened at the screen's foot is move
 		CHECK(c->y < ny); // (moved up from its word, not cut at the foot)
 		const std::string page = which == "element:Cu" ? "element:Cu" : "calcium_carbonate";
 		float ox = 0.0f, oy = 0.0f;
-		if (which == "element:Cu") {
-			REQUIRE(hand.seen("page:open:" + page, ox, oy));
-			CHECK(oy < c->y + c->h);
-			CHECK(oy > c->y);
-		} else { // (Stage 1699: a compound's card has no "open the page" line: its name is the door)
-			CHECK_FALSE(hand.seen("page:open:" + page, ox, oy));
-		}
-		hand.open_by_card(which, page);
+		CHECK_FALSE(hand.seen("page:open:" + page, ox, oy)); // (Stage 1714: neither card has an "open the page" line: its name is the door)
+		hand.open_by_card(which);
 		CHECK(hand.ui->compendium_page() == page);
 	}
 }
@@ -487,8 +471,8 @@ TEST_CASE("pages: at a person's pace, an element's page lists the substances met
 	hand.open_compendium();
 	hand.open_row("copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
-	// its "made of" copper: a name, its card's "open the page" the element's
-	hand.open_by_card("element:Cu", "element:Cu");
+	// its "made of" copper: a name, a click on it the element's page
+	hand.open_by_card("element:Cu");
 	REQUIRE(hand.ui->compendium_page() == "element:Cu");
 	CHECK(hand.drawn("atomic number"));
 	CHECK(hand.drawn("63.546"));

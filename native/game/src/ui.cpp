@@ -173,7 +173,7 @@ bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
-		pred_moving() || bars_easing()); // (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
+		pred_moving() || bars_easing() || cards_sliding()); // (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -227,6 +227,16 @@ void Ui::Impl::step_batch() {
 	// (Stage 586) a frame that kept its time gave its ticks and its share of the thread to this batch
 	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms + b.most_ms * more_frames.load(); };
 	const auto owed_now = [&] { return b.owed + more_ticks.load(); };
+	// (Stage 1673) a pour's later turns, each said to the lab where its round begins among the steps: the steps run to it first
+	const auto fire = [&](bool all) {
+		while (b.next_mid < b.mids.size() && (all || b.done >= b.mids[b.next_mid].first)) {
+			std::string said;
+			if (!l.command(b.mids[b.next_mid++].second, said) && !said.empty()) {
+				b.mid_why = said;
+			}
+		}
+	};
+	const auto bound = [&] { fire(false); return b.next_mid < b.mids.size() ? std::min(owed_now(), b.mids[b.next_mid].first) : owed_now(); };
 	const auto spent = [&] { return b.budget_ms > 0.0 ? clock_ms() - start >= until() : b.steps >= 1200; };
 	const auto fits = [&]() -> int64_t {
 		if (!(b.budget_ms > 0.0)) {
@@ -249,7 +259,7 @@ void Ui::Impl::step_batch() {
 		if (b.guided && tutorial) {
 			o.until = tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
 		}
-		b.ok = l.run(b.guided ? std::min(owed_now() - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : owed_now() - b.done, b.why, o, &ran);
+		b.ok = l.run(b.guided ? std::min(bound() - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : bound() - b.done, b.why, o, &ran);
 		l.set_checking(false);
 		first = false;
 		b.done += ran;
@@ -274,6 +284,7 @@ void Ui::Impl::step_batch() {
 			}
 		}
 	}
+	fire(true);
 	// (Stage 512) the views the screen will show, made here: while it paints, where the steps end before it asks
 	if (l.stamp() == stood) {
 		return; // (no step run: the screen has the lab's view)
@@ -303,6 +314,8 @@ void Ui::Impl::finish_batch() {
 	}
 	if (!b.ok) {
 		message = b.why; // (before the view and the tutorial's following, as a frame says it)
+	} else if (!b.mid_why.empty()) {
+		message = b.mid_why; // (Stage 1673: a turn's command the lab refused)
 	}
 	refresh();
 	if (tutorial) {
@@ -332,6 +345,10 @@ void Ui::Impl::finish_batch() {
 void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds) {
 	if (tutorial && (held() || paused)) {
 		// (its clock stands: nothing runs, as the frame's own loop finds)
+		for (const Mid &mid : mids) {
+			std::string said;
+			lab->command(mid.text, said); // (Stage 1673: a later turn's tilt is said all the same)
+		}
 		owed = std::min(owed, std::max(asked, 1.0));
 		achieved = 0.9 * achieved;
 		owed = 0.0;
@@ -348,6 +365,9 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 	batch.most_ms = thread_most_ms;
 	batch.asked = asked;
 	batch.seconds = seconds;
+	for (const Mid &mid : mids) {
+		batch.mids.emplace_back(mid_ticks * mid.round / mid_rounds, mid.text); // (Stage 1673)
+	}
 	batch.query = supplies_query;
 	batch.only = capture_only;
 	batch.tab = cabinet_tab;
@@ -1079,12 +1099,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.lights_let_go(); // (Stage 1222: let go where it was pressed, a click)
 		}
 		if (!down) {
-			const int at = m.item_at(x, y);
+			const bool on_tables = m.on_tables(screen_x, screen_y); // (Stage 1714: resting on the tables' panel is on nothing under it)
+			const int at = on_tables ? -1 : m.item_at(x, y);
 			if (at >= 0) {
 				m.hover = at;
 			}
 			m.hud_hover_follow(screen_x, screen_y, x, y); // (Stage 779: the cards the screen's, the room's things its layout's)
-			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
+			m.hover_area = on_tables ? -1 : m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
 			m.alongside.later.push_front({ [&m] {
@@ -1278,6 +1299,15 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	m.budget_used_ms = 0.0; // (Stage 1673: what this frame's steps took of the budget)
+	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
+	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
+	// so that the warning of a budget's hold-back does not flash at every pour
+	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
+		m.achieved *= pace / m.achieved_for;
+	}
+	m.achieved_for = pace;
 	m.frame_log_said_s = std::max(0.0, m.frame_log_said_s - seconds); // (Stage 1653)
 	if (m.sleep_frame(seconds)) {
 		return; // (Stage 1079) asleep: nothing runs, the lab's clock stands
@@ -1343,27 +1373,64 @@ void Ui::frame(double seconds) {
 	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
 	m.record_follow(); // (Stage 234) a recording's playback, once its verdict is in
 	m.test_follow(); // (Stage 237) the author's test: its verdict once in; stopped where its files changed
+	m.mids.clear();
+	m.steps_share = 1.0;
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
-		const double before = m.tilt;
-		m.hand_frame(seconds);
-		if (m.tilt != before) {
-			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
-		}
-		if (!m.down) {
-			m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
-		}
-		if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
-			// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
-			// is over it still
-			const int next = m.pour_next;
-			m.stop_pouring();
-			if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
-				m.begin_pour(next);
+		// (Stage 1673; the user, 2026-12-27, play note 8) at twice the clock a frame holds HAND_POUR_PACE turns of the hand, each
+		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
+		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
+		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
+		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
+		m.mid_rounds = rounds;
+		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
+		m.carry_ml = 0.0;
+		m.carry_flow = -1.0;
+		for (int r = 0; r < rounds && m.pouring && m.drag >= 0; ++r) {
+			if (r > 0) {
+				const double flow_ml = m.turn_flow * m.turn_lab_s;
+				const ItemView *held = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
+				const double left = held != nullptr ? held->held_ml() - m.carry_ml - m.pour_to : 0.0; // (nothing left to pour: both rounds run, nothing pours in either)
+				if (let_go_frame || (m.hand == Impl::Hand::Pours && left > 0.0 && left < 2.0 * flow_ml)) {
+					m.steps_share = static_cast<double>(r) / rounds; // (the let-go's own frame, or a pour with less to pour than two rounds mean to: one at a time, as exact as ever; every other frame runs both)
+					break;
+				}
+				m.carry_ml += flow_ml;
+				m.carry_flow = m.turn_flow;
+			}
+			const double before = m.tilt;
+			m.hand_frame(seconds / rounds);
+			if (m.tilt != before) {
+				const json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+				if (r == 0) {
+					m.act(pour);
+				} else {
+					m.mids.push_back({ r, pour.dump() });
+				}
+			}
+			if (!m.down) {
+				m.pour_next = -1; // (Stage 1338: let go before it was back: nothing poured where the hand went)
+			}
+			if ((!m.down || m.pour_next >= 0) && !(m.tilt > 0.0) && !(m.eased > 0.0)) {
+				// back in the hand; (Stage 1338) held over another vessel meanwhile: it pours there from the hand, if the hand
+				// is over it still
+				const int next = m.pour_next;
+				for (const Impl::Mid &mid : m.mids) {
+					m.act(json::parse(mid.text)); // (a turn queued for the steps is said before the unpour, which it would follow into a refusal)
+				}
+				m.mids.clear();
+				m.stop_pouring();
+				if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
+					m.begin_pour(next);
+				}
 			}
 		}
+		m.carry_ml = 0.0;
+		m.carry_flow = -1.0;
 	}
+	m.prev_down = m.down;
+	m.prev_next = m.pour_next;
 	m.tap_fill_frame(seconds); // (Stage 1398)
 	m.tap_stand_frame(seconds); // (Stage 1400)
 	m.shake_frame(seconds); // (Stage 560)
@@ -1378,14 +1445,15 @@ void Ui::frame(double seconds) {
 		// (D1), what a frame overran owed back. What the budget leaves is owed, a frame's worth at most.
 		const double speed = m.clock_speed();
 		const int64_t longest = std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
-		const double asked = seconds * speed * TICKS_PER_SECOND;
+		const double asked = seconds * m.steps_share * speed * TICKS_PER_SECOND; // (Stage 1673: a pour's frame near its mark runs one round of it)
 		if (speed != m.owed_speed) { // what is owed (or overrun) is the speed's that ran it
 			m.owed = 0.0;
 			m.owed_speed = speed;
 		}
 		m.owed += asked;
 		// (Stage 200) a replay's frame that was cut short runs the ticks it ran
-		const auto owed = std::min(static_cast<int64_t>(std::floor(m.owed + 1e-3)), m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
+		m.mid_ticks = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (Stage 1673: a later turn's place is of the ticks owed, not of those a cut frame ran: the replay's too)
+		const auto owed = std::min(m.mid_ticks, m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
 		if (m.threaded) {
 			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
 			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view
@@ -1404,6 +1472,19 @@ void Ui::frame(double seconds) {
 		std::string why;
 		bool ok = true, first = true, stopped = false;
 		int64_t done = 0, steps = 0;
+		// (Stage 1673) a clock read that throws among the steps (the host catches it and goes on): what ran is taken off what is owed as at the frame's
+		// end, so the lab time of the frame is neither lost nor run again
+		struct Settle {
+			std::remove_reference_t<decltype(m)> &screen;
+			const int64_t &ran;
+			double asked;
+			int unwinding = std::uncaught_exceptions();
+			~Settle() {
+				if (std::uncaught_exceptions() > unwinding) {
+					screen.owed = std::min(screen.owed - static_cast<double>(ran), std::max(asked, 1.0));
+				}
+			}
+		} settle{ m, done, asked };
 		// one step of every frame against every invariant; all of them when asked; and the lab stops at the end of
 		// a step in which an alarm rang (§13.3)
 		const auto run = [&](int64_t ticks, int64_t most) {
@@ -1442,18 +1523,35 @@ void Ui::frame(double seconds) {
 			const double each = std::max((m.clock_ms() - start) / static_cast<double>(std::max<int64_t>(steps, 1)), 1e-6);
 			return std::clamp<int64_t>(static_cast<int64_t>((m.budget_ms - (m.clock_ms() - start)) / each), 1, steps < 9 ? 8 : 1 << 20);
 		};
+		// (Stage 1673) a pour's later turns, each said to the lab where its round begins among the steps: the steps run to it first
+		size_t next = 0;
+		const auto at = [&](size_t k) { return m.mid_ticks * m.mids[k].round / m.mid_rounds; };
+		const auto fire = [&](bool all) {
+			while (next < m.mids.size() && (all || done >= at(next))) {
+				std::string said;
+				if (!m.lab->command(m.mids[next++].text, said) && !said.empty()) {
+					why = said;
+					ok = false;
+				}
+			}
+		};
+		const auto bound = [&] { fire(false); return next < m.mids.size() ? std::min(owed, at(next)) : owed; };
 		if (!m.tutorial) {
 			while (ok && done < owed && !stopped && !(done > 0 && spent())) {
-				run(owed - done, fits());
+				run(bound() - done, fits());
 			}
 		} else {
 			// a tutorial's clock stands while its step asks for a gesture (§13.2): the lab advances a second at a time,
 			// and stops in the second where a wait ends
 			while (ok && done < owed && !m.held() && !m.paused && !stopped && !(done > 0 && spent())) {
-				run(std::min(owed - done, static_cast<int64_t>(TICKS_PER_SECOND)), fits());
+				run(std::min(bound() - done, static_cast<int64_t>(TICKS_PER_SECOND)), fits());
 				m.refresh();
 				m.follow();
 			}
+		}
+		fire(true); // (what the frame's budget did not reach: the lab has it still, for the next frame's steps)
+		if (m.budget_ms > 0.0) {
+			m.budget_used_ms += m.clock_ms() - start; // (Stage 1673: what the frame's steps took of its budget)
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
@@ -2280,6 +2378,7 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 	impl_->done = std::move(done);
 	impl_->memory = std::move(memory);
 	++impl_->memory_stamp;
+	impl_->mixtures_forgotten(); // (Stage 1730, CV3)
 	if (log.rows.size() != impl_->reaction_log.rows.size()) {
 		impl_->log_h.clear(); // (Stage 1488) another log: its rows shown at their heights; the same rows, solved, ease
 	}
@@ -2444,7 +2543,7 @@ void Ui::zoom(float x, float y, float factor) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2)) { // (Stage 1712) the panel's tables and reactions
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(dx, dy)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712) the panel's tables and reactions
 			if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 				m.ref_scroll_by(factor > 1.0f ? -Impl::REF_ROW : Impl::REF_ROW);
 			}
@@ -2507,7 +2606,7 @@ void Ui::pan(float dx, float dy) {
 			}
 			return;
 		}
-		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2)) { // (Stage 1712)
+		if (m.tables_hosting && ((m.ref_table_shown() && m.ref_list().has(px, py)) || m.reference_page == 2 || m.reference_page == Impl::MIXTURES_PAGE)) { // (Stage 1712)
 			if (std::isfinite(dy)) {
 				m.ref_scroll_by(-dy / host.s);
 			}
@@ -2620,6 +2719,14 @@ void Ui::set_clock(std::function<double()> ms_now) {
 	if (ms_now) {
 		impl_->clock_ms = std::move(ms_now);
 	}
+}
+
+double Ui::budget_used_ms() const {
+	return impl_->budget_used_ms; // (Stage 1673: what the last frame's steps took of the budget)
+}
+
+uint64_t Ui::frames_made() const {
+	return impl_->frames_made; // (Stage 244; Stage 1673: a hand's pour frame is one frame, its rounds one batch)
 }
 
 double Ui::achieved() const {
@@ -2823,7 +2930,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return centre(Rect{ b.x, b.y, b.w, b.h });
 		}
 	}
-	if (what.starts_with("name:") || what.starts_with("element:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
+	if (what.starts_with("name:") || what.starts_with("element:") || what.starts_with("mixture:")) { // (Stage 1254, §13.26) a name painted: a panel's text's, in its space
 		for (const NameSpot &s : m.name_spots) {
 			if (s.name == what) {
 				return centre(s.box);
@@ -3662,20 +3769,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
-	if (what.starts_with("ptable:") || what.starts_with("compendium:") || (what.starts_with("page:") && !what.starts_with("page:open:"))) {
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || what.starts_with("page:")) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
-		for (const RefMap &host : m.ref_hosts()) {
+		std::vector<RefMap> hosts = m.ref_hosts();
+		if (what.starts_with("mixtures:") && m.notebook_open && m.notebook_tab == 2) { // (Stage 1730: the notebook shows that list too, its body or not)
+			hosts.insert(hosts.begin(), ref_map_of(REF_DESIGN, true));
+		}
+		for (const RefMap &host : hosts) {
 			const Impl::RefScope scope(m, &host);
 			if (Rect r; m.body_locate(what, r)) {
 				return centre(host.to_host(r));
-			}
-		}
-		return false;
-	}
-	if (what.starts_with("page:open:")) { // (Stage 1295, §13.28) a card's "open the page", on the screen
-		for (const NameSpot &s : m.names_shown()) {
-			if (s.name == what) {
-				return centre(s.box);
 			}
 		}
 		return false;

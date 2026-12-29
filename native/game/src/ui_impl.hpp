@@ -80,7 +80,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <deque>
 #include <cstring>
 #include <future>
@@ -985,8 +984,10 @@ struct Ui::Impl {
 		std::string query, only; // (the view's cabinet: Impl::composed)
 		int tab = 0;
 		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
-		std::string why;
+		std::string why, mid_why;
 		int64_t done = 0, steps = 0;
+		std::vector<std::pair<int64_t, std::string>> mids; // (Stage 1673) a turn's command, at the tick of its round
+		size_t next_mid = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
 		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
 		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
@@ -1180,6 +1181,8 @@ struct Ui::Impl {
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 	double achieved = 0.0; // the clock's speed kept to, over the last frames
+	double achieved_for = 1.0; // (Stage 1673) the pour's pace `achieved` was last kept to, to rescale it by when the speed changes
+	double budget_used_ms = 0.0; // (Stage 1673) what the steps of a frame took of the budget (its test)
 	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
 	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on
 	// its screen; the scene the probes read (the pass's own, without their heads and cables), and when it was made
@@ -1301,6 +1304,15 @@ struct Ui::Impl {
 	void paint_item_card(int i);
 	int hud_hover = -1; // (Stage 779) the item the pointer is over, or over whose card it is: its card shown, in focus or not
 	std::vector<std::pair<int, Rect>> hud_cards; // (the cards drawn last, by their item)
+	// (Stage 1714) a card whose place beside its thing changes at once (the side it stands on, as a panel opens) slides to the new one (SM1); as the thing moves it keeps with it
+	struct CardSlide {
+		float rx = 0.0f, ry = 0.0f; // its place from its thing's corner, as last asked
+		float dx = 0.0f, dy = 0.0f; // what it had still to go as its slide began
+		double since = -1.0e9, last = -1.0e9;
+	};
+	mutable std::map<int, CardSlide> card_slides; // by item; a burner's card by -1 - its item
+	Rect card_slid(int key, const Rect &of, Rect to) const;
+	bool cards_sliding() const; // one drawn a moment ago is still on its way (at_rest)
 	// (Stage 779, inbox request 587, the user: "details by level") the layer the pointer is over, in a vessel or on its card's
 	// bar: its index in the vessel's layers (from the top, as the view's), -1 none; the card tells that layer's own
 	int hud_layer_of = -1, hud_layer = -1;
@@ -1431,7 +1443,7 @@ struct Ui::Impl {
 	bool tab_live() const { return ref_tab_open && ref_map_of(ref_tab_rect).usable; } // (the tab shows the body now)
 	bool tab_covers(float x, float y) const { return tab_live() && tab_rect().has(x, y) && !(tables_hosting && !drawer_shown(Drawer::Tables)); } // (the tab is drawn over the room there: one cover for the room, its knobs and the tree)
 	mutable const RefMap *ref_cur = nullptr; // the host a RefScope is working in (null: the default's: the notebook's, or the tab's where it alone shows)
-	bool body_hosted() const { return nb_body() || (tab_live() && (!tables_hosting || reference_page == 1 || paint_page_one)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
+	bool body_hosted() const { return nb_body() || paint_page_one || (tab_live() && (!tables_hosting || reference_page == 1)); } // (the notebook's own reference page, or the tab the screen gave and opened: set_reference_tab)
 	std::vector<RefMap> ref_hosts() const; // the hosts showing the body now, the notebook's first
 	const RefMap *ref_host_at(float x, float y, RefMap &out) const; // the host showing the body at a point of the screen, in `out`
 	struct RefScope { // (works in a host's coordinates while it lives; nests)
@@ -1461,6 +1473,8 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, bool>> escape_takers(); // what takes Escape before the panel, innermost first, and whether it is open
 	bool tables_escape();
 	void right_event(right_panel::Event e); // (Stage 1712) the one writer of the tables' pin and the notices' flag
+	bool on_tables(float x, float y) const; // (Stage 1714) a point of the screen on the open tables' panel: what lies under it is not under the pointer
+	float card_room(float edge) const; // (Stage 1714) how far right a thing's card may reach: `edge`, or the tables' open panel
 	bool over_tables(float x, float y) const; // something pressable painted in front of the panel lies there: its press, not the panel's
 	void leave_fields(); // the fields typed into, let go by a press on the panel
 	Rect tab_rect() const { return tables_hosting ? drawn_open(Drawer::Tables) : ref_tab_rect; } // what the tab covers: all of the tables' panel, its head too
@@ -1572,7 +1586,7 @@ struct Ui::Impl {
 	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
-	bool ref_chosen(int k) const { return k <= 1 ? reference_page == 1 && comp_table == (k == 0) : reference_page == k; }
+	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && comp_table == (k == 0) : reference_page == k; }
 	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
 	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
@@ -1594,7 +1608,22 @@ struct Ui::Impl {
 	void pt_said(std::string_view name, std::string &label, std::string &value) const; // the tree's words for one
 	void paint_ptable();
 	// ---- (Stage 1295, §13.28) a page of the compendium, in the list's place: a substance's or an element's
-	std::string page_open; // "" the list; else "<species>" or "element:<symbol>"
+	std::string page_open; // "" the list; else "<species>", "element:<symbol>" or (Stage 1730) "mixture:<id>"
+	// ---- (Stage 1730, §13.27, §18 CV3) the named mixtures met: a page of the tables' panel, a row each (src/ui_mixtures.cpp)
+	// a page of the mixtures' view: a mixture's, or one a person came to from one (a component's), however far: the view's button stays the chosen one, as back leads there
+	bool from_mixture() const { return !page_open.empty() && (page_trail.empty() ? page_open : page_trail.front().page).starts_with("mixture:"); } // (the page open, shown or kept behind another of the panel's)
+	bool mixture_page_open() const { return reference_page == 1 && from_mixture(); }
+	bool page_leaving = false; // the page open goes as the mixtures' list comes: painted until its fade ends, then shut (ref_settle; SM1)
+	bool mixtures_shown() const; // the list, wholly the page shown
+	const std::vector<std::string> &mixture_rows() const; // the ids listed, in the order drawn: the file's as the list opens, one met while it is open after them (SM1: no row moves)
+	mutable std::vector<std::string> mix_rows;
+	mutable std::map<std::string, double> mix_since; // when each came into the list while it was open (its fade in); before all, where it stood there as it opened
+	mutable double mix_last = -1.0e9; // when the list was last drawn
+	static Rect mixture_row(size_t k);
+	bool mixtures_locate(std::string_view what, Rect &r) const; // "mixtures:<id>"
+	bool mixtures_press(float x, float y); // in the host's design
+	void mixtures_said(std::string_view name, std::string &label, std::string &value) const;
+	void paint_mixtures();
 	// (Stage 1699) a page stood on while another was opened from it keeps its calculator as it was (what is typed, the second substance, the answer, a job
 	// running): going back costs no work
 	struct PredKept {
@@ -1652,6 +1681,7 @@ struct Ui::Impl {
 		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
+		page::MixturePage mix; // (Stage 1730) a named mixture's: `mixture` null on any other page
 		std::vector<page::Fact> facts; // the page's, either kind
 		std::vector<std::string> sources;
 		std::vector<PagePart> parts;
@@ -1711,6 +1741,9 @@ struct Ui::Impl {
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
 	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
+	void page_shut(); // no page open, its trail let go: the list behind it, at once
+	void mixtures_forgotten(); // another progress loaded: a page of a mixture it has not met, open or on the trail, is shut
+	void to_mixtures(); // (Stage 1730) the mixtures' list; a page of theirs open goes as it fades
 	void page_back_to(); // back: the page before, or the list where it was
 	bool page_press(float x, float y);
 	bool type_page(Ui::Key key, uint32_t codepoint);
@@ -1790,7 +1823,7 @@ struct Ui::Impl {
 	Rect ref_list() const { return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 212, NOTEBOOK.w - 40, ref_dh() - 266.0f }; } // (Stage 1712: the notebook's 744 at its 1010; a host's design is as tall as the host)
 	//  // (the rows' room; the dyes' note under it)
 	// a page change fades (SM1): each page's share eased from where it was to 0 or 1
-	std::array<float, 7> ref_from{ 0, 1, 0, 0, 0, 0, 0 };
+	std::array<float, 8> ref_from{ 0, 1 }; // (a share a page of PAGES: held to its count below it)
 	int ref_target = 1;
 	std::string ref_bench_seen;
 	double ref_since = -1.0e9, ref_last = -1.0e9;
@@ -1802,7 +1835,7 @@ struct Ui::Impl {
 	float ref_scroll() const;
 	float ref_most() const;
 	void ref_scroll_by(float by);
-	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && ref_given(reference_page); }
+	bool ref_table_shown() const { return ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live())) && reference_page >= FIRST_TABLE_PAGE && reference_page != MIXTURES_PAGE && ref_given(reference_page); }
 	float ref_gone_scroll = 0.0f; // the scroll of the page going while it fades
 	static float ref_row_h(const reftab::RefTable &t);
 	Rect ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) const;
@@ -1975,7 +2008,8 @@ struct Ui::Impl {
 		std::vector<Change> changes;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
-		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
+		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; };
 		Tint tint;
 		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
 		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
@@ -2222,6 +2256,26 @@ struct Ui::Impl {
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
 	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
+	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
+	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
+	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
+	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
+	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
+	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
+	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
+	struct Mid {
+		int round;
+		std::string text;
+	};
+	std::vector<Mid> mids;
+	int mid_rounds = 1;
+	double carry_ml = 0.0, carry_flow = -1.0, turn_flow = 0.0, turn_lab_s = 0.0;
+	double steps_share = 1.0;
+	int64_t mid_ticks = 0; // the ticks the frame owed when its turns were placed (a cut frame's replay places them as it did)
+	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
+	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
@@ -2233,6 +2287,13 @@ struct Ui::Impl {
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
 	double reach_cm = 0.0, reach_v = 0.0;
+	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
+	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
+	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's
+	// turning has no step in how fast it speeds up where the pour begins; `ramp_s` the lab seconds of this pour's, `ramp_tilt` where it began
+	static constexpr double RAMP_S = 0.25; // (measured: 0.2 leaves the 240 mL bottle's turn at 11.6 deg/s a frame at 45 a second, over 10; 0.3 its flow's steepest at 5.0 of the 96 mL/s, over 4.8)
+	double ramp_s = 0.0, ramp_tilt = 0.0;
+	bool ramp_due = false; // a pour is eased in once where it begins: at the approach's end, and where the bar's wait ends and it goes on (Waits to Pours)
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
@@ -2272,7 +2333,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0;
+	static constexpr double STILL_S = 1.0 / POUR_PACE;
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -3285,8 +3346,10 @@ struct Ui::Impl {
 	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
 	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
-	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
+	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
 	static constexpr int PAGE_COUNT = static_cast<int>(std::size(PAGES)), FIRST_TABLE_PAGE = 3;
+	static_assert(std::tuple_size_v<decltype(ref_from)> == static_cast<size_t>(std::size(PAGES)));
+	static constexpr int MIXTURES_PAGE = 7; // (Stage 1730) the named mixtures met: in the tables' panel alone (the notebook's strip has no entry for it)
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
 	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
 	static constexpr const char *CALC_TO_PAGE = "what one substance does with another: on its page (the "; // (Stage 1404)
@@ -4070,7 +4133,10 @@ struct Ui::Impl {
 	// (Stage 758, GAME_SPEC §6 Side by side) and no faster than half time while a split vessel's liquids run across
 	// (runs_across: a lock exchange is over in a lab second or less): its layers come as the lab makes them
 	bool exchanging = false;
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
+	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
+	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
