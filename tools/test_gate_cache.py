@@ -4,7 +4,9 @@ the content's, however git holds it. In a repository of its own: a file edited, 
 committed are one fingerprint; a new file untracked, added and committed are one; a file deleted, and the deletion
 committed, are one; and any change of content, a new file or a file gone is another."""
 import contextlib
+import importlib.util
 import io
+import json
 import os
 import subprocess
 import sys
@@ -597,6 +599,48 @@ with tempfile.TemporaryDirectory() as home:
     text = open(f).read()
     check("limit: written again, not added to", text.count(gate_cache.LIMIT_MARK) == 1 and "TIMEOUT 300" in text
           and "[=[b.1]=] PROPERTIES TIMEOUT" not in text and text.startswith('add_test([=[a.1]=]'))
+
+# (Stage 1728) a shard's ctest starts the longest first, by the plan's own seconds; a plan made without the saved state says so
+with tempfile.TemporaryDirectory() as home:
+    names = ["a.1", "b.1", "c.1", "d.1"]
+    open(os.path.join(home, "CTestTestfile.cmake"), "w").write("".join(f'add_test([=[{n}]=] "true")\n' for n in names))
+    gate_cache.write_limits(home, names, {}, {"a.1": 1.0, "b.1": 30.0, "c.1": 2000.0, "d.1": 0.0})
+    said = subprocess.run(["ctest", "--test-dir", home, "-j", "1"], capture_output=True, text=True).stdout
+    started = [l.split()[-1] for l in said.splitlines() if " Start " in l]
+    check(f"order: the longest planned first: {started}", started == ["c.1", "b.1", "a.1", "d.1"])
+check("past the most: a shard and an entry alone, by name; nothing at the margin", gate_cache.past_most(
+    [["a", "b"], ["c"]], [5041.0, 5040.0], {"a": 10.0, "b": 5050.0, "c": 5040.0}, 6300.0) ==
+      ["shard 1 at 5041 s", "b alone 5050 s"] and gate_cache.past_most([["a"]], [9e9], {"a": 9e9}, 0.0) == [])
+seeds_tool = importlib.util.spec_from_file_location("seed_costs", os.path.join(gate_cache.ROOT, "tools", "ci", "seed_costs.py"))
+seed_costs = importlib.util.module_from_spec(seeds_tool)
+seeds_tool.loader.exec_module(seed_costs)
+check("seeds: the first run's seconds, then the next's; one only cut is a floor, its most; one never started none",
+      seed_costs.seeds_of([[{"kind": "k", "times": {"x": 5.0}, "timeouts": {"cut": 90.0, "y": 7.0}}],
+                           [{"kind": "k", "times": {"x": 9.0, "y": 8.0}, "timeouts": {"cut": 60.0}}]]) ==
+      ("k", {"x": 5.0, "y": 8.0, "cut": 90.0}, ["cut"]))
+# main's sanitizers with their saved state gone (run 52420123036 planned 290 s a shard from this Mac's seeds, and two of its
+# ten were cut at 6300 s): from the runners' seeds, in the 24 parts they are dealt to, on their 3 cores
+with tempfile.TemporaryDirectory() as home:
+    saved, saved_most = (gate_cache.CACHE, gate_cache.COSTS), gate_cache.SHARD_MOST_S
+    gate_cache.CACHE, gate_cache.COSTS, gate_cache.SHARD_MOST_S = os.path.join(home, "c.json"), os.path.join(home, "costs"), 6300.0
+    try:
+        seeds = gate_cache.seed_of("build-asan")
+        names = sorted(seeds)
+        lost = types.SimpleNamespace(build=os.path.join(home, "build-asan"), listing={"tests": [{"name": n} for n in names]},
+                                     run=names, ident={}, keys={}, left={}, costs_for=lambda k, seeded=True: {})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gate_cache.write_plan(os.path.join(home, "plan.json"), lost, 24, 3)
+        plan, whence = json.load(open(os.path.join(home, "plan.json"))), json.load(open(gate_cache.SEED))["from"]["build-asan"]
+        check(f"state gone: no shard planned past 6300 s less a fifth (the longest {max(plan['loads']):.0f} s)",
+              len(plan["shards"]) == 24 and max(plan["loads"]) <= 5040.0)
+        long = [n for n in names if seeds[n] > 5040.0]
+        check(f"state gone: an entry too long is named: {long}", all(f"{n} alone" in out.getvalue() for n in long))
+        check("state gone: said, with the seeds' date and run", "no saved state: " in out.getvalue()
+              and f"the seeds of {whence['date']} (run {whence['run']}" in out.getvalue())
+        check("state gone: the plan's seconds order it, and set no limit", plan["cost"] == {} and len(plan["order"]) == len(names))
+    finally:
+        (gate_cache.CACHE, gate_cache.COSTS), gate_cache.SHARD_MOST_S = saved, saved_most
 
 # (Stage 346) a failed entry run once more: a flake passes the run, is said, and its pass is not cached
 with tempfile.TemporaryDirectory() as home:

@@ -1,0 +1,24 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 1712: the tables' tab on a bench with vessels at a person's pace: both right-edge handles shut, the panel opened by a PRESS on its handle (a rest opens nothing; its two rows), the elements page, a compound's page.",
+	"steps": [
+		{"to": "item:beaker", "button": "click"},
+		{"to": "square:25,27", "frames": 2, "button": "click"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "square:21,27", "frames": 2, "button": "click"},
+		{"to": "item:flask", "button": "click"},
+		{"to": "square:33,27", "frames": 2, "button": "click"},
+		{"frames": 90},
+		{"to": "square:30,12", "frames": 30, "mark": "settled", "shot": "tables-a-closed"},
+		{"to": "booknote:tables", "frames": 40, "button": "click"},
+		{"frames": 60, "mark": "open", "shot": "tables-b-open"},
+		{"to": "tables:elements", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "elements", "shot": "tables-c-elements"},
+		{"to": "tables:compounds", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "compounds", "shot": "tables-d-compounds"},
+		{"to": "tables:densities", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "densities", "shot": "tables-e-densities"},
+		{"to": "tables:reactions", "frames": 40, "button": "click"},
+		{"frames": 30, "mark": "reactions", "shot": "tables-f-reactions"}
+	]
+}

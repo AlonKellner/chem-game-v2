@@ -118,13 +118,9 @@ const std::set<std::string> UNMOVED = {
 	"hot_without_fire",
 	"lighter",
 	"no_cold_bath",
-	"no_room",
 	"not_that_one",
-	"nothing_takes",
 	"one_burner",
-	"one_cup_short",
 	"one_dye_a_little_base",
-	"pour_apart",
 	"red_out_of_black",
 	"rust_clean",
 	"salt_fire",
@@ -135,12 +131,7 @@ const std::set<std::string> UNMOVED = {
 	"spend_the_acid",
 	"too_much_salt",
 	"two_dyes",
-	"two_in_one",
-	"two_small_cups",
-	"wait_pour",
-	"water_three_ways",
 	"without_a_bubble",
-	"wrong_kept",
 };
 
 } // namespace
@@ -160,6 +151,14 @@ TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's rati
 		const Fit f = fit_of(l->view());
 		if (f.least <= 0.0) {
 			continue;
+		}
+		if (std::getenv("LAB_FIT_PRINT") != nullptr) { // each thing's square and size, and the fit (a layout's working sheet)
+			std::cout << "FIT " << n << " " << f.cols << "x" << f.rows << " " << f.area / f.least << "\n";
+			for (const auto &i : l->view().items) {
+				if (i.col >= 0) {
+					std::cout << "  ITEM " << n << " " << i.id << " " << i.glassware << " at " << i.col << "," << i.row << " size " << i.w << "x" << i.h << "\n";
+				}
+			}
 		}
 		++seen;
 		const bool fits = f.area <= LIMIT * f.least;
@@ -195,7 +194,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;
@@ -247,7 +246,8 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 		ui->frame(1.0 / 60.0);
 	}
 	const auto grams = [&](const char *id) {
-		const lab::ItemView *it = lab::item_of(ui->lab().view(), id);
+		const lab::LabView view = ui->lab().view(); // a copy: the pointer below must not outlive it (ASan, main 8add83ee0)
+		const lab::ItemView *it = lab::item_of(view, id);
 		REQUIRE_MESSAGE(it != nullptr, id);
 		return it->liquid_ml;
 	};
