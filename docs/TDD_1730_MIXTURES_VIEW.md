@@ -41,3 +41,20 @@ A dish of limewater shows no `air` row; a dish's own headspace is `air` (so a fi
 
 The notebook opened with the panel's page the mixtures painted the rows, but they were no names of the screen there (`Ui::locate` asked the hosts of the compendium's body alone), and a press on one went to the
 reference tables (`ref_table_shown` took every page from 3 up for a table). Both mended; the case is `mixtures view: at a person's pace, the notebook opened on its reference ...`.
+
+## Each piece taken out in turn (`test_mixtures_view.cpp`, this machine)
+
+| taken out | the failing line |
+|---|---|
+| a row's press | `:153` and on (three cases) |
+| the row's fade (it comes whole) | `:150` (a frame's jump), `:154` (no frame between none and whole) |
+| a click on a mixture's name opens its page | `:247`, `:249` |
+| "back" goes to the mixtures' list | the case of a row, a component and back |
+| the notebook's rows as names of the screen | the notebook's case (its row is not on the screen) |
+| a limit that is the game's choice left off | `:353`, `:365`, `:366` |
+| the reverse index over a substance's states | `:380` |
+| the list holds the met alone (CV3) | the dish's case, a row's case, the reverse index's |
+
+- The first run of these found the fade held by nothing: the case began to watch after the press, and read "air" from the health bars' own label. It watches from before the press now, in the panel alone.
+- Not held by a case: `open_page`'s refusal of a mixture not met. No name of one is on the screen (CV3's cases), so no hand reaches it; it stays as a guard.
+- `data/gestures/mixtures_view.txt`: the page opened from a row and from its name. A mixture's page was a "button" in the element tree, found by that script; it is a region as every page is.

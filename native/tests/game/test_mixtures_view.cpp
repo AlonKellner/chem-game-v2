@@ -9,6 +9,8 @@
 #include "lab/mixtures.hpp"
 #include "lab/tables.hpp"
 
+#include <algorithm>
+#include <map>
 #include <set>
 
 using namespace refbody;
@@ -81,6 +83,17 @@ std::set<std::string> shown_mixtures(Hand &hand) {
 	return out;
 }
 
+// how strongly WORD, a whole text, is written in the panel (0: not there; the bench's health has an "air" of its own)
+int row_alpha(Hand &hand, const std::string &word) {
+	const lab::DrawList &list = hand.ui->draw();
+	for (const lab::DrawCommand &c : list.commands) {
+		if (c.type == lab::DrawCommand::Text && c.x >= 1340.0f && c.x < 1892.0f && c.y > 200.0f && word == list.text.c_str() + c.first) {
+			return static_cast<int>(c.color & 0xffu);
+		}
+	}
+	return 0;
+}
+
 std::string cv3(Hand &hand, const std::set<std::string> &shown) {
 	lab::compendium::Memory memory;
 	for (const std::string &id : hand.ui->met_mixtures()) {
@@ -120,19 +133,25 @@ TEST_CASE("mixtures view: at a person's pace, a dish of salt water handled puts 
 		open_mixtures(hand);
 		CHECK(shown_mixtures(hand).empty());
 		CHECK(hand.alpha_of("none met yet: handle a vessel that holds one") > 200);
-		hand.press("item:dish"); // (the panel open beside it)
-		// each row that comes, comes over frames, and none stands anywhere but in its place (SM1)
+		// each row that comes, comes over frames, watched from before the press (SM1)
 		std::map<std::string, std::vector<int>> strength;
-		for (int k = 0; k < 40; ++k) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(hand.seen("item:dish", x, y)); // (the panel open beside it)
+		hand.glide(x, y, 0.4);
+		for (int k = 0; k < 44; ++k) {
+			hand.held = k >= 1 && k < 4; // (the press and its release)
 			hand.frame();
 			for (const char *word : { "brine", "air" }) {
-				strength[word].push_back(std::max(0, hand.alpha_of(word)));
+				strength[word].push_back(row_alpha(hand, word));
 			}
 		}
 		for (const auto &[word, a] : strength) {
 			for (size_t k = 1; k < a.size(); ++k) {
 				CHECK_MESSAGE(std::abs(a[k] - a[k - 1]) <= 64, word << " frame " << k << ": " << a[k - 1] << " to " << a[k]);
 			}
+			const auto between = std::count_if(a.begin(), a.end(), [](int v) { return v > 0 && v < 255; });
+			CHECK_MESSAGE(a.front() == 0, word << " stood before the press");
+			CHECK_MESSAGE((between >= 4) == (c.after.count(word) != 0), word << ": " << between << " frames between none and whole");
 		}
 		const std::set<std::string> shown = shown_mixtures(hand);
 		CHECK(shown == c.after);
