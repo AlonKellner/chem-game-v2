@@ -211,7 +211,7 @@ under the water, the chalk fizzes and goes, and some of the solution is pushed o
 but the water is not all kept: the goal's water bar stops short. Pour the acid into B first and tip cup A into it, and all the water is
 kept, but now it is acid water, not clean. The water and the acid must not meet, and there is no room for both in cup A.
 Does the chalk need the water at all?
-**Solved:** pour the water off gently into cup B; the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
+**Solved:** pour the water layer off into cup B, the right-hand bar's line on the chalk's top (Stage 1724, the user's note 10: one layer poured, the other left); the chalk stays where it lies, wet with a few drops. Pour the acid onto the chalk. It
 fizzes, the glass grows warm, and the chalk is gone. B holds about 70 mL of clean water.
 *Not every solid goes into every liquid. Acid does not just take chalk in, it changes it: the first reaction. And a full cup has no room:
 what goes in pushes something out.*
