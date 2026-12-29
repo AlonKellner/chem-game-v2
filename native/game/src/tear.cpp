@@ -1,3 +1,4 @@
+#include <cstdlib>
 // What moves is shown where it is (Stage 578, GAME_SPEC §12.3, §18 O50): lab/tear.hpp
 #include "lab/tear.hpp"
 
@@ -10,6 +11,8 @@
 #include <cstdio>
 
 namespace lab {
+bool (*probe_traced)(int, int) = nullptr;
+long long probe_jumps[4] = { 0, 0, 0, 0 };
 
 namespace {
 
@@ -264,6 +267,13 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		out.over += over ? 1 : 0;
 		out.over_changed += over && changed ? 1 : 0;
 		out.jumps += changed && jumped ? 1 : 0;
+		p.jumped_now = changed && jumped;
+		if (changed && jumped && probe_traced != nullptr) {
+			++(probe_traced(x, y) ? probe_jumps[0] : probe_jumps[1]);
+		}
+		if (changed && probe_traced != nullptr) {
+			++(probe_traced(x, y) ? probe_jumps[2] : probe_jumps[3]);
+		}
 		out.over_jumps += over && changed && jumped ? 1 : 0;
 		p.kind = 0;
 		const double off = apart(seen, p.ring[0].lab);
@@ -313,7 +323,7 @@ Tear::Shot Tear::shot(const Shown &shown) const {
 			// the place of the sample this pixel is nearest
 			const int sx = x - ((x - step_ / 2) % step_ + step_) % step_, sy = y - ((y - step_ / 2) % step_ + step_) % step_;
 			const auto found = places_.find(key_of(std::clamp(sx, 0, SCREEN_W - 1), std::clamp(sy, 0, SCREEN_H - 1)));
-			out.kinds[i] = found == places_.end() ? 0 : found->second.kind;
+			out.kinds[i] = found == places_.end() ? 0 : std::getenv("PROBE_JUMPS") != nullptr ? (found->second.jumped_now ? 1 : found->second.kind != 0 ? 3 : 0) : found->second.kind;
 		}
 	}
 	return out;

@@ -28,6 +28,10 @@
 
 bool write_png(const std::string &path, int w, int h, const std::vector<uint8_t> &rgb); // (bent.cpp)
 
+namespace lab {
+extern bool (*probe_traced)(int, int);
+extern long long probe_jumps[4];
+}
 namespace {
 
 std::string read_repo(const std::string &relative) {
@@ -237,10 +241,16 @@ int carry_study(int argc, char **argv) {
 			win.frames->frame(scene); // (from the play's first frame: what a move meets is what the pass had settled)
 			if (win.name == mark) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
+				lab::OpticsFrames *fr = win.frames.get();
+				static lab::OpticsFrames *probe_fr = nullptr;
+				probe_fr = fr;
+				lab::probe_traced = [](int x, int y) { return probe_fr->spent(x, y) > 0.0; };
+				const long long j0 = lab::probe_jumps[0], j1 = lab::probe_jumps[1], c0 = lab::probe_jumps[2], c1 = lab::probe_jumps[3];
 				const lab::TearFrame t = win.tear->frame(scene, shown);
+				std::fprintf(stderr, "PJ %s %d jumps traced %lld kept %lld; changed traced %lld kept %lld; carried %lld\n", mark.c_str(), i, lab::probe_jumps[0] - j0, lab::probe_jumps[1] - j1, lab::probe_jumps[2] - c0, lab::probe_jumps[3] - c1, static_cast<long long>(fr->carried()));
 				rows.add(mark, i, t);
-				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
-					win.worst_torn = static_cast<double>(t.torn());
+				if (!shots.empty() && t.judged && static_cast<double>(std::getenv("PROBE_JUMPS") != nullptr ? t.jumps : t.torn()) > win.worst_torn) {
+					win.worst_torn = static_cast<double>(std::getenv("PROBE_JUMPS") != nullptr ? t.jumps : t.torn());
 					win.shot = win.tear->shot(shown);
 					win.shot_scene = scene;
 				}

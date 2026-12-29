@@ -97,6 +97,7 @@ private:
 		uint8_t kind = 0; // the last frame's: 0 as the truth, 1 ghost, 2 hole, 3 lagging, 4 off
 		std::array<float, 3> seen_last{}, truth_last{}; // (Stage 583) what it showed in the frame before, and its truth then
 		bool judged_last = false;
+		bool jumped_now = false; // (probe 1737)
 	};
 	struct Box {
 		int x0 = 0, y0 = 0, x1 = 0, y1 = 0, frame = 0, held = HELD;
