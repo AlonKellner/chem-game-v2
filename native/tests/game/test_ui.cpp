@@ -1899,8 +1899,9 @@ TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown ba
 
 // (Stage 1673; the review, 2026-12-29; Judge, 2026-12-29) a hand's pour frame is ONE frame and one batch: the frame's budget is the frame's (a clock that costs
 // half a ms a read, a budget of 4 ms): the steps of its rounds took no more of it than the one budget and a piece (the minimum of one step, which the budget
-// cannot go under)
-TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece (Stage 1673)") {
+// cannot go under); and a clock read that threw in a frame's steps (the host catches it and goes on) leaves the next frames as a twin's that never threw: the lab's clock
+// advances as much in each, and the tilt follows
+TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than the budget and a piece; a clock read that threw leaves the next frames as a twin's that never threw (Stage 1673)") {
 	BarPour b;
 	double fake = 0.0;
 	b.p.ui->set_clock([&] {
