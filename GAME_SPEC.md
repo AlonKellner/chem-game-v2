@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1750.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1750.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5701,6 +5701,11 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 1746, `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`) The smoothstep is the surface's height, not the volume: what stands
+      is what the vessel holds below that height. In upright walls the two are one; in a funnel's point 2 mL of 56 stand
+      most of the way up. One emptied at once falls so too, back to what lies on its floor. What a first liquid holds up
+      comes in with it, never thicker than it will be; the dew on the glass is drawn from the edge of the liquid drawn.
+      Of two changes at once the newest is taken back first: at its first moment a vessel is as it was drawn before it.
       (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
       vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
       what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
