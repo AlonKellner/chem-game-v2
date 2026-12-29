@@ -101,7 +101,7 @@ compose-study: chem-tool
 # TURNS=0 moved pixels traced at once, CARRY=0 a moved body's picture not carried (as before Stage 578), SHOTS=dir each
 # mark's worst frame as a picture.
 #   make carry-check    the play's marks against the record of what stands (bench/carry/, tools/carry_record.py): O50 in
-#                       every straight move, no mark worse than its row (ctest carry_record, the long tier)
+#                       every move (its known-wrong frames let be), no mark worse than its row (ctest carry_record, the long tier)
 #   make carry-record   the record written (APPROVED=1 where a row is worse, after the user's approval)
 .PHONY: carry-study carry-check carry-record carry-gpu carry-gpu-record
 CARRIED ?= data/plays/carried.json

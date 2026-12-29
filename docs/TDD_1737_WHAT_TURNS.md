@@ -23,12 +23,18 @@ pour; no change at rest; no more pixels traced a frame. O50's limits on every ju
 - The CPU host carries at its own sample step as before (only where the source lands on a sample pixel), so the GPU is the
   faithful measure of a turned carry; the CPU study's numbers below are the runners'.
 
-## Rounding (how it neither drifts nor smears)
+## Rounding (it never smears; near the pivot it lags until its turn)
 
-The map is made afresh every frame from the body's two lies, the one the pixel was last traced at and the one now: never
-a turn added to a turn, so no error adds up over frames. A pixel takes its source pixel's state whole (the nearest, never
-a blend of four), so carried many times it never smears; what nearest-rounding loses (a pixel taken twice, one left) is
-traced anew on its tile's turn, as a straight carry's is.
+The map is made each frame from the body's lie in the scene before and its lie now (`scene.lies` to `lies`,
+`optics_scene.cpp`), and a pixel takes its source pixel's state whole (the nearest, never a blend of four), so carried many
+times it never smears. It does not telescope as the straight carry does (that one shifts by its body's two rounded places,
+so the shifts add up to the rounded whole): each frame rounds from the pixel's own centre, so where the turn moves a place
+under half a pixel a frame, near the pivot, the pixel takes its own state and its picture stays while the body turns. The
+lag is at most half a pixel for each frame the pixel has waited, at most seven by `O42`: about 3.5 px, gone at its tile's
+turn. (The review's example: 0.4 px a frame over eight frames, 3.2 px.) Mapping from the lie each pixel was traced at would
+need a lie per pixel the state does not hold; what lags is counted by O50's lagging pieces in every judged frame, and it is
+within the frames held above. What nearest-rounding loses (a pixel taken twice, one left) is traced anew on its tile's
+turn, as a straight carry's is.
 
 ## The liquid's surface: carried with the glass, against left to its own turn
 
@@ -195,6 +201,37 @@ rows over another body 16:48:13Z, "yes to both, and A"; record | main now | 1737
 | CPU jump_share pour, upright | 2.33, 3.98 | 3.35, 4.8 | 3.93, 6.66 |
 | CPU over_share_worst pour | 27.78 | 43.75 | 43.75 |
 | CPU over_jump_share pour, upright, all | 0.97, 2.39, 2.91 | 2.52, 3.5, 3.92 | 2.48, 4.79, 4.31 |
+
+`bench/carry/carried_over.json` (CPU, step 6) was made again too: no bottle turns in that play, so the one change it
+meets is the fresh trace (33 of its frames: the vessel growing as it is lifted, the drops), a fresh pixel's history begun
+again. Its rows, main's record | 1737, worse first:
+
+| row | over_another | past_both | all |
+|---|---|---|---|
+| hole_most | 10, 11 | 10, 10 | 10, 11 |
+| over_share_worst | 12.99, 10.06 | 10.42, 10.87 | 12.99, 10.87 |
+| rest_share | 0.0, 0.33 | 0.05, 0.16 | 0.03, 0.25 |
+| rest_over_share | 0.0, 0.06 | 0.0, 0.81 | 0.0, 0.44 |
+| over_jump_share | 4.35, 3.96 | 4.35, 4.76 | 4.35, 4.47 |
+| clean_most | 6, 5 | 7, 8 | 7, 8 |
+| share | 4.26, 3.64 | 3.91, 3.39 | 4.06, 3.50 |
+| share_worst | 15.38, 9.19 | 9.31, 8.23 | 15.38, 9.19 |
+| ghost_most | 20, 7 | 16, 12 | 20, 12 |
+| lagging_most | 74, 63 | 85, 57 | 85, 63 |
+| off_most | 97, 69 | 62, 56 | 97, 69 |
+| over_share | 4.94, 4.72 | 4.82, 4.15 | 4.86, 4.36 |
+| jump_share | 4.58, 4.38 | 3.81, 3.79 | 4.14, 4.04 |
+| jump_share_worst | 17.58, 13.25 | 8.97, 8.84 | 17.58, 13.25 |
+
+The worse rows are the frames twelve and more after a move (rest: a pixel traced afresh begins its history again, so a
+little noise is left where the record had none), one more hole at most, and past_both's worst share over another body
+(10.42 to 10.87 %) and its jump over another; every share and every worst torn share else falls. They are the rows over
+another body the user's 16:48:13Z word covers; listed for the user with the others (`make approvals`).
+
+The GPU records of `carried_over` and `carried_opaque` (`bench/carry/carried_over_gpu.json`, `carried_opaque_gpu.json`,
+held by hand, `make carry-gpu`) were not made again: the fresh trace touches 33 frames of each, so they may have moved,
+and on this branch they were not run (the Mac's GPU in the user's hands while it was ready to ask). They are run on main
+after the land, by its owner (Artifact), and a row past its record is fixed forward or listed for the user.
 
 The GPU upright's over_share falls from main's 11.3 to 2.2. `bench/carry/poured.json` is new (ctest
 `carry_record_poured`: tilt far, held far, upright far).

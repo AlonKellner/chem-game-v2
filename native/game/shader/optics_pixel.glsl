@@ -13584,13 +13584,6 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 	return s;
 }
 
-// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") What the pixel at p takes of the scene's carries, the
-// bodies that bend the view and moved straight since the scene before. z 1: the body that bends its view is one, and (x, y)
-// is where that body showed, in the frame before, what it shows here: the pixel's state is carried from there
-// (carried_state). z 2: a body carried away bent its view before, and another does now: its history starts again at once.
-// z 0: neither (the wall, a body that stood, one that turned). Its colour key is left in carry_key (its state's, if carried).
-// One place where a pixel's path is found, for every place it is asked at and for a view's rest (the GPU's resample pass):
-// a pass's cost follows the size of its code.
 // (Stage 1737, "What moves is shown where it is": turned) A turned carry's map (c: its carry, rect: its body's rectangle now):
 // back, where the part of the body at p now was in the scene before (m + R(p - m) + d, m the rectangle's middle, R the turn
 // back by its sine, c.w less CARRY_TURNED); else where the part that was at p is now (its inverse)
@@ -13609,6 +13602,14 @@ vec2 carried_turned(vec2 p, vec4 c, vec4 rect, bool back) {
 	return vec2(mx + cs * bx + sn * by, my - sn * bx + cs * by);
 }
 
+// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") What the pixel at p takes of the scene's carries, the
+// bodies that bend the view and moved since the scene before, straight or (Stage 1737) turned. z 1: the body that bends its
+// view is one, and (x, y) is where that body showed, in the frame before, what it shows here: the pixel's state is carried
+// from there (carried_state). z 2: a body carried away bent its view before, and another does now, or (Stage 1737) the body
+// that bends it is a small one that changed size (CARRY_FRESH): its history starts again at once. z 0: neither (the wall, a
+// body that stood, one turned past what a carry takes). Its colour key is left in carry_key (its state's, if carried).
+// One place where a pixel's path is found, for every place it is asked at and for a view's rest (the GPU's resample pass):
+// a pass's cost follows the size of its code.
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)

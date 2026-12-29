@@ -4585,7 +4585,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// GAME_SPEC §12.3). Said as where a pixel's part was, about the middle of its rectangle now: m + R(p - m) + d, R
 					// the turn back by its sine (marked: 8 more; its cosine its root), d said here. Each frame's map is found from
 					// the two lies themselves, never added up frame by frame, so its outline never drifts from it; what a pixel
-					// shows within comes from the nearest pixel, and is traced again on its tile's turn as before
+					// shows within comes from the nearest pixel (near the pivot, under half a pixel a frame, its own: it lags
+					// half a pixel a frame it waits, at most seven), and is traced again on its tile's turn as before
 					if (lie_is[10] != lie_was[10] || lie_is[11] != lie_was[11]) {
 						continue; // (its size changed too: lifted nearer, or out of the cabinet while zoomed)
 					}

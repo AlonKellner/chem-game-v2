@@ -400,24 +400,15 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 namespace {
 // (Stage 1737) a turn of poured.json's bottle, by hand, the room whole in view ("tilt far" or "upright far"): each in its own case, each
 // near half of the 900 s the pair took on CI
-void poured_turn(const char *marked) {
+struct Main { // a frame held to main's own share of the pixels a move changed that show an earlier frame
+	int frame;
+	int64_t torn, changed;
+};
+void poured_turn(const char *marked, const std::vector<Main> &mains) {
 	// poured.json's "tilt far" and "upright far": the dichromate bottle turned to pour into a beaker by hand, the room whole in
 	// view, and back upright. Before Stage 1737 a body that turned was not carried (GAME_SPEC §12.3): its pixels waited their
 	// tiles' turns up to eight frames, showing the bottle as it stood then, in strips. The same frames without the carry are
-	// the corrupted trace O50 is proved to fire on.
-	// (the user, 2026-12-29T15:16:28Z, "Yes to both."): eight frames of "upright far", where the bottle's draining liquid lags
-	// on main too (main equal to 1737 in every count over frames 506 to 545, every 2nd pixel read), are each held to main's own share of the pixels a
-	// move changed that show an earlier frame, main's counts written here; every other judged frame to O50's 20 %. Main's counts
-	// at the step the test samples: every 2nd pixel here, every 6th on CI (LAB_SPARSE=3), where of the drain's frames over 20 %
-	// only 522 and 523 have more than O50's few torn (9 of 25 each, on main and 1737 alike, main with Stage 1742 the same)
-	struct Main {
-		int frame;
-		int64_t torn, changed;
-	};
-	const std::vector<Main> mains2 = { { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } };
-	const std::vector<Main> mains6 = { { 522, 9, 25 }, { 523, 9, 25 } };
-	REQUIRE((sparse() == 1 || sparse() == 3));
-	const std::vector<Main> &mains = sparse() == 1 ? mains2 : mains6;
+	// the corrupted trace O50 is proved to fire on. Every judged frame is held to O50's 20 %, those of `mains` to main's own share
 	CAPTURE(marked);
 	Across a;
 	a.played = "data/plays/poured.json";
@@ -457,7 +448,7 @@ void poured_turn(const char *marked) {
 				changed += tw.changed;
 				lab::TearLimits limits;
 				for (const Main &m : mains) {
-					if (std::string(marked) == "upright far" && m.frame == i) {
+					if (m.frame == i) {
 						limits.share = static_cast<double>(m.torn) / static_cast<double>(m.changed);
 					}
 				}
@@ -484,9 +475,16 @@ void poured_turn(const char *marked) {
 } // namespace
 
 TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned to pour takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turn, where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
-	poured_turn("tilt far");
+	poured_turn("tilt far", {});
 }
 
 TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turn, the righting's draining frames each held to main's own share at the step it samples (the user's word), where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)") {
-	poured_turn("upright far");
+	// known wrong (tear_upright_far_drain_o50; the user, 2026-12-29T15:16:28Z, "Yes to both."; owner Artifact, until the rendering
+	// guard): the righting's frames where the bottle's draining liquid lags on main too (main equal to 1737 in every count over
+	// frames 506 to 545) are each held to main's own share, main's counts written here at the step the test samples: every 2nd
+	// pixel here, every 6th on CI (LAB_SPARSE=3), where of the drain's frames over 20 % only 522 and 523 have more than O50's
+	// few torn (9 of 25 each, on main and 1737 alike, main with Stage 1742 the same)
+	REQUIRE((sparse() == 1 || sparse() == 3));
+	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
+	poured_turn("upright far", known_wrong);
 }

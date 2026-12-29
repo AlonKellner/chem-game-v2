@@ -22,7 +22,7 @@
     "list"
    ],
    "owner": "Artifact",
-   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1231, 13 of 57 (22.81 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 14 of 57). Let be there alone: frame 1231, the share clause alone, at most its measured share; every figure of the row held as before",
+   "why": "a body turned in hand (data/plays/carried.json, mark upright): O50's share clause fails on frame 1231, 13 of 57 (22.81 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 13 of 57). Let be there alone: frame 1231, the share clause alone, at most its measured share; every figure of the row held as before",
    "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
    "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
   },
@@ -70,7 +70,7 @@
     "list"
    ],
    "owner": "Artifact",
-   "why": "a body turned in hand (data/plays/poured.json, mark held far): O50's share clause fails on frame 457, 22 of 89 (24.72 %) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 24 of 89). Let be there alone: frame 457, the share clause alone, at most its measured share; every figure of the row held as before",
+   "why": "a body turned in hand (data/plays/poured.json, mark held far): O50's share clause fails on frame 457, 22 of 89 (24.72 %) torn of what a move changed, 20 % allowed; the liquid's surface lags as it drains, the bottle held tilted and pouring, where no carry follows it (main: 24 of 89). Let be there alone: frame 457, the share clause alone, at most its measured share; every figure of the row held as before",
    "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
    "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
   },
@@ -145,6 +145,19 @@
    "why": "a body turned in hand (data/plays/carried.json, mark upright, on the GPU): O50's share clause fails on frame 1235, 19 of 72 (26.39 %; 18 in one run of four) torn of what a move changed, 20 % allowed; the liquid's draining surface lags as the glass rights itself, where no carry follows it (main: 20 of 72). Let be there alone: frame 1235, the share clause alone, at most its measured share; every figure of the row held as before",
    "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
    "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
+  },
+  {
+   "id": "tear_upright_far_drain_o50",
+   "file": "native/tests/game/test_tear.cpp",
+   "case": "tear: at a person's pace (data/plays/poured.json), a bottle turned back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turn, the righting's draining frames each held to main's own share at the step it samples (the user's word), where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)",
+   "kinds": [
+    "list",
+    "said"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned back upright by hand (data/plays/poured.json, mark upright far), in lab_tests tear.7: O50's share clause fails on the righting's frames where the bottle's draining liquid lags, on main alike (main equal to 1737 in every count over frames 506 to 545). Each held to main's own share at the step the test samples: every 2nd pixel locally, frames 516 to 522 and 524 (32 of 109 to 67 of 252, up to 35.4 %); every 6th on CI, frames 522 and 523 (9 of 25, 36 %), the drain's other frames over 20 % there at no more than O50's few torn; every other judged frame to 20 %",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-29 15:16Z (the tilt mend's two questions, 15:10, via the Inbox): \"Yes to both.\""
   },
   {
    "id": "gentle_pour_copper_on_top",
