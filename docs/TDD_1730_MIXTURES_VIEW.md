@@ -115,3 +115,11 @@ The second review (549531dd9: PASS, one minor): the new sentence gave the wrong 
 - **CV3 is checked as the list is laid**, as Stage 1704's row promised, and in the tests on what is drawn.
 
 passes on base: tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714): the mend it holds (`cards_sliding()` in `at_rest`) landed with Stage 1714; this stage makes its test show it, as that stage's last review asked: with the term taken out it fails, 17 to 19 of 20 frames kept, in each of four runs.
+
+## Left by Fable's second read (dd7197c12: PASS, five minors, none mended here: each is code, and a new round)
+
+1. Limewater's scientific name says "25 C", without the degree sign (`data/mixtures.json`).
+2. Another progress loaded with an unmet mixture's page shown: the page goes, and for its fade the compounds' list is painted (`mixtures_forgotten` should settle the shares at once).
+3. `within_panel` looks at texts, and at their right and bottom edges alone: the new list and page are to be held by `check_RB1` and `check_RB1_names` (with `mixtures:` among the body's names).
+4. No case has a row met with another already listed: that the first keeps its place and the new one stands after it (§13.27) is held by nothing.
+5. A component's part (solvent, solute, gas) is drawn on a mixture's page and told nowhere in the accessibility tree.
