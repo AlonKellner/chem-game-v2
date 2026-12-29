@@ -7,6 +7,7 @@
 #include "lab/play.hpp"
 #include "pupil.hpp"
 #include "lab/ui.hpp"
+#include "lab/bar_monotone.hpp"
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
@@ -1676,7 +1677,7 @@ struct BarPour {
 	double from0 = 0.0, into0 = 0.0;
 	std::string into = "flask"; // (Stage 381) what it pours into
 	// (`press_dx`: pressed that far right of the target's middle; the bottle hung there pours from its left lip)
-	explicit BarPour(float zoom = 0.0f, int acid_col = 18, const std::string &target = "flask", float press_dx = 0.0f, const std::string &also = "") : into(target) {
+	explicit BarPour(float zoom = 0.0f, int acid_col = 18, const std::string &target = "flask", float press_dx = 0.0f, bool lab_stands = false, const std::string &also = "") : into(target) {
 		if (!also.empty()) { // (a second vessel on the bench, put there before the bottle is taken up)
 			p.drag("item:" + also, "square:31,23");
 		}
@@ -1700,6 +1701,11 @@ struct BarPour {
 		}
 		from0 = p.item("acid").liquid_ml;
 		into0 = p.item(into).liquid_ml;
+		if (lab_stands) { // (Stage 1709: the clock held, so the bars' height is read with no liquid on the move)
+			p.click("pause");
+			REQUIRE(p.ui->paused());
+			p.ui->pointer(fx, fy, false);
+		}
 		p.ui->pointer(fx, fy, true);
 		p.ui->frame(1.0 / 60.0);
 		float bx = 0, by = 0;
@@ -2112,7 +2118,7 @@ TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says
 					CAPTURE(dt);
 					CAPTURE(late);
 					CAPTURE(mode);
-					BarPour b(0.0f, 18, "flask", 0.0f, handover || again ? "beaker" : "");
+					BarPour b(0.0f, 18, "flask", 0.0f, false, handover || again ? "beaker" : "");
 					b.p.ui->set_threaded(threaded);
 					b.p.ui->set_budget(8.0);
 					b.p.ui->record("test");
@@ -2303,6 +2309,52 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, it
 	b.frames(5, b.fx, b.fy, false);
 	CHECK_FALSE(b.p.ui->locate("pourbar", x, y));
 	CHECK_FALSE(b.p.ui->locate("intobar", x, y));
+}
+
+// (Stage 1709, BM1) a pointer sweeping down from the pour bar's top through the gap and the target bar to its foot, one pixel a frame, and back: the
+// pouring pair's target line never turns back, a pour that would overflow its target included (the line leaps where the gap meets the target
+// bar's top by what would be left over the brim, the pointer's own way)
+TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709)") {
+	for (const std::string &target : { std::string("flask"), std::string("phenolphthalein") }) {
+		CAPTURE(target);
+		BarPour b(0.0f, 18, target, 0.0f, true);
+		const ItemView into_v = b.p.item(b.into);
+		const lab::glass::Vessel *into_g = lab::glass::find(into_v.glassware, into_v.nominal_ml);
+		REQUIRE(into_g != nullptr);
+		if (target == "phenolphthalein") {
+			REQUIRE(b.into0 + b.from0 + b.p.item("phenolphthalein").solid_ml > into_g->capacity()); // (the 50 mL beaker: this pour overflows it)
+		}
+		const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
+		REQUIRE(g != nullptr);
+		MESSAGE(target << ": the bottle holds " << b.from0 << " mL, the target " << b.into0 << " mL");
+		for (const float dir : { 1.0f, -1.0f }) {
+			std::vector<lab::BarFrame> frames;
+			const float top = b.foot - 300.0f - 28.0f, bottom = b.foot + 28.0f + 300.0f + 28.0f; // (28 px beyond each bar's end: the pointer is read there too, held to the bar's end)
+			// (the hand arrives and takes its aim, a move of more than a shake from where it pressed (Stage 381): a sweep begins from a line at rest, not from the press's "all")
+			b.frames(2, b.fx, (dir > 0.0f ? top : bottom) - dir * 12.0f);
+			for (float y = (dir > 0.0f ? top : bottom) - dir * 12.0f; (dir > 0.0f ? y < top : y > bottom); y += dir) {
+				b.frames(1, b.fx, y);
+			}
+			b.frames(40, b.fx, dir > 0.0f ? top : bottom);
+			for (float y = dir > 0.0f ? top : bottom; (dir > 0.0f ? bottom - y : y - top) > 0.0f; y += dir) {
+				b.frames(1, b.fx, y);
+				lab::BarFrame f;
+				f.pointer_y = y;
+				f.centre = b.foot + 14.0f; // (the press's centre: the pair's foot and the target pair's top a margin each side)
+				f.line[0] = b.target_y();
+				f.liquid_moving = b.flow() > 0.0;
+				frames.push_back(f);
+			}
+			const std::vector<std::string> turns = lab::faults_BM1(frames);
+			CHECK_MESSAGE(turns.empty(), (turns.empty() ? std::string() : turns.front()) << " (" << target << ", " << (dir > 0.0f ? "down" : "up") << ", " << turns.size() << " turns)");
+			size_t judged = 0;
+			for (const lab::BarFrame &f : frames) {
+				judged += f.liquid_moving ? 0 : 1;
+			}
+			CHECK_MESSAGE(judged * 10 >= frames.size() * 9, "judged " << judged << " of " << frames.size());
+			b.frames(1, b.fx, b.fy, false);
+		}
+	}
 }
 
 TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 381)") {
