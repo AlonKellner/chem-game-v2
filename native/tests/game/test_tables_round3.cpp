@@ -408,3 +408,26 @@ TEST_CASE("tables round 3: a new place that takes Escape in the screen's sources
 	}
 	CHECK_MESSAGE(found == pinned, "a place that takes Escape was added or taken away: put it in Impl::escape_takers (ui_tables.cpp), its opener in test_tables_round3.cpp, then its count here");
 }
+
+TEST_CASE("tables round 3: a calculator's field clicked and the notebook shut leaves no field in view: the panel's first Escape shuts it (Stage 1712)") {
+	Hand hand;
+	hand.remember(progress_of(many(), {}));
+	hand.pause(0.5);
+	hand.press("booknote:clock");
+	hand.press("notebook");
+	hand.press("notebook:tab:calculator");
+	hand.press("notebook:calc:field:0");
+	REQUIRE(hand.seen("notebook:calc:field:0"));
+	hand.press("notebook:close");
+	hand.pause(0.5);
+	REQUIRE_FALSE(hand.seen("notebook:calc:field:0"));
+	hand.press("booknote:tables");
+	hand.pause(0.8);
+	REQUIRE(hand.seen("tables:compounds"));
+	for (const auto &t : hand.ui->escape_takers()) {
+		CHECK_MESSAGE(!t.second, t.first << " open with the notebook shut");
+	}
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.pause(0.8);
+	CHECK_FALSE(hand.seen("tables:compounds"));
+}
