@@ -727,6 +727,10 @@ TEST_CASE("compounds: an element's page names ions in its heading, and the page'
 	CHECK(text.find("COMPOUNDS YOU HAVE MET WITH") == std::string::npos);
 	hand.press("page:goto:copper_oxide");
 	REQUIRE(hand.ui->compendium_page() == "copper_oxide");
+	CHECK(hand.ui->draw().text.find("Compendium: compounds you have met (") == std::string::npos); // (Stage 1730: back goes to copper's page, and is said to)
+	hand.press("page:back");
+	hand.press("page:back");
+	REQUIRE(hand.ui->compendium_page() == "copper_oxide"); // (the first one, opened from the list)
 	// the list's words and count: substances, not species (water met in three states is one; an element or an ion is none)
 	const size_t substances = cp::compound_rows(lab::builtin_table(), { COPPER_MET.begin(), COPPER_MET.end() }).size();
 	CHECK(hand.ui->draw().text.find("Compendium: compounds you have met (" + std::to_string(substances) + ")") != std::string::npos);

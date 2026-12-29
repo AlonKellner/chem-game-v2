@@ -421,6 +421,10 @@ int smooth(int argc, char **argv) {
 		if (stop.load() && tail <= TAIL) { // (Stage 1688) what came after this was not looked at: no clean walk
 			one["cut"] = { { "step", stepped.empty() ? 0 : stepped.back().step }, { "steps", steps }, { "walked_s", walked_s } };
 		}
+		if (r.no_numbers > 0) { // (Stage 1738)
+			one["no_numbers"] = r.no_numbers;
+			one["no_number"] = r.no_number;
+		}
 		for (size_t k = 0; k < r.found.size(); ++k) {
 			const lab::SmoothFound &f = r.found[k];
 			one["found"].push_back({ { "screen_s", f.screen_s }, { "lab_s", f.lab_s }, { "frame_ns", f.frame_s * 1.0e9 }, { "samples", f.move.samples }, { "eye", f.move.eye }, { "tiles", f.move.tiles },

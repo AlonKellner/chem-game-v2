@@ -57,6 +57,8 @@ struct Memory {
 std::vector<const mixtures::Mixture *> mixtures_in(const std::vector<SubstanceView> &contents, const chem::SpeciesTable &table);
 // (Stage 1704) the rows MET, in the file's order: the mixtures' list; an id the file lacks (a save of another build) is not a row
 std::vector<const mixtures::Mixture *> mixtures_met(const Memory &memory);
+// (Stage 1730) the mixtures met that SPECIES' substance is a component of (any of its states: ice is water), in the file's order
+std::vector<const mixtures::Mixture *> mixtures_with(const chem::SpeciesTable &table, const Memory &memory, std::string_view species);
 // CV3 (§18, Stage 1704): LISTED the ids a mixtures' list shows: each is a row of data/mixtures.json, is in MEMORY's met mixtures and is listed once (a mixture is
 // listed only after it is met); "" where it holds, else what fails (starting "CV3"). The page's clauses (its composition, its components' pages) come with the page
 std::string check_CV3(const Memory &memory, std::span<const std::string> listed);

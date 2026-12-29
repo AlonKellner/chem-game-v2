@@ -2,6 +2,7 @@
 #include "lab/name_cards.hpp"
 
 #include "lab/elements_data.hpp"
+#include "lab/mixtures.hpp"
 #include "lab/names.hpp"
 
 #include "chem/species.hpp"
@@ -117,6 +118,36 @@ bool content_of(std::string_view name, const chem::SpeciesTable &table, Content 
 		out.under.push_back(Line{ { run("standard atomic weight " + e->mass, INK) }, 15.0f });
 		out.page = "element:" + e->symbol;
 		out.said = e->name + "; symbol " + e->symbol + "; atomic number " + std::to_string(e->z) + "; standard atomic weight " + e->mass;
+		return true;
+	}
+	if (name.starts_with("mixture:")) { // (Stage 1730) a named mixture's: its names, its components, each a name
+		const mixtures::Mixture *m = mixtures::find(name.substr(8));
+		if (m == nullptr) {
+			return false;
+		}
+		out.label = m->everyday;
+		out.scientific = m->scientific;
+		out.over.push_back(Line{ { run(m->everyday, ACCENT, typeset::Face::Bold) }, 20.0f });
+		out.over.push_back(Line{ { run(m->scientific, INK) }, 15.0f });
+		Line mix{ { run("a mix", DIM), run("of", DIM, typeset::Face::Regular, 0.3f) }, 15.0f };
+		std::vector<std::string> words;
+		for (const mixtures::Component &c : m->components) {
+			if (!words.empty()) {
+				typeset::Run comma = run(",", DIM);
+				comma.glued = true;
+				mix.runs.push_back(std::move(comma));
+				mix.runs.push_back(run(" ", DIM));
+			}
+			Content of;
+			const bool known = content_of("name:" + c.species, table, of);
+			typeset::Run r = run(known ? of.label : c.species, ACCENT, typeset::Face::Bold, words.empty() ? 0.3f : 0.0f);
+			r.hover = "name:" + c.species;
+			words.push_back(known ? of.label : c.species);
+			mix.runs.push_back(std::move(r));
+		}
+		out.under.push_back(std::move(mix));
+		out.page = std::string(name);
+		out.said = m->everyday + "; " + m->scientific + "; " + m->kind + "; a mix of " + listed(words);
 		return true;
 	}
 	if (!name.starts_with("name:")) {
