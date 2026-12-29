@@ -1538,7 +1538,7 @@ auto Ui::Impl::bar_scale() const -> double {
 // (Stage 1685) where the two stacked pairs stand: the left of both pairs' mL columns, and the height of the press the pairs keep a margin
 // from; the stack kept in the view (shifted as one, nearer neither pair to the press than the other) where the press is near its edge
 auto Ui::Impl::bar_stack(float &left, float &y) const -> void {
-	const float lo = VIEWED.x + BAR_WRITE + 2.0f, hi = VIEWED.x + VIEWED.w - (BAR_FULL + 8.0f + 132.0f) - 2.0f; // (room on the right for "100% of the layer", the review)
+	const float lo = VIEWED.x + BAR_WRITE + RAIL_PAD + 2.0f, hi = VIEWED.x + VIEWED.w - (BAR_FULL + 8.0f + RAIL_PAD + 132.0f) - 2.0f; // (room on the right for "100% of the layer", the review; Stage 1736: the rails' and drops' 40 px more each side)
 	left = std::clamp(bar_x - 0.5f * BAR_FULL, lo, std::max(lo, hi));
 	const float top = VIEWED.y + BAR_STACK_GAP + BAR_PX + 2.0f, bottom = VIEWED.y + VIEWED.h - BAR_STACK_GAP - BAR_PX - 2.0f;
 	y = std::clamp(bar_y, top, std::max(top, bottom));

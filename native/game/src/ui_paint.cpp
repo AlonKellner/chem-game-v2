@@ -1279,7 +1279,6 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 		cuts.push_back(pr.most);
 		const auto rail_of = [&](float x, float outer, const std::function<float(double)> &y_on) {
-			float edge_prev = 0.0f;
 			for (size_t k = 0; k + 1 < cuts.size(); ++k) {
 				const lab::Region reg = pr.at(0.5 * (cuts[k] + cuts[k + 1]));
 				if (reg == lab::Region::None) {
@@ -1293,7 +1292,6 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 				// (the colours meet at their boundary, a pixel between them centred on it)
 				const float gap = k > 0 ? 1.0f : 0.0f, gap_end = k + 2 < cuts.size() ? 1.0f : 0.0f;
 				const float up = rails->pours ? top + gap_end : top + gap, lower = rails->pours ? foot - gap : foot - gap_end;
-				(void)edge_prev;
 				if (lower - up > 0.0f) {
 					rect_fill(Rect{ x - 1, up - 1, RAIL_W + 2, lower - up + 2 }, rgba(30, 34, 40, 200));
 					rect_fill(Rect{ x, up, RAIL_W, lower - up }, reg == lab::Region::Green ? RAIL_GREEN : reg == lab::Region::Yellow ? RAIL_YELLOW : RAIL_RED);
@@ -1305,12 +1303,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			// the least (one drop) and the most (three) at the green's ends, outside it; never over each other
 			const float yl = y_on(std::clamp(level(pr.least), 0.0, capacity)), ym = y_on(std::clamp(level(pr.green_end), 0.0, capacity));
 			const float dir_l = yl >= ym ? 1.0f : -1.0f; // (the least's icon on its own side of the green)
-			float cl = yl + dir_l * 6.0f, cm = ym - dir_l * 6.0f;
-			if (std::fabs(cl - cm) < 10.0f) {
-				const float mid = 0.5f * (cl + cm);
-				cl = mid + dir_l * 5.0f;
-				cm = mid - dir_l * 5.0f;
-			}
+			const float cl = yl + dir_l * 6.0f, cm = ym - dir_l * 6.0f; // (never nearer than 12 px: the green's height and both offsets are on one side)
 			// real drops, 11 px high, beside the rail on its outer side, level with the end they mark: one, and three side by side
 			const auto drops = [&](float y, int n) {
 				for (int i = 0; i < n; ++i) {

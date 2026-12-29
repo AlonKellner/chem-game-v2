@@ -1669,9 +1669,10 @@ struct RailRect {
 std::vector<RailRect> rail_at(lab::Ui &ui, float x, float lo, float hi) {
 	std::vector<RailRect> out;
 	for (const lab::DrawCommand &c : ui.draw().commands) {
-		const bool tint = c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff;
+		const uint32_t rgb = c.color | 0xffu; // (a pour's veil cuts the rails' alpha while liquid moves: matched by their colour)
+		const bool tint = rgb == 0x3cc060ffu || rgb == 0xf0d428ffu || rgb == 0xf05a5aff;
 		if (c.type == lab::DrawCommand::Rect && tint && std::fabs(c.w - 6.0f) < 0.01f && std::fabs(c.x - x) < 0.6f && c.y >= lo - 12.0f && c.y + c.h <= hi + 12.0f) {
-			out.push_back(RailRect{ c.y, c.y + c.h, c.color });
+			out.push_back(RailRect{ c.y, c.y + c.h, rgb });
 		}
 	}
 	std::sort(out.begin(), out.end(), [](const RailRect &a, const RailRect &b) { return a.y0 < b.y0; });
@@ -1789,10 +1790,12 @@ void lines_take_the_rails_colour(const bool pours) {
 		REQUIRE(!into.empty());
 		const float y = into.back().y1 - aim * (into.back().y1 - into.front().y0);
 		p.reach(kMlHere + 6.0f, y, 0.4, 0.3);
-		if (pours) {
-			for (int k = 0; k < 20; ++k) {
+		if (pours) { // (held on until liquid has left the vessel poured from: the pour runs, not the hand's wait)
+			const double held = held_by(*p.ui, "beaker");
+			for (int k = 0; k < 600 && held_by(*p.ui, "beaker") >= held - 0.2; ++k) {
 				p.frame();
 			}
+			REQUIRE_MESSAGE(held_by(*p.ui, "beaker") < held - 0.2, "the pour runs at aim ", aim, ": held ", held, ", now ", held_by(*p.ui, "beaker"));
 		}
 		const std::vector<RailRect> rails = rail_at(*p.ui, ml_x, 0.0f, 5000.0f);
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
@@ -1800,9 +1803,9 @@ void lines_take_the_rails_colour(const bool pours) {
 				continue;
 			}
 			for (const RailRect &r : rails) {
-				if (c.y + 0.5f > r.y0 + 0.5f && c.y + 0.5f < r.y1 - 0.5f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff || c.color == 0x78c88cff || c.color == 0xe0a040ff)) {
-					CHECK_MESSAGE(c.color == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
-					seen_colours.insert(c.color);
+				if (c.y + 0.5f > r.y0 + 0.5f && c.y + 0.5f < r.y1 - 0.5f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff || (c.color | 0xffu) == 0x78c88cff || (c.color | 0xffu) == 0xe0a040ff)) {
+					CHECK_MESSAGE((c.color | 0xffu) == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
+					seen_colours.insert(c.color | 0xffu);
 					++judged;
 				}
 			}
@@ -2044,6 +2047,7 @@ void sweep_at(const float zoom) {
 	MESSAGE("pour rails sweep: built ", built, ", a vessel off the screen at its zoom ", off_screen, ", with rails ", with_rails, ", rails running off the screen's edge ", cut_rails, ", targets with no marks ", no_marks, ", drops ", drops, ", edges held to pour_range ", edges, " (", yellow_pairs, " of them yellow's)");
 	CHECK_MESSAGE(edges >= 15, "the rails' edges were checked: ", edges);
 	CHECK_MESSAGE(built >= 49, "the pairs at fit were all built: ", built);
+	CHECK_MESSAGE(with_rails == built, "every pair of the bench has rails (each can pour something): ", with_rails, " of ", built);
 }
 
 } // namespace
