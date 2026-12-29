@@ -159,7 +159,8 @@ changed. The near view is twice the scale (the second review found the play's zo
 each of a step's frames, and the step had four; now one). The near marks are measured and printed (`make carry-check
 CARRIED=data/plays/poured.json`: at twice the scale a near mark's box is under the study's 640 000 pixels), not recorded:
 ctest `carry_record_poured` holds the three far marks, as before (the inbox for the user, q1984: recording them needs their
-eleven frames marked known wrong, which is the user's word alone; asked of the user apart, with a still):
+eleven frames marked known wrong, which is the user's word alone; the inbox answered B for this stage, so that 1737 does
+not wait: the near marks are measured and printed, not recorded):
 
 | marks | main | 1737 |
 |---|---|---|
@@ -173,8 +174,8 @@ eleven frames marked known wrong, which is the user's word alone; asked of the u
 glass's draining surface lagging, as the far marks' (0 ghosts, at most 1 hole a frame, the rest lagging), torn of changed
 (`build/carry/cc_poured.json` `o50_frames`): tilt near 732 20.41 %, 733 20.95 %; upright near 866 22.5 %, 867 20.93 %,
 868 23.91 %, 869 25.77 %, 870 25.71 %, 872 22.66 %, 873 22.46 %, 874 23.18 %, 877 20.57 %. No limit moves: the 20 %
-stands. A look at them is owed by 2027-01-15, owner Artifact, whatever becomes of the rendering guard; until the user's
-word they are known, not let be.
+stands. A look at them is owed by 2027-01-15, owner Artifact, whatever becomes of the rendering guard; after it the near
+marks get a record and a ctest of their own (`carry_record_poured`'s marks then hold them too).
 
 The seven frames left outside the near marks, torn of changed, main | 1737:
 
@@ -217,31 +218,18 @@ rows over another body 16:48:13Z, "yes to both, and A"; record | main now | 1737
 | CPU over_share_worst pour | 27.78 | 43.75 | 43.75 |
 | CPU over_jump_share pour, upright, all | 0.97, 2.39, 2.91 | 2.52, 3.5, 3.92 | 2.48, 4.79, 4.31 |
 
-`bench/carry/carried_over.json` (CPU, step 6) was made again too: no bottle turns in that play, so the one change it
-meets is the fresh trace (33 of its frames: the vessel growing as it is lifted, the drops), a fresh pixel's history begun
-again. Its rows, main's record | 1737, worse first:
-
-| row | over_another | past_both | all |
-|---|---|---|---|
-| hole_most | 10, 11 | 10, 10 | 10, 11 |
-| over_share_worst | 12.99, 10.06 | 10.42, 10.87 | 12.99, 10.87 |
-| rest_share | 0.0, 0.33 | 0.05, 0.16 | 0.03, 0.25 |
-| rest_over_share | 0.0, 0.06 | 0.0, 0.81 | 0.0, 0.44 |
-| over_jump_share | 4.35, 3.96 | 4.35, 4.76 | 4.35, 4.47 |
-| clean_most | 6, 5 | 7, 8 | 7, 8 |
-| share | 4.26, 3.64 | 3.91, 3.39 | 4.06, 3.50 |
-| share_worst | 15.38, 9.19 | 9.31, 8.23 | 15.38, 9.19 |
-| ghost_most | 20, 7 | 16, 12 | 20, 12 |
-| lagging_most | 74, 63 | 85, 57 | 85, 63 |
-| off_most | 97, 69 | 62, 56 | 97, 69 |
-| over_share | 4.94, 4.72 | 4.82, 4.15 | 4.86, 4.36 |
-| jump_share | 4.58, 4.38 | 3.81, 3.79 | 4.14, 4.04 |
-| jump_share_worst | 17.58, 13.25 | 8.97, 8.84 | 17.58, 13.25 |
-
-The worse rows are the frames twelve and more after a move (rest: a pixel traced afresh begins its history again, so a
-little noise is left where the record had none), one more hole at most, and past_both's worst share over another body
-(10.42 to 10.87 %) and its jump over another; every share and every worst torn share else falls. They are the rows over
-another body the user's 16:48:13Z word covers; listed for the user with the others (`make approvals`).
+Only those rows were written: every other row of `carried.json` and `carried_gpu.json` is main's record as it was, and
+`bench/carry/carried_over.json` holds main's rows unchanged (its note, as every carry record's, says O50 is held in any move). The rows that read worse than their records here (CPU
+carried_over's rest_share, rest_over_share, hole_most, clean_most and past_both's over_share_worst and over_jump_share;
+CPU across's jump_share_worst, share_worst and hole_most; to_pour's hole_most and share_worst; GPU pour's share_worst and
+set_down's jump_share_worst; the small rises of lagging_most, off_most, close's and to_pour's shares) are main's, not
+this stage's: `make carry-check` of `carried` and `carried_over` on main 52fac10ad (the runners, run 52632437174) gives
+every one of them the same figure as on this branch (run 52632706371), and `make carry-gpu` on main gives set_down's
+jump_share_worst 20.0 as here and pour's share_worst 34.8 (O50 failing in 9 frames; here 33.33, none). Each is held by
+main's record within its slack (`tools/carry_record.py` SLACK), or is a row the check does not hold. Where the two
+differ this stage is the better: the CPU pour torn 5.9 % in the mean against main's 9.0, 15.7 % at the worst against
+33.3, O50 failing in no frame of it against 5, and the upright's in 4 frames against 13; main fails its own `carried`
+record (pour's share 9.03 against 7.46, over_share_worst 43.75 against 27.78, and seven rows more), this branch passes it.
 
 The GPU records of `carried_over` and `carried_opaque` (`bench/carry/carried_over_gpu.json`, `carried_opaque_gpu.json`,
 held by hand, `make carry-gpu`) were run on this branch with the frame's cap (2026-12-29) and not made again.

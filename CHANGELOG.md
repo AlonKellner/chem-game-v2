@@ -9,7 +9,7 @@
   body's frames as any move's (the let-off for turns gone): frames over 20 % torn, outside the near marks, 43 on main and 7
   now; seen at twice the scale (the near marks, measured, not recorded) 64 on main and 11 now. The eleven left (seven on the CPU, four on the GPU: the draining surface lagging as
   the glass rights itself) are known wrong, a row a frame at its own share, until the rendering guard; eight frames of
-  the righting at a person's pace are held to main's own share in `test_tear` (the user, 2026-12-29). The carry records
+  the righting at a person's pace are held to main's own share in `test_tear` (the user, 2026-12-29). The carry records'
   made again with the user's approval (the jump shares rise: the picture now steps with its truth where main's lagged);
   `bench/carry/poured.json` new. `lab_tests` kept.1 (Stage 1742's test): a shared corner's colour may differ from a pixel's
   own corner's by 0.08 on the eye metric, read on the colours themselves (the user's "A", 2026-12-29: chosen after 3 of
