@@ -73,7 +73,7 @@ jobs:
       fail-fast: false
       max-parallel: 4  # (Stage 1310) not all at once: the trains' jobs need runners
       matrix:
-        shard: [long1, long2, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1688) long1, long2: the walks measured past 75 minutes (smooth_record.py)
+        shard: [long1, long2, long3, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1688) long1, long2, long3 (Stage 1748): the walks measured past 75 minutes (smooth_record.py)
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux

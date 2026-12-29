@@ -21,7 +21,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples;
-                                        # (Stage 1688) K `long1`, `long2`: the walks measured past WALK_LIMIT_S, which no numbered share holds
+                                        # (Stage 1688) K `long1`, `long2`, `long3`: the walks measured past WALK_LIMIT_S, which no numbered share holds
   smooth_record.py limit ID             # (Stage 1136) the seconds ID's walk may take
   smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
@@ -298,17 +298,18 @@ def shared(costs, n):
 
 # (Stage 1688, docs/TDD_1688_A_CUT_WALK_SAYS_SO.md) A walk's limit is LIMIT_X times what it was measured to take
 # (tools/ci/walk_seconds.json: a runner's pace varies by a third), WALK_LIMIT_S at the least and LIMIT_MOST_S at the most;
-# one measured past WALK_LIMIT_S is walked in the shards `long1` and `long2`, a thread each as the rest
+# one measured past WALK_LIMIT_S is walked in the shards LONGS, a thread each as the rest
 WALK_LIMIT_S = 4500
 LIMIT_X = 1.35
 LIMIT_MOST_S = 10800
+LONGS = ("long1", "long2", "long3")  # (Stage 1748: the third) four walks at most in each, as a runner has threads
 
 
 # (Stage 1688) a walk past three hours is cut in parts by the tutorial's steps, each walked by itself (`chem_tool smooth
 # ID@A-B`) and read as one: the first step of each part
 # (Stage 1748) ksp and triiodide, which had a shard and limits of their own (Stage 1136) and were cut there all the same, and
 # four more the daily walk cut at 75 minutes: cut where run 52483729929 says their time goes
-PARTS = {"extraction": (1, 13, 18, 24, 30, 36, 44), "job": (1, 13, 17), "ksp": (1, 14, 21), "triiodide": (1, 15, 21, 27, 35),
+PARTS = {"extraction": (1, 13, 18, 24, 30, 36, 44), "job": (1, 13, 17), "ksp": (1, 14, 20, 21, 22, 23, 26), "triiodide": (1, 15, 21, 27, 33, 35, 41, 43),
          "precipitate": (1, 3), "copper_ore": (1, 22), "vinegar": (1, 9), "buffer": (1, 10)}
 
 
@@ -327,12 +328,12 @@ def limit_of(item, seconds=None):
 
 
 def shard_of(k, n, ids=None, costs=None, seconds=None):
-    """The K-th of N shares of IDS' items but the long ones; K 'long1', 'long2': those measured past WALK_LIMIT_S."""
+    """The K-th of N shares of IDS' items but the long ones; K one of LONGS: those measured past WALK_LIMIT_S."""
     items = items_of(experiments() if ids is None else ids)
     seconds = measured() if seconds is None else seconds
     long_ = [i for i in items if seconds.get(i, 0) > WALK_LIMIT_S]
-    if k in ("long1", "long2"):
-        return shared({i: seconds[i] for i in long_}, 2)[int(k[4:]) - 1]
+    if k in LONGS:
+        return shared({i: seconds[i] for i in long_}, len(LONGS))[LONGS.index(k)]
     rest = [i for i in items if i not in long_]
     return shared(costs or costs_of(rest, KEPT), n)[int(k)]
 
@@ -605,9 +606,11 @@ def self_test():
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
         assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
         # every experiment once, the long ones in shares of their own
-        cut = [shard_of(k, 8) for k in (*range(8), "long1", "long2")]
+        cut = [shard_of(k, 8) for k in (*range(8), *LONGS)]
         assert sorted(sum(cut, [])) == sorted(items_of(experiments())), cut
         assert limit_of("nothing") == WALK_LIMIT_S
+        with open(os.path.join(ROOT, ".github", "workflows", "smooth.yml")) as f:  # (every long shard has its job there)
+            assert "shard: [" + ", ".join(LONGS) + ", 0, 1," in f.read()
         assert set(PARTS) <= set(experiments()) and all(f[0] == 1 and list(f) == sorted(set(f)) for f in PARTS.values())
         # (Stage 1688) a limit by what was measured; the shards that walk the long ones stay inside their job's minutes, by
         # the measure and by the limits: four at once on a runner, so no more than four in one
