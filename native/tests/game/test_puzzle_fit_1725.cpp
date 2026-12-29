@@ -136,7 +136,7 @@ const std::set<std::string> UNMOVED = {
 
 TEST_CASE("every puzzle's things fit the smallest rectangle of the screen's ratio, within a fifth of the least their sizes allow; the puzzles not yet laid out are listed and the list only shrinks (Stage 1725, note 5)") {
 	std::set<std::string> names;
-	for (const auto &f : std::filesystem::directory_iterator("data/puzzles")) {
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
 		names.insert(f.path().stem().string());
 	}
 	size_t seen = 0, over = 0;
@@ -188,7 +188,7 @@ TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear 
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;
-	for (const auto &f : std::filesystem::directory_iterator("data/puzzles")) {
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
 		names.insert(f.path().stem().string());
 	}
 	for (const std::string &n : names) {

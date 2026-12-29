@@ -53,3 +53,5 @@ shelf of the three has its bars inside the window at 2.1x.
 **Not done, named:** a line aimed on the *receiving* vessel's bar (Stage 1724's `by_into`) and a bed in the receiver. The receiving bar's line sits in the
 receiver's own scale; the bed that could be tipped is the pouring vessel's, whose own layers' column takes the drop. Not tried at a person's pace here
 (it needs a source with a bed and a hand that aims at the receiver's mL bar); owed to the next stage.
+
+passes on base: four_clear_cups: a cup poured into a jug on the shelf above it, and the jug back, with the bars inside the window (Stage 1725): it holds a behaviour that was already true on main (a pour between two vessels on different rows works and its bars stay on screen); it is here to keep the shelves' heights honest, so a later layout that puts a vessel's bars off the window fails it.
