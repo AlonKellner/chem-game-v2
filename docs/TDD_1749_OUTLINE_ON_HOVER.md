@@ -70,3 +70,10 @@ The held vessel carried across the bench no longer makes its ring again either. 
 The pour panel's source, while its command runs beside the frames, is painted at the panel's place (`alongside.over`); `focus_part` takes the same rule, so
 its ring goes with it and none stands on its empty place on the bench (the threaded test counts white pieces there: 24 without the mend, none with it). Every
 ring check in the optical-scene test asks the strongest white near the glass to be over 100 of 255 (a hover's 0.55 is 140), as the old checks did.
+
+The joined line (a tubing's other end, a lead's meter, a rigged part) has a level of its own (`joined_level`), 0 up to 1 over FOCUS_FADE_S while its vessel
+is chosen with the pointer on it, down when not, counted in `at_rest` with the outlines: it came in at its vessel's ring level in one frame (169 of 255 from a
+hover, 255 from a hand's set down) before. `test_tubing.cpp` (a siphon's two beakers, hovered then chosen): the strongest piece about the far end is 0 before,
+at most 80 in the first frame, steps at most 80 a frame, and reaches full (on the earlier code: 169 in the first frame). The hover sweep's rest check reads
+each vessel's glass from the optical scene (strong, the pointer coming from the clear bench, no neighbour's card over it). A burner's card brought up by the keys
+has its knob pressed at once: a guard test (it passes without a change: the review's order could not be made to fail; left as a guard).

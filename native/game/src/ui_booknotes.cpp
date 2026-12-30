@@ -1435,10 +1435,52 @@ void Ui::Impl::focus_follow(double seconds) {
 	for (auto it = focus_level.begin(); it != focus_level.end();) {
 		it = it->second <= 0.0f ? focus_level.erase(it) : std::next(it);
 	}
+	// (review of e8519e662, SM1) the thin line of what is joined has a level of its own, from 0 up to 1 while its vessel is chosen
+	// and the pointer on it, down to 0 when not: it never takes its vessel's ring level in one frame
+	std::map<int, float> joined_want;
+	joined_targets(joined_want);
+	for (auto &[i, level] : joined_level) {
+		if (joined_want.count(i) == 0) {
+			level = std::max(0.0f, level - step);
+		}
+	}
+	for (const auto &[i, target] : joined_want) {
+		float &level = joined_level[i];
+		level = level < target ? std::min(target, level + step) : std::max(target, level - step);
+	}
+	for (auto it = joined_level.begin(); it != joined_level.end();) {
+		it = it->second <= 0.0f ? joined_level.erase(it) : std::next(it);
+	}
+}
+
+// (the joined line's wants) each chosen vessel the pointer is on, a level of 1
+void Ui::Impl::joined_targets(std::map<int, float> &want) const {
+	for (const int i : focus_chosen()) {
+		if (i < 0 || i >= static_cast<int>(view.items.size())) {
+			continue;
+		}
+		const std::vector<int> parts = complex_of(i);
+		if (std::find(parts.begin(), parts.end(), hover) != parts.end()) {
+			want[i] = 1.0f;
+		}
+	}
 }
 
 // (at_rest) an outline still on its way to its level
 bool Ui::Impl::focus_moving() const {
+	std::map<int, float> joined_want;
+	joined_targets(joined_want);
+	for (const auto &[i, level] : joined_level) {
+		const auto it = joined_want.find(i);
+		if (level != (it == joined_want.end() ? 0.0f : it->second)) {
+			return true;
+		}
+	}
+	for (const auto &[i, target] : joined_want) {
+		if (joined_level.count(i) == 0 && target > 0.0f) {
+			return true;
+		}
+	}
 	std::map<int, float> want;
 	focus_targets(want);
 	for (const auto &[i, level] : focus_level) {
@@ -1508,18 +1550,19 @@ void Ui::Impl::paint_focus_outline() {
 		}
 		room_paint = was;
 	};
-	const std::vector<int> chosen_now = focus_chosen();
 	for (const auto &[i, level] : focus_level) {
 		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
 			continue;
 		}
-		const std::vector<int> parts = complex_of(i);
-		paint_ring(parts, FOCUS_WIDTH, level);
-		// the thin line of what is joined: a chosen vessel's, at the eased level of its own ring (it comes in over 0.15 s, as on main)
-		if (std::find(chosen_now.begin(), chosen_now.end(), i) != chosen_now.end() && std::find(parts.begin(), parts.end(), hover) != parts.end()) {
-			for (const int j : joined_to(parts)) {
-				paint_ring(complex_of(j), JOINED_WIDTH, level);
-			}
+		paint_ring(complex_of(i), FOCUS_WIDTH, level);
+	}
+	// the thin line of what is joined: its own level, eased in from 0 over 0.15 s as on main
+	for (const auto &[i, level] : joined_level) {
+		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
+			continue;
+		}
+		for (const int j : joined_to(complex_of(i))) {
+			paint_ring(complex_of(j), JOINED_WIDTH, level);
 		}
 	}
 }

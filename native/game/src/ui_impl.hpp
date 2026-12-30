@@ -3119,6 +3119,7 @@ struct Ui::Impl {
 	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
 	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
 	std::map<int, float> focus_level;
+	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
 	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
@@ -3181,6 +3182,7 @@ struct Ui::Impl {
 	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
+	void joined_targets(std::map<int, float> &want) const; // the chosen vessels whose joined line is asked for
 	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
 	bool focus_moving() const; // one still on its way (at_rest)
 	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came

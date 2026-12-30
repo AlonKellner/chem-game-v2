@@ -341,48 +341,6 @@ TEST_CASE("hover outline: the keys on a vessel count as hovering it: its outline
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha > 0);
 }
 
-TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each vessel it rests on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
-	std::unique_ptr<lab::Ui> ui = demo();
-	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
-	std::array<float, 4> xs{}, ys{};
-	for (size_t k = 0; k < names.size(); ++k) {
-		REQUIRE(reach::locate(*ui, names[k], xs[k], ys[k]));
-	}
-	float px = xs[0], py = ys[0];
-	ui->pointer(px, py, false);
-	frames(*ui, 20);
-	std::array<int, 4> was{};
-	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
-		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
-	}
-	int most_at_once = 0, biggest = 0, seen_outlined = 0;
-	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
-		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
-		for (int f = 1; f <= 20; ++f) {
-			const float s = static_cast<float>(f) / 20.0f;
-			ui->pointer(px + (xs[to] - px) * s, py + (ys[to] - py) * s, false);
-			ui->frame(1.0 / 60.0);
-			int at_once = 0;
-			for (size_t v = 0; v < names.size(); ++v) {
-				const int a = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
-				biggest = std::max(biggest, std::abs(a - was[v]));
-				was[v] = a;
-				at_once += a > 30 ? 1 : 0;
-			}
-			most_at_once = std::max(most_at_once, at_once);
-		}
-		// (a rest longer than the 0.2 s hover wait and the 0.15 s ease: the vessel it is on stands outlined)
-		for (int f = 0; f < 30; ++f) {
-			ui->frame(1.0 / 60.0);
-		}
-		seen_outlined += ring_near(*ui, xs[to], ys[to], 130.0f).alpha > 30 ? 1 : 0;
-		px = xs[to];
-		py = ys[to];
-	}
-	CHECK_MESSAGE(seen_outlined == static_cast<int>(names.size() * 2 - 1), "outlined at rest on " << seen_outlined << " of " << names.size() * 2 - 1 << " stops");
-	CHECK_MESSAGE(most_at_once <= 2, "outlines at once: " << most_at_once);
-	CHECK_MESSAGE(biggest < 100, "an outline jumped in a frame by " << biggest);
-}
 
 namespace {
 
@@ -506,6 +464,61 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	side(top, g.y0 - r.y0, "top");
 	side(right, r.x1 - g.x1, "right");
 	side(bottom, r.y1 - g.y1, "bottom");
+}
+
+TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each vessel it rests on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
+	std::array<float, 4> xs{}, ys{};
+	for (size_t k = 0; k < names.size(); ++k) {
+		REQUIRE(reach::locate(*ui, names[k], xs[k], ys[k]));
+	}
+	float px = xs[0], py = ys[0];
+	ui->pointer(px, py, false);
+	frames(*ui, 20);
+	std::array<int, 4> was{};
+	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
+		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
+	}
+	int most_at_once = 0, biggest = 0, seen_outlined = 0;
+	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
+		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
+		for (int f = 1; f <= 20; ++f) {
+			const float s = static_cast<float>(f) / 20.0f;
+			ui->pointer(px + (xs[to] - px) * s, py + (ys[to] - py) * s, false);
+			ui->frame(1.0 / 60.0);
+			int at_once = 0;
+			for (size_t v = 0; v < names.size(); ++v) {
+				const int a = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
+				biggest = std::max(biggest, std::abs(a - was[v]));
+				was[v] = a;
+				at_once += a > 30 ? 1 : 0;
+			}
+			most_at_once = std::max(most_at_once, at_once);
+		}
+		// (a rest longer than the 0.2 s hover wait and the 0.15 s ease: the vessel it is on stands outlined)
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		px = xs[to];
+		py = ys[to];
+	}
+	// (each vessel in its turn, the pointer coming from the clear bench so no other's card stands over it: at rest it is outlined, the
+	// glass's own ring read from the optical scene, strong; a card's white lines near it are not an outline)
+	for (size_t v = 0; v < names.size(); ++v) {
+		walk(*ui, px, py, 960.0f, 120.0f, 20);
+		frames(*ui, 60);
+		walk(*ui, px, py, xs[v], ys[v], 30);
+		frames(*ui, 30);
+		const Box g = glass_box(*ui, std::string(names[v]).substr(5));
+		Box w = g;
+		w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
+		const int strength = ring_in(*ui, w).alpha;
+		seen_outlined += strength > 100 ? 1 : 0;
+	}
+	CHECK_MESSAGE(seen_outlined == static_cast<int>(names.size()), "outlined at rest on " << seen_outlined << " of " << names.size() << " vessels");
+	CHECK_MESSAGE(most_at_once <= 2, "outlines at once: " << most_at_once);
+	CHECK_MESSAGE(biggest < 100, "an outline jumped in a frame by " << biggest);
 }
 
 TEST_CASE("hover outline: the ring stands round the glass the painter draws, read from the optical scene: standing, held, held over, pressed and tilted past 30 degrees, let go, lifted by keys, moved and set down (Stage 1749)") {

@@ -760,6 +760,38 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 	CHECK(burner().valve == doctest::Approx(0.0).epsilon(0.02));
 }
 
+// (Stage 1749, review of e8519e662) a burner's card brought up by the keys: a knob on it, pressed at once, is found though the pointer
+// has not rested 0.2 s there
+TEST_CASE("booknotes: a burner's card brought up by the keys has its knob pressed at once, before the hover's wait (Stage 1749)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	ui->focus("item:burner");
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("knob:gas:burner@0", x, y));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true); // (no frame between: a person's press as the pointer arrives)
+	for (int k = 1; k <= 30; ++k) {
+		REQUIRE(ui->locate("knob:gas:burner@" + std::to_string(0.75 * k / 30.0), x, y));
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	double valve = 0.0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "burner") {
+			valve = v.valve;
+		}
+	}
+	CHECK_MESSAGE(valve > 0.5, "the knob on a card the keys brought up was not turned (valve " << valve << ")");
+}
+
 // (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the pointer
 // over a vessel, nothing chosen: its card is drawn; carried onto the card it stays; away from both, it goes. A burner
 // hovered shows its knobs' card, and they turn from there with nothing chosen
