@@ -41,7 +41,8 @@ runs of the chemistry, so that a player has at least twice the room (the Judge, 
 Time of the lab, by script: 62b 18 min, 63 73 min (ten of flame, most of the rest cooling, which the clock speeds up), 63a 20 min. At the clock's 60x stop 63's 73 min are 73 s.
 
 **Waiting too long in 63 loses nothing** (trial runs, `chem_tool`): boiled 8 min and not 3, 15.4 g; boiled 15 min, dry and white at 469 C, the glass
-at 77 % of what cracks it, then the bench's water poured on at 60 C: 8.6 g; three hours of growing are only a longer wait.
+at 77 % of what cracks it, then the bench's water poured on at 60 C: 8.6 g; three hours of growing are only a longer wait. That is over a low flame (valve 0.15). Over a full one the glass cup is warned of at 100 s and
+cracks at 149 s, the warning saying why (the heat through its glass); the third hint says to turn the burner low.
 
 ## Tests (`native/tests/game/test_puzzles_1760.cpp`)
 
@@ -51,6 +52,8 @@ at 77 % of what cracks it, then the bench's water poured on at 60 C: 8.6 g; thre
   paper as they are do not win; the screen never says the name it asks for, nor after a wrong one.
 - The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables. PZ1 plays each solution on the
   screen's own bench.
+
+passes on base: goals: a plain bench's slot says the label it asks for (Stage 1249, Stage 1760): it holds what the stage keeps, an open bench's slot, so that the secret bench's check would see the words were they drawn
 
 ## Not covered
 
