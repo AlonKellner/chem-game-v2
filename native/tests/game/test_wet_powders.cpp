@@ -426,9 +426,9 @@ void tipped_smoothly(const std::string &items, const std::string &tip) {
 		told << " " << rows[k];
 	}
 	const double way = std::fabs(rows.back() - rows.front());
-	double share = 0.0;
+	double share = 0.0; // (its pores, at sand's packing of half (bed_share), as many as its solids; the share in 128ths)
 	for (const lab::ItemView &i : ui->lab().view().items) {
-		share = i.id == "beaker" ? lab::optics_wet_share(i, i.liquid_ml) : share;
+		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 	}
 	const double settles = 0.244 - share * SPAN; // (the share its liquid wets, its row between dry and under water)
 	MESSAGE("the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << std::max(MOST * way, SPAN / 50.0) << "); its last " << rows.back() << ", the share " << share << " its liquid wets " << settles);
@@ -441,18 +441,21 @@ void tipped_smoothly(const std::string &items, const std::string &tip) {
 } // namespace
 
 TEST_CASE("wet powders: a damp heap half tipped out, what it keeps drawn from as wet as it was, not wetter at once (Stage 1753)") {
+	// (held damp before the tip and at the share its liquid wets after, as well as smooth: the fourth review)
 	tipped_smoothly(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.5}}},
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]})",
 		R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 1})");
 }
 
 TEST_CASE("wet powders: damp sand tipped onto a heap as damp stays as damp, never drier at once and then darkening (Stage 1753)") {
+	// (held damp before the tip and at the share its liquid wets after, as well as smooth: the fourth review)
 	tipped_smoothly(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.25}}},
 		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.5}}})",
 		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
 }
 
 TEST_CASE("wet powders: dry sand tipped onto a damp heap pales it as its grains land, never at once (Stage 1753)") {
+	// (held damp before the tip and at the share its liquid wets after, as well as smooth: the fourth review)
 	tipped_smoothly(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.25}}},
 		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}}})",
 		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
