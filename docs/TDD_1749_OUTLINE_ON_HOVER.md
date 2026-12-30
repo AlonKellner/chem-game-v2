@@ -80,7 +80,7 @@ has its knob pressed at once: a guard test (it passes without a change: the revi
 
 passes on base: booknotes: a burner's card brought up by the keys has its knob pressed at once, before the hover's wait (Stage 1749): a guard, not a fail-first: the review's order (a press before the 0.2 s hover wait) could not be made to fail on the stage's code or on main; it holds that the knob answers at once on both.
 
-passes on base: tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame (Stage 1749, review of e8519e662): main's chosen vessel also draws a line to the far end that eases in by frames (no hover ring existed to jump); the test holds the same smoothness on both and fails on the stage's own earlier tip (169 of 255 in the first frame), which is the fault it was written for.
+passes on base: tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame; it goes the same way (Stage 1749, review of e8519e662): main's chosen vessel also draws a line to the far end that eases in by frames (no hover ring existed to jump); the test holds the same smoothness on both and fails on the stage's own earlier tip (169 of 255 in the first frame), which is the fault it was written for.
 
 ### Review of 98c717df6 (round 4), and of c80b0761e (round 5)
 
