@@ -1690,6 +1690,7 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load"),
+		derived<Goal>({ "fault" }, "(Stage 1758) a term that began within its limit and has broken it, worked out again with progress each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the
 		// terms' own `worst`, which IS saved -- a loaded bench remembers what reached the person and says so again
 		derived<Goal>({ "lost", "lost_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });
