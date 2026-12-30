@@ -1141,6 +1141,7 @@ struct Ui::Impl {
 	// (Stage 301, GAME_SPEC §13.20 Side by side) the pair's two labs at once: each half a face of this screen (its draw and
 	// its optics this screen's, its face swapped in), at §13.17's places; this screen's own draw the frame around them
 	bool pair_sides = false;
+	static constexpr int MOD_KEYS = 32; // (Stage 1745) the press came from the keys (a journal gives kb_pressing back; an older one has no such bit)
 	static constexpr int MOD_SCREEN = 16; // (with Ui::Mod's) a point given is the screen's own, not the window's
 	int pointer_half = -1; // the half the pointer was last over (-1: neither, or not side by side)
 	float pointer_sx = -1.0f, pointer_sy = -1.0f; // where it is on the screen (before the view's): each half's ghost of it
@@ -2405,6 +2406,7 @@ struct Ui::Impl {
 	// (Stage 1745) the pouring vessel's pair before the press: held over a vessel it can pour into, its chips (not pinned) shown, the pair stands faintly
 	// where the pointer rested (bar_x, bar_y), in place of the grey card; the target's pair comes at the press
 	bool faint_bars() const;
+	bool pair_takes(float x, float y) const; // (Stage 1745) a pointer's press at this screen point is the faint pair's: never a key's
 	std::optional<Bar> faint_bar() const;
 	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
 	double faint_at = 0.0;

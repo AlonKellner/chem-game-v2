@@ -1620,6 +1620,10 @@ auto Ui::Impl::side_follow() -> bool {
 	return was != pour_layers;
 }
 
+auto Ui::Impl::pair_takes(float x, float y) const -> bool {
+	return faint_bars() && !kb_pressing && faint_rect().has(x, y);
+}
+
 auto Ui::Impl::faint_bars() const -> bool {
 	if (tap_fill >= 0 || pouring || !hovering_chips() || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return false;

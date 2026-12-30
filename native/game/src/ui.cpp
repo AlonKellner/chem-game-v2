@@ -699,6 +699,12 @@ void Ui::hand_rests(double seconds) {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if ((mods & Impl::MOD_KEYS) != 0) { // (Stage 1745) a replay of a key's press: it is the keys' again (kb_pressing; recorded again below)
+		const bool was = std::exchange(impl_->kb_pressing, true);
+		pointer(x, y, down, mods & ~Impl::MOD_KEYS);
+		impl_->kb_pressing = was;
+		return;
+	}
 	if (impl_->woken(down)) {
 		return; // (Stage 1079) it woke the screen, no more
 	}
@@ -723,7 +729,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	const bool screen_given = (mods & Impl::MOD_SCREEN) != 0 || m.kb_pressing;
 	mods &= ~Impl::MOD_SCREEN;
 	const float rec_x = x, rec_y = y; // (recorded as given)
-	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0);
+	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0) | (m.kb_pressing ? Impl::MOD_KEYS : 0);
 	if (m.pair_sides && !screen_given) {
 		int k = 0;
 		if (!m.window_to_half(x, y, k)) {

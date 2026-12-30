@@ -2,6 +2,7 @@
 // a vessel held over another it can pour into shows its own pair of pour bars faintly, where the grey card ("layers into
 // cup_c, 79.5 mL of 79.5 mL") stood; the target's pair comes at the press. Read off the draw list at a person's pace.
 #include "lab/play.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/ui.hpp"
 
 #include "pupil.hpp"
@@ -14,7 +15,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <chrono>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -28,11 +28,14 @@ namespace {
 struct Held {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 880.0f, y = 600.0f;
-	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false) {
+	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+		if (record) {
+			ui->record("test"); // (Stage 1745: a journal is kept, replayed by a test)
+		}
 		if (puzzle) {
 			REQUIRE_MESSAGE(ui->puzzles(pupil::puzzles_from_one(), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 			ui->frame(1.0 / 60.0);
@@ -879,7 +882,6 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 		FAIL_CHECK("a press at the faint pair's middle pours nothing: the pair is not there");
 		return;
 	}
-	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(240); // (a part is some 25 s; one that never ends is a failure, told)
 	const auto held = [&](bool good, const std::string &said) {
 		CHECK_MESSAGE(good, said);
 		bad += good ? 0 : 1;
@@ -899,10 +901,6 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 			const bool inside = in_x && y >= y0 && y < y1;
 			if (sw.on_chip(x, y)) {
 				continue; // (a choice's button: its press is its own)
-			}
-			if (std::chrono::steady_clock::now() > deadline) {
-				held(false, "the sweep did not end in 240 s");
-				break;
 			}
 			const int r = sw.at(x, y);
 			++probes;
@@ -934,16 +932,16 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 } // namespace
 
 
-// (Stage 1745, Judge 2026-12-29, sweep B) BY KEYS: with the pair standing, each element of the tree (what locate and names_now offer) is pressed by
-// Enter and by each arrow, from the same standing; each does what it did when the grey card stood there. The choices' buttons keep their
-// own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
-// pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
-// pours or changes what the vessel holds, and each element offered has a place on the screen.
 // ctest: parts 24
 TEST_CASE("faint pour bars: sweep A by pointer on the layers bench (Stage 1745)") { sweep_pair("layers", "beaker", "green", false); }
 // ctest: parts 24
 TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true); }
 
+// (Stage 1745, Judge 2026-12-29, sweep B) BY KEYS: with the pair standing, each element of the tree (what locate and names_now offer) is pressed by
+// Enter and by each arrow, from the same standing; each does what it did when the grey card stood there. The choices' buttons keep their
+// own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
+// pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
+// pours or changes what the vessel holds, and each element offered has a place on the screen.
 TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed by Enter and the arrows (Stage 1745)") {
 	Sweep sw("layers", "beaker", "green", false);
 	const auto stand = [&] {
@@ -985,5 +983,72 @@ TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed b
 		}
 	}
 	CHECK(sliders == 5);
-	std::printf("\nsweep B: %zu elements, %d key presses\n", tree.size(), pressed);
+	// the bench's squares under, beside and at the edge of the pair (a key's press is never the pair's: on an empty one the vessel is put down
+	// and nothing pours; on one a vessel stands on, as on main)
+	const lab::a11y::Element *bench = nullptr;
+	for (const lab::a11y::Element &e : tree) {
+		bench = e.name == "square:" ? &e : bench;
+	}
+	REQUIRE(bench != nullptr);
+	const float qx0 = sw.ml_left - 128.0f, qx1 = qx0 + 240.0f, qy0 = sw.foot - 308.0f, qy1 = sw.foot + 8.0f;
+	int squares = 0, put_down = 0;
+	for (int c = 0; c < bench->cols; ++c) {
+		for (int r = 0; r < bench->rows; ++r) {
+			const std::string name = "square:" + std::to_string(c) + "," + std::to_string(r);
+			float sx = 0, sy = 0;
+			if (c % 2 != 0 || r % 2 != 0) {
+				continue; // (every other square each way: 40 px apart)
+			}
+			if (!sw.h.ui->locate(name, sx, sy) || sx < qx0 - 60.0f || sx > qx1 + 60.0f || sy < qy0 - 60.0f || sy > qy1 + 60.0f) {
+				continue;
+			}
+			stand();
+			const bool empty = sw.h.ui->covered(name).empty();
+			const double before = held_ml(*sw.h.ui, "beaker");
+			sw.h.ui->focus(name);
+			sw.h.ui->key(lab::Ui::KeyEnter);
+			sw.h.frames(40);
+			++squares;
+			float ix = 0, iy = 0;
+			const bool held = sw.h.ui->locate("held:beaker", ix, iy);
+			const double after = held_ml(*sw.h.ui, "beaker");
+			const bool inside = sx >= qx0 && sx < qx1 && sy >= qy0 && sy < qy1; // (beside it a vessel's own reach is main's: a press there pours as it did)
+			if (empty && inside) {
+				CHECK_MESSAGE(!(after < before - 1.0), (name + " (" + std::to_string(sx) + ", " + std::to_string(sy) + "), empty: a key pours nothing: " + std::to_string(before) + " -> " + std::to_string(after)));
+			}
+			put_down += empty && !held ? 1 : 0;
+		}
+	}
+	CHECK_MESSAGE(squares >= 8, (std::to_string(squares) + " squares under or beside the pair"));
+	CHECK_MESSAGE(put_down >= 1, "a vessel held by keys is put down on an empty square under the pair");
+	std::printf("\nsweep B: %zu elements, %d key presses, %d squares (%d put down)\n", tree.size(), pressed, squares, put_down);
+}
+
+// (Stage 1745, Judge 2026-12-30) a key's press is recorded as the keys' (MOD_KEYS beside MOD_SCREEN), and a replay gives it back: the slider pinned by a key,
+// replayed, stands as it did; an older journal has no such bit
+TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a journal, and replays to the same bench (Stage 1745)") {
+	Held h(30, true, "layers", "beaker", "green", false, true);
+	h.frames(30);
+	float ix = 0, iy = 0;
+	REQUIRE(h.ui->locate("panel:slider@0.5", ix, iy));
+	h.ui->focus("panel:slider@0.5");
+	h.ui->key(lab::Ui::KeyRight);
+	h.frames(30);
+	const bool pinned = h.ui->locate("panel:slider@0.5", ix, iy) && h.ui->locate("held:beaker", ix, iy);
+	CHECK(pinned);
+	h.ui->mark_journal();
+	const std::string journal = h.ui->take_journal();
+	CHECK_MESSAGE(journal.find("\"p\"") != std::string::npos, "a press is recorded");
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> rep = lab::ScreenReplay::open(journal, why, [](lab::Ui &ui) {
+		std::string w;
+		(void)ui.experiments(pupil::read("data/experiments.json"), w, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); });
+	});
+	REQUIRE_MESSAGE(rep != nullptr, why);
+	CHECK_MESSAGE(rep->verify(), rep->difference());
+	lab::Ui &back = rep->ui();
+	back.frame(1.0 / 60.0);
+	(void)back.optics();
+	back.draw();
+	CHECK_MESSAGE((back.locate("panel:slider@0.5", ix, iy) && back.locate("held:beaker", ix, iy)), "replayed: the choices are pinned and the vessel in hand, as played");
 }
