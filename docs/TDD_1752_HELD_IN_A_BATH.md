@@ -101,7 +101,7 @@ A bed raised by more of the same solid was tried as a smaller case of the first:
 
 ## Records
 
-Four experiments stand a vessel in a bath and moved; made again on the runners, listed for the user (`make approvals`, after the land). A vessel held
+Five experiments stand a vessel in a bath and moved (`alum`'s move was found by the train, not by this stage: its request did not say it); made again on the runners, listed for the user (`make approvals`, after the land). A vessel held
 off the floor touches less of the bath, so it cools, freezes or warms more slowly. What each experiment is asked keeps its answer:
 
 | Experiment | Its last step ends at the lab's step | Its answer |
@@ -110,5 +110,10 @@ off the floor touches less of the bath, so it cools, freezes or warms more slowl
 | `freezing_ideal` | 773, now 813 | the ideal water freezes at 0 C as before; the real one reaches -9.64, now -9.77 C before it freezes (0.6) |
 | `mixtures` | 2238, now 2297 | boiling points 78.09, 81.37, 86.38, now 78.07, 81.35, 86.35 C (1.0) |
 | `lechatelier` | 315, now 356 | every shift the same way as before |
+| `alum` | 66255, now 66355 | the yield 75.020, now 75.015 % |
 
-Beyond their resolution are the baths' and vessels' own amounts on the way (ice left, water melted, salt dissolved): 17, 43, 15 and 17 readings.
+Beyond their resolution are the baths' and vessels' own amounts on the way (ice left, water melted, salt dissolved): 17, 43, 15 and 17 readings; `alum`'s list is the train's, 23 lines.
+
+`alum`'s pace: its samples are cut again on the play that moved, and its old slow stretch (step 26, the water boiled off; owed to Stage 1376) counts
+1718 steps in a sample over the 1691 owed, as main's own does on that cut. At 100x its last part takes 4045 steps over the 3994 owed: 19 are the cut's
+(main's own 4013), 32 (0.8 %) this stage's. The three ceilings are written so, allowed by the inbox (2026-12-30).
