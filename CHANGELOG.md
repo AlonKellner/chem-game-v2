@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1755; what Stage 1752 also moved)
+
+- `docs/TDD_1755_WHAT_1752_ALSO_MOVED.md`. A fix forward of Stage 1752: `demo`'s and `dumas`'s records made again, whose vessels stand in a bath too, and
+  puzzle 41's log asked for its bath's melting, where it froze before the bath held as much water as ice.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
