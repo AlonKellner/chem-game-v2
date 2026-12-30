@@ -156,3 +156,27 @@ tip. On main (the same play, at the main commit read): `zoom_in_again` hole_most
 3.5 % holes in the mean for that mark, the other marks as recorded; `pan` holds nothing (nothing moved). So the mark that
 moves is one main already fails, by a few more sampled pixels. Not re-recorded here. `pan.json` and `floor.json` (the
 other plays that click "fit", with `flicker` and `shadow_pan`) have no GPU record of their own in `bench/carry/`.
+
+## The opening in the Godot host (the Judge, 12-30: puzzles 1, 5 and 26 "too far out")
+
+Read in the host itself, from the list (menu: experiments, puzzles, the puzzle), every frame's view printed (`LAB_VIEW_PRINT=1`),
+on a 1920 x 1080 screen, main's opening (the base of this branch) against this tip:
+
+| puzzle | main: scale, view x, y | this tip: scale, view x, y |
+| --- | --- | --- |
+| 1 `carry_safely` | 1.256, -243.1, -183.3 | 1.712, -680.6, -769.3 |
+| 5 `no_room` | 4.000, -2838.1, -3040.0 | 4.000, -2838.1, -3240.0 |
+| 26 `both_alone` | 1.337, -263.6, -326.3 | 1.823, -708.5, -888.9 |
+
+The tip's view stands from the first frame and does not change in the 240 frames after (no glide owed). Stills of the three, before
+and after, in `~/Library/Caches/chem-game-v2/evidence/stage-1669/` (`before_*.png`, `after_*.png`). The host agrees with the native
+test (`LAB_OPEN_PRINT=1`: 1.8231, 1.71228, 4). The window's size is not used for the view: the host draws the screen's own
+1920 x 1080 and scales it to the window, so a full-screen window shows these pictures larger or smaller, not a different fit; this
+is read from the host's code and from the room printed with each frame (0 64 1920 1080), not played at a second window size.
+
+New case: "a puzzle opened after the view was changed in another one opens at its own fit" (each of the three opened on one screen after
+a zoom, a pan and the whole view in the one before, held to the view it has opened alone).
+
+**The two print aids**, kept: `LAB_VIEW_PRINT` (host `optics_frame`, one static `getenv` read once, then a bool test a frame) and
+`LAB_BENCH` (`engines/godot/tools/play.gd`, one `getenv` at the play's start) cost nothing measurable when off and print or load
+nothing without their variable.

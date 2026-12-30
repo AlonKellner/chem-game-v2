@@ -10,6 +10,8 @@
   pull owed and paid over a quarter second of the screen's clock (the fit button goes home the same way); a pan or a zoom
   in drops it (GAME_SPEC §13.1); the pan is the room's as before. The way from a vessel under the tap to its fill bar is the bar's
   (`tap_stand_frame`): a hand going straight from a small vessel to its bar keeps it.
+  Puzzles 1, 5 and 26 open in the Godot host at their fit (1.71x, 4x, 1.82x where main opened at 1.26x, 4x, 1.34x), read frame by frame
+  and shown in stills; a puzzle opened after the view was changed in another opens at its own fit (a case).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

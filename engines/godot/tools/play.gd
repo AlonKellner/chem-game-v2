@@ -9,6 +9,7 @@ func _initialize() -> void:
 	root.add_child(view)
 	var lab := ChemLab.new(); lab.progress_path = ""; lab.packs_folder = ""; lab.authored_folder = ""; lab.pictures_path = "" # (Stage 1731) the player's own files are not a tool's
 	lab.tutorial_path = "" # no tutorial: every gesture is taken
+	if OS.get_environment("LAB_BENCH") != "": lab.bench_path = OS.get_environment("LAB_BENCH") # (Stage 1669, a look's aid: the play begins on this bench, a puzzle's file)
 	view.add_child(lab)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await process_frame
