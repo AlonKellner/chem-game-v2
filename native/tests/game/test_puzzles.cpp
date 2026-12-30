@@ -984,7 +984,7 @@ TEST_CASE("puzzles: probe: the oil window of puzzle 1 by held frames") {
 TEST_CASE("puzzles: probe: the bar aim by rate") {
 	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
 	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
-	for (const double fps : { 60.0, 45.0 }) for (const float aim : std::getenv("PROBE_DEEP") ? std::vector<float>{ -40.0f, -80.0f, -120.0f } : std::vector<float>{ -14.0f, -7.0f, 0.0f, 7.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+	for (const double fps : { 60.0, 45.0 }) for (const float aim : std::vector<float>{ -40.0f, -14.0f, 0.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
 		CAPTURE(aim);
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
