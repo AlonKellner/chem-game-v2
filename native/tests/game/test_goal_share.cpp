@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <regex>
@@ -88,6 +89,76 @@ int alpha_of(lab::Ui &ui, const std::string &text) {
 void must(lab::Ui &ui, const std::string &command) {
 	std::string why;
 	REQUIRE_MESSAGE(ui.lab().command(command, why), why << ": " << command);
+}
+
+// the shipped puzzles' upper limits (at most, below) on a solid, written by hand from data/species.json (phase "s"), not asked of
+// the code: the goals that have one, with how many; a card says "solid ..." for exactly these (Stage 1758)
+const std::map<std::string, int> &solid_limits() {
+	static const std::map<std::string, int> held{
+		{ "puzzles/ammonia_keeps_copper.json rust", 2 },
+		{ "puzzles/base_leaves.json salt", 1 },
+		{ "puzzles/both_alone.json saltpetre", 1 },
+		{ "puzzles/both_alone.json salt", 1 },
+		{ "puzzles/chalk_off_rust.json rust", 1 },
+		{ "puzzles/chalk_with_acid.json chalk", 1 },
+		{ "puzzles/clean_chalk.json chalk", 1 },
+		{ "puzzles/cloud.json clear", 1 },
+		{ "puzzles/copper_from_blue.json copper", 2 },
+		{ "puzzles/copper_from_dust.json copper", 1 },
+		{ "puzzles/copper_round.json red", 3 },
+		{ "puzzles/count_the_acid.json small_gone", 1 },
+		{ "puzzles/count_the_acid.json big_gone", 1 },
+		{ "puzzles/everything_back.json salt", 2 },
+		{ "puzzles/everything_back.json chalk", 2 },
+		{ "puzzles/everything_back.json rust", 2 },
+		{ "puzzles/filter_hot.json sand", 1 },
+		{ "puzzles/heavier_for_size.json al", 2 },
+		{ "puzzles/heavier_for_size.json fe", 2 },
+		{ "puzzles/heavier_for_size.json pb", 2 },
+		{ "puzzles/hot_without_fire.json dissolved", 1 },
+		{ "puzzles/make_solids.json chalk", 4 },
+		{ "puzzles/make_solids.json barium_white", 4 },
+		{ "puzzles/make_solids.json blue_flakes", 4 },
+		{ "puzzles/make_solids.json rust", 4 },
+		{ "puzzles/make_solids.json zinc_white", 4 },
+		{ "puzzles/no_room.json chalk_gone", 1 },
+		{ "puzzles/no_room.json water_kept", 1 },
+		{ "puzzles/not_that_one.json magnesium", 1 },
+		{ "puzzles/nothing_takes.json salt_in", 2 },
+		{ "puzzles/nothing_takes.json chalk_in", 1 },
+		{ "puzzles/nothing_takes.json sand_out", 2 },
+		{ "puzzles/one_burner.json salt_dissolved", 1 },
+		{ "puzzles/one_burner.json saltpetre_dissolved", 1 },
+		{ "puzzles/pink_saved.json pink_saved", 2 },
+		{ "puzzles/pink_washed.json pink_kept", 1 },
+		{ "puzzles/red_out_of_black.json copper", 2 },
+		{ "puzzles/rust_clean.json rust", 1 },
+		{ "puzzles/same_room.json al", 2 },
+		{ "puzzles/same_room.json fe", 2 },
+		{ "puzzles/same_room.json pb", 2 },
+		{ "puzzles/same_weight.json al", 2 },
+		{ "puzzles/same_weight.json fe", 2 },
+		{ "puzzles/same_weight.json pb", 2 },
+		{ "puzzles/sharp_or_deep.json dissolved", 1 },
+		{ "puzzles/spend_the_acid.json chalk", 1 },
+		{ "puzzles/swap.json chalk_in", 1 },
+		{ "puzzles/swap.json salt_in", 1 },
+		{ "puzzles/three_metals.json brown", 2 },
+		{ "puzzles/three_metals.json blue", 2 },
+		{ "puzzles/three_metals.json white", 2 },
+		{ "puzzles/too_little_water.json all_saltpetre", 1 },
+		{ "puzzles/too_much.json rust", 1 },
+		{ "puzzles/too_much.json white", 1 },
+		{ "puzzles/too_much_salt.json all_salt", 1 },
+		{ "puzzles/two_in_one.json both_gone", 2 },
+		{ "puzzles/two_small_cups.json cup_1_clear", 2 },
+		{ "puzzles/two_small_cups.json cup_2_clear", 2 },
+		{ "puzzles/two_small_cups.json salt_used", 1 },
+		{ "puzzles/two_small_cups.json saltpetre_used", 1 },
+		{ "puzzles/wait_pour.json chalk_clean", 1 },
+		{ "puzzles/wrong_kept.json dry_salt", 1 },
+	};
+	return held;
 }
 
 } // namespace
@@ -262,6 +333,90 @@ TEST_CASE("goal share: the words of a broken temperature: \"too hot\", never \"t
 	CHECK_FALSE(drawn(*ui, "too much"));
 }
 
+namespace {
+std::unique_ptr<lab::Ui> puzzle(const std::string &name) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/" + name + ".json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 40);
+	return ui;
+}
+bool any_text(lab::Ui &ui, const std::string &part) {
+	for (const std::string &t : texts(ui)) {
+		if (t.find(part) != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+std::string tipping(const char *from, const char *to, const char *species) {
+	return std::string(R"({"do": "tip", "from": ")") + from + R"(", "to": ")" + to + R"(", "all": true, "species": ")" + species + R"("})";
+}
+std::string pouring(const char *from, const char *to, int ml) {
+	return std::string(R"({"do": "pour", "from": ")") + from + R"(", "to": ")" + to + R"(", "ml": )" + std::to_string(ml) + "}";
+}
+void hover(lab::Ui &ui, const std::string &goal) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui.locate("goals:" + goal, x, y));
+	ui.pointer(x, y, false);
+	frames(ui, 40);
+}
+} // namespace
+
+TEST_CASE("goal share: a solid that lies there is no fault: too_much_salt with the salt tipped in reads no red, and its card says \"solid table salt\" (Stage 1758, review)") {
+	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt");
+	must(*ui, tipping("salt", "cup", "sodium_chloride"));
+	must(*ui, R"({"do": "wait", "seconds": 5})");
+	frames(*ui, 60);
+	const std::string row = element(*ui, "goals:all_salt")->value;
+	CHECK_MESSAGE(row.find("too much") == std::string::npos, row);
+	CHECK_FALSE(any_text(*ui, "too much"));
+	hover(*ui, "all_salt");
+	CHECK(any_text(*ui, "solid table salt: at most"));
+	CHECK_FALSE(any_text(*ui, "undissolved"));
+}
+
+TEST_CASE("goal share: the faults that stay: oil in the acid cup (Stage 1758, review)") {
+	std::unique_ptr<lab::Ui> apart = puzzle("pour_apart");
+	must(*apart, pouring("layers", "cup_a", 5));
+	must(*apart, R"({"do": "wait", "seconds": 2})");
+	frames(*apart, 60);
+	CHECK(element(*apart, "goals:acid_in_a")->value.find("too much") == 0);
+	hover(*apart, "acid_in_a");
+	CHECK(any_text(*apart, "oil: at most 1.500 g"));
+	CHECK(any_text(*apart, "#1: too much oil"));
+}
+
+TEST_CASE("goal share: the faults that stay: a total mass over its limit says \"too heavy\" (Stage 1758, review)") {
+	// a cup of 5 g of water on an 80 g wall asked to hold at most 20 g (its wall not counted); 30 g more poured in is 35 g
+	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "a", "at": [0, 0], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "contents": {"water": {"g": 5}}},
+		{"id": "b", "at": [4, 0], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "contents": {"water": {"g": 30}}}],
+	"goals": [{"id": "light", "name": "kept light", "slot": 1, "item": "a", "terms": [
+		{"quantity": {"what": "mass_g"}, "compare": "at_most", "value": 20}]}]})";
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	CHECK(element(*ui, "goals:light")->value == "met");
+	must(*ui, pouring("b", "a", 30));
+	must(*ui, R"({"do": "wait", "seconds": 1})");
+	frames(*ui, 60);
+	CHECK(element(*ui, "goals:light")->value == "too heavy");
+	CHECK(drawn(*ui, "too heavy"));
+}
+
+TEST_CASE("goal share: the words read the term that broke, never a solid: chalk lying in the acid with salt tipped in names the sodium (Stage 1758, review)") {
+	std::unique_ptr<lab::Ui> ui = puzzle("nothing_takes");
+	must(*ui, tipping("chalk", "acid", "calcium_carbonate"));
+	must(*ui, tipping("salt", "acid", "sodium_chloride"));
+	must(*ui, R"({"do": "wait", "seconds": 5})");
+	frames(*ui, 60);
+	hover(*ui, "chalk_in");
+	CHECK_FALSE(any_text(*ui, "too much solid"));
+	CHECK(any_text(*ui, "too much sodium"));
+}
+
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pair_bench(), why);
@@ -290,7 +445,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	const std::regex phase(R"(\((s|l|g|aq)\))");
 	const std::regex unit_twice(R"(\((g|mol|mL|C|kPa|%|nm)\))");
 	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) |\n|---|---|---|---|---|---|---|---|\n";
-	int goals = 0, cards = 0, secret_goals = 0;
+	int goals = 0, cards = 0, secret_goals = 0, solid_checked = 0;
 	std::set<std::string> secret_files;
 	for (const nlohmann::json &p : all["experiments"]) {
 		const std::string path = p["bench"];
@@ -338,13 +493,26 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 				const bool cut_short = !t.empty() && t.back() == ':';
 				CHECK_MESSAGE(!cut_short, path << " " << g.id << ": a line cut short: \"" << t << "\"");
 			}
-			// (review) "undissolved" is said only of a limit on a solid in a goal that asks for its ions dissolved
-			bool asks_ions = false;
-			for (const lab::GoalTerm &t : g.terms) {
-				asks_ions = asks_ions || lab::dissolving_toward(t);
-			}
-			for (const std::string &t : texts(*ui)) {
-				CHECK_MESSAGE((asks_ions || t.find("undissolved") == std::string::npos), path << " " << g.id << ": undissolved without its ions asked: " << t);
+			// (Stage 1758) a card line says "solid ..." for exactly the limits on a solid, counted by hand in solid_limits(): on the
+			// card of THIS goal (its last line begins "#k:" for its place k), whichever else the pointer left fading
+			{
+				std::size_t place = 0;
+				const std::vector<lab::Goal> &list = ui->lab().view().goals;
+				for (std::size_t k = 0; k < list.size(); ++k) {
+					place = list[k].id == g.id ? k + 1 : place;
+				}
+				int solid_lines = 0;
+				bool this_card = false;
+				for (const std::string &t : texts(*ui)) {
+					solid_lines += t.rfind("solid ", 0) == 0 ? 1 : 0;
+					this_card = this_card || t.rfind("#" + std::to_string(place) + ": ", 0) == 0;
+				}
+				if (this_card && !secret) { // (a secret bench shows its name and state alone)
+					++solid_checked;
+					const auto want = solid_limits().find(path + " " + g.id);
+					const int expected = want == solid_limits().end() ? 0 : want->second;
+					CHECK_MESSAGE(solid_lines == expected, path << " " << g.id << ": " << solid_lines << " card lines say solid, the list says " << expected);
+				}
 			}
 			cards += card ? 1 : 0;
 			ui->pointer(960.0f, 540.0f, false);
@@ -355,6 +523,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	CHECK(secret_goals >= 12);
 	CHECK(secret_files.size() == 12); // (the twelve secret benches the stage was told of)
 	CHECK(cards >= goals * 9 / 10);
+	CHECK(solid_checked >= goals * 7 / 10); // (the card of the goal itself was read for most: the rest are secret benches or a card the pointer did not reach)
 	if (const char *to = std::getenv("CHEM_GOAL_TABLE")) {
 		std::ofstream(to) << table;
 	}

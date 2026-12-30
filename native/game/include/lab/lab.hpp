@@ -815,13 +815,18 @@ struct Goal {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") a term that began within its limit is broken now: the goal has a
 	// FAULT and no share (derived with `progress`, not saved)
 	bool fault = false;
+	int fault_term = -1; // (Stage 1758) which term broke (an index into terms), -1 without a fault; derived with fault
 	bool operator==(const Goal &) const = default;
 };
 
-// (Stage 1758) a term asking for ions dissolved, at least: what a solid's upper limit in the same goal is on its way to
-inline bool dissolving_toward(const GoalTerm &t) {
-	const std::string &w = t.quantity.what;
-	return t.comparison.op == Comparison::AtLeast && t.quantity.measure == "mol" && w.size() > 4 && w.compare(w.size() - 4, 4, "_ion") == 0;
+// (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
+// there is not a broken limit, it is not gone yet (it can still dissolve, burn or be filtered off), so it is never a fault
+inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
+	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
+		return false;
+	}
+	const chem::SpeciesId id = table.find(t.quantity.what);
+	return table.has(id) && table.species(id).phase == chem::Phase::Solid;
 }
 
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its

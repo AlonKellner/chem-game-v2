@@ -99,11 +99,10 @@ auto Ui::Impl::goal_chip_w() const -> float {
 
 // (Stage 1758) a term's name as the player reads it: no " (g)" unit after it (the value says its own) and no phase mark
 // ("(s)", "(l)", "(aq)", "(g)") inside it
-auto Ui::Impl::term_plain(const GoalTerm &t, const Goal *of) const -> std::string {
+auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
 	std::string w = term_name(t);
-	// (review) an upper limit on a species' grams where the same goal asks for ions dissolved is on the UNDISSOLVED part: it says so
-	const bool solid = of != nullptr && t.quantity.measure == "g" && (t.comparison.op == Comparison::AtMost || t.comparison.op == Comparison::Below) &&
-					   std::any_of(of->terms.begin(), of->terms.end(), [](const GoalTerm &o) { return dissolving_toward(o); });
+	// (Stage 1758) a limit on a solid says "solid": it lies there, it is not gone yet, and that is true of salt, chalk and iron
+	const bool solid = solid_upper_limit(lab_table(), t);
 	for (bool cut = true; cut;) { // trailing " (unit)" groups
 		cut = false;
 		if (!w.empty() && w.back() == ')') {
@@ -134,7 +133,7 @@ auto Ui::Impl::term_plain(const GoalTerm &t, const Goal *of) const -> std::strin
 	if (w.size() > 7 && w.compare(w.size() - 7, 7, " amount") == 0) {
 		w.erase(w.size() - 7); // ("chloride ion amount": the unit says amount)
 	}
-	return solid ? "undissolved " + w : w;
+	return solid ? "solid " + w : w;
 }
 
 // (Stage 1758) THE FAULT: a term that began within what it asks and has gone out of it. Its words take the percent's
@@ -144,13 +143,12 @@ auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
 		return {};
 	}
 	const std::string held = goal_held(g);
-	for (const GoalTerm &t : g.terms) {
-		if (!t.started || !meets(t.comparison, t.from, std::nullopt)) {
-			continue;
-		}
+	// (Stage 1758) the term goal_progress noted as broken, never one the words look for themselves
+	if (g.fault_term >= 0 && g.fault_term < static_cast<int>(g.terms.size())) {
+		const GoalTerm &t = g.terms[static_cast<size_t>(g.fault_term)];
 		const std::optional<double> v = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 		if (!v || meets(t.comparison, *v, std::nullopt)) {
-			continue;
+			return {};
 		}
 		const Comparison &c = t.comparison;
 		if (yes_no(t.quantity)) {
@@ -166,7 +164,7 @@ auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
 		if (t.quantity.what == "mass_g") {
 			return over ? "too heavy" : "too light";
 		}
-		return std::string(over ? "too much " : "too little ") + term_plain(t, &g);
+		return std::string(over ? "too much " : "too little ") + term_plain(t);
 	}
 	return {};
 }
@@ -597,7 +595,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
-					std::vector<std::string> own = wrapped(term_plain(t, &g) + ": " + limit, 44);
+					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
 					if (!now.empty() && !own.empty() && own.back().size() + 2 + now.size() <= 44) {
 						own.back() += ", " + now; // beside the limit where it fits; else a line of its own (no comma left at a line's end)
 					} else if (!now.empty()) {

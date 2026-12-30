@@ -4545,7 +4545,7 @@ struct Ui::Impl {
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	float chip_fault_to(const Goal &g) const; // likewise the fault words
 	std::string goal_fault_words(const Goal &g) const; // "too much salt": the first broken term, in words ("" without a fault)
-	std::string term_plain(const GoalTerm &t, const Goal *of = nullptr) const; // a term's name with no unit and no phase mark
+	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};

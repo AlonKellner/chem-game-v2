@@ -11,7 +11,7 @@ goal began within is broken, says so in the percent's place. Every goal of every
 3. Several terms: the weakest; a term with no percent (gear, box) counts 0 or 100, so a row never says 100 % while one is open.
 4. Secret benches: decided by the goal's own hidden mark (`goal_counted`, the bench's classes), not a list of files; the twelve secret benches tell none.
 5. `goal_share(goal)` decides whether a percent is told (the row eases toward it; the card and tree read `goal_state`); the card is a line a term ("water: at most 8 g, now 10 g"), the unit
-   once, the everyday name where names.json has one, a limit on an undissolved solid saying "undissolved", no phase mark; a "now" that does not fit goes on its own line (no comma at a line's end).
+   once, the everyday name where names.json has one, a limit on a solid saying "solid" ("solid table salt: at most 0.02 g, now 3.10 g"), no phase mark; a "now" that does not fit goes on its own line (no comma at a line's end).
 
 ## Parts
 | part | what | test |
@@ -44,3 +44,12 @@ passes on base: goal share: several measures: the weakest, and a term that has n
 - Such an upper limit (the solid on its way into the water) is no fault while the goal asks for its ions: pouring the 10 g of salt into the cup of `too_much_salt` shows no red "too much".
 - `lighter`'s "too heavy/too light" compared the label, not `mass_g`: mended. A broken pH reads "too basic/too acidic" (the row keeps two words).
 - A case heats a cup past its 30 C limit: "too hot", never "too much". The comment in ui_impl.hpp says what `goal_share` does. Not tested alone: the mass and pH words.
+
+## Review round 3 (Opus, 6df581b82), mended as the Judge ruled (a cut, no predicate on ions)
+- **A solid that lies there is not a broken limit, it is not gone yet** (it can still dissolve, burn or be filtered off). An upper limit (at most, below) on a substance whose phase is solid by the kernel's own table (`solid_upper_limit`, not the measure, not a name's ending) is never a fault: broken, its way counts 0, no percent and no red words. `dissolving_toward` and "undissolved" are gone.
+- The card's line for such a limit begins "solid ...": "solid table salt: at most 0.02 g, now 3.10 g".
+- Everything else keeps its fault: oil or water in the acid cup, a total mass, ions, heat, pH, gear.
+- `goal_progress` notes WHICH term broke (`Goal::fault_term`, derived with `fault`); the words read that term and never look for one, so they cannot name an excused one.
+- **What it costs:** a solid in the wrong cup (iodine in the dry salt, chalk in the salt) is not red on the row; its card still tells it.
+- Tests, expected answers by hand: `too_much_salt` with the salt tipped in shows no red and its card says "solid table salt"; pour_apart's acid cup with oil reads "too much oil" (the everyday name of cyclohexane); a total mass over its limit "too heavy"; chalk lying in nothing_takes' acid with salt tipped in names the sodium and never a solid; the sweep holds the cards' "solid ..." lines to `solid_limits()`, 62 goals written by hand from species.json's phase "s" (read outside the code; secret benches and cards the pointer did not reach are not counted: 93 of 124 goals read).
+- Not played: one_cup_short's water at 45 g (the acid meeting the water spoils that bench, its own card says so; the water fault is the pair bench's "too much water" of the first case) and lighter's 49 g (no case: the mass fault is the total-mass case above).

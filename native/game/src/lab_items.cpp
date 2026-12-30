@@ -664,10 +664,7 @@ static bool amount_asked(const GoalTerm &t) {
 auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
-	bool fault = false; // (Stage 1758) a term that began within its limit and has broken it
-	// (Stage 1758, review) an upper limit on a species' grams in a goal that also asks for ions dissolved (at least, in mol) is
-	// the solid on its way into the water: breaking it for a while is the right play, so it is no fault (its way counts 0)
-	const bool dissolving = std::any_of(g.terms.begin(), g.terms.end(), [](const GoalTerm &t) { return dissolving_toward(t); });
+	int fault_term = -1; // which term broke
 	for (GoalTerm &t : g.terms) {
 		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
@@ -680,9 +677,15 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
 		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
 		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
-		least = std::min(least, judged ? term_progress(t, *judged, dissolving && t.quantity.measure == "g" ? nullptr : &fault) : 0.0);
+		// (Stage 1758) a solid's upper limit is never a fault (solid_upper_limit): broken, its way counts 0, no red words
+		bool broke = false;
+		least = std::min(least, judged ? term_progress(t, *judged, solid_upper_limit(table(), t) ? nullptr : &broke) : 0.0);
+		if (broke && fault_term < 0) {
+			fault_term = static_cast<int>(&t - g.terms.data());
+		}
 	}
-	g.fault = fault && !g.met && !g.lost;
+	g.fault = fault_term >= 0 && !g.met && !g.lost;
+	g.fault_term = g.fault ? fault_term : -1;
 	if (g.lost) {
 		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again
 	} else if (g.met) {
