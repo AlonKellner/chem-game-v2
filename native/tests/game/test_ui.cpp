@@ -4275,7 +4275,7 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 				const HandFrame &a = fr[k - 2], &b = fr[k - 1], &d = fr[k];
 				const double t = std::fabs((d.angle - b.angle) - (b.angle - a.angle)) * 60.0;
 				const double m = std::hypot((d.x - b.x) - (b.x - a.x), (d.y - b.y) - (b.y - a.y)) * 60.0;
-				if (k > let_go + 1) { // (the let-go's own two frames are judged by `judge_let_go`: the stop, no more than LET_GO_SLACK of the speed before)
+				if (k > let_go + 1) { // (the let-go's own two frames are judged by `judge_let_go`: the stop and the change of speed there, by their own readings)
 					turn = std::max(turn, t);
 					move = std::max(move, m);
 					fails_turn += t >= (dt < 1.0 / 50.0 ? 60.0 : 95.0) ? 1 : 0;
@@ -4418,11 +4418,11 @@ TEST_CASE("ui: a press again at any frame of the let-go's way back reads no more
 }
 
 // (Stage 1739; the review of 035347d14) a press and a release inside the first frames of the let-go's way back, while liquid still runs, keeps the ease: the bottle goes on
-// upright as it was, not off for the hand at the ordinary half second while still pouring; the turn's speed changes by under 10 degrees a second a frame from the let-go
-// to its rest, and the bottle ends upright
+// upright as it was, not off for the hand at the ordinary half second while still pouring; the turn's speed changes, from the press on, by no more than 1.1 times main's own tap peak (the table below), no frame after the release leaves the angle unchanged
+// while not upright, and the bottle ends upright
 TEST_CASE("ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739)") {
 	// one run: let go, `after` frames, pressed `held` frames, let go again, to rest: the worst change of the turning's speed from the press on, and the bottle's end
-	const auto run = [](double dt, int held, int after, double &end_angle) {
+	const auto run = [](double dt, int held, int after, double &end_angle, int &stopped) {
 		BarPour b;
 		std::vector<HandFrame> fr;
 		const int64_t ticks0 = b.p.ui->lab().view().ticks;
@@ -4455,6 +4455,13 @@ TEST_CASE("ui: a press and a release in the first frames of the let-go's way bac
 			turn = std::max(turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
 		}
 		end_angle = fr.back().angle;
+		// (the review of c3d288e18) the frames just after the release: while the bottle is not upright it still turns, as it did, never a frame of its angle unchanged (the dead stop the mend removed)
+		stopped = 0;
+		for (size_t k = press + static_cast<size_t>(held); k < std::min(fr.size(), press + static_cast<size_t>(held) + 3); ++k) {
+			if (fr[k - 1].angle > 1e-6 && fr[k].angle == fr[k - 1].angle) {
+				++stopped;
+			}
+		}
 		return turn;
 	};
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
@@ -4468,7 +4475,9 @@ TEST_CASE("ui: a press and a release in the first frames of the let-go's way bac
 				CAPTURE(dt);
 				CAPTURE(held);
 				CAPTURE(after);
-				const double turn = run(dt, held, after, end);
+				int stopped = -1;
+				const double turn = run(dt, held, after, end, stopped);
+				CHECK(stopped == 0);
 				CHECK(turn <= 1.1 * plain);
 				CHECK(end == 0.0);
 			}
