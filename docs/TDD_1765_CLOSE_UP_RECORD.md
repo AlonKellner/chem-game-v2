@@ -13,7 +13,7 @@ let-go with 1759's slip, so that nothing new slips into a close-up again.
   near' --step 6`, checked against it. O50 (at most 20 % of a frame's changed pixels torn) holds in every close-up frame
   but the known ones: 734 (15.97 %) and 855 (19.78 %) included.
 - `make carry-check` / `carry-record`: `MARKS=` the marks measured, `RECORD=` the record they are held to.
-- `KNOWN_WRONG`: `upright_near_854` (`carry_upright_near_854_o50`), the share clause alone, at most 47.37 %: the user's
+- `KNOWN_WRONG`: `tilt_near_732` (22.22 %) and `tilt_near_733` (21.43 %), the user's 22:49:37Z word (below); `upright_near_854` (`carry_upright_near_854_o50`), the share clause alone, at most 47.37 %: the user's
   2026-12-30 21:24:40Z "the close-up frame 854 as they are" (its cause: `docs/TDD_1759_SLIPPED.md`, "Frame 854").
 
 ## The close-up frames over 15 % (the merge, CPU, step 6)
@@ -28,8 +28,9 @@ let-go with 1759's slip, so that nothing new slips into a close-up again.
 
 Main's nine upright near frames over O50 (866 to 877, up to 25.77 %) are gone with the let-go and the slip.
 
-## Owed: 732 and 733
+## 732 and 733 known
 
 Tilt near 732 and 733 break O50 by a little more than on main (22.22 against 20.41, 21.43 against 20.95). The Judge put
-them before the user (2026-12-30). Their rows are ready in `tools/carry_record.py`, commented: until the user's word the
-record is not written (`write` refuses a run in which O50 does not hold) and this stage is not asked.
+them before the user; the user's word, 2026-12-30 22:49:37Z: "Yes to A: the close-up frames 732 at 22.2 % and 733 at
+21.4 % as they are". So the close-up record has three known rows, each at its own share and no more (`tilt_near_732`,
+`tilt_near_733`, `upright_near_854`), and every other close-up frame is held to 20 %.

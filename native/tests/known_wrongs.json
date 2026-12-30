@@ -39,6 +39,30 @@
    "decided": "the user, 2026-12-30 21:24:40Z (Stages 1739 and 1759 exceptions, asked 19:28 and 20:17, via the Inbox): \"Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are.\""
   },
   {
+   "id": "carry_tilt_near_732_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: tilt_near_732",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand, seen close (data/plays/poured.json, mark tilt near, twice the scale), on 1739's let-go with Stage 1759's slip: O50's share clause fails on frame 732, 12 of 54 (22.22 %) torn of what a move changed, 20 % allowed; the liquid's surface lags as it drains while the bottle tips to pour (main: 20.41 %). Let be there alone: frame 732, the share clause alone, at most its measured share; every figure of the close-up record held as recorded",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-30 22:49:37Z (Stages 1739 and 1759: close-up frames 732 and 733, asked 22:35, via the Inbox): \"Yes to A: the close-up frames 732 at 22.2 % and 733 at 21.4 % as they are\""
+  },
+  {
+   "id": "carry_tilt_near_733_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: tilt_near_733",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand, seen close (data/plays/poured.json, mark tilt near, twice the scale), on 1739's let-go with Stage 1759's slip: O50's share clause fails on frame 733, 21 of 98 (21.43 %) torn of what a move changed, 20 % allowed; the liquid's surface lags as it drains while the bottle tips to pour (main: 20.95 %). Let be there alone: frame 733, the share clause alone, at most its measured share; every figure of the close-up record held as recorded",
+   "until": "the rendering guard (the fast frame shown where the settling one is far from it)",
+   "decided": "the user, 2026-12-30 22:49:37Z (Stages 1739 and 1759: close-up frames 732 and 733, asked 22:35, via the Inbox): \"Yes to A: the close-up frames 732 at 22.2 % and 733 at 21.4 % as they are\""
+  },
+  {
    "id": "carry_upright_near_854_o50",
    "file": "tools/carry_record.py",
    "case": "carry_record: upright_near_854",

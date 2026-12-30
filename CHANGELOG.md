@@ -4,8 +4,8 @@
 
 - `docs/TDD_1765_CLOSE_UP_RECORD.md`. A bottle tilted, held and righted seen close (poured's near marks, twice the scale) is
   held to O50 and a record of its own (`bench/carry/poured_near.json`, ctest `carry_record_poured_near`), as the far marks
-  are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but frame 854 (the turn from
-  rest, 47.37 %), known wrong by the user's word until the turn's edges are traced at once.
+  are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but three, each known wrong by
+  the user's word at its own share: 732 and 733 (tipping to pour, 22.22 and 21.43 %) and 854 (the turn from rest, 47.37 %).
 
 ## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
 
