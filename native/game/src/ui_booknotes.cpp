@@ -1681,14 +1681,9 @@ void Ui::Impl::paint_focus_outline() {
 		}
 		room_paint = was;
 	};
-	const std::vector<int> chosen_list = focus_chosen();
-	const std::set<int> chosen_now(chosen_list.begin(), chosen_list.end());
 	for (const auto &[i, level] : focus_level) {
 		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
 			continue;
-		}
-		if (!chosen_now.count(i) && static_cast<double>(focus_cells(i, FOCUS_WIDTH)) > FOCUS_BUILD_CELLS) {
-			continue; // (a hovered or held vessel's ring too dear to build: the level on its way down is not drawn there, nothing is built for it)
 		}
 		paint_ring(complex_of(i), FOCUS_WIDTH, level);
 	}

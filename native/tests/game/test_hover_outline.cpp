@@ -482,7 +482,7 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	CHECK_MESSAGE(within, id << " " << state << ": the ring leaves the room's view");
 }
 
-TEST_CASE("hover outline: a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is counted and printed, not held (Stage 1749)") {
+TEST_CASE("hover outline: a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 3 of 7, not the aim (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
 	std::array<float, 4> xs{}, ys{};
@@ -541,6 +541,7 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf: never more than 
 	}
 	// (not held yet: a vessel's card lies over the next and keeps the hover, so a straight sweep outlines only some of the seven stops;
 	// the follow-up, a card must not take the hover from a vessel the pointer is on, is owed after the percentage stage)
+	CHECK_MESSAGE(straight_outlined >= 3, "straight sweep, seven stops: outlined only " << straight_outlined << " (a floor: it can only get better)");
 	MESSAGE("straight sweep, seven stops: outlined " << straight_outlined << ", the stop's own card up " << straight_card << "; cards up at the stops: " << cards_up);
 	// (each vessel in its turn, the pointer coming from the clear bench so no other's card stands over it: at rest it is outlined, the
 	// glass's own ring read from the optical scene, strong; a card's white lines near it are not an outline)
@@ -1102,5 +1103,72 @@ TEST_CASE("hover outline: a chosen vessel panned past the view's edge, and a til
 			ui->frame(1.0 / 60.0);
 			CHECK_MESSAGE(outside(*ui) == 0, "tilted at the edge: a piece of the ring stands outside the view at frame " << k);
 		}
+	}
+}
+
+TEST_CASE("hover outline: a chosen vessel seen very close and given up fades by its level, no step over the ease's, 0 at the end; a hovered one with the view taken to 8x in one frame does not pop (Stage 1749, review of 25c530993)") {
+	const auto ring_level = [](lab::Ui &ui, float cx, float cy, float reach, int below = 256) { // the strongest white of the ring's pieces about (cx, cy)
+		int top = 0;
+		for (const lab::DrawCommand &c : white_pieces(ui)) {
+			const int a = static_cast<int>(c.color & 0xffu);
+			if (a < below && std::fabs(c.x + c.w / 2.0f - cx) < reach && std::fabs(c.y + c.h / 2.0f - cy) < reach) {
+				top = std::max(top, a);
+			}
+		}
+		return top;
+	};
+	{ // chosen at 8x, given up by a click on the clear bench
+		std::unique_ptr<lab::Ui> ui = demo();
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->zoom(x, y, 8.0f);
+		frames(*ui, 60);
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->pointer(x, y, true, lab::Ui::ModShift);
+		ui->pointer(x, y, false, lab::Ui::ModShift);
+		float qx = x, qy = y;
+		walk(*ui, qx, qy, 960.0f, 120.0f, 30); // (the pointer off it: no card's 255 lines near the ring)
+		frames(*ui, 40);
+		const float reach_px = 70.0f * 8.0f;
+		int was = ring_level(*ui, x, y, reach_px), step = 0, frames_out = 0;
+		REQUIRE_MESSAGE(was > 150, "the chosen beaker's ring at 8x stands at " << was);
+		ui->pointer(960.0f, 120.0f, false);
+		ui->pointer(960.0f, 120.0f, true);
+		ui->pointer(960.0f, 120.0f, false);
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+			const int a = ring_level(*ui, x, y, reach_px);
+			step = std::max(step, std::abs(a - was));
+			frames_out += a > 0 ? 1 : 0;
+			was = a;
+		}
+		CHECK_MESSAGE(step <= 80, "a chosen ring at 8x went by " << step << " of 255 in a frame when given up");
+		CHECK_MESSAGE(frames_out >= 3, "its way out took " << frames_out << " frames");
+		CHECK_MESSAGE(was == 0, "it stands at " << was << " after the choice is given up");
+	}
+	{ // hovered at 1x, the view taken to 8x in one frame
+		std::unique_ptr<lab::Ui> ui = demo();
+		float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->pointer(px, py, false);
+		walk(*ui, px, py, x, y, 30);
+		frames(*ui, 40);
+		int was = ring_level(*ui, x, y, 70.0f, 255), step = 0;
+		REQUIRE_MESSAGE(was > 100, "the hovered beaker's ring stands at " << was);
+		const size_t built = ui->focus_rings_made();
+		ui->zoom(x, y, 8.0f);
+		int dearest_frame = 0;
+		for (int k = 0; k < 40; ++k) {
+			const size_t before = ui->focus_rings_made();
+			ui->frame(1.0 / 60.0);
+			REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+			const int a = ring_level(*ui, x, y, 70.0f * 8.0f, 255);
+			step = std::max(step, std::abs(a - was));
+			dearest_frame = std::max(dearest_frame, static_cast<int>(ui->focus_rings_made() - before));
+			was = a;
+		}
+		MESSAGE("a jump to 8x: " << ui->focus_rings_made() - built << " rings built, at most " << dearest_frame << " in one frame");
+		CHECK_MESSAGE(step <= 32, "a hovered ring went by " << step << " of 255 in a frame when the view jumped");
+		CHECK_MESSAGE(was == 0, "it stands at " << was << " at 8x");
 	}
 }
