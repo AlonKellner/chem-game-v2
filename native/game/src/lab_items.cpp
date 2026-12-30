@@ -622,11 +622,23 @@ auto Lab::Impl::open_if_solved() -> void {
 
 // (Stage 1227, GAME_SPEC §13.5 "A goal's progress") a term's way from where it was first read to what it compares with:
 // 1 where it is met; 0 where it has not moved toward it, or cannot (outside two values: met or not)
-static double term_progress(const GoalTerm &t, double v) {
+//
+// (Stage 1758) ONE RULE for every limit, no list of puzzles: a term that BEGAN within what it asks (an at_most that starts
+// under its limit) has no way to go -- met at the start, 100; and when it breaks it reads 0 %,
+// so a term that began over its limit is progress (the way from the start to the limit), and one that began within it is
+// held or broken. Before this a broken limit that began within read "1.0" (v - from over limit - from, clamped), which
+// is a goal not met drawn as nearly there.
+static double term_progress(const GoalTerm &t, double v, bool *broke = nullptr) {
 	if (meets(t.comparison, v, std::nullopt)) {
 		return 1.0;
 	}
 	const Comparison &c = t.comparison;
+	if (t.started && meets(c, t.from, std::nullopt) && c.op != Comparison::Reaches) {
+		if (broke != nullptr) {
+			*broke = true;
+		}
+		return 0.0; // (a broken limit has no way to go: 0 %, as it began within it)
+	}
 	double target = c.a;
 	if (c.op == Comparison::Outside) {
 		return 0.0;
@@ -649,9 +661,14 @@ static bool amount_asked(const GoalTerm &t) {
 	return amount && !kept_out && (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above);
 }
 
-auto Lab::Impl::goal_progress(Goal &g) const -> void {
+auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	// (Stage 1758, the Judge's rule) a broken upper limit on a SOLID (by the kernel's table) lies there and is not gone yet: its way
+	// is how much of what came in has gone, not 0, so a salt dissolving rises with it; a heap that just lies reads 0
+	bool solid_broke = false;
+	double solid_way = 1.0;
+	double least_rest = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
 	for (GoalTerm &t : g.terms) {
 		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
@@ -664,7 +681,39 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
 		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
 		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
-		least = std::min(least, judged ? term_progress(t, *judged) : 0.0);
+		bool broke = false;
+		const bool solid = solid_upper_limit(table(), t);
+		double put = t.put;
+		if (solid) {
+			// (the Judge's rule, round 3) what has been PUT IN so far: every rise of the reading adds (the first reading is all of it), so
+			// salt tipped in two portions reads the second portion's way from its tip, not 0; emptied (nothing in the slot) starts afresh
+			const double cur = v.value_or(0.0);
+			// `track` false (after a load): the history stays as saved, so the saved lab saves again as the same text (D2, D7)
+			if (i < 0) {
+				put = -1.0;
+				if (track) {
+					t.put = t.seen = -1.0;
+				}
+			} else {
+				put = t.seen < 0.0 ? cur : t.put + std::max(0.0, cur - t.seen);
+				if (track) {
+					t.put = put;
+					t.seen = cur;
+				}
+			}
+		}
+		const double way = judged ? term_progress(t, *judged, &broke) : 0.0;
+		if (broke && solid) {
+			solid_broke = true;
+			// how much of what came in has gone: the last grains of a dissolving salt read 99 %, a heap that just lies 0 %
+			solid_way = std::min(solid_way, put > t.comparison.a ? std::clamp((put - *judged) / (put - t.comparison.a), 0.0, 1.0) : 0.0);
+		} else {
+			least = std::min(least, way);
+			least_rest = std::min(least_rest, way);
+		}
+	}
+	if (solid_broke) {
+		least = std::min(least_rest, solid_way); // the solid reads how much of it has gone of what came in (the weakest term sets the row): 12 g tipped in for 0.17 mol never falls when the ions are met and 2 g still lie there
 	}
 	if (g.lost) {
 		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again

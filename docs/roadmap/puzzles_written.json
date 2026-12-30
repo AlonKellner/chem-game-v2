@@ -2,11 +2,6 @@
  "format": "chem-puzzles-written/1",
  "note": "Every written puzzle (PUZZLE_WALKTHROUGHS.md): shipped and compared with its text, or not built, with a reason, an owner and a date. Written by tools/written_puzzles.py (Stage 1750).",
  "unbuilt": {
-  "9": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
   "16": {
    "reason": "being built by Puzzle, with 15 and 77",
    "owner": "Puzzle",
@@ -53,11 +48,6 @@
    "until": "2027-01-05"
   },
   "53": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "59": {
    "reason": "no reason is on record: Year1's table is to give one",
    "owner": "Year1",
    "until": "2027-01-05"
@@ -202,6 +192,14 @@
    "text": "f23a1ba1d6d9c074",
    "bench": "386ca4a17fa1d361",
    "says": "same"
+  },
+  "9": {
+   "id": "small_jug",
+   "text": "5d41a695da1f194c",
+   "bench": "7d61bea2654609ad",
+   "says": "differs",
+   "differs": "a jug of 75 mL and not the tap, the title so: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, 2026-12-30"
   },
   "10": {
    "id": "wrong_kept",
@@ -484,6 +482,14 @@
    "says": "differs",
    "differs": "no measuring glasses: the bars show the mL",
    "allowed": "the Judge, 2026-12-29, who tells the user"
+  },
+  "59": {
+   "id": "saltpetre_from_two",
+   "text": "780a54a6e83fe32c",
+   "bench": "27679b668050b173",
+   "says": "differs",
+   "differs": "26 g, 23 g and 52 mL for 17, 15 and 30; 7 g asked for 8, with almost no table salt for none; no cold bath; 20 g of spare water: less water leaves solid table salt, a beaker put into ice from the boil cracks",
+   "allowed": "the Judge, 2026-12-30 (the amounts; almost no table salt)"
   },
   "60": {
    "id": "without_a_bubble",
