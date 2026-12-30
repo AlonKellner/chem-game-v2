@@ -76,7 +76,8 @@ heap all but vanished: "clear, like glass".
   an amount of liquid in or out counts too: onto a soaked bed the share it found is capped at 1 before and after, though
   liquid came. Left (the sixth review; no test reaches it): dry sand tipped within 0.3 s of a drop still easing in moves
   the heap's colour at once, as that drop's ease turns to the new bed and then ends before the fall. Two commands within
-  0.3 s are rare; the mend would keep the bed each arrival eases toward and hold the share until the fall ends. (The
+  0.3 s are rare; the mend would keep the bed each arrival eases toward and hold the share until the fall ends. (The final
+  read) It is in the ledger: `data/simplifications.json` wet_powders, a known wrong of Stage 1753. (The
   seventh review) A damp heap tipped out whole is drawn as wet as it was while its grains go, its liquid on the bed it was
   (in an emptied vessel it lay as it lay), not all of it on the grains drawn left; and whether a step's liquid wets a 128th
   of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
@@ -88,7 +89,11 @@ heap all but vanished: "clear, like glass".
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
   or dry is as before, a damp one is between. One heap still has one row: the line between its wet foot and its dry top
-  is the ledger's (C-35, narrowed to it).
+  is the ledger's (C-35, narrowed to it). (The final read) The puzzles' ice baths (100 g of crushed ice with 15 g of water)
+  were drawn wet throughout and are now near their dry row (L* 98.65 a fifth up, dry 98.75, under 110 g of water 94.18):
+  crushed ice with a little meltwater in its foot is white over it. Stage 779's known wrong, read again: the ice out of its
+  meltwater is 2.81 L* over the ice in it (95.11 against 92.30; it was 2.76, 95.03 against 92.27), the ledger's and
+  `known_wrongs.json`'s figures with it.
 
 ## Tests
 - `measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)`
@@ -162,6 +167,12 @@ heap all but vanished: "clear, like glass".
   each of the fall's first 21 frames. Counting the drawn liquid as what stays, they went to 0.096 at once and paled back
   over 0.3 s. (The tenth and eleventh reviews) Its first row is held to its share as well, between dry (0.244) and these
   pieces' own row under water (0.096, not the fine sand's 0.101): 0.166 against 0.165.
+
+- `wet powders: an ice bath of crushed ice and a little water takes the share of its bed the water wets, near its dry row,
+  as sand does (Stage 1753)` (`lab_tests`; the final read): 100 g of crushed ice in the cold, dry, with 15 g of water and
+  with 110 g. The law, set before any number was read: 109 mL of pores, 15 g wets 18/128 of them, the row the dry one less
+  that share of the way to the wet one, within a hundredth: 0.9339 against 0.9334 (dry 0.9435, wet 0.8722). Main drew it
+  wet (0.872).
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 

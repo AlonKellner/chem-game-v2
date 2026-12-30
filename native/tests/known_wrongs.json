@@ -337,7 +337,7 @@
     "warn"
    ],
    "owner": "Screen",
-   "why": "with the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 2.76 L* over the ice in it (data/simplifications.json wet_powders)",
+   "why": "with the bench at the screen's foot the view stands 80.75 px lower, and the ice out of the water reads 2.81 L* over the ice in it (data/simplifications.json wet_powders)",
    "until": "",
    "decided": "the user, 2026-12-23 (via the Inbox): q509 'B: LGTM', the provisional answer stands"
   },

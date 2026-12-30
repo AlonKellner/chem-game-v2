@@ -68,7 +68,7 @@ TEST_CASE("wet powders: crushed ice in its meltwater is seen through, whiter whe
 	CHECK(ice.low.l >= water.low.l);
 	CHECK(lab::eye_difference(water.low, ice.low) < 8.0);
 	// KNOWN WRONG (Stage 779, inbox q509 B; data/simplifications.json wet_powders): with the bench at the screen's foot the
-	// view stands 80.75 px lower, and the pixel of the ice out of the water reads 2.76 L* over the ice in it: printed, not held
+	// view stands 80.75 px lower, and the pixel of the ice out of the water reads 2.81 L* over the ice in it: printed, not held
 	WARN(ice.high.l > ice.low.l + 3.0);
 	CHECK(dry_ice.low.l > ice.low.l + 3.0);
 }
@@ -560,4 +560,33 @@ TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they 
 	MESSAGE("the pieces' row at 550 nm, frame by frame from before the tip:" << told.str() << "; at most " << far << " from its first, its share's " << was);
 	CHECK(std::fabs(rows.front() - was) <= SPAN / 50.0);
 	CHECK(far <= SPAN / 50.0);
+}
+
+// (Stage 1753, the final read) Every damp bed with a grain index takes its row by the share of its bed its liquid wets, not sand
+// alone: the puzzles' ice baths (100 g of crushed ice with 15 g of water, in the cold) were drawn wet throughout, and are now
+// near their dry row. The law, set before any number was read: 100 g of ice at 0.917 g/mL is 109 mL of solids and as much of
+// pores at a heap's packing, so 15 g of water wets 0.138 of it (to a 128th up: 18/128); its row (the scene's, 550 nm) is the dry
+// one less that share of the way to the one under 110 g, which fills them all (within a hundredth)
+TEST_CASE("wet powders: an ice bath of crushed ice and a little water takes the share of its bed the water wets, near its dry row, as sand does (Stage 1753)") {
+	const auto row = [](const std::string &contents) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(contents), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		REQUIRE(body >= 0);
+		namespace L = lab::optics_layout;
+		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+		return static_cast<double>(scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + 170)]);
+	};
+	const double dry = row(R"({"ice": {"g": 100, "particles": 2000}})");
+	const double damp = row(R"({"ice": {"g": 100, "particles": 2000}, "water": {"g": 15}})");
+	const double wet = row(R"({"ice": {"g": 100, "particles": 2000}, "water": {"g": 110}})");
+	const Seen dry_seen = seen(R"({"ice": {"g": 100, "particles": 2000}})"), damp_seen = seen(R"({"ice": {"g": 100, "particles": 2000}, "water": {"g": 15}})"),
+			   wet_seen = seen(R"({"ice": {"g": 100, "particles": 2000}, "water": {"g": 110}})");
+	const double share = 18.0 / 128.0, law = dry - share * (dry - wet);
+	MESSAGE("ice's row at 550 nm: dry " << dry << ", with 15 g of water " << damp << " (the law's " << law << "), with 110 g " << wet << "; L* a fifth up: dry " << dry_seen.low.l << ", damp " << damp_seen.low.l << ", wet " << wet_seen.low.l);
+	REQUIRE(dry - wet > 0.05); // (wet is darker: the law has a way to go)
+	CHECK(damp == doctest::Approx(law).epsilon(0.01));
 }
