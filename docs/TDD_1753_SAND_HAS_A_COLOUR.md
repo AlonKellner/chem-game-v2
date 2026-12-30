@@ -70,7 +70,9 @@ heap all but vanished: "clear, like glass".
   a heap half tipped out, or tipped onto, goes on from as wet as it was, where the old liquid over the new bed jumped. An
   arrival that has run its 0.3 s is skipped whatever it brought (its liquid is in what was there). While a tip's grains
   are drawn falling (`TIP_S`, 0.4 s, longer than the ease), the heap is drawn as wet as it is, not by the grains drawn
-  landed so far: fewer, with all of its liquid in, would be wetter, and more drier. A drop too small to
+  landed so far: fewer, with all of its liquid in, would be wetter, and more drier. (The fourth review) That holds only for
+  a tip that brought or took liquid enough to change the share of the bed it found by a 128th (`Heaped::with_liquid`): a
+  dry tip's heap follows its grains as they land, its liquid where it was, as before. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
@@ -124,11 +126,13 @@ heap all but vanished: "clear, like glass".
   more than a smoothstep's most of the way, or a fiftieth of the way from dry sand to sand under water, the larger. The
   giver 0.149 to 0.198, at most 0.0041 a frame (law 0.0045); the taker 0.150 to 0.126, at most 0.0028 (law 0.0029).
   Before: the giver to 0.102 in its first frame (0.047), the taker to 0.197 (0.046), and each a second jolt as the ease
-  ended before the fall.
-
-passes on base: wet powders: a damp heap half tipped out, what it keeps drawn from as wet as it was, not wetter at once (Stage 1753): main draws a damp heap in its wet colour throughout (Stage 457), so a tip moves no row there; the jump it catches is this stage's own ease's (0.047 in the first frame before its mend)
-
-passes on base: wet powders: damp sand tipped onto a heap as damp stays as damp, never drier at once and then darkening (Stage 1753): main draws a damp heap in its wet colour throughout (Stage 457), so a tip moves no row there; the jump it catches is this stage's own ease's (0.046 in the first frame before its mend)
+  ended before the fall. (The fourth review) Each also holds the row before the tip between dry and under water by a
+  fiftieth of that way, and the last row to the share its liquid wets within as much (giver 0.198 against 0.198, taker
+  0.126 against 0.126), so a heap drawn wholly wet throughout, as main draws it, fails.
+- `wet powders: dry sand tipped onto a damp heap pales it as its grains land, never at once (Stage 1753)` (`lab_tests`;
+  the fourth review): 1 g of dry sand onto 1 g damp with 0.25 g of water, by the same law: 0.150 to 0.196, at most 0.0033
+  a frame (law 0.0042), the last 0.196 against the share's 0.197. With the falling heap drawn as wet as it is for every
+  tip, its first frame stepped by about 0.047.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main

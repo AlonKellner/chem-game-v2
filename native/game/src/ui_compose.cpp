@@ -493,6 +493,9 @@ auto Ui::Impl::note_flows() -> void {
 			}
 			h.of = std::move(of);
 			h.seen = heap_seen;
+			// (on the bed it found, its pores as many as its solids; into none: any)
+			const auto on_bed = [&](double ml) { return optics_wet_share(v, std::max(ml, 0.0) * v.solid_ml / solid_before); };
+			h.with_liquid = solid_before > 0.0 && v.solid_ml > 0.0 && !v.block ? std::fabs(on_bed(v.liquid_ml) - on_bed(v.liquid_ml - liquid)) >= 1.0 / 128.0 : liquid != 0.0;
 			h.held_over = v.pours_into >= 0 && !v.inverted && v.place == "bench";
 			f.heaped.push_back(std::move(h));
 		}
@@ -1148,10 +1151,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 		at.wet = !live.empty() ? std::clamp(share, 0.0, 1.0) : at.wet;
 	}
-	// (the reviews) a tip's grains drawn falling (TIP_S, longer than the ease): its heap as wet as it is while they fall, not by
-	// those drawn landed so far (fewer, with all of its liquid in, are wetter; more, drier)
+	// (the reviews) a tip that brought or took liquid, its grains drawn falling (TIP_S, longer than the ease): its heap as wet as
+	// it is while they fall, not by those drawn landed so far (fewer, with all of its liquid in, are wetter; more, drier). A dry
+	// tip's heap follows its grains as they land, its liquid where it was
 	if (heaps && !(at.wet >= 0.0) && at.solid_ml > 0.0 && !at.block &&
-		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return eased_s(h.at) < TIP_S; })) {
+		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.with_liquid && eased_s(h.at) < TIP_S; })) {
 		at.wet = optics_wet_share(at, at.liquid_ml);
 	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
