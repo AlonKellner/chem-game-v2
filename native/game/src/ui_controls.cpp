@@ -1967,6 +1967,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
+		plan_t0 = -1.0;
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2020,6 +2021,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
+		plan_t0 = -1.0;
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
@@ -2063,6 +2065,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
+			plan_t0 = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_ml = held;
 			pour_to = bar_ml;
 			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
@@ -2073,7 +2076,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
-			aim_tilt = seen().pour_tilt(v->id, pour_means(held), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			pour_flow_now = plan_flow(held, lab_seconds, tilt >= 0.999 ? seen().pour_plan_ran(v->id).law_ml_s : 0.0);
+			const double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			aim_tilt = want >= 0.0 ? want : 1.0; // (a flow past what 150 degrees gives: the full tilt, the rest the lab's to move over)
 			if (ramp_s <= 0.0) {
 				ramp_tilt = tilt;
 			}
@@ -2140,7 +2145,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	if (carry_flow < 0.0) {
 		say_poured(held, runs_ml_s); // (the lab's own flow: a later turn's is the flow it means, which a lip's last drops never run)
 	}
-	turn_flow = hand == Hand::Pours && liquid ? pour_means(held) : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
+	turn_flow = hand == Hand::Pours && liquid ? pour_flow_now : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
 	turn_lab_s = lab_seconds;
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));

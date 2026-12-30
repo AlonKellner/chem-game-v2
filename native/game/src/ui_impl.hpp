@@ -2315,7 +2315,10 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static constexpr double POUR_SECONDS = 5.0;
+	// (Stage 1754; the user, 2026-12-30, "Yes to way 2 for pouring, at 1.5 seconds"; the half second to aim comes before it) the plan: 1.5 screen
+	// seconds from the end of the aim to the last drop, a pour's own plan, in the lab's clock (PLAN_S); the aim is the first half second
+	static constexpr double PLAN_S = 1.5 * POUR_PACE;
+	static constexpr double POUR_SECONDS = 4.0 * POUR_PACE; // (the press to the end: the aim, MOVE_SECONDS, and the plan)
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2323,6 +2326,30 @@ struct Ui::Impl {
 	// (Stage 345, GAME_SPEC §13, To a mark) a segment of a pour leaves `pour_to` mL in it (0: all of it out, as a pour
 	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
 	double pour_to = 0.0;
+	// the flow the plan means this turn, mL per lab second (Stage 1754): the climb of a bell (a quarter of the plan), never more than the law lets out at
+	// full tilt (`law_max`, 0 or less: unknown yet), never so little that the line is not met at the plan's end (twice what is left over the time left
+	// is the most the descent can take), and at the end all that is left; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
+	double plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0;
+	double plan_flow(double left_ml, double dt, double law_max) {
+		if (plan_t0 < 0.0) {
+			plan_t0 = pour_since;
+			plan_prev = 0.0;
+		}
+		const double left = std::max(left_ml - pour_to, 0.0), asked = std::max(pour_ml - pour_to, 0.0);
+		const double tau = PLAN_S - (pour_since - plan_t0), top = 1.5 * asked / PLAN_S, rise = top / (0.25 * PLAN_S);
+		double flow = 0.0;
+		if (left <= 1e-9 || dt <= 0.0) {
+			flow = left <= 1e-9 ? 0.0 : plan_prev;
+		} else if (tau <= dt) {
+			flow = left / dt;
+		} else {
+			const double peak = law_max > 0.0 ? std::min(top, law_max) : top;
+			flow = std::min({ plan_prev + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
+			flow = std::max(flow, std::min(left / tau, 2.0 * left / tau));
+		}
+		plan_prev = flow;
+		return flow;
+	}
 	double pour_means(double left_ml) const {
 		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);

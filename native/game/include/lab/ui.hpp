@@ -35,7 +35,7 @@ namespace lab {
 
 // (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
 // bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
-	inline constexpr double HAND_POUR_PACE = 2.0;
+	inline constexpr double HAND_POUR_PACE = 1.0;
 
 
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes

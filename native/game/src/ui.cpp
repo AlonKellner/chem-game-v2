@@ -1424,8 +1424,12 @@ void Ui::frame(double seconds) {
 			}
 			const double before = m.tilt;
 			m.hand_frame(seconds / rounds);
-			if (m.tilt != before) {
-				const json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+			const bool planned = m.hand == Impl::Hand::Pours && m.turn_flow > 0.0; // (Stage 1754: the flow the plan means, which the lab moves over the lip)
+			if (m.tilt != before || planned) {
+				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+				if (planned) {
+					pour["flow"] = m.turn_flow;
+				}
 				if (r == 0) {
 					m.act(pour);
 				} else {
