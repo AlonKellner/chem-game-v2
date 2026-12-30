@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-29, Stage 1745; faint pour bars before the press)
+
+- `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars. The fourth review's four items are mended (a key on the hidden slider pins the choices as on main; the 8 px band above the top is the top; GAME_SPEC §13.3's note; the cancel case), and two sweeps hold it: by pointer over the pair's rectangle and 12 px round it, by keys over every element of the tree. The fifth and sixth reviews' mends: a key's press is never the faint pair's (`pair_takes`), recorded in the journal (bit 32) and given back to a replay as its own flag (`replay_keys`), so names, badges and cards replay as on main; sweep B presses the bench's squares, sweep A is held by a count of probes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
