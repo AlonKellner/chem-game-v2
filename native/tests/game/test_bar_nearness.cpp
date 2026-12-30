@@ -181,7 +181,7 @@ TEST_CASE("bars by nearness: the pointer on the target's pair makes its column t
 	CHECK_MESSAGE(worst <= 13, "the strongest bar's alpha moved by ", worst, " of 255 in one frame");
 }
 
-TEST_CASE("bars by nearness: a pointer lying at the centre line for 60 frames, a pixel's shake and all, never flips the nearest bar, before and after the press (Stage 1757)") {
+TEST_CASE("bars by nearness: at a person's pace, a pointer lying at the centre line for 60 frames, a pixel's shake and all, never flips the nearest bar, before and after the press (Stage 1757)") {
 	Held h;
 	const Cols c = cols_of(h);
 	const float centre = 0.5f * (c.mL + c.layers);
