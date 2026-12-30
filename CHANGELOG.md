@@ -18,12 +18,6 @@
 - **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
   balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
 
-## Unreleased (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
-
-- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
-  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
-  No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -300,6 +294,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1762.0 (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
+
+- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
+  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
+  No record moves.
 
 ## 0.1758.0 (2026-12-30, Stage 1758; a goal's share on its row)
 
