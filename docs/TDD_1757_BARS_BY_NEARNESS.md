@@ -52,3 +52,12 @@ Also run: the 1736 `pour rails*`, 1745 `faint pour bars*` (sweep A included: it 
 ## Mended on the way
 A veil of the faint pair's fade-out is never reset by the "nothing stands" rule while the fade runs (the carry-past sweep caught it).
 A resume (`set_screen_work`) drops a kept pair: it is of the lab put away.
+
+## Cases that pass on base
+
+passes on base: pour rails: no line of the bars crosses a rail, at any aim on either column (Stage 1736): only its colour reads changed (without alpha, the alpha beside it); it guards that the rails still hold with the veils per bar.
+passes on base: pour rails: aimed at an edge of the mL rail, the target's line in the layers column stands at that edge of the layers' rail (Stage 1736): the same, colour reads only.
+passes on base: bars by nearness: pressed again while the last pair goes, the live pair rises from the level the old one had, never a dip or a double (Stage 1757): on main nothing goes (the bars vanish at once), so the live pair begins whole and has no dip or double either; the case holds that the kept ghost does not add one. The ghost's own fade is failed first by the let-go case.
+passes on base: faint pour bars: a carry past the target is never caught, and leaving is by place alone, at every direction and speed (Stage 1745): its fill sum now reads through `Fills.sum`; it guards the 1745 rule against the new veil reset.
+passes on base: ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709): BM1's sweep made shorter 40 to 20 frames, a wait made shorter, ordered 12-29 21:24Z by Judge.
+passes on base: ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, "N mL over the brim"; driven under its brim, none; the pour is not refused (Stage 381): colour reads without alpha, alpha beside; it guards the same colours.
