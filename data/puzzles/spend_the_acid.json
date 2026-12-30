@@ -107,6 +107,7 @@
 		{
 			"id": "chalk",
 			"name": "at least 0.9 g of chalk with no salt in it",
+			"label": "0.9 g chalk, no salt",
 			"slot": 1,
 			"item": "pile_2",
 			"terms": [

@@ -121,6 +121,7 @@
 		{
 			"id": "boiled",
 			"name": "the cup boiled empty",
+			"label": "cup empty: under 0.1 g water",
 			"slot": 1,
 			"item": "cup",
 			"terms": [
@@ -137,6 +138,7 @@
 		{
 			"id": "frozen",
 			"name": "the tube's water frozen",
+			"label": "9.5 g ice, under 0.5 g water",
 			"slot": 2,
 			"item": "tube",
 			"terms": [

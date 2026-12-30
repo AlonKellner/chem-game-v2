@@ -1680,7 +1680,7 @@ Record<GoalTerm> make_term_record() {
 }
 
 Record<Goal> make_goal_record() {
-	return unread<Goal>("goal", { text<Goal>("id", &Goal::id, "id").always().req(), text<Goal>("name", &Goal::name, "name").always().req(),
+	return unread<Goal>("goal", { text<Goal>("id", &Goal::id, "id").always().req(), text<Goal>("name", &Goal::name, "name").always().req(), text<Goal>("label", &Goal::label, "label").when([](const Goal &g) { return !g.label.empty(); }).since(1722),
 		whole<Goal>("slot", &Goal::slot, "slot").always().req(), truth<Goal>("game", &Goal::game, "game").always().req(),
 		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req(),
 		text<Goal>("item", &Goal::item, "item").when([](const Goal &g) { return !g.item.empty(); }).since(1169),

@@ -76,6 +76,7 @@
 		{
 			"id": "lighter",
 			"name": "what is on the scales 2 g lighter",
+			"label": "2 g lighter, 49 g water kept",
 			"slot": 1,
 			"item": "acid",
 			"terms": [
