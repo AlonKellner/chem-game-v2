@@ -1211,7 +1211,8 @@ Rinse them with the saltpetre water (13: it is full of saltpetre, and takes the 
 
 **Run:** both, without the rinse (iteration 2's 42). Built (Year1's Stage 1762, 2026-12-30)
 with 26 g, 23 g and 52 mL: 15 g of saltpetre and no solid table salt; the walk-through's 30 mL leaves 1.8 g of it among the crystals, slow to rinse
-away. Two rinses of 15 mL take the chloride from 1.8 g to 0.08 g. No cold bath: a beaker put into ice from the boil cracks.
+away. Two rinses of 10 mL take the chloride from 1.8 g to 0.09 g; the water for them holds
+6.3 g of saltpetre, less than is asked, so that boiling it down does not win. No cold bath: a beaker put into ice from the boil cracks.
 
 ### 60. Which into which (R) (the user's 41)
 **Asked:** the acid and the soda water mixed in beaker A, with nothing lost as gas. *Bench: beaker A, big enough for both, holding

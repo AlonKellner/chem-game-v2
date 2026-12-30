@@ -4818,7 +4818,7 @@
 				"do": "pour",
 				"from": "rinse",
 				"to": "funnel",
-				"ml": 15
+				"ml": 10
 			},
 			{
 				"do": "wait",
@@ -4828,17 +4828,7 @@
 				"do": "pour",
 				"from": "rinse",
 				"to": "funnel",
-				"ml": 15
-			},
-			{
-				"do": "wait",
-				"seconds": 200
-			},
-			{
-				"do": "pour",
-				"from": "rinse",
-				"to": "funnel",
-				"ml": 15
+				"all": true
 			},
 			{
 				"do": "wait",

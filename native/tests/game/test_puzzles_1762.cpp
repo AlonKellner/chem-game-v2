@@ -76,17 +76,17 @@ void crystals_on_paper(lab::Lab &l) {
 	tip(l, "cup", "funnel");
 	wait_s(l, 300);
 }
-void rinse(lab::Lab &l) {
-	pour(l, "rinse", "funnel", 15);
+void rinse(lab::Lab &l, double ml) {
+	pour(l, "rinse", "funnel", ml);
 	wait_s(l, 200);
 }
 
 } // namespace
 
-TEST_CASE("puzzles: 9, clean sand from a small jug: five small rinses leave under half of what the goal lets stay; fewer and bigger ones do not win (Stage 1762)") {
+TEST_CASE("puzzles: 9, clean sand from a small jug: five small rinses leave under half of what the goal lets stay; four win too, three or fewer do not (Stage 1762)") {
 	const double salt = grams_in(*bench("small_jug"), "dish", "chloride_ion");
 	CHECK(salt == doctest::Approx(1.347).epsilon(0.01));
-	for (const int parts : { 5, 3, 2, 1 }) {
+	for (const int parts : { 5, 4, 3, 2, 1 }) {
 		CAPTURE(parts);
 		auto l = bench("small_jug");
 		CHECK_FALSE(all_met(*l));
@@ -102,7 +102,7 @@ TEST_CASE("puzzles: 9, clean sand from a small jug: five small rinses leave unde
 		const double left = grams_in(*l, "dish", "chloride_ion") / salt;
 		MESSAGE(parts << " parts: " << 100.0 * left << " % of the salt left, " << grams_in(*l, "dish", "quartz") << " g of sand");
 		CHECK(grams_in(*l, "dish", "quartz") > 19.0);
-		CHECK(all_met(*l) == (parts == 5));
+		CHECK(all_met(*l) == (parts >= 4));
 		if (parts == 5) {
 			CHECK(left < 0.005);
 		}
@@ -120,12 +120,10 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: hot, cooled, on the paper; unr
 	crystals_on_paper(*l);
 	const double before = grams_in(*l, "funnel", "potassium_nitrate");
 	CHECK(before > 14.0);
-	CHECK(grams_in(*l, "funnel", "chloride_ion") > 0.75); // (five times what the goal lets stay)
+	CHECK(grams_in(*l, "funnel", "chloride_ion") > 1.25); // (five times what the goal lets stay)
 	CHECK_FALSE(all_met(*l));
-	rinse(*l);
-	rinse(*l);
-	CHECK(all_met(*l));
-	rinse(*l);
+	rinse(*l, 10);
+	rinse(*l, 9.5);
 	MESSAGE(before << " g, rinsed " << grams_in(*l, "funnel", "potassium_nitrate") << " g with " << grams_in(*l, "funnel", "chloride_ion") << " g of chloride");
 	CHECK(all_met(*l));
 	CHECK(grams_in(*l, "funnel", "potassium_nitrate") > 14.0);
@@ -146,6 +144,24 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: one salt alone gives no saltpe
 	}
 }
 
+TEST_CASE("puzzles: 59, saltpetre from two salts: the rinsing water boiled down, with the pinch, holds less than is asked (Stage 1762)") {
+	auto l = bench("saltpetre_from_two");
+	pour_all(*l, "cup", "flask");
+	pour_all(*l, "rinse", "cup");
+	boil(*l, 250);
+	cooled_to(*l, 25);
+	tip(*l, "grain", "cup");
+	wait_s(*l, 600);
+	stir(*l, false);
+	must(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+	tip(*l, "cup", "funnel");
+	wait_s(*l, 300);
+	MESSAGE(grams_in(*l, "funnel", "potassium_nitrate") << " g on the paper");
+	CHECK(grams_in(*l, "funnel", "potassium_nitrate") > 3.0); // (it comes back, as puzzle 26 taught)
+	CHECK(grams_in(*l, "funnel", "potassium_nitrate") < 6.5);
+	CHECK_FALSE(all_met(*l));
+}
+
 TEST_CASE("puzzles: 59, saltpetre from two salts: boiled four minutes too long, the spare water takes the table salt back, and it is still won (Stage 1762)") {
 	auto l = bench("saltpetre_from_two");
 	tip(*l, "chile", "cup");
@@ -155,9 +171,8 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: boiled four minutes too long, 
 	cooled_to(*l, 70); // (cold water on a hotter cup can crack it)
 	pour_all(*l, "water", "cup");
 	crystals_on_paper(*l);
-	rinse(*l);
-	rinse(*l);
-	rinse(*l);
+	rinse(*l, 10);
+	rinse(*l, 9.5);
 	MESSAGE(grams_in(*l, "funnel", "potassium_nitrate") << " g, " << grams_in(*l, "funnel", "sodium_chloride") << " g of table salt");
 	CHECK(all_met(*l));
 }

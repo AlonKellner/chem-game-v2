@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 59 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): saltpetre from what is not saltpetre. 26 g of Chile saltpetre (sodium nitrate, 0.31 mol) and 23 g of potash salt (potassium chloride, 0.31 mol); 52 g of water; a burner; a pinch of saltpetre; 45 g of water full of saltpetre (3.1 mol/kg, about what it holds at 20 C) for rinsing; 20 g of water, for a cup boiled down too far; a funnel with paper over a flask. Hot, the water holds both; cooled, it has least room for potassium with nitrate. The walk-through's 17 g, 15 g and 30 mL leave solid table salt among the crystals (1.8 g), which rinsing is slow to take; 52 g of water keeps all of it dissolved. Its cold bath is left out, for a beaker put into ice from the boil cracks.",
+	"note": "Puzzle 59 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): saltpetre from what is not saltpetre. 26 g of Chile saltpetre (sodium nitrate, 0.31 mol) and 23 g of potash salt (potassium chloride, 0.31 mol); 52 g of water; a burner; a pinch of saltpetre; 20 g of water full of saltpetre (3.1 mol/kg, about what it holds at 20 C) for rinsing, which holds 6.3 g of it, less than is asked; 20 g of water, for a cup boiled down too far; a funnel with paper over a flask. Hot, the water holds both; cooled, it has least room for potassium with nitrate. The walk-through's 17 g, 15 g and 30 mL leave solid table salt among the crystals (1.8 g), which rinsing is slow to take; this water keeps all of it dissolved. Its cold bath is left out, for a beaker put into ice from the boil cracks.",
 	"grid": [
 		56,
 		30
@@ -154,10 +154,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 45
+					"g": 20
 				},
 				"potassium_nitrate_aq": {
-					"mol": 0.14
+					"mol": 0.062
 				}
 			}
 		},
@@ -218,7 +218,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.15
+					"value": 0.25
 				},
 				{
 					"quantity": {

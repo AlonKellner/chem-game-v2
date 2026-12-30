@@ -994,9 +994,9 @@
 			"hints": [
 				"Saltpetre is KNO3. Neither salt is that. Read the formulas on the two cups: which half of it does each one hold?",
 				"Dissolved together, the halves no longer belong to each other. Cold water has little room for one of the four pairs.",
-				"Tip both salts into the water, stir and heat only until it is clear. Let it cool, and add the pinch of saltpetre. Pour it through the funnel, tip the crystals onto the paper, and rinse them there with the water full of saltpetre, 15 mL at a time."
+				"Tip both salts into the water, stir and heat only until it is clear. Let it cool, and add the pinch of saltpetre. Pour it through the funnel, tip the crystals onto the paper, and rinse them there with the water full of saltpetre, half of it and then the rest."
 			],
-			"explain": "First: one salt alone, dissolved and cooled: only itself comes back. Then: one salt has the K of KNO3, the other its NO3. Solved: both into the same water, hot until clear, then cool, with the pinch: 15 g of saltpetre. The table salt stays in the water, and the wet crystals carry some of it. Water full of saltpetre washes it off and takes no saltpetre; plain water would. Boiled too long, solid table salt comes as well: let the cup cool a little, and give it the spare water. Dissolved salts come apart, and what comes out is the pair the cold water has least room for."
+			"explain": "First: one salt alone, dissolved and cooled: only itself comes back. Then: one salt has the K of KNO3, the other its NO3. Solved: both into the same water, hot until clear, then cool, with the pinch: 15 g of saltpetre. The table salt stays in the water, and the wet crystals carry some of it. Water full of saltpetre washes it off and takes no saltpetre; plain water would. (That water holds only 6 g itself, so boiling it down is not enough.) Boiled too long, solid table salt comes as well: let the cup cool a little, and give it the spare water. Dissolved salts come apart, and what comes out is the pair the cold water has least room for."
 		},
 		{
 			"id": "without_a_bubble",
