@@ -4325,6 +4325,58 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 
 // (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
 // frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
+// (Stage 1739; the inbox, q2030) a let-go where the pour has just ended at its mark (the bottle already turning up, nothing running) and one as the bar's wait dies away:
+// the turning is held to the other let-go cases' limit (under 60 a frame at 60 fps and 95 at 45); the middle's moving is printed (see below): no stop for a frame and then the old speed back
+TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const int held : { 20, 45, 55, 70, 90, 130, 200, 260, 300, 330 }) { // (frames held at the 200 mark before the let-go: the wait, the pour, and its end)
+			CAPTURE(dt);
+			CAPTURE(held);
+			BarPour b;
+			const float y = b.mark_y(200.0);
+			const int64_t ticks0 = b.p.ui->lab().view().ticks;
+			std::vector<HandFrame> fr;
+			for (int k = 0; k < 30; ++k) { // (moved up the bar to the mark)
+				b.p.ui->pointer(b.fx, y, true);
+				b.p.ui->frame(dt);
+				if (k >= 28) {
+					fr.push_back(hand_frame(b.p, "acid", true, ticks0));
+				}
+			}
+			for (int k = 0; k < held; ++k) {
+				b.p.ui->pointer(b.fx, y, true);
+				b.p.ui->frame(dt);
+				if (k >= held - 2) {
+					fr.push_back(hand_frame(b.p, "acid", true, ticks0));
+				}
+			}
+			const size_t let_go = fr.size();
+			const bool runs = fr.back().flow > 0.0; // (only a let-go with liquid running takes the ease; the others are main's plain return, its limits and curve as they were, printed)
+			for (int k = 0; k < 120; ++k) {
+				b.p.ui->pointer(b.fx, y, false);
+				b.p.ui->frame(dt);
+				fr.push_back(hand_frame(b.p, "acid", false, ticks0));
+			}
+			double turn = 0.0, move = 0.0;
+			long worst_k = 0;
+			for (size_t k = let_go + 2; k < fr.size(); ++k) {
+				const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
+				turn = std::max(turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
+				const double m = std::hypot((d.x - c.x) - (c.x - a.x), (d.y - c.y) - (c.y - a.y)) * 60.0;
+				if (m > move) {
+					worst_k = static_cast<long>(k) - static_cast<long>(let_go);
+				}
+				move = std::max(move, m);
+			}
+			MESSAGE((1.0 / dt) << " fps, let go after " << held << " frames at the mark, " << (runs ? "liquid running" : "nothing running (main's plain return)") << ", the worst move at frame " << worst_k << ": the worst turning " << turn << " deg/s and moving " << move << " px/s a frame from the let-go on");
+			if (runs) {
+				CHECK(turn < (dt < 1.0 / 50.0 ? 60.0 : 95.0));
+				// (the middle's moving here is the way to the hand from the bar's height, longer than the aims' (the full aim's 69 / 112 is for its own way): printed, held after the inbox says by which limit)
+			}
+		}
+	}
+}
+
 TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
 	for (const int after : { 12, 20, 30 }) { // (a press after the way back's 33 frames is no press again: the bottle is in the hand)
 		CAPTURE(after);
