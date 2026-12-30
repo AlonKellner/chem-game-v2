@@ -53,6 +53,8 @@ cracks at 149 s, the warning saying why (the heat through its glass); the third 
   paper as they are do not win; the screen never says the name it asks for, nor after a wrong one, nor in the ring of the goal's label ("what counts").
 - The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables. PZ1 plays each solution on the
   screen's own bench.
+- Stage 1758's sweep counted twelve secret benches; 63a is the thirteenth. It now holds the set it finds to the benches whose own files say `secret`,
+  and to thirteen at least.
 
 passes on base: goals: a plain bench's slot says the label it asks for (Stage 1249, Stage 1760): it holds what the stage keeps, an open bench's slot, so that the secret bench's check would see the words were they drawn
 
