@@ -3911,7 +3911,7 @@
               "type": "string"
             },
             "at_mm": {
-              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim) [mm]",
+              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim); (Stage 1752) none said, one put in a bath is held with its rim over the bath's surface and its foot off the floor [mm]",
               "type": "number"
             }
           },
