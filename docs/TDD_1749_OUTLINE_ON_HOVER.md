@@ -65,7 +65,7 @@ passes on base: tables front: on a busy bench whose step outlasts a frame, its s
   as soon as it really moves. The pointer on a shown card hovers that card's item, so a burner's knob press finds it. The held vessel is outlined while the
   pour panel is open and while its command runs beside the frames (`alongside.drag`), painted at the panel's place (`alongside.over`).
 - **Straight sweep along the shelf:** a vessel's card lies over the next and keeps the hover (Stage 779's `hud_hover_follow`), so a straight sweep outlines
-  only about 1 of 7 stops (read within 12 px of the glass, where a card's bar lines do not stand; the stop's own card is up at 0 to 1 of 7). The test holds a floor of 1 of 7; the follow-up stage "a card
+  only 1 of 7 stops by the ring alone (read within 12 px of the glass, where a card's bar lines do not stand; the stop's own card is up at 0 to 1 of 7); the first reading, 30 px, counted a card's lines near the glass as well and gave 3 of 7. The test holds both floors, 3 of 7 and 1 of 7; the follow-up stage "a card
   must not take the hover from a vessel the pointer is on" mends it.
 - **Tests:** `test_hover_outline.cpp` (21 cases), `test_tubing.cpp` (the old case as first mended, and one for the level), `test_threaded.cpp` (the pour
   panel's target, threaded), and the old tests ported.

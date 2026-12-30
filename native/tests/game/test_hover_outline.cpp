@@ -482,7 +482,7 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	CHECK_MESSAGE(within, id << " " << state << ": the ring leaves the room's view");
 }
 
-TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 1 of 7, not the aim (Stage 1749)") {
+TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 3 of 7 by the glass's near lines and 1 of 7 by the ring alone, not the aim (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
 	std::array<float, 4> xs{}, ys{};
@@ -496,7 +496,7 @@ TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded she
 	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
 		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
 	}
-	int most_at_once = 0, biggest = 0, seen_outlined = 0, straight_outlined = 0, straight_card = 0;
+	int most_at_once = 0, biggest = 0, seen_outlined = 0, straight_outlined = 0, straight_ring_only = 0, straight_card = 0;
 	std::string cards_up;
 	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
 		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
@@ -522,7 +522,10 @@ TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded she
 		// (the straight sweep as a person makes it: how many of the seven stops stand outlined, and on which vessel's card)
 		const Box g = glass_box(*ui, std::string(names[to]).substr(5));
 		Box w = g;
-		w.x0 -= 12.0f, w.y0 -= 12.0f, w.x1 += 12.0f, w.y1 += 12.0f; // (the ring's own gap and width, 9 px at most: a card's bar lines stand farther off)
+		Box tight = g; // (the ring alone: its own gap and width, 9 px at most, where a card's bar lines do not stand)
+		tight.x0 -= 12.0f, tight.y0 -= 12.0f, tight.x1 += 12.0f, tight.y1 += 12.0f;
+		straight_ring_only += ring_in(*ui, tight).alpha > 100 ? 1 : 0;
+		w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f; // (30 px: a card's lines near the glass are counted too)
 		straight_outlined += ring_in(*ui, w).alpha > 100 ? 1 : 0;
 		straight_card += card_of(*ui, std::string(names[to]).substr(5)) ? 1 : 0;
 		cards_up += std::string(names[to]).substr(5) + " stop, card up on:";
@@ -539,10 +542,12 @@ TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded she
 			cards_up += " | ";
 		}
 	}
-	// (a floor: a vessel's card lies over the next and keeps the hover, so of the seven stops only the jar at the sweep's end is outlined;
+	// (a floor: a vessel's card lies over the next and keeps the hover; the 30 px reading counts a card's lines near the glass too (3 of 7), the ring
+	// alone at 12 px is only the jar at the sweep's end (1 of 7);
 	// the other six are the follow-up's, a card must not take the hover from a vessel the pointer is on, is owed after the percentage stage)
-	CHECK_MESSAGE(straight_outlined >= 1, "straight sweep, seven stops: outlined only " << straight_outlined << " (a floor: it can only get better)");
-	MESSAGE("straight sweep, seven stops: outlined " << straight_outlined << ", the stop's own card up " << straight_card << "; cards up at the stops: " << cards_up);
+	CHECK_MESSAGE(straight_outlined >= 3, "straight sweep, seven stops: outlined only " << straight_outlined << " (a floor: it can only get better)");
+	CHECK_MESSAGE(straight_ring_only >= 1, "straight sweep, seven stops: the ring alone, 12 px, at only " << straight_ring_only << " (a floor: it can only get better)");
+	MESSAGE("straight sweep, seven stops: ring alone " << straight_ring_only << ", ring or a card's lines " << straight_outlined << ", the stop's own card up " << straight_card << "; cards up at the stops: " << cards_up);
 	// (each vessel in its turn, the pointer coming from the clear bench so no other's card stands over it: at rest it is outlined, the
 	// glass's own ring read from the optical scene, strong; a card's white lines near it are not an outline)
 	for (size_t v = 0; v < names.size(); ++v) {
