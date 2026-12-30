@@ -177,6 +177,4 @@ is read from the host's code and from the room printed with each frame (0 64 192
 New case: "a puzzle opened after the view was changed in another one opens at its own fit" (each of the three opened on one screen after
 a zoom, a pan and the whole view in the one before, held to the view it has opened alone).
 
-**The two print aids**, kept: `LAB_VIEW_PRINT` (host `optics_frame`, one static `getenv` read once, then a bool test a frame) and
-`LAB_BENCH` (`engines/godot/tools/play.gd`, one `getenv` at the play's start) cost nothing measurable when off and print or load
-nothing without their variable.
+**The print aids**: `LAB_VIEW_PRINT` (host `optics_frame`: one static `getenv` read once, then a bool test a frame) is kept and costs nothing measurable when off. `LAB_BENCH` (a line in `play.gd`) is taken out: the gdscript budget (300 lines) has no room for it; the plays open the puzzle from the list instead.
