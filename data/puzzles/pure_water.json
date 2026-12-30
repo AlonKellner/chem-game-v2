@@ -124,6 +124,7 @@
 		{
 			"id": "water",
 			"name": "50 mL of pure water",
+			"label": "50 g water, nothing in it",
 			"slot": 1,
 			"item": "flask",
 			"terms": [

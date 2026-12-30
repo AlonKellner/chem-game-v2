@@ -139,6 +139,7 @@
 		{
 			"id": "flakes",
 			"name": "the blue on the paper",
+			"label": "0.45 g blue flakes",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -155,6 +156,7 @@
 		{
 			"id": "clear",
 			"name": "clear water",
+			"label": "60 g clear water, no copper",
 			"slot": 2,
 			"item": "flask",
 			"terms": [

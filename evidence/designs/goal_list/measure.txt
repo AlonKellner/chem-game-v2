@@ -1,0 +1,6 @@
+[1 kinds of target] 2 rects checked against 11 fixed ones: 0 overlaps
+[2 ten goals] 2 rects checked against 11 fixed ones: 0 overlaps
+   ten-goal list: (8, 8, 326, 244) -> ends at y 252 ; supplies tab starts at y 308; clearance 56 px
+[3b drawer] spans x 60 to 1560 ; right edge free from 1560 ; overlaps with the right-hand fixed things: ["S3's vessel card (assumed 260 x 170, left of the bar card's end)", 'compound preview (assumed 240 x 110 over the third beaker)']
+[6 all at once] 2 rects checked against 11 fixed ones: 0 overlaps
+overlaps: 0

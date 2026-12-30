@@ -107,6 +107,7 @@
 		{
 			"id": "rust",
 			"name": "all of the iron on the paper, as rust",
+			"label": "0.3 g rust, no copper",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -139,6 +140,7 @@
 		{
 			"id": "copper",
 			"name": "all of the copper in the flask, dissolved",
+			"label": "0.16 g copper, dissolved",
 			"slot": 2,
 			"item": "flask",
 			"terms": [

@@ -1580,7 +1580,6 @@ auto Ui::Impl::paint_marks() -> void {
 auto Ui::Impl::paint_screen_own() -> void {
 	// (Stage 779) the clock's menu, a card in its own space (onto the screen under the clock's pill while it is open)
 	card(MENU_CARD, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
-	paint_goals_pill();
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
 	} else {

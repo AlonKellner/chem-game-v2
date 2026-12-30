@@ -787,6 +787,9 @@ struct Goal {
 	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
+	// holds, then what must not be in it; "" where the name stands (a secret bench: an amount would tell)
+	std::string label;
 	int slot = 1; // 1 to 6
 	bool game = false; // the bench's: locked
 	// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; PUZZLES.md §8) how the strip shows its way: "bar" (its progress),

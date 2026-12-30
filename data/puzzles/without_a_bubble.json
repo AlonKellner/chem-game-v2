@@ -69,6 +69,7 @@
 		{
 			"id": "whole",
 			"name": "A holds both, with no gas lost",
+			"label": "all of both in A, no gas lost",
 			"slot": 1,
 			"item": "a",
 			"terms": [

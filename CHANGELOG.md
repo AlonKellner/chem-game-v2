@@ -277,6 +277,9 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1751.2 (2026-12-29, Stage 1722; the goal list)
+- The goal strip is a list of rows (#n, a label, a small bar, a tick box), every game goal one; a row hovered brings a card with the goal's label, each term with its limit, what is there now and its state, and lights its vessel; a double click on it eases the view to the vessel; the old goals pill is gone. `docs/TDD_1722_GOAL_LIST.md`.
+
 ## 0.1751.1 (2026-12-29, Stage 1748; what a gate leaves out is said, six walks in parts)
 
 - `docs/TDD_1748_WHAT_A_GATE_LEAVES_OUT.md`. Tooling alone. `make ask` warns where a stage changes the hand's, the pour's or the frame's

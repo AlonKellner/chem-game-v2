@@ -124,6 +124,7 @@
 		{
 			"id": "gear_on",
 			"name": "gloves, coat and goggles on",
+			"label": "gloves, coat, goggles on",
 			"terms": [
 				{
 					"quantity": {
@@ -154,6 +155,7 @@
 		{
 			"id": "empty_on_a",
 			"name": "the empty beaker on A",
+			"label": "empty beaker on A, bars full",
 			"slot": 1,
 			"item": "empty",
 			"for_s": 2,
@@ -199,6 +201,7 @@
 		{
 			"id": "acid_on_b",
 			"name": "the acid on B",
+			"label": "acid on B, gear on all along",
 			"slot": 2,
 			"item": "acid",
 			"for_s": 2,
@@ -268,6 +271,7 @@
 		{
 			"id": "hot_on_c",
 			"name": "the hot water on C",
+			"label": "hot water on C, bars full",
 			"slot": 3,
 			"item": "hot",
 			"for_s": 2,

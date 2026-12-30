@@ -614,10 +614,9 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	// this bench, so no reading of "lost" could ever catch it. I had claimed in the comment here, in the TDD's table
 	// and in the CHANGELOG that taking that factor out failed this test; the reviewer showed it could not, and of the
 	// counterfactual runs I kept, none holds the line I quoted. The claim was mine and it was unchecked.
-	float was_open = -1.0f, most_open = 0.0f;
 	int jumps = 0;
 	const auto look = [&](const char *phase) {
-		float word = 0.0f, reason = 0.0f, open = 0.0f;
+		float word = 0.0f, reason = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type != lab::DrawCommand::Text) {
@@ -632,9 +631,6 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			if (s == "lost" && of_chip) {
 				word = std::max(word, a);
 			}
-			if (s == "open" && of_chip) {
-				open = std::max(open, a);
-			}
 			if (s.find("omething reached") != std::string::npos) {
 				reason = std::max(reason, a);
 			}
@@ -647,14 +643,8 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
-		if (was_open >= 0.0f && std::fabs(open - was_open) > 0.12f) {
-			++jumps;
-			MESSAGE("JUMP (" << std::string(phase) << "): the chip's \"open\" went " << was_open << " to " << open << " in one frame");
-		}
 		was_word = word;
 		was_reason = reason;
-		was_open = open;
-		most_open = std::max(most_open, open);
 		most_word = std::max(most_word, word);
 		most_reason = std::max(most_reason, reason);
 	};
@@ -711,7 +701,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	MESSAGE("the strongest each was drawn: the word " << most_word << ", the reason " << most_reason << "; jumps " << jumps);
 	// and a run where neither was ever drawn would pass every check above it
 	CHECK_MESSAGE(most_word > 0.9f, "the chip's word was never drawn at full strength: this run proves nothing");
-	CHECK_MESSAGE(most_open > 0.9f, "the chip's state word was never drawn at full strength: the factor it holds is unheld");
+	// (Stage 1722: a row tells its state by its bar and its box, not by the word "open": the box's crossfade is held by the "pill" case below, whose box reading takes its strongest alpha and counts its jumps)
 	CHECK_MESSAGE(most_reason > 0.9f, "the reason was never drawn at full strength: this run proves nothing");
 	CHECK_MESSAGE(jumps == 0, jumps << " things appeared or vanished in a single frame (SM1: nothing on the bench changes at once)");
 	// and the hand really did take it up again at the end: both are gone from the screen. Without this a pick-up that
@@ -868,12 +858,11 @@ TEST_CASE("puzzle 2a: a puzzle solved in gloves, then a bare hand on the hot bea
 // "the pill's ring turns to a red cross and its name from INK to BAD in one frame at a set-down, and back in one frame
 // at every pick-up"). The chips were eased for the same toggle and the pill was not, and the one-frame case above never
 // looked at it. The mend is one eased share per goal id, `goal_lost_eased`, which the chip, the Storage slot and the
-// pill all read; this case watches the pill's own name through a loss and a pick-up, frame by frame.
+// pill all read; this case watches the row's box through a loss and a pick-up, frame by frame.
 //
-// The pill stands at GOALS_PILL_AT, well above the bench, and draws each goal's name in bold: INK while open, BAD when
-// lost, and mixed between the two as the share eases. The reading is that name's REDNESS, (red - blue) / 255 of its
-// colour, which is 0 in ink and 1 in BAD -- not an alpha, since the pill does not fade.
-TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never crosses in one frame (Stage 1644)") {
+// (Stage 1722: the pill is a row's box now.) The row's 14 px box takes its lost mark by an alpha, which this case reads
+// frame by frame (the name stays in INK; the box is what crossfades).
+TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)") {
 	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
 	std::string why;
 	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
@@ -891,8 +880,8 @@ TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never cro
 		float red = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			// the pill sits at GOALS_PILL_AT (y 16, 40 tall) and its mark is drawn at the row's middle, 3 px wide
-			if (c.type != lab::DrawCommand::Line || c.y < 20.0f || c.y > 56.0f || c.width < 2.5f) {
+			// (Stage 1722) the row's own box, 14 px square, where a met goal's tick box stands: BAD, its alpha the lost share
+			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 13.0f || c.w > 15.0f || c.h < 13.0f || c.h > 15.0f) {
 				continue;
 			}
 			const float r = static_cast<float>((c.color >> 24) & 0xffu), g = static_cast<float>((c.color >> 16) & 0xffu);
@@ -903,7 +892,7 @@ TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never cro
 		}
 		if (was_red >= 0.0f && std::fabs(red - was_red) > 0.12f) {
 			++jumps;
-			MESSAGE("JUMP (" << std::string(phase) << "): the pill went " << was_red << " to " << red << " in one frame");
+			MESSAGE("JUMP (" << std::string(phase) << "): the row's box went " << was_red << " to " << red << " in one frame");
 		}
 		if (red > 0.1f && red < 0.9f) {
 			++between;
@@ -954,12 +943,12 @@ TEST_CASE("at a person's pace: the goals pill eases its lost mark, and never cro
 	for (int f = 0; f < 90; ++f) {
 		step("picked up again");
 	}
-	MESSAGE("the pill's mark: least " << least_red << ", most " << most_red << ", part-way frames " << between << ", jumps " << jumps);
-	CHECK_MESSAGE(most_red > 0.9f, "the pill never showed the loss at all: this run proves nothing");
-	CHECK_MESSAGE(least_red < 0.1f, "the pill showed the loss from the first frame: the run never had a before");
-	CHECK_MESSAGE(between >= 8, "the pill's mark was never part way (" << between << " frames): it switched, it did not ease");
-	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the goals pill (SM1: nothing on the bench changes at once)");
-	CHECK_MESSAGE(was_red < 0.1f, "the pill still says lost with the beaker in hand: the pick-up took nothing");
+	MESSAGE("the row box's mark: least " << least_red << ", most " << most_red << ", part-way frames " << between << ", jumps " << jumps);
+	CHECK_MESSAGE(most_red > 0.9f, "the row box never showed the loss at all: this run proves nothing");
+	CHECK_MESSAGE(least_red < 0.1f, "the row box showed the loss from the first frame: the run never had a before");
+	CHECK_MESSAGE(between >= 8, "the row box's mark was never part way (" << between << " frames): it switched, it did not ease");
+	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the goals row box (SM1: nothing on the bench changes at once)");
+	CHECK_MESSAGE(was_red < 0.1f, "the row box still says lost with the beaker in hand: the pick-up took nothing");
 }
 
 // STORAGE'S SLOTS AND THE CORNER CARD WITH STORAGE OPEN (Stage 1644, found in review: "not the slot's lost and red now,
@@ -1211,15 +1200,18 @@ std::string readable(lab::Ui &ui) {
 
 // (Stage 1713, Judge 2026-12-28) the gear goal is the FIRST of the top bar's goals with the others, and has no chip of its own
 // (its press would open Storage, where a goal of the person has no place)
-TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person draws no chip (Stage 1713)") {
+TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
-	const size_t gear = all.find("gloves, coat and goggles on"), beaker = all.find("the empty beaker on A");
+	const size_t gear = all.find("gloves, coat, goggles on"), beaker = all.find("| empty beaker on A, bars full"); // (Stage 1722: the row's label)
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
-	CHECK_MESSAGE(all.find("gloves, coat and goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a chip besides the bar");
-	CHECK_FALSE(element(*ui, "goals:gear_on"));
+	CHECK_MESSAGE(all.find("gloves, coat, goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a row besides the old bar");
+	REQUIRE(element(*ui, "goals:gear_on"));
+	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
+	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)
+	CHECK(element(*ui, "goals:gear_on")); // (Stage 1722: a goal of the person is a row of the goal list, with no slot to open)
 }
 
 // (Stage 1713, Judge) the words about the person's gear are read with every panel shut: lift the acid bare-handed, then the
@@ -1384,7 +1376,7 @@ TEST_CASE("puzzle 2a: the coat put on alone meets coat_on and not gear_on, and a
 		}
 	}
 	const std::string all = readable(*ui);
-	for (const char *name : { "gloves, coat and goggles on", "coat_on", "gloves_off" }) {
+	for (const char *name : { "gloves, coat, goggles on", "coat_on", "gloves_off" }) {
 		CHECK_MESSAGE(all.find(name) != std::string::npos, name << " is not drawn: " << all.substr(0, 400));
 	}
 }
