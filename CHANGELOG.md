@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1759; what turns slowly is not left behind)
+
+- `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame no longer keep their
+  old picture until their tile's turn: once one has slipped a quarter of a pixel from its part (counting the frames its
+  state waited), it is traced at once, on the CPU and the GPU alike, and takes no other pixel's turn. A righting that
+  starts already moving (Stage 1739's let-go ease) breaks O50 in no frame (35.4 % at worst before, on its soft start).
+  `OpticsFrames::slip(false)` turns it off for a test's comparison.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
