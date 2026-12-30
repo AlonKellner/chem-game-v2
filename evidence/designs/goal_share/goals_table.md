@@ -1,4 +1,4 @@
-| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) | halfway through the right play, by the term's kind (worked out, not played) |
+| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) | halfway through the right play, by the term's kind (WORKED OUT from the kind, not played) |
 |---|---|---|---|---|---|---|---|---|
 | carry_safely.json | gear_on |  | worn gloves | not begun | - | at least worn | not met | - |
 | carry_safely.json | gear_on |  | worn lab_coat | not begun | - | at least worn | not met | - |
