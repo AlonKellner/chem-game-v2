@@ -1,0 +1,234 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 59 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): saltpetre from what is not saltpetre. 26 g of Chile saltpetre (sodium nitrate, 0.31 mol) and 23 g of potash salt (potassium chloride, 0.31 mol); 52 g of water; a burner; a pinch of saltpetre; 20 g of water full of saltpetre (3.1 mol/kg, about what it holds at 20 C) for rinsing, which holds 6.3 g of it, less than is asked; 20 g of water, for a cup boiled down too far; a funnel with paper over a flask. Hot, the water holds both; cooled, it has least room for potassium with nitrate. The walk-through's 17 g, 15 g and 30 mL leave solid table salt among the crystals (1.8 g), which rinsing is slow to take; this water keeps all of it dissolved. Its cold bath is left out, for a beaker put into ice from the boil cracks.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "chile",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "Chile saltpetre (sodium nitrate)",
+			"labels": [
+				{
+					"type": "given",
+					"text": "Chile saltpetre (sodium nitrate)"
+				}
+			],
+			"contents": {
+				"sodium_nitrate": {
+					"g": 26,
+					"particles": 26000
+				}
+			}
+		},
+		{
+			"id": "potash",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "potash salt (potassium chloride)",
+			"labels": [
+				{
+					"type": "given",
+					"text": "potash salt (potassium chloride)"
+				}
+			],
+			"contents": {
+				"potassium_chloride": {
+					"g": 23,
+					"particles": 23000
+				}
+			}
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 52
+				}
+			}
+		},
+		{
+			"id": "grain",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				23
+			],
+			"label": "a pinch of saltpetre (potassium nitrate)",
+			"labels": [
+				{
+					"type": "given",
+					"text": "a pinch of saltpetre (potassium nitrate)"
+				}
+			],
+			"contents": {
+				"potassium_nitrate": {
+					"g": 0.1,
+					"particles": 1000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "rinse",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				23
+			],
+			"label": "water full of saltpetre",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water full of saltpetre"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"potassium_nitrate_aq": {
+					"mol": 0.062
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				35,
+				23
+			],
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				38,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "saltpetre",
+			"name": "solid saltpetre, at least 7 g, with almost no table salt on it",
+			"label": "7 g saltpetre, almost no salt",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 7
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.25
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.1
+				}
+			]
+		}
+	]
+}
