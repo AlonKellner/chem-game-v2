@@ -3581,7 +3581,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(30 + 15 + 30, pour.fx, to50); // its half second (a second of the lab's), the approach's end (a half second of the lab's), then a second of the lab's into the pour: each over the pace (the lab's clock twice as fast)
+	hold(30 + 10, pour.fx, to50); // (Stage 1754) its half second still, then 10 frames, a sixth of a second, into the plan's 1.5 s (its bell's climb is 0.375 s: some 5 % of what is to run is out, 6 mL of the 115): the correction below comes while it climbs, as a person's does
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
@@ -3592,7 +3592,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 	}
 	hold(600, pour.fx, to100);
 	const double ended = left();
-	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a second into the pour to 50, then corrected to the 100 mark: " << ended);
+	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a sixth of a second into the pour to 50, then corrected to the 100 mark: " << ended);
 	CHECK(std::fabs(ended - 100.0) < 2.5); // (a 250 mL beaker's bar: 1 % of its brim)
 	CHECK(p.item("beaker").pours_ml_s == 0.0);
 	hold(30, pour.fx, to100);
