@@ -1201,7 +1201,7 @@ void pixel_main() {
 		// exposure's pass)
 		bool slipped = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_BEHIND; // (Stage 1759: slipped from its turned body)
 		bool urgent = slipped || (OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
-		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
+		uint before = slipped ? 0u : atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u); // (Stage 1759: one slipped, traced at once, is no other's turn's count)
 		moved_told = true;
 		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
 		// stood here before)

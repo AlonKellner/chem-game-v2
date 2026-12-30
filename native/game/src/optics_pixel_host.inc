@@ -826,7 +826,7 @@ struct Frames final : OpticsFramesCore {
 						// (Stage 1759) and one slipped from its turned body (CARRIED_BEHIND)
 						const bool slipped = f.carry && to_double(st.key.w) == to_double(CARRIED_BEHIND);
 						const bool urgent = slipped || (f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
-						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
+						const double whole = static_cast<double>(step_) * step_, before_it = slipped ? 0.0 : static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_; // (Stage 1759: one slipped, traced at once, is no other's turn's count)
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
 						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
 						// what stood here before (the fill's, a pixel or two aside)
