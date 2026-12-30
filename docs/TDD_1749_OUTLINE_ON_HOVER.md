@@ -5,7 +5,7 @@ The user, 2026-12-29: outline on hover, held and focus; the info card only while
 ## Behaviour
 
 - One shared hovered state (`Ui::Impl::hovered_item()`): the vessel `hud_hover` holds (after `HOVER_SWITCH_S`), or the keyboard's focus when keys are shown. The outline and the card both read it.
-- `focus_targets()`: 1.0 for a chosen, held (a pour's tilted source is drawn by its own turn, with none), pour-target or stirred vessel; `HOVER_LEVEL` (0.55) for the hovered. At most two strengths. `focus_follow()` eases each level (SM1: nothing changes in one frame), so a hand crossing from one vessel to the next crossfades, never two at rest.
+- `focus_targets()`: 1.0 for a chosen, held (a pour's tilted source too: its ring turns with the glass, `focus_part`), pour-target or stirred vessel; `HOVER_LEVEL` (0.55) for the hovered. At most two strengths. `focus_follow()` eases each level (SM1: nothing changes in one frame), so a hand crossing from one vessel to the next crossfades, never two at rest.
 - `hud_items()`: only the hovered vessel's card. A chosen vessel has none while the pointer is away. Its knobs, which are on the card, go with it: a burner's knobs need a hover (the arc is a later stage).
 - What a card says is untouched (Screen's S3 does that).
 
@@ -41,3 +41,12 @@ passes on base: tables front: on a busy bench whose step outlasts a frame, its s
 ## The mend: where the outline stands
 
 The ring was cut from the item's resting rectangle and fell back to a box once the vessel tilted or flipped. It is now cut from `seen()` (where the glass is drawn) turned back about the lip's pivot, so held, pressed, held-over, tilting and let-go vessels are outlined round their own shape. Test: "hover outline: where it stands" (neck narrower than body, hovered, carried, held over, pressed, let go). It fails on base: no outline exists there.
+
+## The mend: a pour's tilted source, and the test from the optical scene
+
+The source of a pour in the hand had no outline ("drawn by its own turn"); the user asked for one in every direct interaction, and a pour is one, so
+`focus_targets()` now puts the held vessel at 1.0 whether it pours or not. The ring's test no longer reads the ring against itself: it reads the glass
+where the painter draws it, from `Ui::optics()` (the body's upright rectangle turned by its own cosine and sine about its pivot, made by ui_compose.cpp, not
+by `focus_part`), and holds each side of the ring to the glass within -1 to 9 px (the ring's gap and width, 6 px as read on a vessel standing still at two
+zooms, with 3 px for the chamfer's rounding). States: standing at two zooms, carried, held over, tilting past 30 degrees (REQUIRE), let go, and lifted, moved
+to three squares and set down by the keys. A tilted source is compared on its left and top sides only: the target's ring stands by its right and bottom.
