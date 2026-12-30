@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1752.0 (2026-12-29, Stage 1752; a vessel put in a bath is held in it)
+
+- `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
+  its foot 5 mm off the floor, whichever is the higher, and is raised as the bath rises. Puzzles 24, 28 and 41's ice baths hold as much water as
+  ice, so the rim is clear of the ice too. A supercooled tube's ice, ice that comes to rest on its floor, and floating ice packed anew within a
+  step are drawn going there over 0.3 s, not at once; a heap that stands out of its liquid stays as the first of it floats.
+
 ## 0.1751.3 (2026-12-29, Stage 1737; a pour's tilt carried as a held vessel's move is)
 
 - `docs/TDD_1737_WHAT_TURNS.md`. A vessel that turns as it pours, is held tilted and is righted keeps its picture: each

@@ -524,6 +524,7 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	double held_cm = 0.0; // (Stage 1752) and how far over that one's inside floor it is held, cm (0: it stands on it)
 	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g; (Stage 959) a stopper's own mass
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
 	// is, its level as high as its liquid and this together would stand

@@ -3999,15 +3999,13 @@ int inside_medium(int block, vec3 p) {
 	float level = up.x * p.x + up.y * p.y;
 	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than
 	// what it displaces (r1's w: its slabs' levels their own over the surface), and the heap it stood as on its floor
-	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
+	// stands on its top slab, beside its floor's own pile, where that stands as high (Stage 1752: the first speck that floats
+	// took the place of a pile that stood out of its liquid)
 	vec4 r0 = shape_vec(block + 18);
 	vec4 r1 = shape_vec(block + 19);
-	bool raft = r0.x > 0.0 && level > r0.w;
-	float base = raft ? r0.w : b5.z;
-	float height = raft ? r0.x : b5.w;
-	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || (b4.w > 0.5 && b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)) ||
+			(r0.x > 0.0 && level > r0.w && level - r0.w <= r0.x && inside_cone(p, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
