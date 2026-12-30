@@ -12,16 +12,6 @@
    "owner": "Puzzle",
    "until": "2027-01-05"
   },
-  "17": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "20": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
   "31": {
    "reason": "no reason is on record: Year1's table is to give one",
    "owner": "Year1",
@@ -242,6 +232,14 @@
    "owner": "Puzzle",
    "until": "2027-01-05"
   },
+  "17": {
+   "id": "up_to_the_mark",
+   "text": "c1a90c7522ed2084",
+   "bench": "bcd71eceb002f824",
+   "says": "differs",
+   "differs": "aluminium beads for glass ones, which the lab cannot pour; a 100 mL volumetric flask with its own mark",
+   "allowed": "the Judge, 2026-12-30"
+  },
   "17a": {
    "id": "same_room",
    "text": "b699bcc057209c03",
@@ -271,6 +269,14 @@
    "text": "d9490a191b493fe3",
    "bench": "c907fbda44b54ebb",
    "says": "same"
+  },
+  "20": {
+   "id": "empty_flask",
+   "text": "786860d7a7bc82ff",
+   "bench": "653e25ef5aa6a586",
+   "says": "differs",
+   "differs": "one balloon for two, put on either flask; no steam asked for no boiling; the water flask filled with 310 g, else its air and steam win",
+   "allowed": "the Judge, 2026-12-30"
   },
   "21": {
    "id": "too_little_water",

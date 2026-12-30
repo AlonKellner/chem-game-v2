@@ -359,6 +359,22 @@
 			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It may dip a few degrees below 0 °C first, then jump back to 0 °C as the ice starts; it waits there while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
+			"id": "empty_flask",
+			"title": "The balloon on the empty flask",
+			"number": 20,
+			"summary": "A balloon of 60 mL or more, with no steam in it.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/empty_flask.json",
+			"tutorial": null,
+			"hints": [
+				"Put the balloon on the flask of water and warm it, without letting it boil. How much does the balloon grow?",
+				"Hot water swells very little. Is there anything in the other flask?",
+				"Put the balloon on the empty flask and warm it over a low flame until the flask is at 90 °C or more."
+			],
+			"explain": "First: the balloon on the flask of water, over the flame. At 90 °C it holds about 35 mL, and that is the little air over the water, and steam; boiled, it fills with steam, which was not asked. Then: is anything in the empty flask? Whatever is in the room is in the flask too. Solved: the balloon on the empty flask, over a low flame. At 90 °C it holds 68 mL. Fire off, and it falls back. Air is a material too. Heated, a gas swells a great deal, and a liquid hardly at all."
+		},
+		{
 			"id": "too_little_water",
 			"title": "Too little water",
 			"number": 21,
@@ -533,6 +549,22 @@
 				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+		},
+		{
+			"id": "up_to_the_mark",
+			"title": "Up to the mark",
+			"number": 17,
+			"summary": "The water in the flask exactly up to its mark.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/up_to_the_mark.json",
+			"tutorial": null,
+			"hints": [
+				"The flask wants more water, and there is none on the bench. Must it be water that goes in?",
+				"Whatever sinks in the water needs room there. Where does the water go that was in its place?",
+				"Tip aluminium beads into the flask, 20 g and then a few grams at a time. Near the mark tip less and less, a gram or half a gram. It takes about 26.5 g."
+			],
+			"explain": "First: look for water. There is none. Then: the water must stand higher, and nothing liquid can be added. Solved: beads into the flask. They sink, and the water climbs by the room they take: 26.5 g of aluminium, 2.7 g in each mL, is the 9.8 mL that were missing. A solid that sinks pushes the water up by its own volume."
 		},
 		{
 			"id": "same_room",

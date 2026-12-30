@@ -1,0 +1,83 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 17 (Stage 1763; PUZZLE_WALKTHROUGHS.md, iteration 3): up to the mark. A 100 mL volumetric flask holding 90 g of water, 9.8 mL below its mark; 60 g of aluminium beads (600 of 0.1 g, 0.037 mL each), more than twice what brings it there; no more water. The walk-through's beads are glass, which the lab does not have as a thing to pour.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "glass",
+			"kind": "vessel",
+			"glassware": "volumetric_flask",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [
+				16,
+				22
+			],
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 90
+				}
+			}
+		},
+		{
+			"id": "beads",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "aluminium beads",
+			"labels": [
+				{
+					"type": "given",
+					"text": "aluminium beads"
+				}
+			],
+			"contents": {
+				"aluminium": {
+					"g": 60,
+					"particles": 600
+				}
+			}
+		}
+	],
+	"goals": [
+		{
+			"id": "mark",
+			"name": "the water exactly up to the mark",
+			"label": "water at the mark",
+			"slot": 1,
+			"item": "glass",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mark_off_ml"
+					},
+					"compare": "between",
+					"values": [
+						-0.3,
+						0.3
+					]
+				}
+			]
+		}
+	]
+}

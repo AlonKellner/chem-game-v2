@@ -864,6 +864,29 @@
 				"to": 0
 			}
 		],
+		"empty_flask": [
+			{
+				"do": "attach",
+				"item": "balloon",
+				"to": "empty"
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "empty"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.1
+			},
+			{
+				"do": "wait_until",
+				"item": "empty",
+				"above_c": 100,
+				"timeout": 3000
+			}
+		],
 		"too_little_water": [
 			{
 				"do": "tip",
@@ -7900,6 +7923,44 @@
 				"do": "submit",
 				"item": "funnel_2",
 				"slot": 1
+			}
+		],
+		"up_to_the_mark": [
+			{
+				"do": "tip",
+				"from": "beads",
+				"to": "glass",
+				"g": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "tip",
+				"from": "beads",
+				"to": "glass",
+				"g": 5
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "tip",
+				"from": "beads",
+				"to": "glass",
+				"g": 1
+			},
+			{
+				"do": "tip",
+				"from": "beads",
+				"to": "glass",
+				"g": 0.5
+			},
+			{
+				"do": "wait",
+				"seconds": 30
 			}
 		],
 		"same_room": [
