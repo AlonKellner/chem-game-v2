@@ -283,7 +283,7 @@
               "const": "in"
             },
             "p": {
-              "description": "the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod)",
+              "description": "the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod), and bit 32 where the press came from the keys (Stage 1745: MOD_KEYS, beside MOD_SCREEN 16)",
               "type": "array",
               "items": {
                 "type": "number"

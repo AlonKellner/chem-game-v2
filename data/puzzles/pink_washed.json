@@ -122,6 +122,7 @@
 		{
 			"id": "pink_kept",
 			"name": "5 g of the pink salt, with no saltpetre on it",
+			"label": "5 g pink salt, no saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

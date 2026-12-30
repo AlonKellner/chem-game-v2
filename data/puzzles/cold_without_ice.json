@@ -88,6 +88,7 @@
 		{
 			"id": "cold",
 			"name": "the water below 12 °C",
+			"label": "under 12 °C",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

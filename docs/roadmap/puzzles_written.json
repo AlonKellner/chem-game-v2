@@ -1,0 +1,611 @@
+{
+ "format": "chem-puzzles-written/1",
+ "note": "Every written puzzle (PUZZLE_WALKTHROUGHS.md): shipped and compared with its text, or not built, with a reason, an owner and a date. Written by tools/written_puzzles.py (Stage 1750).",
+ "unbuilt": {
+  "9": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "16": {
+   "reason": "being built by Puzzle, with 15 and 77",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "17": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "20": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "31": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "42": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "46": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "47": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "49": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "50": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "53": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "59": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "62a": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "62b": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "63": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "63a": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "70": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M14-identify-the-powder": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M23-isolate-from-the-liquid": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M31-isolate-from-the-liquid": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M36-replicate-the-gas": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M42-identify-the-liquid": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M54-identify-the-acid": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M61-identify-the-salt": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M62-replicate-the-gas": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M69-identify-the-metal": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M72-isolate-from-the-liquid": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  },
+  "M72-replicate-the-gas": {
+   "reason": "no reason is on record: Year1's table is to give one",
+   "owner": "Year1",
+   "until": "2027-01-05"
+  }
+ },
+ "shipped": {
+  "1": {
+   "id": "pour_apart",
+   "text": "812535f6958c1409",
+   "bench": "1925c451c7d39304",
+   "says": "same"
+  },
+  "2": {
+   "id": "one_cup_short",
+   "text": "6a101cc978951c02",
+   "bench": "80ab3152bea2a0c6",
+   "says": "differs",
+   "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "2a": {
+   "id": "carry_safely",
+   "text": "9eef71d654c7cddc",
+   "bench": "eecfb128c437110e",
+   "says": "same"
+  },
+  "3": {
+   "id": "two_in_one",
+   "text": "46b5fdc1861ea965",
+   "bench": "d7b3c0814f3ff2aa",
+   "says": "same"
+  },
+  "4": {
+   "id": "no_room",
+   "text": "94b7fe9b62ccea25",
+   "bench": "e9e15c97e8ae5bda",
+   "says": "same"
+  },
+  "5": {
+   "id": "nothing_takes",
+   "text": "1eb814cdb611f131",
+   "bench": "6d35aba329046ccb",
+   "says": "same"
+  },
+  "6": {
+   "id": "wait_pour",
+   "text": "1087936d70540b48",
+   "bench": "633262c214213681",
+   "says": "same"
+  },
+  "7": {
+   "id": "cloud",
+   "text": "6d61daaa0ceb7c5f",
+   "bench": "518d68bf2317ccb4",
+   "says": "differs",
+   "differs": "a flask stands under the funnel, which the text does not name: the filtered water needs one",
+   "allowed": "the Judge, 2026-12-29, who tells the user"
+  },
+  "8": {
+   "id": "swap",
+   "text": "f23a1ba1d6d9c074",
+   "bench": "386ca4a17fa1d361",
+   "says": "same"
+  },
+  "10": {
+   "id": "wrong_kept",
+   "text": "32cf15068d09d54b",
+   "bench": "5bf8ec062295737c",
+   "says": "same"
+  },
+  "11": {
+   "id": "too_much_salt",
+   "text": "c86a5a71299629fb",
+   "bench": "e5a1f9e8938ec5ab",
+   "says": "same"
+  },
+  "12": {
+   "id": "two_small_cups",
+   "text": "54b4b04222cd0d8e",
+   "bench": "970baa31e0685092",
+   "says": "same"
+  },
+  "13": {
+   "id": "pink_washed",
+   "text": "2bab93174b32f872",
+   "bench": "0a408c48d1254dcc",
+   "says": "same"
+  },
+  "14": {
+   "id": "pink_saved",
+   "text": "0b66a74b46bc689b",
+   "bench": "c70bc1a23927c6a6",
+   "says": "same"
+  },
+  "15": {
+   "id": "water_three_ways",
+   "text": "2c0420a56e41c4e9",
+   "bench": "90fed55a24389043",
+   "says": "differs",
+   "differs": "two sealed tubes, past 105 °C and below −5 °C, are written; the bench has an open cup to boil dry and one tube to freeze (being built)",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "17a": {
+   "id": "same_room",
+   "text": "b699bcc057209c03",
+   "bench": "cfc31f7d1b46517d",
+   "says": "same"
+  },
+  "17b": {
+   "id": "same_weight",
+   "text": "be106917eacd799c",
+   "bench": "5169c5c0d4e87771",
+   "says": "same"
+  },
+  "18": {
+   "id": "heavier_for_size",
+   "text": "ea136bb9885e13ed",
+   "bench": "fe33ba80c6a04ad4",
+   "says": "same"
+  },
+  "19": {
+   "id": "bead_hangs",
+   "text": "438ad22c1345e575",
+   "bench": "e1ce8b0a5ceab1de",
+   "says": "same"
+  },
+  "19a": {
+   "id": "heavier_water",
+   "text": "d9490a191b493fe3",
+   "bench": "c907fbda44b54ebb",
+   "says": "same"
+  },
+  "21": {
+   "id": "too_little_water",
+   "text": "afa2aae94149238f",
+   "bench": "1d249b2bd9f9d478",
+   "says": "same"
+  },
+  "22": {
+   "id": "one_burner",
+   "text": "8e2276f99d1daf84",
+   "bench": "696e605210f42804",
+   "says": "same"
+  },
+  "23": {
+   "id": "filter_hot",
+   "text": "7ff20a861649a00f",
+   "bench": "912d6f9e1a60813a",
+   "says": "same"
+  },
+  "24": {
+   "id": "cold_back",
+   "text": "ac01767b36f300a7",
+   "bench": "bb7b2afdc46f2444",
+   "says": "same"
+  },
+  "25": {
+   "id": "first_crystal",
+   "text": "0bc15d599bae1ed8",
+   "bench": "a3ccc77bd1d136a7",
+   "says": "same"
+  },
+  "26": {
+   "id": "salt_fire",
+   "text": "38f27d9abd6d0550",
+   "bench": "902a59125f537e5e",
+   "says": "same"
+  },
+  "27": {
+   "id": "hold_salt",
+   "text": "5c308134e2cc9fdd",
+   "bench": "2312a008e058572f",
+   "says": "same"
+  },
+  "27a": {
+   "id": "full_or_not",
+   "text": "3ea9aaea8ad34e99",
+   "bench": "5c47a7bb53156738",
+   "says": "same"
+  },
+  "28": {
+   "id": "both_alone",
+   "text": "a6e1fd801ade076d",
+   "bench": "9ed52f45939bcdd1",
+   "says": "same"
+  },
+  "29": {
+   "id": "no_cold_bath",
+   "text": "763e8eb907ab07d6",
+   "bench": "1c2fce38925b6c8a",
+   "says": "same"
+  },
+  "30": {
+   "id": "cold_without_ice",
+   "text": "13dd88353e7ee45a",
+   "bench": "54439f3725b6cdda",
+   "says": "same"
+  },
+  "32": {
+   "id": "chalk_with_acid",
+   "text": "15018cb517de3f02",
+   "bench": "1c45502026d7eb77",
+   "says": "same"
+  },
+  "33": {
+   "id": "spend_the_acid",
+   "text": "a8e8c99b3bf63ce2",
+   "bench": "87a47e50a1c1d9ca",
+   "says": "same"
+  },
+  "34": {
+   "id": "count_the_acid",
+   "text": "ddb943f4740069e4",
+   "bench": "0a6bdcd90e255155",
+   "says": "same"
+  },
+  "35": {
+   "id": "balloon_full",
+   "text": "7f9b84d2522ed874",
+   "bench": "cc27e4dbe4f14432",
+   "says": "same"
+  },
+  "36": {
+   "id": "lighter",
+   "text": "2f955daa7ae8b089",
+   "bench": "a696f9c9762ca857",
+   "says": "same"
+  },
+  "37": {
+   "id": "acid_or_water",
+   "text": "2ff3bfb1d0a12807",
+   "bench": "5a6205028fcd7b81",
+   "says": "differs",
+   "differs": "a pipette stands on the bench, which the Bench text does not name",
+   "allowed": "the text's own table of the user's round 3, 2026-12-25: \"The pipette; the meter allowed\""
+  },
+  "38": {
+   "id": "acid_water_base",
+   "text": "07982e06c73d44aa",
+   "bench": "62c5a207e4d6ca36",
+   "says": "same"
+  },
+  "39": {
+   "id": "hot_without_fire",
+   "text": "13e911712471563d",
+   "bench": "6d81ab9726ac19d2",
+   "says": "same"
+  },
+  "40": {
+   "id": "salt_from_two",
+   "text": "b03ddcaa04f04ac5",
+   "bench": "81c5cce5e0dcc3f2",
+   "says": "same"
+  },
+  "41": {
+   "id": "four_clear_cups",
+   "text": "36eab672c5e33e94",
+   "bench": "530453fddbca8509",
+   "says": "differs",
+   "differs": "the names are to be written on second labels; the bench has five jugs with names instead (they stay unless the user says otherwise), six test tubes for ten, and two pans the text does not name",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "43": {
+   "id": "blue_yellow_blue",
+   "text": "eb3b2156e8e5c56c",
+   "bench": "2fd1e5ca494a60d1",
+   "says": "differs",
+   "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "44": {
+   "id": "two_dyes",
+   "text": "191b1110880acbcb",
+   "bench": "d82f10e0cd25c643",
+   "says": "same"
+  },
+  "45": {
+   "id": "one_dye_a_little_base",
+   "text": "7595ad2d8a536a91",
+   "bench": "9152a0d449a89b04",
+   "says": "same"
+  },
+  "48": {
+   "id": "green",
+   "text": "f31d99300aa42f7a",
+   "bench": "f1faa53a78e38ee5",
+   "says": "differs",
+   "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "51": {
+   "id": "rust_clean",
+   "text": "6e12def4016c7ab9",
+   "bench": "fac5675f8536344e",
+   "says": "same"
+  },
+  "52": {
+   "id": "sharp_or_deep",
+   "text": "fae00daaf8ae48a1",
+   "bench": "598f3afedc00be2b",
+   "says": "differs",
+   "differs": "two test tubes stand on the bench, which the text does not name",
+   "allowed": "the Judge, 2026-12-29, who tells the user"
+  },
+  "54": {
+   "id": "chalk_off_rust",
+   "text": "1cc56bd4b35629bc",
+   "bench": "207c91086aae86e7",
+   "says": "same"
+  },
+  "55": {
+   "id": "clean_chalk",
+   "text": "511d3b81b51cd343",
+   "bench": "dad59632354fe23d",
+   "says": "same"
+  },
+  "55a": {
+   "id": "make_solids",
+   "text": "41d4ed420fcaed58",
+   "bench": "d3d009fce07dda81",
+   "says": "same"
+  },
+  "56": {
+   "id": "pure_water",
+   "text": "205530691548d23e",
+   "bench": "b1ce9e294bf52aa6",
+   "says": "same"
+  },
+  "57": {
+   "id": "everything_back",
+   "text": "ada5b9bcb69a4fca",
+   "bench": "5ee66b1819d56ab5",
+   "says": "same"
+  },
+  "58": {
+   "id": "four_salts",
+   "text": "4c56d479f92ef048",
+   "bench": "173aeb667c8296cb",
+   "says": "differs",
+   "differs": "no measuring glasses: the bars show the mL",
+   "allowed": "the Judge, 2026-12-29, who tells the user"
+  },
+  "60": {
+   "id": "without_a_bubble",
+   "text": "2c18634b669d80fb",
+   "bench": "739195afc4361cb8",
+   "says": "same"
+  },
+  "61": {
+   "id": "blue_no_base",
+   "text": "74109f0fc8a8d9e9",
+   "bench": "68f30b684d024f3f",
+   "says": "same"
+  },
+  "62": {
+   "id": "copper_from_dust",
+   "text": "f00bb0e4784d7a71",
+   "bench": "28285cb7897f7dde",
+   "says": "same"
+  },
+  "64": {
+   "id": "copper_from_blue",
+   "text": "ecb90caf2bf02a57",
+   "bench": "b964edb9729fde67",
+   "says": "same"
+  },
+  "65": {
+   "id": "blue_out",
+   "text": "2b7164a6b30fb93e",
+   "bench": "de335f8bc814822f",
+   "says": "same"
+  },
+  "65a": {
+   "id": "blue_into_brown",
+   "text": "519035107573755b",
+   "bench": "b1c71e1f70210ec0",
+   "says": "same"
+  },
+  "66": {
+   "id": "own_helper",
+   "text": "5d16769125200503",
+   "bench": "d5f3c11e576740ec",
+   "says": "differs",
+   "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
+   "allowed": "the Judge, 2026-12-29, who tells the user"
+  },
+  "67": {
+   "id": "white_vanishes",
+   "text": "72d35a07127e26a3",
+   "bench": "08d66034015a1c70",
+   "says": "same"
+  },
+  "68": {
+   "id": "too_much",
+   "text": "c25442567d9fb0f5",
+   "bench": "4877b144380a0ed2",
+   "says": "same"
+  },
+  "69": {
+   "id": "weak_base",
+   "text": "00127124feb0d3d9",
+   "bench": "fe9163a36e360199",
+   "says": "same"
+  },
+  "71": {
+   "id": "base_leaves",
+   "text": "83d8c455d315f191",
+   "bench": "46202416c00af968",
+   "says": "differs",
+   "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
+   "owner": "Judge",
+   "until": "2027-01-02"
+  },
+  "72": {
+   "id": "ammonia_keeps_copper",
+   "text": "12176b9515346536",
+   "bench": "e6675211e952e0a7",
+   "says": "differs",
+   "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
+   "owner": "Judge",
+   "until": "2027-01-02"
+  },
+  "73": {
+   "id": "blue_no_acid",
+   "text": "35e27e700d64a0bd",
+   "bench": "de5202f22135d978",
+   "says": "same"
+  },
+  "74": {
+   "id": "red_out_of_black",
+   "text": "87643cccf1cce392",
+   "bench": "c9b600802a44cc51",
+   "says": "differs",
+   "differs": "1 M acid is written; two acids stand there, sulfuric (0.17 M) and hydrochloric (1.25 M)",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "75": {
+   "id": "not_that_one",
+   "text": "231d06e634d2e03c",
+   "bench": "05355dd2b901110c",
+   "says": "differs",
+   "differs": "magnesium's label \"like iron in acid\" is written; the bench has no such label",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "76": {
+   "id": "three_metals",
+   "text": "66ee6ae836327b07",
+   "bench": "b1883c2bddd4bcf8",
+   "says": "differs",
+   "differs": "no burner is written; a burner stands there",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  },
+  "77": {
+   "id": "copper_round",
+   "text": "53fade6a147ee5b5",
+   "bench": "7fccbc4062ffc3ff",
+   "says": "differs",
+   "differs": "five goals, one after the other, are written; the bench has the last one alone (being built)",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
+  }
+ }
+}

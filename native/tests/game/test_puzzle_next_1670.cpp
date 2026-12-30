@@ -511,25 +511,80 @@ TEST_CASE("puzzle next: the goal editor opened over it (Storage's slot 4) fades 
 	CHECK(ui->experiment() == "pour_apart");
 }
 
-TEST_CASE("puzzle next: pushed right by two columns of chips (Supplies pinned open), the notices panel over it fades it and takes its press, the puzzle staying open (Stage 1670)") {
+TEST_CASE("puzzle next: pushed right by the goal list (Supplies pinned open), it stands right of the rows and clear of the notices panel's left edge, whichever puzzle is open (Stage 1670; Stage 1722: the list is one column of rows, so no puzzle brings the button under the panel, though next_under keeps its notices branch for an opened circuit)") {
 	std::unique_ptr<lab::Ui> ui = screen(true);
 	std::string why;
+	nlohmann::json progress{ { "format", "chem-progress/1" }, { "done", nlohmann::json::array() } };
+	std::vector<std::string> ids;
+	for (const lab::PuzzleView &p : ui->puzzle_list()) {
+		ids.push_back(p.id);
+		progress["done"].push_back(p.id);
+	}
+	REQUIRE(ids.size() >= 60);
+	REQUIRE(ui->set_progress(progress.dump(), why));
+	REQUIRE_MESSAGE(ui->choose(ids.front(), why), why);
+	frames(*ui, 40);
+	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584, as far right as it goes with the circuit and the debug panel closed
+	away(*ui);
+	float most = 0.0f;
+	for (const std::string &id : ids) {
+		REQUIRE_MESSAGE(ui->choose(id, why), id << ": " << why);
+		frames(*ui, 45);
+		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
+		REQUIRE_MESSAGE(b, id << ": no button");
+		const int rows = chips_in(ui->elements());
+		CHECK_MESSAGE(rows <= 24, id << ": " << rows << " rows: a second column would push the button right");
+		CHECK_MESSAGE(b->x > 584.0f + 312.0f, id << ": the button is not right of the list's one column of rows");
+		most = std::max(most, b->x + b->w);
+		CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), id << ": " << nx1(*b, ui->elements()));
+	}
+	CHECK_MESSAGE(most < 1340.0f, "the button reaches " << most << ": the notices panel (opening from x 1340) could lie over it");
+	glide_press(*ui, "notices");
+	frames(*ui, 30);
+	CHECK(there(*ui, "puzzle:next_solved")); // (and with the panel open the last puzzle's button stands)
+}
+
+// (Stage 1722, review round 3) no shipped puzzle has the goals for a second column, so the notices branch of `next_under` is reached by
+// a bench made here: make_solids with its five goals copied to thirty (two columns of rows), Supplies pinned: the button stands right
+// of both, under the notices panel's left edge, which fades it and takes its press, as before the list
+TEST_CASE("puzzle next: a goal list of two columns (Supplies pinned open) puts the button under the notices panel, which fades it and takes its press, the puzzle staying open (Stage 1670; Stage 1722)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+	const auto long_list = [](const std::string &path) -> std::optional<std::string> {
+		std::optional<std::string> text = data_file(path);
+		if (text && path == "puzzles/make_solids.json") {
+			nlohmann::json j = nlohmann::json::parse(*text);
+			const nlohmann::json five = j["goals"];
+			for (int k = 0; j["goals"].size() < 30; ++k) {
+				nlohmann::json g = five[static_cast<size_t>(k) % five.size()];
+				g["id"] = g["id"].get<std::string>() + "_" + std::to_string(k);
+				g.erase("slot"); // (a slot is one goal's)
+				j["goals"].push_back(g);
+			}
+			return j.dump();
+		}
+		return text;
+	};
+	REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, long_list), why);
+	frames(*ui, 1);
 	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["make_solids"]})", why));
 	REQUIRE_MESSAGE(ui->choose("make_solids", why), why);
 	frames(*ui, 40);
-	glide_press(*ui, "booknote:supplies"); // pinned open: the strip stands from x 584
+	glide_press(*ui, "booknote:supplies"); // pinned open: the list stands from x 584, its second column right of the first
 	away(*ui);
 	const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 	REQUIRE(b);
-	CHECK(b->x > 1240.0f); // right of two columns of chips
-	REQUIRE(chips_in(ui->elements()) == 5);
+	CHECK(b->x > 584.0f + 2.0f * 312.0f); // right of both columns
+	REQUIRE(chips_in(ui->elements()) == 30); // (every goal of the made bench is a row)
 	CHECK_MESSAGE(nx1(*b, ui->elements()).empty(), nx1(*b, ui->elements()));
-	glide_press(*ui, "notices"); // 1340 on: over the button's right part
+	glide_press(*ui, "notices");
 	const std::vector<float> shares = fade_series(*ui, 30);
+	CHECK_MESSAGE(b->x + b->w > 1340.0f, "the button is not under the notices panel's edge: it ends at " << b->x + b->w);
 	CHECK_FALSE(there(*ui, "puzzle:next_solved"));
-	CHECK(shares.back() == 0.0f); // (its smooth fall is the editor case's: this series begins after the glide)
-	// a press where the button stood (under the panel) is the panel's: the puzzle stays open
-	const float bx = b->x + b->w / 2.0f, by = b->y + b->h / 2.0f;
+	CHECK(shares.back() == 0.0f);
+	const float bx = b->x + b->w / 2.0f, by = b->y + b->h / 2.0f; // a press where the button stood (under the panel) is the panel's
 	ui->pointer(bx, by, true);
 	frames(*ui, 1);
 	ui->pointer(bx, by, false);

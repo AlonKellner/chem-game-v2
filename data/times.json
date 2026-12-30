@@ -193,7 +193,7 @@
 			"minutes": 4
 		},
 		"freezing_point": {
-			"screen_s": 81.6,
+			"screen_s": 82.8,
 			"reading_s": 263.5,
 			"minutes": 6
 		},
@@ -288,7 +288,7 @@
 			"minutes": 6
 		},
 		"mixtures": {
-			"screen_s": 133.7,
+			"screen_s": 134.9,
 			"reading_s": 142.0,
 			"minutes": 5
 		},

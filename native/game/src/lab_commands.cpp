@@ -2662,6 +2662,16 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 			return false;
 		}
 		lift = std::min(lift, std::max(go->height - go->floor - 0.5, 0.0));
+		// (Stage 1752; the user, 2026-12-29) one put in a bath is held there: its rim out of the surface, its foot off the floor.
+		// Not a syringe or a thermometer, which are there to be in the liquid; nor under a bell jar
+		bool held = false;
+		if (!c.contains("at_mm") && !burner && i.membrane.empty() && syringe_of(i) == nullptr && thermometer_of(i) == nullptr && chamber_of(o) == nullptr) {
+			const Fill f = fill(o);
+			if (f.defined && go->level(f.condensed * 1e6) - go->floor > BATH_FOOT_CM) {
+				lift = bath_lift(inner, outer, BATH_RIM_CM, BATH_FOOT_CM);
+				held = lift > 0.0;
+			}
+		}
 		const double base = lift > 0.0 ? go->floor + lift : go->floor;
 		// it fits: its outside within the other's inside at every height they share, and in its floor beside the others
 		for (double y = 0.0; y < gi->height && base + y < go->height; y += 0.1) {
@@ -2696,6 +2706,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		i.stands_in = outer;
 		i.place = Place::In;
 		i.lift_cm = lift; // (Stage 900)
+		i.bath_held = held; // (Stage 1752)
 		i.walls_were.clear();
 		o.walls_were.clear();
 		forget_walls(i);
