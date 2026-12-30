@@ -480,7 +480,8 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each ves
 	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
 		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
 	}
-	int most_at_once = 0, biggest = 0, seen_outlined = 0;
+	int most_at_once = 0, biggest = 0, seen_outlined = 0, straight_outlined = 0, straight_card = 0;
+	std::string cards_up;
 	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
 		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
 		for (int f = 1; f <= 20; ++f) {
@@ -502,7 +503,29 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each ves
 		}
 		px = xs[to];
 		py = ys[to];
+		// (the straight sweep as a person makes it: how many of the seven stops stand outlined, and on which vessel's card)
+		const Box g = glass_box(*ui, std::string(names[to]).substr(5));
+		Box w = g;
+		w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
+		straight_outlined += ring_in(*ui, w).alpha > 100 ? 1 : 0;
+		straight_card += card_of(*ui, std::string(names[to]).substr(5)) ? 1 : 0;
+		cards_up += std::string(names[to]).substr(5) + " stop, card up on:";
+		{
+			const lab::DrawList &dl = ui->draw();
+			for (const lab::DrawCommand &c : dl.commands) {
+				if (c.type == lab::DrawCommand::Text) {
+					const std::string t = &dl.text[static_cast<size_t>(c.first)];
+					for (const char *n : names) {
+						cards_up += t == std::string(n).substr(5) ? " " + t : "";
+					}
+				}
+			}
+			cards_up += " | ";
+		}
 	}
+	// (not held yet: a vessel's card lies over the next and keeps the hover, so a straight sweep outlines only some of the seven stops;
+	// the follow-up, a card must not take the hover from a vessel the pointer is on, is owed after the percentage stage)
+	MESSAGE("straight sweep, seven stops: outlined " << straight_outlined << ", the stop's own card up " << straight_card << "; cards up at the stops: " << cards_up);
 	// (each vessel in its turn, the pointer coming from the clear bench so no other's card stands over it: at rest it is outlined, the
 	// glass's own ring read from the optical scene, strong; a card's white lines near it are not an outline)
 	for (size_t v = 0; v < names.size(); ++v) {
