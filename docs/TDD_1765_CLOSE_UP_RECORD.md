@@ -34,3 +34,16 @@ Tilt near 732 and 733 break O50 by a little more than on main (22.22 against 20.
 them before the user; the user's word, 2026-12-30 22:49:37Z: "Yes to A: the close-up frames 732 at 22.2 % and 733 at
 21.4 % as they are". So the close-up record has three known rows, each at its own share and no more (`tilt_near_732`,
 `tilt_near_733`, `upright_near_854`), and every other close-up frame is held to 20 %.
+
+## The record (a runner, 2026-12-30, run 52854737102; CPU, step 6)
+
+| mark | judged | share | worst | ghost most | hole most | over share | O50 frames |
+|---|---|---|---|---|---|---|---|
+| tilt near | 40 | 7.36 | 22.22 | 0 | 7 | 2.57 | 732 (22.22), 733 (21.43) |
+| held near | 79 | 6.72 | 13.11 | 6 | 11 | 19.09 | none |
+| upright near | 60 | 6.31 | 47.37 | 12 | 20 | 16.14 | 854 (47.37) |
+| all | 179 | 6.73 | 47.37 | 12 | 20 | 13.54 | the three |
+
+The three known frames are at exactly the shares the user took, and no other close-up frame breaks O50. Shown failing
+first: the same run checked with no record ("no record"), and with main's `KNOWN_WRONG` (tilt near: O50 does not hold in
+2 frames; upright near: in 1).
