@@ -597,7 +597,7 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 	}
 }
 
-TEST_CASE("tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame (Stage 1749, review of e8519e662)") {
+TEST_CASE("tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame, and goes out as it came (Stage 1749, review of e8519e662)") {
 	std::string why;
 	auto ui = Ui::open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60), "[28, 15]"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -640,17 +640,28 @@ TEST_CASE("tubing ui: the thin line round what a chosen vessel's tubing joins co
 	CHECK_MESSAGE(first <= 80, "the joined line came in at " << first << " of 255 in its first frame");
 	CHECK_MESSAGE(step <= 80, "the joined line changed by " << step << " in a frame");
 	CHECK_MESSAGE(most >= 200, "the joined line never came in (strongest " << most << " short of full)");
-	// (and the choice given up by a click on the clear bench: the line is gone at the end. Its way out is eased by the same code as its way in,
-	// joined_level; the reading here cannot tell it from the 255 of a card's lines, so its frames are not held by this case)
+	// (and the choice given up by a click on the clear bench: the line's own level, joined_level, which a card's 255 lines cannot hide, falls
+	// over frames, no step over 80 of 255, falling only, and is 0 at the end; then the picture, the card out of the way, shows no line)
+	REQUIRE_MESSAGE(ui->joined_level_most() >= 0.99f, "the joined line did not stand at full before it was given up (" << ui->joined_level_most() << ")");
 	ui->pointer(900.0f, 620.0f, false);
 	ui->pointer(900.0f, 620.0f, true);
 	ui->pointer(900.0f, 620.0f, false);
-	int ended = 255;
+	float level = ui->joined_level_most(), out_step = 0.0f, rose = 0.0f;
+	int out_frames = 0;
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(1.0 / 60.0);
-		ended = line_at_low();
+		const float now = ui->joined_level_most();
+		out_step = std::max(out_step, std::fabs(now - level));
+		rose = std::max(rose, now - level);
+		out_frames += now > 0.0f ? 1 : 0;
+		level = now;
 	}
-	CHECK_MESSAGE(ended == 0, "the joined line stands after the choice is given up (" << ended << ")");
+	CHECK_MESSAGE(out_step * 255.0f <= 80.0f, "the joined line's level changed by " << out_step * 255.0f << " of 255 in a frame on its way out");
+	CHECK_MESSAGE(rose <= 0.0f, "the joined line's level rose on its way out");
+	CHECK_MESSAGE(out_frames >= 3, "the joined line's way out took " << out_frames << " frames");
+	CHECK_MESSAGE(level == 0.0f, "the joined line's level is " << level << " after the choice is given up");
+	const int ended = line_at_low(256);
+	CHECK_MESSAGE(ended == 0, "the joined line stands in the picture after the choice is given up (" << ended << ")");
 }
 
 TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in one beaker and one in another (up over both brims, across and down), the last point again; taken back a point at a time and given up by the keys; a click on a laid one and on its \"take off\" takes it off (Stage 97)") {

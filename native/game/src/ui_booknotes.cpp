@@ -1234,20 +1234,15 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 			l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
 		}
 	}
-	// (the whole box, never the view's part of it: a ring made once is moved by a carry, a tilt or a pan, and cut to the view as it is drawn;
-	// a box past FOCUS_MASK_CELLS has a coarser cell, so the cost of a build is bounded at any zoom)
-	(void)relative;
-	const int x0 = static_cast<int>(std::floor(l - reach)), y0 = static_cast<int>(std::floor(t - reach));
-	const int x1 = static_cast<int>(std::ceil(r + reach)), y1 = static_cast<int>(std::ceil(b + reach));
-	const int fw = x1 - x0, fh = y1 - y0;
-	if (fw <= 0 || fh <= 0) {
+	// (within the view's part of the screen: what the view puts past it is not seen)
+	// (a ring made relative, the first part's corner at the origin, lies within the view when it is drawn: nothing to cut)
+	const float vl = relative ? -1.0e9f : VIEWED.x, vt = relative ? -1.0e9f : VIEWED.y, vr = relative ? 1.0e9f : VIEWED.x + VIEWED.w, vb = relative ? 1.0e9f : VIEWED.y + VIEWED.h;
+	const int x0 = static_cast<int>(std::floor(std::max(l - reach, vl))), y0 = static_cast<int>(std::floor(std::max(t - reach, vt)));
+	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, vr))), y1 = static_cast<int>(std::ceil(std::min(b + reach, vb)));
+	const int w = x1 - x0, h = y1 - y0;
+	if (w <= 0 || h <= 0) {
 		return ring;
 	}
-	int cell = 1; // (pixels a side of one mask cell)
-	while (static_cast<double>((fw + cell - 1) / cell) * static_cast<double>((fh + cell - 1) / cell) > static_cast<double>(focus_cell_limit)) {
-		++cell;
-	}
-	const int w = (fw + cell - 1) / cell, h = (fh + cell - 1) / cell;
 	focus_mask_cells = std::max(focus_mask_cells, static_cast<size_t>(w) * static_cast<size_t>(h)); // (a count the tests hold)
 	constexpr int FAR = 1 << 20;
 	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
@@ -1260,26 +1255,8 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f;
 		const float c = static_cast<float>(chem::portable::cos(-f.angle)), sn = static_cast<float>(chem::portable::sin(-f.angle));
 		for (int y = 0; y < h; ++y) {
-			if (f.angle == 0.0f && !f.flipped) { // (upright, which every ring made relative is: the glass's width is one reading a row)
-				const float sy = static_cast<float>(y * cell + y0) + 0.5f * static_cast<float>(cell);
-				if (sy < at.y || sy >= at.y + at.h) {
-					continue;
-				}
-				float half = at.w; // (a part of no glassware: its drawn rectangle)
-				if (shaped) {
-					const double cm = static_cast<double>(at.y + at.h - sy) * g->height / static_cast<double>(at.h);
-					half = static_cast<float>(g->radius_outside(cm) * static_cast<double>(at.h) / g->height);
-				}
-				for (int x = 0; x < w; ++x) {
-					const float sx = static_cast<float>(x * cell + x0) + 0.5f * static_cast<float>(cell);
-					if (sx >= at.x && sx < at.x + at.w && (!shaped || std::fabs(sx - at.cx()) < half)) {
-						d[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = 0;
-					}
-				}
-				continue;
-			}
 			for (int x = 0; x < w; ++x) {
-				float sx = static_cast<float>(x * cell + x0) + 0.5f * static_cast<float>(cell), sy = static_cast<float>(y * cell + y0) + 0.5f * static_cast<float>(cell);
+				float sx = static_cast<float>(x + x0) + 0.5f, sy = static_cast<float>(y + y0) + 0.5f;
 				if (f.angle != 0.0f) { // (turned back to where the glass stands upright)
 					const float dx = sx - f.pivot_x, dy = sy - f.pivot_y;
 					sx = f.pivot_x + dx * c - dy * sn;
@@ -1324,8 +1301,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 			}
 		}
 	}
-	const float cf = static_cast<float>(cell);
-	const float white_in = 3.0f * FOCUS_GAP / cf, white_out = 3.0f * (FOCUS_GAP + width) / cf, dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE) / cf;
+	const float white_in = 3.0f * FOCUS_GAP, white_out = 3.0f * (FOCUS_GAP + width), dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE);
 	// each row's spans of a kind; one the same as the row before's lengthens that row's
 	const auto spans = [&](float lo, float hi, std::vector<std::array<float, 4>> &out) {
 		std::vector<size_t> open; // the spans of the row before, by their index in `out`
@@ -1341,7 +1317,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 				while (e < w && static_cast<float>(at(e, y)) > lo && static_cast<float>(at(e, y)) <= hi) {
 					++e;
 				}
-				const float sx = static_cast<float>(x * cell + x0), sw = static_cast<float>((e - x) * cell);
+				const float sx = static_cast<float>(x + x0), sw = static_cast<float>(e - x);
 				size_t same = out.size();
 				for (const size_t o : open) {
 					if (out[o][0] == sx && out[o][2] == sw) {
@@ -1350,9 +1326,9 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 					}
 				}
 				if (same < out.size()) {
-					out[same][3] += cf;
+					out[same][3] += 1.0f;
 				} else {
-					out.push_back({ sx, static_cast<float>(y * cell + y0), sw, cf });
+					out.push_back({ sx, static_cast<float>(y + y0), sw, 1.0f });
 				}
 				now.push_back(same < out.size() ? same : out.size() - 1);
 				x = e;
@@ -1367,6 +1343,59 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 
 // (Stage 679) the chosen's outlines, faded in over FOCUS_FADE_S of the screen's own time as the choice changes, the last
 // choice's faded out as long (SM1: nothing on the screen comes in one frame); the joined's thin line under the pointer
+// (review round 7, B1) the parts of a ring whose box (turned as it is drawn, with the ring's reach) touches the room's view, each one's place beside it:
+// a centrifuge's tube in the hand's place, at (-10000, -10000), draws no ring, and would make the whole ring's box, and its mask, as large as the view
+std::vector<int> Ui::Impl::focus_parts_in_sight(const std::vector<int> &all, std::vector<FocusPart> &placed, float width) const {
+	std::vector<int> parts;
+	const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
+	for (const int j : all) {
+		const FocusPart f = focus_part(j);
+		const float fc = static_cast<float>(chem::portable::cos(f.angle)), fs = static_cast<float>(chem::portable::sin(f.angle));
+		float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
+		for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
+			const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * fc - (k[1] - f.pivot_y) * fs;
+			const float y = f.angle == 0.0f ? k[1] : f.pivot_y + (k[0] - f.pivot_x) * fs + (k[1] - f.pivot_y) * fc;
+			l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
+		}
+		if (r + reach < VIEWED.x || l - reach > VIEWED.x + VIEWED.w || b + reach < VIEWED.y || t - reach > VIEWED.y + VIEWED.h) {
+			continue;
+		}
+		parts.push_back(j);
+		placed.push_back(f);
+	}
+	return parts;
+}
+
+// (Stage 1749, review round 7) the cells a build of this vessel's ring would hold: its box about the parts drawn together, cut to the view
+// unless the ring is made once (within the view, or past it and small), as paint_focus_outline makes it
+std::size_t Ui::Impl::focus_cells(int item, float width) const {
+	std::vector<FocusPart> placed;
+	const std::vector<int> parts = focus_parts_in_sight(complex_of(item), placed, width);
+	if (parts.empty()) {
+		return 0;
+	}
+	const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
+	float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
+	bool together = true;
+	for (const FocusPart &f : placed) {
+		together = together && std::fabs(f.angle - placed.front().angle) < 1.0e-5f && std::fabs(f.pivot_x - placed.front().pivot_x) < 0.01f && std::fabs(f.pivot_y - placed.front().pivot_y) < 0.01f;
+		const float fc = static_cast<float>(chem::portable::cos(f.angle)), fs = static_cast<float>(chem::portable::sin(f.angle));
+		for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
+			const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * fc - (k[1] - f.pivot_y) * fs;
+			const float y = f.angle == 0.0f ? k[1] : f.pivot_y + (k[0] - f.pivot_x) * fs + (k[1] - f.pivot_y) * fc;
+			l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
+		}
+	}
+	const double whole = static_cast<double>(r - l + 2.0f * reach) * static_cast<double>(b - t + 2.0f * reach);
+	const bool within = l - reach >= VIEWED.x && t - reach >= VIEWED.y && r + reach <= VIEWED.x + VIEWED.w && b + reach <= VIEWED.y + VIEWED.h;
+	if (together && (within || whole <= static_cast<double>(FOCUS_RELATIVE_CELLS))) {
+		return static_cast<std::size_t>(whole);
+	}
+	const double cw = std::max(0.0f, std::min(r + reach, VIEWED.x + VIEWED.w) - std::max(l - reach, VIEWED.x));
+	const double ch = std::max(0.0f, std::min(b + reach, VIEWED.y + VIEWED.h) - std::max(t - reach, VIEWED.y));
+	return static_cast<std::size_t>(cw * ch);
+}
+
 std::vector<int> Ui::Impl::focus_chosen() const {
 	std::vector<int> now;
 	for (const int i : group) {
@@ -1389,7 +1418,7 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 
 // (Stage 1749, the user 12-27 and 12-29: "the vessel's outline in every direct interaction") the hovered vessel: one state,
 // read by the outline and the card (the action arc, a later stage, will read it too). The pointer's (the one a press would take, once it has stayed
-// HOVER_SWITCH_S); whichever moved last decides: the keys' vessel while the pointer rests where they put it (kb_shown: a pointer's press hides it), else the pointer's, even none
+// HOVER_SWITCH_S); with no pointer on one, the vessel the keys are on (kb_shown: a pointer's press hides it)
 int Ui::Impl::hovered_item() const {
 	// (Stage 1749, review: whichever moved last decides) a key that moved the focus takes the outline and the card at once, the pointer
 	// back as soon as it really moves (kb_still_px: the pointer where the keys last put it; Stage 1712 reads it the same way for the notes)
@@ -1419,28 +1448,36 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 			out[i] = std::max(out.count(i) != 0 ? out[i] : 0.0f, level);
 		}
 	};
+	// (review round 7) a hovered or held vessel whose ring would be dear to build has none: its level is the less the dearer, from full at 0.3 of FOCUS_BUILD_CELLS to 0 at it (a zoom of 8 per cent a frame takes 8 frames over that, the ease keeping up),
+	// so zooming in eases it away and out brings it back; a chosen vessel's ring is main's, whatever it costs
+	const auto cheap = [&](int i, float level) {
+		if (i >= 0 && i < static_cast<int>(view.items.size()) && visible(i)) {
+			const double cells = static_cast<double>(focus_cells(i, FOCUS_WIDTH));
+			put(i, level * static_cast<float>(std::clamp((FOCUS_BUILD_CELLS - cells) / (0.7 * FOCUS_BUILD_CELLS), 0.0, 1.0)));
+		}
+	};
 	for (const int i : focus_chosen()) {
 		put(i, 1.0f);
 	}
 	// held: in the hand, a pour's source too, tilted (the ring turns with it: focus_part); a pour's target
 	if (drag >= 0) {
-		put(drag, 1.0f);
+		cheap(drag, 1.0f);
 	}
 	if (alongside.on && alongside.drag >= 0) { // (the same, while the command runs beside the frames: the pour panel's source)
-		put(alongside.drag, 1.0f);
+		cheap(alongside.drag, 1.0f);
 	}
 	if (pouring && pour_over >= 0) {
-		put(pour_over, 1.0f);
+		cheap(pour_over, 1.0f);
 	}
 	if (panel || (alongside.on && alongside.panel)) { // (the pour panel's target, while the command runs beside the frames too)
-		put(to, 1.0f);
+		cheap(to, 1.0f);
 	}
 	for (std::size_t i = 0; i < view.items.size(); ++i) {
 		if (view.items[i].stirred && static_cast<int>(i) < supply_base) {
-			put(static_cast<int>(i), 1.0f);
+			cheap(static_cast<int>(i), 1.0f);
 		}
 	}
-	put(hovered_item(), HOVER_LEVEL);
+	cheap(hovered_item(), HOVER_LEVEL);
 }
 
 // (Stage 1749, review: SM1) the outlines ease with the frame's own seconds, every frame, a frame that keeps the batch's too
@@ -1528,13 +1565,14 @@ void Ui::Impl::paint_focus_outline() {
 	if (focus_rings.size() > 64) {
 		focus_rings.clear();
 	}
-	const auto paint_ring = [&](const std::vector<int> &parts, float width, float alpha) {
-		if (alpha <= 0.0f || parts.empty()) {
+	const auto paint_ring = [&](const std::vector<int> &all_parts, float width, float alpha) {
+		if (alpha <= 0.0f || all_parts.empty()) {
 			return;
 		}
 		std::vector<FocusPart> placed; // (each part's place, taken once: a part's place is dear at a near zoom)
-		for (const int j : parts) {
-			placed.push_back(focus_part(j));
+		const std::vector<int> parts = focus_parts_in_sight(all_parts, placed, width);
+		if (parts.empty()) {
+			return;
 		}
 		const FocusPart first = placed.front();
 		// (Stage 1749) parts that move and turn together about one lip (a bottle in a pour: its place and angle change every frame):
@@ -1543,8 +1581,8 @@ void Ui::Impl::paint_focus_outline() {
 		for (const FocusPart &f : placed) {
 			together = together && std::fabs(f.angle - first.angle) < 1.0e-5f && std::fabs(f.pivot_x - first.pivot_x) < 0.01f && std::fabs(f.pivot_y - first.pivot_y) < 0.01f;
 		}
-		// (the ring is made once, relative, and moved and turned as drawn; as main cut every ring to the view, one that reaches past it
-		// has each span or quad cut to the view as it is drawn)
+		// (as main cut every ring to the view, one that reaches past it is made where it is drawn, its mask the view's at most:
+		// the relative one, moved and turned, is for rings within the view, where nothing needs cutting)
 		if (together) {
 			float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
 			const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
@@ -1556,9 +1594,11 @@ void Ui::Impl::paint_focus_outline() {
 					l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
 				}
 			}
-			// (within the view: nothing to cut; past it: each piece cut to the view as it is drawn)
+			// (within the view: nothing to cut; past it but small: made once, each piece cut to the view as it is drawn; large: made where
+			// it is drawn, cut to the view, a mask the view's at most)
 			const bool within = l - reach >= VIEWED.x && t - reach >= VIEWED.y && r + reach <= VIEWED.x + VIEWED.w && b + reach <= VIEWED.y + VIEWED.h;
 			cut_at_draw = !within;
+			together = within || (r - l + 2.0f * reach) * (b - t + 2.0f * reach) <= FOCUS_RELATIVE_CELLS;
 		}
 		const bool turned = together && std::fabs(first.angle) > 1.0e-4f;
 		const float ox = together ? first.at.x : 0.0f, oy = together ? first.at.y : 0.0f;
@@ -1641,9 +1681,14 @@ void Ui::Impl::paint_focus_outline() {
 		}
 		room_paint = was;
 	};
+	const std::vector<int> chosen_list = focus_chosen();
+	const std::set<int> chosen_now(chosen_list.begin(), chosen_list.end());
 	for (const auto &[i, level] : focus_level) {
 		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
 			continue;
+		}
+		if (!chosen_now.count(i) && static_cast<double>(focus_cells(i, FOCUS_WIDTH)) > FOCUS_BUILD_CELLS) {
+			continue; // (a hovered or held vessel's ring too dear to build: the level on its way down is not drawn there, nothing is built for it)
 		}
 		paint_ring(complex_of(i), FOCUS_WIDTH, level);
 	}

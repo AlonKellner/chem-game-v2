@@ -1693,6 +1693,14 @@ std::size_t Ui::focus_rings_made() const {
 	return impl_->focus_rings_made;
 }
 
+float Ui::joined_level_most() const {
+	float most = 0.0f;
+	for (const auto &[i, level] : impl_->joined_level) {
+		most = std::max(most, level);
+	}
+	return most;
+}
+
 std::size_t Ui::focus_mask_cells() const {
 	return impl_->focus_mask_cells;
 }

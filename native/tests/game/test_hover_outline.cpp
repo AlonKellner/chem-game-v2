@@ -635,18 +635,21 @@ TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel
 		walk(*ui, px, py, x, y, 30);
 		frames(*ui, 40);
 		// (the ring is looked for about the glass the optical scene draws, 30 px each way: the card's own white lines stand beside it, not there)
-		ring_hugs_glass(*ui, "beaker", factor > 1.0f ? "hovered, close view" : "hovered, whole view", true, true, true, true);
+		if (factor > 1.0f) { // (review round 7: a vessel hovered this close would cost its ring more than FOCUS_BUILD_CELLS: it has none, the card stays)
+			Box w = glass_box(*ui, "beaker");
+			w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
+			CHECK_MESSAGE(ring_in(*ui, w).alpha == 0, "zoom " << factor << ": a hovered vessel has a ring where it would be dear to build");
+		} else {
+			ring_hugs_glass(*ui, "beaker", "hovered, whole view", true, true, true, true);
+		}
 		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
 	}
 }
 
-TEST_CASE("hover outline: zoomed to the nearest view, a hovered or chosen vessel's ring lies within the room's view, never over the strip above it or past its sides (Stage 1749, review of 98c717df6)") {
+TEST_CASE("hover outline: zoomed to the nearest view, the chosen vessel's ring is main's, within the room's view; a hovered one has none, eased away on the way in and back on the way out (Stage 1749, review of 10c53caaf)") {
 	for (const bool chosen : { false, true }) {
 		std::unique_ptr<lab::Ui> ui = demo();
 		float x = 0.0f, y = 0.0f;
-		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
-		ui->zoom(x, y, 16.0f);
-		frames(*ui, 60);
 		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 		float px = 960.0f, py = 300.0f;
 		ui->pointer(px, py, false);
@@ -659,24 +662,69 @@ TEST_CASE("hover outline: zoomed to the nearest view, a hovered or chosen vessel
 			walk(*ui, px, py, x, y, 30);
 			frames(*ui, 40);
 		}
-		int pieces = 0, outside = 0;
-		for (const lab::DrawCommand &c : white_pieces(*ui)) {
-			if ((c.color & 0xffu) > 0) {
-				++pieces;
-				outside += c.x + c.w > 1920.5f || c.x < -0.5f || c.y < 63.5f || c.y + c.h > 1080.5f ? 1 : 0;
+		// zoomed in a step a frame about the beaker: the strongest white of its ring (a hover's is 140 of 255; a card's lines are 255), frame by frame
+		float scale = 1.0f; // (how much larger than at the whole view)
+		const auto ring_alpha = [&]() {
+			REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+			int top = 0;
+			for (const lab::DrawCommand &c : white_pieces(*ui)) {
+				const int a = static_cast<int>(c.color & 0xffu);
+				if ((chosen || a < 255) && std::fabs(c.x + c.w / 2.0f - x) < 70.0f * scale && std::fabs(c.y + c.h / 2.0f - y) < 70.0f * scale) {
+					top = std::max(top, a);
+				}
 			}
+			return top;
+		};
+		int was = ring_alpha(), step = 0, start = was;
+		for (int k = 0; k < 40; ++k) {
+			REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+			ui->zoom(x, y, 1.08f); // (a wheel notch's step, and a frame a notch)
+			scale = std::min(16.0f, scale * 1.08f);
+			ui->frame(1.0 / 60.0);
+			const int a = ring_alpha();
+			step = std::max(step, std::abs(a - was));
+			was = a;
 		}
-		// (a count, not a time: the mask a ring is made on is the room's view's at most, 1920 x 1016, with the cap of one made once)
-		// (the box here is about 900 x 660 px, 0.6 million cells at a pixel a cell: the cap holds it to 250 thousand by a coarser cell)
-		CHECK_MESSAGE(ui->focus_mask_cells() <= 250000, (chosen ? "chosen" : "hovered") << ": a ring's mask of " << ui->focus_mask_cells() << " cells");
-		CHECK_MESSAGE(ui->focus_mask_cells() > 100000, (chosen ? "chosen" : "hovered") << ": the mask of " << ui->focus_mask_cells() << " cells is no large one");
-		CHECK_MESSAGE(pieces > 0, (chosen ? "chosen" : "hovered") << ": no ring at the nearest view");
-		CHECK_MESSAGE(outside == 0, (chosen ? "chosen" : "hovered") << ": " << outside << " white pieces lie outside the room's view");
+		frames(*ui, 60);
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		const int end = ring_alpha();
+		// (the ring's own ease: a level 1 in 9 frames, 28 of 255 a frame; 4 over for the rounding)
+		CHECK_MESSAGE(step <= 32, (chosen ? "chosen" : "hovered") << ": the ring changed by " << step << " of 255 in a frame as the view closed in");
+		CHECK_MESSAGE(start > 100, (chosen ? "chosen" : "hovered") << ": no ring before the zoom (" << start << ")");
+		if (chosen) {
+			int pieces = 0, outside = 0;
+			for (const lab::DrawCommand &c : white_pieces(*ui)) {
+				if ((c.color & 0xffu) > 0) {
+					++pieces;
+					outside += c.x + c.w > 1920.5f || c.x < -0.5f || c.y < 63.5f || c.y + c.h > 1080.5f ? 1 : 0;
+				}
+			}
+			CHECK_MESSAGE(end > 200, "chosen: the ring is not main's at the nearest view (" << end << ")");
+			CHECK_MESSAGE(pieces > 0, "chosen: no ring at the nearest view");
+			CHECK_MESSAGE(outside == 0, "chosen: " << outside << " white pieces lie outside the room's view");
+			CHECK_MESSAGE(ui->focus_mask_cells() <= 2500000, "chosen: a mask of " << ui->focus_mask_cells() << " cells");
+		} else {
+			CHECK_MESSAGE(end == 0, "hovered: a ring of " << end << " is left at the nearest view");
+			// and back: out to the whole view, the ring comes back by easing
+			int was_out = end, up = 0;
+			for (int k = 0; k < 50; ++k) {
+				REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+				ui->zoom(x, y, 1.0f / 1.08f);
+				scale = std::max(1.0f, scale / 1.08f);
+				ui->frame(1.0 / 60.0);
+				const int a = ring_alpha();
+				up = std::max(up, std::abs(a - was_out));
+				was_out = a;
+			}
+			frames(*ui, 60);
+			CHECK_MESSAGE(up <= 32, "hovered: the ring changed by " << up << " of 255 in a frame as the view backed out");
+			CHECK_MESSAGE(ring_alpha() > 100, "hovered: the ring did not come back (" << ring_alpha() << ")");
+		}
 	}
 }
 
-TEST_CASE("hover outline: no ring is built in a frame where the vessel is only carried, panned or rested on, at the whole view and the nearest (Stage 1749, review of c80b0761e)") {
-	for (const float factor : { 1.0f, 16.0f }) {
+TEST_CASE("hover outline: no ring is built in a frame where the vessel is only carried, panned or rested on, tilted, at the whole view and at 2x, a vessel wholly in the view (a vessel past the view's edge is rebuilt, within the build limit: Stage 1749, review of c80b0761e and 10c53caaf)") {
+	for (const float factor : { 1.0f, 2.0f }) {
 		std::unique_ptr<lab::Ui> ui = demo();
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
@@ -697,7 +745,11 @@ TEST_CASE("hover outline: no ring is built in a frame where the vessel is only c
 			ui->frame(1.0 / 60.0);
 		}
 		CHECK_MESSAGE(ui->focus_rings_made() == rested, "zoom " << factor << ": " << ui->focus_rings_made() - rested << " rings built by a pan");
-		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		float x2 = 0.0f, y2 = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x2, y2));
+		const bool panned = factor == 1.0f || std::fabs(x2 - x) + std::fabs(y2 - y) > 20.0f; // (the whole view is held by view_within: a pan moves nothing there)
+		CHECK_MESSAGE(panned, "zoom " << factor << ": the pan moved nothing");
+		x = x2, y = y2;
 		walk(*ui, px, py, x, y, 10);
 		ui->pointer(x, y, true);
 		for (int k = 0; k < 3; ++k) {
@@ -711,6 +763,34 @@ TEST_CASE("hover outline: no ring is built in a frame where the vessel is only c
 		}
 		CHECK_MESSAGE(ui->focus_rings_made() == carried, "zoom " << factor << ": " << ui->focus_rings_made() - carried << " rings built while only carried");
 	}
+	// tilted for real: a pour's source, carried over the other and pressed, the bottle turning about its lip
+	std::unique_ptr<lab::Ui> ui = two_beakers();
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+	ui->pointer(ax, ay, true);
+	ui->pointer(ax, ay, false);
+	float px = ax, py = ay;
+	for (int k = 1; k <= 30; ++k) {
+		px = ax + (bx - ax) * static_cast<float>(k) / 30.0f;
+		py = ay + (by - ay) * static_cast<float>(k) / 30.0f;
+		ui->pointer(px, py, false);
+		ui->frame(1.0 / 60.0);
+	}
+	frames(*ui, 60);
+	const size_t before_tilt = ui->focus_rings_made();
+	ui->pointer(px, py, true);
+	double most = 0.0;
+	for (int k = 0; k < 150; ++k) {
+		ui->frame(1.0 / 60.0);
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "src") {
+				most = std::max(most, v.turn);
+			}
+		}
+	}
+	REQUIRE_MESSAGE(most > 30.0 * 3.14159265358979 / 180.0, "the bottle did not turn past 30 degrees (" << most << " rad)");
+	CHECK_MESSAGE(ui->focus_rings_made() == before_tilt, (ui->focus_rings_made() - before_tilt) << " rings built while the bottle only tilted");
 }
 
 TEST_CASE("hover outline: the keys move the focus and take the outline and the card at once, the pointer takes them back when it really moves, both by easing (Stage 1749, review of 98c717df6)") {
@@ -894,4 +974,133 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 		ui->draw();
 	}
 	CHECK_MESSAGE(ui->frames_kept() > kept, "no frame was kept once the outline stood: the case did not hold the busy bench it says");
+}
+
+TEST_CASE("hover outline: a centrifuge with a tube loaded in it has its outline, hovered and chosen, chosen, at the whole view and at 4x (its box is 0.14 million cells at the whole view, so a hovered one has none by the build rule: Stage 1749, review of 10c53caaf)") {
+	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+		{ "items", nlohmann::json::array({ { { "id", "spinner" }, { "kind", "centrifuge" }, { "at", { 1, 7 } } },
+			{ { "id", "tube" }, { "kind", "vessel" }, { "glassware", "centrifuge_tube" }, { "volume_ml", 15 }, { "wall", "glass" }, { "wall_g", 15 }, { "at", { 14, 8 } }, { "contents", { { "water", { { "g", 10 } } } } } } }) } };
+	for (const float factor : { 1.0f, 4.0f }) {
+		for (const bool chosen : { true }) {
+			std::string why;
+			std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+			REQUIRE_MESSAGE(ui != nullptr, why);
+			ui->whole_view();
+			frames(*ui, 5);
+			std::string loaded;
+			REQUIRE_MESSAGE(ui->lab().command(R"({"do":"load","centrifuge":"spinner","item":"tube"})", loaded), loaded);
+			frames(*ui, 5);
+			float x = 0.0f, y = 0.0f;
+			REQUIRE(reach::locate(*ui, "item:spinner", x, y));
+			if (factor != 1.0f) {
+				ui->zoom(x, y, factor);
+				frames(*ui, 60);
+				REQUIRE(reach::locate(*ui, "item:spinner", x, y));
+			}
+			float px = 960.0f, py = 150.0f;
+			ui->pointer(px, py, false);
+			if (chosen) {
+				ui->pointer(x, y, true, lab::Ui::ModShift);
+				ui->pointer(x, y, false, lab::Ui::ModShift);
+				walk(*ui, x, y, px, py, 30);
+			} else {
+				walk(*ui, px, py, x, y, 30);
+			}
+			frames(*ui, 40);
+			const Ring r = ring_near(*ui, x, y, 2000.0f);
+			CHECK_MESSAGE(r.rects > 0, "factor " << factor << (chosen ? " chosen" : " hovered") << ": a centrifuge with a tube in it has no outline");
+		}
+	}
+}
+
+TEST_CASE("hover outline: at 4x the white and its dark edge stand on a straight side of a vessel's ring (Stage 1749, review of 10c53caaf)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->zoom(x, y, 4.0f);
+	frames(*ui, 60);
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	float px = 960.0f, py = 300.0f;
+	ui->pointer(px, py, false);
+	walk(*ui, px, py, x, y, 30);
+	frames(*ui, 40);
+	// the beaker's left wall: the white of the ring (a thin vertical run), and the dark edge on both sides of it
+	const Box g = glass_box(*ui, "beaker");
+	int white_at = 0, dark_out = 0;
+	const lab::DrawList &d = ui->draw();
+	float white_x0 = 0.0f, white_x1 = 0.0f;
+	const float mid = (g.y0 + g.y1) / 2.0f;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Rect || c.w > 8.0f || c.y > mid || c.y + c.h < mid || c.x > g.x0 + 4.0f || c.x < g.x0 - 20.0f) {
+			continue;
+		}
+		if ((c.color >> 8) == 0xffffffu && (c.color & 0xffu) > 0) {
+			++white_at, white_x0 = c.x, white_x1 = c.x + c.w;
+		}
+	}
+	REQUIRE_MESSAGE(white_at > 0, "no white of the ring on the beaker's left wall at 4x");
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Rect || c.w > 4.0f || c.y > mid || c.y + c.h < mid || (c.color & 0xffu) == 0 || (c.color >> 8) == 0xffffffu) {
+			continue;
+		}
+		if (std::fabs(c.x + c.w - white_x0) < 0.6f) {
+			++dark_out;
+		}
+	}
+	CHECK_MESSAGE(dark_out > 0, "no dark edge outside the white on a straight side at 4x");
+	const bool wide_enough = white_x1 - white_x0 >= 2.5f && white_x1 - white_x0 <= 6.5f;
+	CHECK_MESSAGE(wide_enough, "the white on a straight side at 4x is " << white_x1 - white_x0 << " px wide, not its 4");
+}
+
+TEST_CASE("hover outline: a chosen vessel panned past the view's edge, and a tilted source at the edge, have rings cut to the room's view (Stage 1749, review of 10c53caaf)") {
+	const auto outside = [](lab::Ui &ui) {
+		int n = 0;
+		for (const lab::DrawCommand &c : white_pieces(ui)) {
+			if (c.x < -0.5f || c.y < 63.5f || c.x + c.w > 1920.5f || c.y + c.h > 1080.5f) {
+				++n;
+			}
+		}
+		return n;
+	};
+	{ // a chosen vessel panned out past the view, the supplies open
+		std::unique_ptr<lab::Ui> ui = demo();
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->zoom(x, y, 3.0f);
+		frames(*ui, 40);
+		ui->focus("item:beaker");
+		frames(*ui, 40);
+		int seen = 0;
+		for (int k = 0; k < 80; ++k) {
+			ui->pan(-14.0f, -6.0f);
+			ui->frame(1.0 / 60.0);
+			seen = std::max(seen, static_cast<int>(white_pieces(*ui).size()));
+			CHECK_MESSAGE(outside(*ui) == 0, "panned: a piece of the ring stands outside the view at step " << k);
+		}
+		CHECK(seen > 0);
+	}
+	{ // a source tilted at the view's edge
+		std::unique_ptr<lab::Ui> ui = two_beakers();
+		float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+		REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+		ui->zoom(bx, by, 4.0f);
+		frames(*ui, 40);
+		REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+		REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+		ui->pointer(ax, ay, true);
+		ui->pointer(ax, ay, false);
+		float px = ax, py = ay;
+		for (int k = 1; k <= 30; ++k) {
+			px = ax + (bx - ax) * static_cast<float>(k) / 30.0f;
+			py = ay + (by - ay) * static_cast<float>(k) / 30.0f;
+			ui->pointer(px, py, false);
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(px, py, true);
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			CHECK_MESSAGE(outside(*ui) == 0, "tilted at the edge: a piece of the ring stands outside the view at frame " << k);
+		}
+	}
 }
