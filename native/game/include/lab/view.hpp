@@ -82,12 +82,6 @@ inline View view_within(View v, const ViewRoom &room, const ViewRoom &limit = Vi
 	v.y = std::clamp(v.y, room.y, room.y + room.h * (1.0f - 1.0f / v.scale));
 	return v;
 }
-// (Stage 1669) a view lies on the grid when the grid's clamp would move it by less than half a screen pixel (the glide that brought
-// it there is a sum of rounded steps, so equality would not do)
-inline bool view_near_grid(const View &v, const ViewRoom &room, const ViewRoom &limit) {
-	const View c = view_within(v, room, limit);
-	return std::fabs(c.scale - v.scale) <= 0.0001f * v.scale && std::fabs(c.x - v.x) * v.scale <= 0.5f && std::fabs(c.y - v.y) * v.scale <= 0.5f;
-}
 // (Stage 1669, GAME_SPEC §13.1) how far the view's scale, as it comes in to the farthest zoom out, has it lie on the level's
 // bounds: 0 from twice the farthest, 1 at it, eased between (a smoothstep of the scale)
 inline constexpr float VIEW_EASE_BAND = 1.0f;
@@ -177,6 +171,23 @@ inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy,
 	p.x -= dx / v.scale;
 	p.y -= dy / v.scale;
 	return view_within(p, room, limit);
+}
+// (Stage 1669) a pan at the farthest zoom out: the grid's range, widened just enough to take in where the view stands, so a view on the
+// grid stays on it, one off it can only come nearer and none jumps (no comparison of floats: the range is the hull of the two)
+inline View view_panned_limited(const View &v, const ViewRoom &room, float dx, float dy, const ViewRoom &limit) {
+	if (!view_at_least(v, room, limit)) {
+		return view_panned(v, room, dx, dy, limit);
+	}
+	View p = v;
+	p.x -= dx / v.scale;
+	p.y -= dy / v.scale;
+	const float lo_x = limit.x, hi_x = limit.x + limit.w - room.w / v.scale;
+	const float lo_y = limit.y, hi_y = limit.y + limit.h - room.h / v.scale;
+	const float mx = hi_x < lo_x ? (lo_x + hi_x) / 2.0f : lo_x, nx = hi_x < lo_x ? mx : hi_x;
+	const float my = hi_y < lo_y ? (lo_y + hi_y) / 2.0f : lo_y, ny = hi_y < lo_y ? my : hi_y;
+	p.x = std::clamp(p.x, std::min(mx, v.x), std::max(nx, v.x));
+	p.y = std::clamp(p.y, std::min(my, v.y), std::max(ny, v.y));
+	return view_within(p, room); // (the room's own clamp, as for any view)
 }
 // (Stage 290) the view centred on the layout's point (cx, cy) at `scale` (within the room: by its edge, as near as it allows)
 inline View view_centred_on(const ViewRoom &room, float cx, float cy, float scale, const ViewRoom &limit = ViewRoom{}) {

@@ -1121,3 +1121,34 @@ TEST_CASE("names: at a person's pace, a jar pointed at and chosen has its substa
 	CHECK(drawn("sulfuric acid"));
 	CHECK_FALSE(drawn("malachite ("));
 }
+
+// (Stage 1669, the Judge's mend) a pan at the farthest zoom out holds the grid's range widened to where the view stands.
+TEST_CASE("view: a pan at the farthest zoom out stays on the grid, and from off it only comes nearer, by the hand's own step (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	const lab::ViewRoom limit{ 400, 440, 1120, 640 };
+	const float least = lab::view_least(room, limit);
+	// (the width is the tighter side: x has no room to move, y has some in the grid's range)
+	lab::View on;
+	on.scale = least;
+	on.x = limit.x + 1e-4f; // (a glide's rounding away from the grid's edge)
+	on.y = limit.y + 3e-4f;
+	for (const float d : { 400.0f, -400.0f }) {
+		lab::View v = lab::view_within(on, room, limit);
+		for (int k = 0; k < 6; ++k) {
+			v = lab::view_panned_limited(v, room, d, d, limit);
+		}
+		CAPTURE(d);
+		CHECK(v.x >= limit.x - 0.01f);
+		CHECK(v.x + ROOM_W / v.scale <= limit.x + limit.w + 0.01f);
+		CHECK(v.y >= limit.y - 0.01f);
+		CHECK(v.y + ROOM_H / v.scale <= limit.y + limit.h + 0.01f);
+	}
+	// off the grid (left of it): outward moves nothing, inward by the hand's own step
+	lab::View off = on;
+	off.x = limit.x - 200.0f;
+	off.y = limit.y;
+	const lab::View out = lab::view_panned_limited(off, room, 60.0f, 0.0f, limit); // (the hand drags the room right: the view's x falls)
+	CHECK(out.x == doctest::Approx(off.x));
+	const lab::View in = lab::view_panned_limited(off, room, -60.0f, 0.0f, limit);
+	CHECK(in.x == doctest::Approx(off.x + 60.0f / off.scale));
+}

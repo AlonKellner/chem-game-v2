@@ -2679,10 +2679,7 @@ void Ui::pan(float dx, float dy) {
 		dy /= Impl::SIDE_SCALE;
 	}
 	if (std::isfinite(dx) && std::isfinite(dy)) {
-		// (a view standing off the grid, as after a zoom in from the whole room or mid-pull, is panned within the room only: the
-		// grid's own clamp would put it on the grid in one frame, a lurch)
-		const bool on_grid = !view_limited(m.view_limit()) || view_near_grid(m.vw, Impl::VIEW_ROOM, m.view_limit());
-		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy, on_grid ? m.view_limit() : ViewRoom{}));
+		m.set_view(view_panned_limited(m.vw, Impl::VIEW_ROOM, dx, dy, m.view_limit()));
 	}
 }
 
