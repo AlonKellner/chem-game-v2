@@ -2074,6 +2074,13 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 // when a pour doubles it
 TEST_CASE("ui: a pour doubling the clock does not flash the budget's \"keeping\" warning (Stage 1673)") {
 	BarPour b;
+	// (the case's own clock, as the throw cases beside it have: a read is half a millisecond, whatever the machine; on the real clock a sanitizer's build on
+	// a runner truly fell behind the 8 ms and the menu was right to say "keeping": the failure of main's run 52653135274)
+	double fake = 0.0;
+	b.p.ui->set_clock([&] {
+		fake += 0.5;
+		return fake;
+	});
 	b.p.ui->set_budget(8.0);
 	for (int k = 0; k < 60; ++k) {
 		b.p.ui->pointer(b.fx, b.fy, true);
