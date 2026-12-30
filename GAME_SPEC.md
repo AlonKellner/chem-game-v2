@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1755.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1755.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7768,7 +7768,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) (Since Stage 1685 the bars stand not beside the vessels, at the pivot, but stacked about the press: §13.26 "The stacked bars"; what follows of the foot's place is that stage's.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). (The bar is two columns, and its target is read by the pointer's side: §13.26.) (Since Stage 1745 the pouring vessel's pair stands faintly, in place of the grey card, as soon as the held vessel is over one it can pour into, and a press on its columns chooses that height; the press makes it whole and brings the target's in, where it stood.) (Since Stage 1685 the bars stand not beside the vessels, at the pivot, but stacked about the press: §13.26 "The stacked bars"; what follows of the foot's place is that stage's.) A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -8458,7 +8458,7 @@ something with and rested there a third of a second (passed over on the way to a
 **held in space in a ring about the element** (the user, 2026-12-22, inbox request 354: "widgets held in space, designed to
 stay put as long as I am in the area ... in a circle around the target object"): each chip as wide as its words, at its
 own angle about the element's middle, clear of it and of each other, a thin line from each to it; the amount and the
-slider in a header over it (under it at the screen's top; near the screen's foot, the header tops an arc over it). They stay while the pointer is anywhere in their zone (the
+slider in a header over it (under it at the screen's top; near the screen's foot, the header tops an arc over it). (Stage 1745: where the pour's pair of bars stands faintly in its place, the header is not drawn and a pointer's press there is the pair's; a key's press on the slider pins the choices as before.) They stay while the pointer is anywhere in their zone (the
 element, the ring, the header and the ways between them, with 40 px more): moving toward a chip never closes them. They
 go as the pointer leaves the zone, at Escape (the thing still in hand), or at a choice (not in a guided step, whose card
 names its gestures: there the right button pins them, Stage 691). A click on a chip does all of it at once; a press held
