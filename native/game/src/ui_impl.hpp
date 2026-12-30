@@ -2346,6 +2346,7 @@ struct Ui::Impl {
 			const double peak = law_max > 0.0 ? std::min(top, law_max) : top;
 			flow = std::min({ plan_prev + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
 			flow = std::max(flow, std::min(left / tau, 2.0 * left / tau));
+			flow = std::min(flow, left / dt); // (never more than is left in the frame: the line is held at any flow, at a layer's boundary too)
 		}
 		plan_prev = flow;
 		return flow;
@@ -2370,7 +2371,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0 / POUR_PACE;
+	static constexpr double STILL_S = 0.5; // (a person's stillness, the screen's clock: as at twice the pace it was 1 / 2)
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)

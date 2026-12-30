@@ -1857,6 +1857,10 @@
               "minimum": 0.0,
               "maximum": 1.0
             },
+            "flow": {
+              "description": "(Stage 1754) with a held pour's tilt: the flow the plan means over the frame, no more than stands over the lip (none: the lip's law) [mL/s]",
+              "type": "number"
+            },
             "ml": {
               "description": "how much [mL]",
               "type": "number"
