@@ -1957,7 +1957,7 @@ struct Ui::Impl {
 		double all = 0.0; // all it held at its last step, its solids too, mL
 		double seen = 0.0; // the screen's clock as its last step was noted
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
-		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0, bed_ml = 0.0; }; // (ml: what its layer gained; under nought: lost; bed_ml: Stage 1753, the solids it held before it came)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0, bed_ml = 0.0, to_bed_ml = 0.0; }; // (ml: what its layer gained; under nought: lost; bed_ml: Stage 1753, the solids it held before it came; to_bed_ml: as it came, the bed it eases toward)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 		// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: each drop that landed (the lab's
 		// count of what has landed grown while it dripped), the lab's second it landed at, its run (lab/drop_plume.hpp's

@@ -391,11 +391,11 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
 			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
-			f.arriving.push_back({ k, clock, ml, solid_before });
+			f.arriving.push_back({ k, clock, ml, solid_before, v.solid_ml });
 			gained -= ml;
 		}
 		if (lost > 0.0 && count > 0 && count == f.count) {
-			f.arriving.push_back({ count - 1, clock, -lost, solid_before }); // (poured off its top)
+			f.arriving.push_back({ count - 1, clock, -lost, solid_before, v.solid_ml }); // (poured off its top)
 		}
 		// (Stage 764, part 3) what its liquid is, changed at once (what came in mixed through it, or turned it): from what is
 		// drawn now. With an arrival as well, both go the same third of a second, the layer as it comes, its colour with it
@@ -1098,7 +1098,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// first, a funnel's 10 mL poured in was taken from what was left once 1.5 mL had run on through, and the 1.3 mL it had went)
 	std::vector<Flowing::Arriving> newest_first = comes ? f->second.arriving : std::vector<Flowing::Arriving>{};
 	std::reverse(newest_first.begin(), newest_first.end());
-	for (const auto &[from_floor, since, ml, bed_ml] : newest_first) {
+	for (const auto &[from_floor, since, ml, bed_ml, to_bed_ml] : newest_first) {
 		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
 		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
 		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
@@ -1134,7 +1134,11 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// share of its pores the first liquid fills, and an amount that comes as one is easing goes on from where that stands. (The
 	// reviews) Each on the bed it found (Arriving::bed_ml: a tip changes the bed as well), its pores as many as its solids (one
 	// packing), so a heap half tipped out, or tipped onto, goes on from as wet as it was; one that came into no bed came with
-	// its grains (damp sand tipped into an empty vessel), never dry: what it wets is there at once
+	// its grains (damp sand tipped into an empty vessel), never dry: what it wets is there at once. (The inbox) Held as what
+	// is wet on the bed now less what has yet to come, each step of that on the beds it came between (Arriving::to_bed_ml, the
+	// bed it came onto): dry grains tipped on while it eases thin it as they land (the bed as drawn, after
+	// its grains below; what has yet to come by the beds' ratio too), and it ends on what is there, not at once
+	double eased_ml = -1.0, eased_rest = 0.0, eased_wet = -1.0; // (held to the bed drawn, below)
 	if (comes && at.solid_ml > 0.0 && !at.block) {
 		std::vector<const Flowing::Arriving *> live;
 		for (const Flowing::Arriving &a : f->second.arriving) {
@@ -1143,16 +1147,20 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 		const auto wet_on = [&](double ml, double bed) { return bed > 1e-6 * at.solid_ml ? optics_wet_share(at, ml * at.solid_ml / bed) : 0.0; };
-		double ml = std::max(had_ml, 0.0), share = live.empty() ? 0.0 : wet_on(ml, live.front()->bed_ml);
+		double ml = std::max(had_ml, 0.0), rest = 0.0;
 		for (size_t k = 0; k < live.size(); ++k) {
 			const Flowing::Arriving &a = *live[k];
 			const bool came_with = !(a.bed_ml > 1e-6 * at.solid_ml);
 			const double u = came_with ? 1.0 : std::clamp((clock - a.since) / ARRIVE_S, 0.0, 1.0);
-			const double next = std::max(ml + a.ml, 0.0), bed_next = k + 1 < live.size() ? live[k + 1]->bed_ml : at.solid_ml;
-			share += (wet_on(next, bed_next) - wet_on(ml, a.bed_ml)) * u * u * (3.0 - 2.0 * u);
+			const double next = std::max(ml + a.ml, 0.0), bed_next = k + 1 < live.size() ? live[k + 1]->bed_ml : a.to_bed_ml;
+			rest += (wet_on(next, bed_next) - wet_on(ml, a.bed_ml)) * (1.0 - u * u * (3.0 - 2.0 * u));
 			ml = next;
 		}
-		at.wet = !live.empty() ? std::clamp(share, 0.0, 1.0) : at.wet;
+		if (!live.empty()) {
+			eased_ml = ml;
+			eased_rest = rest * live.back()->to_bed_ml; // (what has yet to come wets as thin a share of the bed now: by its ratio)
+			at.wet = eased_wet = std::clamp(wet_on(ml, at.solid_ml) - eased_rest / at.solid_ml, 0.0, 1.0);
+		}
 	}
 	// (the reviews) a tip that brought or took liquid, its grains drawn falling (TIP_S, longer than the ease): its heap as wet as
 	// it is while they fall, not by those drawn landed so far (fewer, with all of its liquid in, are wetter; more, drier). A dry
@@ -1357,6 +1365,12 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				}
 			}
 		}
+	}
+	// (Stage 1753, the inbox) the wetting easing in, on the bed as drawn where only dry grains are tipped (a tip that brings or
+	// takes liquid is as wet as it is while its grains fall, above): they thin it as they land
+	if (eased_ml >= 0.0 && at.wet == eased_wet && at.solid_ml > 0.0 && !at.block &&
+		std::none_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.with_liquid && eased_s(h.at) < TIP_S; })) {
+		at.wet = std::clamp(optics_wet_share(at, eased_ml) - eased_rest / at.solid_ml, 0.0, 1.0);
 	}
 	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
 	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {

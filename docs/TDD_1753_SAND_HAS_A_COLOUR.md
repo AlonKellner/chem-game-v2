@@ -74,10 +74,14 @@ heap all but vanished: "clear, like glass".
   a tip that brought or took liquid enough to change the share of the bed it found by a 128th (`Heaped::with_liquid`): a
   dry tip's heap follows its grains as they land, its liquid where it was, as before. (The fifth review) A tip that eased
   an amount of liquid in or out counts too: onto a soaked bed the share it found is capped at 1 before and after, though
-  liquid came. Left (the sixth review; no test reaches it): dry sand tipped within 0.3 s of a drop still easing in moves
-  the heap's colour at once, as that drop's ease turns to the new bed and then ends before the fall. Two commands within
-  0.3 s are rare; the mend would keep the bed each arrival eases toward and hold the share until the fall ends. (The final
-  read) It is in the ledger: `data/simplifications.json` wet_powders, a known wrong of Stage 1753. (The
+  liquid came. (The sixth review, the final read and the inbox's
+  word on request 2024: mended, not a known wrong) Dry sand tipped within 0.3 s of a drop still easing in moved the heap's
+  colour at once: that drop's ease turned to the new bed (the lab's, all of it at once) and then ended before the fall.
+  The ease is now held as what is wet on the bed now less what has yet to come, each step of that on the beds it came
+  between (`Arriving::to_bed_ml`, the bed it came onto), what has yet to come thinned by the beds' ratio; where only dry
+  grains are tipped (no tip that brings or takes liquid in its fall) it is taken on the bed as drawn, after the grains'
+  fall, so they thin it as they land and it ends on what is there. Held as a sum of what each arrival adds, it was the
+  same where no bed changes. (The
   seventh review) A damp heap tipped out whole is drawn as wet as it was while its grains go, its liquid on the bed it was
   (in an emptied vessel it lay as it lay), not all of it on the grains drawn left; and whether a step's liquid wets a 128th
   of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
@@ -173,6 +177,16 @@ heap all but vanished: "clear, like glass".
   with 110 g. The law, set before any number was read: 109 mL of pores, 15 g wets 18/128 of them, the row the dry one less
   that share of the way to the wet one, within a hundredth: 0.9339 against 0.9334 (dry 0.9435, wet 0.8722). Main drew it
   wet (0.872).
+
+- `wet powders: dry sand tipped onto a heap while a drop still wets it moves its colour over frames, never at once (Stage
+  1753)` (`lab_tests`; the inbox, request 2024): a drop (the least a pour gives) on 2 g of sand in a 250 mL beaker, 2 g of
+  dry sand tipped onto it 0.1 s and 0.2 s after, 60 frames a second, the heap's row from before the drop. The law, set
+  before any number was read, the tips' above: no frame by more than a smoothstep's most of the larger way it goes, or a
+  fiftieth of the way from dry sand to sand under water (0.00286), the larger. At 0.1 s: 0.244 to 0.234 at its darkest,
+  0.236 last, at most 0.00277 a frame; at 0.2 s: 0.232 and 0.235, at most 0.00285. The drop alone moves it 0.00260 at
+  most: the rest is its ease's 128ths. Before (written first with 0.1 mL of water, a pour's stream): at 0.2 s 0.0075 in
+  one frame, at 0.1 s 0.0030; with the mend that 0.1 mL alone is 0.0031 at most (its ease's 128ths, a larger drop than
+  the case's, the tip adding nothing at 0.2 s and 0.0003 at 0.1 s).
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 

@@ -590,3 +590,53 @@ TEST_CASE("wet powders: an ice bath of crushed ice and a little water takes the 
 	REQUIRE(dry - wet > 0.05); // (wet is darker: the law has a way to go)
 	CHECK(damp == doctest::Approx(law).epsilon(0.01));
 }
+
+namespace {
+
+// (Stage 1753, SM1; the inbox, request 2024) dry sand tipped onto a heap while a drop's wetting still eases in (a drop: the
+// least a pour gives, 0.078 mL, on 2 g of quartz): the heap's row frame by frame at 60 a second, from before the drop. The law, set before any number was read, the one the tips above are
+// held to: no frame by more than a smoothstep's most of the larger way it goes (darker as the drop wets it, paler as the dry
+// grains thin its share), or a fiftieth of the way from dry sand to sand under water, the larger
+void tipped_while_easing(double after_s) {
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
+	CAPTURE(after_s);
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}}},
+		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"water": {"g": 10}}},
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	std::vector<double> rows{ seen(*ui).row };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.01})", why), why);
+	const int tip_at = static_cast<int>(std::lround(after_s / DT));
+	for (int k = 0; k < 150; ++k) {
+		if (k == tip_at) {
+			REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 2})", why), why);
+		}
+		ui->frame(DT);
+		rows.push_back(seen(*ui).row);
+	}
+	double most = 0.0, lowest = rows.front();
+	std::ostringstream told;
+	for (size_t k = 1; k < rows.size(); ++k) {
+		most = std::max(most, std::fabs(rows[k] - rows[k - 1]));
+		lowest = std::min(lowest, rows[k]);
+	}
+	for (size_t k = 0; k < 40; ++k) {
+		told << " " << rows[k];
+	}
+	const double way = std::max(rows.front() - lowest, rows.back() - lowest), limit = std::max(MOST * way, SPAN / 50.0);
+	MESSAGE("dry sand tipped " << after_s << " s after a drop: the heap's row at 550 nm, frame by frame from before the drop:" << told.str() << "; the larger way " << way << ", at most " << most << " a frame (the law's " << limit << "); first " << rows.front() << ", darkest " << lowest << ", last " << rows.back());
+	CHECK(rows.front() - lowest > SPAN / 50.0); // (the drop wet it, more than the floor: the case can tell)
+	CHECK(most <= limit);
+}
+
+} // namespace
+
+TEST_CASE("wet powders: dry sand tipped onto a heap while a drop still wets it moves its colour over frames, never at once (Stage 1753)") {
+	tipped_while_easing(0.1);
+	tipped_while_easing(0.2);
+}
