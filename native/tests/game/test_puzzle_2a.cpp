@@ -1093,10 +1093,16 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 		}
 		return n;
 	};
+	// the word inside the slot-only goal's OWN row, as the strip draws it (Stage 1758, the Judge's ruling on request 2036: no fixed
+	// window to move again when the list grows): the row's centre from `locate`, its height 22, its right half where "lost" stands
 	const auto says = [&](const char *word) {
+		float rx = 0.0f, ry = 0.0f;
+		if (!ui.locate("goals:unhurt", rx, ry)) {
+			return 0.0f;
+		}
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f + 40.0f // (Stage 1758: the corner list is 40 px wider, the room for a percent or a fault: its bar starts at x 302, was 262, and the word "lost" 6 px beyond)
+			if (c.type == lab::DrawCommand::Text && std::fabs(c.y - ry) < 11.0f && c.x > rx && c.x < rx + 2.0f * (rx - 12.0f)
 					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
 				return static_cast<float>(c.color & 0xffu) / 255.0f;
 			}
