@@ -76,7 +76,7 @@ the same thing (a press that does something other than the bars showed) be held 
 - **Major (the 8 px band above the top).** `faint_rect` reaches 8 px above the bars' top but the height was read only below it; a press in the band
   poured all. A press above the top is now the top (`bar_target` clamps it, as it does in a running pour); at or under the foot is all.
 - **Minors.** GAME_SPEC §13.3 carries the faint pair's note; the cancel case checks `held:beaker`.
-- **Sweep A, by pointer** (`sweep A by pointer ...` cases, 24 shards each on the layers bench and puzzle `pour_apart`, run beside each other):
+- **Sweep A, by pointer** (`sweep A by pointer ...`: two cases, the layers bench and puzzle `pour_apart`, each in 24 parts that run beside each other, `// ctest: parts 24`; it ends after three lines that fail):
   every point of the pair's rectangle (240 x 316 px) and 12 px round it on a 4 px grid, and each pixel within 3 px of an edge, pressed and
   held 10 frames. A pour begins exactly inside the rectangle; the higher the press the more is left in each line (the layers column's
   "% of the layer" starts again once, at the layers' boundary); above the top is the top's, at or under the foot is all of it. One probe is 0.08 s

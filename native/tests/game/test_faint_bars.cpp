@@ -6,6 +6,7 @@
 
 #include "pupil.hpp"
 
+#include "part.hpp"
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -864,14 +865,23 @@ std::string at_text(float x, float y) {
 	std::snprintf(b, sizeof b, "at %.1f, %.1f", static_cast<double>(x), static_cast<double>(y));
 	return b;
 }
-// shard `shard` of `shards`: the lines x = ... of the grid round the pair's rectangle, each swept from the top to the foot
-void sweep_pair(const std::string &exp, const std::string &from, const std::string &to, bool puzzle, int shard, int shards) {
+// (parted: `// ctest: parts 24`) the lines x = ... of the grid round the pair's rectangle, each swept from the top to the foot
+void sweep_pair(const std::string &exp, const std::string &from, const std::string &to, bool puzzle) {
+	const Part share = part(); // (`// ctest: parts 24`: each entry the lines of the grid that are its share; alone, all of them)
 	Sweep sw(exp, from, to, puzzle);
 	const float x0 = sw.ml_left - 128.0f, x1 = x0 + 240.0f; // the rectangle: [x0, x1) by [y0, y1)
 	const float y0 = sw.foot - 300.0f - 8.0f, y1 = sw.foot + 8.0f;
 	const std::vector<float> xs = grid(x0 - 12.0f, x1 + 12.0f, { x0, x1 }), ys = grid(y0 - 12.0f, y1 + 12.0f, { y0, y1 });
 	int probes = 0, poured_n = 0;
-	for (size_t i = static_cast<size_t>(shard); i < xs.size(); i += static_cast<size_t>(shards)) {
+	int bad = 0;
+	const auto held = [&](bool good, const std::string &said) {
+		CHECK_MESSAGE(good, said);
+		bad += good ? 0 : 1;
+	};
+	for (size_t i = 0; i < xs.size() && bad < 3; ++i) { // (three lines that fail are told, and the rest is not walked)
+		if (!share.mine(i)) {
+			continue;
+		}
 		const float x = xs[i];
 		const bool in_x = x >= x0 && x < x1;
 		int prev = -2;   // the line's "left" one probe lower
@@ -888,86 +898,42 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 			++probes;
 			// (a pixel exactly on an edge is the edge's own: the screen's float round trip decides it, so neither answer is held; one pixel either side is)
 			const bool on_edge = x == x0 || x == x1 || y == y0 || y == y1;
-			CHECK_MESSAGE((on_edge || ((r >= 0) == inside)), (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
+			held((on_edge || ((r >= 0) == inside)), (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
 			if (r < 0) {
 				continue;
 			}
 			++poured_n;
 			if (y >= sw.foot) {
-				CHECK_MESSAGE(r == 0, (at_text(x, y) + ": at or under the foot all of it is poured, got " + std::to_string(r) + " left"));
+				held(r == 0, (at_text(x, y) + ": at or under the foot all of it is poured, got " + std::to_string(r) + " left"));
 			}
 			if (prev != -2 && r < prev) {
 				// (the mL column: never; the layers column's "% of the layer" starts again at the boundary of a layer, once: two layers)
 				++resets;
-				CHECK_MESSAGE(resets <= (x < sw.ml_left + 30.0f ? 0 : 1), (at_text(x, y) + ": the higher the press the more is left: " + std::to_string(r) + " after " + std::to_string(prev) + " lower"));
+				held(resets <= (x < sw.ml_left + 30.0f ? 0 : 1), (at_text(x, y) + ": the higher the press the more is left: " + std::to_string(r) + " after " + std::to_string(prev) + " lower"));
 			}
 			if (y < sw.foot - 300.0f) {
-				CHECK_MESSAGE(r == at_top, (at_text(x, y) + ": above the bars' top the press is the top's: " + std::to_string(r) + " against " + std::to_string(at_top)));
+				held(r == at_top, (at_text(x, y) + ": above the bars' top the press is the top's: " + std::to_string(r) + " against " + std::to_string(at_top)));
 			} else {
 				at_top = r;
 			}
 			prev = r;
 		}
 	}
-	std::printf("\nsweep A %s (rectangle %.1f..%.1f by %.1f..%.1f): shard %d of %d, %d probes, %d poured\n", exp.c_str(), static_cast<double>(x0), static_cast<double>(x1), static_cast<double>(y0), static_cast<double>(y1), shard, shards, probes, poured_n);
+	std::printf("\nsweep A %s (rectangle %.1f..%.1f by %.1f..%.1f): part %d of %d, %d probes, %d poured\n", exp.c_str(), static_cast<double>(x0), static_cast<double>(x1), static_cast<double>(y0), static_cast<double>(y1), share.index + 1, share.count, probes, poured_n);
 }
 } // namespace
 
-// (one line a case: the build counts them)
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 0 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 0, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 0 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 0, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 1 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 1, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 1 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 1, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 2 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 2, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 2 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 2, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 3 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 3, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 3 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 3, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 4 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 4, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 4 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 4, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 5 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 5, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 5 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 5, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 6 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 6, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 6 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 6, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 7 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 7, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 7 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 7, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 8 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 8, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 8 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 8, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 9 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 9, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 9 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 9, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 10 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 10, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 10 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 10, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 11 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 11, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 11 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 11, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 12 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 12, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 12 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 12, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 13 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 13, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 13 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 13, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 14 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 14, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 14 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 14, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 15 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 15, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 15 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 15, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 16 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 16, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 16 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 16, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 17 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 17, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 17 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 17, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 18 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 18, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 18 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 18, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 19 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 19, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 19 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 19, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 20 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 20, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 20 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 20, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 21 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 21, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 21 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 21, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 22 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 22, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 22 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 22, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench, shard 23 of 24 (Stage 1745)") { sweep_pair("layers", "beaker", "green", false, 23, 24); }
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart, shard 23 of 24 (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true, 23, 24); }
 
 // (Stage 1745, Judge 2026-12-29, sweep B) BY KEYS: with the pair standing, each element of the tree (what locate and names_now offer) is pressed by
 // Enter and by each arrow, from the same standing; each does what it did when the grey card stood there. The choices' buttons keep their
 // own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
 // pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
 // pours or changes what the vessel holds, and each element offered has a place on the screen.
+// ctest: parts 24
+TEST_CASE("faint pour bars: sweep A by pointer on the layers bench (Stage 1745)") { sweep_pair("layers", "beaker", "green", false); }
+// ctest: parts 24
+TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true); }
+
 TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed by Enter and the arrows (Stage 1745)") {
 	Sweep sw("layers", "beaker", "green", false);
 	const auto stand = [&] {
