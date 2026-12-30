@@ -4326,7 +4326,7 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 // (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
 // frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 // (Stage 1739; the inbox, q2030) a let-go where the pour has just ended at its mark (the bottle already turning up, nothing running) and one as the bar's wait dies away:
-// the turning is held to the other let-go cases' limit (under 60 a frame at 60 fps and 95 at 45); the middle's moving is printed (see below): no stop for a frame and then the old speed back
+// turning and moving held to main's own reading in the same case (below): no stop for a frame and then the old speed back
 TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		for (const int held : { 20, 45, 55, 70, 90, 130, 200, 260, 300, 330 }) { // (frames held at the 200 mark before the let-go: the wait, the pour, and its end)
@@ -4369,9 +4369,15 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 				move = std::max(move, m);
 			}
 			MESSAGE((1.0 / dt) << " fps, let go after " << held << " frames at the mark, " << (runs ? "liquid running" : "nothing running (main's plain return)") << ", the worst move at frame " << worst_k << ": the worst turning " << turn << " deg/s and moving " << move << " px/s a frame from the let-go on");
+			// (Judge: main's own reading in this very case, measured first on main's tip (probe run ea07ef54f): with liquid running the turning 60.1 / 96.3 and the middle's moving 178.8 / 287.4 at 60 / 45
+			// frames a second; with nothing running (a plain return, unchanged) 55.8 / 101.8 and 166.8 / 300.4; held here to the turning's 60 and 95 where liquid runs, and to main's figure otherwise)
+			const bool fast = dt < 1.0 / 50.0;
 			if (runs) {
-				CHECK(turn < (dt < 1.0 / 50.0 ? 60.0 : 95.0));
-				// (the middle's moving here is the way to the hand from the bar's height, longer than the aims' (the full aim's 69 / 112 is for its own way): printed, held after the inbox says by which limit)
+				CHECK(turn < (fast ? 60.0 : 95.0));
+				CHECK(move <= (fast ? 178.8 : 287.4));
+			} else {
+				CHECK(turn <= (fast ? 55.8 : 101.8));
+				CHECK(move <= (fast ? 166.8 : 300.4));
 			}
 		}
 	}
