@@ -90,3 +90,7 @@ passes on base: ui: a pour that would overflow what it pours into says so: the t
 - Left: the unfinished `press_ease`/`solid_lift` carried through a second press after a click of a few frames (a one-frame step of the target's pair); not made worse by this stage, named for a later one.
 
 passes on base: bars by nearness: pressed again low on the bench, no faint pair under the press, begins on the target's pair (Stage 1757): on main a press low on the bench already begins on the target's pair (the pointer's height read at the press); the case guards that the stage's faint-pair side does not take it from a press with no faint pair.
+
+## Cases played at a person's pace
+
+The cursor's path over the bars, frame by frame: "the pointer on the target's pair makes its column the nearest, and no bar steps more than 5 % a frame" (the pointer walks from the source pair to the target's across the press line), "from the faint pair through the press into a running pour no bar steps more than 5 % a frame", and "at a person's pace, a pointer lying at the centre line for 60 frames, a pixel's shake and all" (a still place, shaken 2 px a frame: the title's mark is for the ask's tool; the walks across the bars are the first two).
