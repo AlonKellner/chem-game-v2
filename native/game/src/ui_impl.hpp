@@ -1956,7 +1956,7 @@ struct Ui::Impl {
 		double all = 0.0; // all it held at its last step, its solids too, mL
 		double seen = 0.0; // the screen's clock as its last step was noted
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
-		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0, bed_ml = 0.0, to_bed_ml = 0.0; }; // (ml: what its layer gained; under nought: lost; bed_ml: Stage 1753, the solids it held before it came; to_bed_ml: as it came, the bed it eases toward)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 		// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: each drop that landed (the lab's
 		// count of what has landed grown while it dripped), the lab's second it landed at, its run (lab/drop_plume.hpp's
@@ -2034,6 +2034,7 @@ struct Ui::Impl {
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
 			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
 			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
+			bool with_liquid = false; // (Stage 1753) it brought or took liquid enough to change the wet share of the bed it found by a 128th, or its step eased an amount of liquid in or out
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
@@ -2084,6 +2085,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double heap_yet(const Flowing::Heaped &h) const; // (Stage 720) the share of a tip's heap yet to come (or go), as its grains fall
 	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
@@ -2398,8 +2400,28 @@ struct Ui::Impl {
 	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
 	bool pour_layers = false; // (Stage 1685) the pointer on the layers' side of a pour's centre line: kept until it is SIDE_PLAY_PX past the line the other way (`side_follow`)
 	static constexpr float SIDE_PLAY_PX = 5.0f; // (more than a hand's 3 px of shake)
-	float bar_veil = 1.0f;
+	// (Stage 1757, the user, 2026-12-29: "the bar nearest the cursor at full opacity, the other three at 50 %") each of a pour's four bars' veil:
+	// [0 the pouring vessel's pair, 1 the target's][0 its mL column, 1 its layers' column], eased to `veil_goals()` on the screen's clock
+	float bar_veil[2][2] = { { 1.0f, 1.0f }, { 1.0f, 1.0f } };
 	double bar_veil_at = 0.0;
+	// (Stage 1757) a bar's going at the let-go: the last frame's pair of pour bars (their commands, polygon points and words) stands over `bars_gone_level`
+	// 1 to 0 on the screen's clock, no frame changing it by more than 5 % (SM1): where the bars once vanished in a frame
+	struct GhostCmd {
+		DrawCommand c;
+		std::string text;
+		std::vector<float> points;
+	};
+	std::vector<GhostCmd> bars_gone;
+	float bars_gone_level = 0.0f;
+	double bars_gone_at = 0.0;
+	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
+	std::string bars_gone_from, bars_gone_into;
+	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
+	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
+	void bars_gone_follow(size_t from);
+	bool pour_target = false; // (Stage 1757) the pointer nearer the target's pair: the press line's side, kept until it is SIDE_PLAY_PX past it the other way (`side_follow`)
+	float solid_lift = 1.0f; // (Stage 1757) the target's line and words, pressed again while the last pair goes: from the ghost's level to whole, on the veil's step
+	static constexpr float NEAR_VEIL = 0.5f; // (Stage 1757) the bars not nearest the pointer, while nothing runs
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
@@ -2507,6 +2529,7 @@ struct Ui::Impl {
 	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
 	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
 	bool pointer_on_layers(const Bar &bar) const;
+	void faint_follow(); // (Stage 1757) before the press: the faint pair's nearest column
 	bool side_follow(); // (Stage 1685) the pour's side from the pointer's x: kept with SIDE_PLAY_PX of play either way; true if it changed
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
@@ -2525,17 +2548,40 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
-	float veil_goal() const {
+	// (Stage 1757) each bar's veil goal: POUR_VEIL for all four while the poured vessel's stream runs (as say_poured counts it); else the bar nearest
+	// the pointer (its pair by the press line, its column by the centre line, both kept with play) whole and the other three NEAR_VEIL; a tap's fill, whole
+	void veil_goals(float (&g)[2][2]) const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
-		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
+		const bool pair = tap_fill < 0 && pour_bar(), faint = !pair && faint_bars();
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				if (!pair && !faint) {
+					g[p][c] = bar_veil[p][c]; // (no pair of the pour's stands: a bar going, a tap's fill: kept as it was, never brightened to go)
+				} else if (pair && hand == Hand::Pours && runs) {
+					g[p][c] = POUR_VEIL;
+				} else {
+					g[p][c] = p == (pour_target && into_bar() ? 1 : 0) && c == (pour_layers ? 1 : 0) ? 1.0f : NEAR_VEIL; // (no pair of the target's drawn: the pouring vessel's stands nearest)
+				}
+			}
+		}
 	}
 	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
 	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
-		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
+		float goals[2][2];
+		veil_goals(goals);
+		bool veiling = false;
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				veiling = veiling || bar_veil[p][c] != goals[p][c];
+			}
+		}
+		if (veiling && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
+		}
+		if (bars_gone_level > 0.0f && !bars_gone.empty() && a11y_clock - bars_gone_at <= 0.5) {
+			return true; // (Stage 1757: the bars going at the let-go)
 		}
 		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
 			return true; // (Stage 1745: the faint pair easing in)

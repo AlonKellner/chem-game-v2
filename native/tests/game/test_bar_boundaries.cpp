@@ -1710,7 +1710,7 @@ float mL_rails_x(Pouring &p) {
 	for (int k = 0; k < 60 * 6; ++k) {
 		float rx = 1e9f;
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 				rx = std::min(rx, c.x);
 			}
 		}
@@ -1832,6 +1832,8 @@ void lines_take_the_rails_colour(const bool pours) {
 			}
 			for (const RailRect &r : rails) {
 				if (c.y + 0.5f > r.y0 + 0.5f && c.y + 0.5f < r.y1 - 0.5f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff || (c.color | 0xffu) == 0x78c88cff || (c.color | 0xffu) == 0xe0a040ff)) {
+					const int al = static_cast<int>(c.color & 0xffu); // (Stage 1757: the alpha its own check: a stream running, a quarter; waiting, the nearest whole or the others half)
+					CHECK_MESSAGE((std::abs(al - 64) <= 2 || std::abs(al - 255) <= 2 || std::abs(al - 128) <= 2), (pours ? "pouring" : "waiting"), ": the line's alpha ", al);
 					CHECK_MESSAGE((c.color | 0xffu) == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
 					seen_colours.insert(c.color | 0xffu);
 					++judged;
@@ -1868,7 +1870,7 @@ TEST_CASE("pour rails: no line of the bars crosses a rail, at any aim on either 
 				if (c.type != lab::DrawCommand::Rect) {
 					continue;
 				}
-				if (std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+				if (std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 					rails.push_back(&c);
 				} else if ((std::fabs(c.w - 26.0f) < 0.01f || std::fabs(c.w - 28.0f) < 0.01f) && c.h <= 3.01f) {
 					lines.push_back(&c);
@@ -1958,11 +1960,13 @@ void sweep_at(const float zoom) {
 				std::map<int, std::vector<RailRect>> by_x;
 				std::vector<lab::DrawCommand> rects;
 				for (const lab::DrawCommand &c : d.commands) {
-					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
-						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color });
+					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
+						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color | 0xffu });
+						CHECK_MESSAGE((std::abs(static_cast<int>(c.color & 0xffu) - 255) <= 2 || std::abs(static_cast<int>(c.color & 0xffu) - 128) <= 2), "(Stage 1757) at rest a rail is whole (the nearest bar) or half: alpha ", c.color & 0xffu);
 						rects.push_back(c);
 					}
 				}
+				CHECK_MESSAGE(std::any_of(rects.begin(), rects.end(), [](const lab::DrawCommand &r) { return (r.color & 0xffu) >= 253u; }), "(Stage 1757) at rest the nearest bar's rail is whole (", name, ")");
 				if (by_x.empty()) {
 					// nothing drawn where the range is empty: no drop of the rails' white either
 					continue;
@@ -1971,7 +1975,7 @@ void sweep_at(const float zoom) {
 				// a target with no top graduation: the green runs to the brim, no yellow anywhere
 				if (lab::glass::find(dst.kind, dst.ml)->marks.empty() && !lab::glass::find(dst.kind, dst.ml)->mark) {
 					for (const lab::DrawCommand &r : rects) {
-						CHECK_MESSAGE(r.color != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
+						CHECK_MESSAGE((r.color | 0xffu) != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
 					}
 					++no_marks;
 				}
@@ -2040,7 +2044,7 @@ void sweep_at(const float zoom) {
 				}
 				// each drop stands level with an end of a strip (its tip or its belly on the end's line)
 				for (const lab::DrawCommand &c : d.commands) {
-					if (c.type == lab::DrawCommand::Polygon && c.count == 3 && c.color == 0xecf0f6ffu) {
+					if (c.type == lab::DrawCommand::Polygon && c.count == 3 && (c.color | 0xffu) == 0xecf0f6ffu) {
 						const float level = d.points[static_cast<size_t>(c.first) * 2u + 1u], dx = d.points[static_cast<size_t>(c.first) * 2u];
 						bool beside = false; // (a drop beside a rail's outer side, within its length)
 						for (const lab::DrawCommand &r : rects) {
@@ -2112,7 +2116,7 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 		}
 		float rx = 1e9f, lx = -1e9f;
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 				rx = std::min(rx, c.x);
 				lx = std::max(lx, c.x);
 			}
