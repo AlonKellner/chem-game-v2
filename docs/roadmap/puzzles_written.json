@@ -8,89 +8,89 @@
    "until": "2027-01-05"
   },
   "31": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "42": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "49": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "53": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on the calculators on the screen, of which Stages 1432 and 1485 alone have landed",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "62a": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on iron burning in air: the kernel has no magnetite (Chem)",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "70": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on the fume hood (Stage 1329) and on tongs or a hot glove",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "M14-identify-the-powder": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M23-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M31-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M36-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M42-identify-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M54-identify-the-acid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M62-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M69-identify-the-metal": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M72-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M72-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   }
  },
  "shipped": {
