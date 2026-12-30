@@ -277,7 +277,7 @@ Both clear.
 
 **Run:** both.
 
-### 9. Clean sand, from the tap (R) (the user's 8)
+### 9. Clean sand, from a small jug (R) (the user's 8)
 **Asked:** the sand, with less than 1 % of its salt left on it. *Bench: 20 g of sand wet with strong salt water, in a small dish that holds only
 15 mL more; a water tap; a funnel with paper; a flask.*
 **First:** water from the tap, as much as the dish will take, stir, wait, pour off. The sand's bar stops near 33 % salt. The wet sand still
@@ -289,7 +289,9 @@ rinses.
 *A wet solid holds some of its liquid, and what is dissolved in it. Many small rinses do what one big one cannot.*
 
 **Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
-third of the salt (0.74, 0.25, 0.083, 0.028 g). Only written: this bench, and the tap (Watch's).
+third of the salt (0.74, 0.25, 0.083, 0.028 g). Built (Year1's Stage 1762, 2026-12-30)
+with a jug of 75 mL and not the tap: left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
+crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
 
 ### 10. The wrong one kept (R)
 **Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3 g of table salt, 0.2 g of iodine), water, oil, a funnel,
@@ -410,7 +412,8 @@ water, no tap.*
 **Solved:** beads in, one handful at a time. The water climbs; the last few beads, one by one, bring it to the mark.
 *A solid that sinks pushes the water up by its own volume.*
 
-**Run:** only written.
+**Run:** built (Year1's Stage 1763, 2026-12-30) with aluminium beads, for the lab has no glass to pour, and a 100 mL volumetric flask, which has a
+mark of its own: 90 g of water, 26.5 g of beads.
 
 ### 17a. The same room (R) (the user's round 3, set A of three)
 **Asked:** sort the three lumps into the trays aluminium, iron and lead. *Bench: the density jar: a jar of water standing on a scale, which
@@ -487,6 +490,9 @@ with water, the other is empty. A burner.*
 
 **Run:** the air (`a22`: 68 mL at 90 °C, back to nothing at 20 °C). Only written: the water flask. The lab's balloon holds 3 L, so this one must
 be small for the change to be seen.
+
+**Built** (Year1's Stage 1763, 2026-12-30): one balloon, for a goal names its balloon and two would name the flask; the water flask full into its neck
+(310 g): with 245 g the air and steam over the water gave more, 80 mL at 90 °C, than the empty flask's 68. With 310 g it gives 34 mL.
 
 **Round 3:** the balloon must look like one, not a sphere: its shapes simulated ahead for each volume and used as it fills; it bursts by heat
 or by stretch, opens a hole, stops filling and lets its gas out; it is clear like any vessel's glass and thins as it stretches, absorbing
@@ -1207,7 +1213,10 @@ each other?
 Rinse them with the saltpetre water (13: it is full of saltpetre, and takes the salt): 11 g, clean.
 *Dissolved salts come apart. What comes out is whichever pair the cold water has least room for.*
 
-**Run:** both, without the rinse (iteration 2's 42). Only written: the rinse.
+**Run:** both, without the rinse (iteration 2's 42). Built (Year1's Stage 1762, 2026-12-30)
+with 26 g, 23 g and 52 mL: 15 g of saltpetre and no solid table salt; the walk-through's 30 mL leaves 1.8 g of it among the crystals, slow to rinse
+away. Two rinses of 10 mL take the chloride from 1.8 g to 0.09 g; the water for them holds
+6.3 g of saltpetre, less than is asked, so that boiling it down does not win. No cold bath: a beaker put into ice from the boil cracks.
 
 ### 60. Which into which (R) (the user's 41)
 **Asked:** the acid and the soda water mixed in beaker A, with nothing lost as gas. *Bench: beaker A, big enough for both, holding
