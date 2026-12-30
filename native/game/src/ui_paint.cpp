@@ -629,7 +629,8 @@ static double top_mark_ml(const Ui::Impl::Bar &into) {
 // (Stage 1757; SM1) the pair of pour bars as the last frame drew them, kept while it stands, and drawn again as it goes (the let-go, the pour's end): over
 // VEIL_EASE_S/0.75 (a whole bar's alpha steps by 5 % a frame at most), the veil of its own bars carried down with it
 auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
-	const double dt = std::clamp(a11y_clock - bars_gone_at, 0.0, 0.1);
+	const double gap = a11y_clock - bars_gone_at; // (unclamped: a screen not painted for a while has let the pair go long since)
+	const double dt = std::clamp(gap, 0.0, 0.1);
 	bars_gone_at = a11y_clock;
 	if (tap_fill < 0 && pour_bar()) { // (the pair stands: kept as drawn)
 		bars_gone.clear();
@@ -651,6 +652,9 @@ auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
 		return;
 	}
 	bars_gone_level = std::max(0.0f, bars_gone_level - static_cast<float>(dt / VEIL_EASE_S * 0.75));
+	if (gap > 0.5) {
+		bars_gone_level = 0.0f; // (Stage 1757: read after a long wait it is already gone, however few the paints were)
+	}
 	if (bars_gone_level <= 0.0f || tap_fill >= 0 || faint_last || !bars_gone_same()) { // (the view moved, the bench changed, a press elsewhere: gone at once, never standing at the old place)
 		bars_gone.clear();
 		bars_gone_level = 0.0f;
