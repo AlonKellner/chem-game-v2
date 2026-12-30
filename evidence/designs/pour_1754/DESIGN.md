@@ -219,3 +219,12 @@ is no more sudden than a press for five of eight vessels; at 0.7 s the three tha
 - The let-go windows (rule 8), main against new, from the probe build.
 - The ledger row for `pour all` leaving 56 to 148 g of a slurry's bed is Fl-1 in the findings ledger (review/FINDINGS.md), owner Flow, dated 2027-01-05; its failing test goes with a solids' stage, if the user wants one.
 - Judge's answer on A, B or C; the user's on 1739 first.
+
+
+## The let-go windows, puzzle 1's oil (probe: the 1739 case taken at every half gram)
+
+The oil poured off the water (puzzle 1), let go with k g left in the beaker, a win = every goal met after the water pour. On
+the 1739 tip with today's plan: 60 fps 3.0 to 4.0 g, 45 fps 3.5 to 5.0 g (the figures of TDD_1739: main 7.5 to 8.5 / 7.0 to 8.5).
+**With 1754's plan (1 s, turn to 150 deg, turn-on): 2.5 to 4.0 g at 60 and at 45 fps (1.5 g wide, one half gram wider than
+1739's at 60, equal at 45 in width).** Out of it: above, oil in B; below, water in C.
+The half pour with the bead (puzzle 30) is Fl-2 in the findings ledger: main and plan lose the bead at the same moment.
