@@ -88,7 +88,7 @@ Bed bed_of(const lab::ItemView &v) {
 // drawn (Stage 490), all of it once they are full or in a block (Stage 554). Its liquid as drawn (Stage 1746: what arrives
 // comes over 0.3 s), so a heap darkens as its liquid comes and a trace on it wets a trace of it; to a 128th, so a liquid
 // warming by a hair keeps its pixels
-double wet_share(const lab::ItemView &v, double liquid_ml) {
+double wet_share(const lab::ItemView &v, double liquid_ml, bool to_128th = true) {
 	if (v.block) {
 		return 1.0;
 	}
@@ -96,7 +96,8 @@ double wet_share(const lab::ItemView &v, double liquid_ml) {
 		return 0.0;
 	}
 	const Bed b = bed_of(v);
-	return b.pores > 0.0 ? std::ceil(128.0 * std::min(liquid_ml / b.pores, 1.0)) / 128.0 : 1.0;
+	const double share = b.pores > 0.0 ? std::min(liquid_ml / b.pores, 1.0) : 1.0;
+	return to_128th ? std::ceil(128.0 * share) / 128.0 : share;
 }
 // (and as drawn: the screen's, while what comes eases it in, ItemView::wet)
 double wet_share(const lab::ItemView &v) {
@@ -975,8 +976,8 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 
 } // namespace
 
-double optics_wet_share(const ItemView &v, double liquid_ml) {
-	return wet_share(v, liquid_ml);
+double optics_wet_share(const ItemView &v, double liquid_ml, bool to_128th) {
+	return wet_share(v, liquid_ml, to_128th);
 }
 
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries() {

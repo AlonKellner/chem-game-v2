@@ -382,9 +382,10 @@ auto Ui::Impl::note_flows() -> void {
 		const double change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
 		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
 		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
-		// (Stage 1753, SM1: unless it wets a share of its bed seen, a 128th: a drop on a small heap raises no level by a twentieth
+		// (Stage 1753, SM1: unless it wets a share of its bed seen, a 128th (the seventh review: of the shares as they are, not
+		// rounded, so a hair across a step is not one): a drop on a small heap raises no level by a twentieth
 		// of a pixel, and its colour would change at once)
-		const bool wets = gained + lost > 0.0 && v.solid_ml > 0.0 && !v.block && std::fabs(optics_wet_share(v, v.liquid_ml) - optics_wet_share(v, std::max(v.liquid_ml - gained + lost, 0.0))) >= 1.0 / 128.0;
+		const bool wets = gained + lost > 0.0 && v.solid_ml > 0.0 && !v.block && std::fabs(optics_wet_share(v, v.liquid_ml, false) - optics_wet_share(v, std::max(v.liquid_ml - gained + lost, 0.0), false)) >= 1.0 / 128.0;
 		if (g != nullptr && !wets && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
 			gained = lost = 0.0; // (too little to see come or go)
 		}
@@ -1337,6 +1338,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.strata = h.strata;
 			at.bed_share = h.bed_share;
 			at.liquid_ml += h.liquid_ml;
+			// (Stage 1753, the seventh review) a damp heap tipped out whole, as wet as it was while it goes: its liquid on the bed
+			// it was, not all of it on the grains drawn left
+			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, h.liquid_ml * at.solid_ml / lay);
 			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
 			at.capillary_cm = h.capillary_cm;
 			at.wall_cos = h.wall_cos;
