@@ -7828,6 +7828,12 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					}
 				}
 			}
+#ifdef OPTICS_BODY_HOOK
+			// (Stage 1756) a study's: the bodies a ray met (each of a complex's it passes), the least a change of theirs traces
+			for (int j = 0; which >= 0 && j < 4 && j < met_count(met); j++) {
+				OPTICS_BODY_HOOK(met_body(met, j, which));
+			}
+#endif
 			if (from_fork) {
 				// (Stage 133) the branch out of its complex, from where it was turned away: its bodies met where it starts; then
 				// on as a reflected ray goes (it is not reflected again: what its surfaces turn away is the room's)

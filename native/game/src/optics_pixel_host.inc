@@ -276,6 +276,9 @@ thread_local std::vector<real> beam_stretches;
 // was, 3 changed on rows its rays pass, 4 a branch's body's colour, 5 none for the pixel, 6 none fit; 7 held at a
 // change of what lies there), its rays' rows and the rows changed
 thread_local int keep_why = -1;
+// (Stage 1756) a study's: the bodies the pixel's rays met (ray_met), each once
+thread_local std::vector<int> bodies_met;
+#define OPTICS_BODY_HOOK(b) (std::find(bodies_met.begin(), bodies_met.end(), (b)) == bodies_met.end() ? bodies_met.push_back(b) : void())
 thread_local double keep_span[8] = {};
 // (Stage 431) a record found held by a step's later read (its second colour's, its batch's) leaves the reason the step's
 // first read traced it for: fizz's beams traced for rows were told as held
@@ -910,6 +913,7 @@ struct Frames final : OpticsFramesCore {
 					const int64_t study_rays = rays_followed, study_walls = walls_found;
 					const auto began = std::chrono::steady_clock::now();
 					keep_why = -1;
+					bodies_met.clear();
 					parts_apart = f.apart && by_rays && q.relay < 0;
 					parts_frames = f.apart && by_rays;
 					parts_blind = f.apart_blind;
@@ -948,6 +952,7 @@ struct Frames final : OpticsFramesCore {
 						w.traced = beam_deferred;
 						w.keep = keep_why;
 						std::copy(keep_span, keep_span + 8, w.keep_span);
+						w.bodies = bodies_met;
 						for (int k = 0; k < 8; ++k) {
 							w.work[k] = work_done[k] - work_before[k];
 						}
