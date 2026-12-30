@@ -151,7 +151,9 @@ auto Ui::Impl::opening_view() const -> View {
 		v.y = box->y + box->h / 2.0f - (room.y + room.h / 2.0f - VIEW_ROOM.y) / v.scale;
 		return view_within(v, VIEW_ROOM, limit);
 	};
-	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h };
+	// (a solved puzzle's "next" button stands in the top strip: the labels over the highest vessel stay clear of it, NX1 of Stage 1670)
+	const float top = NEXT_SOLVED.y + NEXT_SOLVED.h + NEXT_LABEL_CLEAR;
+	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y + top, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h - top };
 	View v = fit_in(between);
 	const std::vector<const Goal *> goals = strip_goals();
 	if (!goals.empty()) {

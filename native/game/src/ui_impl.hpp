@@ -223,6 +223,7 @@ constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
 // it is painted over the card, as a floating card is
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
+constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
