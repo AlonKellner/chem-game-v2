@@ -656,6 +656,12 @@
 			"tests": ["measured: malachite reflects as the USGS library's GDS801"]
 		},
 		{
+			"data": ["optics/quartz_sand.csv"],
+			"measured": "USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana); its 760 nm row interpolated between the library's 758 and 770 nm channels", "licence": "us_gov",
+			"doc": ["GrndIsle1"],
+			"tests": ["measured: sand reflects as the USGS library's Grand Isle dune sand", "colour: nothing named sand is grey", "wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering"], "refs": ["kokaly2017splib07", "kokaly2013oil"]
+		},
+		{
 			"data": ["optics/copper_sulfate_aq.csv"],
 			"measured": "NBS Circular 484, Table 4; 760-780 nm to Davenet et al.'s 790 nm", "licence": "us_gov",
 			"doc": ["NBS Circular 484", "Davenet"],
@@ -1021,7 +1027,7 @@
 		{"data": ["species.json/species/potassium_hydrogen_phthalate/density"], "measured": "its crystal's cell, Crystallography Open Database 1511782 (Riley et al. 2013), 296 K: 1.644 g/cm3 (Stage 64)", "licence": "facts", "doc": ["Salts (Stage 64)", "1.644"], "tests": ["sources: molar masses are IUPAC's atomic weights"]},
 		{"data": ["reactions.json/reactions/{sodium_chloride_crystallization,potassium_chloride_crystallization,ammonium_chloride_crystallization,sodium_bicarbonate_crystallization,sodium_carbonate_crystallization,sodium_carbonate_decahydrate_crystallization,sodium_acetate_crystallization,potassium_hydrogen_phthalate_crystallization}/kinetics/*"], "estimated": "copper sulfate's pentahydrate's growth and nucleation (Stage 23), a stand-in: no rate read for these salts; each dissolves at transport's pace (Stage 57), what experiments weigh them for (Stage 64)", "method": "stand_in", "error": "not scored", "licence": "facts", "doc": ["Estimated values (Stage 510)"], "refs": []},
 		{"data": ["optics/media.json/media/{sodium_chloride,potassium_chloride,ammonium_chloride,sodium_bicarbonate,sodium_carbonate,sodium_carbonate_decahydrate,sodium_acetate,potassium_hydrogen_phthalate}/base"], "design": "a white crystalline powder, reflectance 0.85 (Stage 64)"},
-		{"data": ["optics/media.json/media/{silver_chloride,barium_sulfate,barium_carbonate,calcium_carbonate,gypsum,calcium_hydroxide,magnesium_hydroxide,zinc_hydroxide,aluminium_hydroxide,quartz}/base"], "design": "a white precipitate, a white crystalline powder's reflectance 0.85 (Stage 76; Stage 727: washed white sand, pure quartz, as one)"},
+		{"data": ["optics/media.json/media/{silver_chloride,barium_sulfate,barium_carbonate,calcium_carbonate,gypsum,calcium_hydroxide,magnesium_hydroxide,zinc_hydroxide,aluminium_hydroxide}/base"], "design": "a white precipitate, a white crystalline powder's reflectance 0.85 (Stage 76; Stage 727 gave sand, pure quartz, the same until Stage 1753 measured it)", "refs": []},
 		{"data": ["optics/media.json/media/{iron_ii_hydroxide,iron_iii_hydroxide,cobalt_hydroxide,silver_oxide}/**"], "calibrated": "searched and not found measured: each a shape placed so the precipitate is its colour as described (iron(II) hydroxide a greenish white, iron(III) hydroxide a rust brown, sRGB about 139, 79, 45 in D65; cobalt hydroxide a rose pink, 221, 170, 166; silver oxide a dark brown, 75, 65, 57) (Stage 76)", "licence": "own", "doc": ["Metals and precipitates (Stage 76)", "not found measured"]},
 		{"data": ["species.json/species/methyl_orange_aq/thermo/s0"], "measured": "(Stage 1307) its entropy from its acid's constant, ΔH of ionisation nought (none read): pK' 3.298 at 25.0 C in 0.10 mol/L of NaCl, by two forms and one constant through Goto's spectra at twelve pH, 350 to 650 nm (3.289 to 3.320 by halves of the range), taken to zero ionic strength, pK 3.431, by the game's own activities", "licence": "cc_by", "doc": ["Methyl orange (Stage 1307)"], "tests": ["measured: methyl orange's constant at the dataset's own salt, 0.10 mol/L of sodium chloride at 25 C (Stage 1307)"], "refs": ["goto2026indicators"]},
 		{"data": ["species.json/species/methyl_orange_ion/thermo/{s0,hf_kj,cp}", "species.json/species/methyl_orange_aq/thermo/{hf_kj,cp}"], "design": "(Stage 1307) as the other indicators' (Stage 64): the yellow form anchored at nought, no heat of ionisation nor heat capacity of its own, none read", "refs": []},

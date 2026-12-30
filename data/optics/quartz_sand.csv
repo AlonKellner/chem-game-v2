@@ -1,0 +1,49 @@
+# Sand, a natural dune sand (Grand Isle, Louisiana): its diffuse reflectance, a fraction, every 10 nm (quartz's, Stage 1753).
+# USGS Spectral Library Version 7, splib07a Record 13249, 'Sand GrndIsle1 no oil', ASD FR spectrometer, AREF (absolute
+# reflectance), 350-2500 nm at 1 nm (Kokaly et al. 2017, USGS Data Series 1035, doi:10.3133/ds1035; data doi:10.5066/F7RR1WDJ;
+# public domain): "GrndIsle1 dune sand near DWO-06", "bright clean dune sand that appeared to be oil-free", taken 2010-06-09.
+# Read 2026-12-29 from the ScienceBase ASCII release: splib07a_Sand_GrndIsle1_no_oil_ASDFRa_AREF.txt with
+# splib07a_Wavelengths_ASD_0.35-2.5_microns_2151_ch.txt; each row the channel at its wavelength, as read.
+# 760 nm: the library deletes 759-769 nm (-1.23e34); straight between its 758 and 770 nm channels (interpolated, not measured).
+nm,reflectance
+380,0.13065
+390,0.13881
+400,0.14560
+410,0.15162
+420,0.15816
+430,0.16575
+440,0.17362
+450,0.18100
+460,0.18767
+470,0.19288
+480,0.19775
+490,0.20309
+500,0.20891
+510,0.21563
+520,0.22277
+530,0.22992
+540,0.23724
+550,0.24396
+560,0.24995
+570,0.25495
+580,0.25916
+590,0.26196
+600,0.26449
+610,0.26622
+620,0.26752
+630,0.26851
+640,0.26972
+650,0.27070
+660,0.27208
+670,0.27347
+680,0.27489
+690,0.27624
+700,0.27774
+710,0.27965
+720,0.28073
+730,0.28295
+740,0.28569
+750,0.28808
+760,0.29030
+770,0.29259
+780,0.29489
