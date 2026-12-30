@@ -82,7 +82,7 @@
 			"wall_g": 60,
 			"at": [
 				29,
-				20
+				22
 			],
 			"label": "measuring glass"
 		},
@@ -95,7 +95,7 @@
 			"wall_g": 300,
 			"at": [
 				32,
-				21
+				22
 			],
 			"label": "water",
 			"labels": [
