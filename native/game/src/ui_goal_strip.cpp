@@ -32,8 +32,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 }
 
 constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
-constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 126.0f; // the row's words start 42 px in; its bar and box take the last 70, its percent or fault words (Stage 1758) the 56 before them
-constexpr float ROW_SHARE_SIZE = 11.0f, ROW_SHARE_GAP = 8.0f; // (Stage 1758) its "NN %" or fault, right-aligned to the bar's left, in 11 px
+constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 110.0f; // the row's words start 42 px in; its bar and box take the last 70 (main's), its percent (Stage 1758) the 40 more
 
 } // namespace
 
@@ -101,8 +100,6 @@ auto Ui::Impl::goal_chip_w() const -> float {
 // ("(s)", "(l)", "(aq)", "(g)") inside it
 auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
 	std::string w = term_name(t);
-	// (Stage 1758) a limit on a solid says "solid": it lies there, it is not gone yet, and that is true of salt, chalk and iron
-	const bool solid = solid_upper_limit(lab_table(), t);
 	for (bool cut = true; cut;) { // trailing " (unit)" groups
 		cut = false;
 		if (!w.empty() && w.back() == ')') {
@@ -133,61 +130,24 @@ auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
 	if (w.size() > 7 && w.compare(w.size() - 7, 7, " amount") == 0) {
 		w.erase(w.size() - 7); // ("chloride ion amount": the unit says amount)
 	}
-	return solid ? "solid " + w : w;
-}
-
-// (Stage 1758) THE FAULT: a term that began within what it asks and has gone out of it. Its words take the percent's
-// place on the row, and the card gives both figures. "too much water", "too little water".
-auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
-	if (!g.fault) {
-		return {};
-	}
-	const std::string held = goal_held(g);
-	// (Stage 1758) the term goal_progress noted as broken, never one the words look for themselves
-	if (g.fault_term >= 0 && g.fault_term < static_cast<int>(g.terms.size())) {
-		const GoalTerm &t = g.terms[static_cast<size_t>(g.fault_term)];
-		const std::optional<double> v = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
-		if (!v || meets(t.comparison, *v, std::nullopt)) {
-			return {};
-		}
-		const Comparison &c = t.comparison;
-		if (yes_no(t.quantity)) {
-			return "no longer " + term_plain(t);
-		}
-		const bool over = c.op == Comparison::AtMost || c.op == Comparison::Below || (c.op == Comparison::Between && *v > c.b) || (c.op == Comparison::Outside && *v > c.a);
-		if (t.quantity.what == "ph") {
-			return over ? "too basic" : "too acidic";
-		}
-		if (t.quantity.what == "celsius") {
-			return over ? "too hot" : "too cold";
-		}
-		if (t.quantity.what == "mass_g") {
-			return over ? "too heavy" : "too light";
-		}
-		return std::string(over ? "too much " : "too little ") + term_plain(t);
-	}
-	return {};
+	return w;
 }
 
 // (Stage 1758) THE SHARE: the way a goal stands as a whole percent, never 100 while it is open. Where a term has no way
-// to go (a box, a piece of gear, a limit it began within) it counts 0 or 100 in `progress`; none where a fault is,
-// where the bench keeps what its terms read (a moving figure would tell), or where nothing is there to judge yet.
+// to go (a box, a piece of gear, a limit it began within) it counts 0 or 100 in `progress`; none where
+//  the bench keeps what its terms read (a moving figure would tell), or where nothing is there to judge yet.
 auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
-	if (g.met || g.fault || (g.lost && lost_shown()) || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
+	if (g.met || (g.lost && lost_shown()) || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
 		return std::nullopt;
 	}
 	int met_terms = 0;
 	return std::min(99, static_cast<int>(std::floor(goal_way(g, met_terms) * 100.0f)));
 }
 
-// (Stage 1758, review) the strengths the row's percent and fault words ease toward: the percent from the way's first 1 %, the fault where words are
+// (Stage 1758, review) the strength the row's percent eases toward: from the way's first 1 %
 auto Ui::Impl::chip_share_to(const Goal &g) const -> float {
 	int n = 0;
 	return goal_share(g) && goal_way(g, n) >= 0.01f ? 1.0f : 0.0f;
-}
-
-auto Ui::Impl::chip_fault_to(const Goal &g) const -> float {
-	return !goal_fault_words(g).empty() && !goal_counted(g, goal_held(g)) && !goal_plain(g) ? 1.0f : 0.0f;
 }
 
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
@@ -287,9 +247,6 @@ auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	if (goal_counted(g, held)) {
 		return std::to_string(met_terms) + " of " + std::to_string(g.terms.size()) + " terms met";
 	}
-	if (const std::string words = g.fault ? goal_fault_words(g) : std::string(); !words.empty()) { // (review) never blank where the screen's measure and the lab's reading differ at a limit
-		return words;
-	}
 	return std::to_string(static_cast<int>(std::floor(way * 100.0f))) + " %";
 }
 
@@ -311,8 +268,6 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
 			c.share = chip_share_to(*g);
-			c.fault = chip_fault_to(*g);
-			c.said = goal_fault_words(*g);
 			goal_chips.push_back(c);
 		}
 		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
@@ -345,12 +300,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		const float way = goal_way(*g, n);
 		const float fill_step = std::clamp((way - c.fill) * k, -dt / 0.5f, dt / 0.5f);
 		c.fill = std::fabs(way - c.fill) < 0.002f ? way : c.fill + fill_step;
-		const float share_to = chip_share_to(*g), fault_to = chip_fault_to(*g);
-		if (const std::string said_now = goal_fault_words(*g); !said_now.empty()) {
-			c.said = said_now; // (review) kept while the fault eases out
-		}
+		const float share_to = chip_share_to(*g);
 		c.share = share_to > c.share ? std::min(share_to, c.share + dt / 0.25f) : std::max(share_to, c.share - dt / 0.25f); // (Stage 1758) one fades as the other comes (SM1)
-		c.fault = fault_to > c.fault ? std::min(fault_to, c.fault + dt / 0.25f) : std::max(fault_to, c.fault - dt / 0.25f);
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
 		next.push_back(c);
@@ -449,7 +400,7 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		int n = 0;
-		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f) || goal_chips[k].share != chip_share_to(*goals[k]) || goal_chips[k].fault != chip_fault_to(*goals[k])) {
+		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f) || goal_chips[k].share != chip_share_to(*goals[k])) {
 			return true;
 		}
 	}
@@ -503,7 +454,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		std::string words = goal_words(g);
 		text(r.x + ROW_TEXT_X, mid_y + 5.0f, words, faded(INK, a), 13);
 		// its way, small at the right: a bar, or a segment a term where the bench keeps what they read; met: a tick box; lost: a cross box
-		const Rect bar{ r.x + r.w - 62.0f, mid_y - 2.0f, 40.0f, 4.0f };
+		const Rect bar{ r.x + r.w - 102.0f, mid_y - 2.0f, 40.0f, 4.0f }; // (Stage 1758) where it stood: the row gained 40 px at its right, for the percent
 		// (Stage 1644) LOST: the bar drains and dims (`goal_progress` sets a lost goal's progress to 0, so `goal_way` reads
 		// empty and the fill eases down to nothing, dimmed as it goes)
 		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
@@ -524,20 +475,12 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				rect_fill(Rect{ bar.x, bar.y, bar.w * c.fill, bar.h }, fill_colour);
 			}
 		}
-		// (Stage 1758) its share in whole percent as the bar has eased to it, or a fault's words in its place; right-aligned
-		// to the bar; the list's width is its labels' (no row widens for a fault)
+		// (Stage 1758) its share in whole percent as the bar has eased to it, at the right of the bar and its box
 		if (c.share > 0.0f && c.met < 1.0f) { // (eased in from where the way first reaches 1 %; the fade is the share's)
 			const std::string pct = std::to_string(std::min(99, static_cast<int>(std::floor(c.fill * 100.0f)))) + " %";
-			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(pct, ROW_SHARE_SIZE)), mid_y + 4.0f, pct, faded(STEEL, a * c.share * (1.0f - c.met)), 11);
+			text(r.x + r.w - 38.0f, mid_y + 4.0f, pct, faded(STEEL, a * c.share * (1.0f - c.met)), 11);
 		}
-		if (c.fault > 0.0f) {
-			// the row's tail has the room for the side alone ("too much", "too little", "no longer"): the card names the term
-			std::string said = c.said;
-			const size_t first = said.find(' '), second = first == std::string::npos ? first : said.find(' ', first + 1);
-			said = said.substr(0, second);
-			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(said, ROW_SHARE_SIZE)), mid_y + 4.0f, said, faded(BAD, a * c.fault), 11);
-		}
-		const Rect box{ r.x + r.w - 18.0f, mid_y - 7.0f, 14.0f, 14.0f };
+		const Rect box{ r.x + r.w - 58.0f, mid_y - 7.0f, 14.0f, 14.0f }; // (Stage 1758) where it stood, as the bar did: the percent has the 40 px the row gained
 		if (c.met > 0.0f) {
 			rect_fill(box, faded(TICK_BOX, a * c.met));
 			line(box.x + 3.0f, box.y + 7.0f, box.x + 6.0f, box.y + 10.0f, faded(0xffffffffu, a * c.met), 2.0f);

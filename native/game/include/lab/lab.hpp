@@ -812,22 +812,8 @@ struct Goal {
 	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
 	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
 	double progress = 0.0;
-	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") a term that began within its limit is broken now: the goal has a
-	// FAULT and no share (derived with `progress`, not saved)
-	bool fault = false;
-	int fault_term = -1; // (Stage 1758) which term broke (an index into terms), -1 without a fault; derived with fault
 	bool operator==(const Goal &) const = default;
 };
-
-// (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
-// there is not a broken limit, it is not gone yet (it can still dissolve, burn or be filtered off), so it is never a fault
-inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
-	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
-		return false;
-	}
-	const chem::SpeciesId id = table.find(t.quantity.what);
-	return table.has(id) && table.species(id).phase == chem::Phase::Solid;
-}
 
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.

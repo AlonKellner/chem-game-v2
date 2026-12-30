@@ -4507,14 +4507,13 @@ struct Ui::Impl {
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
-	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
-		std::string said = std::string(); // (Stage 1758) the fault's last words, kept while it eases out
-		float share = 0.0f, fault = 0.0f; // (Stage 1758) the row's "NN %" and its fault words, each crossfaded 0 to 1 in the share's place
+		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4562,11 +4561,9 @@ struct Ui::Impl {
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
-	// goal_state): the whole percent a goal stands at, or none (met, lost, a fault, a box or gear, a counted bench's goal)
+	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
-	float chip_fault_to(const Goal &g) const; // likewise the fault words
-	std::string goal_fault_words(const Goal &g) const; // "too much water": the first broken term, in words ("" without a fault)
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
