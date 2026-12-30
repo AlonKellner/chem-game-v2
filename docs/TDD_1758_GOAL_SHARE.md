@@ -23,7 +23,7 @@ goal began within, once broken, reads 0 %. Every goal of every shipped puzzle is
 | 5 | every shipped goal worded whole; no 100 % open; secret benches tell no % | `goal share: every goal of every shipped puzzle` |
 
 ## Fail-first
-fails on base: goal share: one rule for every limit; goal share: at a person's pace; goal share: the card tells a line a term; goal share: every goal of every shipped puzzle; goal strip: at a person's pace (its row width moved from 312 to 352 with the tail's room for the percent: the number is changed in place, the old width cannot hold); goal share: a solid lying there is not gone yet; goal share: every other broken limit holds the percent at 0; goal share: a solid alone unmet is not nearly there.
+fails on base: goal share: one rule for every limit; goal share: at a person's pace; goal share: the card tells a line a term; goal share: every goal of every shipped puzzle; goal strip: at a person's pace (its row width moved from 312 to 352 with the tail's room for the percent: the number is changed in place, the old width cannot hold); goal share: every other broken limit holds the percent at 0; goal share: a solid alone unmet is not nearly there.
 passes on base: goal share: several measures: the weakest, and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758): main's `goal_progress` already took the least term (and a term with no way counts 0 or 1); the case pins that through the row's value, which the new share function now feeds, so a later change to the share cannot loosen it.
 
 ## Review minors folded in
@@ -43,3 +43,5 @@ Eight review rounds were spent on the red words; two puzzles (`wait_pour`, `ligh
 - `wait_pour`: the water goes into the pile and about 0.05 mol of sodium ion passes the 0.002 mol limit (a dissolved ion, not a solid): the goal's limit that began within is broken until the brine is poured off, so the row reads 0 % there, and the way of the other terms does not show.
 - `lighter`: 6 g of chalk tipped into 54 g makes 60 g over the 58 g limit (a total mass): 0 % until the gas has left.
 Both are true readings of a limit broken for a while on the only correct route; the percent cannot say "on the way" there. For the stage that gives the goals' words (the faults, branch `stage-1758-faults`).
+
+passes on base: goal share: a solid lying there is not gone yet: too_much_salt, 10 g and 12 g tipped in, read at every step from the tip to met, the percent never falls (Stage 1758, the Judge's rule): main's clamp read a broken limit as nearly there, so its row followed the ions and never fell; the case is the guard that this stage's 0 % for a broken limit does not make a dissolving salt WORSE than main (it read 0 % until the last grain went in the first build of the stage); it fails on that build and is held by the weakest-term-with-the-solid's-way rule.
