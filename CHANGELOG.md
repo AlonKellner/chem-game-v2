@@ -6,6 +6,24 @@
   the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
   vinegar, where chalk cannot). Data only. No record moves.
 
+## Unreleased (2026-12-30, Stage 1760; three puzzles of the metals)
+
+- **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
+  walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). No record moves.
+- On a secret bench a goal that asks for a name no longer says that name, nor its other terms, in its Storage slot and on its label's ring.
+
+## Unreleased (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
+## Unreleased (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
+
+- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
+  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
+  No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

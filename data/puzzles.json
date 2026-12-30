@@ -59,8 +59,8 @@
 		{
 			"id": "room",
 			"title": "How much room",
-			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
-			"explain": "Every solid and liquid takes up room, its volume. Density is the weight of each unit of volume: water has about 1 g in each mL, aluminium 2.7 g, iron 7.9 g and lead 11.3 g. A lump that sinks pushes the water up by exactly its own volume, so a marked glass measures even an odd shape. Weight changes with how much you have, but density does not, so it helps tell what a thing is."
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume. Heated, a gas swells a great deal, a liquid hardly at all.",
+			"explain": "Every solid and liquid takes up room, its volume. Density is the weight of each unit of volume: water has about 1 g in each mL, aluminium 2.7 g, iron 7.9 g and lead 11.3 g. A lump that sinks pushes the water up by exactly its own volume, so a marked glass measures even an odd shape. Weight changes with how much you have, but density does not, so it helps tell what a thing is. Air takes up room too, even in a flask that looks empty: warmed from 20 to 90 °C it swells by about a quarter, while water swells by only a few hundredths."
 		},
 		{
 			"id": "base",
@@ -261,6 +261,22 @@
 				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir."
 			],
 			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
+		},
+		{
+			"id": "small_jug",
+			"title": "Clean sand, from a small jug",
+			"number": 9,
+			"summary": "The sand, with less than 1 % of its salt left on it.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/small_jug.json",
+			"tutorial": null,
+			"hints": [
+				"Pour some water into the sand's dish and pour it off again. Look at the dish: is it dry?",
+				"The sand always keeps a little of whatever you poured on it, and the salt in that. Which is better, a lot of water once, or a little many times?",
+				"Pour 15 mL of water into the dish and pour it off into the waste beaker. Do this five times, until the jug is empty. If the water is spent, start again (reset)."
+			],
+			"explain": "First: all the water at once. It runs over the brim, and 4 % of the salt stays. Then: the wet sand keeps its last 7 mL, and they will not pour; but they can be swapped for cleaner water. Solved: 15 mL in, pour off, five times. Each rinse leaves a third of the salt: 32 %, 11 %, 4 %, 1.3 %, 0.4 %. Many small rinses do what one big one cannot."
 		},
 		{
 			"id": "wrong_kept",
@@ -535,6 +551,22 @@
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
+			"id": "up_to_the_mark",
+			"title": "Up to the mark",
+			"number": 17,
+			"summary": "The water in the flask exactly up to its mark.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/up_to_the_mark.json",
+			"tutorial": null,
+			"hints": [
+				"The flask wants more water, and there is none on the bench. Must it be water that goes in?",
+				"Whatever sinks in the water needs room there. Where does the water go that was in its place?",
+				"Tip aluminium beads into the flask, 20 g and then a few grams at a time. Near the mark tip less and less, a gram or half a gram. It takes about 26.5 g."
+			],
+			"explain": "First: look for water. There is none. Then: the water must stand higher, and nothing liquid can be added. Solved: beads into the flask. They sink, and the water climbs by the room they take: 26.5 g of aluminium, 2.7 g in each mL, is the 9.8 mL that were missing. A solid that sinks pushes the water up by its own volume."
+		},
+		{
 			"id": "same_room",
 			"title": "The same room",
 			"number": "17a",
@@ -613,6 +645,22 @@
 				"Stand each cup on the scale: the heavier ones hold salt water. The jugs' labels give each one's grams in each mL."
 			],
 			"explain": "First: they look alike and are equally full. Then: as in 18's first set, the same room means the weight tells what it is. Solved: each cup on the scale. The salt water cups weigh 3.6 g more than the water cups, for the same 50 mL. The heavier are salt water. Salt water is heavier for its size than water."
+		},
+		{
+			"id": "empty_flask",
+			"title": "The balloon on the empty flask",
+			"number": 20,
+			"summary": "A balloon of 60 mL or more, with no steam in it.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/empty_flask.json",
+			"tutorial": null,
+			"hints": [
+				"Put the balloon on the flask of water and warm it, without letting it boil. How much does the balloon grow?",
+				"Hot water swells very little. Is there anything in the other flask?",
+				"Put the balloon on the empty flask and warm it over a low flame until the flask is at 90 °C or more."
+			],
+			"explain": "First: the balloon on the flask of water, over the flame. At 90 °C it holds about 35 mL, and that is the little air over the water, and steam; boiled, it fills with steam, which was not asked. Then: is anything in the empty flask? Whatever is in the room is in the flask too. Solved: the balloon on the empty flask, over a low flame. At 90 °C it holds 68 mL. Fire off, and it falls back. Air is a material too. Heated, a gas swells a great deal, and a liquid hardly at all."
 		},
 		{
 			"id": "chalk_with_acid",
@@ -1015,6 +1063,22 @@
 			"explain": "First: any acid with any base makes a salt, but not always the one asked for. Then: K comes only from KOH, and NO3 only from HNO3. Solved: NaCl from NaOH and HCl, KCl from KOH and HCl, NaNO3 from NaOH and HNO3, KNO3 from KOH and HNO3, 20 mL of each. Every bottle is used exactly twice, and no acid or base is left over. A salt is half its acid and half its base, and its formula says which."
 		},
 		{
+			"id": "saltpetre_from_two",
+			"title": "Saltpetre from what is not saltpetre",
+			"number": 59,
+			"summary": "7 g of solid saltpetre, with almost no table salt on it.",
+			"kind": "R",
+			"section": "halves",
+			"bench": "puzzles/saltpetre_from_two.json",
+			"tutorial": null,
+			"hints": [
+				"Saltpetre is KNO3. Neither salt is that. Read the formulas on the two cups: which half of it does each one hold?",
+				"Dissolved together, the halves no longer belong to each other. Cold water has little room for one of the four pairs.",
+				"Tip both salts into the water, stir and heat only until it is clear. Let it cool, and add the pinch of saltpetre. Pour it through the funnel, tip the crystals onto the paper, and rinse them there with the water full of saltpetre, half of it and then the rest."
+			],
+			"explain": "First: one salt alone, dissolved and cooled: only itself comes back. Then: one salt has the K of KNO3, the other its NO3. Solved: both into the same water, hot until clear, then cool, with the pinch: 15 g of saltpetre. The table salt stays in the water, and the wet crystals carry some of it. Water full of saltpetre washes it off and takes no saltpetre; plain water would. (That water holds only 6 g itself, so boiling it down is not enough.) Boiled too long, solid table salt comes as well: let the cup cool a little, and give it the spare water. Dissolved salts come apart, and what comes out is the pair the cold water has least room for."
+		},
+		{
 			"id": "without_a_bubble",
 			"title": "Which into which",
 			"number": 60,
@@ -1061,6 +1125,54 @@
 				"Tip the dust into the acid, put the burner under it until it boils, take the burner away, wait until the fizzing stops, and filter."
 			],
 			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.50 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
+		},
+		{
+			"id": "only_red",
+			"title": "Only the red",
+			"number": "62b",
+			"summary": "The copper that is still metal, without the black.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/only_red.json",
+			"tutorial": null,
+			"hints": [
+				"Try the paper on the powder as it is, then with water. Does either one keep the red and let the black go?",
+				"In the last puzzle acid left copper alone. Does it leave the black alone too? Try it, warm.",
+				"Pour the thin acid onto the powder, stir, warm it on the burner turned low (a full flame can crack the glass) until the black has gone and the water is blue, take the burner away, then stir it up and pour it all through the paper."
+			],
+			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
+		},
+		{
+			"id": "blue_from_red",
+			"title": "Blue from red copper",
+			"number": 63,
+			"summary": "Blue crystals, at least 2 g.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/blue_from_red.json",
+			"tutorial": null,
+			"hints": [
+				"Tip a little of the copper into the acid and warm it. Nothing happens, as before. What did the acid take in the last puzzle?",
+				"Acid takes the black, not the red. The black is copper that has joined with the air. The bench has a flame.",
+				"Heat the dry copper in its crucible with the burner full on for ten minutes, until it is black. Let it cool, tip it into the acid and stir. Turn the burner low, for a full flame cracks a glass cup, and warm the acid until the black has gone. Take the burner away, let it cool, still stirred, with the pinch of blue crystals in it, and pour it through the paper."
+			],
+			"explain": "First: copper in the acid does nothing, warm or cold. Then: the acid takes black copper powder, so something must turn the red black, and the bench has only the fire. Solved: ten minutes over a full flame turn the copper black: it has joined with the oxygen of the air. Warm acid takes the black and the water turns deep blue. Hot, that water holds all of it; cool, it cannot, and blue crystals come, about 9 g. If it boiled dry over a low flame to a white powder, let it cool: the water on the bench brings the blue back. Copper burnt in air is no longer a metal. Acid takes what it has become."
+		},
+		{
+			"id": "who_goes_first",
+			"title": "Who goes first",
+			"number": "63a",
+			"summary": "What acid leaves of the mixed powders, on the paper, and its name on the funnel's label.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/who_goes_first.json",
+			"tutorial": null,
+			"hints": [
+				"Try each powder alone, each in its own small cup of warm acid. What does each do?",
+				"Alone, both go. Together, something red is left. It went in as black: what put it back out, and what is it now? The table of the metals' willingness may help.",
+				"Tip the mixed powders into the big cup of warm acid, stir, and wait until the fizzing stops. Stir it up, pour it through the paper, and write on the funnel's label what the red is: copper."
+			],
+			"explain": "First: each alone in its own acid, and both go: the black makes the water blue, the iron fizzes and turns it pale green. Together the iron fizzes away, but a red dust is left where the black was, and it will not go. Then: the black went in as blue, as it did alone. What came back out is red copper, a metal, and what put it out is the iron, which went in. Solved: filter off the red and label it copper. A metal that goes in more willingly puts a less willing one back out."
 		},
 		{
 			"id": "copper_from_blue",
