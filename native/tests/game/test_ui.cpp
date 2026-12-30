@@ -1587,6 +1587,13 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
 		}
 		CHECK(arrived <= 32); // (Stage 1673: the bar's wait is half a second now, the approach's own: no rest between, so its arrival is the first of it out)
+		{ // (a trace, Stage 1754: the first frames' flow)
+			std::string trace;
+			for (size_t k = 0; k < frames.size() && k < 130; ++k) {
+				trace += std::to_string(static_cast<int>(frames[k].flow)) + (frames[k].angle > 0.0 ? "@" + std::to_string(static_cast<int>(frames[k].angle)) : std::string()) + " ";
+			}
+			MESSAGE("TRACE " << trace);
+		}
 		double first = -1.0, most = 0.0, most_at = 0.0, early = 0.0, at_four_and_a_half = -1.0, out_by_five = -1.0, last_flow = 0.0, steepest = 0.0, flow_was = 0.0;
 		int rose_late = 0, fell_early = 0;
 		double left_was = all;
