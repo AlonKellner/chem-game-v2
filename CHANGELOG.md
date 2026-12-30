@@ -4,7 +4,8 @@
 
 - **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
   walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
-  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). Data only. No record moves.
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). No record moves.
+- On a secret bench a goal that asks for a name no longer says that name, nor its other terms, in its Storage slot and on its label's ring.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

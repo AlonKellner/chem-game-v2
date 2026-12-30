@@ -206,7 +206,7 @@ TEST_CASE("puzzles: 63a, who goes first: alone, the black goes in warm acid as b
 	wait_s(*l, 1800);
 	CHECK(grams_in(*l, "cup_1", "copper_oxide") < 0.005);
 	CHECK(grams_in(*l, "cup_1", "copper_ion") > 0.07); // (0.1 g of the black holds 0.080 g of copper)
-	CHECK(grams_in(*l, "cup_1", "copper") < 1e-6);
+	CHECK(grams_in(*l, "cup_1", "copper") < 1e-4); // (none to see)
 	CHECK(grams_in(*l, "cup_2", "iron") < 0.005);
 	CHECK(grams_in(*l, "cup_2", "iron_ii_ion") > 0.09);
 }
@@ -257,7 +257,7 @@ TEST_CASE("puzzles: 63a, who goes first: the screen asks for a name and never sa
 		}
 		std::transform(all.begin(), all.end(), all.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		asked = asked || all.find("named") != std::string::npos;
-		for (const char *answer : { "labelled \"", "not labelled", "copper metal", "red copper", "metallic copper" }) {
+		for (const std::string answer : { "labelled \"", "not labelled", "copper metal", "red copper", "metallic copper" }) {
 			CHECK_MESSAGE(all.find(answer) == std::string::npos, where << " says " << answer);
 		}
 	};

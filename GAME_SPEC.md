@@ -9195,7 +9195,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
   them, their case and the spaces round them aside, 0 where not or where there is none. A goal's slot says `is labelled
-  "acid"` (the first word), and with a vessel in it, the label it has now.
+  "acid"` (the first word), and with a vessel in it, the label it has now. (Stage 1760) On a secret bench that would be
+  the answer: a goal with such a term tells its name and its state alone, none of its terms, in its slot and on its
+  label's ring (puzzle 63a).
 - **A colour by name** (Stage 1223, `docs/TDD_1223_COLOUR_BY_NAME.md`; puzzle system 2, the puzzles' "colour by
   name"). A quantity `"colour"` whose measure is one of ISCC-NBS's 29 names, as the readout spells them (Stage 273:
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a

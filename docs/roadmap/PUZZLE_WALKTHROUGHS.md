@@ -1314,7 +1314,7 @@ dust is left where the black was, and it will not go.
 *A metal that goes in more willingly puts a less willing one back out.*
 
 The table gains the metals' willingness row here, with its optional depth. **Run:** built (Year1's Stage 1760, 2026-12-30): the third cup holds
-60 mmol of acid, twice what the mixed powders can take; in a quarter of an hour the iron and the black are gone and 0.34 g of red copper is left. The
+60 mmol of acid, twice what the mixed powders can take; in a quarter of an hour the iron and the black are gone and 0.28 g of red copper is left. The
 red never dissolves, so the game asks for what is left, on the paper, with its name on the funnel's label. The bench is secret, for a goal's words
 would give the name.
 

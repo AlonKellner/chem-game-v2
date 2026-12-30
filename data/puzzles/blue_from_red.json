@@ -21,6 +21,12 @@
 				23
 			],
 			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30
@@ -36,9 +42,15 @@
 			"wall_g": 22,
 			"at": [
 				17,
-				24
+				23
 			],
 			"label": "fine copper powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "fine copper powder"
+				}
+			],
 			"contents": {
 				"copper": {
 					"g": 4,
@@ -58,6 +70,12 @@
 				22
 			],
 			"label": "sulfuric acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "sulfuric acid"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 40
@@ -79,6 +97,12 @@
 				23
 			],
 			"label": "a pinch of blue crystals (copper sulfate)",
+			"labels": [
+				{
+					"type": "given",
+					"text": "a pinch of blue crystals (copper sulfate)"
+				}
+			],
 			"contents": {
 				"copper_sulfate_pentahydrate": {
 					"g": 0.1,

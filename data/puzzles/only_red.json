@@ -21,6 +21,12 @@
 				23
 			],
 			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 50
@@ -39,6 +45,12 @@
 				22
 			],
 			"label": "copper powder and black copper powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "copper powder and black copper powder"
+				}
+			],
 			"contents": {
 				"copper": {
 					"g": 1.0,
@@ -62,6 +74,12 @@
 				22
 			],
 			"label": "thin sulfuric acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "thin sulfuric acid"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 60

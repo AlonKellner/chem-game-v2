@@ -4,8 +4,9 @@
 are the first three, in the section "Which metals acid takes", between 62 and 64. Each brings one new thing: acid takes black copper and leaves the
 red; fire turns the red black; a more willing metal puts a less willing one back out. 62a waits for iron burning in air.
 
-**What changes.** Data only: three benches (`only_red`, `blue_from_red`, `who_goes_first`), their catalogue rows, their design rows in
-`data/sources.json`, their steps in `puzzle_solutions.json`. No lab, screen or kernel code; a puzzle's bench is in no record.
+**What changes.** Three benches (`only_red`, `blue_from_red`, `who_goes_first`), their catalogue rows, their design rows in
+`data/sources.json`, their steps in `puzzle_solutions.json`. A puzzle's bench is in no record.
+One thing on the screen, below.
 
 ## Where they differ from the walk-throughs
 
@@ -15,7 +16,16 @@ red; fire turns the red black; a more willing metal puts a less willing one back
 | 63 | 1 g of copper on a dish, boil down, the cold bath | 4 g in a porcelain crucible, neither boiled down nor put in ice; 30 g of water stands there | 1 g gives no crystals from 24 g of water at 21 C; a dish of glass is not for a full flame; a beaker put into ice from the boil cracked, and all was lost; the water is for a cup boiled dry |
 | 63a | "everything in the dish dissolved, and say what is left" | what acid leaves, on the paper, its name on the funnel's label | together, the red never dissolves |
 
-63a's bench is secret (`limits.secret`): a goal with a `labelled` term is drawn as *labelled "copper"* on an open bench, which is the answer.
+## The answer was on the screen
+
+63a asks for a name. A goal's slot in Storage said *is labelled "copper"* (Stage 1249's rule), and so did the "counts" chip of the goal's label, on a
+secret bench too; both also list copper among the goal's terms. The stage's own test of the screen found it. On a secret bench a goal with a `labelled`
+term now tells its name and its state alone in both places (`Ui::Impl::goal_asks_name`; GAME_SPEC §13.5); the goal strip did so already. No shipped
+puzzle had such a goal. After a wrong name the screen says "not met" and no more. A name can be tried as often as one likes: it is met only with
+the red on the paper.
+
+63a's iron dust is finer than puzzle 62's (17 and not 30 um): the coarser left a fifth of itself in its own cooling cup, and "alone, each goes" was
+not what one saw.
 
 ## Goals against what the solution reaches
 
@@ -23,7 +33,7 @@ red; fire turns the red black; a more willing metal puts a less willing one back
 |---|---|---|
 | 62b | copper at least 0.8 g; black at most 0.05 g | 1.00 g; 0.00 g |
 | 63 | blue crystals at least 2 g | 9.5 g |
-| 63a | copper at least 0.15 g; black and iron at most 0.05 g each; labelled copper | 0.34 g; 0.00 and 0.00 g; labelled |
+| 63a | copper at least 0.15 g; black and iron at most 0.05 g each; labelled copper | 0.28 g; 0.00 and 0.00 g; labelled |
 
 62b's limits were 0.95 g and 0.01 g in the first draft and 63a's 0.10 g and 0.01 g. They were set anew before the game's tests were run, after trial
 runs of the chemistry, so that a player has at least twice the room (the Judge, 2026-12-30): both ways, since 63a's copper is asked for more of.
