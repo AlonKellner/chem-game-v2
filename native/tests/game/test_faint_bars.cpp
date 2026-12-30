@@ -848,7 +848,7 @@ struct Sweep {
 };
 std::vector<float> grid(float lo, float hi, const std::vector<float> &edges) {
 	std::vector<float> v;
-	REQUIRE((std::isfinite(lo) && std::isfinite(hi) && hi - lo < 2000.0f)); // (a layout that is not a screen's is no grid to walk)
+	REQUIRE((std::isfinite(lo) && std::isfinite(hi) && std::fabs(lo) < 1.0e5f && std::fabs(hi) < 1.0e5f && hi - lo < 2000.0f)); // (a layout that is not a screen's is no grid to walk)
 	for (float t = std::ceil(lo / 4.0f) * 4.0f; t <= hi; t += 4.0f) {
 		v.push_back(t);
 	}
