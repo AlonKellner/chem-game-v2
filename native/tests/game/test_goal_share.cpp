@@ -4,6 +4,7 @@
 // goal of every shipped puzzle worded whole.
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -406,16 +407,25 @@ TEST_CASE("goal share: the faults that stay: a total mass over its limit says \"
 	CHECK(drawn(*ui, "too heavy"));
 }
 
-TEST_CASE("goal share: the words read the term that broke, never a solid: chalk lying in the acid with salt tipped in names the sodium (Stage 1758, review)") {
+TEST_CASE("goal share: the words read the term that broke, never a solid: chalk lying in the water, salt tipped in the acid (Stage 1758, review)") {
 	std::unique_ptr<lab::Ui> ui = puzzle("nothing_takes");
-	must(*ui, tipping("chalk", "acid", "calcium_carbonate"));
+	must(*ui, tipping("chalk", "water", "calcium_carbonate"));
 	must(*ui, tipping("salt", "acid", "sodium_chloride"));
 	must(*ui, R"({"do": "wait", "seconds": 5})");
 	frames(*ui, 60);
-	hover(*ui, "chalk_in");
-	CHECK(any_text(*ui, "now 0.")); // (the card tells the chalk's figure: it is lying there, over its limit, or this case judges nothing)
+	double chalk = 0.0; // the chalk is still lying in the water, over its 0.02 g limit, or this case judges nothing
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		chalk += i.id == "water" ? lab::grams(i, "calcium_carbonate") : 0.0;
+	}
+	CHECK_MESSAGE(chalk > 0.02, "chalk in the water: " << chalk << " g");
+	hover(*ui, "chalk_in"); // the acid cup, the salt's sodium over its limit: the words name the sodium, never a solid
+	CHECK(any_text(*ui, "#2: too much sodium"));
 	CHECK_FALSE(any_text(*ui, "too much solid"));
-	CHECK(any_text(*ui, "too much sodium"));
+	hover(*ui, "salt_in"); // the water cup, the chalk lying there over its limit: a solid's limit is no fault, the card tells it, the way counts 0
+	CHECK(any_text(*ui, "solid chalk: at most 0.025 g, now 0."));
+	CHECK(any_text(*ui, "#1: 0 %"));
+	CHECK_FALSE(any_text(*ui, "#1: too"));
+	CHECK_FALSE(any_text(*ui, "too much chalk"));
 }
 
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
@@ -475,8 +485,9 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 			}
 			for (const lab::GoalTerm &t : g.terms) {
 				const char *kind = !t.started                                  ? "not begun"
-								   : lab::meets(t.comparison, t.from, std::nullopt) ? "held (began within its limit: a fault when broken, but an upper limit on a solid counts 0)"
-																				 : "progress (began outside its limit)";
+								   : lab::meets(t.comparison, t.from, std::nullopt)
+									 ? (lab::solid_upper_limit(lab::builtin_table(), t) ? "held, a solid's upper limit (never a fault: counts 0)" : "held (began within its limit: a fault when broken)")
+									 : "progress (began outside its limit)";
 				table += "| " + path.substr(path.rfind('/') + 1) + " | " + g.id + " | " + (secret ? "yes" : "") + " | " + t.quantity.what + " " + t.quantity.measure + " | " + kind + " | " +
 						 (t.started ? lab::shown(t.quantity, t.from) : std::string("-")) + " | " + lab::op_name(t.comparison.op) + " " + lab::shown(t.quantity, t.comparison.a) + " | " + e->value + " |\n";
 			}

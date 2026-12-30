@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-30, Stage 1758; a goal's share on its row, a fault in its place)
 
-- `docs/TDD_1758_GOAL_SHARE.md`. A goal row tells how far it has come as a percent (never 100 while open); a limit that began broken is progress, one that began within and broke is a fault whose words ("too much salt") take the percent's place and whose figures stand on the hover card; several measures give the weakest; secret benches tell none. The card is a line a term with its unit once.
+- `docs/TDD_1758_GOAL_SHARE.md`. A goal row tells how far it has come as a percent (never 100 while open); a limit that began broken is progress, one that began within and broke is a fault whose words ("too much water") take the percent's place and whose figures stand on the hover card; several measures give the weakest; secret benches tell none. The card is a line a term with its unit once.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
