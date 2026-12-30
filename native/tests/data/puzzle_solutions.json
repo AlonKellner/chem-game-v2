@@ -5020,16 +5020,7 @@
 				"do": "tip",
 				"from": "crucible",
 				"to": "acid",
-				"species": "copper_oxide",
 				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "crucible",
-				"to": "acid",
-				"species": "copper",
-				"all": true,
-				"optional": true
 			},
 			{
 				"do": "heat",
@@ -5070,7 +5061,6 @@
 				"do": "tip",
 				"from": "grain",
 				"to": "acid",
-				"species": "copper_sulfate_pentahydrate",
 				"all": true
 			},
 			{
@@ -5097,7 +5087,6 @@
 				"do": "tip",
 				"from": "acid",
 				"to": "funnel",
-				"species": "copper_sulfate_pentahydrate",
 				"all": true,
 				"optional": true
 			},
@@ -5111,14 +5100,6 @@
 				"do": "tip",
 				"from": "dish",
 				"to": "cup_3",
-				"species": "copper_oxide",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "dish",
-				"to": "cup_3",
-				"species": "iron",
 				"all": true
 			},
 			{

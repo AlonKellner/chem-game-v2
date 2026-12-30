@@ -47,8 +47,9 @@ void wait_s(lab::Lab &l, double s) {
 void pour(lab::Lab &l, const char *from, const char *to) {
 	must(l, { { "do", "pour" }, { "from", from }, { "to", to }, { "all", true } });
 }
-void tip(lab::Lab &l, const char *from, const char *to, const char *species) {
-	must(l, { { "do", "tip" }, { "from", from }, { "to", to }, { "species", species }, { "all", true } });
+// a hand's: the solids together, as they lie
+void tip(lab::Lab &l, const char *from, const char *to) {
+	must(l, { { "do", "tip" }, { "from", from }, { "to", to }, { "all", true } });
 }
 void stir(lab::Lab &l, const char *vessel, bool on) {
 	must(l, { { "do", "stir" }, { "vessel", vessel }, { "on", on } });
@@ -106,8 +107,7 @@ TEST_CASE("puzzles: 62b, only the red: the paper keeps both, dry or with water (
 	{
 		auto l = bench("only_red");
 		paper(*l);
-		tip(*l, "dust", "funnel", "copper");
-		tip(*l, "dust", "funnel", "copper_oxide");
+		tip(*l, "dust", "funnel");
 		wait_s(*l, 60);
 		CHECK(grams_in(*l, "funnel", "copper_oxide") > 0.9);
 		CHECK_FALSE(all_met(*l));
@@ -147,17 +147,17 @@ TEST_CASE("puzzles: 63, blue from red copper: burnt black, into warm acid, coole
 	CHECK(grams_in(*l, "crucible", "copper") < 0.2); // (of 4 g: ten minutes are enough)
 	wait_s(*l, 300);
 	stir(*l, "acid", true);
-	tip(*l, "crucible", "acid", "copper_oxide");
+	tip(*l, "crucible", "acid");
 	heat_to(*l, "acid", 95);
 	wait_s(*l, 180);
 	off(*l);
 	CHECK(grams_in(*l, "acid", "copper_oxide") < 0.01);
 	must(*l, { { "do", "wait_until" }, { "item", "acid" }, { "below_c", 30 }, { "timeout", 7200 } });
-	tip(*l, "grain", "acid", "copper_sulfate_pentahydrate");
+	tip(*l, "grain", "acid");
 	wait_s(*l, 900);
 	paper(*l);
 	pour(*l, "acid", "funnel");
-	tip(*l, "acid", "funnel", "copper_sulfate_pentahydrate");
+	tip(*l, "acid", "funnel");
 	wait_s(*l, 300);
 	MESSAGE(grams_in(*l, "funnel", "copper_sulfate_pentahydrate") << " g of blue crystals on the paper");
 	CHECK(grams_in(*l, "funnel", "copper_sulfate_pentahydrate") > 4.0); // (twice the goal's 2 g at least)
@@ -170,7 +170,7 @@ TEST_CASE("puzzles: 63, blue from red copper: forgotten on the flame until it is
 	wait_s(*l, 600);
 	off(*l);
 	stir(*l, "acid", true);
-	tip(*l, "crucible", "acid", "copper_oxide");
+	tip(*l, "crucible", "acid");
 	heat_to(*l, "acid", 95);
 	wait_s(*l, 1200);
 	off(*l);
@@ -185,22 +185,22 @@ TEST_CASE("puzzles: 63, blue from red copper: forgotten on the flame until it is
 TEST_CASE("puzzles: 63, blue from red copper: the acid, hot, takes none of the copper as it is, and the pinch alone is not the goal (Stage 1760)") {
 	auto l = bench("blue_from_red");
 	stir(*l, "acid", true);
-	tip(*l, "crucible", "acid", "copper");
+	tip(*l, "crucible", "acid");
 	heat_to(*l, "acid", 95);
 	wait_s(*l, 180);
 	off(*l);
 	CHECK(grams_in(*l, "acid", "copper") > 3.95);
 	CHECK(grams_in(*l, "acid", "copper_ion") < 0.05);
 	paper(*l);
-	tip(*l, "grain", "funnel", "copper_sulfate_pentahydrate");
+	tip(*l, "grain", "funnel");
 	wait_s(*l, 60);
 	CHECK_FALSE(all_met(*l));
 }
 
 TEST_CASE("puzzles: 63a, who goes first: alone, the black goes in warm acid as blue and the iron with a fizz, and nothing red is left (Stage 1760)") {
 	auto l = bench("who_goes_first");
-	tip(*l, "black", "cup_1", "copper_oxide");
-	tip(*l, "grey", "cup_2", "iron");
+	tip(*l, "black", "cup_1");
+	tip(*l, "grey", "cup_2");
 	stir(*l, "cup_1", true);
 	stir(*l, "cup_2", true);
 	wait_s(*l, 1800);
@@ -213,8 +213,7 @@ TEST_CASE("puzzles: 63a, who goes first: alone, the black goes in warm acid as b
 
 TEST_CASE("puzzles: 63a, who goes first: together the iron puts the copper back out, red; on the paper and named it is the goal, unnamed or misnamed it is not (Stage 1760)") {
 	auto l = bench("who_goes_first");
-	tip(*l, "dish", "cup_3", "copper_oxide");
-	tip(*l, "dish", "cup_3", "iron");
+	tip(*l, "dish", "cup_3");
 	stir(*l, "cup_3", true);
 	wait_s(*l, 900);
 	const double red = grams_in(*l, "cup_3", "copper");
@@ -235,8 +234,7 @@ TEST_CASE("puzzles: 63a, who goes first: together the iron puts the copper back 
 TEST_CASE("puzzles: 63a, who goes first: the mixed powders on the paper as they are, called copper, are not it (Stage 1760)") {
 	auto l = bench("who_goes_first");
 	paper(*l);
-	tip(*l, "dish", "funnel", "copper_oxide");
-	tip(*l, "dish", "funnel", "iron");
+	tip(*l, "dish", "funnel");
 	name_it(*l, "copper");
 	wait_s(*l, 60);
 	CHECK_FALSE(all_met(*l));
