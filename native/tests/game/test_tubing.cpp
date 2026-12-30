@@ -628,18 +628,19 @@ TEST_CASE("tubing ui: the thin line round what a chosen vessel's tubing joins co
 	ui->pointer(hx, hy, true, Ui::ModShift); // chosen
 	ui->pointer(hx, hy, false, Ui::ModShift);
 	ui->pointer(hx, hy, false);
-	int was = 0, step = 0, first = -1, most = 0;
+	// (the way in as the way out below: the line's own level, joined_level, no exemption for 255)
+	float was_in = 0.0f, in_step = 0.0f, first_in = -1.0f, most_in = 0.0f;
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(1.0 / 60.0);
-		const int a = line_at_low();
-		first = first < 0 ? a : first;
-		step = a == 0 && was >= 200 ? step : std::max(step, std::abs(a - was)); // (full strength is 255, which this reading leaves out: its coming is the end of the climb)
-		was = a;
-		most = std::max(most, a);
+		const float a = ui->joined_level_most();
+		first_in = first_in < 0.0f ? a : first_in;
+		in_step = std::max(in_step, std::fabs(a - was_in));
+		was_in = a;
+		most_in = std::max(most_in, a);
 	}
-	CHECK_MESSAGE(first <= 80, "the joined line came in at " << first << " of 255 in its first frame");
-	CHECK_MESSAGE(step <= 80, "the joined line changed by " << step << " in a frame");
-	CHECK_MESSAGE(most >= 200, "the joined line never came in (strongest " << most << " short of full)");
+	CHECK_MESSAGE(first_in * 255.0f <= 80.0f, "the joined line came in at " << first_in * 255.0f << " of 255 in its first frame");
+	CHECK_MESSAGE(in_step * 255.0f <= 80.0f, "the joined line changed by " << in_step * 255.0f << " of 255 in a frame");
+	CHECK_MESSAGE(most_in >= 0.99f, "the joined line never came in (strongest " << most_in * 255.0f << " of 255)");
 	// (and the choice given up by a click on the clear bench: the line's own level, joined_level, which a card's 255 lines cannot hide, falls
 	// over frames, no step over 80 of 255, falling only, and is 0 at the end; then the picture, the card out of the way, shows no line)
 	REQUIRE_MESSAGE(ui->joined_level_most() >= 0.99f, "the joined line did not stand at full before it was given up (" << ui->joined_level_most() << ")");
