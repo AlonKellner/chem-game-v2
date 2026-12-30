@@ -50,6 +50,19 @@ heap all but vanished: "clear, like glass".
   no grain index in `data/grains.json` (`wet_powders` passes it by), not because its bed is opaque: 18 solids have one
   (barium sulfate, silver chloride, chalk, the hydroxides), and 119 of 137 reflecting ones (malachite, the salts,
   hematite) none. Older than this stage, left for one of its own: their indices, no new law (the findings ledger, C-34).
+- **Wet by the share its liquid wets, coming over 0.3 s (SM1; the inbox and the Judge, q2005).** The first ask was
+  refused: `wet_powders` took a yes or no (`liquid_ml > 0` or a block), so the whole heap went from dry to wet in one
+  frame at the first drop. Now its row is its dry one and its wet one by the share of its bed its liquid wets
+  (`wet_share`, `optics_scene.cpp`): the bulk under the level its liquid fills its pores to, Stage 490's own level
+  (`bed_of`: what rests, its bulk at its packing, the pores in it; its liquid over its pores, to a 128th up), all of it
+  once they are full or in a block, none with no liquid. Reflectances mix linearly, so the row is (1 − w) dry + w wet,
+  each `seen_in` the index around its grains. On the screen (`ui_compose.cpp`, `drawn_item`) each amount that comes at
+  once (Stage 1746's `arriving`) adds the share of the bed it wets over `ARRIVE_S` (smoothstep), the oldest first from
+  what was there before them all, carried in `ItemView::wet` (the picture's alone, as `brought` is; −1 in the lab's own
+  view): the drawn liquid alone was not enough, 10 mL fills 2 g of sand's 0.76 mL of pores in its first three frames.
+  It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
+  or dry is as before, a damp one is between. One heap still has one row: the line between its wet foot and its dry top
+  is the ledger's (C-35, narrowed to it).
 
 ## Tests
 - `measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)`
@@ -68,11 +81,22 @@ heap all but vanished: "clear, like glass".
   or a doubled darkening fails), and is no measurement of wet sand from outside the code (a measured wet/dry sand pair
   is for the backlog). (It
   first read `lab::optics_truth` a fifth up a 250 mL beaker at 0 C: L* 42.3 and 30.2, a ray's light, not the pixel.)
+- `wet powders: a drop of water on sand wets the share of it the drop fills the pores of, the rest of the heap as dry
+  (Stage 1753)` (`lab_tests`): 2 g of sand has 0.755 mL of pores, so 0.05 g of water wets 9/128 of it; its light is the
+  dry one less that share of the way to the fully wet one, within a fortieth: 0.964 of dry, the law's 0.963.
+- `wet powders: water poured onto sand at once darkens the heap over 0.3 s, at no frame by more than a smoothstep's most
+  (Stage 1753)` (`lab_tests`): 10 g of water poured at once onto 2 g, 60 frames at 60 Hz. The heap's row (the scene's, at
+  550 nm) goes from 0.244 to 0.101 over 18 frames, at most 0.083 of the way in one, against the smoothstep's 0.092 (1.5
+  dt / 0.3 and a tenth; the law set before a number was read). Its pixels' light (the run's mean up the heap's middle)
+  is told, not held: at most 0.100 of its way in a frame, with a rise of 0.005 at the first frame, because the water
+  coming in front of it comes on its own curve (its surface's height, Stage 1746). A single row read there caught the
+  water's bright surface going by (0.295 in one frame), which is why the run's mean is told.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
 on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84) in the test). An earlier still, 2 s after it, caught the drawn level still rising.
+`inbox/pictures/stage1753_pour_strip.png` (q2005's mend): the pour onto sand, every 5th frame from the pour.
 
 ## Budgets
 No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in `play.gd` is gone: the final read found it writes over the save it names, and a play never resumed without it).

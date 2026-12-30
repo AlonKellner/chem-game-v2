@@ -4148,6 +4148,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   0.85. Under water its row is made wet by the wet powders above (Kubelka and Munk's account of a wet soil, K/S = (1 − R)²/2R
   grown by the grains' transport scattering in air over that in water, R = 1 + K/S − √(K/S (K/S + 2))): 0.45 of its
   dry light, the drawn heap 0.46, held to it within a tenth (the law applied once; no measurement of wet sand).
+  A powder's row is its dry one and its wet one by the share of its bed its liquid wets, w: the bulk under the level its
+  liquid fills its pores to (as its bed is drawn, above; its liquid over its pores, to a 128th up), 1 once they are full or
+  in a block, 0 with none; reflectances mix linearly, (1 − w) R_dry + w R_wet. On the screen each amount that comes at
+  once adds the share it wets over 0.3 s (smoothstep), as the liquid it comes in does (SM1): a drop on a heap leaves it
+  near dry, a pour darkens it as it comes. One heap has one row: its wet foot and its dry top are not yet drawn apart.
 - **A thin sediment covers its floor by its depth** (Stage 891, `docs/TDD_891_THIN_SEDIMENT.md`). An opaque sediment
   lying level covers the share of its floor its grains' shadows do over its flat section's depth h, 1 − e^−(φ S/V h)
   (S/V 1.5/D for grains of one size), in 20 µm cells on its level plane each covered or not by a hash against the share
