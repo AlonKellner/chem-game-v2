@@ -4,6 +4,7 @@
 #include "chem/world.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "part.hpp"
 #include "pupil.hpp"
@@ -13,9 +14,12 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -302,4 +306,61 @@ TEST_CASE("bath held: in puzzle 41 the bath's stand takes no press: the chalk be
 		CHECK(own >= 75); // (along its edge by the other pan a few are the bath's own)
 		CHECK(centre == "item:" + id);
 	}
+}
+
+TEST_CASE("bath held: at a person's pace, puzzle 24's cup is dragged over its bath, stood in it, taken hold of there and dragged out: held clear, and nowhere on the way does it leap (Stage 1752)") {
+	pupil::Pupil p; // (the hand; the puzzle has no tutorial, so its own screen is given it)
+	std::string why;
+	p.ui = lab::Ui::open(json::parse(pupil::read("data/puzzles/cold_back.json")).dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	std::vector<std::array<float, 4>> seen; // (its rectangle on the screen, a frame each)
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		const int b = lab::optics_body(p.ui->optics(), "cup");
+		if (b >= 0) {
+			namespace L = lab::optics_layout;
+			const float *r = &p.ui->optics().table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+			seen.push_back({ r[0], r[1], r[2], r[3] });
+		}
+	};
+	const auto drag = [&](const std::string &to) {
+		lab::TutorialGesture g;
+		g.drag = true;
+		g.what = "item:cup";
+		g.to = to;
+		p.person(g);
+	};
+	drag("item:bath");
+	lab::TutorialGesture stand;
+	stand.what = "panel:stand";
+	p.person(stand);
+	for (int k = 0; k < 90; ++k) {
+		p.on_frame(1.0 / 60.0);
+	}
+	REQUIRE(p.item("cup").stands_in == "bath");
+	const Stands s = stands(p.ui->lab(), "cup");
+	CHECK(s.foot >= 0.5 - 1e-6);
+	CHECK(s.rim >= 0.7 - 1e-3);
+	drag("square:7,22"); // (its press takes the cup, not the bath nor the stand that holds it)
+	for (int k = 0; k < 90; ++k) {
+		p.on_frame(1.0 / 60.0);
+	}
+	CHECK(p.item("cup").place == "bench");
+	CHECK(p.item("cup").held_cm == 0.0);
+	REQUIRE(seen.size() > 180);
+	// (a leap is a frame that goes farther than both the one before it and the one after: the hand's own way speeds up and slows
+	// down over many, 54 px a frame at its fastest)
+	std::vector<float> went;
+	for (size_t k = 1; k < seen.size(); ++k) {
+		went.push_back(std::hypot(seen[k][0] - seen[k - 1][0], seen[k][1] - seen[k - 1][1]));
+	}
+	float leap = 0.0f;
+	for (size_t k = 1; k + 1 < went.size(); ++k) {
+		leap = std::max(leap, went[k] - std::max(went[k - 1], went[k + 1]));
+	}
+	MESSAGE("in " << seen.size() << " frames, at most " << leap << " px farther in one than in both beside it; it is " << seen.back()[3] << " px high");
+	CHECK(leap < 0.1f * seen.back()[3]);
 }
