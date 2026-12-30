@@ -657,7 +657,7 @@
 		},
 		{
 			"data": ["optics/quartz_sand.csv"],
-			"measured": "USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana)", "licence": "us_gov",
+			"measured": "USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana); its 760 nm row interpolated between the library's 758 and 770 nm channels", "licence": "us_gov",
 			"doc": ["GrndIsle1"],
 			"tests": ["measured: sand reflects as the USGS library's Grand Isle dune sand", "colour: nothing named sand is grey", "wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering"], "refs": ["kokaly2017splib07", "kokaly2013oil"]
 		},
