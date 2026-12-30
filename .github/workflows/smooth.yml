@@ -71,9 +71,9 @@ jobs:
     timeout-minutes: ${{ startsWith(matrix.shard, 'long') && 200 || 150 }}
     strategy:
       fail-fast: false
-      max-parallel: 4  # (Stage 1310) not all nine: the long one takes 160 min alone, and the other eight end beside it, three at a time
+      max-parallel: 4  # (Stage 1310) not all at once: the trains' jobs need runners
       matrix:
-        shard: [long, long1, long2, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1136) long: the walks 75 minutes cut short; (Stage 1688) long1, long2: the others, by their measure (smooth_record.py)
+        shard: [long1, long2, long3, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1688) long1, long2, long3 (Stage 1748): the walks measured past 75 minutes (smooth_record.py)
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
@@ -89,7 +89,7 @@ jobs:
           # (Stage 973) four walks at once, a thread each: 29 % less than two with two threads each, the findings the same
           # (Stage 1688) a walk at its limit ends itself, with what it saw and where it stopped (`timeout` only where it does not)
           # (1: it found something, as most do; the record judges. Anything else, and a walk cut short, leaves no whole file)
-          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=${{ matrix.shard == 'long' && '2' || '1' }} xargs -P 4 -I ID \
+          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=1 xargs -P 4 -I ID \
             sh -c 'L=$(python3 -I tools/smooth_record.py limit ID); timeout $((L + 600)) native/build-core/chem_tool smooth "ID" --json --seconds $L > "out/ID.json" || echo "ID: exit $?"'
       - name: held to the record
         run: |
