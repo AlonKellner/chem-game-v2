@@ -56,7 +56,7 @@ The same pour let go at every half gram (win = every goal met after the water po
 - the press branch: a press in the ease (`ease_seconds` against `POUR_AGAIN_SECONDS`, not `eased`) begins an Approach with `soft`; a press once the way to the hand has begun (eased < 1) takes the old Approach with the carried speeds (:1925; the press-again test passes through it).
 - the let-go: `Hand::Back` is entered by nothing now (the let-go goes to `Return` at once, with liquid running soft; with nothing running plain, as the earlier `Back` then did over no flow): its readers  are kept for the state and are dead code the stage leaves for its own cleanup.
 - the Back update (`Back` to `Return`): unchanged.
-- the Approach / Return motion: the ease's branch (turn and way to the hand, `go_hand`); the others keep the 0.5 s quintic.
+- the Approach / Return motion: the ease's branch (turn and way to the hand, `go_hand`); the others keep the 0.5 s I_u(3, 2) (`return_share`, as on main).
 - `hand != Pours` (the end of the frame): the ease takes the let-go's own end-of-frame path.
 - `ui.cpp:1395`, `ui_impl.hpp:2503` (the veil), `ui_paint.cpp:656` (`held_back = hand != Pours`: the ease is drawn as a hand-held vessel): Pours only or as before.
 

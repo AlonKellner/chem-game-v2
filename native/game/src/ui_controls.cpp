@@ -1548,14 +1548,12 @@ double approach_speed(double u) {
 	const double w = 1.0 - u;
 	return 12.0 * u * w * w;
 }
-// (Stage 1739: the way back to the hand, ending in the hand as it began, at rest and with no step in how it slows: the quintic smootherstep, its
-// acceleration 0 at both ends; I_u(3, 2) ended on a slowing of 12 (its way over the time squared), a step the screen saw as 40 to 98 a frame)
+// (Stage 1739, the review: the plain returns keep main's curve, I_u(3, 2); the let-go's way back is its own held-acceleration ease, which uses neither)
 double return_share(double u) {
-	return u * u * u * (10.0 - 15.0 * u + 6.0 * u * u);
+	return u * u * u * (4.0 - 3.0 * u);
 }
 double return_speed(double u) {
-	const double w = 1.0 - u;
-	return 30.0 * u * u * w * w;
+	return 12.0 * u * u * (1.0 - u);
 }
 // and what the speed a move began with adds to it, dying away: u (1 - u)^2, its slope 1 at the start and 0 at the end
 double carried(double u) {
@@ -1625,7 +1623,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 		move_long = len;
 	}
 	go_hand = false;
-	soft_skip = soft && goal == Hand::Return && !was_approach;
+	soft_skip = soft && goal == Hand::Return && !was_approach && move_tilt_v >= 0.0; // (Stage 1739, the review: a bottle already turning upright goes on at its speed: no stop for a frame and then the old speed back)
 	if (soft) {
 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
 	}
