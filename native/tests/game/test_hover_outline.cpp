@@ -482,7 +482,7 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	CHECK_MESSAGE(within, id << " " << state << ": the ring leaves the room's view");
 }
 
-TEST_CASE("hover outline: a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 1 of 7, not the aim (Stage 1749)") {
+TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 1 of 7, not the aim (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
 	std::array<float, 4> xs{}, ys{};
