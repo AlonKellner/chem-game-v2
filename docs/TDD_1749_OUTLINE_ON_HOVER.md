@@ -26,7 +26,7 @@ Nothing was reachable only through a chosen vessel's card except a chosen burner
 passes on base: booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
 
-fails on base (it counts the outlines): hover outline: a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749): a guard: the hover outline is new but main never draws more than the chosen one, so the sweep holds the new law against crowding and passes by construction
+fails on base (it counts the outlines): hover outline: at a person's pace, a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749): a guard: the hover outline is new but main never draws more than the chosen one, so the sweep holds the new law against crowding and passes by construction
 
 passes on base: reference body: the tab covers the room: a burner card's knob and the tree's items under it are not the room's (Stage 1649): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
