@@ -1137,13 +1137,16 @@ auto Ui::Impl::paint_panel() -> void {
 	for (const auto &[name, r] : ring.chips) {
 		line(r.cx(), r.cy(), ring.target.cx(), ring.target.cy(), rgba(60, 62, 66, 90), 1.5f);
 	}
-	rect_fill(p, PANEL_FILL);
-	outline(p, GLASS, 1);
-	text(p.x + 10, p.y + 26, source.id + (source.kind == "burner" ? " and " : " into ") + id(b_at), INK, 17);
+	const bool head = !faint_bars(); // (Stage 1745: the faint pair of bars stands where the grey card did)
+	if (head) {
+		rect_fill(p, PANEL_FILL);
+		outline(p, GLASS, 1);
+		text(p.x + 10, p.y + 26, source.id + (source.kind == "burner" ? " and " : " into ") + id(b_at), INK, 17);
+	}
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();
 	const std::optional<double> asked = typed();
-	if (source.liquid_ml > 0.0 && source.kind != "burner" && !has_chip("drop")) { // (Stage 783: a burner's fuel is not poured; Stage 1664: nor a dropper's, which lets drops go)
+	if (head && source.liquid_ml > 0.0 && source.kind != "burner" && !has_chip("drop")) { // (Stage 783: a burner's fuel is not poured; Stage 1664: nor a dropper's, which lets drops go)
 		const Rect s = pour_slider();
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);

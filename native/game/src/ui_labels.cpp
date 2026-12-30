@@ -264,12 +264,13 @@ auto Ui::Impl::follow_labels() -> void {
 	const float fade = dt / FOCUS_FADE_S;
 	const auto toward = [](float from, float to, float most) { return from + std::clamp(to - from, -most, most); };
 	const bool bar = pour_bar().has_value();
+	const bool faint = !bar && faint_bars(); // (Stage 1745: the faint pair stands: the held vessel's own label gives way, as in a running pour; the target's stays)
 	const std::optional<ChipRing> ring = chips_shown() ? std::optional<ChipRing>(chip_ring()) : std::nullopt;
 	std::vector<HudLabel> before = std::move(hud_labels);
 	hud_labels.clear();
 	for (Worn &w : vessels) {
 		for (HudLabel &l : w.labels) {
-			const bool low = bar && (w.item == drag || w.item == pour_over);
+			const bool low = (bar && (w.item == drag || w.item == pour_over)) || (faint && w.item == drag);
 			const auto was = std::find_if(before.begin(), before.end(), [&](const HudLabel &b) { return b.name == l.name; });
 			const bool marked = l.answered || (l.met && labels::TYPES[static_cast<size_t>(l.type)].ticked);
 			float alpha = first ? 1.0f : 0.0f, tick = marked ? 1.0f : 0.0f, lost_share = l.lost ? 1.0f : 0.0f;
