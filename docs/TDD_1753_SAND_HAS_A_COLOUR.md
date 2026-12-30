@@ -50,8 +50,6 @@ heap all but vanished: "clear, like glass".
   no grain index in `data/grains.json` (`wet_powders` passes it by), not because its bed is opaque: 18 solids have one
   (barium sulfate, silver chloride, chalk, the hydroxides), and 119 of 137 reflecting ones (malachite, the salts,
   hematite) none. Older than this stage, left for one of its own: their indices, no new law (the findings ledger, C-34).
-- `engines/godot/tools/play.gd`: a play resumes only from `LAB_RESUME` (a bug report's save, a copy); none set, from
-  nothing, so a look is never the user's own save.
 
 ## Tests
 - `measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)`
@@ -65,7 +63,7 @@ heap all but vanished: "clear, like glass".
   light, gamut-mapped, sRGB-encoded) at the middle of the heap of puzzle nothing_takes's sand (1 g in a million grains, a
   50 mL beaker), dry and under 10 g of water: dry (150, 142, 126), light 0.272, L* 59.2, b* 9.4; wet (106, 98, 84),
   light 0.125, L* 42.0, b* 9.1. Wet over dry 0.458, Kubelka and Munk's at the dry light 0.447 (transport 0.378 in air,
-  0.116 in water, 89 µm, n 1.547), held within a fifth; the shader law the first build had gives 0.22, and fails. The
+  0.116 in water, 89 µm, n 1.547), held within a tenth; the shader law the first build had gives 0.22, and fails. The
   law is `wet_powders`' own, fed by the same `mie::grain_transport`: the test holds the drawn heap to it once (a lost
   or a doubled darkening fails), and is no measurement of wet sand from outside the code (a measured wet/dry sand pair
   is for the backlog). (It
@@ -77,7 +75,7 @@ heap all but vanished: "clear, like glass".
 on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84) in the test). An earlier still, 2 s after it, caught the drawn level still rising.
 
 ## Budgets
-`play.gd` keeps its one line by sharing the tutorial's (the GDScript budget, 300). The shader is main's.
+No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in `play.gd` is gone: the final read found it writes over the save it names, and a play never resumed without it).
 
 ## Records
 `data/CREDITS.md` and `data/references.json` made again (the new sources); GAME_SPEC §20 from `simplifications.json`.

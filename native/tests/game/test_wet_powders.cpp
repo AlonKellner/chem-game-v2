@@ -174,7 +174,7 @@ TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk
 	// row made wet by Stage 457's wet_powders (mie::wet_row) and drawn as Stage 490's seen-through bed. Held to Kubelka
 	// and Munk's account of a wet soil (Twomey, Bohren and Mergenthaler 1986), wet_powders' own law: K/S = (1 - R)^2 / 2R
 	// grows by the grains' transport scattering in air over that in water (lab::mie::grain_transport: n 1.547), and the
-	// bed turns back R = 1 + K/S - sqrt(K/S (K/S + 2)); at the dry heap's own light, within a fifth: the law applied
+	// bed turns back R = 1 + K/S - sqrt(K/S (K/S + 2)); at the dry heap's own light, within a tenth: the law applied
 	// once (lost or doubled, this fails), not a measurement of wet sand
 	const double dry_t = lab::mie::grain_transport(1.547, 89.0, 1.0, 0.0), wet_t = lab::mie::grain_transport(1.547, 89.0, 1.333, 0.0);
 	const Heap dry = heap(R"({"quartz": {"g": 1, "particles": 1000000}})");
@@ -186,7 +186,7 @@ TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk
 	MESSAGE("wet over dry " << wet.y / dry.y << ", Kubelka and Munk's " << law << " (transport dry " << dry_t << ", wet " << wet_t << ")");
 	REQUIRE(dry.px > 3);
 	REQUIRE(wet.px > 3);
-	CHECK(wet.y / dry.y == doctest::Approx(law).epsilon(0.2));
+	CHECK(wet.y / dry.y == doctest::Approx(law).epsilon(0.1));
 	// and tan both ways: yellow over blue, a little red (the sample under D65 alone: L* 56.4, a* 0.6, b* 11.2)
 	CHECK(dry.lab.b > 3.0);
 	CHECK(dry.lab.a > 0.0);
