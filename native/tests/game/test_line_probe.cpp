@@ -79,7 +79,7 @@ bool one(const V &v, const char *what, double fill_g, const char *extra, double 
 	asked_ml = all - keep;
 	const float line = by + 150.0f - static_cast<float>(keep / g->capacity() * 300.0);
 	go(bx, line);
-	double prev = all, t_last = 0.0, target_keep = keep;
+	double prev = all, t_last = 0.0, target_keep = keep, true_keep = keep, printed = 0.0, scale = 1.0;
 	int still = 0;
 	bool released = false;
 	for (int k = 0; k < static_cast<int>(40.0 * fps); ++k) {
@@ -89,6 +89,9 @@ bool one(const V &v, const char *what, double fill_g, const char *extra, double 
 			float tx = 0, ty = 0;
 			if (!released && ui->locate("pourbar:target", tx, ty)) {
 				target_keep = (by + 150.0f - ty) / 300.0 * g->capacity();
+				true_keep = ui->probe_bar_ml();
+				printed = std::round(ui->probe_bar_ml() * ui->probe_bar_scale());
+				scale = ui->probe_bar_scale();
 			}
 		}
 		const double l = liquid_of(*ui, "acid");
@@ -114,7 +117,8 @@ bool one(const V &v, const char *what, double fill_g, const char *extra, double 
 	frames(static_cast<int>(8.0 * fps));
 	const double left = liquid_of(*ui, "acid");
 	poured_ml = all - left;
-	over_ml = target_keep - left;
+	over_ml = true_keep - left; // vs the Ui's own target (true mL)
+	std::printf("TRUE %s fps %.0f: ui target %.4f mL, pixel read %.4f, bar says %.0f (= %.4f true mL), left %.4f; over of ui target %+.4f, over of the bar's figure %+.4f mL\n", v.kind, fps, true_keep, target_keep, printed, printed / scale, left, true_keep - left, printed / scale - left);
 	asked_ml = all - target_keep;
 	secs = t_last;
 	return true;
@@ -123,7 +127,7 @@ bool one(const V &v, const char *what, double fill_g, const char *extra, double 
 
 TEST_CASE("probe: line overshoot by vessel") {
 	const char *only = std::getenv("PROBE_FPS");
-	for (const double share_let_go : { 0.99, 0.95, 0.8, 0.5 }) for (const double fps : { 30.0, 45.0, 60.0, 120.0 }) {
+	for (const double share_let_go : { 1.0 }) for (const double fps : { 30.0, 45.0, 60.0, 120.0 }) {
 		if (only != nullptr && std::atof(only) != fps) {
 			continue;
 		}
@@ -153,5 +157,16 @@ TEST_CASE("probe: line overshoot, a slurry") {
 			const bool ok = one(v, "water", 0.8 * g->capacity() * 0.998, R"(, "quartz": {"g": 20})", keep, fps, 1.0, over, poured, asked, secs);
 			std::printf("SLURRY %3.0f fps beaker + 20 g quartz line %2.0f%%: asked %7.3f poured %7.3f over %+8.3f mL (%+6.2f%% of asked) %.1f s %s\n", fps, keep * 100, asked, poured, over, asked > 0 ? 100.0 * over / asked : 0.0, secs, ok ? "" : "SKIPPED");
 		}
+	}
+}
+
+TEST_CASE("probe: the 44.05 g pour of DESIGN.md section 6 (50 g in the beaker, the line at 5.95 mL)") {
+	const V v = VS[0];
+	const lab::glass::Vessel *g = lab::glass::find(v.kind, v.ml);
+	REQUIRE(g != nullptr);
+	for (const double fps : { 60.0, 45.0 }) {
+		double over = 0, poured = 0, asked = 0, secs = 0;
+		const bool ok = one(v, "water", 50.0, "", 5.95 / g->capacity(), fps, 1.0, over, poured, asked, secs);
+		std::printf("LINE44 %3.0f fps beaker 50 g: asked %7.3f poured %7.3f over %+8.4f mL %.1f s %s\n", fps, asked, poured, over, secs, ok ? "" : "SKIPPED");
 	}
 }

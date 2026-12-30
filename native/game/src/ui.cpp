@@ -2765,6 +2765,14 @@ double Ui::speed() const {
 	return impl_->speed_now(); // (Stage 214: no faster than the open file allows)
 }
 
+double Ui::probe_bar_ml() const {
+	return impl_->bar_ml;
+}
+
+double Ui::probe_bar_scale() const {
+	return impl_->bar_scale();
+}
+
 bool Ui::paused() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->paused;
