@@ -123,7 +123,7 @@ area; the neck's inside diameter for d. Fully turned over:
 
 (Rough: the formula is for a hole in a flat base; a neck 4 to 5 cm long and a cone shoulder, as the flasks and the bottle
 have, are not that. The figures are Flow's arithmetic from the abstract's law, orders, not to be built on.) On one clock: the
-law as it is is **no faster than nature on the flasks (0.57 and 0.60 against 0.65), about 2.5 times faster on the bottle
+law as it is is **a little faster than nature on the flasks (0.57 and 0.60 against 0.65), about 2.5 times faster on the bottle
 (0.50 against 1.25)**, and *slower* than the open tubes' bubble on the cylinder and tube (0.67 and 0.65 against 0.45 and 0.50:
 the hand's plan, not air, limits them) and than the open wide vessels' (a wide open mouth is not bubble-limited, its own
 time is the law's). So an air limit at the neck costs the bottle about 0.75 s more of stream (1.25 for 0.50: whole pour
@@ -156,8 +156,27 @@ sourced, A until then.
      runs, `lab_pouring.cpp:4004-4008`) taken out change nothing in what is left (0.000 and 0.000; the times by 0.0 to 0.1 s).
    So the 0.3 g was the liquid's, the turn-on plan mends it, and what is left (0.014 g, a bed's pore water) meets the bar (no
    more left than today's hold plus 0.1 g). **The solids need no stage of their own for this tail**; what remains of the user's
-   "last bits" is a film on the wall, the stage that owns the film's. (A caveat: one chalk slurry, one wet salt, one dry
-   salt; not a sweep of the solids the puzzles pour.)
+   "last bits" is a film on the wall, the stage that owns the film's. (The sweep over the shipped puzzles' solids is below.)
+
+   **Sweep: every solid the shipped puzzles pour** (probe reading data/puzzles: every vessel holding a solid species, 71 distinct
+   by glassware, volume and contents; 20 s lab settle, a hand's pour into a 1000 mL beaker, 40 s watched; today's plan against
+   the 1 s plan + turn to 150 deg + turn-on at 0.8; seconds from the press, screen). Today: last solid change 1.9 to 8.1 s
+   (dry or wet powders 2.7 to 3.4 s; a solid under 20 to 332 g of liquid 3.6 to 8.1 s; an ice bath 8.1 s), 0.2 to 0.8 g of
+   liquid left in 12 of them. With the plan: last change 1.0 to 2.4 s, no solid left in 70 of 71, liquid left at most 0.015 g.
+   Only the misses of 1.5 s, in full (solid last / liquid last / liquid left, g and s):
+
+   | puzzle, vessel | solid g | liquid g | today | with the plan |
+   | --- | --- | --- | --- | --- |
+   | four_clear_cups, bath (ice) | 468 | 332 | 8.07 / 8.07 / 0.779 | 1.62 / 1.70 / 0.000 |
+   | water_three_ways, bath (ice + salt) | 110 | 47 | 7.38 / 6.02 / 0.296 | 2.38 / 2.38 / 0.015 |
+   | salt_fire, cup (0.3 g salt in 40 g) | 0.3 | 40 | 3.85 / 2.87 / 0.000 | 1.62 / 1.57 / 0.000 |
+   | sharp_or_deep, rust_1 (0.02 g) | 0.02 | 0 | stays (0.02 g) | stays (0.02 g), same as today |
+
+   The ice baths are over 1.5 s by their size (0.1 to 0.5 kg of ice and water: the vessel's law, not the plan's; 1.6 and 2.4 s).
+   The cup of salt_fire is 0.1 s over. The rust grain does not pour today or with the plan (0.02 g held by the vessel's floor:
+   the unchanged floor law). **A change the sweep found beside it: bead_hangs, glass (a 0.07 g nylon bead) does not leave
+   the vessel today (-1: never inside 40 s) and does with the plan (1.15 s):** if the puzzle's point is that the bead hangs,
+   the plan must not free it; to be read in that puzzle's check before the build.
 6. **`pour all` leaves 56 to 148 g of a slurry's bed**: a fault in main, not a finding of this stage: it goes to the ledger
    (FINDINGS.md row, dated 2026-12-30, owner Flow, until: its own stage) and is not mended here.
 7. **The three slow vessels**: named above; all three go under 1.5 s only by the turn past full tilt (rule 1).
