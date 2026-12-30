@@ -1596,7 +1596,7 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? | water (3), the cold (3), acid (4), nothing takes it (5) |
+| 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? (Stage 1753: sand is tan, so its colour gives it away: a white quartz powder, or another white powder, before this is built) | water (3), the cold (3), acid (4), nothing takes it (5) |
 | 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 36 | Replicate the gas | fill this balloon with the same gas as the sealed one | its weight on the scale (36), chalk and acid (35) |
