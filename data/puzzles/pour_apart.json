@@ -136,6 +136,7 @@
 		{
 			"id": "acid_in_a",
 			"name": "the acid in cup A",
+			"label": "0.7 g acid, no oil",
 			"slot": 1,
 			"item": "cup_a",
 			"terms": [
@@ -160,6 +161,7 @@
 		{
 			"id": "water_in_b",
 			"name": "the water in cup B",
+			"label": "45 g water, no oil, no acid",
 			"slot": 2,
 			"item": "cup_b",
 			"terms": [
@@ -192,6 +194,7 @@
 		{
 			"id": "oil_in_c",
 			"name": "the oil in cup C",
+			"label": "20 g oil, dry",
 			"slot": 3,
 			"item": "cup_c",
 			"terms": [

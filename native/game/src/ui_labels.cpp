@@ -119,7 +119,7 @@ auto Ui::Impl::follow_labels() -> void {
 			if (t.ticked) { // the goals that judge it where it stands (Stage 1169)
 				for (const Goal &g : view.goals) {
 					if (g.item == v.id) {
-						wear(g.name, g.met);
+						wear((goal_number(g) > 0 ? "#" + std::to_string(goal_number(g)) + " " : std::string()) + goal_words(g), g.met);
 						w.labels.back().goal = g.id;
 						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does.
 						// NOT WHILE THE HAND CARRIES: the mark and its reason appear together, at the first frame the hand

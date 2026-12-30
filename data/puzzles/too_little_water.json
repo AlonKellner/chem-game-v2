@@ -74,6 +74,7 @@
 		{
 			"id": "all_saltpetre",
 			"name": "all the saltpetre dissolved",
+			"label": "20 g dissolved saltpetre",
 			"slot": 1,
 			"item": "cup",
 			"terms": [

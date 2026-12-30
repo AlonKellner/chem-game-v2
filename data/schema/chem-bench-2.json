@@ -1848,6 +1848,10 @@
           "description": "what it is called",
           "type": "string"
         },
+        "label": {
+          "description": "(Stage 1722) the goal list's row: at most 40 characters, an amount first (in g or mL of what the player holds), then what must not be in it; none: its name",
+          "type": "string"
+        },
         "slot": {
           "description": "its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox",
           "type": "integer",

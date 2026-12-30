@@ -216,7 +216,6 @@ constexpr float INSET_RADIUS = 6;
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
-constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
 // (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
 // puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
 // Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
@@ -1329,7 +1328,6 @@ struct Ui::Impl {
 	bool knob_press(float x, float y);
 	void turn_knob(float x, float y);
 	bool knob_turning = false; // (Stage 779) valve_drag's by its knob on the burner card: it follows the pointer about the knob
-	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
@@ -4454,8 +4452,9 @@ struct Ui::Impl {
 	const Goal *goal_of(int k) const;
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
-	static constexpr float GOAL_CHIP_W = 320.0f, GOAL_CHIP_H = 52.0f;
-	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 4;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
+	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
@@ -4474,6 +4473,16 @@ struct Ui::Impl {
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
+	// (Stage 1722) the row the pointer stands on, and its hover card's share (0 to 1, eased over 0.15 s: SM1); the id is kept while it fades out
+	std::string goal_hover_id, goal_hover_prev; // the card coming in, and the one leaving (a move from row to row crossfades: SM1)
+	float goal_hover_a = 0.0f, goal_hover_prev_a = 0.0f;
+	bool goal_plain(const Goal &g) const; // a row that tells met or not met alone: a box; a goal of the person (no vessel to read); a vessel's on a bench that keeps what it holds secret
+	bool goal_view_on = false; // a double click's easing of the view, its goal
+	View goal_view_to, goal_view_last; // its target, and the view it set last: a view that is not that one was moved by the player's own zoom, pan or grab, which ends it
+	double goal_press_ms = -1.0e9; // (Stage 1722) the last press on a row, for a double click: 0.4 s, the same row
+	std::string goal_press_id;
+	bool goal_target(const Goal &g, Rect &body) const; // the vessel a goal is judged on, in the room's layout
+	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
 	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
@@ -4485,10 +4494,15 @@ struct Ui::Impl {
 	bool lost_shown() const { return !hand_carry_on; }
 	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
+	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
+	std::string goal_words(const Goal &g) const;
+	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
+	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
+	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);

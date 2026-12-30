@@ -104,6 +104,7 @@
 		{
 			"id": "small_gone",
 			"name": "the small pile gone",
+			"label": "no chalk left (small pile)",
 			"slot": 1,
 			"item": "small",
 			"terms": [
@@ -120,6 +121,7 @@
 		{
 			"id": "big_gone",
 			"name": "the big pile gone",
+			"label": "no chalk left (big pile)",
 			"slot": 2,
 			"item": "big",
 			"terms": [
