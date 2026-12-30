@@ -1081,10 +1081,22 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 		}
 		return n;
 	};
+	// (Stage 1758, review) the bar's OWN span: the row's bar starts at the strip's x 12 + 352 - 62 = 302 (262 at main's 312 width,
+	// where the count above, x < 260, already missed it); its rectangles are 4 px high
+	const auto bar_rects = [&]() {
+		int n = 0;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Rect && c.x >= 290.0f && c.x < 350.0f && c.y > 76.0f && c.y < 400.0f && c.h < 4.5f) {
+				++n;
+			}
+		}
+		return n;
+	};
 	const auto says = [&](const char *word) {
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f + 40.0f // (Stage 1758: the corner list is 40 px wider, the room for a percent or a fault: its "lost" stands at x 302, was 262)
+			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f + 40.0f // (Stage 1758: the corner list is 40 px wider, the room for a percent or a fault: its bar starts at x 302, was 262, and the word "lost" 6 px beyond)
 					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
 				return static_cast<float>(c.color & 0xffu) / 255.0f;
 			}
@@ -1096,6 +1108,8 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 		ui.frame(1.0 / 60.0);
 	}
 	const int before = bars();
+	const int bar_before = bar_rects();
+	REQUIRE_MESSAGE(bar_before > 0, "no bar rectangle in the bar's own span before the loss: the count of it proves nothing");
 	REQUIRE_MESSAGE(before > 0, "no chip was drawn at all before the loss: this case proves nothing");
 	// the hot beaker, bare-handed, and set down again so the loss may be shown
 	REQUIRE(ui.locate("item:hot", ix, iy));
@@ -1136,6 +1150,7 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	CHECK_MESSAGE(lost->lost, "a bare hand on the 82 C beaker did not lose the slot-only goal");
 	CHECK_MESSAGE(lost->progress == 0.0, "the lab still gives a lost goal progress: " << lost->progress);
 	CHECK_MESSAGE(says("lost") > 0.9f, "the chip never said lost: the strip was not drawn, and the bar below proves nothing");
+	CHECK_MESSAGE(bar_rects() <= bar_before, "the lost goal's bar (its own span) filled again as the hands healed: " << bar_before << " rectangles to " << bar_rects());
 	CHECK_MESSAGE(after <= before, "the lost goal's bar filled again as the hands healed: " << before << " rectangles to " << after);
 }
 
