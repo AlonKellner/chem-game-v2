@@ -1235,7 +1235,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 		}
 	}
 	// (within the view's part of the screen: what the view puts past it is not seen)
-	// (a ring made relative, the first part's corner at the origin, lies within the view when it is drawn: nothing to cut)
+	// (a ring made relative, the first part's corner at the origin, is not cut here: one wholly in the view needs none, and one that reaches past it is cut as drawn, in paint_focus_outline)
 	const float vl = relative ? -1.0e9f : VIEWED.x, vt = relative ? -1.0e9f : VIEWED.y, vr = relative ? 1.0e9f : VIEWED.x + VIEWED.w, vb = relative ? 1.0e9f : VIEWED.y + VIEWED.h;
 	const int x0 = static_cast<int>(std::floor(std::max(l - reach, vl))), y0 = static_cast<int>(std::floor(std::max(t - reach, vt)));
 	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, vr))), y1 = static_cast<int>(std::ceil(std::min(b + reach, vb)));

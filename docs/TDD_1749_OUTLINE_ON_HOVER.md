@@ -26,7 +26,7 @@ Nothing was reachable only through a chosen vessel's card except a chosen burner
 passes on base: booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
 
-fails on base (it counts the outlines): hover outline: at a person's pace, a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749): a guard: the hover outline is new but main never draws more than the chosen one, so the sweep holds the new law against crowding and passes by construction
+fails on base (it counts the outlines, which main does not draw): hover outline: at a person's pace, a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is held to a floor of 3 of 7 by the glass's near lines and 1 of 7 by the ring alone, not the aim (Stage 1749): the sweep holds the law against crowding and, for the straight sweep, two floors (3 of 7 with a card's near lines, 1 of 7 the ring alone)
 
 passes on base: reference body: the tab covers the room: a burner card's knob and the tree's items under it are not the room's (Stage 1649): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
 
@@ -57,7 +57,7 @@ passes on base: tables front: on a busy bench whose step outlasts a frame, its s
   jumps (a fit, a fast wheel) lets such a level outlive the limit by up to 5 frames, each one a build while the view still moves: dearer for a moment,
   but nothing pops. A chosen vessel's ring is main's at any zoom (main also rebuilds it on a zoom), and a chosen one given up fades over 0.15 s at its
   cache's cost. A vessel seen very close has no outline on hover: its own row, `closeoutline`, for later. Counted by `Ui::focus_rings_made`: a vessel wholly
-  in the view is not rebuilt by a carry, a tilt or a pan (1x and 2x). One past the edge, up to `FOCUS_RELATIVE_CELLS`, is kept as one relative ring and cut as drawn, so a pan does not rebuild it either; a larger one is made where drawn and rebuilt.
+  in the view is not rebuilt by a carry, a tilt or a pan (1x and 2x). One past the edge, up to `FOCUS_RELATIVE_CELLS`, is kept as one relative ring and cut as drawn, so a pan should not rebuild it either (no test counts this: the build count is held only for a vessel wholly in the view); a larger one is made where drawn and rebuilt.
 - **Levels ease** (SM1): 0.15 s, a level moves at most 1/9 a frame; the hover waits 0.2 s (0.35 s from the pointer's arrival to a standing outline).
   The joined line of a chosen vessel has its own level (`joined_level`), read by a test frame by frame: no step over 80 of 255, falling only on its way
   out, 0 at the end, no 255 exempt.
