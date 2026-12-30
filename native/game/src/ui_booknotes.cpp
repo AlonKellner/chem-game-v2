@@ -1386,8 +1386,8 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	for (const int i : focus_chosen()) {
 		put(i, 1.0f);
 	}
-	// held: in the hand (a pour's source, tilted, is drawn by its own turn and has none); a pour's target
-	if (drag >= 0 && !pouring && !panel) {
+	// held: in the hand, a pour's source too, tilted (the ring turns with it: focus_part); a pour's target
+	if (drag >= 0 && !panel) {
 		put(drag, 1.0f);
 	}
 	if (pouring && pour_over >= 0) {

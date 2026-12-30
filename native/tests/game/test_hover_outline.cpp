@@ -12,6 +12,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdio>
+
 #include <nlohmann/json.hpp>
 
 namespace {
@@ -386,6 +388,42 @@ std::unique_ptr<lab::Ui> two_beakers() {
 	return ui;
 }
 
+// A box: x0 y0 x1 y1
+struct Box {
+	float x0 = 1.0e9f, y0 = 1.0e9f, x1 = -1.0e9f, y1 = -1.0e9f;
+	void add(float x, float y) { x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y); }
+};
+
+// (Stage 1749) Where the glass is really drawn, read from the optical scene the painter is given (made by ui_compose.cpp,
+// not by the outline's own focus_part): the body's rectangle upright, its corners turned about its pivot by the body's own
+// cosine and sine. The head's second vec4 is the pivot and the turn's cosine and sine; its third, the rectangle.
+Box glass_box(lab::Ui &ui, const std::string &id) {
+	const lab::OpticsScene &scene = ui.optics();
+	const int b = lab::optics_body(scene, id);
+	REQUIRE_MESSAGE(b >= 0, id << " is not in the scene");
+	using namespace lab::optics_layout;
+	const auto n = [&](int k) { return scene.shapes_exact[static_cast<size_t>(b * SHAPE_BLOCK * 4 + k)]; };
+	const double px = n(4), py = n(5), c = n(6), sn = n(7), rx = n(8), ry = n(9), rw = n(10), rh = n(11);
+	Box g;
+	for (int k = 0; k < 4; ++k) {
+		const double x = rx + (k % 2) * rw, y = ry + (k / 2) * rh;
+		g.add(static_cast<float>(px + (x - px) * c - (y - py) * sn), static_cast<float>(py + (x - px) * sn + (y - py) * c));
+	}
+	return g;
+}
+
+// the outline's white inside a window (thin white rectangles): their box
+Box ring_in(lab::Ui &ui, const Box &w) {
+	Box r;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::min(c.w, c.h) <= 6.0f && (c.color & 0xffu) > 0 && c.w <= 1900.0f &&
+				c.x >= w.x0 && c.x + c.w <= w.x1 && c.y >= w.y0 && c.y + c.h <= w.y1) {
+			r.add(c.x, c.y), r.add(c.x + c.w, c.y + c.h);
+		}
+	}
+	return r;
+}
+
 } // namespace
 
 TEST_CASE("hover outline: a pour by hand: the target is outlined in full over frames while it pours and eases away after; the source, turned about its lip, is drawn by its own turn (Stage 1749)") {
@@ -429,6 +467,104 @@ TEST_CASE("hover outline: a pour by hand: the target is outlined in full over fr
 	walk(*ui, px, py, 960.0f, 200.0f, 30);
 	frames(*ui, 90);
 	CHECK_MESSAGE(below(bx, by) == 0, "the target's outline stays after the pour");
+}
+
+// The ring stands outside the glass by its gap and width (FOCUS_GAP + width, 5 to 6 px at the sizes here, read on a vessel standing
+// still at two zooms: ring 5 or 6 px beyond the drawn glass on every side): the allowance is that, 6, and 3 px over for the
+// chamfer's rounding and a frame's ease.
+void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &state, bool left, bool top, bool right, bool bottom) {
+	const Box g = glass_box(ui, id);
+	Box w = g;
+	w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
+	const Box r = ring_in(ui, w);
+	REQUIRE_MESSAGE(r.x1 > r.x0, id << " " << state << ": no outline near the glass at " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1);
+	const float lo = 6.0f - 6.0f - 1.0f, hi = 6.0f + 3.0f; // how far beyond the glass a side may stand: -1 to 9 px
+	const auto side = [&](bool on, float ring_out, const char *name) {
+		CHECK_MESSAGE((!on || (ring_out >= lo && ring_out <= hi)), id << " " << state << ": the ring's " << name << " side stands " << ring_out << " px beyond the drawn glass (glass " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1 << ", ring " << r.x0 << " " << r.y0 << " " << r.x1 << " " << r.y1 << ")");
+	};
+	side(left, g.x0 - r.x0, "left");
+	side(top, g.y0 - r.y0, "top");
+	side(right, r.x1 - g.x1, "right");
+	side(bottom, r.y1 - g.y1, "bottom");
+}
+
+TEST_CASE("hover outline: the ring stands round the glass the painter draws, read from the optical scene: standing, held, held over, pressed and tilted past 30 degrees, let go, lifted by keys, moved and set down (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = two_beakers();
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+	const auto turn_of = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "src") {
+				return v.turn;
+			}
+		}
+		return 0.0;
+	};
+	// standing still, at two zooms, the outline of a vessel the keys' focus is on
+	for (int z = 0; z < 2; ++z) {
+		ui->focus("item:src");
+		frames(*ui, 60);
+		ring_hugs_glass(*ui, "src", z == 0 ? "standing" : "standing, zoomed", true, true, true, true);
+		ui->zoom(ax, ay, 1.6f);
+		frames(*ui, 60);
+	}
+	ui->whole_view();
+	frames(*ui, 60);
+	REQUIRE(reach::locate(*ui, "item:src", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:dst", bx, by));
+	ui->focus("item:dst"); // (the keys' focus off the source: it is outlined by the hand now)
+	// picked up and carried over the other: held
+	ui->pointer(ax, ay, true);
+	ui->pointer(ax, ay, false);
+	float px = ax, py = ay;
+	for (int k = 1; k <= 30; ++k) {
+		px = ax + (bx - ax) * static_cast<float>(k) / 30.0f;
+		py = ay + (by - ay) * static_cast<float>(k) / 30.0f;
+		ui->pointer(px, py, false);
+		ui->frame(1.0 / 60.0);
+		if (k == 15) {
+			frames(*ui, 40);
+			ring_hugs_glass(*ui, "src", "carried", true, true, false, false); // (the other's ring is by its right and bottom)
+		}
+	}
+	frames(*ui, 60);
+	ring_hugs_glass(*ui, "src", "held over", true, true, false, false);
+	// pressed: it turns about its lip; frame by frame, the ring on its left and top sides, until past 30 degrees
+	ui->pointer(px, py, true);
+	double most = 0.0;
+	for (int k = 0; k < 150; ++k) {
+		ui->frame(1.0 / 60.0);
+		most = std::max(most, turn_of());
+		if (k % 10 == 9) {
+			ring_hugs_glass(*ui, "src", "tilting (frame " + std::to_string(k) + ")", true, true, false, false);
+		}
+	}
+	REQUIRE_MESSAGE(most > 30.0 * 3.14159265358979 / 180.0, "the bottle did not turn past 30 degrees (" << most << " rad)");
+	ring_hugs_glass(*ui, "src", "tilted past 30 degrees", true, true, false, false);
+	// let go: back to the hand; then away to the side and set down
+	ui->pointer(px, py, false);
+	frames(*ui, 60);
+	ring_hugs_glass(*ui, "src", "let go", true, true, false, false);
+}
+
+TEST_CASE("hover outline: a vessel lifted by the keys, moved and set down is outlined round the glass the painter draws (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = two_beakers();
+	ui->focus("item:src");
+	frames(*ui, 30);
+	ui->key(lab::Ui::KeyEnter); // lifted
+	frames(*ui, 40);
+	ring_hugs_glass(*ui, "src", "lifted by keys", true, true, true, true);
+	const float lifted_x = glass_box(*ui, "src").x0;
+	for (const char *square : { "square:24,23", "square:26,20", "square:28,21" }) {
+		ui->focus(square); // the keys' focus on a square of the bench: the vessel in the hand is carried there
+		frames(*ui, 60);
+		ring_hugs_glass(*ui, "src", std::string("moved by keys to ") + square, true, true, true, true);
+	}
+	REQUIRE_MESSAGE(std::fabs(glass_box(*ui, "src").x0 - lifted_x) > 40.0f, "the keys did not carry the vessel");
+	ui->key(lab::Ui::KeyEnter); // set down
+	frames(*ui, 80);
+	ring_hugs_glass(*ui, "src", "set down by keys", true, true, true, true);
 }
 
 TEST_CASE("hover outline: a stirred vessel is outlined in full while it is stirred with the pointer away, and eases away when it stops (Stage 1749)") {
