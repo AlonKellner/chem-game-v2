@@ -263,7 +263,7 @@ void hover(lab::Ui &ui, const std::string &goal) {
 static void salt_rises_every_step(const std::string &grams) {
 	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt", "\"g\": 10,", std::string("\"g\": ") + grams + ",");
 	must(*ui, tipping("salt", "cup", "sodium_chloride"));
-	int last = -1, falls = 0, steps = 0, alone = 0;
+	int last = -1, falls = 0, steps = 0, alone = 0, peak = 0;
 	bool met = false;
 	for (int k = 0; k < 4000 && !met; ++k) {
 		if (k == 450) { // the cup is saturated by then (20 g of water holds about 7 g of the salt): the player pours the second cup in
@@ -280,7 +280,9 @@ static void salt_rises_every_step(const std::string &grams) {
 		if (met) {
 			break;
 		}
+		CHECK_MESSAGE(row.find(" %") != std::string::npos, grams << " g, step " << k << ": the row says \"" << row << "\", not a percent");
 		const int pct = std::atoi(row.c_str());
+		peak = std::max(peak, pct);
 		CHECK_MESSAGE(row.find("too ") == std::string::npos, row);
 		if (last >= 0 && pct < last) {
 			++falls;
@@ -299,6 +301,7 @@ static void salt_rises_every_step(const std::string &grams) {
 		MESSAGE(grams << " g: at the end the row reads " << element(*ui, "goals:all_salt")->value << ", ions " << ions << " mol, salt lying " << salt << " g, " << steps << " steps");
 	}
 	CHECK_MESSAGE(met, grams << " g of salt: the goal was met in the end");
+	CHECK_MESSAGE(peak >= 90, grams << " g: the row reached " << peak << " % before it was met (it climbs as the salt goes)");
 	CHECK_MESSAGE(falls == 0, grams << " g: the percent fell " << falls << " times in " << steps << " steps");
 	CHECK_MESSAGE(alone >= 1, grams << " g: " << alone << " steps had the ions enough and the salt still over its limit: the moment the rule is for");
 }
