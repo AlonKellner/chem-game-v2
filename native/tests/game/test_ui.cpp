@@ -15,7 +15,10 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <cstdlib>
+#include <filesystem>
+#include <iterator>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -4387,6 +4390,8 @@ TEST_CASE("probe: pour solids by hand") {
 		}
 		{ std::string sp; for (const lab::SubstanceView &s : p.item("acid").contents) if (s.g > 1e-4) sp += s.species + " " + std::to_string(s.g) + "; "; std::printf("LEFT %s\n", sp.c_str()); }
 		std::printf("SOLID %-20s %6.1f g: first %.2f  90%% %.2f  99%% %.2f  99.9%% %.2f  last change %.2f  left %.3f g\n", v.name, all, t_first, t90, t99, t999, t_last, left);
+	}
+}
 
 // (Stage 1739; the user, 2026-12-29T20:38:42Z; Judge) after a let-go the bottle comes upright in one ease at a held acceleration: every frame from the let-go to its rest
 // in the hand is judged, the one at angle 0 and the arrival included (`smooth_of` and `judge_let_go` skip those), the turning's speed changing by under 60 a frame at 60 and 95 at 45 (the
@@ -4648,5 +4653,136 @@ TEST_CASE("ui: a press and a release in the first frames of the let-go's way bac
 				CHECK(end == 0.0);
 			}
 		}
+	}
+}
+
+// PROBE (not for landing): the let-go's way back from a pour held PROBE_HOLD seconds: its length and its peak turning acceleration (deg/s^2, tilt share x T), and the press's tilting in
+TEST_CASE("probe: the way back by vessel") {
+	struct V { const char *kind; int ml; int wall; const char *what; double g; int row; double T; };
+	const V vs[] = { { "beaker", 250, 80, "water", 200, 23, 150 }, { "conical_flask", 250, 100, "water", 200, 23, 150 }, { "round_flask", 250, 100, "water", 200, 23, 150 }, { "bottle", 500, 250, "water", 400, 23, 150 },
+		{ "crucible", 30, 20, "water", 24, 23, 150 }, { "foam_cup", 237, 5, "water", 190, 23, 150 }, { "measuring_cylinder", 100, 100, "water", 80, 20, 150 }, { "test_tube", 18, 10, "water", 14, 21, 150 } };
+	const double hold = std::getenv("PROBE_HOLD") != nullptr ? std::atof(std::getenv("PROBE_HOLD")) : 0.8;
+	const double dt = 1.0 / 60.0;
+	for (const V &v : vs) {
+		char text[1500];
+		std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+			{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+			{"id": "acid", "at": [18, %d], "kind": "vessel", "volume_ml": %d, "wall": "glass", "glassware": "%s", "wall_g": %d, "contents": {"%s": {"g": %g}}}]})", v.row, v.ml, v.kind, v.wall, v.what, v.g);
+		Player p(std::string{ text });
+		float ax = 0, ay = 0, fx = 0, fy = 0;
+		p.at("item:acid", ax, ay);
+		p.at("item:flask", fx, fy);
+		p.ui->pointer(ax, ay, true);
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) {
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(dt);
+		}
+		p.ui->pointer(fx, fy, true);
+		std::vector<double> tilt;
+		const int hold_n = static_cast<int>(hold / dt);
+		for (int k = 0; k < hold_n; ++k) {
+			p.ui->frame(dt);
+			tilt.push_back(p.item("acid").tilt);
+		}
+		p.ui->pointer(fx, fy, false);
+		const size_t let = tilt.size();
+		for (int k = 0; k < 150; ++k) {
+			p.ui->frame(dt);
+			tilt.push_back(p.item("acid").tilt);
+		}
+		const auto accel = [&](size_t from, size_t to) {
+			double m = 0;
+			for (size_t k = std::max<size_t>(from, 2); k < to && k < tilt.size(); ++k) {
+				m = std::max(m, std::fabs(tilt[k] - 2.0 * tilt[k - 1] + tilt[k - 2]) / (dt * dt) * v.T);
+			}
+			return m;
+		};
+		double at_let = tilt[let - 1], back_s = -1;
+		for (size_t k = let; k < tilt.size(); ++k) {
+			if (tilt[k] < 0.01) { back_s = static_cast<double>(k - let) * dt; break; }
+		}
+		std::printf("BACK %-19s let go at share %.2f (%.0f deg): way back %.2f s, peak accel %.0f deg/s^2; the press's own tilting in (to the let-go): peak accel %.0f deg/s^2\n", v.kind, at_let, at_let * v.T, back_s, accel(let, tilt.size()), accel(0, let));
+	}
+}
+
+TEST_CASE("probe: pour every puzzle's solids by hand") {
+	const char *dir = std::getenv("PROBE_SWEEP");
+	if (dir == nullptr) return;
+	std::vector<std::string> files;
+	for (const auto &e : std::filesystem::directory_iterator(dir)) files.push_back(e.path().string());
+	std::sort(files.begin(), files.end());
+	const double dt = 1.0 / 60.0;
+	for (const std::string &f : files) {
+		std::ifstream in(f);
+		std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+		Player p(text);
+		std::string why;
+		if (!p.ui->lab().advance(60 * 20, why)) { std::printf("SWEEP %s: could not settle\n", f.c_str()); continue; }
+		const auto solid = [&] {
+			double g = 0;
+			for (const lab::SubstanceView &s : p.item("acid").contents) if (s.phase == 's' && !s.wall && s.species.find("glass") == std::string::npos) g += s.g;
+			return g;
+		};
+		const auto liquid = [&] {
+			double g = 0;
+			for (const lab::SubstanceView &s : p.item("acid").contents) if (s.phase == 'l') g += s.g;
+			return g;
+		};
+		float ax = 0, ay = 0, fx = 0, fy = 0;
+		p.at("item:acid", ax, ay);
+		p.at("item:flask", fx, fy);
+		p.ui->pointer(ax, ay, true);
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) {
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(dt);
+		}
+		const double all = solid(), l0 = liquid();
+		p.ui->pointer(fx, fy, true);
+		double t99 = -1, t_last = 0, prev = all, left = all, lleft = l0, lprev = l0, ll = 0;
+		for (int k = 1; k <= 60 * 40; ++k) {
+			p.ui->frame(dt);
+			const double t = k * dt, s = solid(), l = liquid();
+			if (t99 < 0 && s < 0.01 * all) t99 = t;
+			if (std::fabs(s - prev) > 1e-3) t_last = t;
+			if (std::fabs(l - lprev) > 1e-3) ll = t;
+			prev = s; lprev = l; left = s; lleft = l;
+		}
+		std::printf("SWEEP %-60s solid %7.2f g liquid %7.2f g: 99%% %6.2f  last %6.2f  solid left %.3f g  liquid last %6.2f left %.3f g\n",
+			std::filesystem::path(f).filename().string().c_str(), all, l0, t99, t_last, left, ll, lleft);
+	}
+}
+
+TEST_CASE("probe: a half pour with the bead in") {
+	const char *f = std::getenv("PROBE_BEAD");
+	if (f == nullptr) return;
+	std::ifstream in(f);
+	std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	Player p(text);
+	std::string why;
+	REQUIRE(p.ui->lab().advance(60 * 20, why));
+	const double dt = 1.0 / 60.0;
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true);
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(dt);
+	}
+	const auto bead = [&](const char *id) { double g = 0; for (const lab::SubstanceView &s : p.item(id).contents) if (s.species == "nylon_66") g += s.g; return g; };
+	const double ml0 = p.item("acid").liquid_ml;
+	std::printf("BEAD start: liquid %.1f mL, bead in glass %.3f g\n", ml0, bead("acid"));
+	p.ui->pointer(fx, fy, true);
+	double out_t = -1;
+	for (int k = 1; k <= 60 * 8; ++k) {
+		p.ui->frame(dt);
+		if (out_t < 0 && bead("acid") < 0.01) {
+			out_t = k * dt;
+			std::printf("BEAD out at %.2f s with %.1f mL (%.0f %%) left\n", out_t, p.item("acid").liquid_ml, 100.0 * p.item("acid").liquid_ml / ml0);
+		}
+		if (k % 12 == 0) std::printf("BEAD t %.2f liquid %.1f mL tilt %.2f bead %.3f\n", k * dt, p.item("acid").liquid_ml, p.item("acid").tilt, bead("acid"));
 	}
 }

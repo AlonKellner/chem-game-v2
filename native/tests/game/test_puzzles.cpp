@@ -852,3 +852,472 @@ TEST_CASE("puzzles: the oil of the first puzzle let go at either end of its wind
 	}
 	}
 }
+
+TEST_CASE("puzzles: probe: the oil window of puzzle 1 by half grams") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+	for (int half = 30; half >= 0; --half) {
+		const double left = half * 0.5;
+		std::string why;
+		lab::Pupil p;
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		const auto click = [&](const std::string &what) {
+			lab::TutorialGesture g;
+			g.what = what;
+			REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+			p.frames(10);
+		};
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+		const auto g_in_rel = [&] { return lab::grams(*p.item("layers"), "cyclohexane"); };
+		const auto held = [&](const std::string &from_id, const std::string &to_id, const std::function<bool()> &until) {
+			const lab::ItemView v = *p.item(from_id);
+			const std::string home = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+			REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+			p.move(x0 - 200, y0 - 100, x0, y0, false);
+			p.ui->pointer(x0, y0, true);
+			p.frame(1.0 / 60.0);
+			p.ui->pointer(x0, y0, false);
+			p.frames(10);
+			REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+			p.move(x0, y0, x1, y1, false);
+			p.ui->pointer(x1, y1, true);
+			int f = 0;
+			for (; f < 60 * 60 && !until(); ++f) {
+				p.frame(dt);
+			}
+			std::printf("REL %.0f fps from %s at frame %d, oil %.2f\n", 1.0 / dt, from_id.c_str(), f, g_in_rel());
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(home);
+		};
+		const auto g_in = [&](const std::string &id, const std::string &species) { return lab::grams(*p.item(id), species); };
+		held("acid", "cup_a", [&] { return p.item("acid")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < left; });
+		held("layers", "cup_b", [&] { return p.item("layers")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		const auto &g = p.ui->lab().view().goals;
+		const bool win = !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+		std::string unmet;
+		for (const lab::Goal &x : g) {
+			unmet += x.met ? "" : " " + x.id;
+		}
+		CAPTURE(dt);
+		CAPTURE(left);
+		CAPTURE(unmet);
+		std::printf("OILWIN %.0f fps left %4.1f g: %s%s\n", 1.0 / dt, left, win ? "WIN" : "lost", unmet.c_str());
+	}
+	}
+}
+
+TEST_CASE("puzzles: probe: the oil window of puzzle 1 by held frames") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+	const int lo = std::getenv("PROBE_LO") ? std::atoi(std::getenv("PROBE_LO")) : 50, hi = std::getenv("PROBE_HI") ? std::atoi(std::getenv("PROBE_HI")) : 100;
+	for (int fr = lo; fr <= hi; ++fr) {
+		const double left = fr;
+		std::string why;
+		lab::Pupil p;
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		const auto click = [&](const std::string &what) {
+			lab::TutorialGesture g;
+			g.what = what;
+			REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+			p.frames(10);
+		};
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+		const auto held = [&](const std::string &from_id, const std::string &to_id, const std::function<bool(int)> &until) {
+			const lab::ItemView v = *p.item(from_id);
+			const std::string home = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+			REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+			p.move(x0 - 200, y0 - 100, x0, y0, false);
+			p.ui->pointer(x0, y0, true);
+			p.frame(1.0 / 60.0);
+			p.ui->pointer(x0, y0, false);
+			p.frames(10);
+			REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+			p.move(x0, y0, x1, y1, false);
+			p.ui->pointer(x1, y1, true);
+			int f = 0;
+			for (; f < 60 * 60 && !until(f); ++f) {
+				p.frame(dt);
+			}
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(home);
+		};
+		const auto g_in = [&](const std::string &id, const std::string &species) { return lab::grams(*p.item(id), species); };
+		(void)g_in;
+		held("acid", "cup_a", [&](int) { return p.item("acid")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		held("layers", "cup_c", [&](int ff) { (void)p.item("layers"); return ff >= fr; });
+		const double oil_after = g_in("layers", "cyclohexane");
+		held("layers", "cup_b", [&](int) { return p.item("layers")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		const auto &g = p.ui->lab().view().goals;
+		const bool win = !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+		std::string unmet;
+		for (const lab::Goal &x : g) {
+			unmet += x.met ? "" : " " + x.id;
+		}
+		CAPTURE(dt);
+		CAPTURE(left);
+		CAPTURE(unmet);
+		std::printf("OILAFTER %.0f fps held %3.0f frames: oil left in B %.2f g\n", 1.0 / dt, left, oil_after);
+		std::printf("OILWIN %.0f fps held %3.0f frames: %s%s\n", 1.0 / dt, left, win ? "WIN" : "lost", unmet.c_str());
+	}
+	}
+}
+
+TEST_CASE("puzzles: probe: the bar aim by rate") {
+	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
+	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
+	for (const double fps : { 60.0, 45.0 }) for (const float aim : { -14.0f, -7.0f, 0.0f, 7.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+		CAPTURE(aim);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const auto frames = [&](int n) {
+			for (int k = 0; k < n; ++k) {
+				ui->frame((1.0 / fps));
+			}
+		};
+		frames(10);
+		lab::hand::Point at{ 960.0f, 1000.0f };
+		uint32_t nth = 0;
+		bool down = false;
+		const auto go = [&](float x, float y) {
+			for (const lab::hand::Point &p : lab::hand::reach(at, { x, y }, { 24.0f, 0.0, nth++ })) {
+				ui->pointer(p.x, p.y, down);
+				frames(1);
+				at = p;
+			}
+		};
+		const auto press = [&](bool d) {
+			down = d;
+			ui->pointer(at.x, at.y, down);
+			frames(6);
+		};
+		const auto g = [&](const char *id, const char *species) {
+			const lab::LabView view = ui->lab().view(); // (held: an item of it is read)
+			const lab::ItemView *v = lab::item_of(view, id);
+			REQUIRE(v != nullptr);
+			double sum = 0.0;
+			for (const lab::SubstanceView &s : v->contents) {
+				sum += s.species == species ? s.g : 0.0;
+			}
+			return sum;
+		};
+		float lx = 0.0f, ly = 0.0f, cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("item:layers", lx, ly));
+		REQUIRE(ui->locate("item:cup_c", cx, cy));
+		const double oil = g("layers", "cyclohexane"), water = g("layers", "water");
+		{
+			std::string held;
+			const lab::LabView view = ui->lab().view();
+			for (const lab::SubstanceView &c : lab::item_of(view, "layers")->contents) {
+				held += " " + c.species + " " + std::to_string(c.g) + " g";
+			}
+			REQUIRE_MESSAGE(oil > 20.0, "the layers' beaker holds" << held);
+		}
+		go(lx, ly);
+		press(true); // a click: picked up
+		press(false);
+		go(cx, cy); // carried over cup C
+		press(true); // held: the pour bar
+		float bx = 0.0f, by = 0.0f;
+		REQUIRE(ui->locate("pourbar", bx, by));
+		const float foot = by + 150.0f;
+		// the line on the bar: what is left with the oil gone, the water (by the bar's scale: the 250 mL beaker's capacity to
+		// its brim, 300 px)
+		const lab::glass::Vessel *glass = lab::glass::find("beaker", 250);
+		REQUIRE(glass != nullptr);
+		const lab::LabView held = ui->lab().view();
+		const lab::ItemView *v = lab::item_of(held, "layers");
+		REQUIRE(v != nullptr);
+		REQUIRE(v->layers.size() == 2);
+		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
+		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
+		go(bx - 20.0f, line - aim); // (on the mL column: the press stood near the screen's side, its pair shifted left of the press, so the press's x is right of the centre line: Stage 1685)
+		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
+			ui->pointer(at.x, at.y, true);
+			frames(1);
+			if (k == 30) {
+				float tx = 0.0f, ty = 0.0f;
+				REQUIRE(ui->locate("pourbar:target", tx, ty));
+				(void)ty; // (the target on the line, not where the hand is)
+			}
+		}
+		frames(120);
+		press(false);
+		frames(120);
+		INFO("oil " << oil << " g, water " << water << " g; in cup C: oil " << g("cup_c", "cyclohexane") << " g, water " << g("cup_c", "water") << " g");
+		std::printf("BAR %.0f fps aim %+.0f: oil in C %.3f g (of %.3f), water in C %.3f g\n", fps, aim, g("cup_c", "cyclohexane"), oil, g("cup_c", "water"));
+		(void)0; // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
+		
+	}
+}
+
+
+TEST_CASE("puzzles: probe: puzzle 1's oil in two goes") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+	for (const double xg : { 16.0, 12.0, 8.0 }) {
+	const int klo = 1, khi = std::getenv("PROBE_KHI") ? std::atoi(std::getenv("PROBE_KHI")) : 24;
+	for (int k = klo; k <= khi; ++k) {
+		std::string why;
+		lab::Pupil p;
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		const auto click = [&](const std::string &what) {
+			lab::TutorialGesture g;
+			g.what = what;
+			REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+			p.frames(10);
+		};
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+		const auto pick = [&](const std::string &from_id, const std::string &to_id, float &x1, float &y1) {
+			const lab::ItemView v = *p.item(from_id);
+			float x0 = 0, y0 = 0;
+			REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+			p.move(x0 - 200, y0 - 100, x0, y0, false);
+			p.ui->pointer(x0, y0, true);
+			p.frame(1.0 / 60.0);
+			p.ui->pointer(x0, y0, false);
+			p.frames(10);
+			REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+			p.move(x0, y0, x1, y1, false);
+			p.ui->pointer(x1, y1, true);
+		};
+		const auto home_of = [&](const std::string &id) {
+			const lab::ItemView v = *p.item(id);
+			return "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+		};
+		float x1 = 0, y1 = 0;
+		{
+			const std::string home = home_of("acid");
+			pick("acid", "cup_a", x1, y1);
+			for (int f = 0; f < 3600 && !(p.item("acid")->liquid_ml < 0.5); ++f) { p.frame(dt); }
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(home);
+		}
+		p.frames(60 * 5);
+		const std::string home = home_of("layers");
+		pick("layers", "cup_c", x1, y1);
+		for (int f = 0; f < 3600 && !(lab::grams(*p.item("layers"), "cyclohexane") <= xg); ++f) { p.frame(dt); }
+		p.ui->pointer(x1, y1, false);
+		const int wait = static_cast<int>(std::lround(0.5 / dt));
+		for (int f = 0; f < wait; ++f) { p.frame(dt); }
+		p.ui->pointer(x1, y1, true);
+		for (int f = 0; f < k; ++f) { p.frame(dt); }
+		p.ui->pointer(x1, y1, false);
+		p.frames(120);
+		click(home);
+		const double oil_after = lab::grams(*p.item("layers"), "cyclohexane");
+		// the rest to B held to its end
+		{
+			const std::string h2 = home_of("layers");
+			pick("layers", "cup_b", x1, y1);
+			for (int f = 0; f < 3600 && !(p.item("layers")->liquid_ml < 0.5); ++f) { p.frame(dt); }
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(h2);
+		}
+		p.frames(60 * 5);
+		const auto &g = p.ui->lab().view().goals;
+		const bool win = !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+		std::printf("TWOGO %.0f fps left %2.0f g k %2d: %s oil left after 2nd %.2f\n", 1.0 / dt, xg, k, win ? "WIN" : "lost", oil_after);
+	}
+	}
+	}
+}
+
+TEST_CASE("puzzles: probe: the oil run by frames") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		std::string why;
+		lab::Pupil p;
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		const auto click = [&](const std::string &what) {
+			lab::TutorialGesture g;
+			g.what = what;
+			REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+			p.frames(10);
+		};
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+		const auto pick = [&](const std::string &from_id, const std::string &to_id, float &x1, float &y1) {
+			float x0 = 0, y0 = 0;
+			REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+			p.move(x0 - 200, y0 - 100, x0, y0, false);
+			p.ui->pointer(x0, y0, true);
+			p.frame(1.0 / 60.0);
+			p.ui->pointer(x0, y0, false);
+			p.frames(10);
+			REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+			p.move(x0, y0, x1, y1, false);
+			p.ui->pointer(x1, y1, true);
+		};
+		float x1 = 0, y1 = 0;
+		{
+			const lab::ItemView v = *p.item("acid");
+			const std::string home = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+			pick("acid", "cup_a", x1, y1);
+			for (int f = 0; f < 3600 && !(p.item("acid")->liquid_ml < 0.5); ++f) { p.frame(dt); }
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(home);
+		}
+		p.frames(60 * 5);
+		pick("layers", "cup_c", x1, y1);
+		double last = lab::grams(*p.item("layers"), "cyclohexane"), worst = 0.0;
+		int first = -1, gone = -1;
+		std::string series;
+		for (int f = 0; f < 600; ++f) {
+			p.frame(dt);
+			const double now = lab::grams(*p.item("layers"), "cyclohexane");
+			if (first < 0 && now < last - 1e-9) { first = f; }
+			if (now < 1.5 && gone < 0) { gone = f; }
+			if (last - now > worst) { worst = last - now; }
+			if (now < 20.0 && last - now > 1e-9) { char b[40]; std::snprintf(b, sizeof b, " %d:%.2f", f, last - now); series += b; }
+			last = now;
+		}
+		std::printf("RUN %.0f fps: oil first leaves at frame %d (%.3f s), under 1.5 g at %d (%.3f s), most in a frame %.2f g; g per frame below 20 g left:%s\n", 1.0 / dt, first, first * dt, gone, gone * dt, worst, series.c_str());
+	}
+}
+
+namespace {
+// probe (not for commit): puzzle 1's oil by the bar, in two goes, and let go too late
+struct OilRun {
+	lab::Pupil p;
+	std::string why;
+	double dt = 1.0 / 60.0;
+	explicit OilRun(double d) : dt(d) {
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+	}
+	void click(const std::string &what) {
+		lab::TutorialGesture g;
+		g.what = what;
+		REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+		p.frames(10);
+	}
+	double g_in(const std::string &id, const std::string &species) { return lab::grams(*p.item(id), species); }
+	// a hand's pour held from `from_id` over `to_id` until `until`; returns x1,y1 where it was held
+	void take(const std::string &from_id, const std::string &to_id, float &x1, float &y1) {
+		float x0 = 0, y0 = 0;
+		REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+		p.move(x0 - 200, y0 - 100, x0, y0, false);
+		p.ui->pointer(x0, y0, true);
+		p.frame(1.0 / 60.0);
+		p.ui->pointer(x0, y0, false);
+		p.frames(10);
+		REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+		p.move(x0, y0, x1, y1, false);
+	}
+	void hold(float x1, float y1, int n) {
+		p.ui->pointer(x1, y1, true);
+		for (int f = 0; f < n; ++f) {
+			p.frame(dt);
+		}
+	}
+	void prep() {
+		float x1 = 0, y1 = 0;
+		take("acid", "cup_a", x1, y1);
+		p.ui->pointer(x1, y1, true);
+		for (int f = 0; f < 3600 && p.item("acid")->liquid_ml >= 0.5; ++f) {
+			p.frame(dt);
+		}
+		p.ui->pointer(x1, y1, false);
+		p.frames(120);
+		const lab::ItemView v = *p.item("acid");
+		click("square:" + std::to_string(v.col) + "," + std::to_string(v.row));
+		p.frames(300);
+	}
+	std::string state() {
+		char b[200];
+		std::snprintf(b, sizeof b, "C oil %.2f water %.2f | B oil %.2f water %.2f | beaker oil %.2f water %.2f", g_in("cup_c", "cyclohexane"), g_in("cup_c", "water"), g_in("cup_b", "cyclohexane"), g_in("cup_b", "water"), g_in("layers", "cyclohexane"), g_in("layers", "water"));
+		return b;
+	}
+	bool won() {
+		const auto &g = p.ui->lab().view().goals;
+		return !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+	}
+};
+} // namespace
+// the hand's pour in two goes: let go with `left` g left, wait half a second, press again over C, let go after k frames of the second press, the rest to B held to its end
+static std::string two_goes(double dt, double left, int k, bool &won) {
+	OilRun r(dt);
+	r.prep();
+	float cx = 0, cy = 0;
+	r.take("layers", "cup_c", cx, cy);
+	r.p.ui->pointer(cx, cy, true);
+	for (int f = 0; f < 3600 && r.g_in("layers", "cyclohexane") >= left; ++f) {
+		r.p.frame(dt);
+	}
+	r.p.ui->pointer(cx, cy, false);
+	for (int f = 0, n = static_cast<int>(std::lround(0.5 / dt)); f < n; ++f) {
+		r.p.frame(dt);
+	}
+	r.p.ui->pointer(cx, cy, true);
+	for (int f = 0; f < k; ++f) {
+		r.p.frame(dt);
+	}
+	r.p.ui->pointer(cx, cy, false);
+	r.p.frames(120);
+	const double oil_left = r.g_in("layers", "cyclohexane");
+	// the rest to B, held to its end
+	float bx = 0, by = 0;
+	REQUIRE_MESSAGE(r.p.target("item:cup_b", bx, by, r.why), r.why);
+	r.p.move(cx, cy, bx, by, false);
+	r.p.ui->pointer(bx, by, true);
+	for (int f = 0; f < 3600 && r.p.item("layers")->liquid_ml >= 0.5; ++f) {
+		r.p.frame(dt);
+	}
+	r.p.ui->pointer(bx, by, false);
+	r.p.frames(300);
+	won = r.won();
+	char b[256];
+	std::snprintf(b, sizeof b, "oil left at the second let-go %.2f g | %s", oil_left, r.state().c_str());
+	return b;
+}
+
+TEST_CASE("puzzles: probe: oil in two goes original") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const double left : { std::getenv("PROBE_LEFT") ? std::atof(std::getenv("PROBE_LEFT")) : 12.0 }) {
+			for (int k = std::getenv("PROBE_KLO") ? std::atoi(std::getenv("PROBE_KLO")) : 0; k <= (std::getenv("PROBE_KHI") ? std::atoi(std::getenv("PROBE_KHI")) : 30); ++k) {
+				bool won = false;
+				const std::string s = two_goes(dt, left, k, won);
+				std::printf("TWOG fps %.0f left %.0f k %d: won %d | %s\n", 1.0 / dt, left, k, won ? 1 : 0, s.c_str());
+			}
+		}
+	}
+	CHECK(true);
+}
