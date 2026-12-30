@@ -1966,6 +1966,7 @@ void sweep_at(const float zoom) {
 						rects.push_back(c);
 					}
 				}
+				CHECK_MESSAGE(std::any_of(rects.begin(), rects.end(), [](const lab::DrawCommand &r) { return (r.color & 0xffu) >= 253u; }), "(Stage 1757) at rest the nearest bar's rail is whole (", name, ")");
 				if (by_x.empty()) {
 					// nothing drawn where the range is empty: no drop of the rails' white either
 					continue;
@@ -1974,7 +1975,7 @@ void sweep_at(const float zoom) {
 				// a target with no top graduation: the green runs to the brim, no yellow anywhere
 				if (lab::glass::find(dst.kind, dst.ml)->marks.empty() && !lab::glass::find(dst.kind, dst.ml)->mark) {
 					for (const lab::DrawCommand &r : rects) {
-						CHECK_MESSAGE(r.color != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
+						CHECK_MESSAGE((r.color | 0xffu) != 0xf0d428ffu, "no yellow where the target has no printed marks (", name, ")");
 					}
 					++no_marks;
 				}
@@ -2140,9 +2141,11 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && (c.color | 0xffu) == 0x000000ffu && c.y > ml.front().y0 - 20.0f && c.y < ml.back().y1 + 20.0f) {
 					if (std::fabs(c.x - (rx + 8.0f)) < 0.6f && std::fabs(c.y + 1.5f - edge) < std::fabs(ml_line - edge)) {
 						ml_line = c.y + 1.5f;
+						CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's line stays whole (alpha 255): ", c.color & 0xffu);
 					}
 					if (std::fabs(c.x - (lx - 30.0f)) < 0.6f) {
 						ly_line = c.y + 1.5f;
+						CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's line stays whole in the layers' column too (alpha 255): ", c.color & 0xffu);
 					}
 				}
 			}

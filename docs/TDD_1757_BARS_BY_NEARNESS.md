@@ -9,7 +9,7 @@ pouring vessel's pair (above the press line) and the target's (below), each with
 2. **Before the press** (the faint pair of Stage 1745, the pouring vessel's alone): the nearest column 62 % (FAINT_ALPHA), the other 31 %.
    Both read plainly on the light bench (the stills), so 40 % was not needed.
 3. **At the press and after it** (nothing running): the nearest bar 100 %, the other three 50 % (`NEAR_VEIL`). **A running pour:** all four 25 %
-   (`POUR_VEIL`). The target's line and every word stay whole (alpha 255) on every bar.
+   (`POUR_VEIL`). The target's line and the target's own words ("N mL after", "N mL left", "all") stay whole (alpha 255); the scale's figures (the marks, "max N mL", the held volumes) fade with their column.
 4. The target reached with the button held is included (the pointer below the press line: the target's pair is the nearest).
 5. Every change is eased: `bar_veil[pair][column]` goes to `veil_goals()` at `dt / VEIL_EASE_S * (1 - POUR_VEIL)` (about 5 % a frame at
    60 fps), on the screen's clock; `bars_easing()` counts it for `at_rest`. A pour begun in mid-ease goes on from the level it stands at.
@@ -33,14 +33,14 @@ Each check stays as it stood; the reading is the colour without alpha (`c.color 
 | test_bar_boundaries.cpp:2046 (`sweep_at`, polygon 0xecf0f6) | polygon colour | colour without alpha |
 | test_bar_boundaries.cpp:2118 (aimed at an mL rail edge) | rail rect colour | colour without alpha |
 | test_bar_boundaries.cpp:2140 (the 3 px black foot) | black rect with alpha | colour without alpha |
-| test_ui.cpp:2398, 2404 (`bar_writing`) | the words' and their edge's colours | colour without alpha; new check: the words' alpha is 255 |
-| test_ui.cpp:2842-2847 (the red outline of an overflow, Stage 345) | outline colour 0xf05a5aff | colour without alpha; alpha 255 / 128 / 64 |
+| test_ui.cpp:2398, 2404 (`bar_writing`) | the words' and their edge's colours | colour without alpha; new check: the target's own words are alpha 255, the scale's figures not below a quarter (they follow their column's veil) |
+| test_ui.cpp:2842-2847 (the red outline of an overflow, Stage 345) | outline colour 0xf05a5aff | colour without alpha; alpha not below a quarter (a read two frames after a move is mid-ease) |
 | test_faint_bars.cpp:80-88, 308-313 (the carry past the target) | the strongest fill's alpha | the fills' sum (the crossfade moves the strongest bar, not the pair's total) |
 
 **A wait made shorter, ordered 2026-12-29 21:24Z by Judge:** `test_ui.cpp:2338` (BM1's sweep) waits 20 frames where it waited 40, the
 stricter way back.
 
-## Tests (`test_bar_nearness.cpp`, 6 cases)
+## Tests (`test_bar_nearness.cpp`, 13 cases)
 Every cell of the table read off the draw list (before the press 62/31, pressed 100/50, a running pour 25 all four); the pointer on the target's pair makes
 its column the nearest with no bar stepping more than 5 % a frame; a pointer lying still at the centre line for 60 frames, a pixel's
 shake and all, never flips the nearest bar, before or after the press; from the faint pair through the press into a running pour no
@@ -66,3 +66,12 @@ passes on base: ui: a pour that would overflow what it pours into says so: the t
 
 - test_ui.cpp `bar_writing`: the words' own alpha check reads "not below a quarter" (not "255"): the layers' column's boundary figures ("83 mL", "166 mL" of the Stage 345 layered beaker) follow their column's veil, and were read at 179 while it eased. The target's line and words, the ones the design keeps whole, are held whole by test_bar_nearness.cpp.
 - test_ui.cpp Stage 381, the red outline: "not below a quarter" in place of the three settled levels (the case reads two frames after a move, mid-ease).
+
+## The review's round (BLOCK, 8f6b7bb89) and the mends
+
+- Rule 3 corrected (above); the target's line is held at 255 in test_bar_boundaries.cpp (both columns), its words at 255 in `bar_writing` and the faint pair's "all" in test_bar_nearness.cpp.
+- The 'no yellow' check reads the colour without alpha; at rest a rail is whole in the nearest bar (a check).
+- The press from the faint pair keeps its side (the layers' column with the 5 px play, the source pair); a press with no faint pair (a vessel already on the bars) reads the pointer's side and height with the play, as the aim does: test_bar_nearness.cpp ("the press keeps the faint pair's side", "a press low on the bench").
+- The faint pair easing out with nothing in the hand keeps its veil (a case).
+- Pressed again while the last pair goes: the target's line and words rise from the ghost's level too (a case).
+- No target pair drawn (no glass of a known shape): the pouring vessel's pair is the nearest.

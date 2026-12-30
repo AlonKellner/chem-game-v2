@@ -2418,6 +2418,7 @@ struct Ui::Impl {
 	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
 	void bars_gone_follow(size_t from);
 	bool pour_target = false; // (Stage 1757) the pointer nearer the target's pair: the press line's side, kept until it is SIDE_PLAY_PX past it the other way (`side_follow`)
+	float solid_lift = 1.0f; // (Stage 1757) the target's line and words, pressed again while the last pair goes: from the ghost's level to whole, on the veil's step
 	static constexpr float NEAR_VEIL = 0.5f; // (Stage 1757) the bars not nearest the pointer, while nothing runs
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
@@ -2558,7 +2559,7 @@ struct Ui::Impl {
 				} else if (pair && hand == Hand::Pours && runs) {
 					g[p][c] = POUR_VEIL;
 				} else {
-					g[p][c] = p == (pour_target ? 1 : 0) && c == (pour_layers ? 1 : 0) ? 1.0f : NEAR_VEIL;
+					g[p][c] = p == (pour_target && into_bar() ? 1 : 0) && c == (pour_layers ? 1 : 0) ? 1.0f : NEAR_VEIL; // (no pair of the target's drawn: the pouring vessel's stands nearest)
 				}
 			}
 		}

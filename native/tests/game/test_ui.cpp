@@ -2404,7 +2404,12 @@ float bar_writing(const lab::DrawList &d, const std::string &says) {
 			edges += e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
 		}
 		if (edges == 8) {
-			CHECK_MESSAGE((c.color & 0xffu) >= 63u, "(Stage 1757) the bars' words never fall below a quarter on any bar (the layers' column's figures follow their column's veil, eased): alpha ", c.color & 0xffu, " of \"", says, "\"");
+			const bool target_words = says.find(" after") != std::string::npos || says.find(" left") != std::string::npos || says.find("over the brim") != std::string::npos || says == "all";
+			if (target_words) { // (the design keeps the target line's own words whole; the scale's figures follow their column's veil, eased)
+				CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's words stay whole: alpha ", c.color & 0xffu, " of \"", says, "\"");
+			} else {
+				CHECK_MESSAGE((c.color & 0xffu) >= 63u, "(Stage 1757) a figure of the bars never falls below a quarter (it follows its column's veil, eased): alpha ", c.color & 0xffu, " of \"", says, "\"");
+			}
 			return c.y;
 		}
 	}

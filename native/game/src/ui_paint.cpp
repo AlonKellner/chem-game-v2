@@ -696,6 +696,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 					v *= bars_gone_level;
 				}
 			}
+			solid_lift = bars_gone_level;
 		}
 		bars_gone.clear();
 		bars_gone_level = 0.0f;
@@ -716,6 +717,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		const double dt = std::clamp(a11y_clock - bar_veil_at, 0.0, 0.1);
 		bar_veil_at = a11y_clock;
 		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);
+		solid_lift = std::min(1.0f, solid_lift + step);
 		for (int p = 0; p < 2; ++p) {
 			for (int c = 0; c < 2; ++c) {
 				float &v = bar_veil[p][c];
@@ -1470,11 +1472,15 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
 	// (Stage 1757) one veil per column: a command belongs to the mL column's side or the layers' by where it stands against the gap between them
-	if ((driven || faint_paint) && tap_fill < 0 && (bar.item == drag || bar.item == pour_over)) {
-		const float *veils = bar_veil[bar.item == drag ? 0 : 1];
+	if ((driven || faint_paint) && tap_fill < 0 && (faint_paint || bar.item == drag || bar.item == pour_over)) {
+		const float *veils = bar_veil[faint_paint || bar.item == drag ? 0 : 1]; // (Stage 1757: the faint pair easing out with nothing in the hand keeps its veil)
 		const float split = rx - 0.5f * BAR_SIDE_GAP;
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {
 			if (std::any_of(solid.begin(), solid.end(), [&](const auto &r) { return k >= r.first && k < r.second; })) {
+				if (solid_lift < 1.0f) { // (pressed again as the last pair went: the line and words rise with the rest)
+					DrawCommand &s = list.commands[k];
+					s.color = (s.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(s.color & 0xffu) * solid_lift));
+				}
 				continue;
 			}
 			DrawCommand &c = list.commands[k];

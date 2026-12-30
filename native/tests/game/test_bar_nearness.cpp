@@ -134,10 +134,11 @@ TEST_CASE("bars by nearness: pressed with nothing running, the nearest bar is wh
 	h.ui->pointer(c.layers, h.y, true);
 	h.frames(20);
 	Four f = four(*h.ui);
-	CHECK_MESSAGE(near_to(f.a[0][1], 1.0f), "nearest: ", f.a[0][1]);
-	CHECK_MESSAGE(near_to(f.a[0][0], 0.5f), "other column: ", f.a[0][0]);
-	CHECK_MESSAGE(near_to(f.a[1][0], 0.5f), "target mL: ", f.a[1][0]);
-	CHECK_MESSAGE(near_to(f.a[1][1], 0.5f), "target layers: ", f.a[1][1]);
+	const int np = 0; // (the faint pair is the source pair: the press stays on it)
+	CHECK_MESSAGE(near_to(f.a[np][1], 1.0f), "nearest: ", f.a[np][1]);
+	CHECK_MESSAGE(near_to(f.a[np][0], 0.5f), "other column: ", f.a[np][0]);
+	CHECK_MESSAGE(near_to(f.a[1 - np][0], 0.5f), "other pair mL: ", f.a[1 - np][0]);
+	CHECK_MESSAGE(near_to(f.a[1 - np][1], 0.5f), "other pair layers: ", f.a[1 - np][1]);
 	bool quarter = false;
 	for (int k = 0; k < 400 && !quarter; ++k) {
 		h.frames(1);
@@ -326,4 +327,101 @@ TEST_CASE("bars by nearness: the view moved while the last pair goes drops it at
 	h.ui->zoom(h.x, h.y, 1.5f);
 	h.frames(1);
 	CHECK_MESSAGE(frames_of_bars(*h.ui) == 0, "the view moved: the kept pair is gone at once, not standing at the old place");
+}
+
+namespace {
+// (Stage 1757) the strongest alpha of the target's words ("N mL after", "N mL left", "all"): the design keeps them whole; -1 none drawn
+int words_alpha(lab::Ui &ui) {
+	int top = -1;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string t = d.text.c_str() + c.first;
+		if (t.find("mL after") != std::string::npos || t.find("mL left") != std::string::npos || t == "all") {
+			top = std::max(top, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return top;
+}
+} // namespace
+
+TEST_CASE("bars by nearness: the faint pair's own words (\"all\") stay whole (alpha 255); the aimed words are held in test_ui.cpp's bar_writing (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.layers, h.y, false);
+	h.frames(30);
+	CHECK_MESSAGE(words_alpha(*h.ui) >= 253, "the faint pair's words: ", words_alpha(*h.ui));
+}
+
+TEST_CASE("bars by nearness: the press keeps the faint pair's side: from the layers' column with the pointer up to 5 px short of the centre line, the layers' column stays nearest (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.layers, h.y, false);
+	h.frames(30);
+	const float centre = 0.5f * (c.mL + c.layers);
+	h.ui->pointer(centre - 3.0f, h.y, false); // (inside the play: the layers' column keeps it)
+	h.frames(30);
+	Four f = four(*h.ui);
+	REQUIRE_MESSAGE(f.a[0][1] > f.a[0][0], "before the press the layers' column is nearest: ", f.a[0][1], " ", f.a[0][0]);
+	h.ui->pointer(centre - 3.0f, h.y, true);
+	h.frames(30);
+	f = four(*h.ui);
+	const int np = 0;
+	CHECK_MESSAGE(near_to(f.a[np][1], 1.0f), "pressed: the layers' column stays whole: ", f.a[np][1]);
+	CHECK_MESSAGE(near_to(f.a[np][0], 0.5f), "the mL column half: ", f.a[np][0]);
+}
+
+TEST_CASE("bars by nearness: a press low on the bench, under the press line, makes the target's pair the nearest (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(30);
+	h.ui->pointer(c.mL, c.mid + 60.0f, false);
+	h.frames(10);
+	h.ui->pointer(c.mL, c.mid + 60.0f, true);
+	h.frames(40);
+	const Four f = four(*h.ui);
+	if (f.a[1][0] >= 0) { // (the pair stands: the target's pair, nearest)
+		CHECK_MESSAGE(near_to(f.a[1][0], 1.0f), "the target's mL column whole: ", f.a[1][0]);
+		CHECK_MESSAGE(near_to(f.a[0][0], 0.5f), "the pouring vessel's half: ", f.a[0][0]);
+	}
+}
+
+TEST_CASE("bars by nearness: the faint pair going out with nothing in the hand keeps its veil, no step over 5 % (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(30);
+	Steps s;
+	s.read(*h.ui);
+	h.ui->key(lab::Ui::KeyEscape); // (the vessel put down: the pair eases out as it stood)
+	for (int k = 0; k < 40; ++k) {
+		h.frames(1);
+		s.read(*h.ui);
+	}
+	CHECK_MESSAGE(s.worst <= 13, "the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
+}
+
+TEST_CASE("bars by nearness: pressed again while the last pair goes, the target's words rise from the old level too, no step over 5 % (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(30);
+	h.ui->pointer(c.mL, h.y, false); // (let go)
+	h.frames(8);
+	int was = words_alpha(*h.ui), worst = 0;
+	h.ui->pointer(c.mL, h.y, true); // (pressed again)
+	for (int k = 0; k < 40; ++k) {
+		h.frames(1);
+		const int now = words_alpha(*h.ui);
+		if (was >= 0 && now >= 0) {
+			worst = std::max(worst, std::abs(now - was));
+		}
+		was = now;
+	}
+	CHECK_MESSAGE(worst <= 13, "the words' alpha moved by ", worst, " of 255 in one frame");
 }
