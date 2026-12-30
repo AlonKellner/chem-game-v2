@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
+
+- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
+  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
+  No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

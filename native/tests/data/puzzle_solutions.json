@@ -372,6 +372,88 @@
 				"seconds": 600
 			}
 		],
+		"small_jug": [
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "dish",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "dish",
+				"to": "waste",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "dish",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "dish",
+				"to": "waste",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "dish",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "dish",
+				"to": "waste",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "dish",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "dish",
+				"to": "waste",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "dish",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "dish",
+				"to": "waste",
+				"all": true
+			}
+		],
 		"wrong_kept": [
 			{
 				"do": "stir",
@@ -4645,6 +4727,122 @@
 			{
 				"do": "wait",
 				"seconds": 60
+			}
+		],
+		"saltpetre_from_two": [
+			{
+				"do": "tip",
+				"from": "chile",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "potash",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.15
+			},
+			{
+				"do": "wait_until",
+				"item": "cup",
+				"above_c": 92,
+				"timeout": 1500
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait_until",
+				"item": "cup",
+				"below_c": 30,
+				"timeout": 9000
+			},
+			{
+				"do": "tip",
+				"from": "grain",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 1800
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "cup",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "cup",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "pour",
+				"from": "rinse",
+				"to": "funnel",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 200
+			},
+			{
+				"do": "pour",
+				"from": "rinse",
+				"to": "funnel",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 200
+			},
+			{
+				"do": "pour",
+				"from": "rinse",
+				"to": "funnel",
+				"ml": 15
+			},
+			{
+				"do": "wait",
+				"seconds": 200
 			}
 		],
 		"without_a_bubble": [
