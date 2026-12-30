@@ -147,6 +147,7 @@
 		{
 			"id": "copper",
 			"name": "red copper metal",
+			"label": "0.5 g copper, no iron, no sand",
 			"slot": 1,
 			"terms": [
 				{

@@ -440,7 +440,8 @@ typedef struct cg_optics {
 	int32_t cover_count;
 	const float *covers; /* 4 * cover_count floats */
 	/* Stage 578 (GAME_SPEC §12.3 "What moves is shown where it is"): the scene's carries (the last vec4s of `table`: the
-	 * bodies that bend the view and moved straight since the scene before, each by how many whole pixels): how many, the
+	 * bodies that bend the view and moved since the scene before, each by how many whole pixels, or by its turn (Stage 1737), or
+	 * small and resized, traced afresh (Stage 1737)): how many, the
 	 * revision of the scene they are from, and the part of the screen they reach (left, top, right, bottom: those bodies as
 	 * they are and as they were). A host whose last scene was that one carries those pixels' states before its passes, once:
 	 * each takes what the per-pixel source's carry_at says of it. 0: none. */
@@ -448,7 +449,8 @@ typedef struct cg_optics {
 	uint64_t carry_from;
 	float carry_box[4];
 	/* Stage 1332 (GAME_SPEC §12.5 "A light past the display's white"): the angle a pass's pixel subtends at the eye of a
-	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn. */
+	 * person at the bench, in degrees, for the eye's glare (cg_optics_glare_head); 0: none drawn (Stage 1743: the
+	 * infrared view). */
 	float eye_deg_per_px;
 } cg_optics;
 

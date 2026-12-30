@@ -146,9 +146,9 @@
 			"hints": [
 				"Pick a cup up, hold it over another and pour: tip it all at once, or hold the pour to let it out a little at a time.",
 				"In the cup of oil and water, the oil lies on top. What reaches the lip first when that cup is tipped?",
-				"Hold the pour on the oil-and-water cup over cup C and aim the pointer at the line between the layers on the pour bars: the pour stops there by itself, with the oil out and the water kept back. The water left behind goes into B."
+				"Hold the pour on the oil-and-water cup over cup C and aim the pointer at the line between the layers on the pour bars: the pour stops there by itself, with the oil out and the water kept back. The water left behind goes into B. If too much goes into C, pour cup C back into the cup it came from and try again."
 			],
-			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Hold the pour on the oil-and-water cup over C and aim the pointer at the line between the layers on the pour bars, until the pour has stopped: the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first."
+			"explain": "First: tipping the oil-and-water cup into C sends both liquids at once. Then: the oil lies on top, so it reaches the lip first; to keep the water back, the pour has to stop at the line. Solved: the acid all at once into A. Then hold the pour on the oil-and-water cup over C, with the pointer on the line between the layers on the pour bars, until the pour has stopped, and the oil is in C. The water, all at once, into B. A cup can be poured out whole, or a little at a time; layers pour apart, the top one first. Too much into C is not the end: pour C back into the cup it came from and aim again."
 		},
 		{
 			"id": "one_cup_short",

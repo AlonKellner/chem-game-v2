@@ -150,6 +150,7 @@
 		{
 			"id": "nacl",
 			"name": "NaCl: its salt, the acid and the base spent on each other",
+			"label": "1.12 g dissolved NaCl, pH 2-12",
 			"slot": 1,
 			"item": "cup_nacl",
 			"terms": [
@@ -204,6 +205,7 @@
 		{
 			"id": "kcl",
 			"name": "KCl: its salt, the acid and the base spent on each other",
+			"label": "1.42 g dissolved KCl, pH 2-12",
 			"slot": 2,
 			"item": "cup_kcl",
 			"terms": [
@@ -258,6 +260,7 @@
 		{
 			"id": "nano3",
 			"name": "NaNO3: its salt, the acid and the base spent on each other",
+			"label": "1.62 g dissolved NaNO3, pH 2-12",
 			"slot": 3,
 			"item": "cup_nano3",
 			"terms": [
@@ -312,6 +315,7 @@
 		{
 			"id": "kno3",
 			"name": "KNO3: its salt, the acid and the base spent on each other",
+			"label": "1.93 g dissolved KNO3, pH 2-12",
 			"slot": 4,
 			"item": "cup_kno3",
 			"terms": [

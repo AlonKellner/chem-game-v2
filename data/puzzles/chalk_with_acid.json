@@ -92,6 +92,7 @@
 		{
 			"id": "chalk",
 			"name": "all of the chalk, with no salt",
+			"label": "1 g chalk, no salt",
 			"slot": 1,
 			"item": "pile",
 			"terms": [

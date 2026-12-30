@@ -80,6 +80,7 @@
 		{
 			"id": "chalk_clean",
 			"name": "all the chalk, with no salt left in it",
+			"label": "1 g chalk, no salt",
 			"slot": 1,
 			"item": "pile",
 			"terms": [

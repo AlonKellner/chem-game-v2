@@ -1203,7 +1203,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/carry_record.py --self-test)
     set_property(TEST carry_record_self_test APPEND PROPERTY LABELS "reads:tools/carry_record.py" "reads:bench/carry")
     # (Stage 578, GAME_SPEC §18: O50) a bottle carried by hand, every frame of its moves held to the truth of its scene on
-    # the pass's own frames: O50 in every straight move, and no mark more torn than its row of the record (make carry-check)
+    # the pass's own frames: O50 in every move (straight and, Stage 1737, turned; its known-wrong frames let be), and no mark more torn than its row of the record (make carry-check)
     add_test(NAME carry_record COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --step 6 --json carry_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_run.json")
     set_property(TEST carry_record APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
@@ -1216,12 +1216,18 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME carry_record_over COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried_over.json --step 6 --json carry_over_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_over_run.json")
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    # (Stage 1737) a bottle tilted to pour into a beaker beside another, held and righted, the room whole in view: a body that
+    # turns, carried by its turn, held to O50 and its rows (its near marks, at twice the scale, measured for the TDD and not
+    # here: their eleven frames over O50 are not known wrong without the user's word, q1984)
+    add_test(NAME carry_record_poured COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/poured.json --marks 'tilt far,held far,upright far' --step 6 --json carry_poured_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_poured_run.json")
+    set_property(TEST carry_record_poured APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
+    set_tests_properties(carry_record_poured PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     if(CHEM_COVERAGE)
         # (Stage 925) in the coverage tree alone, one thread: on four the optics loop's shared counters are fought over
         # (a GitHub runner: carry_record not done in 3300 s on four threads, done in 1398 s on one), so the map never had
         # them and main's gates ran both at every change. The pool's own lines are carry_torn_without's (four threads).
         # Under ASan and in the gates the four threads stay: they are part of what these two test.
-        set_tests_properties(carry_record carry_record_over PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
+        set_tests_properties(carry_record carry_record_over carry_record_poured PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
     endif()
     # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
     add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")
@@ -1333,6 +1339,11 @@ if(CHEM_BUILD_TESTS)
     foreach(t known_wrongs known_wrongs_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests" "reads:tools/carry_record.py") # (Stage 1597: a tool's own rows)
     endforeach()
+    # (Stage 1750) every written puzzle is shipped and compared with its text, or has a reason, an owner and a date
+    add_test(NAME written_puzzles COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --check)
+    add_test(NAME written_puzzles_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --self-test)
+    set_property(TEST written_puzzles APPEND PROPERTY LABELS "reads:tools/written_puzzles.py" "reads:docs/roadmap/PUZZLE_WALKTHROUGHS.md" "reads:docs/roadmap/puzzles_written.json" "reads:data/puzzles.json" "reads:data/puzzles")
+    set_property(TEST written_puzzles_self_test APPEND PROPERTY LABELS "reads:tools/written_puzzles.py")
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)

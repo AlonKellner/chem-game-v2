@@ -102,6 +102,7 @@
 		{
 			"id": "clear",
 			"name": "40 mL of clear water",
+			"label": "40 g water, no clay",
 			"slot": 1,
 			"item": "flask",
 			"terms": [

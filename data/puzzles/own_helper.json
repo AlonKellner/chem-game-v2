@@ -155,6 +155,7 @@
 		{
 			"id": "copper",
 			"name": "the copper, all of it, with none of the iron and no new salt",
+			"label": "0.25 g copper, no iron, no new salt",
 			"slot": 1,
 			"item": "flask_2",
 			"terms": [

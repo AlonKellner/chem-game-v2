@@ -88,6 +88,7 @@
 		{
 			"id": "all_salt",
 			"name": "all the salt dissolved",
+			"label": "10 g dissolved salt",
 			"slot": 1,
 			"item": "cup",
 			"terms": [
