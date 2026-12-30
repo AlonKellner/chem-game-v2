@@ -4546,7 +4546,7 @@ TEST_CASE("ui: a press and a release in the first frames of the let-go's way bac
 	};
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		// (main's own plain tap from rest, at this rate, 1, 2 and 4 frames held: what main reads (52fac10adf, the peak of the three the bar; run beside this build's: 49.7, 82.8, 106.8 and 87.3, 141.4, 179.7); Judge: the bar is 1.1 times main's,
-		// the build's own up to 9 % more sudden at the release, a question for the user)
+		// the build's own up to 9 % more sudden at the release, answered by the user at 2026-12-30T09:04:42Z: A, with the quick tap)
 		const double main_tap[2][3] = { { 45.6, 81.1, 104.2 }, { 80.2, 139.3, 172.2 } };
 		for (const int held : { 1, 2, 4 }) {
 			const double plain = *std::max_element(main_tap[dt < 1.0 / 50.0 ? 0 : 1], main_tap[dt < 1.0 / 50.0 ? 0 : 1] + 3); // (the peak over the tap lengths: a tap's release in the way back reads what a tap's does)
