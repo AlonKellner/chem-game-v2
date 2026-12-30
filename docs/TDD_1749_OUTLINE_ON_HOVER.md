@@ -51,13 +51,13 @@ passes on base: tables front: on a busy bench whose step outlasts a frame, its s
   A tilting source costs 0.005 ms a frame (95th percentile) instead of 3.1 ms (36.8 ms at 4x). A ring whose whole box is within the room's view is
   relative; past the view's edge, up to 2.5 million cells (`FOCUS_RELATIVE_CELLS`), one relative ring is made and cut as it is drawn; larger, it is made where drawn and cut to the view (VIEWED), as main did. Parts whose turned box lies wholly out of sight (a
   centrifuge's held tube at (-10000, -10000)) are left out (`focus_parts_in_sight`).
-- **A ring too dear to build has no level.** `FOCUS_BUILD_CELLS` is 120 thousand cells of the vessel's whole box (`focus_cells`, uncut) (about 2 ms on this Mac: 1.7 ms at 98
+- **A ring too dear to build has no level.** `FOCUS_BUILD_CELLS` is 120 thousand cells of the vessel's whole box (`focus_cells`: uncut up to `FOCUS_RELATIVE_CELLS`, past that cut to the view) (about 2 ms on this Mac: 1.7 ms at 98
   thousand cells, 2.3 ms at 132 thousand). A hovered, held, poured-into or stirred vessel's level (`cheap()` in `focus_targets`) falls from full at 0.3 of
   the limit to 0 at it, so zooming in eases it away and out brings it back; nothing is skipped when drawn: the levels alone decide. A view that
   jumps (a fit, a fast wheel) lets such a level outlive the limit by up to 5 frames, each one a build while the view still moves: dearer for a moment,
   but nothing pops. A chosen vessel's ring is main's at any zoom (main also rebuilds it on a zoom), and a chosen one given up fades over 0.15 s at its
   cache's cost. A vessel seen very close has no outline on hover: its own row, `closeoutline`, for later. Counted by `Ui::focus_rings_made`: a vessel wholly
-  in the view is not rebuilt by a carry, a tilt or a pan (1x and 2x; a vessel past the edge is rebuilt).
+  in the view is not rebuilt by a carry, a tilt or a pan (1x and 2x). One past the edge, up to `FOCUS_RELATIVE_CELLS`, is kept as one relative ring and cut as drawn, so a pan does not rebuild it either; a larger one is made where drawn and rebuilt.
 - **Levels ease** (SM1): 0.15 s, a level moves at most 1/9 a frame; the hover waits 0.2 s (0.35 s from the pointer's arrival to a standing outline).
   The joined line of a chosen vessel has its own level (`joined_level`), read by a test frame by frame: no step over 80 of 255, falling only on its way
   out, 0 at the end, no 255 exempt.

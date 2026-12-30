@@ -1581,8 +1581,8 @@ void Ui::Impl::paint_focus_outline() {
 		for (const FocusPart &f : placed) {
 			together = together && std::fabs(f.angle - first.angle) < 1.0e-5f && std::fabs(f.pivot_x - first.pivot_x) < 0.01f && std::fabs(f.pivot_y - first.pivot_y) < 0.01f;
 		}
-		// (as main cut every ring to the view, one that reaches past it is made where it is drawn, its mask the view's at most:
-		// the relative one, moved and turned, is for rings within the view, where nothing needs cutting)
+		// (a ring wholly in the view is made once, relative, moved and turned as drawn; one that reaches past it, up to FOCUS_RELATIVE_CELLS,
+		// is made once too and cut as drawn; a larger one is made where it is drawn, its mask the view's at most, as main did)
 		if (together) {
 			float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
 			const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;

@@ -539,8 +539,8 @@ TEST_CASE("hover outline: at a person's pace, a pointer sweeping the crowded she
 			cards_up += " | ";
 		}
 	}
-	// (not held yet: a vessel's card lies over the next and keeps the hover, so a straight sweep outlines only some of the seven stops;
-	// the follow-up, a card must not take the hover from a vessel the pointer is on, is owed after the percentage stage)
+	// (a floor: a vessel's card lies over the next and keeps the hover, so of the seven stops only the jar at the sweep's end is outlined;
+	// the other six are the follow-up's, a card must not take the hover from a vessel the pointer is on, is owed after the percentage stage)
 	CHECK_MESSAGE(straight_outlined >= 1, "straight sweep, seven stops: outlined only " << straight_outlined << " (a floor: it can only get better)");
 	MESSAGE("straight sweep, seven stops: outlined " << straight_outlined << ", the stop's own card up " << straight_card << "; cards up at the stops: " << cards_up);
 	// (each vessel in its turn, the pointer coming from the clear bench so no other's card stands over it: at rest it is outlined, the
@@ -621,7 +621,7 @@ TEST_CASE("hover outline: the ring stands round the glass the painter draws, rea
 	ring_hugs_glass(*ui, "src", "let go", true, true, false, false);
 }
 
-TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined round its glass, as the painter draws it, with its card (Stage 1749)") {
+TEST_CASE("hover outline: a hovered vessel is outlined round its glass, as the painter draws it, at the farthest zoom, none at the nearest (its ring would be dear), its card at both (Stage 1749)") {
 	for (const float factor : { 16.0f, 0.05f }) { // (in to the nearest view, VIEW_MOST, out to the least)
 		std::unique_ptr<lab::Ui> ui = demo();
 		frames(*ui, 5);
@@ -724,7 +724,7 @@ TEST_CASE("hover outline: zoomed to the nearest view, the chosen vessel's ring i
 	}
 }
 
-TEST_CASE("hover outline: no ring is built in a frame where the vessel is only carried, panned or rested on, tilted, at the whole view and at 2x, a vessel wholly in the view (a vessel past the view's edge is rebuilt, within the build limit: Stage 1749, review of c80b0761e and 10c53caaf)") {
+TEST_CASE("hover outline: no ring is built in a frame where the vessel is only carried, panned or rested on, tilted, at the whole view and at 2x, a vessel wholly in the view (one past the edge is kept relative and cut as drawn up to the relative limit, rebuilt beyond it: Stage 1749, review of c80b0761e and 10c53caaf)") {
 	for (const float factor : { 1.0f, 2.0f }) {
 		std::unique_ptr<lab::Ui> ui = demo();
 		float x = 0.0f, y = 0.0f;
