@@ -241,6 +241,13 @@ auto Ui::Impl::eased_u(const Flowing::Eased &e) const -> double {
 }
 static bool runs_across(const ItemView &v); // (Stage 758)
 
+auto Ui::Impl::heap_yet(const Flowing::Heaped &h) const -> double {
+	const double u = std::clamp(eased_s(h.at) / TIP_S, 0.0, 1.0), gone_by = 1.0 - u * u * (3.0 - 2.0 * u);
+	// (a pile from or to nothing stands as high as its volume's cube root: its volume eased as the cube, its height falls or
+	// rises as eased, the last of it not gone in a frame)
+	return !h.bare ? gone_by : h.gained ? 1.0 - (1.0 - gone_by) * (1.0 - gone_by) * (1.0 - gone_by) : gone_by * gone_by * gone_by;
+}
+
 auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
 	const double ran = view.ticks > e.ticks && e.speed > 0.0 ? seconds_of_ticks(view.ticks - e.ticks) / e.speed : 0.0;
 	return std::max(ran + paused_s - e.paused, 0.0);
@@ -389,13 +396,22 @@ auto Ui::Impl::note_flows() -> void {
 		if (g != nullptr && !wets && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
 			gained = lost = 0.0; // (too little to see come or go)
 		}
+		// (the review of the dry tip's mend) its beds as drawn: less what dry tips in flight have yet to bring (more, to take),
+		// as the bed its wetting is drawn on (compose), so a liquid that comes while dry grains fall eases from what is drawn
+		double dry_yet = 0.0;
+		for (const Flowing::Heaped &h : f.heaped) {
+			for (const SubstanceView &d : !h.with_liquid && eased_s(h.at) < TIP_S ? h.of : std::vector<SubstanceView>{}) {
+				dry_yet += heap_yet(h) * d.ml;
+			}
+		}
+		const double bed_was = std::max(solid_before - dry_yet, 0.0), bed_to = std::max(v.solid_ml - dry_yet, 0.0);
 		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
 			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
-			f.arriving.push_back({ k, clock, ml, solid_before, v.solid_ml });
+			f.arriving.push_back({ k, clock, ml, bed_was, bed_to });
 			gained -= ml;
 		}
 		if (lost > 0.0 && count > 0 && count == f.count) {
-			f.arriving.push_back({ count - 1, clock, -lost, solid_before, v.solid_ml }); // (poured off its top)
+			f.arriving.push_back({ count - 1, clock, -lost, bed_was, bed_to }); // (poured off its top)
 		}
 		// (Stage 764, part 3) what its liquid is, changed at once (what came in mixed through it, or turned it): from what is
 		// drawn now. With an arrival as well, both go the same third of a second, the layer as it comes, its colour with it
@@ -1139,6 +1155,18 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// bed it came onto): dry grains tipped on while it eases thin it as they land (the bed as drawn, after
 	// its grains below; what has yet to come by the beds' ratio too), and it ends on what is there, not at once
 	double eased_ml = -1.0, eased_rest = 0.0, eased_wet = -1.0; // (held to the bed drawn, below)
+	// (the review of the dry tip's mend) the bed its wetting is drawn on: what it holds less what dry tips in flight have yet
+	// to bring (more, to take), so their grains thin it as they land whichever tip came first; a tip that brings or takes
+	// liquid counted whole (as wet as it is while its grains fall)
+	double bed = at.solid_ml;
+	for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
+		if (!h.with_liquid && eased_s(h.at) < TIP_S) {
+			for (const SubstanceView &d : h.of) {
+				bed -= heap_yet(h) * d.ml;
+			}
+		}
+	}
+	bed = std::max(bed, 0.0);
 	if (comes && at.solid_ml > 0.0 && !at.block) {
 		std::vector<const Flowing::Arriving *> live;
 		for (const Flowing::Arriving &a : f->second.arriving) {
@@ -1159,7 +1187,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		if (!live.empty()) {
 			eased_ml = ml;
 			eased_rest = rest * live.back()->to_bed_ml; // (what has yet to come wets as thin a share of the bed now: by its ratio)
-			at.wet = eased_wet = std::clamp(wet_on(ml, at.solid_ml) - eased_rest / at.solid_ml, 0.0, 1.0);
+			at.wet = eased_wet = std::clamp(wet_on(ml, bed) - eased_rest / std::max(bed, 1e-6 * at.solid_ml), 0.0, 1.0);
 		}
 	}
 	// (the reviews) a tip that brought or took liquid, its grains drawn falling (TIP_S, longer than the ease): its heap as wet as
@@ -1167,7 +1195,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// tip's heap follows its grains as they land, its liquid where it was
 	if (heaps && !(at.wet >= 0.0) && at.solid_ml > 0.0 && !at.block &&
 		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.with_liquid && eased_s(h.at) < TIP_S; })) {
-		at.wet = optics_wet_share(at, at.liquid_ml);
+		at.wet = bed > 1e-6 * at.solid_ml ? optics_wet_share(at, at.liquid_ml * at.solid_ml / bed) : at.wet; // (on the bed above)
 	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
 	// time and placed at its axis (the vessel's: declared), its floor the vessel's, its own stretch and lean; summed on a
@@ -1268,10 +1296,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	// (Stage 720) its solids coming or going: each species less what it has yet to bring (more, what it has yet to lose)
 	for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
-		const double u = std::clamp(eased_s(h.at) / TIP_S, 0.0, 1.0), gone_by = 1.0 - u * u * (3.0 - 2.0 * u);
-		// (a pile from or to nothing stands as high as its volume's cube root: its volume eased as the cube, its height
-		// falls or rises as eased, the last of it not gone in a frame)
-		const double yet = !h.bare ? gone_by : h.gained ? 1.0 - (1.0 - gone_by) * (1.0 - gone_by) * (1.0 - gone_by) : gone_by * gone_by * gone_by;
+		const double yet = heap_yet(h);
 		at.block = at.block || (h.block && yet > 0.0); // (Stage 720: a piece tipped out goes as the piece it was)
 		const double was_ml = at.solid_ml;
 		for (const SubstanceView &d : yet > 0.0 ? h.of : std::vector<SubstanceView>{}) {

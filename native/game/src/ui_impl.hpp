@@ -2081,6 +2081,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double heap_yet(const Flowing::Heaped &h) const; // (Stage 720) the share of a tip's heap yet to come (or go), as its grains fall
 	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
