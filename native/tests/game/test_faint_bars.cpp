@@ -800,7 +800,7 @@ struct Sweep {
 	std::vector<std::array<float, 4>> chips; // the choices' buttons (drawn over the pair where they meet it: their press is theirs)
 	Sweep(const std::string &e, const std::string &f, const std::string &t, bool puzzle) : h(30, true, e, f, t, puzzle), exp(e), from(f), to(t) {
 		const Columns k = columns(*h.ui);
-		ml_left = k.ml - 13.0f;
+		ml_left = k.ml - 14.0f;
 		foot = k.foot;
 		rp = h.ui->resume_point();
 		for (const lab::a11y::Element &el : h.ui->elements()) {
