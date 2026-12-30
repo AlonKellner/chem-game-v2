@@ -875,6 +875,10 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 	const std::vector<float> xs = grid(x0 - 12.0f, x1 + 12.0f, { x0, x1 }), ys = grid(y0 - 12.0f, y1 + 12.0f, { y0, y1 });
 	int probes = 0, poured_n = 0;
 	int bad = 0;
+	if (sw.at((x0 + x1) / 2.0f, y0 + 150.0f) < 0) { // (no pair stands here, as on a build without the faint bars: nothing to walk)
+		FAIL_CHECK("a press at the faint pair's middle pours nothing: the pair is not there");
+		return;
+	}
 	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(240); // (a part is some 25 s; one that never ends is a failure, told)
 	const auto held = [&](bool good, const std::string &said) {
 		CHECK_MESSAGE(good, said);
