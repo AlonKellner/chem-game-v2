@@ -45,8 +45,11 @@ frames at once.
   same.
 - In a row (the review of d4cc16e08, its blocker): a still scene says what the last said, its carries copied, and a pause in
   the hand made none, so a turn after a pause went on from the count before it, and on the GPU marked nearly every own pixel
-  in its first frame. `OpticsScene::composes` counts the composes (the screen's frames whose scene stood unmade, the view
-  moving, too) and `carries_composed` the last that made carries: a body's count goes on only from the compose just before.
+  in its first frame. `OpticsScene::frame` is the screen's frame it was composed at (`frames_made`, set before each
+  compose, the frames whose scene stood unmade, the view moving, counted too) and `carries_frame` the last that made
+  carries: a body's count goes on only from the frame just before. A first mend counted composes, and the gate's
+  bit-for-bit case (`compose: the scene composed with every answer kept ...`, Stage 312) found a scene asked twice in one
+  frame (a host's under and over, a thread's) counted as two: within a frame a scene composed again is no new one.
   A still scene, a pause or a frame whose scene stood unmade, so ends the row: the next turn counts from one.
 - A slipped pixel has a count of its own (the review's unbounded work): the CPU's `slipped_of`, the GPU's ninth pair of
   totals (`AskBuffer` 18 words). `slipped_stride(before)` traces it at once while the frame's slipped ones are fewer than
@@ -104,10 +107,10 @@ the Judge asked; the quick start had none.
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
-- After the review of d4cc16e08: `tear: a body's turns are counted in a row over composes one after another ... (Stage
-  1759)` (test_next_body.cpp): a beaker turned five composes in a row counts 1 to 5; composed twice at its last angle (to
-  the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; after a compose whose scene stood unmade, 1
-  (without the mend: 6, 7 and 8). `tear: past their bound a frame, ... (Stage 1759)` (test_tear.cpp): the righting with
+- After the review of d4cc16e08: `tear: a body's turns are counted in a row over the screen's frames one after another ... (Stage
+  1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
+  (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
+  and the next frame 3; after a frame whose scene stood unmade, 1 (without the mend: 6, 7 and so on). `tear: past their bound a frame, ... (Stage 1759)` (test_tear.cpp): the righting with
   the slipped ones' bound set to 512 (`OpticsFrames::slipped_a_frame`; no play reaches 4096, at most 3,735 here): over 1024
   slipped in a frame, some waiting by their own count, O42 holds on every frame, and a frames object held to the bound only
   at its check finds O42's slipped clause firing. In play, the count after a pause starts at one (`turned_carries`, each

@@ -1185,7 +1185,6 @@ void optics_leave_out(OpticsScene &scene, const std::vector<std::array<float, 4>
 }
 
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &as_given) {
-	++scene.composes; // (Stage 1759: a body's turns in a row are over composes one after another)
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the table a substance's name is found in (its id: what the generated
 	// optical data are read by): the room's lab's
 	const chem::SpeciesTable &species_table = table_of(room.table);
@@ -4671,7 +4670,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// (Stage 1759) how many scenes in a row it has turned: one more than the scene before said, if it said this body turned
 					// and was the compose just before this one (a still scene's carries, or a pause's, are the turn's before it: not in a row)
 					double turning = 1.0;
-					const int said_count = scene.carries_composed + 1 == scene.composes ? static_cast<int>(scene.table[static_cast<size_t>(CARRY_BASE) * 4]) : 0;
+					const int said_count = scene.frame <= scene.carries_frame + 1 ? static_cast<int>(scene.table[static_cast<size_t>(CARRY_BASE) * 4]) : 0;
 					for (int c = 0; c < std::min(said_count, CARRY_MOST); ++c) {
 						const float *said = &scene.table[static_cast<size_t>(CARRY_BASE + 1 + c) * 4];
 						if (static_cast<int>(said[0]) == o && said[3] > CARRY_TURNED - 1.0) {
@@ -4809,7 +4808,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(CARRY_BASE, 0, carries);
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
-			scene.carries_composed = scene.composes;
+			scene.carries_frame = scene.frame;
 			for (size_t k = 0; k < 4; ++k) {
 				scene.carry_box[k] = carries > 0 ? static_cast<float>(k < 2 ? std::floor(carried_in[k]) : std::ceil(carried_in[k])) : 0.0f;
 			}

@@ -572,11 +572,11 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 				with_slip.slipped_waiting += with->slipped_waiting();
 				// a body's turning counts its scenes in a row: one where the compose before did not make carries saying it turned
 				// (a still scene, which says what the last said, or none), else one more
-				if (scene.carries_composed == scene.composes) {
+				if (scene.carries_frame == scene.frame) {
 					for (const auto &[body, turning] : turned_carries(scene)) {
 						int before = 0;
 						for (const auto &[b, n] : made_last) {
-							before = made_at + 1 == scene.composes && b == body ? n : before;
+							before = made_at + 1 == scene.frame && b == body ? n : before;
 						}
 						CHECK_MESSAGE(turning == std::min(before + 1, static_cast<int>(lab::optics_layout::TURNING_PARTS) - 1), "frame " << i << ": body " << body << " turning " << turning << " after " << before);
 						++with_slip.turned;
@@ -611,9 +611,9 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 		if (was.revision != scene.revision || was.table.empty()) {
 			was = scene;
 		}
-		if (scene.carries_composed == scene.composes) {
+		if (scene.carries_frame == scene.frame) {
 			made_last = turned_carries(scene);
-			made_at = scene.composes;
+			made_at = scene.frame;
 		}
 	}
 	MESSAGE(mark << ", its first " << quick << " frames " << faster << " times the frame: " << with_slip.judged << " frames judged; O50 does not hold in " << with_slip.broke << " with the slip (worst "

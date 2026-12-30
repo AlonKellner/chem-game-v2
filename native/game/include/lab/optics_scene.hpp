@@ -176,7 +176,7 @@ inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its ma
 // now was then, from that middle: a pixel's part was at m + R(p - m) + (y, z). TURN_CARRIED: the most sine a frame carried
 // (Stage 1759) its x the body's index and, in TURNING_PARTS, how many scenes in a row it has turned, this one the first: a
 // pixel's state has slipped from its part over those at most, whatever it waited (one that stood before has slipped none).
-// In a row: composed one after another, each making its carries (a still scene, or a pause in the hand, ends the row)
+// In a row: the screen's frames one after another, each making its carries (a still scene, a pause in the hand, ends it)
 inline constexpr double CARRY_TURNED = 8.0;
 inline constexpr double TURN_CARRIED = 0.5;
 inline constexpr double TURNING_PARTS = 32.0;
@@ -410,10 +410,11 @@ struct OpticsScene {
 	int carry_count = 0;
 	std::vector<std::vector<float>> outlines; // (Stage 1429) each body's rectangle and made height and width in the last RESHAPE_KEPT scenes, the latest first
 	uint64_t carry_from = 0;
-	// (Stage 1759) how many times the scene was composed, and at which of them its carries were last made (not a still one's,
-	// which says what the last said): a body's turns are in a row only over composes one after another
-	uint64_t composes = 0;
-	uint64_t carries_composed = 0;
+	// (Stage 1759) the screen's frame it was composed at (the screen's count, set before each compose; a scene composed by
+	// hand stands at 0), and the frame its carries were last made at (not a still scene's, which says what the last said): a
+	// body's turns are in a row only over frames one after another, a scene composed again within its frame no new one
+	uint64_t frame = 0;
+	uint64_t carries_frame = 0;
 	float carry_box[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)

@@ -664,13 +664,14 @@ TEST_CASE("O53: on every bench, and with each vessel stood in each other that ta
 	CHECK(fired > 0);
 }
 
-TEST_CASE("tear: a body's turns are counted in a row over composes one after another: one turned after a still scene, or after a frame whose scene stood unmade, counts from one again, as one that stood (Stage 1759)") {
+TEST_CASE("tear: a body's turns are counted in a row over the screen's frames one after another: one turned after a still scene, or after a frame whose scene stood unmade, counts from one again, as one that stood, and a scene composed again within its frame is no new one (Stage 1759)") {
 	// (GAME_SPEC §12.3 "What moves is shown where it is": turned) the count a turned carry says caps how long a pixel's state
 	// has slipped from its part (carry_slipped): a pause in the hand ends it, else the first frame after the pause would mark
 	// every pixel the waits of the pause put far behind
 	const ItemView b = beaker(150.0);
 	OpticsScene scene;
-	const auto turned = [&](float angle) {
+	const auto turned = [&](float angle, bool again = false) {
+		scene.frame += again ? 0 : 1; // (the screen's frame, as Ui::frame counts it)
 		std::vector<OpticsBody> bodies{ OpticsBody{ &b, X, Y, W, beaker_h() } };
 		bodies[0].angle = angle;
 		bodies[0].pivot_x = X + W / 2;
@@ -700,7 +701,11 @@ TEST_CASE("tear: a body's turns are counted in a row over composes one after ano
 	CHECK(turning() == 1);
 	turned(0.07f);
 	CHECK(turning() == 2);
-	++scene.composes; // a frame whose scene stood unmade, as the screen's while the view moves
+	turned(0.07f, true); // composed again within its frame (a host asking twice): the same scene
+	CHECK(turning() == 2);
 	turned(0.08f);
+	CHECK(turning() == 3);
+	++scene.frame; // a frame whose scene stood unmade, as the screen's while the view moves
+	turned(0.09f);
 	CHECK(turning() == 1);
 }

@@ -5436,7 +5436,7 @@ of every ray through its area, and its colour is their average (a box filter).
     **Slipped** (Stage 1759, `docs/TDD_1759_SLIPPED.md`): a pixel that takes its own state under a turn, the place it takes a
     quarter of a pixel or more from that pixel's middle once multiplied by the frames its state has waited and one more, those
     frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood; in a
-    row: composed one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
+    row: the screen's frames one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
     and a stride of its own, in no other's (`slipped_stride`), CPU and GPU alike: at once while the frame's slipped pixels
     before it are fewer than `MOVED_A_FRAME` (4096), past it one in 8 (`COLOUR_STRIDE_MOST`) on its tile's turn, as the moved pixel it was, so a frame traces at most
     4096 of them and an eighth of the rest; its lag stays about under a quarter of a pixel. **Fresh**

@@ -5031,6 +5031,7 @@ auto Ui::Impl::compose() -> void {
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
 	const bool panel_open_now = drawn_shown(Drawer::Supplies) || drawn_shown(Drawer::Storage) || drawn_shown(Drawer::Details) || drawer_shown(Drawer::Circuit); // (Stage 1326: as drawn)
+	scene.frame = frames_made; // (Stage 1759) a body's turns in a row are over the screen's frames one after another
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);
@@ -5060,8 +5061,6 @@ auto Ui::Impl::compose() -> void {
 		optics_wall_tiles(scene, zoomed() && !flat && room.screen ? std::vector<OpticsRoom>{ fixed_room(*room.screen, bodies) } : std::vector<OpticsRoom>{});
 		composed_at = vw;
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
-	} else {
-		++scene.composes; // (Stage 1759) a frame whose scene stood unmade (the view moving) ends a body's turns in a row as well
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
 		flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;
