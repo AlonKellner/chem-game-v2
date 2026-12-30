@@ -8,9 +8,12 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -123,18 +126,15 @@ namespace {
 // sRGB-encoded) at the middle of the tan run up a 50 mL beaker's middle, as puzzle nothing_takes holds its sand
 struct Heap {
 	int px = 0; // the run's pixels
+	double run_y = 0.0; // (the run's mean light: a surface's bright line going past one row is a 30th of it)
+	double row = 0.0; // (its solids' row as the scene holds it, at 550 nm: what it reflects, the liquid in front of it apart)
 	int rgb[3] = { 0, 0, 0 };
 	double y = 0.0; // its light (linear, the luminance)
 	lab::CieLab lab;
 };
 
-Heap heap(const std::string &contents) {
-	const std::string json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 7], "contents": )" + contents + "}]}";
-	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(json, why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->frame(1.0 / 60.0);
-	const lab::OpticsScene &scene = ui->optics();
+Heap seen(lab::Ui &ui) {
+	const lab::OpticsScene &scene = ui.optics();
 	const int body = lab::optics_body(scene, "beaker");
 	REQUIRE(body >= 0);
 	namespace L = lab::optics_layout;
@@ -153,10 +153,16 @@ Heap heap(const std::string &contents) {
 	while (high > rect[1] && tan(high - 1, p)) {
 		--high;
 	}
-	Heap out;
-	out.px = low - high + 1;
-	tan((low + high) / 2, p);
 	const auto linear = [](double c) { return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
+	Heap out;
+	const int set = static_cast<int>(rect[static_cast<size_t>(L::SET * 4)]);
+	out.row = static_cast<double>(scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + 170)]);
+	out.px = low - high + 1;
+	for (int y = high; y <= low; ++y) {
+		lab::optics_pixel(scene, x, y, p);
+		out.run_y += (0.2126729 * linear(p[0]) + 0.7151522 * linear(p[1]) + 0.0721750 * linear(p[2])) / out.px;
+	}
+	tan((low + high) / 2, p);
 	const double r = linear(p[0]), g = linear(p[1]), b = linear(p[2]);
 	for (int k = 0; k < 3; ++k) {
 		out.rgb[k] = static_cast<int>(std::lround(p[k] * 255.0));
@@ -164,6 +170,20 @@ Heap heap(const std::string &contents) {
 	out.y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
 	out.lab = lab::to_lab(chem::optics::Xyz{ 0.4124564 * r + 0.3575761 * g + 0.1804375 * b, 0.2126729 * r + 0.7151522 * g + 0.0721750 * b, 0.0193339 * r + 0.1191920 * g + 0.9503041 * b });
 	return out;
+}
+
+// (and a bench of it: the beaker, and `more` beside it)
+std::unique_ptr<lab::Ui> sand_bench(const std::string &contents, const std::string &more = "") {
+	const std::string json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 7], "contents": )" + contents + "}" + more + "]}";
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(json, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	return ui;
+}
+
+Heap heap(const std::string &contents) {
+	return seen(*sand_bench(contents));
 }
 
 } // namespace
@@ -191,4 +211,59 @@ TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk
 	CHECK(dry.lab.b > 3.0);
 	CHECK(dry.lab.a > 0.0);
 	CHECK(wet.lab.b > 3.0);
+}
+
+// (Stage 1753, GAME_SPEC §12, SM1) A heap's row is its dry one and its wet one by the share of its bed its liquid wets: the bulk
+// under the level its liquid fills its pores to (Stage 490). It was wet whole at the first drop. The law, set before any number
+// was read: 2 g of quartz at a heap's packing has 2 / 2.65 = 0.755 mL of pores, so 0.05 g of water wets 0.066 of it (to a 128th
+// up: 9/128), and its light is the dry one less that share of the way to the fully wet one (a fortieth for the display's
+// mapping and the pixel read)
+TEST_CASE("wet powders: a drop of water on sand wets the share of it the drop fills the pores of, the rest of the heap as dry (Stage 1753)") {
+	const Heap dry = heap(R"({"quartz": {"g": 2, "particles": 2000000}})");
+	const Heap drop = heap(R"({"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.05}})");
+	const Heap wet = heap(R"({"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 10}})");
+	const double share = 9.0 / 128.0, law = 1.0 - share * (1.0 - wet.y / dry.y);
+	MESSAGE("sand dry: light " << dry.y << "; 0.05 g of water on it: " << drop.y << "; under 10 g: " << wet.y << "; the drop's over dry " << drop.y / dry.y << ", the law's " << law);
+	REQUIRE(dry.px > 3);
+	REQUIRE(drop.px > 3);
+	REQUIRE(wet.y < 0.6 * dry.y); // (fully wet as before: Kubelka and Munk's, above)
+	CHECK(drop.y / dry.y == doctest::Approx(law).epsilon(0.025));
+	CHECK(drop.y / dry.y > 0.9); // (near dry: under a tenth of the way)
+}
+
+// (Stage 1753, SM1) Water poured onto sand at once darkens it over the 0.3 s the water comes in over (Stage 1746). The law, set
+// before any number was read: a smoothstep's greatest speed is 1.5 times its mean, so no frame of it moves the heap's row (what
+// its solids reflect, the scene's) by more than 1.5 dt / 0.3 of its whole way (and a tenth of that for rounding); and it gets
+// there. Its pixels' light (the run's mean up its middle) is told: the water coming in front of it comes on its own curve
+// (its surface's height, Stage 1746), so their sum is no one smoothstep
+TEST_CASE("wet powders: water poured onto sand at once darkens the heap over 0.3 s, at no frame by more than a smoothstep's most (Stage 1753)") {
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3;
+	const std::unique_ptr<lab::Ui> ui = sand_bench(R"({"quartz": {"g": 2, "particles": 2000000}})", R"(, {"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 7], "contents": {"water": {"g": 10}}})");
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	const Heap first = seen(*ui);
+	REQUIRE(first.px > 3);
+	std::string why;
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "all": true})", why), why);
+	std::vector<Heap> frames{ first };
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(DT);
+		frames.push_back(seen(*ui));
+	}
+	double most = 0.0, most_light = 0.0;
+	std::ostringstream rows, lights;
+	for (size_t k = 1; k < frames.size(); ++k) {
+		most = std::max(most, std::fabs(frames[k].row - frames[k - 1].row));
+		most_light = std::max(most_light, std::fabs(frames[k].run_y - frames[k - 1].run_y));
+	}
+	for (size_t k = 0; k < 24; ++k) {
+		rows << " " << frames[k].row;
+		lights << " " << frames[k].run_y;
+	}
+	const double way = first.row - frames.back().row, light_way = first.run_y - frames.back().run_y;
+	MESSAGE("sand's row at 550 nm, frame by frame:" << rows.str() << "; the way " << way << ", at most " << most << " a frame, " << most / way << " of it (the law's " << MOST << ")");
+	MESSAGE("its pixels' light:" << lights.str() << "; the way " << light_way << ", at most " << most_light << " a frame, " << most_light / light_way << " of it");
+	CHECK(way > 0.3 * first.row); // (it got there: wet)
+	CHECK(most <= MOST * way);
 }

@@ -1117,6 +1117,24 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	if (all_ml > 0.0 && had_ml <= 1e-6 * all_ml) {
 		at.brought = std::clamp(at.liquid_ml / all_ml, 0.0, 1.0);
 	}
+	// (Stage 1753, GAME_SPEC §12, SM1) its bed wet as its liquid comes: each amount that comes adds the share of the bed it wets
+	// over ARRIVE_S (smoothstep), the oldest first from what was there before them all, so a heap darkens over 0.3 s whatever
+	// share of its pores the first liquid fills, and an amount that comes as one is easing goes on from where that stands
+	if (comes && at.solid_ml > 0.0 && !at.block) {
+		double ml = std::max(had_ml, 0.0), share = optics_wet_share(at, ml);
+		bool easing = false;
+		for (const Flowing::Arriving &a : f->second.arriving) {
+			const double u = std::clamp((clock - a.since) / ARRIVE_S, 0.0, 1.0);
+			if (u >= 1.0) {
+				continue;
+			}
+			const double next = std::max(ml + a.ml, 0.0);
+			share += (optics_wet_share(at, next) - optics_wet_share(at, ml)) * u * u * (3.0 - 2.0 * u);
+			ml = next;
+			easing = true;
+		}
+		at.wet = easing ? std::clamp(share, 0.0, 1.0) : at.wet;
+	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
 	// time and placed at its axis (the vessel's: declared), its floor the vessel's, its own stretch and lean; summed on a
 	// grid over the vessel's liquid, each band's column (cm) along a line of sight, by how much of it is drawn
