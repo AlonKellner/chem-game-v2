@@ -628,7 +628,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 				hud_hover = -1;
 				hud_layer_of = hud_layer = -1;
 			}
-		} else if (std::hypot(x - hud_rest_x, y - hud_rest_y) > CARD_STRAY_PX) { // (strayed from where it rested: the wait begins again)
+		} else if ((x - hud_rest_x) * (x - hud_rest_x) + (y - hud_rest_y) * (y - hud_rest_y) > CARD_STRAY_PX * CARD_STRAY_PX) { // (strayed from where it rested: the wait begins again)
 			hud_pending_since = clock;
 			hud_rest_x = x;
 			hud_rest_y = y;
