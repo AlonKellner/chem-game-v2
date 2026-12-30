@@ -12024,13 +12024,14 @@ bool carried_reshaped(Path q) {
 	return false;
 }
 
-// Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
-// more than the count foresaw (past the stride's share of them) takes the rest by the longest.
 // (Stage 1759) one slipped from its turned body (carry_slipped), by the frame's own count of them alone (before): at once
 // within MOVED_A_FRAME, past it one in COLOUR_STRIDE_MOST (no other's stride moves by them, nor theirs by the frames before)
 float slipped_stride(float before) {
 	return before >= MOVED_A_FRAME ? COLOUR_STRIDE_MOST : 1.0;
 }
+
+// Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
+// more than the count foresaw (past the stride's share of them) takes the rest by the longest.
 float urgent_stride(float moved, float before) {
 	float by = moved > 4.0 * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : moved > 2.0 * MOVED_A_FRAME ? 4.0 : moved > MOVED_A_FRAME ? 2.0 : 1.0;
 	return before >= by * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : by;

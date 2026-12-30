@@ -35,17 +35,27 @@ frames at once.
 - `carry_slipped(waited)`: `(min(waited, carry_turning − 1) + 1) · carry_slip ≥ CARRY_SLIP_MOST` (a quarter of a pixel),
   `waited` the runs since the state it takes was stepped (the GPU's stamp, `aux.w`; the CPU's `waited_` of the pixel it
   came from), `carry_turning` the scenes in a row its body has turned, this one the first. Such a pixel is marked
-  `CARRIED_BEHIND` (−6) by the carry and, at its step, is traced among the urgent ones.
+  `CARRIED_BEHIND` (−6) by the carry and, at its step, is traced by its own count and stride (`slipped_stride`, below), in
+  no other's.
 - `carry_turning` (the review, 4d173fdeb's blocker): the GPU's stamp is not renewed on a settled, idle or rested pixel (the
   CPU's `waited_` is), so on the GPU a turn from rest found every own pixel long waited and marked nearly the whole vessel
   in its first frame. A pixel cannot have slipped over more frames than its body turned: before it, it showed where it
   stood. The scene says it: a turned carry's x is the body's index plus the scenes in a row it has turned, in 32nds
   (`TURNING_PARTS`; the scene before's count and one, 31 at most), and `carry_at` reads it. The CPU and the GPU read the
   same.
+- In a row (the review of d4cc16e08, its blocker): a still scene says what the last said, its carries copied, and a pause in
+  the hand made none, so a turn after a pause went on from the count before it, and on the GPU marked nearly every own pixel
+  in its first frame. `OpticsScene::frame` is the screen's frame it was composed at (`frames_made`, set before each
+  compose, the frames whose scene stood unmade, the view moving, counted too) and `carries_frame` the last that made
+  carries: a body's count goes on only from the frame just before. A first mend counted composes, and the gate's
+  bit-for-bit case (`compose: the scene composed with every answer kept ...`, Stage 312) found a scene asked twice in one
+  frame (a host's under and over, a thread's) counted as two: within a frame a scene composed again is no new one.
+  A still scene, a pause or a frame whose scene stood unmade, so ends the row: the next turn counts from one.
 - A slipped pixel has a count of its own (the review's unbounded work): the CPU's `slipped_of`, the GPU's ninth pair of
   totals (`AskBuffer` 18 words). `slipped_stride(before)` traces it at once while the frame's slipped ones are fewer than
-  `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`. It is in no other count: counted among the urgent,
-  it pushed their stride to 8, and on the soft start one waited 8 frames (O42 fired). `OpticsFrames::slipped()` reports
+  `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`, its tile's turn, never the urgent ones' `interleaved_turn`: a pixel slipped one frame and
+  moved the next keeps one phase, so it waits no more than 8 (on the interleaved turn, past a bound of 512, O42 found 16). It is in no other count: counted among the urgent,
+  it pushed their stride to 8 (O42's wait on the soft start, below, is not from it). `OpticsFrames::slipped()` reports
   the frame's.
 - `OpticsFrames::slip(bool)` (on by default; `OpticsFrames::Frame::slip`): off, the corrupted trace the self-test holds.
   The GPU has no switch: it decides by the same `carry_slipped`.
@@ -89,14 +99,22 @@ On the own-pixel variant (40d724de00) the local case reads the righting as the f
 judged frames with the slip against 4 without, 26.8 % at worst against 31.5 % (frame 508). The tilt is untouched: its
 pixels that slip take a neighbour's state, which own pixel only no longer marks, so it reads 8.3 % at worst both ways.
 Its check was "lower than without", written for the full slip; it is now "none worse", as the case's name says. On Flow's
-soft start (probe-1759-ramp, `PROBE_SLIP_OWN`) one pixel waited 8 frames for its step (O42's limit is 7): named here, as
+soft start (probe-1759-ramp, `PROBE_SLIP_OWN`) one pixel waited 8 frames for its step (O42's limit is 7; the start's own, as "tear.7 after the mend" shows): named here, as
 the Judge asked; the quick start had none.
 
 
 - `tear: a bottle turned from rest at once, ... (Stage 1759)` (test_tear.cpp): `poured.json`'s righting ("upright far")
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
-  at 4×): O50 holds in every judged frame with the slip, its worst lower than without. O42 holds on every frame.
+  at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
+- After the review of d4cc16e08: `tear: a body's turns are counted in a row over the screen's frames one after another ... (Stage
+  1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
+  (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
+  and the next frame 3; after a frame whose scene stood unmade, 1 (without the mend: 6, 7 and so on). `tear: past their bound a frame, ... (Stage 1759)` (test_tear.cpp): the righting with
+  the slipped ones' bound set to 512 (`OpticsFrames::slipped_a_frame`; no play reaches 4096, at most 3,735 here): over 1024
+  slipped in a frame, some waiting by their own count, O42 holds on every frame, and a frames object held to the bound only
+  at its check finds O42's slipped clause firing. In play, the count after a pause starts at one (`turned_carries`, each
+  judged scene).
 - The same case, after the review (016e37a715): each scene's turned carry says one more scene in a row than the scene
   before said (one where it said none; a scene that moved nothing says what the last said), checked in all 40 scenes of
   each mark, up to 31 in a row; the frame's slipped count is at most 4096 (`OpticsFrames::slipped()`). Read: the
@@ -157,4 +175,36 @@ marks ("near"). Three runs, all counted:
 The 4-turn run's fourth pair is the outlier: the slip-off version read low on most marks (held far 8.75 against 9.44 ms),
 with no cause seen outside the figures. Its mean was over 1.4, so a 6-turn run decided, by the Judge's rule written before
 it ran: its six pairs' mean, none left out, at most +1.4 % (it is +1.19 %), the near marks at most +5 % (+3.00 at most).
+
+## GPU cost after the review's mend (3fe2167d55)
+
+A new version, so a new run by the same rule, six turns, all counted (the limits unchanged: the whole at most +1.4 %, the
+near marks at most +5 %). `make pass-times PLAY=data/plays/poured.json WITH=LAB_SLIP=0 PLAIN=1 TURNS=6`, the Mac's GPU,
+the game closed:
+
+| | each pair | mean (most) |
+|---|---|---|
+| whole | +0.81 +0.14 +0.94 +0.08 +0.85 −0.41 | **+0.40 %** |
+| near | +0.20 +0.35 +1.16 +0.41 +1.14 +0.16 | **+0.57 %** (+1.16) |
+
+Cheaper than before the mend (+1.19 % and +1.93 %): a scene that turned for only a few frames in a row marks fewer
+pixels slipped, and no slipped pixel is traced past the 4,096 of a frame at once. The review asked for a turn's first
+frames timed one by one; `pass-times` gives each mark's frames together, so the near marks stand for them, as the limit
+was written. What bounds a single frame is the count: at most 4,096 slipped pixels are traced at once (the case reads
+3,513 at most on main's righting, 3,499 on Flow's soft start), the rest in turns of eight.
+
+## tear.7 after the mend, and the soft start's wait
+
+On the runners, lab_tests "*bottle turned back upright*" (the probe branches, never landed):
+
+| start | O50 broken with the carry (60 judged) | without | O42 |
+|---|---|---|---|
+| 1739's present tip (1b2e37ab5c) with 3fe2167d55 (probe-1759-letgo) | 0 | 17 | none: passes |
+| Flow's quick start (0405353478) with the mend | 0 | 17 | none: passes |
+| Flow's soft start (ramp) with the mend | 0 | 14 | one pixel waited 8 frames (frame 559) |
+| Flow's soft start, the slip off (`slip(false)`) | 3 (28.2 % at worst) | 14 | 8 frames at 559 and at 560 |
+
+The soft start's wait is its own: with the slip off it waits as long, in two frames rather than one. Its slipped count
+was 3,499 in a frame at most (frames 509–565), so its stride never left 1 (the 4096 bound did not bind). It is named
+here, as the Judge asked; the start that ships, 1739's present tip, has none.
 

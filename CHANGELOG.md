@@ -8,10 +8,11 @@
 
 - `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their
   own pixel's state, no longer keep their old picture until their tile's turn: once one has slipped a quarter of a pixel
-  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row), it is
-  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that in turns. On
+  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row, a pause in the hand starting the count again), it is
+  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that on its tile's turn. On
   Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
-  worst before, on its soft start), though there one pixel waited 8 frames (O42's limit is 7). On main's own righting played
+  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
+  with the slip off); on 1739's present tip none. On main's own righting played
   four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
   `OpticsFrames::slip(false)` turns it off for a test's comparison.
 
@@ -291,6 +292,17 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
+
+- `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
+  water. It now reflects as a measured dune sand does (the USGS library's Grand Isle sand, public domain): tan, its blue
+  taken, as an iron(III) stain on its grains would take it. Under water it is darker, as wet sand is, by Stage 457's wet powders (its
+  grains' scattering in water over air) now that its grains take in light: 0.46 of its dry light, held to Kubelka and Munk's 0.45 within a tenth. White
+  powders hardly change wet.
+- A heap is wet by the share of it its liquid wets (the level it fills the pores to), not whole at the first drop: 0.05 g of
+  water on 2 g of sand leaves it near dry, and water poured onto it darkens it over 0.3 s, as the water comes in. The same for
+  every powder whose grains' index is known (chalk, the hydroxides, ice).
 
 ## 0.1755.2 (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
 
