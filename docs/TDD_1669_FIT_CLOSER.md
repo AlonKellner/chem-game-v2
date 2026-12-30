@@ -181,7 +181,7 @@ for what changed: the code was right in all six, the case read a layout.
 
 With the opening at the fit, `filter_hot`'s funnel label stood under the solved puzzle's "next" button (`NEXT_SOLVED`, y 66 to 100): NX1 held
 by the far views only. The opening view's room now starts below that strip and a label's height (`NEXT_LABEL_CLEAR`, 24 px): a puzzle whose
-fit is limited by height opens a little farther (puzzles 1 and 26 about a tenth), none opens under the button. The stills below were made again.
+fit is limited by height would open a little farther; read in the host, the three puzzles below keep their scales (1.712, 4.000, 1.823) and puzzle 1's view moves 47 px down the room (y -769.3 to -722.0). The stills and the table below were made again from this build.
 
 ## The opening in the Godot host (the Judge, 12-30: puzzles 1, 5 and 26 "too far out")
 
@@ -190,7 +190,7 @@ on a 1920 x 1080 screen, main's opening (the base of this branch) against this t
 
 | puzzle | main: scale, view x, y | this tip: scale, view x, y |
 | --- | --- | --- |
-| 1 `carry_safely` | 1.256, -243.1, -183.3 | 1.712, -680.6, -769.3 |
+| 1 `carry_safely` | 1.256, -243.1, -183.3 | 1.712, -680.6, -722.0 |
 | 5 `no_room` | 4.000, -2838.1, -3040.0 | 4.000, -2838.1, -3240.0 |
 | 26 `both_alone` | 1.337, -263.6, -326.3 | 1.823, -708.5, -888.9 |
 
