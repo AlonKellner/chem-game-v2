@@ -79,7 +79,7 @@ KNOWN_WRONG = {
 	"held_far_457": {"id": "carry_held_far_457_o50", "mark": "held_far", "plays": ("poured",), "frames": (457, 457), "clause": "share", "most": 24.72},
 	"upright_far_522": {"id": "carry_upright_far_522_o50", "mark": "upright_far", "plays": ("poured",), "frames": (522, 522), "clause": "share", "most": 36.0},
 	"upright_far_523": {"id": "carry_upright_far_523_o50", "mark": "upright_far", "plays": ("poured",), "frames": (523, 523), "clause": "share", "most": 36.0},
-	# (Stage 1759) ASKED, NOT YET THE USER'S: poured's upright far, frame 506: one judged pixel (of 1 changed), traced 3 frames later
+	# (Stage 1759, the user's 2026-12-30 21:24Z) poured's upright far, frame 506: one judged pixel (of 1 changed), traced 3 frames later
 	# with the slip than without, off its truth by more than the eye's least; O50 lets the frame be (8 pixels or fewer), the worst
 	# share (100 %) is the whole mark's: that frame alone taken out of it, at most 1 changed pixel, every other frame held to 36 %
 	"upright_far_506": {"id": "carry_upright_far_506_worst", "mark": "upright_far", "marks": ("upright_far", "all"), "plays": ("poured",), "frames": (506, 506), "clause": "worst", "changed_most": 1, "rest_most": 36.0},

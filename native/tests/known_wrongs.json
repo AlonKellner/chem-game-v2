@@ -99,6 +99,18 @@
    "decided": "the user, 2026-12-29 16:48Z (the two more exceptions asked 16:12, via the Inbox): \"yes to both, and A\""
   },
   {
+   "id": "carry_upright_far_506_worst",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_far_506",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand (data/plays/poured.json, marks upright far and all), on 1739's let-go with Stage 1759's slip: frame 506 has one judged pixel of one changed, traced 3 frames later with the slip than without and off its truth by more than the eye's least, so the mark's worst share reads 100 % (O50 itself lets a frame of 8 changed pixels or fewer be). Taken out of the worst there alone: frame 506, at most 1 changed pixel, poured's upright far and all, every other frame's worst held to 36 % as recorded",
+   "until": "a slipped pixel traced at once however few its frame changes (the slip's own turn)",
+   "decided": "the user, 2026-12-30 21:24:40Z (Stages 1739 and 1759 exceptions, asked 19:28 and 20:17, via the Inbox): \"Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are.\""
+  },
+  {
    "id": "carry_upright_gpu_1231_o50",
    "file": "tools/carry_record.py",
    "case": "carry_record: upright_gpu_1231",

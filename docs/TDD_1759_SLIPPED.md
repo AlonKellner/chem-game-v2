@@ -213,7 +213,7 @@ was 3,499 in a frame at most (frames 509–565), so its stride never left 1 (the
 here, as the Judge asked; the start that ships, 1739's present tip, has none.
 
 
-## Asked: frame 506 out of poured's worst (not yet the user's)
+## Frame 506 out of poured's worst (the user's, 2026-12-30 21:24Z)
 
 On the merge with 1739, poured's upright far (and so all) has its worst share at 100 %: frame 506, one judged pixel of one
 changed, traced 3 frames later with the slip than without and off its truth by more than the eye's least. O50 lets the
@@ -223,4 +223,5 @@ of the mark's other frames: `tear: a mark whose worst frame changed few pixels .
 `upright_far_506` (clause `worst`) takes that frame alone out of the worst: frame 506, at most 1 changed pixel, poured's
 upright far and all, every other frame held to 36 %; its self-test fails a second pixel in 506, 100 % in 507, the others'
 worst past 36, another play or mark. The row's ledger entry (native/tests/known_wrongs.json, `carry_upright_far_506_worst`)
-is written with the user's word alone: until then `known_wrongs.py --check` disagrees and the branch does not land.
+is written with the user's word: asked with 1739's let-go (19:28, 20:17), answered 2026-12-30 21:24:40Z "Yes to A: take
+the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are."
