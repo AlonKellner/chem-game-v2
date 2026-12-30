@@ -41,8 +41,8 @@
 	},
 	"rows": [
 		{"id": "take_up", "since": 27, "at": "fizz", "does": "take a thing in hand with a click", "marks": ["click item"]},
-		{"id": "wear_gear", "since": 1615, "at": "carry_safely", "does": "put a piece of gear on, with a click on its pill", "marks": ["click gear", "do wear"]},
-		{"id": "take_off_gear", "since": 1615, "at": "carry_safely", "does": "take a piece of gear off, with a second click on its pill", "marks": ["click gear", "do wear", "do take_off"]},
+		{"id": "wear_gear", "since": 1615, "at": "carry_safely", "does": "put a piece of gear on, with a click on its pill", "marks": ["click gear", "do wear"], "played": {"since": 1615, "date": "2026-12-30", "main": "8801069ce5", "result": "passed", "note": "haiku 1230-10, by hand gestures"}},
+		{"id": "take_off_gear", "since": 1615, "at": "carry_safely", "does": "take a piece of gear off, with a second click on its pill", "marks": ["click gear", "do wear", "do take_off"], "played": {"since": 1615, "date": "2026-12-30", "main": "8801069ce5", "result": "passed", "note": "haiku 1230-10, by hand gestures"}},
 		{"id": "put_down", "since": 27, "at": "fizz", "does": "put what is in hand down on a free square, with a second click", "marks": ["click item", "click square", "do place"]},
 		{"id": "drag_a_thing", "since": 1248, "at": "fizz", "does": "drag a thing to another place, the button held", "marks": ["drag item", "do place"]},
 		{"id": "take_from_supplies", "since": 679, "at": "fizz", "does": "open Supplies at the screen's edge, take a thing out and stand it on the bench", "marks": ["click item", "do place"]},
