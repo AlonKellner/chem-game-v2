@@ -157,6 +157,8 @@ heap all but vanished: "clear, like glass".
   first 21 frames within a fiftieth of the way of its first: 0.096 throughout. Counting only the liquid that went with
   it, it was drawn dry (0.243) from the first frame.
 
+passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
+
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
