@@ -50,7 +50,7 @@ std::string details_by_hand(lab::Ui &ui, const std::string &item) {
 
 } // namespace
 
-TEST_CASE("puzzle meter: at a person's pace: in 37, 38 and 41 a cup's details read its pH by the meter; in 44 and 45 no pH is read or told (Stage 1419)") {
+TEST_CASE("puzzle meter: at a person's pace: in 37, 38 and 41 a cup's details read its pH by the meter; in 44, 45 and 50 no pH is read or told (Stage 1419, Stage 1761)") {
 	const std::regex meter("pH meter [0-9]+\\.[0-9]+"), any_ph("pH (meter )?-?[0-9]");
 	for (const char *puzzle : { "acid_or_water", "acid_water_base", "four_clear_cups" }) {
 		CAPTURE(puzzle);
