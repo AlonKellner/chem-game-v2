@@ -1127,7 +1127,7 @@ TEST_CASE("view: a pan at the farthest zoom out stays on the grid, and from off 
 	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
 	const lab::ViewRoom limit{ 400, 440, 1120, 640 };
 	const float least = lab::view_least(room, limit);
-	// (the width is the tighter side: x has no room to move, y has some in the grid's range)
+	// (the height is the tighter side: the room is wider than the grid, so x has nothing to pan to)
 	lab::View on;
 	on.scale = least;
 	on.x = limit.x + 1e-4f; // (a glide's rounding away from the grid's edge)
@@ -1138,8 +1138,8 @@ TEST_CASE("view: a pan at the farthest zoom out stays on the grid, and from off 
 			v = lab::view_panned_limited(v, room, d, d, limit);
 		}
 		CAPTURE(d);
-		CHECK(v.x >= limit.x - 0.01f);
-		CHECK(v.x + ROOM_W / v.scale <= limit.x + limit.w + 0.01f);
+		const float centre_x = limit.x + (limit.w - ROOM_W / v.scale) / 2.0f; // (the room is wider than the grid: centred, nothing to pan to)
+		CHECK(v.x == doctest::Approx(centre_x).epsilon(1e-4));
 		CHECK(v.y >= limit.y - 0.01f);
 		CHECK(v.y + ROOM_H / v.scale <= limit.y + limit.h + 0.01f);
 	}
