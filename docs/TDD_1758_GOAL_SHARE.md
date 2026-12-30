@@ -48,3 +48,5 @@ passes on base: goal share: a solid lying there is not gone yet: too_much_salt, 
 
 ## Salt in two portions (the Judge's rule, round 3)
 `GoalTerm::put` (the total that came in, every rise of the reading adding to it) and `seen` (the last reading) replace `most`: 5 g dissolved (42 % in the test) and 5 g more tipped in no longer drops the row to 0 % (the largest reading would have equalled the new reading). `put` is not reset when the limit is met again, only when the slot is emptied. The case "salt in two portions" reads every 0.05 s step and holds `falls == 0`.
+
+passes on base: goal share: salt in two portions: 5 g dissolved, then 5 g more, read at every step: the percent never falls at the second tip (Stage 1758, the Judge's rule): main's reading follows the sodium ions in too_much_salt, which only rise, so it never falls there either; the case guards that the solid's way (the stage's `put`) does not read worse than main.
