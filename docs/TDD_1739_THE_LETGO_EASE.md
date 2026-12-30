@@ -112,3 +112,25 @@ the bar unchanged.
 ## tear.7 and the known frames (2026-12-30)
 
 The gate (run 52724810936) failed `tear.7` only on frames 508 (32 of 138, 23.2 %) and 509 (50 of 241, 20.7 %) of the upright far righting, O50 at 20 %: the ease's first frames move before the drain. The user (2026-12-30T12:47:41Z, via the Inbox): "Yes to A for the let-go: land it with the two frames marked as known until the mend." Both frames are held to their own share in `test_tear.cpp`'s upright far case (every 2nd pixel, as 516 to 524 are; every other frame stays at 20 %; the runner counts the same as this machine), and the case's row in `known_wrongs.json` (`tear_upright_far_drain_o50`, owner Artifact) names them, until Stage 1759 lands (due 2027-01-05).
+
+## The carry records (2026-12-30)
+
+Runs: main's tip `2adf53d8c` passes `carry_record`, `carry_record_over` and `carry_record_poured`; this stage's tip alone (`864ff4f9f`) fails `carry_record` only, in one row, `carried`, upright, `over_jump_share` 5.7 against the record's 4.79 (allowed 4.79 + max(10 %, 0.5) = 5.29; 5.8 on the runner with 1759 merged). Frame 308 (across) and `held_far` 457 are the user's known rows (q1699; Stage 1737), on main the same.
+
+The row is a mean of each frame's own ratio (`tear.cpp`, `over_jumps / over_changed`, over the frames with any over-changed pixel), so a frame of a handful of pixels weighs as much as one of hundreds. The same mark on both trees (CPU, step 6; main's tree reproduces the record's 4.79):
+
+| upright | main | this stage |
+|---|---|---|
+| frames over another body | 85 | 75 |
+| sum of `over_changed` / `over_jumps` | 993 / 72 | 2371 / 78 |
+| all pixels pooled | 7.25 % | 3.29 % |
+| mean of the frames' ratios (the row) | 4.79 % | 5.70 % |
+| worst frame | 1208: 3 of 4 | 1208: 2 of 2 |
+| frames of at most 5 over-changed pixels, in the ratio-sum | 2.25 of 4.07 | 2.58 of 4.27 |
+| mean over the frames of more than 5 | 8.84 % | 3.13 % |
+
+The rest of the mark is better: share 4.07 against 12.29 %, worst frame 18.3 against 50.0 %, `jump_share` 4.36 against 6.66 %, `lagging_most` 18 against 34, O50 frames 0 against 11. No knob within the limits brings the row down steadily (the let-go's turn acceleration 7 to 36: 4.05 to 7.21 with no trend; 8 breaks the 0.7 s way back, 30 the turn and move limits). The row waits for the user's word; the record is made again for that row alone.
+
+The known rows that no longer fail here are out (`tools/carry_record.py`, `native/tests/known_wrongs.json`): upright 1231, 1232, 1233, 1237 and upright_far 522, 523 on the CPU (the let-go's mark has O50 0 against 11; `carry_record_poured` lists no upright_far frame), upright_gpu 1231, 1233, 1234, 1235 (the GPU's `carried_gpu` lists frame 308 alone).
+
+GPU records on this tip (this Mac, headless, no game open): `carried_gpu` ok, `carried_opaque_gpu` ok, `carried_over_gpu` one row past its record, `past_both` `over_jump_share` 4.15 against 3.55: main reads 4.14 there (docs/TDD_1737_WHAT_TURNS.md, "The records, made again"), so the row is not this stage's and stays as recorded.
