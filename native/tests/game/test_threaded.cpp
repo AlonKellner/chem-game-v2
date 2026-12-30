@@ -528,3 +528,61 @@ TEST_CASE("threaded: a frame keeps none of its time while the notice line stands
 	}
 	CHECK_MESSAGE(unwaited->frames_kept() == kept, "frames kept their time while the notice line was on the screen");
 }
+
+// (Stage 1749) the white of a vessel's outline below its middle (the source, turned above its mouth, does not reach there)
+static int outline_below(lab::Ui &ui, float cx, float cy) {
+	int top = 0;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1900.0f && std::min(c.w, c.h) <= 6.0f && std::fabs(c.x + c.w / 2.0f - cx) < 60.0f && c.y + c.h / 2.0f > cy + 8.0f && c.y + c.h / 2.0f < cy + 120.0f) {
+			top = std::max(top, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return top;
+}
+
+TEST_CASE("threaded: the pour panel's target keeps its full outline while the pour runs beside the frames, and none jumps in a frame, the frame where the command ends included (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = poured_about(true, 6.0);
+	press(*ui, "pause");
+	Hand hand{ *ui, {} };
+	float fx = 0.0f, fy = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
+	float sx = 0.0f, sy = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:acid", sx, sy)); // (where the source stood on the bench, before the hand took it)
+	hand.over("acid", "flask");
+	for (int k = 0; k < 30; ++k) { // (the pointer rests; the target has its ring)
+		ui->frame(1.0 / 120.0);
+	}
+	int was = outline_below(*ui, fx, fy);
+	hand.click("panel:amount"); // (a longer pour than the default's: the thread has time to be outrun)
+	for (const char c : std::string("240")) {
+		ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+	}
+	hand.click("panel:pour");
+	REQUIRE(ui->command_running());
+	int frames = 0, jump = 0, least = 255, at_home = 0;
+	while (ui->command_running() && frames < 200000) {
+		ui->frame(1.0 / 120.0);
+		++frames;
+		// (review of e8519e662: the panel's source goes to the target's mouth, its ring with it: none stands on its empty place on the bench)
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1900.0f && std::min(c.w, c.h) <= 6.0f && (c.color & 0xffu) > 60 &&
+					std::fabs(c.x + c.w / 2.0f - sx) < 45.0f && std::fabs(c.y + c.h / 2.0f - sy) < 45.0f) {
+				++at_home;
+			}
+		}
+		const int now = outline_below(*ui, fx, fy);
+		jump = std::max(jump, std::abs(now - was));
+		was = now;
+		least = std::min(least, now); // (the pointer is away from it: only the pour holds it)
+	}
+	for (int k = 0; k < 3; ++k) { // (the frame where the command ends, and the ones after)
+		ui->frame(1.0 / 120.0);
+		const int now = outline_below(*ui, fx, fy);
+		jump = std::max(jump, std::abs(now - was));
+		was = now;
+	}
+	CHECK(frames > 30);
+	CHECK_MESSAGE(at_home == 0, "the pour's source had its outline on its empty place on the bench in " << at_home << " pieces");
+	CHECK_MESSAGE(least > 200, "the pour's target lost its outline while the command ran: " << least);
+	CHECK_MESSAGE(jump < 100, "an outline changed in a frame by " << jump);
+}
