@@ -225,3 +225,20 @@ upright far and all, every other frame held to 36 %; its self-test fails a secon
 worst past 36, another play or mark. The row's ledger entry (native/tests/known_wrongs.json, `carry_upright_far_506_worst`)
 is written with the user's word: asked with 1739's let-go (19:28, 20:17), answered 2026-12-30 21:24:40Z "Yes to A: take
 the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are."
+
+## Frame 854: the close-up's turn from rest (the user's, 2026-12-30 21:24Z; 1739's)
+
+On the merge with 1739, poured's upright close-up fails O50 in one frame, 854: 47.4 % (27 lagging of 57 changed), the same
+with the slip off, so the let-go's own. Its cause (a probe on the merge, CPU, step 6; branch `probe-1759-letgo`, never
+landed): 854 is the second frame of the bottle's turn from rest (turning 2, its sine 0.0026 a frame, its middle 0.26 px
+from where it was). Moved a quarter of a pixel, every pixel of the body slips past CARRY_SLIP_MOST at once: 14,864 marked,
+past MOVED_A_FRAME (4,096), so the slipped take the long stride, and the edges, the only pixels whose truth changed, wait
+their turns among them: 21 of the 27 lie on one row (y 867, one horizontal edge), showing the picture of two frames back.
+
+A mend was tried (`slip_edge`, on the probe, 0759acbe34, taken back in efcb5c9b35): a slipped pixel marked only where its
+picture differs from its neighbour's the way its part slipped. 854 went from 47.4 to 28.1 %, still past 20; tilt close-up's
+732 from 22.2 to 24.1 %; poured's over-another share from 9.17 to 9.85 and a new 100 % frame (807) over another body in the
+held close-up; two of this stage's own cases failed. Not taken (the Judge, 2026-12-30). The user took 854 as it is
+(2026-12-30 21:24:40Z, "Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they
+are"): at 47.4 % and no more, in the close-up record written after 1739 and 1759 land. Until: a body slipped all at once
+has its edges traced first (on the host, by the picture's own neighbour, not the next sample's six pixels).
