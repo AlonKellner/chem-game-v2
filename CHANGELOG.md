@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
-
-- Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
-- Mended (the Judge's review of 1749): a vessel's outline is made once, upright, and moved and turned as it is drawn: a tilting pour's source cost 3.1 ms a frame (36.8 ms at 4x), now 0.005 ms (95th percentile); the close-zoom test reads the glass from the optical scene.
-- Mended (the Judge's second pictures): a pour's tilted source in the hand has its outline too, turned with the glass (it had none); the outline test now reads the glass from the optical scene (`Ui::optics()`), not from the ring's own geometry, standing, held, tilted past 30 degrees and carried by the keys.
-- **A pointer moving straight along the crowded shelf gets an outline at 1 of 7 stops (the card of the vessel it just left holds the hover, as on main since Stage 779; the follow-up stage "a card must not take the hover" mends it). A vessel seen very close has no outline on hover** (the Judge's ruling on the review of 10c53caaf; its own row, `closeoutline`, is for later): a hovered or held vessel whose ring would hold more than 120 thousand cells (about 2 ms) is not outlined, and its level eases to 0 and back with the zoom. A chosen vessel's ring is main's at every zoom. A ring is cut to the room's view; a centrifuge's tube held out of sight no longer takes its ring away; the joined line's way out is held frame by frame (`joined_level`).
-- `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour-target or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +276,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1755.2 (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
+
+- Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
+- Mended (the Judge's review of 1749): a vessel's outline is made once, upright, and moved and turned as it is drawn: a tilting pour's source cost 3.1 ms a frame (36.8 ms at 4x), now 0.005 ms (95th percentile); the close-zoom test reads the glass from the optical scene.
+- Mended (the Judge's second pictures): a pour's tilted source in the hand has its outline too, turned with the glass (it had none); the outline test now reads the glass from the optical scene (`Ui::optics()`), not from the ring's own geometry, standing, held, tilted past 30 degrees and carried by the keys.
+- **A pointer moving straight along the crowded shelf gets an outline at 1 of 7 stops (the card of the vessel it just left holds the hover, as on main since Stage 779; the follow-up stage "a card must not take the hover" mends it). A vessel seen very close has no outline on hover** (the Judge's ruling on the review of 10c53caaf; its own row, `closeoutline`, is for later): a hovered or held vessel whose ring would hold more than 120 thousand cells (about 2 ms) is not outlined, and its level eases to 0 and back with the zoom. A chosen vessel's ring is main's at every zoom. A ring is cut to the room's view; a centrifuge's tube held out of sight no longer takes its ring away; the joined line's way out is held frame by frame (`joined_level`).
+- `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour-target or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
 
 ## 0.1755.1 (2026-12-29, Stage 1745; faint pour bars before the press)
 
