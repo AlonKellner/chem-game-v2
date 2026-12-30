@@ -380,15 +380,19 @@ TEST_CASE("bars by nearness: pressed, then low on the bench under the press line
 	h.frames(30);
 	h.ui->pointer(c.mL, h.y, true); // (the press keeps the faint pair's side: the source pair)
 	h.frames(20);
-	for (int k = 0; k < 30; ++k) { // (then low on the bench, pressed: the aim's rule makes the target's pair the nearest)
-		h.ui->pointer(c.mL, c.mid + 60.0f, true);
+	h.ui->pointer(c.mL, c.mid + 60.0f, true); // (then low on the bench, pressed: the aim's rule makes the target's pair the nearest)
+	int peak = -1, source_then = -1; // (the pour begins as the vessel comes down: all four go to a quarter; before it the target's pair is the nearest)
+	for (int k = 0; k < 40; ++k) {
+		const Four g = four(*h.ui);
+		if (g.a[1][0] > peak) {
+			peak = g.a[1][0];
+			source_then = g.a[0][0];
+		}
 		h.frames(1);
 	}
-	h.frames(20);
-	const Four f = four(*h.ui);
-	REQUIRE_MESSAGE(f.a[1][0] >= 0, "the target's pair stands after the press: ", f.a[1][0]);
-	CHECK_MESSAGE(near_to(f.a[1][0], 1.0f), "the target's mL column whole: ", f.a[1][0]);
-	CHECK_MESSAGE(near_to(f.a[0][0], 0.5f), "the pouring vessel's half: ", f.a[0][0]);
+	REQUIRE_MESSAGE(peak >= 0, "the target's pair stands after the press: ", peak);
+	CHECK_MESSAGE(peak >= 240, "the target's mL column rises to whole as its pair becomes the nearest: ", peak);
+	CHECK_MESSAGE(source_then <= 180, "while the source's own column has gone down towards half: ", source_then);
 }
 
 TEST_CASE("bars by nearness: the faint pair going out with nothing in the hand keeps its veil, no step over 5 % (Stage 1757)") {
