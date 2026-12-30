@@ -1217,6 +1217,9 @@ public:
 	// traced again on its tile's turn as before), and one it bent before, which another body bends now, starts again at
 	// once. Without, such a pixel shows what was at its place until its turn (these frames' own way, which every digest holds).
 	void carry(bool on) { carry_ = on; }
+	// (Stage 1759, "What moves is shown where it is": turned) whether a turned body's pixel whose state slipped from its part
+	// (carry_slipped) is traced at once, as the GPU's (off: it waits its tile's turn, the corrupted trace a self-test holds)
+	void slip(bool on) { slip_ = on; }
 	// (Stage 583) the over-another class's turns pixel by pixel, and its fill (off: a study's comparison)
 	void urgent_turns(bool interleaved, bool fill) {
 		urgent_interleaved_ = interleaved;
@@ -1277,6 +1280,7 @@ private:
 	OpticsRatioHeld ratio_held_;
 	bool bare_ = false; // (Stage 578)
 	bool carry_ = false;
+	bool slip_ = true; // (Stage 1759)
 	uint64_t seen_revision_ = 0;
 	bool urgent_interleaved_ = true, urgent_fill_ = true;
 	int64_t carried_ = 0, left_ = 0;

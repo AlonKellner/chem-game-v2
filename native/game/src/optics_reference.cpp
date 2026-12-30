@@ -2753,6 +2753,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.ratio = ratio_mode_;
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
+	f.slip = slip_;
 	f.urgent_interleaved = urgent_interleaved_;
 	f.urgent_fill = urgent_fill_;
 	f.carry_from = seen_revision_;

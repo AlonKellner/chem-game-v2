@@ -5419,7 +5419,10 @@ of every ray through its area, and its colour is their average (a box filter).
     whole (the nearest pixel, never a blend): it never smears, but each carry rounds to whole pixels from the pixel's centre,
     so where a turn moves a place less than half a pixel a frame (near its pivot) the pixel takes its own state and lags: by
     at most half a pixel for each frame it has waited, at most seven (`O42`), about 3.5 pixels, until its tile's turn traces
-    it anew (a straight carry, by its body's rounded places, does not lag). What it holds turns with it, a liquid's level too
+    it anew (a straight carry, by its body's rounded places, does not lag). **Slipped** (Stage 1759,
+    `docs/TDD_1759_SLIPPED.md`): such a pixel, the place it takes a quarter of a pixel or more from that pixel's middle once
+    multiplied by the frames its state has waited and one more (`carry_slipped`), is marked (`CARRIED_BEHIND`) and traced at
+    once, counted in no other's turn, CPU and GPU alike: its lag stays about under a quarter of a pixel. What it holds turns with it, a liquid's level too
     (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn. **Fresh**
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the

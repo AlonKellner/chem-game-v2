@@ -113,6 +113,7 @@ struct Across {
 	std::unique_ptr<lab::Ui> ui;
 	lab::Play play;
 	int box[4] = { 1920, 1080, 0, 0 };
+	int first = -1; // (Stage 1759) the play's first frame under the mark
 	std::string why;
 
 	void open() {
@@ -128,6 +129,7 @@ struct Across {
 			ui->frame(FRAME_S);
 			const lab::OpticsScene &scene = ui->optics();
 			if (play.mark() == marked) {
+				first = first < 0 ? i : first;
 				const std::vector<lab::TearMove> moved = lab::tear_moves(was, scene);
 				n += moved.empty() ? 0 : 1;
 				for (const lab::TearMove &m : moved) {
@@ -487,4 +489,93 @@ TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned ba
 	REQUIRE((sparse() == 1 || sparse() == 3));
 	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
 	poured_turn("upright far", known_wrong);
+}
+
+// (Stage 1759, GAME_SPEC §12.3 "What moves is shown where it is": turned) A turn's carry takes each pixel's state from the pixel
+// nearest where its part was: under half a pixel a frame, that is the pixel's own, and what it shows slips behind its body until
+// its tile's turn (Stage 1737: up to seven frames). A turn that starts already moving (Stage 1739's quick start) keeps much of the
+// bottle under half a pixel a frame for frames on end. Here poured.json's bottle, rendered from WARM frames before its mark, its
+// mark's first `quick` frames played `faster` times the frame (a start already moving), then at a person's pace; each judged
+// frame of its first FRAMES is held to O50, with the slip (`OpticsFrames::slip`) and without it (the corrupted trace)
+namespace {
+constexpr int WARM = 60, FRAMES = 40;
+struct Slip {
+	int judged = 0, broke = 0;
+	double worst = 0.0;
+	int64_t carried = 0;
+	std::string first;
+};
+void slip_turn(const std::string &mark, double faster, int quick, Slip &with_slip, Slip &without_slip) {
+	CAPTURE(mark);
+	Across a;
+	a.played = "data/plays/poured.json";
+	a.marked = mark;
+	a.find(1000);
+	REQUIRE(a.first > WARM);
+	a.open();
+	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(true);
+	without->slip(false);
+	lab::Tear tear_with(2 * sparse()), tear_without(2 * sparse());
+	for (lab::Tear *t : { &tear_with, &tear_without }) {
+		t->within(a.box[0] + 6, a.box[1] + 6, a.box[2] - 7, a.box[3] - 7);
+	}
+	lab::OpticsScene was;
+	int marked = 0;
+	for (int i = 0; i < 6000 && marked < FRAMES; ++i) {
+		const double dt = a.play.mark() == a.marked && marked < quick ? FRAME_S * faster : FRAME_S;
+		if (!a.play.next(*a.ui, dt)) {
+			break;
+		}
+		a.ui->frame(dt);
+		const lab::OpticsScene &scene = a.ui->optics();
+		if (i >= a.first - WARM) {
+			const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
+			with->frame(scene);
+			without->frame(scene);
+			if (a.play.mark() == a.marked) {
+				++marked;
+				if (!was.table.empty() && !lab::tear_moves(was, scene).empty()) {
+					const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
+					CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
+					with_slip.carried += with->carried();
+				}
+				for (int k = 0; k < 2; ++k) {
+					lab::OpticsFrames &f = k == 0 ? *with : *without;
+					Slip &r = k == 0 ? with_slip : without_slip;
+					const lab::TearFrame t = (k == 0 ? tear_with : tear_without).frame(scene, [&](int x, int y, double rgba[4]) { f.shown(scene, x, y, rgba); });
+					if (t.judged) {
+						++r.judged;
+						r.worst = std::max(r.worst, t.share());
+						const std::string o50 = lab::check_O50(t, lab::TearLimits{});
+						r.broke += o50.empty() ? 0 : 1;
+						if (r.first.empty() && !o50.empty()) {
+							r.first = "frame " + std::to_string(i) + ": " + o50;
+						}
+					}
+				}
+			}
+		}
+		if (was.revision != scene.revision || was.table.empty()) {
+			was = scene;
+		}
+	}
+	MESSAGE(mark << ", its first " << quick << " frames " << faster << " times the frame: " << with_slip.judged << " frames judged; O50 does not hold in " << with_slip.broke << " with the slip (worst "
+				  << with_slip.worst << "; " << with_slip.first << "), " << without_slip.broke << " without (worst " << without_slip.worst << "; " << without_slip.first << "); " << with_slip.carried << " carried");
+	CHECK(with_slip.judged > 10);
+	CHECK(with_slip.carried > 0);
+}
+} // namespace
+
+TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixel a frame, takes its picture with it: a carried pixel whose state slipped from its part is traced at once, so O50 holds in every judged frame of the pour's tilt and fails in fewer of the righting's (whose rest is the draining liquid's own lag) than without the slip, none worse (Stage 1759)") {
+	// the righting, its first five frames four times the frame: without the slip O50 fails in four of its first 40 (31.5 % at
+	// worst), with it in one (26.8 %, frame 508: the liquid's lag inside the glass, out of this stage)
+	Slip with_slip, without_slip;
+	slip_turn("upright far", 4.0, 5, with_slip, without_slip);
+	CHECK(without_slip.broke > with_slip.broke); // (the self-test: the frames the slip mends)
+	CHECK(with_slip.worst < without_slip.worst);
+	// the tilt to pour, its first four frames four times the frame: O50 holds throughout, with the slip
+	Slip tilt_with, tilt_without;
+	slip_turn("tilt far", 4.0, 4, tilt_with, tilt_without);
+	CHECK(tilt_with.broke == 0);
+	CHECK(tilt_with.worst < tilt_without.worst);
 }
