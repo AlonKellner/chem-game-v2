@@ -308,3 +308,92 @@ TEST_CASE("wet powders: a drop too small to raise the level wets its share of a 
 	CHECK(way < 0.5 * first.row); // (not all of it)
 	CHECK(most <= MOST * way);
 }
+
+// (Stage 1753, SM1; the review) Grains that come with their liquid were never dry: damp sand tipped into an empty beaker (a tip
+// takes its pores' liquid with its grains, Stage 473) is drawn as damp as it is from the first frame its heap is seen. The law,
+// set before any number was read: no frame's row further from the heap's settled one than a twentieth of the way from dry to it
+TEST_CASE("wet powders: damp sand tipped into an empty beaker is drawn damp from its first frame, never dry and then darkening (Stage 1753)") {
+	constexpr double DT = 1.0 / 60.0;
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14]},
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.2}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})", why), why);
+	std::vector<Heap> frames;
+	for (int k = 0; k < 180; ++k) { // (3 s: past its fall, TIP_S)
+		ui->frame(DT);
+		frames.push_back(seen(*ui));
+	}
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		if (i.id == "beaker") {
+			MESSAGE("the beaker holds " << i.liquid_ml << " mL of liquid on " << i.solid_ml << " mL of sand");
+		}
+	}
+	const double settled = frames.back().row;
+	std::ostringstream told;
+	double far = 0.0;
+	int first = -1;
+	for (size_t k = 0; k < frames.size(); ++k) {
+		if (frames[k].px > 3) {
+			first = first < 0 ? static_cast<int>(k) : first;
+			far = std::max(far, std::fabs(frames[k].row - settled));
+		}
+		if (k < 24) {
+			told << " " << (frames[k].px > 3 ? frames[k].row : -1.0);
+		}
+	}
+	const double dry = 0.24396; // (the dry row of the same sand, the drop test's above)
+	MESSAGE("the tipped heap's row at 550 nm, frame by frame (-1: not yet seen):" << told.str() << "; settled " << settled << ", dry " << dry << "; furthest from settled " << far << ", first seen at frame " << first);
+	REQUIRE(first >= 0);
+	CHECK(settled < dry - 0.01); // (it is damp)
+	CHECK(far <= 0.05 * (dry - settled));
+}
+
+// (Stage 1753, SM1; the review) And as it dries: half of a small heap damp with a drop tipped out takes all of the drop with it
+// (a tip takes what the bed it leaves could keep), and the half left behind dries over 0.3 s, never at once. The law, set before
+// any number was read: no frame by more than a smoothstep's most of the way
+TEST_CASE("wet powders: half a damp small heap tipped out takes its drop, and the half left dries over 0.3 s, not at once (Stage 1753)") {
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3;
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 0.5, "particles": 500000}}},
+		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"water": {"g": 10}}},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 14]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	const Heap dry = seen(*ui);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.01})", why), why);
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(DT);
+	}
+	const Heap wet = seen(*ui);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 0.25})", why), why);
+	std::vector<double> rows{ wet.row };
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(DT);
+		rows.push_back(seen(*ui).row);
+	}
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		if (i.id == "beaker") {
+			MESSAGE("the beaker holds " << i.liquid_ml << " mL of liquid on " << i.solid_ml << " mL of sand");
+		}
+	}
+	double most = 0.0;
+	std::ostringstream told;
+	for (size_t k = 1; k < rows.size(); ++k) {
+		most = std::max(most, std::fabs(rows[k] - rows[k - 1]));
+	}
+	for (size_t k = 0; k < 24; ++k) {
+		told << " " << rows[k];
+	}
+	const double way = rows.back() - wet.row;
+	MESSAGE("the half left's row at 550 nm as it dries, frame by frame:" << told.str() << "; the way " << way << " (dry " << dry.row << ", wet " << wet.row << "), at most " << most << " a frame, " << most / way << " of it (the law's " << MOST << ")");
+	CHECK(way > 0.1 * dry.row); // (it dried)
+	CHECK(most <= MOST * way);
+}

@@ -64,6 +64,12 @@ heap all but vanished: "clear, like glass".
   on a small heap still wet its share at once: it now arrives whenever it changes the wet share by a 128th. Liquid taken
   whole at once (Stage 1710's `changes`, `take_liquid`) dries the bed by the same smoothstep, from as wet as it was. A
   hand's running pour is no arrival: the bed follows the liquid as it runs in (the pores as they fill), not this ease.
+  (The second review) A tip carries damp grains with their pores' liquid (`wet_with`), so an arrival keeps the bed that
+  was there before it (`Arriving::bed_ml`): one that came into no bed came with its grains, and what it wets is there at
+  once. While a pile tipped in from nothing is drawn falling (`TIP_S`, 0.4 s, longer than the ease), it is drawn as wet
+  as it is, not by the grains drawn landed so far: with all of its liquid in they would be wetter. A drop too small to
+  move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
+  takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
   or dry is as before, a damp one is between. One heap still has one row: the line between its wet foot and its dry top
   is the ledger's (C-35, narrowed to it).
@@ -99,6 +105,15 @@ heap all but vanished: "clear, like glass".
   1753)` (`lab_tests`; the review): the least a pour gives (0.076 mL) into a 250 mL beaker on 0.5 g of sand (0.19 mL of
   pores), the bench at half the scale: the row goes from 0.244 to 0.186 over 18 frames, at most 0.083 of the way in one
   (the law's 0.092). With the drop left out of the arrivals as before, it goes in one frame, and the test fails.
+- `wet powders: damp sand tipped into an empty beaker is drawn damp from its first frame, never dry and then darkening
+  (Stage 1753)` (`lab_tests`; the second review): 1 g of a jar's 2 g of sand damp with 0.2 g of water, tipped (it brings
+  0.197 mL) into an empty 250 mL beaker, 180 frames: its row 0.168 from the first frame its heap is seen to the last.
+  Before: 0.241 at first, darkening over 18 frames, then 0.147 for a frame as the ease ended before the fall, back to
+  0.169 over four (0.072 from settled at the most); the law, set first, a twentieth of the way from dry (0.0038).
+- `wet powders: half a damp small heap tipped out takes its drop, and the half left dries over 0.3 s, not at once (Stage
+  1753)` (`lab_tests`; the second review): the drop test's bench, then 0.25 g of its sand tipped into a dish, which takes
+  all of its 0.076 mL: the half left goes from 0.186 to 0.244 over 18 frames, at most 0.088 of the way in one (the law's
+  0.092). Before: in one frame.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
@@ -115,12 +130,3 @@ No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in
 No golden record, picture or digest moved: the branch's gate on 513d7218f passed (run 52642276373), and copper ore's
 golden records, the one experiment the gate left out whose bench holds sand, passed on the runners (run 52644493977). Every golden record, all 127, passed on the runners at 1019d54e1 (run 52661019530); the branch's gate on its tip, after the review's mends, passed (run 52668581425; 1,007 entries it reaches left to the train and main, as every branch gate leaves them).
 
-## Open questions
-
-- **Solids that come with their liquid.** The ease starts from what the liquid already there wets. A slurry poured into an
-  empty vessel would therefore be drawn dry and darken over 0.3 s. No pour does this today: a jug of stirred quartz silt
-  poured "all" brought 9.83 mL of water and none of its 0.19 mL of silt. A stage that carries solids in a pour should give
-  each arrival the bed it had before it.
-- **A drop drawn off whole at once** would dry its heap in one frame, because the drying ease needs the level to move. A
-  bed's pores keep a drop smaller than they hold: poured "all", the beaker kept 0.0756 of its 0.076 mL. So the drop leaves
-  only by evaporating, which is gradual.
