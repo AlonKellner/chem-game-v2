@@ -277,6 +277,46 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1755.2 (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
+
+- Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
+- Mended (the Judge's review of 1749): a vessel's outline is made once, upright, and moved and turned as it is drawn: a tilting pour's source cost 3.1 ms a frame (36.8 ms at 4x), now 0.005 ms (95th percentile); the close-zoom test reads the glass from the optical scene.
+- Mended (the Judge's second pictures): a pour's tilted source in the hand has its outline too, turned with the glass (it had none); the outline test now reads the glass from the optical scene (`Ui::optics()`), not from the ring's own geometry, standing, held, tilted past 30 degrees and carried by the keys.
+- **A pointer moving straight along the crowded shelf gets an outline at 1 of 7 stops (the card of the vessel it just left holds the hover, as on main since Stage 779; the follow-up stage "a card must not take the hover" mends it). A vessel seen very close has no outline on hover** (the Judge's ruling on the review of 10c53caaf; its own row, `closeoutline`, is for later): a hovered or held vessel whose ring would hold more than 120 thousand cells (about 2 ms) is not outlined, and its level eases to 0 and back with the zoom. A chosen vessel's ring is main's at every zoom. A ring is cut to the room's view; a centrifuge's tube held out of sight no longer takes its ring away; the joined line's way out is held frame by frame (`joined_level`).
+- `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour-target or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
+
+## 0.1755.1 (2026-12-29, Stage 1745; faint pour bars before the press)
+
+- `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars. The fourth review's four items are mended (a key on the hidden slider pins the choices as on main; the 8 px band above the top is the top; GAME_SPEC §13.3's note; the cancel case), and two sweeps hold it: by pointer over the pair's rectangle and 12 px round it, by keys over every element of the tree. The fifth and sixth reviews' mends: a key's press is never the faint pair's (`pair_takes`), recorded in the journal (bit 32) and given back to a replay as its own flag (`replay_keys`), so names, badges and cards replay as on main; sweep B presses the bench's squares, sweep A is held by a count of probes.
+
+## 0.1755.0 (2026-12-30, Stage 1755; what Stage 1752 also moved)
+
+- `docs/TDD_1755_WHAT_1752_ALSO_MOVED.md`. A fix forward of Stage 1752: `demo`'s, `dumas`'s and `ammine`'s records made again, whose vessels stand in a bath too, and
+  puzzle 41's log asked for its bath's melting, where it froze before the bath held as much water as ice.
+
+## 0.1752.0 (2026-12-29, Stage 1752; a vessel put in a bath is held in it)
+
+- `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
+  its foot 5 mm off the floor, whichever is the higher, and is raised as the bath rises. Puzzles 24, 28 and 41's ice baths hold as much water as
+  ice, so the rim is clear of the ice too. A supercooled tube's ice, ice that comes to rest on its floor, and floating ice packed anew within a
+  step are drawn going there over 0.3 s, not at once; a heap that stands out of its liquid stays as the first of it floats.
+
+## 0.1751.3 (2026-12-29, Stage 1737; a pour's tilt carried as a held vessel's move is)
+
+- `docs/TDD_1737_WHAT_TURNS.md`. A vessel that turns as it pours, is held tilted and is righted keeps its picture: each
+  pixel it bends takes the state of the pixel it came from under the turn (`CARRY_TURNED`, made afresh each frame from the
+  two lies, never a turn on a turn; nearest, never a blend), as a straight move's carry does; the stream as it narrows (a
+  small body that changed size, carried by nothing) is traced afresh that frame (`CARRY_FRESH`). O50 holds a turning
+  body's frames as any move's (the let-off for turns gone): frames over 20 % torn, outside the near marks, 43 on main and 7
+  now; seen at twice the scale (the near marks, measured, not recorded) 64 on main and 11 now. The eleven left (seven on the CPU, four on the GPU: the draining surface lagging as
+  the glass rights itself) are known wrong, a row a frame at its own share, until the rendering guard; eight frames of
+  the righting at a person's pace are held to main's own share in `test_tear` (the user, 2026-12-29). Of the carry records,
+  only the rows the user approved were written (the jump rows and those over another body: the jump shares rise, the
+  picture now steps with its truth where main's lagged); every other row is main's;
+  `bench/carry/poured.json` new. `lab_tests` kept.1 (Stage 1742's test): a shared corner's colour may differ from a pixel's
+  own corner's by 0.08 on the eye metric, read on the colours themselves (the user's "A", 2026-12-29: chosen after 3 of
+  1 564 800 samples differed, 0.025 the worst); O12 and the estimates stay bit for bit.
+
 ## 0.1751.2 (2026-12-29, Stage 1722; the goal list)
 - The goal strip is a list of rows (#n, a label, a small bar, a tick box), every game goal one; a row hovered brings a card with the goal's label, each term with its limit, what is there now and its state, and lights its vessel; a double click on it eases the view to the vessel; the old goals pill is gone. `docs/TDD_1722_GOAL_LIST.md`.
 

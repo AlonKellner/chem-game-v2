@@ -163,3 +163,28 @@ TEST_CASE("puzzles: 28, both of them solid and alone: dissolved hot, the saltpet
 	MESSAGE("  the second paper: " << grams_in(*l, "funnel_2", "sodium_chloride") << " g of salt, " << grams_in(*l, "funnel_2", "potassium_nitrate") << " g of saltpetre");
 	CHECK(all_met(*l));
 }
+
+TEST_CASE("puzzles: 28 as a player may do it, the bath stirred, the cup lifted out for a minute and put back: the saltpetre still comes, and no salt with it (Stage 1752)") {
+	auto l = bench_of("data/puzzles/both_alone.json");
+	must(*l, tip("powder", "cup", "potassium_nitrate"));
+	must(*l, tip("powder", "cup", "sodium_chloride"));
+	must(*l, stir("cup", true));
+	heat_to(*l, "cup", 65, 0.2);
+	must(*l, wait_s(60));
+	must(*l, stand_in("cup", "bath"));
+	must(*l, stir("bath", true));
+	must(*l, wait_s(300));
+	must(*l, place("cup", 7, 22));
+	must(*l, wait_s(60));
+	must(*l, stand_in("cup", "bath"));
+	CHECK(item(*l, "cup").held_cm >= 0.5 - 1e-6);
+	must(*l, tip("saltpetre_grain", "cup", "potassium_nitrate"));
+	must(*l, wait_s(900));
+	must(*l, stir("cup", false));
+	CHECK(item(*l, "cup").stands_in == "bath");
+	must(*l, place("cup", 7, 22));
+	filter(*l, "cup", "funnel", "flask", { "potassium_nitrate", "sodium_chloride" });
+	MESSAGE("the paper: " << grams_in(*l, "funnel", "potassium_nitrate") << " g of saltpetre, " << grams_in(*l, "funnel", "sodium_chloride") << " g of salt");
+	CHECK(grams_in(*l, "funnel", "potassium_nitrate") >= 8.0);
+	CHECK(grams_in(*l, "funnel", "sodium_chloride") < 0.05);
+}

@@ -216,3 +216,19 @@ TEST_CASE("puzzles: 41's wrong ways: the dish leaves a crust from both salts; th
 	REQUIRE(w != g.end());
 	CHECK_FALSE(w->met); // (no chloride, no sodium: only its nitrate and potassium keep it out)
 }
+
+TEST_CASE("puzzles: 41 as a player may do it, both pans in the bath at once, it stirred, one lifted out for a minute and put back: the crystals still tell the saltpetre water (Stage 1752)") {
+	auto l = bench_of(BENCH);
+	must(*l, stir("bath", true));
+	const double saltpetre = cold_back(*l, "cup_e", "pan_1", "", 1.5), salt = cold_back(*l, "cup_c", "pan_2", "", 1.5);
+	CHECK(item(*l, "pan_1").stands_in == "bath");
+	CHECK(item(*l, "pan_2").stands_in == "bath");
+	must(*l, nlohmann::json{ { "do", "place" }, { "item", "pan_1" }, { "at", { 30, 23 } } });
+	must(*l, wait_s(60));
+	must(*l, stand_in("pan_1", "bath"));
+	CHECK(item(*l, "pan_1").held_cm >= 0.5 - 1e-6);
+	must(*l, wait_s(600));
+	MESSAGE("saltpetre water " << saltpetre << " g, back in the ice " << solids(*l, "pan_1") << " g; salt water " << salt << " g, " << solids(*l, "pan_2") << " g");
+	CHECK(solids(*l, "pan_1") > 0.1);
+	CHECK(solids(*l, "pan_2") < 0.005);
+}
