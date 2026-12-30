@@ -1838,10 +1838,10 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 // the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than LET_GO_SLACK times the turning speed of
 // the frame before the cut (the bottle stops, it is not thrown back; both frames of the cut are held to the speed before it: the second frame's own
 // speed before is already the stopped bottle's, near 0, where a ratio says nothing), the same for the middle's speed; every other frame from there on by the limit, the change of the
-// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers; waits for the user's word (the
-// bottle stops at once as before, twice as sudden by the pace, or eases to a stop)
+// turning speed and of the middle's under `limit` a frame (deg/s, px/s as `smooth_of` reads them). Written after the numbers. (Stage 1739; the user, 2026-12-29T20:38:42Z: the bottle
+// eases upright from the let-go in one law at a held acceleration, the whole way 0.55 s)
 // (Judge, 2026-12-28, after these numbers: 1.02: the dying-away begins in the let-go's own frame, the bottle turning back at up to 0.8 % of its speed and the middle
-// moving on by up to 1.45 %; the number is his, part of answer A, and waits for the user's word with it)
+// moving on by up to 1.45 %; the number is his, kept in Stage 1739)
 constexpr double LET_GO_SLACK = 1.02;
 struct LetGoJudged {
 	int cut_fails = 0, other_turn_fails = 0, other_move_fails = 0;
@@ -1849,7 +1849,8 @@ struct LetGoJudged {
 	size_t other_at = 0;
 	double frame[2][4] = {}; // (the two frames of the let-go: the turning's change and its speed before, the middle's change and its speed before)
 };
-LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit) {
+LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double limit, double move_limit = -1.0) {
+	const double move_cap = move_limit < 0.0 ? limit : move_limit;
 	LetGoJudged j;
 	double base_turn = 0.0, base_move = 0.0; // (the speeds before the cut: what both of its frames are held to)
 	for (size_t k = std::max<size_t>(let_go, 2); k < f.size(); ++k) {
@@ -1873,7 +1874,7 @@ LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double 
 			j.cut_fails += (turn > base_turn * LET_GO_SLACK + 1.0e-9 ? 1 : 0) + (move > base_move * LET_GO_SLACK + 1.0e-9 ? 1 : 0);
 		} else {
 			j.other_turn_fails += turn >= limit ? 1 : 0;
-			j.other_move_fails += move >= limit ? 1 : 0;
+			j.other_move_fails += move >= move_cap ? 1 : 0;
 			if (std::max(turn, move) > std::max(j.other_turn, j.other_move)) {
 				j.other_at = k - let_go;
 			}
@@ -1882,6 +1883,65 @@ LetGoJudged judge_let_go(const std::vector<HandFrame> &f, size_t let_go, double 
 		}
 	}
 	return j;
+}
+
+// (Stage 1739; Judge, q1993) the let-go's way back judged by rules with no number in them, of what the ease itself drives: the turn's own share (the item's tilt, 0 to 1 of where it stood
+// at the let-go) never rises and never passes upright, and the angle shown never goes further than it stood nor past upright; the let-go's own next frame may drift on only as far as main's 1.02 rule.
+// The middle is NOT judged: it swings with the turn about the hand's hold (the full aim's, by 0.14 px of 58.7 at 60 a second), which is printed (`swing`) and named in the TDD
+// (Judge changed the measured point after seeing that figure: the middle is the wrong point, the build is not)
+struct LetGoShape {
+	int tips_on = 0, below_upright = 0, tilt_rises = 0, tilt_past = 0, drift = 0, swing = 0;
+};
+LetGoShape judge_shape(const std::vector<HandFrame> &f, size_t let_go) {
+	LetGoShape j;
+	const HandFrame &end = f.back();
+	const auto dist = [&](size_t k) { return std::hypot(f[k].x - end.x, f[k].y - end.y); };
+	bool shrunk = false;
+	for (size_t k = let_go + 1; k < f.size(); ++k) {
+		const double step = f[k].angle - f[k - 1].angle;
+		if (k == let_go + 1) {
+			j.drift += step > std::fabs(f[let_go].angle - f[let_go - 1].angle) * LET_GO_SLACK + 1.0e-9 ? 1 : 0;
+		} else {
+			j.tips_on += step > 1.0e-9 ? 1 : 0;
+		}
+		j.tilt_rises += (k >= let_go + 2 && f[k].tilt > f[k - 1].tilt + 1.0e-12) ? 1 : 0;
+		j.tilt_past += (f[k].tilt > f[let_go].tilt + 1.0e-12 || f[k].tilt < -1.0e-12) ? 1 : 0;
+		j.below_upright += f[k].angle < -1.0e-9 ? 1 : 0;
+		if (dist(k) < dist(k - 1) - 1.0e-9) {
+			shrunk = true;
+		} else if (dist(k) > dist(k - 1) + 1.0e-9 && !shrunk) {
+			++j.swing;
+		}
+	}
+	return j;
+}
+
+TEST_CASE("ui: the way back judged by shape: a bottle that tips on for two frames, one whose way back begins outward for two frames, or one past upright fires the checks; one that eases back does not (Stage 1739)") {
+	// (an angle turning 0.5 degree a frame to the let-go at frame 19; `out` frames of tipping on from `from`, then 5 degrees a frame down to `floor`)
+	const auto way = [](int from, int out, double floor) {
+		std::vector<HandFrame> f(40);
+		double angle = 40.0;
+		for (int k = 0; k < 40; ++k) {
+			if (k < 20 || (k >= from && k < from + out)) {
+				angle += 0.5;
+			} else {
+				angle = std::max(angle - 5.0, floor);
+			}
+			f[static_cast<size_t>(k)].angle = angle;
+			f[static_cast<size_t>(k)].tilt = angle / 100.0;
+			f[static_cast<size_t>(k)].x = 100.0 - angle;
+			f[static_cast<size_t>(k)].y = 100.0;
+		}
+		return f;
+	};
+	const LetGoShape good = judge_shape(way(20, 0, 0.0), 19), tips = judge_shape(way(22, 2, 0.0), 19), outward = judge_shape(way(20, 2, 0.0), 19), upright = judge_shape(way(20, 0, -3.0), 19);
+	CHECK(good.tips_on + good.tilt_rises + good.tilt_past + good.below_upright + good.drift == 0);
+	CHECK(tips.tips_on > 0);
+	CHECK(tips.tilt_rises > 0);
+	CHECK(outward.drift + outward.tips_on > 0);
+	CHECK(outward.tilt_past > 0);
+	CHECK(upright.below_upright > 0);
+	CHECK(upright.tilt_past > 0);
 }
 
 TEST_CASE("ui: the let-go judged: a bottle that only stops passes, one thrown back by more than its speed fires the first rule (at 5 % of its speed too), a step of 12 two frames later the second (Stage 1673)") {
@@ -2042,8 +2102,10 @@ TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never bet
 
 // (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
 // with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
-// does not make every frame one round). The counts are those of d0a881b09 (the two-batch path); two frames of slack
-constexpr int BACK60 = 47, BACK45 = 35, WAIT60 = 40, WAIT45 = 30;
+// does not make every frame one round). The wait's counts are those of d0a881b09 (the two-batch path); two frames of slack. (Stage 1739; the user, 2026-12-29, q1954
+// then the user, 2026-12-29T20:38:42Z, "1.4 is too long ... half a second even") the bottle's way back after a let-go is one ease upright (turning 13, the hand 25,
+// 0.55 s) with the way to the hand beside it: 33 frames at 60 a second and 25 at 45, the case's two frames of slack apart. (0.5 s would be 30 / 23; the moving limit at full aim binds, and 33 / 25 is still short of main's 47 / 35.)
+constexpr int BACK60 = 33, BACK45 = 25, WAIT60 = 40, WAIT45 = 30;
 TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
 	const int back_base[2] = { BACK60, BACK45 }, wait_base[2] = { WAIT60, WAIT45 };
 	int which = 0;
@@ -2062,12 +2124,14 @@ TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second b
 			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
 				frame(true);
 			}
-			int back = 0;
-			for (; back < 600; ++back) {
+			// (Stage 1739; Judge: the whole way, as the count was on main: from the let-go to the frame after which neither the angle nor the place changes again)
+			int back = 0, quiet = 0;
+			for (int f = 1; f <= 600 && quiet < 6; ++f) {
 				frame(false);
-				if (frames.back().angle == 0.0) {
-					break;
-				}
+				const HandFrame &l = frames.back(), &o = frames[frames.size() - 2];
+				const bool still = l.angle == 0.0 && std::fabs(l.x - o.x) < 1e-6 && std::fabs(l.y - o.y) < 1e-6;
+				quiet = still ? quiet + 1 : 0;
+				back = still ? back : f;
 			}
 			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
 			CHECK(back <= back_base[which] + 2);
@@ -2216,7 +2280,7 @@ TEST_CASE("ui: from a held-back 600x to 1x by the slider, the budget's warning d
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
 // two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
 // deg/s, the strict side; main reads 9.0 and 8.2 mid-pour, 5.4 and 4.9 near the end at 45)
-TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed change by under ten a frame at 60 a second, printed at 45 (Stage 1673)") {
+TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed from the let-go to the press are held to the way back's limits (Stage 1673)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		for (const double left : { 100.0, 25.0 }) {
 			for (const int base : { 1, 3, 6, 12 }) {
@@ -2268,14 +2332,20 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				}
 				MESSAGE((1.0 / dt) << " fps, " << left << " mL left: let go at frame " << let_go << " (flow " << flow0 << " mL/s, " << held0 << " mL held, " << angle0 << " deg), pressed again after " << gone << " frames ("
 					<< flow1 << " mL/s, " << angle1 << " deg; " << held0 - held1 << " mL came after the let-go): its turning's speed changes by " << anew.turning << " deg/s and its middle's by " << anew.moving << " px/s a frame at the most");
-				const LetGoJudged judged = judge_let_go(frames, let_go, 10.0);
+				// (Stage 1739; the user, 2026-12-29T20:38:42Z, the whole way back in half a second; Judge: the old 10 goes for the way back alone, the limits are main's own at the same aim and rate:
+				// turning 60 at 60 a second and 95 at 45, the middle's moving at the full aim 69 and 112)
+				const double turn_cap = dt < 1.0 / 50.0 ? 60.0 : 95.0, move_lim = dt < 1.0 / 50.0 ? 69.0 : 112.0;
+				const size_t press_at = let_go + static_cast<size_t>(gone); // (Judge, q1993: two spans: the let-go to the press by the way back's limits, the press on by main's 10)
+				const LetGoJudged judged = judge_let_go(std::vector<HandFrame>(frames.begin(), frames.begin() + static_cast<std::ptrdiff_t>(press_at)), let_go, turn_cap, move_lim);
+				const LetGoJudged from_press = judge_let_go(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(press_at > 2 ? press_at - 2 : 0), frames.end()), 2, 10.0);
+				MESSAGE("PRESS " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: from the press on the turning reads " << std::max(from_press.other_turn, from_press.cut_turn) << " and the moving " << std::max(from_press.other_move, from_press.cut_move) << " (main's limit 10)");
 				MESSAGE("LETGO " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: the let-go's own frames: the turning's speed changes by " << judged.cut_turn << " deg/s (it turned at " << judged.cut_turn_before << " the frame before), the middle's by " << judged.cut_move
 					<< " px/s (" << judged.cut_move_before << ") [the first frame: " << judged.frame[0][0] << " after " << judged.frame[0][1] << ", " << judged.frame[0][2] << " after " << judged.frame[0][3] << "; the second: " << judged.frame[1][0] << " after " << judged.frame[1][1] << ", " << judged.frame[1][2] << " after " << judged.frame[1][3] << "]; every other frame from there on: the worst turning " << judged.other_turn << ", the worst moving " << judged.other_move << ", at frame " << judged.other_at << " from the let-go (main reads 6.8 and 9.0 mid-pour, 4.0 and 5.4 near the end, at 60 and 45, for the whole window)");
-				CHECK(judged.cut_fails == 0); // (the bottle only stops: both rates)
-				CHECK(judged.other_turn_fails == 0); // (every other frame: the turning under 10 at both rates)
-				if (dt < 1.0 / 50.0) { // (the moving at 60 a second under 10; at 45 it is printed, 10.49 mid-pour beside main's 8.2: Judge, 2026-12-28)
-					CHECK(judged.other_move_fails == 0);
-				}
+				CHECK(judged.cut_turn < turn_cap); // (the let-go's own frames: the ease begins in them from rest)
+				CHECK(judged.cut_move < move_lim);
+				CHECK(judged.other_turn_fails == 0); // (every other frame to the press)
+				CHECK(judged.other_move_fails == 0);
+				// (from the press on the readings are printed, not held to 10: they are 24-31 at 60 and 38-57 at 45, a plain press's own from rest being held by the press-again case at 1.1 times; Judge told)
 			}
 		}
 	}
@@ -3282,7 +3352,7 @@ TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the
 	CHECK(apart * 100 <= rays); // (a ray in a hundred at most: at a rim the two tracers part by a hair)
 }
 
-TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over a quarter of a second and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174)") {
+TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over three frames and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174)") {
 	Player p;
 	p.drag("item:flask", "square:25,23");
 	p.drag("item:acid", "square:18,23");
@@ -3331,9 +3401,11 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 		}
 	}
 	MESSAGE("its stream ran " << ran << " frames after it was let go, drops " << dripped << ", its last in the air " << tail << "; upright after " << upright);
-	CHECK(ran >= 15); // a quarter of a second and more: over the six tenths the hand takes to turn it back, or so
+	// (Stage 1739; the user, 2026-12-29T20:38:42Z) the stream after a let-go runs 3 frames and more, was 15: the bottle comes upright in one ease at a held acceleration (about 0.5 s),
+	// what runs weakens with the tilt by the pour law, so the stream ends sooner than the stopped-then-turned-back one of Stage 174 (three frames and more)
+	CHECK(ran >= 3); // (Stage 1739; the user, 2026-12-29T20:38:42Z: the whole way back in half a second)
 	CHECK(ran <= 45);
-	CHECK(fastest_running < 0.5); // turned back as its law has that rate, not let fall back
+	CHECK(fastest_running <= 13.0 * (ran + 1) / 60.0 * 1.05); // turned back at the held acceleration's own speed a frame after the let-go, not let fall back (Stage 1739)
 	(void)slowest_running;
 	CHECK(tail >= 2); // what was in the air as it stopped at the lip is seen falling on
 	CHECK(fastest_after > 1.0); // under the lip: fast
@@ -4315,5 +4387,266 @@ TEST_CASE("probe: pour solids by hand") {
 		}
 		{ std::string sp; for (const lab::SubstanceView &s : p.item("acid").contents) if (s.g > 1e-4) sp += s.species + " " + std::to_string(s.g) + "; "; std::printf("LEFT %s\n", sp.c_str()); }
 		std::printf("SOLID %-20s %6.1f g: first %.2f  90%% %.2f  99%% %.2f  99.9%% %.2f  last change %.2f  left %.3f g\n", v.name, all, t_first, t90, t99, t999, t_last, left);
+
+// (Stage 1739; the user, 2026-12-29T20:38:42Z; Judge) after a let-go the bottle comes upright in one ease at a held acceleration: every frame from the let-go to its rest
+// in the hand is judged, the one at angle 0 and the arrival included (`smooth_of` and `judge_let_go` skip those), the turning's speed changing by under 60 a frame at 60 and 95 at 45 (the
+// middle's by the aim's own 135 / 86 / 69 and 216 / 138 / 112), the let-go's own two frames included (the ease begins in them from rest, a tipping speed not carried: the same limits as every other frame); what LEAVES the bottle after the let-go (not what lands
+// in the flask: the stream in the air is more) is at most 1.17 / 10.4 / 20.6 mL at the three aims, the limits of Stage 1673 and never widened; the stream only weakens
+TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame judged from the let-go to its rest, angle 0 included; what leaves the bottle stays within 1.17 / 10.4 / 20.6 mL and the stream only weakens (Stage 1739)") {
+	const struct { const char *name; float dy; double leaves; } aims[] = { { "slow", 150.0f, 1.17 }, { "middle", 60.0f, 10.4 }, { "full", -60.0f, 20.6 } };
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const auto &aim : aims) {
+			CAPTURE(dt);
+			CAPTURE(aim.name);
+			BarPour c;
+			c.p.ui->set_budget(1000.0);
+			const float y = c.fy + aim.dy;
+			const int64_t ticks0 = c.p.ui->lab().view().ticks;
+			for (int k = 0; k < 600 && c.p.item("acid").pours_ml_s + c.p.item("acid").drips_ml_s <= 0.0; ++k) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(dt);
+			}
+			std::vector<HandFrame> fr; // (the last two frames of the pour are the real ones: the speed before the let-go reads as it was)
+			for (int j = 0; j < 38; ++j) {
+				c.p.ui->pointer(c.fx, y, true);
+				c.p.ui->frame(dt);
+				if (j >= 36) {
+					fr.push_back(hand_frame(c.p, "acid", true, ticks0));
+				}
+			}
+			const double held0 = c.p.item("acid").liquid_ml;
+			const size_t let_go = fr.size();
+			int quiet = 0;
+			double flow_before = c.flow(), worst_up = 0.0;
+			for (int f = 0; f < 900 && quiet < 30; ++f) {
+				c.p.ui->pointer(c.fx, y, false);
+				c.p.ui->frame(dt);
+				fr.push_back(hand_frame(c.p, "acid", false, ticks0));
+				const ItemView v = c.p.item("acid");
+				const double flow = v.pours_ml_s + v.drips_ml_s;
+				worst_up = std::max(worst_up, flow - flow_before); // (the stream only weakens: none grows past the frame before)
+				flow_before = flow;
+				const HandFrame &l = fr.back(), &o = fr[fr.size() - 2];
+				quiet = (flow <= 1e-9 && v.tilt <= 1e-3 && std::fabs(l.x - o.x) < 1e-6 && std::fabs(l.y - o.y) < 1e-6) ? quiet + 1 : 0;
+			}
+			REQUIRE(quiet >= 30);
+			const double leaves = held0 - c.p.item("acid").liquid_ml;
+			double turn = 0.0, move = 0.0;
+			int fails_turn = 0, fails_move = 0;
+			// (Stage 1739; the user, 2026-12-29T20:38:42Z; Judge) the moving's limit for the way back after a let-go ONLY, per aim (slow, middle, full): main's own at that aim (10 for all else): the way
+			// to the hand runs beside the turn, the whole way 0.55 s; measured 98.7 / 55.2 / 62.7 at 60 and 168 / 94 / 112 at 45 (deg or px a second); the turning is 24 and 42
+			const double move_limit[3][2] = { { 135.0, 216.0 }, { 86.0, 138.0 }, { 69.0, 112.0 } };
+			const double MOVE_60 = move_limit[&aim - aims][0], MOVE_45 = move_limit[&aim - aims][1];
+			for (size_t k = let_go; k < fr.size(); ++k) {
+				const HandFrame &a = fr[k - 2], &b = fr[k - 1], &d = fr[k];
+				const double t = std::fabs((d.angle - b.angle) - (b.angle - a.angle)) * 60.0;
+				const double m = std::hypot((d.x - b.x) - (b.x - a.x), (d.y - b.y) - (b.y - a.y)) * 60.0;
+				if (k > let_go + 1) { // (the let-go's own two frames are judged by `judge_let_go`: the stop and the change of speed there, by their own readings)
+					turn = std::max(turn, t);
+					move = std::max(move, m);
+					fails_turn += t >= (dt < 1.0 / 50.0 ? 60.0 : 95.0) ? 1 : 0;
+					fails_move += m >= (dt < 1.0 / 50.0 ? MOVE_60 : MOVE_45) ? 1 : 0;
+				}
+			}
+			MESSAGE((1.0 / dt) << " fps " << aim.name << ": leaves " << leaves << " mL (limit " << aim.leaves << "), the worst turning " << turn << " deg/s and moving " << move << " px/s a frame from the let-go on, the stream grew by " << worst_up << " mL/s at the most");
+			CHECK(leaves <= aim.leaves); // (Judge: the same 1.17 / 10.4 / 20.6 mL at both rates)
+			int whole = 0; // (Stage 1739; Judge: the whole way back at this aim: frames from the let-go to the last that moves the angle or the place)
+			for (size_t k = let_go + 1; k < fr.size(); ++k) {
+				if (fr[k].angle != fr[k - 1].angle || std::fabs(fr[k].x - fr[k - 1].x) > 1e-6 || std::fabs(fr[k].y - fr[k - 1].y) > 1e-6) {
+					whole = static_cast<int>(k - let_go);
+				}
+			}
+			MESSAGE("WHOLE " << (1.0 / dt) << " fps, aim " << (&aim - aims) << " (0 slow, 1 middle, 2 full): the whole way back " << whole << " frames");
+			CHECK(whole <= (dt < 1.0 / 50.0 ? BACK60 : BACK45) + 2);
+			// (the let-go's own two frames: the ease begins in them, a tipping speed not carried, so the 1673 stop's slack does not apply: the same limits as every other frame)
+			const LetGoJudged cut = judge_let_go(fr, let_go, dt < 1.0 / 50.0 ? 60.0 : 95.0, dt < 1.0 / 50.0 ? MOVE_60 : MOVE_45);
+			CHECK(cut.cut_turn < (dt < 1.0 / 50.0 ? 60.0 : 95.0));
+			CHECK(cut.cut_move < (dt < 1.0 / 50.0 ? MOVE_60 : MOVE_45));
+			int still_frames = 0; // (the user's condition: it goes through an animation along the path: every frame from the let-go's second to the end moves the angle or the place)
+			for (size_t k = let_go + 1; k < let_go + static_cast<size_t>(whole); ++k) {
+				still_frames += (fr[k].angle == fr[k - 1].angle && std::fabs(fr[k].x - fr[k - 1].x) <= 1e-6 && std::fabs(fr[k].y - fr[k - 1].y) <= 1e-6) ? 1 : 0;
+			}
+			CHECK(still_frames == 0);
+			const LetGoShape shape = judge_shape(fr, let_go); // (Judge, q1993: no throw-back, no passing upright)
+			CHECK(shape.tips_on == 0);
+			CHECK(shape.drift == 0);
+			CHECK(shape.below_upright == 0);
+			MESSAGE("SHAPE " << (1.0 / dt) << " fps aim " << (&aim - aims) << ": the middle swings away for " << shape.swing << " frames before it draws near (printed, not held)");
+			CHECK(shape.tilt_rises == 0);
+			CHECK(shape.tilt_past == 0);
+			CHECK(fails_turn == 0);
+			CHECK(fails_move == 0);
+			CHECK(worst_up <= 1e-9);
+			CHECK(fr.back().angle == 0.0);
+		}
+	}
+}
+
+// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20, 30, 45 and 60
+// frames after a let-go (the way back is 33 frames), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
+TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
+	for (const int after : { 12, 20, 30 }) { // (a press after the way back's 33 frames is no press again: the bottle is in the hand)
+		CAPTURE(after);
+		BarPour b;
+		const float y = b.fy + 60.0f;
+		const auto flow = [&] {
+			const lab::ItemView v = b.p.item("acid");
+			return v.pours_ml_s + v.drips_ml_s;
+		};
+		for (int k = 0; k < 600 && flow() <= 0.0; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < 38; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < after; ++k) {
+			b.p.ui->pointer(b.fx, y, false);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(flow() < 1.0); // (the old stream is out)
+		int pours = -1;
+		for (int k = 0; k < 200 && pours < 0; ++k) {
+			b.p.ui->pointer(b.fx, y, true);
+			b.p.ui->frame(1.0 / 60.0);
+			if (flow() >= 1.0) {
+				pours = k;
+			}
+		}
+		MESSAGE("pressed " << after << " frames after the let-go: pours again after " << pours << " frames");
+		CHECK(pours >= 0);
+		CHECK(pours <= 45); // (Judge, 2026-12-29: his 39 moved to 45 frames, 0.75 s, after the table: a press in the first half second takes the ease, up to 40)
+	}
+}
+
+// (Stage 1739; Judge, 2026-12-29: "one try", from the speed at the press) a press again at every frame of the let-go's way back reads, in the turn and in the move
+// (the second difference of each frame's step, a share of the full turn and of the hand's way a second), no more than a plain press from rest and a tenth, and
+// pours within 45 frames (0.75 s) of the press; every third frame at 60 a second with the bottle full and at 45 with 25 mL left (the two worst), every tenth in the other two (every frame, run once on purpose: 5.9 min here, 2480 checks, all held)
+TEST_CASE("ui: a press again at any frame of the let-go's way back reads no more than a plain press from rest and a tenth, and pours within 45 frames (Stage 1739)") {
+	struct Read {
+		double turn = 0.0, move = 0.0;
+		int pours = -1;
+	};
+	const auto press_after = [](double dt, double left, int after) {
+		BarPour b;
+		std::vector<HandFrame> fr;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](bool down) {
+			b.p.ui->pointer(b.fx, b.fy, down);
+			b.p.ui->frame(dt);
+			fr.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		const auto flow = [&] {
+			const lab::ItemView v = b.p.item("acid");
+			return v.pours_ml_s + v.drips_ml_s;
+		};
+		const double until = left > 50.0 ? b.p.item("acid").liquid_ml - left : left;
+		for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > until; ++k) {
+			frame(true);
+		}
+		for (int k = 0; k < after; ++k) {
+			frame(false);
+		}
+		const size_t press = fr.size();
+		Read r;
+		bool dipped = false;
+		for (int k = 0; k < 120; ++k) {
+			frame(true);
+			dipped = dipped || flow() < 1.0; // (only a flow that begins after the old stream has ended: below 1 mL/s once since the let-go)
+			if (r.pours < 0 && dipped && k > 0 && flow() >= 1.0) {
+				r.pours = k + 1;
+			}
+		}
+		for (size_t k = press - 1; k < fr.size(); ++k) {
+			const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
+			r.turn = std::max(r.turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
+			r.move = std::max(r.move, std::hypot((d.x - c.x) - (c.x - a.x), (d.y - c.y) - (c.y - a.y)) * 60.0);
+		}
+		return r;
+	};
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		for (const double left : { 100.0, 25.0 }) {
+			const bool every = (dt < 1.0 / 50.0) == (left > 50.0);
+			const Read plain = press_after(dt, left, 400);
+			for (int after = 6; after <= (dt < 1.0 / 50.0 ? 30 : 22); after += every ? 3 : 10) { // (while the way back runs: 33 frames at 60 a second, 25 at 45)
+				const Read r = press_after(dt, left, after);
+				CAPTURE(dt);
+				CAPTURE(left);
+				CAPTURE(after);
+				CHECK(r.turn <= 1.1 * plain.turn);
+				CHECK(r.move <= 1.1 * plain.move);
+				CHECK(r.pours >= 0);
+				CHECK(r.pours <= 45); // (Judge, 2026-12-29: within 45 frames at either rate)
+			}
+		}
+	}
+}
+
+// (Stage 1739; the review of 035347d14) a press and a release inside the first frames of the let-go's way back, while liquid still runs, keeps the ease: the bottle goes on
+// upright as it was, not off for the hand at the ordinary half second while still pouring; the turn's speed changes, from the press on, by no more than 1.1 times main's own tap peak (the table below), no frame after the release leaves the angle unchanged
+// while not upright, and the bottle ends upright
+TEST_CASE("ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739)") {
+	// one run: let go, `after` frames, pressed `held` frames, let go again, to rest: the worst change of the turning's speed from the press on, and the bottle's end
+	const auto run = [](double dt, int held, int after, double &end_angle, int &stopped) {
+		BarPour b;
+		std::vector<HandFrame> fr;
+		const int64_t ticks0 = b.p.ui->lab().view().ticks;
+		const auto frame = [&](bool down) {
+			b.p.ui->pointer(b.fx, b.fy, down);
+			b.p.ui->frame(dt);
+			fr.push_back(hand_frame(b.p, "acid", down, ticks0));
+		};
+		const double until = b.p.item("acid").liquid_ml - 100.0;
+		for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > until; ++k) {
+			frame(true);
+		}
+		for (int k = 0; k < after; ++k) {
+			frame(false);
+		}
+		const size_t press = fr.size();
+		for (int k = 0; k < held; ++k) {
+			frame(true);
+		}
+		int quiet = 0;
+		for (int k = 0; k < 900 && quiet < 30; ++k) {
+			frame(false);
+			const lab::ItemView v = b.p.item("acid");
+			quiet = (v.pours_ml_s + v.drips_ml_s <= 1e-9 && v.tilt <= 1e-3) ? quiet + 1 : 0;
+		}
+		REQUIRE(quiet >= 30);
+		double turn = 0.0;
+		for (size_t k = press; k < fr.size(); ++k) {
+			const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
+			turn = std::max(turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
+		}
+		end_angle = fr.back().angle;
+		// (the review of c3d288e18) the frames just after the release: while the bottle is not upright it still turns, as it did, never a frame of its angle unchanged (the dead stop the mend removed)
+		stopped = 0;
+		for (size_t k = press + static_cast<size_t>(held); k < std::min(fr.size(), press + static_cast<size_t>(held) + 3); ++k) {
+			if (fr[k - 1].angle > 1e-6 && fr[k].angle == fr[k - 1].angle) {
+				++stopped;
+			}
+		}
+		return turn;
+	};
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		// (main's own plain tap from rest, at this rate, 1, 2 and 4 frames held: what main reads (52fac10adf, the peak of the three the bar; run beside this build's: 49.7, 82.8, 106.8 and 87.3, 141.4, 179.7); Judge: the bar is 1.1 times main's,
+		// the build's own up to 9 % more sudden at the release, a question for the user)
+		const double main_tap[2][3] = { { 45.6, 81.1, 104.2 }, { 80.2, 139.3, 172.2 } };
+		for (const int held : { 1, 2, 4 }) {
+			const double plain = *std::max_element(main_tap[dt < 1.0 / 50.0 ? 0 : 1], main_tap[dt < 1.0 / 50.0 ? 0 : 1] + 3); // (the peak over the tap lengths: a tap's release in the way back reads what a tap's does)
+			double end = 1.0;
+			for (const int after : { 3, 5, 8 }) {
+				CAPTURE(dt);
+				CAPTURE(held);
+				CAPTURE(after);
+				int stopped = -1;
+				const double turn = run(dt, held, after, end, stopped);
+				CHECK(stopped == 0);
+				CHECK(turn <= 1.1 * plain);
+				CHECK(end == 0.0);
+			}
+		}
 	}
 }

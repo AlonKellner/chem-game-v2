@@ -239,7 +239,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top 
 	held("acid", "cup_a", [&] { return p.item("acid")->liquid_ml < 0.5; }); // all of it
 	p.frames(60 * 5);
 	// the oil, to the line: let go while a little is left, since the beaker pours on as it turns back upright
-	held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < 7.5; });
+	held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < 3.75; }); // (Stage 1739: the middle of the window common to 60 and 45 fps, 3.5 to 4.0 g, that the half-second way back leaves, below)
 	held("layers", "cup_b", [&] { return p.item("layers")->liquid_ml < 0.5; }); // the water after
 	p.frames(60 * 5);
 	CHECK(all_met(p.ui->lab()));
@@ -788,4 +788,67 @@ TEST_CASE("puzzles: 15, water three ways: the cup boils empty waiting at 100 C, 
 	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
 	CHECK(all_met(*l));
 	CHECK(item_of(l->view(), "tube").celsius < -5.0);
+}
+
+// (Stage 1739, Judge 2026-12-29) the oil of puzzle 1 let go with 3.5, 3.75 or 4.0 g left in the beaker wins the step at 60 and at 45 frames a second: the oil in C (20 g or more), the water
+// in B with 1.5 g of oil or less, nothing carried along. With the way back as quick as it is (half a second, the user's 2026-12-29T20:38:42Z), the beaker pours on about 4 g after the let-go, where it poured on all that was
+// left (7.5 g or more) before; the window (main: 7.5 to 8.5 g, now 3.0 to 4.0 g at 60 and 3.5 to 5.0 g at 45) is as wide in grams, 1 g (at 60 fps 0.017 s of held time against main's 0.033 s: a frame step narrower)
+TEST_CASE("puzzles: the oil of the first puzzle let go at either end of its window and at its middle wins the step, at 60 and 45 frames a second (Stage 1739)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+	for (const double left : { 4.0, 3.75, 3.5 }) {
+		std::string why;
+		lab::Pupil p;
+		p.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, data_file), why);
+		REQUIRE_MESSAGE(p.ui->puzzles(pupil::puzzles_from_one(), why, data_file), why);
+		p.frames(2);
+		const auto click = [&](const std::string &what) {
+			lab::TutorialGesture g;
+			g.what = what;
+			REQUIRE_MESSAGE(p.person(g, why), what << ": " << why);
+			p.frames(10);
+		};
+		click("menu:experiments");
+		click("menu:puzzles");
+		click("experiment:pour_apart");
+		const auto held = [&](const std::string &from_id, const std::string &to_id, const std::function<bool()> &until) {
+			const lab::ItemView v = *p.item(from_id);
+			const std::string home = "square:" + std::to_string(v.col) + "," + std::to_string(v.row);
+			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+			REQUIRE(p.ui->locate("item:" + from_id, x0, y0));
+			p.move(x0 - 200, y0 - 100, x0, y0, false);
+			p.ui->pointer(x0, y0, true);
+			p.frame(1.0 / 60.0);
+			p.ui->pointer(x0, y0, false);
+			p.frames(10);
+			REQUIRE_MESSAGE(p.target("item:" + to_id, x1, y1, why), why);
+			p.move(x0, y0, x1, y1, false);
+			p.ui->pointer(x1, y1, true);
+			int f = 0;
+			for (; f < 60 * 60 && !until(); ++f) {
+				p.frame(dt);
+			}
+			p.ui->pointer(x1, y1, false);
+			p.frames(120);
+			click(home);
+		};
+		const auto g_in = [&](const std::string &id, const std::string &species) { return lab::grams(*p.item(id), species); };
+		held("acid", "cup_a", [&] { return p.item("acid")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		held("layers", "cup_c", [&] { return g_in("layers", "cyclohexane") < left; });
+		held("layers", "cup_b", [&] { return p.item("layers")->liquid_ml < 0.5; });
+		p.frames(60 * 5);
+		const auto &g = p.ui->lab().view().goals;
+		const bool win = !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
+		std::string unmet;
+		for (const lab::Goal &x : g) {
+			unmet += x.met ? "" : " " + x.id;
+		}
+		CAPTURE(dt);
+		CAPTURE(left);
+		CAPTURE(unmet);
+		CHECK(win);
+	}
+	}
 }
