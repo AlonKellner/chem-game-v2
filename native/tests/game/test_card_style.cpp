@@ -208,7 +208,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 	CHECK(hover.radius == knob.radius);
 	CHECK(knob.shadow == 0);
 	CHECK(hover.edge_colour == knob.edge_colour);
-	// a goal's row (Stage 1722: 312 by 22 at (12, 76), as wide as its label needs, no less), rounded, edged, no shadow: the same look
+	// a goal's row (Stage 1722: 312, Stage 1758: 352 by 22 at (12, 76), as wide as its label needs, no less), rounded, edged, no shadow: the same look
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
 		{"id": "dish", "at": [0, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3,
@@ -220,7 +220,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 		ui->frame(1.0 / 60.0);
 		ui->draw();
 	}
-	const Look chip = look_at(*ui, 12.0f, 76.0f, 312.0f, 22.0f);
+	const Look chip = look_at(*ui, 12.0f, 76.0f, 352.0f, 22.0f);
 	REQUIRE(chip.found);
 	CHECK(chip.radius > 0.0f);
 	CHECK(chip.shadow == 0);
