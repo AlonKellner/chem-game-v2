@@ -123,8 +123,7 @@ bool one(const V &v, const char *what, double fill_g, const char *extra, double 
 
 TEST_CASE("probe: line overshoot by vessel") {
 	const char *only = std::getenv("PROBE_FPS");
-	const double share_let_go = std::getenv("PROBE_LETGO") ? std::atof(std::getenv("PROBE_LETGO")) : 1.0;
-	for (const double fps : { 30.0, 45.0, 60.0, 120.0 }) {
+	for (const double share_let_go : { 0.99, 0.95, 0.8, 0.5 }) for (const double fps : { 30.0, 45.0, 60.0, 120.0 }) {
 		if (only != nullptr && std::atof(only) != fps) {
 			continue;
 		}
