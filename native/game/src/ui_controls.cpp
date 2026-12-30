@@ -2184,7 +2184,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			const double h = seconds / steps;
 			// (the one law, for the turn and for the way to the hand: the held acceleration `acc`, the slowing, once begun, the one that reaches rest at the target exactly,
 			// v^2 / 2x: acc where it begins, and no speed left to cut as it arrives)
-			const auto ease_step = [h, this](double &at, double &vel, double to, double acc) { const double u = std::min(1.0, soft_t / LETGO_RAMP); ease_law(at, vel, to, acc, h, u * u * (3.0 - 2.0 * u)); };
+			const auto ease_step = [step_h = h, this](double &ez_at, double &ez_vel, double ez_to, double ez_acc) { const double u = std::min(1.0, soft_t / LETGO_RAMP); ease_law(ez_at, ez_vel, ez_to, ez_acc, step_h, u * u * (3.0 - 2.0 * u)); };
 			const double eased_goal = toward ? 1.0 : 0.0; // (a press in the way back: the way to the hand turns round, to the pouring place)
 			const bool moves_hand = go_hand || toward;
 			// (Stage 1739, Judge: the whole way is one) the way to the hand begins in the first frame in which nothing leaves the lip, beside the turn
