@@ -886,7 +886,9 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 			}
 			const int r = sw.at(x, y);
 			++probes;
-			CHECK_MESSAGE((r >= 0) == inside, (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
+			// (a pixel exactly on an edge is the edge's own: the screen's float round trip decides it, so neither answer is held; one pixel either side is)
+			const bool on_edge = x == x0 || x == x1 || y == y0 || y == y1;
+			CHECK_MESSAGE((on_edge || ((r >= 0) == inside)), (at_text(x, y) + (inside ? " inside the rectangle: a pour begins" : " outside it: none does") + " (got " + std::to_string(r) + ")"));
 			if (r < 0) {
 				continue;
 			}
