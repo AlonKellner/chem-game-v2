@@ -83,7 +83,7 @@ passes on base: ui: a pour that would overflow what it pours into says so: the t
 ## The review's second round (BLOCK, d47f6f48f) and the mends
 
 - The faint pair's side is taken from the pointer as it moves (`Ui::pointer` calls `faint_follow`), not from a paint: a press with no frame between the move and the press, and a replay that draws none (`ScreenReplay`, `chem_tool replay --screen`), read the pointer's own side. Case: "a pointer across the centre line and pressed with no frame between: the column it stands on is the nearest".
-- A new faint pair begins on the mL side and then reads the pointer's own (`chips_rest_frame`), so no side is kept from an earlier pour and a replay seeked past a checkpoint reads what a straight one did. Case: "a new faint pair after a pour on the layers' column begins on the mL side".
+- A new faint pair begins on the mL side and then reads the pointer's own (`chips_rest_frame`), so no side is kept from an earlier pour and a replay seeked past a checkpoint reads what a straight one did. Case: "a new faint pair after a pour on the layers' column begins on the mL side" (it reads the live screen: no replay from a checkpoint is recorded in it; the claim for the replay is by reading, checkpoints being written only with nothing in the hand).
 - The Escape case presses twice (the first shuts the chips, the second puts the vessel down), so the faint pair goes with nothing in the hand.
 - The low-press mend has its case: pressed, let go, pressed again low, so no faint pair stands under the press.
 - The GAME_SPEC note stands after the sentence at the end of the bullet, the quoted words as on main; the two alpha checks that could not fail are gone; the old alpha section is corrected.
