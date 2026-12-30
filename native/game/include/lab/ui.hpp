@@ -698,6 +698,8 @@ public:
 	// lab's steps not collected first) or the view moving. What the level of the rays' detail is held to (lab::Detail)
 	bool working() const;
 	bool paused() const;
+	double probe_bar_ml() const; // PROBE (never lands): the pour bar's target, true mL to be left
+	double probe_bar_scale() const;
 
 	// The centre of a named thing on the screen, for tests and scripted hosts:
 	//   probe:<viewer> (its probe's disc: in its holder, in hand, or where it is fixed)   holder:<viewer>
