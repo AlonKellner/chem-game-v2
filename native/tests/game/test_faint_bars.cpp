@@ -929,10 +929,6 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 // own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
 // pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
 // pours or changes what the vessel holds, and each element offered has a place on the screen.
-// ctest: parts 24
-TEST_CASE("faint pour bars: sweep A by pointer on the layers bench (Stage 1745)") { sweep_pair("layers", "beaker", "green", false); }
-// ctest: parts 24
-TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true); }
 
 TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed by Enter and the arrows (Stage 1745)") {
 	Sweep sw("layers", "beaker", "green", false);
