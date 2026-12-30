@@ -101,7 +101,7 @@ compose-study: chem-tool
 # TURNS=0 moved pixels traced at once, CARRY=0 a moved body's picture not carried (as before Stage 578), SHOTS=dir each
 # mark's worst frame as a picture.
 #   make carry-check    the play's marks against the record of what stands (bench/carry/, tools/carry_record.py): O50 in
-#                       every straight move, no mark worse than its row (ctest carry_record, the long tier)
+#                       every move (its known-wrong frames let be), no mark worse than its row (ctest carry_record, the long tier)
 #   make carry-record   the record written (APPROVED=1 where a row is worse, after the user's approval)
 .PHONY: carry-study carry-check carry-record carry-gpu carry-gpu-record
 CARRIED ?= data/plays/carried.json
@@ -922,11 +922,11 @@ inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
-# (Stage 1696) a place that judges less, ruled on once: PLACE=n RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
+# (Stage 1696) a place that judges less, ruled on once: PLACE=n (or several under one ruling, 7,11-13: Stage 1748) RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
 # or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded
 .PHONY: inbox-rule
 inbox-rule:
-	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
+	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(call text,PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 # (Stage 1521) nothing signed by rule for MINUTES= (180 at most), WHY='...': each tooling ask waits for the inbox's hand;

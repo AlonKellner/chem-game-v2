@@ -315,6 +315,7 @@
 		{
 			"id": "chalk",
 			"name": "chalk, alone",
+			"label": "0.32 g chalk, nothing else",
 			"slot": 1,
 			"terms": [
 				{
@@ -369,6 +370,7 @@
 		{
 			"id": "barium_white",
 			"name": "barium white, alone",
+			"label": "0.37 g barium white, nothing else",
 			"slot": 2,
 			"terms": [
 				{
@@ -423,6 +425,7 @@
 		{
 			"id": "blue_flakes",
 			"name": "blue flakes, alone",
+			"label": "0.31 g blue flakes, nothing else",
 			"slot": 3,
 			"terms": [
 				{
@@ -477,6 +480,7 @@
 		{
 			"id": "rust",
 			"name": "rust, alone",
+			"label": "0.22 g rust, nothing else",
 			"slot": 4,
 			"terms": [
 				{
@@ -531,6 +535,7 @@
 		{
 			"id": "zinc_white",
 			"name": "zinc white, alone",
+			"label": "0.31 g zinc white, nothing else",
 			"slot": 5,
 			"terms": [
 				{

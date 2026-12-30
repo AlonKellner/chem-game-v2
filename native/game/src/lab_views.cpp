@@ -778,6 +778,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 71) what it stands in; what stands in it displaces under its surface (so its level is the higher)
 		if (item.stands_in >= 0) {
 			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+			v.held_cm = m.lift_of(item); // (Stage 1752)
 		}
 		for (const CellId ring : item.rings) { // (Stage 812) its wall's glass: what its rings hold
 			m.world().snapshot_cell(ring).amount.each([&](size_t k, int64_t n) {

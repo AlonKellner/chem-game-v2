@@ -46,15 +46,15 @@
 				14,
 				20
 			],
-			"celsius": 0,
+			"celsius": 0.01,
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 300,
-					"particles": 6000
+					"g": 200,
+					"particles": 4000
 				},
 				"water": {
-					"g": 100
+					"g": 200
 				}
 			}
 		},
@@ -89,6 +89,7 @@
 		{
 			"id": "solid",
 			"name": "at least 5 g of saltpetre, solid",
+			"label": "5 g saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

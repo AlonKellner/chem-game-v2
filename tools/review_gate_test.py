@@ -227,6 +227,9 @@ def ruled_once(t, tip, refused, taken):
     no_less()
     R.settle(branch, t.git("rev-parse", "HEAD"), None, R.rules("routing.json"))
     assert len(asks_of(t)) == 2 and "0.95" in asks_of(t)[1]["summary"]
+    beside = asks_of(t)[1]["summary"]  # (Stage 1748) the ruling it had, and the text that was of, beside the text now
+    assert f"ALLOWED before (request {e['id']}, as place 1): The limit of x may be 0.9" in beside and "0.9)" in beside.split("it stood then as:")[1], beside
+    assert W.load(branch)[1]["ruling"] == "pending", "a ruling before allows nothing now"
     for why, ok in (("no", False), ("the reading is good to 0.1, nobody asked for more", True)):
         try:
             inbox.rule(asks_of(t)[1]["id"], 2, "refused", why=why)
@@ -239,6 +242,33 @@ def ruled_once(t, tip, refused, taken):
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
     assert R.places_at(branch, back) == []
+    grouped(branch)
+
+
+def grouped(branch):
+    """(Stage 1748; the Judge, 2026-12-29) One ruling on several places: each held to it, none touched where one waits for no ruling here."""
+    import inbox
+    import review_rulings as W
+    assert W.numbers("7, 11-13,12") == [7, 11, 12, 13]
+    for bad in ("", "7,", "13-11", "a", "1-", "-3"):
+        try:
+            raise SystemExit(f"{bad!r} read as {W.numbers(bad)}")
+        except ValueError:
+            pass
+    first = len(W.load(branch)) + 1
+    n = W.pend(branch, [{"file": f"native/tests/g{k}.cpp", "line": 1, "was": ["CHECK(a);"], "now": [], "hunk": W.key(f"native/tests/g{k}.cpp", ["CHECK(a);"], []), "basis": "main"} for k in range(3)],
+               lambda put: inbox.ask("RULING asked: three of one removal", kind="judge", cwd=R.REPO))
+    how = lambda: [p["ruling"] for p in W.load(branch)[first - 1:]]
+    for places, ruling, words, said in ((f"{first}-{first + 3}", "allowed", "The limit of x may be 0.9", "nothing ruled"), (f"{first}-{first + 1}", "allowed", "nobody said this of it", "not allowed"),
+                                        (f"{first}-{first + 1}", "refused", "", "says why")):
+        try:
+            inbox.rule_each(n, places, ruling, words)
+            raise SystemExit(f"ruled {ruling} on {places}")
+        except ValueError as err:
+            assert said in str(err) and how() == ["pending"] * 3, (err, how())
+    assert inbox.rule_each(n, f"{first},{first + 2}", "refused", why="put the three checks back in this case") == 0 and how() == ["refused", "pending", "refused"]
+    assert inbox.load(n)["status"] == "open"
+    assert inbox.rule_each(n, str(first + 1), "allowed", "The limit of x may be 0.9") == 0 and inbox.load(n)["status"] == "answered"
 
 
 def no_less():
@@ -333,7 +363,7 @@ def asked_again(t, branch, refused):
     with contextlib.redirect_stdout(said):
         assert R.main(["again", "2", "native/tests/b2.cpp:2", mend, why]) == 0, said.getvalue()
     e, p = asks_of(t)[2], W.load(branch)[1]
-    assert p["ruling"] == "pending" and p["request"] == e["id"] != was["id"] and "ruled_why" not in p and p["earlier"][0]["request"] == was["id"], p
+    assert p["ruling"] == "pending" and p["request"] == e["id"] != was["id"] and "ruled_why" not in p and p["earlier"][-1]["request"] == was["id"], p
     for part in ("REFUSED before", "the reading is good to 0.1", f"native/tests/b2.cpp:2, of {mend[:9]}: CHECK(x < 0.1);", why):
         assert part in e["summary"], (part, e["summary"])
     refused(t.ask(), "waits for the inbox's ruling (request", review_override="the mend is there, the author says")
@@ -422,7 +452,52 @@ def places_of_an_older_review(t, refused, taken):
     R.ask_ruling(branch, [{**p, "why": "w"}])
     own = lambda sha: [(p["now"], h) for p, h in R.places_at(branch, sha) if p["basis"] == "own"]
     assert own(b) == [(["CHECK(q < 0.3);"], True)] and own(a) == []
-    assert own(t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.5);\n"})) == [([], False)]
+    assert own(t.put("own wider", {"native/tests/own.cpp": "CHECK(q < 0.5);\n"})) == [(["CHECK(q < 0.5);"], False)]
+
+
+def changed_since_ruled(t, refused, taken):
+    """(Stage 1748; the Judge, 2026-12-29, request 1989) A place in the stage's own lines whose text changed after its ruling comes with what
+    stands there now, so no_less compares it; where that is not found, no_less is refused and says so."""
+    import inbox
+    import review_rulings as W
+    routing, judge = R.rules("routing.json"), {"session": "j", "name": W.RULER, "worktree": "w"}
+    why = "It checked the loop's forty frames and it checks as many now, so nothing that was seen before is lost."
+    body = lambda loop, top="": top + "int a;\n" + loop + "ui.frame();\nint z;\n"
+    f = "native/tests/loop.cpp"
+    a = t.branch({f: body("for (int k = 0; k < 60; ++k)\n")})
+    b = t.put("fewer", {f: body("for (int k = 0; k < 40; ++k)\n")})
+    branch = f"stage-{t.stage}"
+    item, = R.hunks(a, b, routing)
+    first = R.ask_ruling(branch, [{**W.place(item, [], R.judges), "why": "w"}])
+    W.rule(branch, first, 1, "refused", why="It looks for fewer frames than it did.")
+    # the loop made two, further down the file: both lines, and only they, and where they stand
+    c = t.put("two loops", {f: body("for (int k = 0; k < 24; ++k)\nui.go();\nfor (int k = 0; k < 40 + 1; ++k)\n", "int top;\n" * 5)})
+    (now, holds), = R.places_at(branch, c, routing)
+    assert not holds and now["now"] == ["for (int k = 0; k < 24; ++k)", "ui.go();", "for (int k = 0; k < 40 + 1; ++k)"] and now["line"] == 7, now
+    R.settle(branch, c, None, routing)
+    second = W.load(branch)[1]
+    assert "k < 24" in W.told(second) and second["why"] == W.CHANGED
+    try:
+        W.rule(branch, second["request"], 2, "no_less", why=why, by=judge)
+        assert False, "a loop of other frames passed as no less"
+    except ValueError as e:
+        assert "a number or a comparison alone changed" in str(e), e
+    W.rule(branch, second["request"], 2, "refused", why="It looks for fewer frames than it did.")
+    # changed once more: one place, the later one followed; and the same text again is the same place
+    d = t.put("sixty again, in words", {f: body("for (int k = 0; k < FRAMES; ++k)\n", "int top;\n" * 5)})
+    assert [(p["now"], h) for p, h in R.places_at(branch, d, routing)] == [(["for (int k = 0; k < FRAMES; ++k)"], False)]
+    # where it stood is not known (its request is gone): nothing to compare, so no_less is refused, and what the Judge reads says so
+    os.remove(os.path.join(inbox.root(), "requests", f"{second['request']}.json"))
+    R.settle(branch, d, None, routing)
+    lost = W.load(branch)[-1]
+    assert lost["now"] == [] and W.unseen(lost) and "not found" in W.told(lost), lost
+    try:
+        W.rule(branch, lost["request"], lost["n"], "no_less", why=why, by=judge)
+        assert False, "what was not found passed as no less"
+    except ValueError as e:
+        assert "was not found" in str(e), e
+    # taken out whole is found, and is judged as any line taken out
+    assert W.present({"now": ["b"], "line": 2}, ["a", "b", "c"], ["a", "c"]) == [] and W.present({"now": ["b"], "line": 9}, ["b", "b"], ["b"]) is None
 
 
 def goes_on(t, d, refused, taken):
@@ -517,6 +592,7 @@ def goes_on(t, d, refused, taken):
     stacked(t, d, refused, taken)
     own_lines(t)
     places_of_an_older_review(t, refused, taken)
+    changed_since_ruled(t, refused, taken)
 
 
 def stacked(t, d, refused, taken):

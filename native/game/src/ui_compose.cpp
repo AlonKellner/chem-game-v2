@@ -253,6 +253,29 @@ auto Ui::Impl::eased_s(const Flowing::Eased &e) const -> double {
 	return std::max(ran + paused_s - e.paused, 0.0);
 }
 
+// (Stage 1752) none of its solids lying nor floating: all of them held up in it
+static bool taken_up(const ItemView &v) {
+	return v.slabs.empty() && v.strata.empty() && !v.block && v.solid_ml > 0.0 && v.suspended > 0.0;
+}
+
+// (Stage 1752) what floats in it, a share of the way from the span it was drawn at to the lab's
+auto Ui::Impl::spans(ItemView &at, const Flowing::Span &drawn_at) const -> void {
+	const double left = 1.0 - smooth_share(eased_u(drawn_at.at));
+	if (at.slabs.empty() && left > 0.0 && taken_up(at)) { // (all of it held up now: what is left of it goes, at its surface)
+		at.slabs.push_back(drawn_at.was);
+		at.slabs[0].from_ml = at.slabs[0].to_ml = at.condensed_ml;
+	}
+	if (at.slabs.size() != 1 || !(left > 0.0)) {
+		return;
+	}
+	const auto on_the_way = [left](double &is, double was) { is += (was - is) * left; };
+	on_the_way(at.slabs[0].from_ml, drawn_at.was.from_ml);
+	on_the_way(at.slabs[0].to_ml, drawn_at.was.to_ml);
+	on_the_way(at.over_ml, drawn_at.over_ml);
+	on_the_way(at.suspended, drawn_at.suspended);
+	on_the_way(at.rise_held, drawn_at.rise_held);
+}
+
 // (Stage 1710) how much of the way back to it what a vessel held up is drawn: by the screen's clock, as an arrival is
 auto Ui::Impl::held_left(const Flowing &f) const -> double {
 	return 1.0 - smooth_share(std::clamp((clock - f.held.since) / ARRIVE_S, 0.0, 1.0));
@@ -316,6 +339,7 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		std::erase_if(f.changes, [&](const auto &c) { return eased_u(c.at) >= 1.0; });
 		const bool at_once_seen = seen_before;
+		bool freezes = false; // (Stage 1752: its solids' change is what froze in it, below)
 		if (at_once_seen) {
 			const double ran_s = clock - f.seen < RUNS_ON_S ? f.solid_was * dt : 0.0;
 			const double solid = v.solid_ml - f.solid;
@@ -365,10 +389,29 @@ auto Ui::Impl::note_flows() -> void {
 				}
 				return 1.0 - chem::portable::exp(-per_cm * share * TINT_PATH_CM) >= TINT_SEEN;
 			};
+			// (Stage 1752: how much whiter its solids make it than those it had, by the same)
+			const auto whitens = [&] {
+				const auto clear = [](const ItemView &x) {
+					double per_cm = 0.0;
+					for (const SubstanceView &c : x.contents) {
+						per_cm += !c.wall && c.phase == 's' && c.size_um > 0.0 && x.liquid_ml > 0.0 ? 3.0 * c.ml / (c.size_um * 1e-4) / x.liquid_ml : 0.0;
+					}
+					return chem::portable::exp(-per_cm * TINT_PATH_CM);
+				};
+				return clear(f.last) - clear(v) >= TINT_SEEN;
+			};
 			// (Stage 1162: what a drop makes comes as it is blended in, note_cloud's, not in this ease)
 			const bool solids = came != 0.0 && !(f.cloud_theta > 0.0) && (seen_ml(came) || (came > 0.0 && clouds()));
 			if (solids || liquid_gone) {
 				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
+			}
+			// (Stage 1752, SM1) and what a liquid froze to between two pictures, of its own: a supercooled one's ice comes within a
+			// second (all of it in a frame at the clock's 60 times), and whitens what it is in. None of it came in, so its ease is
+			// its own, the liquid it was going as it comes
+			const double froze = solid - std::max(ran_s, 0.0);
+			if (!solids && !liquid_gone && !(f.cloud_theta > 0.0) && share < 0.5 && froze > 0.0 && v.liquid_ml < f.ml && v.layers.empty() && whitens()) {
+				f.changes.push_back({ eased_now(), froze, 0.0, f.last, std::min(froze / solid, 1.0) * (f.ml - v.liquid_ml) });
+				freezes = true;
 			}
 		}
 		f.solid = v.solid_ml;
@@ -443,6 +486,21 @@ auto Ui::Impl::note_flows() -> void {
 			f.held.from = std::move(as_drawn);
 			f.held.since = clock;
 		}
+		if (const glass::Vessel *of_it = at_once_seen && (v.slabs.size() == 1 || taken_up(v)) ? glass_of(v) : nullptr; of_it != nullptr) { // (Stage 1752)
+			ItemView as_drawn = f.last;
+			spans(as_drawn, f.span);
+			const ItemView::Slab is = v.slabs.empty() ? ItemView::Slab{ v.condensed_ml, v.condensed_ml, {} } : v.slabs[0];
+			if (as_drawn.slabs.size() == 1) {
+				// (against the lab's last, a step's move; one going to nothing, against what is still drawn of it)
+				const ItemView::Slab &was = v.slabs.empty() || f.last.slabs.empty() ? as_drawn.slabs[0] : f.last.slabs[0];
+				const double cm = std::max(std::fabs(of_it->level(is.from_ml) - of_it->level(was.from_ml)), std::fabs(of_it->level(is.to_ml) - of_it->level(was.to_ml)));
+				// (its span alone: a raft that grew or went as much as it moved is its solids' coming or going, above)
+				const bool same = v.slabs.empty() || std::fabs(v.off_ml - f.last.off_ml) < 0.1 * std::max(v.off_ml, f.last.off_ml);
+				if (same && cm >= SPAN_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)) && !(f.last.slabs.empty() && v.slabs.empty())) {
+					f.span = Flowing::Span{ eased_now(), as_drawn.slabs[0], as_drawn.over_ml, as_drawn.suspended, as_drawn.rise_held };
+				}
+			}
+		}
 		f.last = v;
 		f.count = count;
 		f.seen = clock;
@@ -463,7 +521,9 @@ auto Ui::Impl::note_flows() -> void {
 		// (Stage 1147) and whatever its height, one gone whole or come from none: a residue's grains over the floor are seen
 		// by their colour, not their height (separate's 0.15 mL left in the mix, 81 um deep, gone in one command at once)
 		const bool whole = heap_moved != 0.0 && std::min(solid_before, v.solid_ml) <= 1e-3 * std::max(solid_before, v.solid_ml);
-		const bool heap_tipped = heap_moved != 0.0 && seen_before && dt / clock_speed() < TIP_S;
+		// (Stage 1752) nor what froze in it: ice takes more room than its water, and as another vessel's ice melted by as little
+		// at the same step the two were taken for a tip
+		const bool heap_tipped = heap_moved != 0.0 && seen_before && !freezes && dt / clock_speed() < TIP_S;
 		const bool heap_seen = heap_tipped && (heap_glass == nullptr || whole || std::fabs(heap_glass->level(v.solid_ml) - heap_glass->level(std::max(v.solid_ml - heap_moved, 0.0))) >= SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f)));
 		std::vector<SubstanceView> of; // (each species' gain; under nought, loss)
 		if (heap_tipped) {
@@ -871,7 +931,7 @@ auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
 		if (inner == nullptr) {
 			continue;
 		}
-		const double all = inner->outside_below(deep);
+		const double sunk = std::max(deep - it.held_cm, 0.0), all = inner->outside_below(sunk); // (Stage 1752: held over the floor)
 		under += all;
 		if (i == drag && hand_has(i)) {
 			out += all;
@@ -880,7 +940,7 @@ auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
 		Rect stands = i == drag ? lift_place : drawn(i); // (in hand, drawn() is where the pointer has it)
 		stands.y += i == drag || hand_has(i) ? 0.0f : rising(i);
 		const double up_cm = static_cast<double>(stands.y - seen(i).y) / static_cast<double>(glass_px_per_cm());
-		out += up_cm > 0.0 ? all - inner->outside_below(std::max(deep - up_cm, 0.0)) : 0.0;
+		out += up_cm > 0.0 ? all - inner->outside_below(std::max(sunk - up_cm, 0.0)) : 0.0;
 	}
 	return under > 0.0 ? std::min(v.displaced_ml * out / under, v.displaced_ml) : 0.0;
 }
@@ -912,6 +972,8 @@ template <typename K> static void scale_each(ItemView &a, const K &k) {
 		}
 	}
 	const double all = was > 0.0 ? now / was : 1.0;
+	// (Stage 1752) what floats through its liquid's surface grows and shrinks about its waterline, as it stands with the rest
+	const double waterline = a.condensed_ml - a.over_ml, stands = waterline - (1.0 - all) * (a.solid_ml - a.over_ml);
 	for (ItemView::Stratum &s : a.strata) {
 		const double f = s.solids.empty() ? all : scaled(s.solids);
 		s.cm3 *= f;
@@ -921,9 +983,15 @@ template <typename K> static void scale_each(ItemView &a, const K &k) {
 	}
 	for (ItemView::Slab &s : a.slabs) {
 		const double f = s.solids.empty() ? all : scaled(s.solids);
+		if (a.over_ml > 0.0 && s.to_ml > waterline) {
+			s.from_ml = std::max(stands - (waterline - s.from_ml) * f, 0.0);
+			s.to_ml = stands + (s.to_ml - waterline) * f;
+			continue;
+		}
 		s.from_ml *= f;
 		s.to_ml *= f;
 	}
+	a.over_ml *= all;
 	for (auto &h : a.held_sizes) {
 		const double f = k(h.species);
 		h.cm3 *= f;
@@ -1080,13 +1148,17 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
 	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
 	const bool holds = f != flowing.end() && held_left(f->second) > 0.0; // (Stage 1710)
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds) {
+	const bool packs = f != flowing.end() && (v.slabs.size() == 1 || taken_up(v)) && eased_u(f->second.span.at) < 1.0; // (Stage 1752)
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs) {
 		if (f != flowing.end()) {
 			f->second.held.drawn_ml = v.liquid_ml;
 		}
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
+	if (packs) {
+		spans(at, f->second.span);
+	}
 	at.displaced_ml -= out;
 	at.liquid_ml += more;
 	at.condensed_ml += more;
@@ -1426,8 +1498,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					}
 					return ml;
 				};
+				const ItemView whole = at; // (Stage 1752: as it is before it is scaled: read as it went, what lay got another share than its contents)
 				scale_each(at, [&](const std::string &species) {
-					const double now = ml_of(at, species), was = ml_of(c.from, species);
+					const double now = ml_of(whole, species), was = ml_of(c.from, species);
 					return now > 0.0 ? std::max(now - (now - was) * left, 0.0) / now : 1.0;
 				});
 				// (Stage 1162) and its grains with it, their number and size the same share of the way
@@ -1441,6 +1514,22 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			} else if (yet < 0.0 && c.from.solid_ml > 0.0) {
 				take_solids(at, c.from, std::min(-yet / c.from.solid_ml, 1.0));
 			}
+			if (c.melt_ml > 0.0) { // (Stage 1752: what has yet to freeze, its liquid still; what is dissolved in it stays so)
+				const double melt = c.melt_ml * left, k = at.liquid_ml > 0.0 ? 1.0 + melt / at.liquid_ml : 1.0;
+				for (SubstanceView &s : at.contents) {
+					const double more_of = s.phase == 'l' && !s.wall ? k : 1.0;
+					s.mol *= more_of;
+					s.g *= more_of;
+					s.ml *= more_of;
+				}
+				for (ItemView::Slab &slab : at.slabs) { // (what floats at its surface, up with it)
+					const double up = at.over_ml > 0.0 && slab.to_ml > at.condensed_ml - at.over_ml ? melt : 0.0;
+					slab.from_ml += slab.from_ml > 0.0 ? up : 0.0;
+					slab.to_ml += up;
+				}
+				at.liquid_ml += melt;
+				at.condensed_ml += melt;
+			}
 		}
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
 			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from); // (Stage 1746: down by its height)
@@ -1453,9 +1542,10 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	if (clouded) {
 		std::vector<SubstanceView> shown = f->second.cloud;
 		cloud_toward(shown, solids_of(v), blended_in(ahead_s(), f->second.cloud_theta));
+		const std::vector<SubstanceView> whole = at.contents; // (Stage 1752: before it is scaled)
 		scale_each(at, [&](const std::string &species) {
 			double has = 0.0, is = 0.0;
-			for (const SubstanceView &s : at.contents) {
+			for (const SubstanceView &s : whole) {
 				has += s.phase == 's' && !s.wall && s.species == species ? s.ml : 0.0;
 			}
 			for (const SubstanceView &s : shown) {
@@ -1554,7 +1644,7 @@ bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
 			return f.second.streaks() || f.second.cloud_theta > 0.0 || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
-				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || // (Stage 764)
+				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
 		});
@@ -1936,7 +2026,19 @@ auto Ui::Impl::seen(int index) const -> Rect {
 
 auto Ui::Impl::behind_hand(int index) const -> float {
 	const auto at = index < supply_base ? nearness.find(id(index)) : nearness.end();
-	return at == nearness.end() ? 0.0f : static_cast<float>((1.0 - at->second.share(clock)) * OpticsRoom().gap_px);
+	if (at == nearness.end()) {
+		return 0.0f;
+	}
+	double share = at->second.share(clock);
+	// (Stage 1752, SM1) one on its way down into a bath that holds it is as far back as the bench by when its foot is at the mouth, where it
+	// goes into the vessel's layer: with its depth on a clock of its own it was still in front there, and what stands behind it
+	// (a clamp across the bath) was seen through its glass until that frame, and over it from there
+	if (const auto goes_in = landings.find(id(index)); goes_in != landings.end() && view.items[static_cast<size_t>(index)].held_cm > 0.0 && over_its_mouth(index)) {
+		const Rect now_at = seen(index), &let_go_at = goes_in->second.from;
+		const float brim_y = seen(holder_of(index)).y, whole_way = brim_y - (let_go_at.y + let_go_at.h);
+		share = std::min(share, whole_way > 0.0f ? std::clamp(static_cast<double>((brim_y - (now_at.y + now_at.h)) / whole_way), 0.0, 1.0) : 0.0);
+	}
+	return static_cast<float>((1.0 - share) * OpticsRoom().gap_px);
 }
 
 auto Ui::Impl::hand_follow() -> void {
@@ -2031,7 +2133,8 @@ auto Ui::Impl::supports_follow() -> void {
 			wants(v.id + "/" + s.holds, s);
 			continue;
 		}
-		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : -1;
+		const bool in_bath = v.place == "in" && v.held_cm > 0.0; // (Stage 1752)
+		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : in_bath ? item_index(v.stands_in) : -1;
 		if (under < 0 || !on_bench(under) || v.kind == "stopper") { // a stopper holds by its friction
 			continue;
 		}
@@ -2043,6 +2146,11 @@ auto Ui::Impl::supports_follow() -> void {
 		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
+		s.bath = in_bath;
+		if (in_bath) { // over the bath's brim, never through its glass
+			s.grip = std::min(s.held.y + s.held.h * 0.1f, s.under.y - 8.0f);
+			s.hangs = std::max(s.held.y + 4.0f - s.grip, 0.0f);
+		}
 		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
 		needed.insert(key);
 		wants(key, s);
@@ -2987,6 +3095,51 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].axis_off = axis_off(drag);
 		}
 	};
+	// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
+	// space; they hold, and change nothing else
+
+	// (Stage 1752, SM1) a bath's stands come before the vessels, so behind them on the bench's layer: a tube on its way in comes
+	// after all of them, and passed before a clamp that was over it once it stood
+	const auto stands_of = [&](bool in_baths) {
+		for (const auto &[who, s] : supports) {
+			if (s.bath != in_baths) {
+				continue;
+			}
+			const double share = s.share(clock);
+			// (a tripod's gauze under its vessel's foot as that is drawn: it rises and comes down with it)
+			const float grip = s.stand ? s.grip : s.stands + static_cast<float>(1.0 - share) * (stand_px(STAND + OVER_BURNER) - stand_px());
+			const auto part = [share](double from, double to) { return static_cast<float>(std::clamp((share - from) / (to - from), 0.0, 1.0)); };
+			if (s.stand) {
+				// its base out from the rod's foot, the rod up, the clamp across
+				const float rod = s.under.x - 18, base = part(0.0, 0.3), up = part(0.2, 0.75), across = part(0.7, 1.0);
+				if (base > 0.0f) {
+					thing(who, "stand base", OpticsBody::Slab, Rect{ rod - 22 * base, s.ground - 6, 44 * base, 6 }, 2.0f * base, "burner_metal", nullptr, false);
+				}
+				if (up > 0.0f) {
+					bar(who, "stand rod", rod, s.ground - 6, rod, s.ground - 6 + (grip - 10 - (s.ground - 6)) * up, 3.0f, "burner_metal", false);
+				}
+				if (across > 0.0f) {
+					bar(who, "clamp", rod, grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, grip, 2.5f, "burner_metal", false);
+					if (const float reach_down = part(0.9, 1.0) * s.hangs; reach_down > 0.0f) { // (it comes down as the clamp reaches)
+						const float x = s.held.cx() - s.held.w * 0.3f;
+						bar(who, "hanger", x, grip, x, grip + reach_down, 2.0f, "burner_metal", false);
+					}
+				}
+			} else {
+				// its gauze out from under the middle of what stands on it, its legs down from that
+				const float wide = part(0.0, 0.45), legs = part(0.4, 1.0), half = (s.held.w * 0.5f + 8) * wide, mid = s.held.x + s.held.w * 0.5f;
+				if (wide > 0.0f) {
+					thing(who, s.crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ mid - half, grip, 2 * half, 3 }, std::min(1.0f, half), s.crucible ? "ground_glass" : "burner_metal", nullptr, false);
+				}
+				if (legs > 0.0f) {
+					const float top = grip + 2;
+					bar(who, "leg left", s.held.x - 4, top, s.held.x - 4 - 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
+					bar(who, "leg right", s.held.x + s.held.w + 4, top, s.held.x + s.held.w + 4 + 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
+				}
+			}
+		}
+	};
+	stands_of(true);
 	const bool drag_backs = drag_apart && view.items[static_cast<size_t>(drag)].kind == "black_card";
 	std::vector<int> order(view.items.size());
 	std::iota(order.begin(), order.end(), 0);
@@ -3164,39 +3317,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	}
-	// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
-	// space; they hold, and change nothing else
-
-	for (const auto &[who, s] : supports) {
-		const double share = s.share(clock);
-		// (a tripod's gauze under its vessel's foot as that is drawn: it rises and comes down with it)
-		const float grip = s.stand ? s.grip : s.stands + static_cast<float>(1.0 - share) * (stand_px(STAND + OVER_BURNER) - stand_px());
-		const auto part = [share](double from, double to) { return static_cast<float>(std::clamp((share - from) / (to - from), 0.0, 1.0)); };
-		if (s.stand) {
-			// its base out from the rod's foot, the rod up, the clamp across
-			const float rod = s.under.x - 18, base = part(0.0, 0.3), up = part(0.2, 0.75), across = part(0.7, 1.0);
-			if (base > 0.0f) {
-				thing(who, "stand base", OpticsBody::Slab, Rect{ rod - 22 * base, s.ground - 6, 44 * base, 6 }, 2.0f * base, "burner_metal", nullptr, false);
-			}
-			if (up > 0.0f) {
-				bar(who, "stand rod", rod, s.ground - 6, rod, s.ground - 6 + (grip - 10 - (s.ground - 6)) * up, 3.0f, "burner_metal", false);
-			}
-			if (across > 0.0f) {
-				bar(who, "clamp", rod, grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, grip, 2.5f, "burner_metal", false);
-			}
-		} else {
-			// its gauze out from under the middle of what stands on it, its legs down from that
-			const float wide = part(0.0, 0.45), legs = part(0.4, 1.0), half = (s.held.w * 0.5f + 8) * wide, mid = s.held.x + s.held.w * 0.5f;
-			if (wide > 0.0f) {
-				thing(who, s.crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ mid - half, grip, 2 * half, 3 }, std::min(1.0f, half), s.crucible ? "ground_glass" : "burner_metal", nullptr, false);
-			}
-			if (legs > 0.0f) {
-				const float top = grip + 2;
-				bar(who, "leg left", s.held.x - 4, top, s.held.x - 4 - 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
-				bar(who, "leg right", s.held.x + s.held.w + 4, top, s.held.x + s.held.w + 4 + 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
-			}
-		}
-	}
+	stands_of(false);
 	// The viewers' probes (Stage 42): each a ring about the disc it reads, a handle, and a cable sagging from the
 	// handle to where it leaves its viewer; all of the pass, and none of them in the probes' own reading
 	const size_t before_probes = bodies.size();

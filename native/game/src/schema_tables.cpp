@@ -359,6 +359,7 @@ const Object &goal() {
 		.keys = {
 			K("id", STRING).req().d("its name, unique among goals and items"),
 			K("name", STRING).req().d("what it is called"),
+			K("label", STRING).d("(Stage 1722) the goal list's row: at most 40 characters, an amount first (in g or mL of what the player holds), then what must not be in it; none: its name"),
 			K("slot", INTEGER).in(1, 6).d("its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
@@ -766,7 +767,7 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
-			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim)"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim); (Stage 1752) none said, one put in a bath is held with its rim over the bath's surface and its foot off the floor"),
 		} };
 	static const Object tie{ .name = "tie",
 		.keys = {
@@ -1733,7 +1734,7 @@ const Object &journal_record() {
 	// (Stage 200) the screen's layer: an input, frames, the screen's work where a screen replay begins
 	static const Object in{ .name = "in",
 		.keys = {
-			K("p", ARRAY).el(NUMBER).len(4).d("the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod)"),
+			K("p", ARRAY).el(NUMBER).len(4).d("the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod), and bit 32 where the press came from the keys (Stage 1745: MOD_KEYS, beside MOD_SCREEN 16)"),
 			K("k", ARRAY).el(NUMBER).len(2).d("a key (Ui::Key) and its code point"),
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),

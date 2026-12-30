@@ -47,6 +47,8 @@ const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shap
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
+const float CARRY_TURNED = 8.0; // (Stage 1737) a turned body's carry: w is CARRY_TURNED and its sine, either way (lab/optics_scene.hpp)
+const float CARRY_FRESH = 2.0; // (Stage 1737) a small body reshaped: its pixels traced afresh (lab/optics_scene.hpp)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -3997,15 +3999,13 @@ int inside_medium(int block, vec3 p) {
 	float level = up.x * p.x + up.y * p.y;
 	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than
 	// what it displaces (r1's w: its slabs' levels their own over the surface), and the heap it stood as on its floor
-	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
+	// stands on its top slab, beside its floor's own pile, where that stands as high (Stage 1752: the first speck that floats
+	// took the place of a pile that stood out of its liquid)
 	vec4 r0 = shape_vec(block + 18);
 	vec4 r1 = shape_vec(block + 19);
-	bool raft = r0.x > 0.0 && level > r0.w;
-	float base = raft ? r0.w : b5.z;
-	float height = raft ? r0.x : b5.w;
-	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z && covers(b4.w, up, p)) || (b4.w > 0.5 && b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)) ||
+			(r0.x > 0.0 && level > r0.w && level - r0.w <= r0.x && inside_cone(p, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -11995,7 +11995,8 @@ bool carried_over_another(Path q) {
 			if (j >= n) {
 				break;
 			}
-			carried = carried || int(scene_vec(CARRY_BASE + 1 + j).x) == b;
+			vec4 c = scene_vec(CARRY_BASE + 1 + j);
+			carried = carried || (int(c.x) == b && !(c.w > CARRY_FRESH - 0.5 && c.w < CARRY_FRESH + 0.5)); // (Stage 1737: one traced afresh stood)
 		}
 		went = went || carried;
 		stood = stood || !carried;
@@ -12015,7 +12016,7 @@ bool carried_reshaped(Path q) {
 			break;
 		}
 		vec4 c = scene_vec(CARRY_BASE + 1 + j);
-		if (c.w > 0.5 && int(c.x) == q.refractor) {
+		if (c.w > 0.5 && c.w < 1.5 && int(c.x) == q.refractor) {
 			return true;
 		}
 	}
@@ -13581,11 +13582,30 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 	return s;
 }
 
+// (Stage 1737, "What moves is shown where it is": turned) A turned carry's map (c: its carry, rect: its body's rectangle now):
+// back, where the part of the body at p now was in the scene before (m + R(p - m) + d, m the rectangle's middle, R the turn
+// back by its sine, c.w less CARRY_TURNED); else where the part that was at p is now (its inverse)
+vec2 carried_turned(vec2 p, vec4 c, vec4 rect, bool back) {
+	float sn = c.w - CARRY_TURNED;
+	float cs = sqrt(max(1.0 - sn * sn, 0.0));
+	float mx = rect.x + rect.z * 0.5;
+	float my = rect.y + rect.w * 0.5;
+	if (back) {
+		float ax = p.x - mx;
+		float ay = p.y - my;
+		return vec2(mx + cs * ax - sn * ay + c.y, my + sn * ax + cs * ay + c.z);
+	}
+	float bx = p.x - mx - c.y;
+	float by = p.y - my - c.z;
+	return vec2(mx + cs * bx + sn * by, my - sn * bx + cs * by);
+}
+
 // (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") What the pixel at p takes of the scene's carries, the
-// bodies that bend the view and moved straight since the scene before. z 1: the body that bends its view is one, and (x, y)
-// is where that body showed, in the frame before, what it shows here: the pixel's state is carried from there
-// (carried_state). z 2: a body carried away bent its view before, and another does now: its history starts again at once.
-// z 0: neither (the wall, a body that stood, one that turned). Its colour key is left in carry_key (its state's, if carried).
+// bodies that bend the view and moved since the scene before, straight or (Stage 1737) turned. z 1: the body that bends its
+// view is one, and (x, y) is where that body showed, in the frame before, what it shows here: the pixel's state is carried
+// from there (carried_state). z 2: a body carried away bent its view before, and another does now, or (Stage 1737) the body
+// that bends it is a small one that changed size (CARRY_FRESH): its history starts again at once. z 0: neither (the wall, a
+// body that stood, one turned past what a carry takes). Its colour key is left in carry_key (its state's, if carried).
 // One place where a pixel's path is found, for every place it is asked at and for a view's rest (the GPU's resample pass):
 // a pass's cost follows the size of its code.
 OPTICS_THREAD float carry_key = 0.0;
@@ -13604,12 +13624,15 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 		int body = -1;
 		if (k >= 0) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
-			if (c.w > 0.5) {
+			if (c.w > 0.5 && c.w < CARRY_FRESH + 0.5) {
 				continue; // (reshaped: it stands where it stood, and no other's pixel is its)
 			}
 			body = int(c.x);
 			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
 			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
+			if (c.w > CARRY_TURNED - 1.0) {
+				at = carried_turned(p, c, rect, false);
+			}
 			if (at.x < rect.x - 1.0 || at.y < rect.y - 1.0 || at.x > rect.x + rect.z + 1.0 || at.y > rect.y + rect.w + 1.0) {
 				continue;
 			}
@@ -13632,7 +13655,14 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			}
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
+				if (c.w > CARRY_FRESH - 0.5 && c.w < CARRY_FRESH + 0.5) {
+					return vec3(0.0, 0.0, 2.0); // (Stage 1737: small and reshaped: its history starts again at once)
+				}
 				carry_over = carried_over_another(q);
+				if (c.w > CARRY_TURNED - 1.0) {
+					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
+					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
+				}
 				if (c.w > 0.5) {
 					carry_reshaped = c.y;
 					return vec3(p.x, p.y, 1.0); // (no distance: its own state, if it is behind)

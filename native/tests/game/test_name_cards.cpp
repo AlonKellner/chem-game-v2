@@ -6,6 +6,7 @@
 #include "chem/species.hpp"
 #include "lab/a11y.hpp"
 #include "lab/name_cards.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/compendium_page.hpp"
 #include "lab/names.hpp"
 #include "lab/play.hpp"
@@ -1071,4 +1072,29 @@ TEST_CASE("name cards: at a person's pace, carbon dioxide's card has its title n
 	REQUIRE(box.has_value());
 	REQUIRE(formula_y > 0.0f);
 	CHECK_MESSAGE(box->y - formula_y >= 4.0f, "the formula's baseline " << formula_y << ", the box's top " << box->y);
+}
+
+// (Stage 1745) Enter on a focused element name, played and replayed: the same page open (a guard: it passes on main)
+TEST_CASE("name cards: Enter on a focused element name opens its page, and a journal of it replays to the same page (Stage 1745)") {
+	Hand hand("fizz");
+	hand.ui->record("test");
+	hand.ui->show_text(lab::typeset::markup("A {element:Cu} wire.", chem::builtin_species()), 300.0f, 400.0f, 20.0f, 600.0f);
+	hand.pause(0.2);
+	hand.ui->focus("element:Cu");
+	hand.pause(0.2);
+	REQUIRE(hand.ui->focused() == "element:Cu");
+	hand.ui->key(lab::Ui::KeyEnter);
+	hand.pause(0.3);
+	REQUIRE(hand.ui->compendium_page() == "element:Cu");
+	hand.ui->mark_journal();
+	const std::string journal = hand.ui->take_journal();
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> rep = lab::ScreenReplay::open(journal, why, [](lab::Ui &ui) {
+		std::string w;
+		(void)ui.experiments(pupil::read("data/experiments.json"), w, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); });
+		ui.show_text(lab::typeset::markup("A {element:Cu} wire.", chem::builtin_species()), 300.0f, 400.0f, 20.0f, 600.0f);
+	});
+	REQUIRE_MESSAGE(rep != nullptr, why);
+	CHECK_MESSAGE(rep->verify(), rep->difference());
+	CHECK(rep->ui().compendium_page() == "element:Cu");
 }

@@ -1848,6 +1848,10 @@
           "description": "what it is called",
           "type": "string"
         },
+        "label": {
+          "description": "(Stage 1722) the goal list's row: at most 40 characters, an amount first (in g or mL of what the player holds), then what must not be in it; none: its name",
+          "type": "string"
+        },
         "slot": {
           "description": "its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox",
           "type": "integer",
@@ -3734,7 +3738,7 @@
               "type": "string"
             },
             "at_mm": {
-              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim) [mm]",
+              "description": "(Stage 900) held this far over the other's floor (a tied vessel 10 mm unless said; at most half a centimetre under its brim); (Stage 1752) none said, one put in a bath is held with its rim over the bath's surface and its foot off the floor [mm]",
               "type": "number"
             }
           },

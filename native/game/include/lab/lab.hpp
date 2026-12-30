@@ -528,6 +528,7 @@ struct ItemView {
 	// under its surface, mL (its level stands as its contents' and this together would in it alone)
 	std::string stands_in;
 	double displaced_ml = 0.0;
+	double held_cm = 0.0; // (Stage 1752) and how far over that one's inside floor it is held, cm (0: it stands on it)
 	double wall_g = 0.0; // (Stage 812) its wall's glass (its rings'), g; (Stage 959) a stopper's own mass
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's vapour takes in it, mL: drawn as its liquid
 	// is, its level as high as its liquid and this together would stand
@@ -791,6 +792,9 @@ struct Goal {
 	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
+	// holds, then what must not be in it; "" where the name stands (a secret bench: an amount would tell)
+	std::string label;
 	int slot = 1; // 1 to 6
 	bool game = false; // the bench's: locked
 	// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; PUZZLES.md §8) how the strip shows its way: "bar" (its progress),

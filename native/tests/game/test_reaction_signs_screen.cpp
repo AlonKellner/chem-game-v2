@@ -6,6 +6,7 @@
 #include "lab/a11y.hpp"
 #include "lab/lab.hpp"
 #include "lab/name_cards.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/sign_cards.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
@@ -666,4 +667,41 @@ TEST_CASE("reaction signs: at a person's pace, chalk in acid for two lab seconds
 	REQUIRE(shares.count("sign:flask:1") == 1);
 	CHECK(shares["sign:flask:1"].size() >= 100);
 	CHECK(first_said["sign:flask:1"].rfind("CaCO3(s) + ", 0) == 0);
+}
+
+// (Stage 1745) a key's press on a reaction badge, played and replayed: the same panel open and pinned (a replay's press is the keys' for the faint pair's
+// rule alone, not for the names, badges and cards, which read the keys' focus; passes on main: a guard)
+TEST_CASE("reaction signs: Enter on a focused badge pins its panel, and a journal of it replays to the same panel (Stage 1745)") {
+	Hand hand;
+	hand.ui->record("test");
+	hand.until_shown();
+	const std::string name = hand.chalk()->name;
+	hand.ui->focus(name);
+	hand.frame();
+	REQUIRE(hand.ui->focused() == name);
+	hand.ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 30; ++k) {
+		hand.frame();
+	}
+	REQUIRE(hand.card(name) != nullptr);
+	CHECK(hand.card(name)->open);
+	const bool pinned = hand.card(name)->pinned;
+	hand.ui->mark_journal();
+	const std::string journal = hand.ui->take_journal();
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> rep = lab::ScreenReplay::open(journal, why);
+	REQUIRE_MESSAGE(rep != nullptr, why);
+	CHECK_MESSAGE(rep->verify(), rep->difference());
+	lab::Ui &back = rep->ui();
+	back.frame(1.0 / 60.0);
+	back.draw();
+	bool found = false;
+	for (const lab::Ui::NameCardView &c : back.name_cards()) {
+		if (c.name == name) {
+			found = true;
+			CHECK_MESSAGE(c.open, "replayed: the badge's panel is open as played");
+			CHECK(c.pinned == pinned);
+		}
+	}
+	CHECK_MESSAGE(found, "replayed: the badge's panel is there as played");
 }

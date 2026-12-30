@@ -123,6 +123,7 @@
 		{
 			"id": "crystals",
 			"name": "at least 2 g of saltpetre, solid",
+			"label": "2 g saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

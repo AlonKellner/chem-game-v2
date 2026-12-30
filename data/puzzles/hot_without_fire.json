@@ -93,6 +93,7 @@
 		{
 			"id": "dissolved",
 			"name": "all of the saltpetre dissolved",
+			"label": "28 g saltpetre dissolved",
 			"slot": 1,
 			"item": "acid",
 			"terms": [
