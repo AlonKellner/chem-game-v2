@@ -281,6 +281,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1755.1 (2026-12-29, Stage 1745; faint pour bars before the press)
+
+- `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars. The fourth review's four items are mended (a key on the hidden slider pins the choices as on main; the 8 px band above the top is the top; GAME_SPEC §13.3's note; the cancel case), and two sweeps hold it: by pointer over the pair's rectangle and 12 px round it, by keys over every element of the tree. The fifth and sixth reviews' mends: a key's press is never the faint pair's (`pair_takes`), recorded in the journal (bit 32) and given back to a replay as its own flag (`replay_keys`), so names, badges and cards replay as on main; sweep B presses the bench's squares, sweep A is held by a count of probes.
+
 ## 0.1755.0 (2026-12-30, Stage 1755; what Stage 1752 also moved)
 
 - `docs/TDD_1755_WHAT_1752_ALSO_MOVED.md`. A fix forward of Stage 1752: `demo`'s, `dumas`'s and `ammine`'s records made again, whose vessels stand in a bath too, and

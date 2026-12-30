@@ -1141,6 +1141,7 @@ struct Ui::Impl {
 	// (Stage 301, GAME_SPEC §13.20 Side by side) the pair's two labs at once: each half a face of this screen (its draw and
 	// its optics this screen's, its face swapped in), at §13.17's places; this screen's own draw the frame around them
 	bool pair_sides = false;
+	static constexpr int MOD_KEYS = 32; // (Stage 1745) the press came from the keys (a journal gives replay_keys back, not kb_pressing, which goes with kb_focus; an older one has no such bit)
 	static constexpr int MOD_SCREEN = 16; // (with Ui::Mod's) a point given is the screen's own, not the window's
 	int pointer_half = -1; // the half the pointer was last over (-1: neither, or not side by side)
 	float pointer_sx = -1.0f, pointer_sy = -1.0f; // where it is on the screen (before the view's): each half's ghost of it
@@ -2409,6 +2410,31 @@ struct Ui::Impl {
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
+	// (Stage 1745) the pouring vessel's pair before the press: held over a vessel it can pour into, its chips (not pinned) shown, the pair stands faintly
+	// where the pointer rested (bar_x, bar_y), in place of the grey card; the target's pair comes at the press
+	bool faint_bars() const;
+	bool pair_takes(float x, float y) const; // (Stage 1745) a pointer's press at this screen point is the faint pair's: never a key's
+	std::optional<Bar> faint_bar() const;
+	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
+	double faint_at = 0.0;
+	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
+	std::string faint_last_id; // (the item faint_last stood for: dropped if the index now names another)
+	std::pair<size_t, size_t> bar_wedge_cmds{ 0, 0 }; // (the last bar's snap wedges: eased in at the press like its rails)
+	std::pair<size_t, size_t> bar_rail_cmds{ 0, 0 }; // (the last bar's rails, and its solid ranges: the press's ease leaves the one out, the other whole)
+	std::vector<std::pair<size_t, size_t>> bar_solid_cmds;
+	void begin_bar_press(); // (Stage 1745: the one start of a bar's press: bar_press_y, bar_armed, bar_still_s, bar_aim_held)
+	float bar_press_y = 0.0f; // (Stage 1745: the press's own height, which the shake guard measures from)
+	std::optional<Bar> faint_last; // (the last pair it stood as: drawn while it eases out)
+	float press_ease = 1.0f; // (from the press that kept the pair: the pouring pair 62 % to whole, the target's pair in, over VEIL_EASE_S)
+	double press_ease_at = 0.0;
+	float rest_x = 0, rest_y = 0, ptr_x = 0, ptr_y = 0, hold_ox = 0, hold_oy = 0; // (the pointer's room point; the cup's offset from it while the pointer is on the bars: it stays over its target)
+	double hold_at = 0.0;
+	float faint_aim_y = -1.0f; // (Stage 1745: the height pressed on the faint pair, till the pour's bars stand)
+	Rect pair_zone() const;
+	bool zone_has(float x, float y) const;
+	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
+	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
+	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
 	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)
@@ -2517,6 +2543,9 @@ struct Ui::Impl {
 	bool bars_easing() const {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
+		}
+		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
+			return true; // (Stage 1745: the faint pair easing in)
 		}
 		for (const auto &[item, e] : slot_ease) {
 			(void)item;
@@ -3077,6 +3106,8 @@ struct Ui::Impl {
 	double plunger_graduation(int index) const;
 	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
+	bool replay_keys = false; // (Stage 1745) a replay of a key's press (MOD_KEYS): kb_pressing stays false there, as on main, for it goes with kb_focus, which a journal does not keep
+	bool press_by_keys() const { return kb_pressing || replay_keys; } // (Stage 1745) the press is the keys', played or replayed: read by the faint pair's rule alone
 	int64_t pointer_presses = 0; // (Stage 288) presses by the pointer, not by keys
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;

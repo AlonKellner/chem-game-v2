@@ -1734,7 +1734,7 @@ const Object &journal_record() {
 	// (Stage 200) the screen's layer: an input, frames, the screen's work where a screen replay begins
 	static const Object in{ .name = "in",
 		.keys = {
-			K("p", ARRAY).el(NUMBER).len(4).d("the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod)"),
+			K("p", ARRAY).el(NUMBER).len(4).d("the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod), and bit 32 where the press came from the keys (Stage 1745: MOD_KEYS, beside MOD_SCREEN 16)"),
 			K("k", ARRAY).el(NUMBER).len(2).d("a key (Ui::Key) and its code point"),
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),

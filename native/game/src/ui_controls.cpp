@@ -935,7 +935,7 @@ auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
 // what the chips cover: their header, and each of them (not the element they ring, nor the ways between)
 auto Ui::Impl::chip_at(float x, float y) const -> bool {
 	const ChipRing ring = chip_ring();
-	if (ring.head.has(x, y)) {
+	if (ring.head.has(x, y) && (!faint_bars() || press_by_keys())) { // (Stage 1745: the card is not drawn while the pair stands: a pointer's press there is the pair's; a key's press on the slider pins the choices, as on main)
 		return true;
 	}
 	for (const auto &[n, r] : ring.chips) {
@@ -946,8 +946,33 @@ auto Ui::Impl::chip_at(float x, float y) const -> bool {
 	return false;
 }
 
+auto Ui::Impl::faint_rect() const -> Rect {
+	const std::optional<Bar> bar = faint_bar();
+	if (!bar) {
+		return Rect{ 0, 0, 0, 0 };
+	}
+	constexpr float PAD = 8.0f;
+	return Rect{ bar->left - BAR_WRITE - PAD, bar->top() - PAD, BAR_WRITE + BAR_FULL + RAIL_PAD + 2 * PAD, bar->px + 2 * PAD };
+}
+
+// (Stage 1745, Judge 2026-12-29) the pair's rectangle reaching down to main's zone where there is a gap between them (not a box round both)
+auto Ui::Impl::pair_zone() const -> Rect {
+	const Rect pair = faint_rect();
+	if (!(pair.w > 0.0f)) {
+		return pair;
+	}
+	const Rect zone = chip_ring().zone;
+	const float foot = std::max(pair.y + pair.h, std::min(zone.y + 1.0f, pair.y + pair.h + 4000.0f));
+	return Rect{ pair.x, pair.y, pair.w, foot > pair.y + pair.h && zone.y > pair.y ? foot - pair.y : pair.h };
+}
+
+// the hover is held anywhere in main's zone, and (Stage 1745) in the pair's rectangle: the union of the two
 auto Ui::Impl::panel_rect() const -> Rect {
 	return chip_ring().zone;
+}
+
+auto Ui::Impl::zone_has(float x, float y) const -> bool {
+	return panel_rect().has(x, y) || pair_zone().has(x, y);
 }
 
 auto Ui::Impl::pour_slider() const -> Rect {
@@ -969,7 +994,7 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 		chips_shut = carrying ? chips_shut : -1;
 		return;
 	}
-	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
+	if (hover_to >= 0 && zone_has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
 	const int t = on_tables(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
@@ -992,7 +1017,29 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 auto Ui::Impl::chips_rest_frame() -> void {
 	if (hover_at >= 0 && hover_to < 0 && !panel && carrying && clock - hover_since >= CHIPS_REST_S) {
 		hover_to = hover_at;
+		if (!pouring) { // (a pour under way keeps the pair where the press put it)
+			bar_x = sx(px); // (Stage 1745: where the faint pair stands, and the press keeps it: the pointer's place at the rest)
+			bar_y = sy(py);
+			rest_x = ptr_x;
+			rest_y = ptr_y;
+		}
 	}
+	// (Stage 1745) the cup stays over its target while the pointer is on the pair's rectangle, eased (SM1) there and back to the hand
+	const double dt = std::clamp(a11y_clock - hold_at, 0.0, 0.1);
+	hold_at = a11y_clock;
+	const bool on = faint_bars() && faint_rect().has(pointer_screen_x, pointer_screen_y);
+	// (a pour that began from the pair lets the cup ease back to the hand: the aim reads the pointer itself)
+	const float want_x = on ? rest_x - ptr_x : 0.0f, want_y = on ? rest_y - ptr_y : 0.0f;
+	const float k = static_cast<float>(std::min(1.0, dt / 0.15));
+	const float was_x = hold_ox, was_y = hold_oy;
+	hold_ox += (want_x - hold_ox) * k;
+	hold_oy += (want_y - hold_oy) * k;
+	if (std::fabs(want_x - hold_ox) < 0.05f && std::fabs(want_y - hold_oy) < 0.05f) {
+		hold_ox = want_x;
+		hold_oy = want_y;
+	}
+	px += hold_ox - was_x;
+	py += hold_oy - was_y;
 }
 
 auto Ui::Impl::pin_chips() -> void {
@@ -1007,6 +1054,15 @@ auto Ui::Impl::pin_chips() -> void {
 	pour_fraction = 1.0;
 	amount.clear();
 	hover_to = -1;
+}
+
+// (Stage 1745) a bar's press begins: everything bar_follow reads of it is set here together, for a pour's press and a tap's fill alike:
+// the press's own height (the pointer's, never the cup's, which eases off its hold, nor where a faint pair stood), no aim armed, still for no time
+auto Ui::Impl::begin_bar_press() -> void {
+	bar_press_y = pointer_screen_y;
+	bar_still_s = 0.0;
+	bar_armed = false;
+	bar_aim_held = false; // (Stage 1693)
 }
 
 auto Ui::Impl::chips_press(float, float) -> bool {
@@ -1615,6 +1671,38 @@ auto Ui::Impl::side_follow() -> bool {
 	return was != pour_layers;
 }
 
+auto Ui::Impl::pair_takes(float x, float y) const -> bool {
+	return faint_bars() && !press_by_keys() && faint_rect().has(x, y);
+}
+
+auto Ui::Impl::faint_bars() const -> bool {
+	if (tap_fill >= 0 || pouring || !hovering_chips() || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return false;
+	}
+	const ItemView &source = view.items[static_cast<size_t>(drag)];
+	return source.held_ml() > 0.0 && source.kind != "burner" && !has_chip("drop") && bar_capacity() > 0.0; // (a burner's and a dropper's chips have no pour bars: their card stays)
+}
+
+auto Ui::Impl::faint_bar() const -> std::optional<Bar> {
+	if (!faint_bars()) {
+		return std::nullopt;
+	}
+	Bar bar;
+	bar.item = drag;
+	bar.g = glass_of(view.items[static_cast<size_t>(drag)]);
+	bar.capacity = bar_capacity();
+	bar.scale = bar_scale();
+	if (bar.g == nullptr) {
+		return std::nullopt;
+	}
+	float stack_left = 0.0f, stack_y = 0.0f;
+	bar_stack(stack_left, stack_y); // (the same place the press will put it)
+	bar.out = 1;
+	bar.foot = stack_y - BAR_STACK_GAP;
+	bar.left = stack_left;
+	return bar;
+}
+
 auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
 	if (tap_fill >= 0) {
 		return tap_bar(); // (Stage 1398)
@@ -1812,7 +1900,7 @@ auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
 }
 
 auto Ui::Impl::bar_follow(float y, bool crossed) -> void {
-	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
+	if (!bar_armed && std::fabs(y - bar_press_y) <= SNAP_PX) {
 		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
 	}
 	bar_armed = true;
@@ -1935,12 +2023,15 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
-		bar_y = sy(py);
+		if (!faint_kept) {
+			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
+			bar_y = sy(py);
+		} // (Stage 1745: after the faint pair, where it stood)
+		press_ease = faint_kept ? 0.0f : 1.0f; // (Stage 1745: from the faint pair: its ease to whole)
+		press_ease_at = a11y_clock;
+		faint_kept = false;
 		bar_ml = 0.0;
-		bar_still_s = 0.0;
-		bar_armed = false;
-		bar_aim_held = false; // (Stage 1693)
+		begin_bar_press();
 		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
@@ -1951,6 +2042,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
 			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
 		}
+		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair: the aim at the pointer's own height, on the side it stands on (set first), the line and snap as after the press
+			bar_armed = true; // (a press at a height is a choice, however near the press)
+			bar_follow(faint_aim_y, false);
+		}
+		faint_aim_y = -1.0f;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
@@ -2320,6 +2416,8 @@ auto Ui::Impl::begin_pour(int target) -> bool {
 }
 
 auto Ui::Impl::stop_pouring(bool tell) -> void {
+	faint_aim_y = -1.0f; // (Stage 1745: a press let go between two frames leaves neither a height nor a kept pair for the next)
+	faint_kept = false;
 	frozen_scale.clear(); // (Stage 1678)
 	end_tap_fill(tell); // (Stage 1398, Screen's review: every way a hand's pour ends, a tap's fill ends too: Esc, put back, another lab)
 	pour_next = -1;
