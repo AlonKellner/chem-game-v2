@@ -114,3 +114,13 @@ No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in
 `data/CREDITS.md` and `data/references.json` made again (the new sources); GAME_SPEC §20 from `simplifications.json`.
 No golden record, picture or digest moved: the branch's gate on 513d7218f passed (run 52642276373), and copper ore's
 golden records, the one experiment the gate left out whose bench holds sand, passed on the runners (run 52644493977). Every golden record, all 127, passed on the runners at 1019d54e1 (run 52661019530); the branch's gate on its tip, after the review's mends, passed (run 52668581425; 1,007 entries it reaches left to the train and main, as every branch gate leaves them).
+
+## Open questions
+
+- **Solids that come with their liquid.** The ease starts from what the liquid already there wets. A slurry poured into an
+  empty vessel would therefore be drawn dry and darken over 0.3 s. No pour does this today: a jug of stirred quartz silt
+  poured "all" brought 9.83 mL of water and none of its 0.19 mL of silt. A stage that carries solids in a pour should give
+  each arrival the bed it had before it.
+- **A drop drawn off whole at once** would dry its heap in one frame, because the drying ease needs the level to move. A
+  bed's pores keep a drop smaller than they hold: poured "all", the beaker kept 0.0756 of its 0.076 mL. So the drop leaves
+  only by evaporating, which is gradual.
