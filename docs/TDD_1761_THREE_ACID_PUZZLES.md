@@ -29,6 +29,9 @@ In 46 anything from about 7 to 15 mL of acid in 100 wins. 50 is secret, its cups
 46 at 8, 10 and 13 mL, and half and half; 47 in two steps and an hour after, and in one step both ways; 50 with a chalk and a rust sample of every
 cup, and every other sharing out of the four cups; its cups tell no pH (`test_puzzle_meter.cpp`). 50 joins `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`; PZ1 plays each solution.
 
+Stage 1758's sweep counted twelve secret benches; 50 is one more. The file is Stage 1760's as it stands there, which holds the set found to the benches
+whose own files say `secret`; the two stages have the same text of it.
+
 ## Not covered
 
 Nobody has played them by hand yet.
