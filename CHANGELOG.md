@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1763.0 (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
 ## 0.1762.0 (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
 
 - **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big

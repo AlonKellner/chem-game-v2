@@ -412,7 +412,8 @@ water, no tap.*
 **Solved:** beads in, one handful at a time. The water climbs; the last few beads, one by one, bring it to the mark.
 *A solid that sinks pushes the water up by its own volume.*
 
-**Run:** only written.
+**Run:** built (Year1's Stage 1763, 2026-12-30) with aluminium beads, for the lab has no glass to pour, and a 100 mL volumetric flask, which has a
+mark of its own: 90 g of water, 26.5 g of beads.
 
 ### 17a. The same room (R) (the user's round 3, set A of three)
 **Asked:** sort the three lumps into the trays aluminium, iron and lead. *Bench: the density jar: a jar of water standing on a scale, which
@@ -489,6 +490,9 @@ with water, the other is empty. A burner.*
 
 **Run:** the air (`a22`: 68 mL at 90 °C, back to nothing at 20 °C). Only written: the water flask. The lab's balloon holds 3 L, so this one must
 be small for the change to be seen.
+
+**Built** (Year1's Stage 1763, 2026-12-30): one balloon, for a goal names its balloon and two would name the flask; the water flask full into its neck
+(310 g): with 245 g the air and steam over the water gave more, 80 mL at 90 °C, than the empty flask's 68. With 310 g it gives 34 mL.
 
 **Round 3:** the balloon must look like one, not a sphere: its shapes simulated ahead for each volume and used as it fills; it bursts by heat
 or by stretch, opens a hole, stops filling and lets its gas out; it is clear like any vessel's glass and thins as it stretches, absorbing
