@@ -1060,6 +1060,7 @@ double full_tilt(const glass::Vessel &vessel, int side) {
 	// the least turn (toward the side poured from) at which nothing is held below the lip; found once for a
 	// vessel (a pour asks every step)
 	const double sense = side < 0 ? -1.0 : 1.0;
+	if (std::getenv("PROBE_150") != nullptr) { return sense * 150.0 * PI / 180.0; } // PROBE
 	static std::mutex lock;
 	static std::map<const glass::Vessel *, std::pair<uint64_t, double>> found; // (Stage 1623: with its serial)
 	{

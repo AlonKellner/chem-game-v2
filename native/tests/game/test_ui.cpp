@@ -4149,3 +4149,170 @@ TEST_CASE("at a person's pace: a new refusal replaces the one shown by easing, a
 	CHECK_MESSAGE((c.back().first >= 0xf0u && c.back().second.find("flask") != std::string::npos), "the same refusal was not told again");
 	(void)flask_went;
 }
+
+// PROBE (not for landing): a full pour of each vessel by hand, held still: seconds of the screen's clock from the press
+TEST_CASE("probe: pour by vessel") {
+	struct V { const char *kind; int ml; int wall; const char *what; double g; int row; };
+	const V vs[] = { { "beaker", 250, 80, "water", 200, 23 }, { "conical_flask", 250, 100, "water", 200, 23 }, { "round_flask", 250, 100, "water", 200, 23 }, { "bottle", 500, 250, "water", 400, 23 },
+		{ "crucible", 30, 20, "water", 24, 23 }, { "foam_cup", 237, 5, "water", 190, 23 }, { "measuring_cylinder", 100, 100, "water", 80, 20 }, { "test_tube", 18, 10, "water", 14, 21 } };
+	const char *rate = std::getenv("PROBE_FPS");
+	const double dt = rate != nullptr ? 1.0 / std::atof(rate) : 1.0 / 60.0;
+	for (const V &v : vs) {
+		char text[1500];
+		std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+			{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+			{"id": "acid", "at": [18, %d], "kind": "vessel", "volume_ml": %d, "wall": "glass", "glassware": "%s", "wall_g": %d, "contents": {"%s": {"g": %g}}}]})", v.row, v.ml, v.kind, v.wall, v.what, v.g);
+		Player p(std::string{ text });
+		float ax = 0, ay = 0, fx = 0, fy = 0;
+		p.at("item:acid", ax, ay);
+		p.at("item:flask", fx, fy);
+		p.ui->pointer(ax, ay, true);
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) {
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(dt);
+		}
+		const double all = p.item("acid").liquid_ml;
+		p.ui->pointer(fx, fy, true);
+		double t_first = -1, t90 = -1, t99 = -1, t999 = -1, t_last = 0, peak = 0, prev = all, left25 = 0, peakflow = 0, tpf = 0;
+		const int n = static_cast<int>(25.0 / dt);
+		for (int k = 1; k <= n; ++k) {
+			p.ui->frame(dt);
+			const lab::ItemView it = p.item("acid");
+			const double t = k * dt, l = it.liquid_ml;
+			if (t_first < 0 && l < all - 1e-3) t_first = t;
+			if (t90 < 0 && l < 0.10 * all) t90 = t;
+			if (t99 < 0 && l < 0.01 * all) t99 = t;
+			if (t999 < 0 && l < 0.001 * all) t999 = t;
+			if (std::fabs(l - prev) > 1e-4) t_last = t;
+			prev = l;
+			peak = std::max(peak, it.tilt);
+			const double fl = it.pours_ml_s + it.drips_ml_s;
+			if (fl > peakflow) { peakflow = fl; tpf = t; }
+			left25 = l;
+		}
+		std::printf("PROBE %-19s %5.1f mL: first %.2f  90%% %.2f  99%% %.2f  99.9%% %.2f  last change %.2f  left %.3f  peak tilt %.3f  peak flow %.1f mL/s at %.2f\n", v.kind, all, t_first, t90, t99, t999, t_last, left25, peak, peakflow, tpf);
+	}
+}
+
+// PROBE (not for landing): the law's own shortest pour: each vessel at its full tilt from the first step (no hand), seconds from then
+TEST_CASE("probe: the law's shortest pour by vessel") {
+	struct V { const char *kind; int ml; int wall; const char *what; double g; int row; };
+	const V vs[] = { { "beaker", 250, 80, "water", 200, 23 }, { "conical_flask", 250, 100, "water", 200, 23 }, { "round_flask", 250, 100, "water", 200, 23 }, { "bottle", 500, 250, "water", 400, 23 },
+		{ "crucible", 30, 20, "water", 24, 23 }, { "foam_cup", 237, 5, "water", 190, 23 }, { "measuring_cylinder", 100, 100, "water", 80, 20 }, { "test_tube", 18, 10, "water", 14, 21 } };
+	for (const V &v : vs) {
+		for (const double tilt : { 1.0, 0.8 }) {
+			char text[1500];
+			std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+				{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+				{"id": "acid", "at": [18, %d], "kind": "vessel", "volume_ml": %d, "wall": "glass", "glassware": "%s", "wall_g": %d, "contents": {"%s": {"g": %g}}}]})", v.row, v.ml, v.kind, v.wall, v.what, v.g);
+			std::string why;
+			auto l = lab::Lab::open(text, why);
+			REQUIRE_MESSAGE(l != nullptr, why);
+			REQUIRE_MESSAGE(l->command(R"({"do": "hold", "item": "acid", "over": "flask"})", why), why);
+			char c[120];
+			std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": %g})", tilt);
+			REQUIRE_MESSAGE(l->command(c, why), why);
+			const auto liquid = [&] {
+				for (const lab::ItemView &x : l->view().items) {
+					if (x.id == "acid") {
+						return x.liquid_ml;
+					}
+				}
+				return -1.0;
+			};
+			const double all = liquid();
+			double t10 = -1, t01 = -1, t_last = 0, prev = all;
+			for (int k = 1; k <= 60 * 30; ++k) {
+				REQUIRE(l->advance(1, why));
+				const double t = k / 60.0, m = liquid();
+				if (t10 < 0 && m < 0.10 * all) t10 = t;
+				if (t01 < 0 && m < 0.01 * all) t01 = t;
+				if (std::fabs(m - prev) > 1e-4) t_last = t;
+				prev = m;
+			}
+			std::printf("LAW %-19s %5.1f mL tilt %.1f: 90%% %.2f  99%% %.2f  last change %.2f  left %.3f\n", v.kind, all, tilt, t10, t01, t_last, prev);
+		}
+	}
+}
+
+// PROBE (not for landing): the law integrated: dV/dt = -min(over_brim(brim, turn, head), (V - lip_holds)/dt) at a fixed turn, the vessel's own tables
+TEST_CASE("probe: the law integrated by turn") {
+	struct V { const char *kind; int ml; double cm3; };
+	const V vs[] = { { "beaker", 250, 200 }, { "conical_flask", 250, 200 }, { "round_flask", 250, 200 }, { "bottle", 500, 400 }, { "crucible", 30, 24 }, { "foam_cup", 237, 190 }, { "measuring_cylinder", 100, 80 }, { "test_tube", 18, 14 } };
+	for (const V &v : vs) {
+		const lab::glass::Vessel *g = lab::glass::find(v.kind, v.ml);
+		REQUIRE(g != nullptr);
+		const double full = lab::contents::full_tilt(*g, 1);
+		for (const double deg : { 0.0, 120.0, 135.0, 150.0, 170.0 }) {
+			const double turn = deg == 0.0 ? full : deg * 3.141592653589793 / 180.0;
+			double V0 = v.cm3, vol = V0, t = 0, t10 = -1, t01 = -1, t001 = -1, q0 = 0;
+			const double dt = 1.0 / 600.0;
+			for (int k = 0; k < 600 * 60; ++k) {
+				const lab::contents::PlainPour pp = lab::contents::plain_pour(*g, turn, vol, 1);
+				const double over = std::max(vol - pp.lip_holds, 0.0);
+				const double q = pp.head > 0.0 ? std::min(lab::contents::over_brim(pp.brim, turn, pp.head), over / dt) : 0.0;
+				if (k == 0) q0 = q;
+				vol -= q * dt;
+				t += dt;
+				if (t10 < 0 && vol < 0.10 * V0) t10 = t;
+				if (t01 < 0 && vol < 0.01 * V0) t01 = t;
+				if (t001 < 0 && vol < 0.001 * V0) t001 = t;
+			}
+			std::printf("LAWINT %-19s full tilt %5.1f deg, turn %5.1f deg: first flow %6.1f mL/s, 90%% %.2f 99%% %.2f 99.9%% %.2f  left after 60 s %.3f\n", v.kind, full * 180.0 / 3.141592653589793, turn * 180.0 / 3.141592653589793, q0, t10, t01, t001, vol);
+		}
+	}
+}
+
+// PROBE (not for landing): a slurry and a wet salt poured by hand, held still: the vessel's whole mass left (g) as seconds from the press
+TEST_CASE("probe: pour solids by hand") {
+	struct V { const char *name; const char *contents; int settle_s; };
+	const V vs[] = { { "slurry", R"("water": {"g": 100}, "calcium_carbonate": {"g": 20, "particles": 1000000})", 120 },
+		{ "wet salt", R"("sodium_chloride": {"g": 30}, "water": {"g": 8})", 20 },
+		{ "dry salt", R"("sodium_chloride": {"g": 30})", 0 },
+		{ "chalk bed in water", R"("water": {"g": 100}, "calcium_carbonate": {"g": 2, "particles": 100000})", 120 } };
+	const double dt = 1.0 / 60.0;
+	for (const V &v : vs) {
+		char text[1500];
+		std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+			{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 1000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+			{"id": "acid", "at": [18, 23], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {%s}}]})", v.contents);
+		Player p(std::string{ text });
+		std::string why;
+		REQUIRE(p.ui->lab().advance(60 * v.settle_s, why));
+		const auto mass = [&] {
+			double g = 0;
+			for (const lab::SubstanceView &s : p.item("acid").contents) {
+				if (s.species.find("glass") == std::string::npos && s.species.find("silic") == std::string::npos && s.species.find("sodium_oxide") == std::string::npos && s.species != "nitrogen" && s.species != "oxygen" && s.species != "steam" && s.species != "carbon_dioxide") {
+					g += s.g;
+				}
+			}
+			return g;
+		};
+		float ax = 0, ay = 0, fx = 0, fy = 0;
+		p.at("item:acid", ax, ay);
+		p.at("item:flask", fx, fy);
+		p.ui->pointer(ax, ay, true);
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) {
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(dt);
+		}
+		{ std::string sp; for (const lab::SubstanceView &s : p.item("acid").contents) sp += s.species + " " + std::to_string(s.g) + "; "; std::printf("SPECIES %s\n", sp.c_str()); }
+		const double all = mass();
+		p.ui->pointer(fx, fy, true);
+		double t_first = -1, t90 = -1, t99 = -1, t999 = -1, t_last = 0, prev = all, left = 0;
+		for (int k = 1; k <= 60 * 40; ++k) {
+			p.ui->frame(dt);
+			const double t = k * dt, l = mass();
+			if (t_first < 0 && l < all - 1e-3) t_first = t;
+			if (t90 < 0 && l < 0.10 * all) t90 = t;
+			if (t99 < 0 && l < 0.01 * all) t99 = t;
+			if (t999 < 0 && l < 0.001 * all) t999 = t;
+			if (std::fabs(l - prev) > 1e-3) t_last = t;
+			prev = l;
+			left = l;
+		}
+		std::printf("SOLID %-20s %6.1f g: first %.2f  90%% %.2f  99%% %.2f  99.9%% %.2f  last change %.2f  left %.3f g\n", v.name, all, t_first, t90, t99, t999, t_last, left);
+	}
+}

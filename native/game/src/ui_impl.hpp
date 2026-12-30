@@ -2308,7 +2308,7 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static constexpr double POUR_SECONDS = 5.0;
+	static inline const double POUR_SECONDS = std::getenv("PROBE_T") != nullptr ? std::atof(std::getenv("PROBE_T")) : 5.0; // PROBE
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2321,6 +2321,7 @@ struct Ui::Impl {
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
+		if (std::getenv("PROBE_ON") != nullptr && pour_since >= POUR_SECONDS * std::atof(std::getenv("PROBE_ON")) && left_ml > pour_to + 0.001) { return 1.0e6; } // PROBE: turn on until nothing runs
 		return std::max(poured / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_to - poured * (1.0 - out)) / POUR_CATCHES, 0.0);
 	}
 	// (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08) The pour bar: pressed over a vessel, a column in mL
