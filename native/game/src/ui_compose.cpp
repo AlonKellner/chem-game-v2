@@ -5031,7 +5031,11 @@ auto Ui::Impl::compose() -> void {
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	// (Stage 679) a panel open: its bodies from its own space onto the screen where it is, at any view (at_view)
 	const bool panel_open_now = drawn_shown(Drawer::Supplies) || drawn_shown(Drawer::Storage) || drawn_shown(Drawer::Details) || drawer_shown(Drawer::Circuit); // (Stage 1326: as drawn)
-	scene.frame = frames_made; // (Stage 1759) a body's turns in a row are over the screen's frames one after another
+	if (optics_pictures_at != frames_made) { // (Stage 1759) a body's turns in a row are over the screen's pictures one after another
+		optics_pictures_at = frames_made;
+		++optics_pictures;
+	}
+	scene.frame = optics_pictures;
 	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled() && !panel_open_now) {
 			optics_compose(scene, room, bodies);

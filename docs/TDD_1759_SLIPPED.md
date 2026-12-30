@@ -45,9 +45,12 @@ frames at once.
   same.
 - In a row (the review of d4cc16e08, its blocker): a still scene says what the last said, its carries copied, and a pause in
   the hand made none, so a turn after a pause went on from the count before it, and on the GPU marked nearly every own pixel
-  in its first frame. `OpticsScene::frame` is the screen's frame it was composed at (`frames_made`, set before each
-  compose, the frames whose scene stood unmade, the view moving, counted too) and `carries_frame` the last that made
-  carries: a body's count goes on only from the frame just before. A first mend counted composes, and the gate's
+  in its first frame. `OpticsScene::frame` is the screen's picture it was composed for (`Ui::Impl::optics_pictures`, one
+  a frame that asks the optics for one, set before each compose, the pictures whose scene stood unmade, the view moving,
+  counted too) and `carries_frame` the last that made carries: a body's count goes on only from the picture just before.
+  A first count of the lab's frames (`frames_made`) was found by the review of 5326febc4: a replay at 2x, or a 120 Hz
+  recording on a 60 Hz screen, runs two frames to a picture, so a steady turn never counted past one; the pictures are
+  counted instead (`tear: a scene's frame is the screen's picture ...`). A first mend counted composes, and the gate's
   bit-for-bit case (`compose: the scene composed with every answer kept ...`, Stage 312) found a scene asked twice in one
   frame (a host's under and over, a thread's) counted as two: within a frame a scene composed again is no new one.
   A still scene, a pause or a frame whose scene stood unmade, so ends the row: the next turn counts from one.
@@ -128,8 +131,9 @@ the Judge asked; the quick start had none.
 `make budgets` against main: the shader source's ratchet 11,097 → 11,115 code lines, 503 → 505 functions
 (`carry_slipped`, `slipped_stride`), 75 → 77 thread globals (`carry_slip`, `carry_turning`). The passes: RESAMPLE (the
 carry) 14,579 → 14,694 instructions (+115: the slip, its own-pixel test and the turning read in `carry_at`), the lean
-beams' passes 67,100 → 67,159 and 73,439 → 73,498 (+59: the slipped's count and stride), every other pass +2 (the new
-constant and global's declarations), `written_out` with them. Their cost on the GPU is what the timing below measures.
+beams' passes 67,100 → 67,162 and 73,439 → 73,501 (+62: the slipped's count and stride, and their tile's turn; 59 at
+first, 62 when the slipped took their tile's turn), every other pass +2 (the new constant and global's declarations),
+`written_out` with them (the lean beams' 260,082 → 260,137 and 260,088 → 260,143). Their cost on the GPU is what the timing below measures.
 
 ## GPU cost and the variants (parked)
 

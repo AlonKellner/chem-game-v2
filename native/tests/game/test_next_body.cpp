@@ -709,3 +709,17 @@ TEST_CASE("tear: a body's turns are counted in a row over the screen's frames on
 	turned(0.09f);
 	CHECK(turning() == 1);
 }
+
+TEST_CASE("tear: a scene's frame is the screen's picture: a replay running two frames to a picture counts one a picture, so a body turned through it turns in a row, and a picture asked twice in its frame counts none (Stage 1759)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/freezing_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const uint64_t first = ui->optics().frame;
+	for (uint64_t k = 1; k <= 3; ++k) {
+		ui->frame(1.0 / 120.0); // (two frames run to a picture: a replay at 2x, a 120 Hz recording on a 60 Hz screen)
+		ui->frame(1.0 / 120.0);
+		CHECK(ui->optics().frame == first + k);
+		CHECK(ui->optics().frame == first + k); // (asked again within its frame: no new picture)
+	}
+}

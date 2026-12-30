@@ -713,6 +713,9 @@ struct Ui::Impl {
 	bool flat = false;
 	std::vector<OpticsBody> flat_bodies;
 	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
+	// (Stage 1759) the pictures the screen asked of the optics: one a frame that asks one, however many frames run between two
+	// (a replay at 2x runs two to a picture); the scene's frame, over which a body's turns are counted in a row
+	uint64_t optics_pictures = 0, optics_pictures_at = ~0ull;
 	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") the host's passes over the bodies read by their own rays (a
 	// rectangle's corners, beams and lean beams; and with groups), whether ready; where a rectangle's are not, the host's
 	// pass leaves every rectangle to its screen's pass, where clear glass shows nothing: each body with a rectangle is
