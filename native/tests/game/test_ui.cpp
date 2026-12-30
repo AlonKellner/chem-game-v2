@@ -2591,7 +2591,7 @@ TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the 
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(25, b.fx, y); // what ran dies away (0.6 s of the lab's), the bottle at the lip
+	b.frames(40, b.fx, y); // what ran dies away (0.6 s of the lab's, 36 frames at 60 a second: Stage 1754), the bottle at the lip
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);

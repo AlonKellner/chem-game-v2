@@ -678,7 +678,7 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 		was = one ? now : Box{};
 	}
 	MESSAGE("the rivulet as one body " << held << " frames, " << begun.size() << " lengths begun, at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
-	CHECK(held > 30 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
+	CHECK(held > 5); // (Stage 1754: the plan is 90 frames long and its bell's climb 22; the rivulet is one body from the dish's brim to the bench for a fifteenth of the plan at least: it guards that it is one body, not many, as the pour runs)
 	CHECK(begun.size() >= 2); // (the rate moved on and new lengths began; Stage 427: begun, not at once, as the moment two
 	                          // overlap is a frame or two either way)
 	CHECK(most_x < 1.25f);
@@ -754,7 +754,7 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 		most_top = std::max(most_top, std::fabs(c.coat.y - b.coat.y));
 	}
 	MESSAGE("poured over " << over << " frames, the rivulet whole " << whole << ", its lengths drawn changing " << lengths_changed << " times; at most a frame: x " << most_x << ", w " << most_w << ", top " << most_top << " px; " << to_and_fro << " to and fro");
-	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
+	CHECK(over > 90); // (Stage 1754: the plan's 1.5 s at 60 frames a second; it guards that the stream is over the brim for the whole of the plan, which the checks on its rivulet need)
 	CHECK(whole > 0.95 * over); // (from the brim to the bench, but while its front first runs down)
 	CHECK(to_and_fro == 0);
 }
@@ -787,7 +787,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
 		double scene_s = 0.0; // (4.5 s of the lab's clock as the hand's pour runs it, as many frames as its length and the clock's speed make of them; Stage 1673: the hand's pour is HAND_POUR_PACE times as quick, its screen seconds that much fewer)
-		for (int f = 0; scene_s < 4.5 / lab::HAND_POUR_PACE; ++f) {
+		for (int f = 0; scene_s < 4.5; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
 			scene_s += seconds * plan.clock;
 			ui->frame(seconds * plan.clock);
@@ -813,7 +813,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		float worst = 0.0f;
 		// (the flow's three means of 6 frames each, and the look-back with them, are the same lab time as on main: 6 over the hand's pace
 		// in frames at the doubled pace, 3; Judge, 2026-12-28, after the lab's first length read thinner at pace 2 with windows twice as long)
-		const size_t win = static_cast<size_t>(6.0 / lab::HAND_POUR_PACE + 0.5);
+		const size_t win = static_cast<size_t>(6.0 + 0.5);
 		for (size_t f = 3 * win - 1; f < top.size(); ++f) {
 			if (top[f] > 1.0e8f || top[f - 1] > 1.0e8f || !(flow[f] > 1.0f)) {
 				continue;
@@ -848,8 +848,8 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 			}
 		}
 		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
-		MESSAGE(plan.name << ": " << rising << " frames of a rising flow (against " << 25 / lab::HAND_POUR_PACE << "); the lab's first length thinned in " << lab_back << " of them, by " << lab_worst * 100.0f << " % at most");
-		CHECK(rising > 25 / lab::HAND_POUR_PACE); // (Stage 1673: the same stretch of the pour in half the frames)
+		MESSAGE(plan.name << ": " << rising << " frames of a rising flow (against " << 20 << "); the lab's first length thinned in " << lab_back << " of them, by " << lab_worst * 100.0f << " % at most");
+		CHECK(rising > 20); // (Stage 1754: the plan's bell climbs for a quarter of 1.5 s, 22 frames at 60 a second)
 		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
 		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
 		CHECK_MESSAGE(plain < 0.05f, plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
@@ -945,7 +945,7 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 		pouring += l.pours ? 1 : 0;
 	}
 	MESSAGE("over " << pouring << " frames poured: the bottle's level to and fro " << bottle_n << " times (at most " << bottle_most << " cm), the beaker's " << beaker_n << " (at most " << beaker_most << " cm)");
-	CHECK(pouring > 400 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
+	CHECK(pouring > 90); // (Stage 1754: the plan's 90 frames; it guards that the level checks above were made while it poured)
 	CHECK(bottle_n <= 2); // (drawn at the lab's steps: 20 times, up to 0.011 cm; at the frame's time, once at 0.0085)
 	CHECK(beaker_n == 0);
 }
@@ -1057,8 +1057,8 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 		}
 	}
 	MESSAGE("liquid came over " << over << " frames: its rivulet gone " << coat_gone << ", halved for a frame " << coat_halved << ", a second body " << beyond << ", not from over its brim " << not_from_brim << "; the hand poured " << poured << " frames: its stream gone " << stream_gone << ", halved for a frame " << stream_halved);
-	CHECK(over > 300 / lab::HAND_POUR_PACE); // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames)
-	CHECK(poured > 300 / lab::HAND_POUR_PACE);
+	CHECK(over > 90); // (Stage 1754: the plan's 90 frames; it guards that the stream was over the brim while the fall was drawn)
+	CHECK(poured > 90);
 	CHECK(coat_gone == 0);
 	CHECK(coat_halved == 0);
 	CHECK(beyond == 0);
@@ -1109,7 +1109,7 @@ TEST_CASE("over the brim: a lab behind the screen's clock as the green bottle is
 		}
 	}
 	MESSAGE("a stream left the foot on " << leaving << " frames; its fall drawn on " << drawn);
-	CHECK(leaving > 100);
+	CHECK(leaving > 60); // (Stage 1754: the plan's 90 frames less the bell's climb of 22: it guards that the fall is drawn on every frame a stream leaves the foot, however many they are)
 	CHECK(drawn == leaving);
 }
 
