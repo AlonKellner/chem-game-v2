@@ -1689,6 +1689,10 @@ std::vector<FallingDrop> Ui::falling_drops() const {
 	return out;
 }
 
+std::size_t Ui::focus_rings_made() const {
+	return impl_->focus_rings_made;
+}
+
 std::size_t Ui::focus_mask_cells() const {
 	return impl_->focus_mask_cells;
 }

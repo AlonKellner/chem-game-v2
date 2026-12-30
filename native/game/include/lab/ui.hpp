@@ -284,6 +284,7 @@ public:
 	const OpticsScene &optics();
 	// (Stage 1749) the most cells a focus ring's mask was made on so far: a test holds it to the view's size at any zoom
 	std::size_t focus_mask_cells() const;
+	std::size_t focus_rings_made() const; // (rings built so far: a count a test holds)
 	// (Stage 621) What the optical pass would show at the view now: optics() while the view rests; while it moves the scene
 	// made at the view as it is, which optics() is not (a study's truth for the frames of a view's move: O50). The scene
 	// the host carries stays as optics() made it.

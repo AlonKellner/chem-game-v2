@@ -80,15 +80,20 @@ has its knob pressed at once: a guard test (it passes without a change: the revi
 
 passes on base: booknotes: a burner's card brought up by the keys has its knob pressed at once, before the hover's wait (Stage 1749): a guard, not a fail-first: the review's order (a press before the 0.2 s hover wait) could not be made to fail on the stage's code or on main; it holds that the knob answers at once on both.
 
-passes on base: tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame; it goes the same way (Stage 1749, review of e8519e662): main's chosen vessel also draws a line to the far end that eases in by frames (no hover ring existed to jump); the test holds the same smoothness on both and fails on the stage's own earlier tip (169 of 255 in the first frame), which is the fault it was written for.
+passes on base: tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame (Stage 1749, review of e8519e662): main's chosen vessel also draws a line to the far end that eases in by frames (no hover ring existed to jump); the test holds the same smoothness on both and fails on the stage's own earlier tip (169 of 255 in the first frame), which is the fault it was written for.
 
-### Review of 98c717df6 (round 4)
+### Review of 98c717df6 (round 4), and of c80b0761e (round 5)
 
-- A ring is cut to the room's view as main cut every ring. One that lies within the view is made once and moved (the rigid motion); one that reaches
-  past it is made where it is drawn, or, when small, made once and each span or turned quad cut to the view as it is drawn (a four-side clip). A test at
-  16x (VIEW_MOST) holds that no white piece lies outside the room's view and that the mask is at most 3 million cells (`Ui::focus_mask_cells`, a count).
+- A ring is one path: made once for the whole box of its vessel, upright and relative to the first part's corner, moved and turned as drawn and
+  every span or turned quad cut to the room's view as it is drawn (main cut every ring to the view). Nothing is rebuilt by a carry, a tilt or a pan:
+  a test counts the rings built at 1x and 16x (`Ui::focus_rings_made`). Only a zoom step builds one.
+- The mask has at most 250 thousand cells (`focus_cell_limit`): a larger box has a coarser cell, so a build is bounded at any zoom. A test holds the
+  mask of the largest box (the beaker at 16x, 0.68 million cells at a pixel a cell) at that, and fails with the cell held at a pixel (676 thousand).
+  Builds on this Mac (test build): 0.11 ms at 1x, 0.7 ms at 4x, 1.96 ms at 16x; a drawn frame's ring 0.002 ms. The upright fill reads the glass's width
+  once a row, not a cell.
 - The keys against the pointer: whichever moved last decides. A key that moves the focus takes the outline and the card at once; the pointer takes them
   back as soon as it really moves (not by lying still). A test walks both ways by frames.
-- The joined line goes out by frames too, when the choice is given up (tubing case).
-- Cost at 16x (test build, one vessel hovered, 150 frames): per ring 0.003 ms median, 0.005 ms at the 95th, mean 0.079 ms a frame; the one build at a zoom
-  change took up to 11 ms (the view's mask), 0.9 ms at 4x.
+- The joined line eases in from nothing (tubing case) and out by the same code (`joined_level`); the tubing case holds only that it is gone at the end,
+  since its reading cannot tell the way out from the 255 of a card's lines.
+- `ring_hugs_glass`: a side of the glass in the view is held to the gap (3 to 9 px upright), at least one side in the view is required in every state; a
+  side past the view must end at its edge within 1 px (x 0, y 64, x 1920, y 1080); the ring stays within the view.

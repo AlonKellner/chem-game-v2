@@ -1234,15 +1234,20 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 			l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
 		}
 	}
-	// (within the view's part of the screen: what the view puts past it is not seen)
-	// (a ring made relative, the first part's corner at the origin, lies within the view when it is drawn: nothing to cut)
-	const float vl = relative ? -1.0e9f : VIEWED.x, vt = relative ? -1.0e9f : VIEWED.y, vr = relative ? 1.0e9f : VIEWED.x + VIEWED.w, vb = relative ? 1.0e9f : VIEWED.y + VIEWED.h;
-	const int x0 = static_cast<int>(std::floor(std::max(l - reach, vl))), y0 = static_cast<int>(std::floor(std::max(t - reach, vt)));
-	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, vr))), y1 = static_cast<int>(std::ceil(std::min(b + reach, vb)));
-	const int w = x1 - x0, h = y1 - y0;
-	if (w <= 0 || h <= 0) {
+	// (the whole box, never the view's part of it: a ring made once is moved by a carry, a tilt or a pan, and cut to the view as it is drawn;
+	// a box past FOCUS_MASK_CELLS has a coarser cell, so the cost of a build is bounded at any zoom)
+	(void)relative;
+	const int x0 = static_cast<int>(std::floor(l - reach)), y0 = static_cast<int>(std::floor(t - reach));
+	const int x1 = static_cast<int>(std::ceil(r + reach)), y1 = static_cast<int>(std::ceil(b + reach));
+	const int fw = x1 - x0, fh = y1 - y0;
+	if (fw <= 0 || fh <= 0) {
 		return ring;
 	}
+	int cell = 1; // (pixels a side of one mask cell)
+	while (static_cast<double>((fw + cell - 1) / cell) * static_cast<double>((fh + cell - 1) / cell) > static_cast<double>(focus_cell_limit)) {
+		++cell;
+	}
+	const int w = (fw + cell - 1) / cell, h = (fh + cell - 1) / cell;
 	focus_mask_cells = std::max(focus_mask_cells, static_cast<size_t>(w) * static_cast<size_t>(h)); // (a count the tests hold)
 	constexpr int FAR = 1 << 20;
 	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
@@ -1255,8 +1260,26 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f;
 		const float c = static_cast<float>(chem::portable::cos(-f.angle)), sn = static_cast<float>(chem::portable::sin(-f.angle));
 		for (int y = 0; y < h; ++y) {
+			if (f.angle == 0.0f && !f.flipped) { // (upright, which every ring made relative is: the glass's width is one reading a row)
+				const float sy = static_cast<float>(y * cell + y0) + 0.5f * static_cast<float>(cell);
+				if (sy < at.y || sy >= at.y + at.h) {
+					continue;
+				}
+				float half = at.w; // (a part of no glassware: its drawn rectangle)
+				if (shaped) {
+					const double cm = static_cast<double>(at.y + at.h - sy) * g->height / static_cast<double>(at.h);
+					half = static_cast<float>(g->radius_outside(cm) * static_cast<double>(at.h) / g->height);
+				}
+				for (int x = 0; x < w; ++x) {
+					const float sx = static_cast<float>(x * cell + x0) + 0.5f * static_cast<float>(cell);
+					if (sx >= at.x && sx < at.x + at.w && (!shaped || std::fabs(sx - at.cx()) < half)) {
+						d[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = 0;
+					}
+				}
+				continue;
+			}
 			for (int x = 0; x < w; ++x) {
-				float sx = static_cast<float>(x + x0) + 0.5f, sy = static_cast<float>(y + y0) + 0.5f;
+				float sx = static_cast<float>(x * cell + x0) + 0.5f * static_cast<float>(cell), sy = static_cast<float>(y * cell + y0) + 0.5f * static_cast<float>(cell);
 				if (f.angle != 0.0f) { // (turned back to where the glass stands upright)
 					const float dx = sx - f.pivot_x, dy = sy - f.pivot_y;
 					sx = f.pivot_x + dx * c - dy * sn;
@@ -1301,7 +1324,8 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 			}
 		}
 	}
-	const float white_in = 3.0f * FOCUS_GAP, white_out = 3.0f * (FOCUS_GAP + width), dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE);
+	const float cf = static_cast<float>(cell);
+	const float white_in = 3.0f * FOCUS_GAP / cf, white_out = 3.0f * (FOCUS_GAP + width) / cf, dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE) / cf;
 	// each row's spans of a kind; one the same as the row before's lengthens that row's
 	const auto spans = [&](float lo, float hi, std::vector<std::array<float, 4>> &out) {
 		std::vector<size_t> open; // the spans of the row before, by their index in `out`
@@ -1317,7 +1341,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 				while (e < w && static_cast<float>(at(e, y)) > lo && static_cast<float>(at(e, y)) <= hi) {
 					++e;
 				}
-				const float sx = static_cast<float>(x + x0), sw = static_cast<float>(e - x);
+				const float sx = static_cast<float>(x * cell + x0), sw = static_cast<float>((e - x) * cell);
 				size_t same = out.size();
 				for (const size_t o : open) {
 					if (out[o][0] == sx && out[o][2] == sw) {
@@ -1326,9 +1350,9 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 					}
 				}
 				if (same < out.size()) {
-					out[same][3] += 1.0f;
+					out[same][3] += cf;
 				} else {
-					out.push_back({ sx, static_cast<float>(y + y0), sw, 1.0f });
+					out.push_back({ sx, static_cast<float>(y * cell + y0), sw, cf });
 				}
 				now.push_back(same < out.size() ? same : out.size() - 1);
 				x = e;
@@ -1365,7 +1389,7 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 
 // (Stage 1749, the user 12-27 and 12-29: "the vessel's outline in every direct interaction") the hovered vessel: one state,
 // read by the outline and the card (the action arc, a later stage, will read it too). The pointer's (the one a press would take, once it has stayed
-// HOVER_SWITCH_S); with no pointer on one, the vessel the keys are on (kb_shown: a pointer's press hides it)
+// HOVER_SWITCH_S); whichever moved last decides: the keys' vessel while the pointer rests where they put it (kb_shown: a pointer's press hides it), else the pointer's, even none
 int Ui::Impl::hovered_item() const {
 	// (Stage 1749, review: whichever moved last decides) a key that moved the focus takes the outline and the card at once, the pointer
 	// back as soon as it really moves (kb_still_px: the pointer where the keys last put it; Stage 1712 reads it the same way for the notes)
@@ -1519,8 +1543,8 @@ void Ui::Impl::paint_focus_outline() {
 		for (const FocusPart &f : placed) {
 			together = together && std::fabs(f.angle - first.angle) < 1.0e-5f && std::fabs(f.pivot_x - first.pivot_x) < 0.01f && std::fabs(f.pivot_y - first.pivot_y) < 0.01f;
 		}
-		// (as main cut every ring to the view, one that reaches past it is made where it is drawn, its mask the view's at most:
-		// the relative one, moved and turned, is for rings within the view, where nothing needs cutting)
+		// (the ring is made once, relative, and moved and turned as drawn; as main cut every ring to the view, one that reaches past it
+		// has each span or quad cut to the view as it is drawn)
 		if (together) {
 			float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
 			const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
@@ -1532,11 +1556,9 @@ void Ui::Impl::paint_focus_outline() {
 					l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
 				}
 			}
-			// (within the view: nothing to cut; past it but small: made once, each piece cut to the view as it is drawn; large: made where
-			// it is drawn, cut to the view, a mask the view's at most)
+			// (within the view: nothing to cut; past it: each piece cut to the view as it is drawn)
 			const bool within = l - reach >= VIEWED.x && t - reach >= VIEWED.y && r + reach <= VIEWED.x + VIEWED.w && b + reach <= VIEWED.y + VIEWED.h;
 			cut_at_draw = !within;
-			together = within || (r - l + 2.0f * reach) * (b - t + 2.0f * reach) <= FOCUS_RELATIVE_CELLS;
 		}
 		const bool turned = together && std::fabs(first.angle) > 1.0e-4f;
 		const float ox = together ? first.at.x : 0.0f, oy = together ? first.at.y : 0.0f;
@@ -1550,6 +1572,7 @@ void Ui::Impl::paint_focus_outline() {
 		auto found = focus_rings.find(key);
 		if (found == focus_rings.end()) {
 			found = focus_rings.emplace(key, focus_ring(parts, made, width, together)).first;
+			++focus_rings_made;
 		}
 		const int a = static_cast<int>(std::lround(255.0f * alpha));
 		const int was = room_paint;

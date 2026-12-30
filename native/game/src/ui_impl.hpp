@@ -3106,8 +3106,9 @@ struct Ui::Impl {
 		std::vector<std::array<float, 4>> white, dark;
 	};
 	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
+		std::size_t focus_rings_made = 0; // (rings built so far: held by a test, none for a carry, a tilt or a pan)
 		mutable std::size_t focus_mask_cells = 0; // (the largest mask a ring was made on, in cells: held by a test)
-		static constexpr float FOCUS_RELATIVE_CELLS = 2.5e6f; // (a ring made once, past the view, only up to this many cells; else made where drawn, cut to the view)
+		std::size_t focus_cell_limit = 250000; // (the cells a ring's mask has at most: a larger box has a coarser cell; a test may lower it)
 		std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
 	struct FocusPart {
 		Rect at; // (screen pixels, upright)
@@ -3124,7 +3125,7 @@ struct Ui::Impl {
 	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
-	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
+	int hovered_item() const; // whichever moved last: the vessel the keys are on while the pointer rests where they put it, else the pointer's (once it has stayed: hud_hover); -1 none
 	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
