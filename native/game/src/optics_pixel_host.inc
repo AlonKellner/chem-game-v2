@@ -579,9 +579,16 @@ struct Frames final : OpticsFramesCore {
 				// stood here: so too); a free move's pixels are not (carry_over: carry_at's, this pixel's)
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
 				const bool apart = to_double(carry_reshaped) > 0.0 || (carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)))); // (Stage 1429: or reshaped)
+				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
+				// with the state: here the pixel's it came from)
+				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
+				const bool slipped = carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
+				}
+				if (slipped) {
+					states_[i].s.key.w = CARRIED_BEHIND;
 				}
 				if (i < told_.size()) {
 					told_[i] = 0;
@@ -816,12 +823,14 @@ struct Frames final : OpticsFramesCore {
 						// sample's as many times over; how many came before it as below)
 						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
 						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
+						// (Stage 1759) and one slipped from its turned body (CARRIED_BEHIND)
+						const bool slipped = f.carry && to_double(st.key.w) == to_double(CARRIED_BEHIND);
+						const bool urgent = slipped || (f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
 						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
 						// what stood here before (the fill's, a pixel or two aside)
-						const bool behind_reshaped = urgent && carried_reshaped(q);
+						const bool behind_reshaped = slipped || (urgent && carried_reshaped(q)); // (Stage 1759: or slipped, traced at once too)
 						const real stride = behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
