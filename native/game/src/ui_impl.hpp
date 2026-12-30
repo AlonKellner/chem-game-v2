@@ -2327,6 +2327,8 @@ struct Ui::Impl {
 		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
+		if (std::getenv("PROBE_S") != nullptr) { const double rem = left_ml - pour_to; if (rem <= 0.0) { return 0.0; } return std::min(std::max(pour_ml - pour_to, 0.0) / std::atof(std::getenv("PROBE_S")), rem / std::atof(std::getenv("PROBE_TE"))); } // PROBE: the whole stream second, level; the end first-order
+		if (std::getenv("PROBE_TAU") != nullptr) { const double rem = left_ml - pour_to; return rem <= 0.0 ? 0.0 : rem / std::atof(std::getenv("PROBE_TAU")); } // PROBE: first-order approach to the line
 		if (std::getenv("PROBE_LAW") != nullptr) { // PROBE: first fast, the last share gentle toward the target
 			const double share = std::atof(std::getenv("PROBE_LAW")), total = std::max(pour_ml - pour_to, 1e-9), rem = left_ml - pour_to;
 			if (rem <= 0.0) { return 0.0; }

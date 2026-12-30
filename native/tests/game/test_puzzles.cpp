@@ -984,7 +984,7 @@ TEST_CASE("puzzles: probe: the oil window of puzzle 1 by held frames") {
 TEST_CASE("puzzles: probe: the bar aim by rate") {
 	// (the user, 2026-12-24: "the hand gestures should be good enough to point the hand at the layer between the layers
 	// and the pouring logic should round it automatically, so pouring exactly to the line should be trivial")
-	for (const double fps : { 60.0, 45.0 }) for (const float aim : { -14.0f, -7.0f, 0.0f, 7.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
+	for (const double fps : { 60.0, 45.0 }) for (const float aim : std::getenv("PROBE_DEEP") ? std::vector<float>{ -40.0f, -80.0f, -120.0f } : std::vector<float>{ -14.0f, -7.0f, 0.0f, 7.0f, 14.0f }) { // (px off the line on the bar: under it in the water, on it, over it in the oil)
 		CAPTURE(aim);
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/pour_apart.json"), why);
@@ -1051,6 +1051,7 @@ TEST_CASE("puzzles: probe: the bar aim by rate") {
 		const double under = v->held_ml() - v->layers[0].solution_ml() - v->layers[0].solid_ml;
 		const float line = foot - static_cast<float>(under / glass->capacity() * 300.0);
 		go(bx - 20.0f, line - aim); // (on the mL column: the press stood near the screen's side, its pair shifted left of the press, so the press's x is right of the centre line: Stage 1685)
+		double bar_at_30 = 0.0;
 		for (int k = 0; k < 60 * 30 && g("cup_c", "cyclohexane") < oil - 1e-6; ++k) { // (held still, up to half a minute)
 			ui->pointer(at.x, at.y, true);
 			frames(1);
@@ -1058,12 +1059,19 @@ TEST_CASE("puzzles: probe: the bar aim by rate") {
 				float tx = 0.0f, ty = 0.0f;
 				REQUIRE(ui->locate("pourbar:target", tx, ty));
 				(void)ty; // (the target on the line, not where the hand is)
+				bar_at_30 = ui->probe_bar_ml();
 			}
 		}
+		const double bar_end = ui->probe_bar_ml();
 		frames(120);
 		press(false);
 		frames(120);
+		{
+			const lab::ItemView *after = lab::item_of(ui->lab().view(), "layers");
+			std::printf("UI44 %.0f fps aim %+.0f: bar_ml %.4f (at 30 frames %.4f), held before %.4f, held after %.4f: asked %.4f, left the vessel %.4f, over %+.4f mL\n", fps, aim, bar_end, bar_at_30, held.items.empty() ? 0.0 : v->held_ml(), after ? after->held_ml() : -1.0, v->held_ml() - bar_end, after ? v->held_ml() - after->held_ml() : -1.0, after ? bar_end - after->held_ml() : 0.0);
+		}
 		INFO("oil " << oil << " g, water " << water << " g; in cup C: oil " << g("cup_c", "cyclohexane") << " g, water " << g("cup_c", "water") << " g");
+		std::printf("DEEP expected water %.2f g (aim %+.0f px = %.1f mL under the line)\n", -aim / 300.0 * glass->capacity(), aim, -aim / 300.0 * glass->capacity());
 		std::printf("BAR %.0f fps aim %+.0f: oil in C %.3f g (of %.3f), water in C %.3f g\n", fps, aim, g("cup_c", "cyclohexane"), oil, g("cup_c", "water"));
 		(void)0; // (the puzzle's goal: oil in C, 20 g or more, water 0.5 g or less)
 		

@@ -2033,6 +2033,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			aim_tilt = seen().pour_tilt(v->id, pour_means(held), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			if (std::getenv("PROBE_TRACE") != nullptr) { std::printf("TRACE since %.3f held %.3f pour_ml %.3f pour_to %.3f means %.3g aim %.3f tilt %.3f runs %.3f\n", pour_since, held, pour_ml, pour_to, pour_means(held), aim_tilt, tilt, runs_ml_s); }
 			if (ramp_s <= 0.0) {
 				ramp_tilt = tilt;
 			}
