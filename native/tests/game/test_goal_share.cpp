@@ -346,7 +346,19 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 	}
 	MESSAGE("after the first portion " << after_first << " %");
 	CHECK(after_first > 0);
+	CHECK(met);
 	CHECK_MESSAGE(falls == 0, "the percent fell " << falls << " times");
+}
+
+TEST_CASE("goal share: a saved lab with a salt dissolving saves again as the same text once loaded (Stage 1758, review)") {
+	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt");
+	must(*ui, R"({"do": "tip", "from": "salt", "to": "cup", "species": "sodium_chloride", "g": 5})");
+	must(*ui, R"({"do": "wait", "seconds": 0.37})"); // between two detections (a quarter lab-second apart)
+	const std::string saved = ui->lab().save();
+	std::string why;
+	std::unique_ptr<lab::Lab> back = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(back != nullptr, why);
+	CHECK(back->save() == saved);
 }
 
 TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) 0 % (Stage 1758, the Judge's rule)") {

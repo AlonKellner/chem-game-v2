@@ -661,7 +661,7 @@ static bool amount_asked(const GoalTerm &t) {
 	return amount && !kept_out && (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above);
 }
 
-auto Lab::Impl::goal_progress(Goal &g) const -> void {
+auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
 	// (Stage 1758, the Judge's rule) a broken upper limit on a SOLID (by the kernel's table) lies there and is not gone yet: its way
@@ -683,22 +683,30 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
 		bool broke = false;
 		const bool solid = solid_upper_limit(table(), t);
+		double put = t.put;
 		if (solid) {
 			// (the Judge's rule, round 3) what has been PUT IN so far: every rise of the reading adds (the first reading is all of it), so
 			// salt tipped in two portions reads the second portion's way from its tip, not 0; emptied (nothing in the slot) starts afresh
 			const double cur = v.value_or(0.0);
+			// `track` false (after a load): the history stays as saved, so the saved lab saves again as the same text (D2, D7)
 			if (i < 0) {
-				t.put = t.seen = -1.0;
+				put = -1.0;
+				if (track) {
+					t.put = t.seen = -1.0;
+				}
 			} else {
-				t.put = t.seen < 0.0 ? cur : t.put + std::max(0.0, cur - t.seen);
-				t.seen = cur;
+				put = t.seen < 0.0 ? cur : t.put + std::max(0.0, cur - t.seen);
+				if (track) {
+					t.put = put;
+					t.seen = cur;
+				}
 			}
 		}
 		const double way = judged ? term_progress(t, *judged, &broke) : 0.0;
 		if (broke && solid) {
 			solid_broke = true;
 			// how much of what came in has gone: the last grains of a dissolving salt read 99 %, a heap that just lies 0 %
-			solid_way = std::min(solid_way, t.put > t.comparison.a ? std::clamp((t.put - *judged) / (t.put - t.comparison.a), 0.0, 1.0) : 0.0);
+			solid_way = std::min(solid_way, put > t.comparison.a ? std::clamp((put - *judged) / (put - t.comparison.a), 0.0, 1.0) : 0.0);
 		} else {
 			least = std::min(least, way);
 			least_rest = std::min(least_rest, way);

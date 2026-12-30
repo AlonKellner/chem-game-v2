@@ -50,3 +50,7 @@ passes on base: goal share: a solid lying there is not gone yet: too_much_salt, 
 `GoalTerm::put` (the total that came in, every rise of the reading adding to it) and `seen` (the last reading) replace `most`: 5 g dissolved (42 % in the test) and 5 g more tipped in no longer drops the row to 0 % (the largest reading would have equalled the new reading). `put` is not reset when the limit is met again, only when the slot is emptied. The case "salt in two portions" reads every 0.05 s step and holds `falls == 0`.
 
 passes on base: goal share: salt in two portions: 5 g dissolved, then 5 g more, read at every step: the percent never falls at the second tip (Stage 1758, the Judge's rule): main's reading follows the sodium ions in too_much_salt, which only rise, so it never falls there either; the case guards that the solid's way (the stage's `put`) does not read worse than main.
+
+passes on base: goal share: a saved lab with a salt dissolving saves again as the same text once loaded (Stage 1758, review): main has no `put` to move, so its save is stable; the case guards that the load's `goal_progress(g, false)` leaves the history as saved.
+
+Known (review of 862a28a62, left): `put` only grows for a bench-vessel goal, so a heap taken out and tipped in again reads above 0 % (about 50 % at the second tip); and a swap of the slot's item with the clock stopped keeps the first item's `put` until a detection sees the slot empty. Both are rare plays; the way to mend them (what dissolved apart from what was carried out; which item `put` belongs to) is its own change.
