@@ -1677,7 +1677,8 @@ Record<GoalTerm> make_term_record() {
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
 			num<T>("from", &T::from, "from").when([](const T &t) { return t.started; }).since(1227),
 			num<T>("worst", &T::worst, "worst").when([](const T &t) { return t.worst >= 0.0; }).since(1644),
-			num<T>("most", &T::most, "most").when([](const T &t) { return t.most >= 0.0; }).since(1758) });
+			num<T>("put", &T::put, "put").when([](const T &t) { return t.put >= 0.0; }).since(1758),
+			num<T>("seen", &T::seen, "seen").when([](const T &t) { return t.seen >= 0.0; }).since(1758) });
 }
 
 Record<Goal> make_goal_record() {

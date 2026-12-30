@@ -311,6 +311,44 @@ TEST_CASE("goal share: a solid lying there is not gone yet: too_much_salt, 10 g 
 	salt_rises_every_step("12");
 }
 
+TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read at every step: the percent never falls at the second tip (Stage 1758, the Judge's rule)") {
+	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt");
+	const auto read = [&](int &last, int &falls, const char *when) {
+		const std::string row = element(*ui, "goals:all_salt")->value;
+		if (row == "met") {
+			return true;
+		}
+		const int pct = std::atoi(row.c_str());
+		if (last >= 0 && pct < last) {
+			++falls;
+			MESSAGE(when << ": the row fell from " << last << " % to " << pct << " %");
+		}
+		last = pct;
+		return false;
+	};
+	int last = -1, falls = 0;
+	must(*ui, R"({"do": "tip", "from": "salt", "to": "cup", "species": "sodium_chloride", "g": 5})");
+	for (int k = 0; k < 400; ++k) { // the first 5 g dissolves
+		must(*ui, R"({"do": "wait", "seconds": 0.05})");
+		frames(*ui, 1);
+		read(last, falls, "first portion");
+	}
+	const int after_first = last;
+	must(*ui, R"({"do": "tip", "from": "salt", "to": "cup", "species": "sodium_chloride", "g": 5})");
+	bool met = false;
+	for (int k = 0; k < 4000 && !met; ++k) {
+		if (k == 100) { // 20 g of water holds about 7 g of the salt: the player pours the second cup in
+			must(*ui, R"({"do": "pour", "from": "more", "to": "cup", "ml": 20})");
+		}
+		must(*ui, k < 400 ? R"({"do": "wait", "seconds": 0.05})" : R"({"do": "wait", "seconds": 0.5})");
+		frames(*ui, 1);
+		met = read(last, falls, "second portion");
+	}
+	MESSAGE("after the first portion " << after_first << " %");
+	CHECK(after_first > 0);
+	CHECK_MESSAGE(falls == 0, "the percent fell " << falls << " times");
+}
+
 TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) 0 % (Stage 1758, the Judge's rule)") {
 	std::unique_ptr<lab::Ui> ui = puzzle("nothing_takes");
 	must(*ui, tipping("salt", "water", "sodium_chloride"));

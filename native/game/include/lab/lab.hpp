@@ -782,9 +782,10 @@ struct GoalTerm {
 	// for the person's four bars alone (§13.24): a safety goal is judged by that and not by the reading of the
 	// moment, so that a bar which fills again cannot pass a puzzle by standing still. -1: nothing read yet (history)
 	double worst = -1.0;
-	// (Stage 1758, the Judge's rule) the most a broken upper limit on a SOLID has read since it broke: how far the solid has
-	// gone is (most - now) / (most - limit). -1: not broken (history: saved)
-	double most = -1.0;
+	// (Stage 1758, the Judge's rule) for an upper limit on a SOLID: what has been PUT IN (every rise of the reading adds) and the
+	// last reading; how far the solid has gone is (put - now) / (put - limit). -1: nothing read yet (history: saved)
+	double put = -1.0;
+	double seen = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
@@ -823,7 +824,7 @@ struct Goal {
 };
 
 // (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
-// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it has a way of its own: how much of it has gone since its most (GoalTerm::most), not 0
+// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it has a way of its own: how much of what came in has gone (GoalTerm::put), not 0
 inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
 	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
 		return false;
