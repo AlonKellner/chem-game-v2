@@ -87,7 +87,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "four_clear_cups", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" }, { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic", "salt", "potassium", "nitrate", "kno3", "nitre", "saltpeter" } },
 		{ "two_dyes", { "c1", "c2", "c3", "c4", "c5", "c6" }, acid_base },
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
-		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "weak" } }, // ("strong acid" is the guess all four wear)
+		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "acid" } }, // ("strong acid" is the guess all four wear: taken off before it is looked for)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
 	};
 	return all;

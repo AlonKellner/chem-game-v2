@@ -989,7 +989,7 @@ in all the bench's water 3.6, and two steps of a hundred read 4.00.
 **Asked:** make this yellow cup green. *Bench: 50 mL of a thin acid (pH 4) with the first dye in it; a bottle of strong caustic soda; a jug
 of water; a measuring glass; cups of 100 mL.*
 **First:** caustic soda, a little at a time. Yellow, yellow, blue. The smallest pour the hand can make is already far too much.
-**Then:** the drop is too strong, not too big. Make each drop weaker. 47 made something a thousand times thinner in steps.
+**Then:** the drop is too strong, not too big. Make each drop weaker. 47 made something ten thousand times thinner in steps.
 **Solved:** thin the caustic soda a hundred times. Pour that in the smallest pours: yellow, yellow-green, green. Stop. There is room for
 three or four of them.
 *When the step is too coarse, thin what you pour.*

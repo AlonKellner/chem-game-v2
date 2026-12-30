@@ -11,8 +11,8 @@ record holds a puzzle's bench.
 | Puzzle | Written | Built | Why |
 |---|---|---|---|
 | 46 | cups of 100 mL | the acid in a 50 mL beaker, a 250 mL cup | the lab has no 100 mL beaker |
-| 47 | acid at pH 1, a thousand times; "the smallest pour the hand can make is 1 mL" | acid at pH 0, ten thousand times, and the title so | the least pour is a drop, 0.08 mL (Stage 1336): at pH 1 one drop in 80 mL is pH 4 at once |
-| 50 | as written | the same | |
+| 47 | acid at pH 1, a thousand times; "the smallest pour the hand can make is 1 mL" | acid at pH 0, ten thousand times, and the title so | the least pour is a drop, 0.08 mL (Stage 1561): at pH 1 one drop in 80 mL is pH 4 at once |
+| 50 | as written | the same; no pH is read or told (`"instruments": {"ph": false}`, as in 44 and 45) | a meter would tell strong from weak at once |
 
 ## Goals against what the solution reaches
 
@@ -27,7 +27,7 @@ In 46 anything from about 7 to 15 mL of acid in 100 wins. 50 is secret, its cups
 ## Tests (`native/tests/game/test_puzzles_1761.cpp`)
 
 46 at 8, 10 and 13 mL, and half and half; 47 in two steps and an hour after, and in one step both ways; 50 with a chalk and a rust sample of every
-cup, and every other sharing out of the four cups. 50 joins `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`; PZ1 plays each solution.
+cup, and every other sharing out of the four cups; its cups tell no pH (`test_puzzle_meter.cpp`). 50 joins `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`; PZ1 plays each solution.
 
 ## Not covered
 

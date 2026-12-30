@@ -10,7 +10,9 @@
 	},
 	"limits": {
 		"secret": true,
-		"readings": "instruments"
+		"instruments": {
+			"ph": false
+		}
 	},
 	"items": [
 		{
