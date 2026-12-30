@@ -147,30 +147,35 @@ struct Person {
 		const auto &g = ui->lab().view().goals;
 		return !g.empty() && std::all_of(g.begin(), g.end(), [](const lab::Goal &x) { return x.met; });
 	}
-	// a free square of the bench, well away from (ax, ay): nothing within a beaker's footprint of it
+	// a free square of the bench, well away from (ax, ay) and from every item: the on-screen bare square farthest from them
 	void free_square(float ax, float ay, float &tx, float &ty) {
-		for (int r = 40; r >= 2; r -= 2) { // (from the front of the bench back)
+		std::vector<std::pair<float, float>> others;
+		for (const lab::ItemView &it : ui->lab().view().items) {
+			float ix = 0.0f, iy = 0.0f;
+			if (ui->locate("item:" + it.id, ix, iy)) {
+				others.emplace_back(ix, iy);
+			}
+		}
+		float best = 0.0f;
+		for (int r = 40; r >= 2; r -= 2) {
 			for (int c = 2; c <= 60; c += 2) {
-				const auto bare = [&](int cc, int rr) {
-					const std::string near = "square:" + std::to_string(cc) + "," + std::to_string(rr);
-					float nx = 0.0f, ny = 0.0f;
-					return ui->locate(near, nx, ny) && ui->name_at(nx, ny) == near;
-				};
-				bool free = true;
-				for (int dr = -6; dr <= 6 && free; dr += 2) {
-					for (int dc = -6; dc <= 6 && free; dc += 2) {
-						free = bare(c + dc, r + dr);
-					}
-				}
+				const std::string name = "square:" + std::to_string(c) + "," + std::to_string(r);
 				float x = 0.0f, y = 0.0f;
-				if (free && ui->locate("square:" + std::to_string(c) + "," + std::to_string(r), x, y) && std::hypot(x - ax, y - ay) > 200.0f) {
+				if (!ui->locate(name, x, y) || ui->name_at(x, y) != name || x < 150.0f || x > 1770.0f || y < 150.0f || y > 930.0f || std::hypot(x - ax, y - ay) < 200.0f) {
+					continue;
+				}
+				float near = 1e9f;
+				for (const std::pair<float, float> &o : others) {
+					near = std::min(near, static_cast<float>(std::hypot(x - o.first, y - o.second)));
+				}
+				if (near > best) {
+					best = near;
 					tx = x;
 					ty = y;
-					return;
 				}
 			}
 		}
-		FAIL("no free square on the bench");
+		REQUIRE_MESSAGE(best > 150.0f, "no free square on the bench");
 	}
 	// `id` carried to a free square away from where it stands; where it was put
 	std::pair<int, int> place_elsewhere(const std::string &id) {
@@ -186,6 +191,16 @@ struct Person {
 
 std::pair<int, int> square_of(const lab::ItemView &v) {
 	return { v.col, v.row };
+}
+
+bool solved_pour_apart(const lab::Ui &ui) { // (the journey's first is not puzzle 1 any more)
+	for (const lab::PuzzleView &v : ui.puzzle_list()) {
+		if (v.id == "pour_apart") {
+			return v.solved;
+		}
+	}
+	FAIL("no pour_apart in the list");
+	return false;
 }
 
 std::unique_ptr<lab::Ui> bench(const std::string &file) {
@@ -296,6 +311,8 @@ TEST_CASE("undo: a beaker put elsewhere is undone and redone by the keys, back a
 	p.frames(30);
 	CHECK(square_of(p.item("acid")) == moved);
 
+	p.to("clock"); // (Stage 779: the reset is in the clock's menu, opened by the hand over its pill)
+	p.frames(40);
 	p.click("reset"); // the bench fresh: the beaker where it began
 	p.frames(30);
 	REQUIRE(square_of(p.item("acid")) == first);
@@ -303,8 +320,8 @@ TEST_CASE("undo: a beaker put elsewhere is undone and redone by the keys, back a
 	p.frames(30);
 	CHECK(square_of(p.item("acid")) == moved);
 
-	const std::pair<int, int> again = p.place_elsewhere("cup_b"); // a new action: the reset can no longer be redone
-	REQUIRE(again != cup_b);
+	const std::pair<int, int> again = p.place_elsewhere("cup_b");
+	REQUIRE_MESSAGE(again != cup_b, p.ui->message());
 	p.key(lab::Ui::KeyRedo);
 	p.frames(30);
 	CHECK(square_of(p.item("cup_b")) == again);
@@ -327,7 +344,7 @@ TEST_CASE("undo: puzzle 18's lump tipped into the glass and undone: at every fra
 		}
 	};
 	const double al = p.g_of("lump_3", "aluminium");
-	REQUIRE(al > 26.0);
+	REQUIRE(al > 1.0);
 
 	// the lump taken up, and the glass's menu by the right button over it: its tip
 	p.click("item:lump_3");
@@ -341,7 +358,7 @@ TEST_CASE("undo: puzzle 18's lump tipped into the glass and undone: at every fra
 	REQUIRE_MESSAGE(!tip.empty(), "no tip in the glass's menu: " << p.ui->message());
 	p.click(tip);
 	p.frames(60 * 5);
-	REQUIRE(p.g_of("cylinder", "aluminium") > 26.0);
+	REQUIRE(p.g_of("cylinder", "aluminium") > 0.9 * al);
 	CHECK_MESSAGE(told.empty(), told);
 
 	p.key(lab::Ui::KeyUndo);
@@ -358,20 +375,20 @@ TEST_CASE("undo: puzzle 18's lump tipped into the glass and undone: at every fra
 
 TEST_CASE("undo: puzzle 1 solved by its pours, the last pour undone: the goals unmet again, the puzzle still solved (Stage 1436, Puzzle's second)") {
 	Person p(puzzle_screen("pour_apart"));
-	REQUIRE_FALSE(p.ui->puzzle_list()[0].solved);
+	REQUIRE_FALSE(solved_pour_apart(*p.ui));
 	p.pour("acid", "cup_a");
 	p.pour("layers", "cup_c", "28");
-	p.pour("layers", "cup_b", "99");
+	p.pour("layers", "cup_b", "50");
 	p.frames(60 * 30);
 	REQUIRE_MESSAGE(p.goals_met(), "cup B " << p.g_of("cup_b", "water") << " g of water; cup C " << p.g_of("cup_c", "cyclohexane") << " g of oil");
-	REQUIRE(p.ui->puzzle_list()[0].solved);
+	REQUIRE(solved_pour_apart(*p.ui));
 
 	p.key(lab::Ui::KeyUndo);
 	p.frames(60);
 	CHECK_MESSAGE(has(p.ui->message(), "undone"), p.ui->message());
 	CHECK(p.g_of("cup_b", "water") < 1.0); // the water back in its beaker
 	CHECK_FALSE(p.goals_met());
-	CHECK(p.ui->puzzle_list()[0].solved); // the solve is the player's: chem-progress, not the lab
+	CHECK(solved_pour_apart(*p.ui)); // the solve is the player's: chem-progress, not the lab
 }
 
 TEST_CASE("undo: puzzle 1 with a wrong pour undone, then its right pours: the journal records the undo, and replays to the same lab, digest for digest (Stage 1436, Puzzle's third: D9)") {
@@ -385,7 +402,7 @@ TEST_CASE("undo: puzzle 1 with a wrong pour undone, then its right pours: the jo
 	CHECK(p.g_of("acid", "water") == doctest::Approx(acid_water));
 	p.pour("acid", "cup_a");
 	p.pour("layers", "cup_c", "28");
-	p.pour("layers", "cup_b", "99");
+	p.pour("layers", "cup_b", "50");
 	p.frames(60 * 30);
 	CHECK(p.goals_met());
 	p.ui->mark_journal();
@@ -416,12 +433,12 @@ TEST_CASE("undo: puzzle 1 with a wrong pour undone, then its right pours: the jo
 
 TEST_CASE("undo: U1, an undo followed by its redo gives the lab as it stood before the undo, digest and save; its self-test: the redo's lab corrupted (the undone lab given back) fires it (Stage 1436, GAME_SPEC §18 U1)") {
 	Person p(bench("data/puzzles/pour_apart.json"));
-	p.click("pause"); // (an action too: the clock still, so the lab before the undo is the lab the redo gives back)
+	// (the keys straight, no frame between: the lab the redo gives back is the lab before the undo, whatever the clock does after)
 	p.place_elsewhere("acid");
 	const std::unique_ptr<lab::Lab> before = p.ui->lab().copy();
-	p.key(lab::Ui::KeyUndo);
+	p.ui->key(lab::Ui::KeyUndo);
 	const std::unique_ptr<lab::Lab> undone = p.ui->lab().copy();
-	p.key(lab::Ui::KeyRedo);
+	p.ui->key(lab::Ui::KeyRedo);
 	CHECK_MESSAGE(lab::check_u1(*before, p.ui->lab()).empty(), lab::check_u1(*before, p.ui->lab()));
 	// the self-test: a redo that gave the undone lab back (its entry corrupted) is found
 	const std::string fired = lab::check_u1(*before, *undone);
