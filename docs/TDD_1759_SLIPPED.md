@@ -27,7 +27,9 @@ frames at once.
 ## What changes
 
 - `carry_at` (the shader, `optics_pixel.glsl`; the CPU host includes it) keeps `carry_slip`, the distance from where the
-  pixel's part was to the middle of the pixel it takes (0 for any carry but a turned one).
+  pixel's part was to the middle of the pixel it takes, where that pixel is its own (0 for any carry but a turned one, and
+  for a turned one that takes a neighbour's state: "own pixel only", the variant the user's 1.4 % allows; a neighbour's
+  state is a whole pixel's step its turn shows anyway, and marking those too cost some 7 %).
 - `carry_slipped(waited)`: `(waited + 1) · carry_slip ≥ CARRY_SLIP_MOST` (a quarter of a pixel), `waited` the runs since
   the state it takes was stepped (the GPU's stamp, `aux.w`; the CPU's `waited_` of the pixel it came from). Such a pixel
   is marked `CARRIED_BEHIND` (−6) by the carry and, at its step, is urgent with stride 1 (traced at once), as one
@@ -72,6 +74,14 @@ alike, 4 to 7 of 39 frames broken), and each run takes 16 min on this machine.
 
 ## Tests
 
+On the own-pixel variant (40d724de00) the local case reads the righting as the full slip did: O50 broken in 1 of 39
+judged frames with the slip against 4 without, 26.8 % at worst against 31.5 % (frame 508). The tilt is untouched: its
+pixels that slip take a neighbour's state, which own pixel only no longer marks, so it reads 8.3 % at worst both ways.
+Its check was "lower than without", written for the full slip; it is now "none worse", as the case's name says. On Flow's
+soft start (probe-1759-ramp, `PROBE_SLIP_OWN`) one pixel waited 8 frames for its step (O42's limit is 7): named here, as
+the Judge asked; the quick start had none.
+
+
 - `tear: a bottle turned from rest at once, ... (Stage 1759)` (test_tear.cpp): `poured.json`'s righting ("upright far")
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
@@ -105,3 +115,21 @@ tear.7 (`bottle turned back upright`), O50 in each judged frame, run on the runn
 So the full slip is the only one that holds everywhere, and it is about seven times over the whole play's limit.
 "Own pixel only" is near the limit, but it does not hold the local case. An optimisation stage could try marking only on
 the frames a turn moved, or making a slipped pixel's trace cheaper. Either has to be timed before it is told.
+
+## GPU cost of what lands (own pixel only, 40d724de00)
+
+The limits, set before any number (the Judge, with the user's 1.4 %): the whole play's mean at most +1.4 %, a turn's first
+frames (the near marks) at most +5 %. `make pass-times PLAY=data/plays/poured.json WITH=LAB_SLIP=0 PLAIN=1`, the Mac's
+GPU, the game closed, turn about; each pair's difference frames-weighted over the six marks ("whole") and the three near
+marks ("near"). Three runs, all counted:
+
+| run | whole, each pair | whole: mean | near, each pair | near: mean (most) |
+|---|---|---|---|---|
+| before the park (the variant on the probe) | +1.39 +1.15 +1.47 +1.51 | +1.38 % | | +2.53 % |
+| the tip, 4 turns | +0.18 +0.68 +1.60 +8.20 | +2.66 % | +1.38 +2.53 +3.34 +9.68 | +4.23 % (+9.68) |
+| the tip, 6 turns (the deciding run) | +0.47 +0.41 +0.58 +1.98 +1.06 +2.66 | **+1.19 %** | +1.72 +1.77 +1.08 +3.00 +1.97 +2.06 | +1.93 % (+3.00) |
+
+The 4-turn run's fourth pair is the outlier: the slip-off version read low on most marks (held far 8.75 against 9.44 ms),
+with no cause seen outside the figures. Its mean was over 1.4, so a 6-turn run decided, by the Judge's rule written before
+it ran: its six pairs' mean, none left out, at most +1.4 % (it is +1.19 %), the near marks at most +5 % (+3.00 at most).
+
