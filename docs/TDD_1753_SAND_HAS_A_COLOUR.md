@@ -113,4 +113,4 @@ No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in
 ## Records
 `data/CREDITS.md` and `data/references.json` made again (the new sources); GAME_SPEC §20 from `simplifications.json`.
 No golden record, picture or digest moved: the branch's gate on 513d7218f passed (run 52642276373), and copper ore's
-golden records, the one experiment the gate left out whose bench holds sand, passed on the runners (run 52644493977).
+golden records, the one experiment the gate left out whose bench holds sand, passed on the runners (run 52644493977). Every golden record, all 127, passed on the runners at 1019d54e1 (run 52661019530); the branch's gate on its tip, after the review's mends, passed (run 52668581425; 1,007 entries it reaches left to the train and main, as every branch gate leaves them).
