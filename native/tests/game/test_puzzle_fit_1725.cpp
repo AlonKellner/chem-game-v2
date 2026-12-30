@@ -414,3 +414,35 @@ TEST_CASE("every puzzle opens at the fit: its things between the booknotes, clea
 	}
 	CHECK_MESSAGE(seen >= 65, "places opened with things: ", seen);
 }
+
+// (Stage 1669) a puzzle opened after the view was moved in another one opens at its own fit: not at the zoom, the place or the whole view the last left.
+TEST_CASE("a puzzle opened after the view was changed in another one opens at its own fit (Stage 1669)") {
+	const std::vector<std::string> names = { "carry_safely", "no_room", "both_alone" };
+	std::map<std::string, lab::View> fresh;
+	for (const std::string &n : names) { // (each opened on a screen of its own: its fit)
+		std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(n, why), n << ": " << why);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		fresh[n] = ui->view();
+	}
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	for (const std::string &n : names) { // (one screen, the view zoomed, moved and made whole in each before the next)
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(n, why), n << ": " << why);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::View v = ui->view(), w = fresh[n];
+		CHECK_MESSAGE(std::fabs(v.scale - w.scale) < 0.01f * w.scale, n << ": its scale " << v.scale << ", its own fit " << w.scale);
+		const bool same_place = std::fabs(v.x - w.x) < 2.0f && std::fabs(v.y - w.y) < 2.0f;
+		CHECK_MESSAGE(same_place, n << ": its place (" << v.x << ", " << v.y << "), its own fit (" << w.x << ", " << w.y << ")");
+		ui->zoom(960.0f, 540.0f, 0.3f);
+		ui->pan(300.0f, -200.0f);
+		ui->frame(1.0 / 60.0);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+	}
+}
