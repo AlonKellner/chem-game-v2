@@ -439,7 +439,8 @@ void poured_turn(const char *marked, const std::vector<Main> &mains) {
 		if (a.play.mark() == a.marked) {
 			if (any) {
 				const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
-				CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
+				CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42 << " (slipped " << with->slipped() << ", urgent " << with->urgent() << ", waiting " << with->urgent_waiting() << ")");
+				if (with->slipped() > 0) { MESSAGE("probe frame " << i << ": slipped " << with->slipped() << ", most waited " << with->most_waited()); }
 				carried += with->carried();
 			}
 			const lab::TearFrame tw = tear_with.frame(scene, [&](int x, int y, double rgba[4]) { with->shown(scene, x, y, rgba); });
