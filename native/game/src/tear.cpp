@@ -422,8 +422,12 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 		m->lagging_worst = std::max(m->lagging_worst, t.lagging);
 		m->off_worst = std::max(m->off_worst, t.off);
 		if (t.share() > m->share_worst) {
+			m->share_next = m->share_worst;
 			m->share_worst = t.share();
 			m->worst_frame = frame;
+			m->worst_changed = t.changed;
+		} else {
+			m->share_next = std::max(m->share_next, t.share());
 		}
 		if (const std::string broken = check_O50(t, TearLimits{}); !broken.empty()) {
 			if (m->o50++ == 0) {
@@ -533,6 +537,11 @@ std::string TearMarks::record(const std::string &id, int step) const {
 				frames += one;
 			}
 			record.insert(record.size() - 1, frames + "]");
+		}
+		if (m.worst_frame >= 0 && m.worst_changed <= TearLimits{}.few) { // (Stage 1759) a worst frame of few pixels: its frame, pixels, share, and the others' worst
+			char few[128];
+			std::snprintf(few, sizeof few, ", \"few_worst\": [%d, %lld, %.2f, %.2f]", m.worst_frame, static_cast<long long>(m.worst_changed), 100.0 * m.share_worst, 100.0 * m.share_next);
+			record.insert(record.size() - 1, few);
 		}
 		first = false;
 	}
