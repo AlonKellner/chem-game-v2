@@ -112,9 +112,9 @@ column L = the filled volume over the body's area; the neck's inside diameter fo
 | conical flask | 8.3 | 3.2 | 3.5 | 1.3 | 0.57 |
 | round flask | 8.3 | 3.2 | 3.5 | 1.3 | 0.60 |
 | bottle 500 | 8.3 | 3.3 | 7.4 | 2.5 | 0.50 |
-| crucible | 5.0 | open | 1.2 | 0.1 | 0.71 |
+| crucible | 5.0 | open | 1.2 | 0.1 | 1.03 (0.71 with the turn-on plan) |
 | foam cup | 8.1 | open | 3.7 | 0.1 | 0.81 |
-| measuring cylinder | 2.6 | open | 15 | 0.9 | 0.65 |
+| measuring cylinder | 2.6 | open | 15 | 0.9 | 0.67 |
 | test tube | 1.2 | open | 11.6 | 1.0 | 0.65 |
 
 (Rough: the formula is for a hole in a flat base; a neck of length 4 to 5 cm and a cone shoulder, as the flasks and the
