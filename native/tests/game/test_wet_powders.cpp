@@ -411,7 +411,17 @@ void tipped_smoothly(const char *what, const std::string &items, const std::stri
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(DT);
 	}
+	// (its pores, at sand's packing of half (bed_share), as many as its solids; the share in 128ths; its row the dry one and
+	// the one under water mixed by it)
+	const auto settles = [&] {
+		double share = 0.0;
+		for (const lab::ItemView &i : ui->lab().view().items) {
+			share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
+		}
+		return 0.244 - share * SPAN;
+	};
 	std::vector<double> rows{ seen(*ui).row };
+	const double was = settles();
 	REQUIRE_MESSAGE(ui->lab().command(tip, why), why);
 	for (int k = 0; k < 120; ++k) {
 		ui->frame(DT);
@@ -426,15 +436,10 @@ void tipped_smoothly(const char *what, const std::string &items, const std::stri
 		told << " " << rows[k];
 	}
 	const double way = std::fabs(rows.back() - rows.front());
-	double share = 0.0; // (its pores, at sand's packing of half (bed_share), as many as its solids; the share in 128ths)
-	for (const lab::ItemView &i : ui->lab().view().items) {
-		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
-	}
-	const double settles = 0.244 - share * SPAN; // (the share its liquid wets, its row between dry and under water)
-	MESSAGE(what << ": the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << std::max(MOST * way, SPAN / 50.0) << "); its last " << rows.back() << ", the share " << share << " its liquid wets " << settles);
-	CHECK(rows.front() < 0.244 - SPAN / 50.0); // (damp before: neither dry
-	CHECK(rows.front() > 0.101 + SPAN / 50.0); // nor wholly wet)
-	CHECK(std::fabs(rows.back() - settles) <= SPAN / 50.0);
+	const double is = settles();
+	MESSAGE(std::string(what) << ": the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << std::max(MOST * way, SPAN / 50.0) << "); its first " << rows.front() << " and last " << rows.back() << ", the shares its liquid wets " << was << " and " << is);
+	CHECK(std::fabs(rows.front() - was) <= SPAN / 50.0); // (as wet as its liquid has it, before and after)
+	CHECK(std::fabs(rows.back() - is) <= SPAN / 50.0);
 	CHECK(most <= std::max(MOST * way, SPAN / 50.0));
 }
 
@@ -455,5 +460,11 @@ TEST_CASE("wet powders: damp sand tipped onto a heap as damp stays as damp, neve
 TEST_CASE("wet powders: dry sand tipped onto a damp heap pales it as its grains land, never at once (Stage 1753)") {
 	tipped_smoothly("a dry tip's taker, held damp before and at its share after", R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.25}}},
 		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}}})",
+		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
+}
+
+TEST_CASE("wet powders: damp sand tipped onto a soaked heap pales it as much as it should, never darker for a moment (Stage 1753)") {
+	tipped_smoothly("a soaked taker, held at its share before and after", R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.4}}},
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.2}}})",
 		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
 }

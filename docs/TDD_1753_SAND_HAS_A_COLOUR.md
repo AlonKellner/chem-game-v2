@@ -72,7 +72,9 @@ heap all but vanished: "clear, like glass".
   are drawn falling (`TIP_S`, 0.4 s, longer than the ease), the heap is drawn as wet as it is, not by the grains drawn
   landed so far: fewer, with all of its liquid in, would be wetter, and more drier. (The fourth review) That holds only for
   a tip that brought or took liquid enough to change the share of the bed it found by a 128th (`Heaped::with_liquid`): a
-  dry tip's heap follows its grains as they land, its liquid where it was, as before. A drop too small to
+  dry tip's heap follows its grains as they land, its liquid where it was, as before. (The fifth review) A tip that eased
+  an amount of liquid in or out counts too: onto a soaked bed the share it found is capped at 1 before and after, though
+  liquid came. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
@@ -128,11 +130,16 @@ heap all but vanished: "clear, like glass".
   Before: the giver to 0.102 in its first frame (0.047), the taker to 0.197 (0.046), and each a second jolt as the ease
   ended before the fall. (The fourth review) Each also holds the row before the tip between dry and under water by a
   fiftieth of that way, and the last row to the share its liquid wets within as much (giver 0.198 against 0.198, taker
-  0.126 against 0.126), so a heap drawn wholly wet throughout, as main draws it, fails.
+  0.126 against 0.126), so a heap drawn wholly wet throughout, as main draws it, fails. (The fifth review) The row before
+  the tip is held to its share as well (0.149 against 0.149, 0.150 against 0.150), not only between dry and wet.
 - `wet powders: dry sand tipped onto a damp heap pales it as its grains land, never at once (Stage 1753)` (`lab_tests`;
   the fourth review): 1 g of dry sand onto 1 g damp with 0.25 g of water, by the same law: 0.150 to 0.196, at most 0.0033
   a frame (law 0.0042), the last 0.196 against the share's 0.197. With the falling heap drawn as wet as it is for every
   tip, its first frame stepped by about 0.047.
+- `wet powders: damp sand tipped onto a soaked heap pales it as much as it should, never darker for a moment (Stage
+  1753)` (`lab_tests`; the fifth review): 1 g damp with 0.2 g of water tipped onto 1 g soaked with 0.4 g, by the same
+  law: 0.101 to 0.130, at most 0.0024 a frame (law 0.0029), the last 0.130 against the share's 0.130. With the tip not
+  counted as bringing liquid, it stepped 0.0086 as the ease ended before the fall.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main

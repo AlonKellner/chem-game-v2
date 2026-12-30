@@ -495,7 +495,9 @@ auto Ui::Impl::note_flows() -> void {
 			h.seen = heap_seen;
 			// (on the bed it found, its pores as many as its solids; into none: any)
 			const auto on_bed = [&](double ml) { return optics_wet_share(v, std::max(ml, 0.0) * v.solid_ml / solid_before); };
-			h.with_liquid = solid_before > 0.0 && v.solid_ml > 0.0 && !v.block ? std::fabs(on_bed(v.liquid_ml) - on_bed(v.liquid_ml - liquid)) >= 1.0 / 128.0 : liquid != 0.0;
+			// (or an amount of it eased in or out now: a soaked bed's share moves not, though liquid came)
+			h.with_liquid = (solid_before > 0.0 && v.solid_ml > 0.0 && !v.block ? std::fabs(on_bed(v.liquid_ml) - on_bed(v.liquid_ml - liquid)) >= 1.0 / 128.0 : liquid != 0.0) ||
+				std::any_of(f.arriving.begin(), f.arriving.end(), [&](const auto &a) { return a.since == clock; });
 			h.held_over = v.pours_into >= 0 && !v.inverted && v.place == "bench";
 			f.heaped.push_back(std::move(h));
 		}
