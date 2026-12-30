@@ -92,6 +92,24 @@ TEST_CASE("fit: the farthest zoom out shows the level's grid whole and no more, 
 			CHECK(w.scale == v.scale);
 			CHECK((vw > gw * 1.001f || w.x >= BENCH_X - 0.5f));
 			CHECK((vh > gh * 1.001f || w.y >= BENCH_Y - 0.5f));
+			// and in every direction, to both of its edges (a drag from a view the wheel brought there is the grid's to clamp)
+			for (const float sign : { 1.0f, -1.0f }) {
+				for (int k = 0; k < 20; ++k) {
+					p.ui->pan(sign * 300.0f, -sign * 300.0f);
+					p.pause(0.05);
+				}
+				const lab::View u = p.ui->view();
+				CAPTURE(sign);
+				CHECK(u.scale == v.scale);
+				if (vw <= gw * 1.001f) {
+					CHECK(u.x >= BENCH_X - 0.5f);
+					CHECK(u.x + vw <= BENCH_X + gw + 0.5f);
+				}
+				if (vh <= gh * 1.001f) {
+					CHECK(u.y >= BENCH_Y - 0.5f);
+					CHECK(u.y + vh <= BENCH_Y + gh + 0.5f);
+				}
+			}
 		}
 	}
 }
@@ -487,4 +505,29 @@ TEST_CASE("fit: a play's press on fit rests at the fit of what is placed, the la
 	}
 	CHECK(pressed >= 0);
 	}
+}
+
+// (Stage 1669, review) a wheel out while "fit" is still gliding is the wheel's: the glide's own scale and place are dropped, so the
+// view rests where the wheel left it and does not go on to the fit's, past or short of it.
+TEST_CASE("fit: a zoom out while the view glides to the fit takes the glide's remainder with it (Stage 1669)") {
+	Person p("data/benches/demo.json");
+	p.ui->zoom(960.0f, 600.0f, 8.0f);
+	p.pause(0.5);
+	float fx = 0, fy = 0;
+	REQUIRE(p.ui->locate("view:fit", fx, fy));
+	p.x = fx;
+	p.y = fy;
+	p.pause(0.3);
+	p.down = true;
+	p.frame();
+	p.down = false;
+	p.pause(0.1); // (a part of the way)
+	p.ui->zoom(960.0f, 600.0f, 0.8f);
+	p.frame();
+	const lab::View at = p.ui->view();
+	p.pause(0.6);
+	const lab::View rest = p.ui->view();
+	CHECK_MESSAGE(std::fabs(rest.scale - at.scale) <= 0.001f * at.scale, "the scale went on from " << at.scale << " to " << rest.scale);
+	CHECK_MESSAGE(std::fabs(rest.x - at.x) * at.scale <= 1.0f, "the place went on by " << (rest.x - at.x) * at.scale << " px");
+	CHECK_MESSAGE(std::fabs(rest.y - at.y) * at.scale <= 1.0f, "the place went on by " << (rest.y - at.y) * at.scale << " px");
 }

@@ -82,6 +82,12 @@ inline View view_within(View v, const ViewRoom &room, const ViewRoom &limit = Vi
 	v.y = std::clamp(v.y, room.y, room.y + room.h * (1.0f - 1.0f / v.scale));
 	return v;
 }
+// (Stage 1669) a view lies on the grid when the grid's clamp would move it by less than half a screen pixel (the glide that brought
+// it there is a sum of rounded steps, so equality would not do)
+inline bool view_near_grid(const View &v, const ViewRoom &room, const ViewRoom &limit) {
+	const View c = view_within(v, room, limit);
+	return std::fabs(c.scale - v.scale) <= 0.0001f * v.scale && std::fabs(c.x - v.x) * v.scale <= 0.5f && std::fabs(c.y - v.y) * v.scale <= 0.5f;
+}
 // (Stage 1669, GAME_SPEC §13.1) how far the view's scale, as it comes in to the farthest zoom out, has it lie on the level's
 // bounds: 0 from twice the farthest, 1 at it, eased between (a smoothstep of the scale)
 inline constexpr float VIEW_EASE_BAND = 1.0f;
