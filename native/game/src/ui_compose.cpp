@@ -1174,7 +1174,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 				live.push_back(&a);
 			}
 		}
-		const auto wet_on = [&](double ml, double bed) { return bed > 1e-6 * at.solid_ml ? optics_wet_share(at, ml * at.solid_ml / bed) : 0.0; };
+		const auto wet_on = [&](double ml, double bed) { return bed > 1e-6 * at.solid_ml ? optics_wet_share(at, ml * at.solid_ml / bed, false) : 0.0; }; // (q2028: as it is while it eases, not in 128ths)
 		double ml = std::max(had_ml, 0.0), rest = 0.0;
 		for (size_t k = 0; k < live.size(); ++k) {
 			const Flowing::Arriving &a = *live[k];
@@ -1195,7 +1195,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// tip's heap follows its grains as they land, its liquid where it was
 	if (heaps && !(at.wet >= 0.0) && at.solid_ml > 0.0 && !at.block &&
 		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.with_liquid && eased_s(h.at) < TIP_S; })) {
-		at.wet = bed > 1e-6 * at.solid_ml ? optics_wet_share(at, at.liquid_ml * at.solid_ml / bed) : at.wet; // (on the bed above)
+		at.wet = bed > 1e-6 * at.solid_ml ? optics_wet_share(at, at.liquid_ml * at.solid_ml / bed, false) : at.wet; // (on the bed above)
 	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
 	// time and placed at its axis (the vessel's: declared), its floor the vessel's, its own stretch and lean; summed on a
@@ -1375,7 +1375,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			// it was, not all of it on the grains drawn left; (the eighth) what stays as well as what went with it, so pieces
 			// tipped out of standing liquid go as wet; (the ninth) what stays the lab's, not as drawn: what goes is easing out
 			// of that, and would be counted twice
-			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, (std::max(v.liquid_ml, 0.0) + h.liquid_ml) * at.solid_ml / lay);
+			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, (std::max(v.liquid_ml, 0.0) + h.liquid_ml) * at.solid_ml / lay, false);
 			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
 			at.capillary_cm = h.capillary_cm;
 			at.wall_cos = h.wall_cos;
@@ -1395,7 +1395,14 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// takes liquid is as wet as it is while its grains fall, above): they thin it as they land
 	if (eased_ml >= 0.0 && at.wet == eased_wet && at.solid_ml > 0.0 && !at.block &&
 		std::none_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.with_liquid && eased_s(h.at) < TIP_S; })) {
-		at.wet = std::clamp(optics_wet_share(at, eased_ml) - eased_rest / at.solid_ml, 0.0, 1.0);
+		at.wet = std::clamp(optics_wet_share(at, eased_ml, false) - eased_rest / at.solid_ml, 0.0, 1.0);
+	}
+	// (q2028, the inbox for the user) while its grains fall it is drawn as it is, not in 128ths, and its colour is not held
+	// (Stage 496's hold, optics_scene: an ItemView::wet set is an ease): a step of the hold or of a 128th on top of a steady
+	// change showed as one step, every other frame, past the law (TDD 1753). At rest both come back
+	if (heaps && !(at.wet >= 0.0) && at.solid_ml > 0.0 && !at.block &&
+		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return eased_s(h.at) < TIP_S; })) {
+		at.wet = optics_wet_share(at, at.liquid_ml, false);
 	}
 	// (Stage 720) a reaction's gas from what has come of the heap: as much of it as its solids drawn are of the lab's
 	if (heaps && v.solid_ml > 0.0 && at.solid_ml < v.solid_ml && v.gas_number > 0.0) {
@@ -1439,7 +1446,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from); // (Stage 1746: down by its height)
 			take_liquid(at, c.from, (stands_at(glass_of(at), under, under + liquid, left) - under) / liquid);
 			// (Stage 1753, SM1) and its bed dries as smoothly, from as wet as it was (its pores' liquid went with the rest)
-			at.wet = at.solid_ml > 0.0 && !at.block ? optics_wet_share(at, c.from.liquid_ml) * left : at.wet;
+			at.wet = at.solid_ml > 0.0 && !at.block ? optics_wet_share(at, c.from.liquid_ml, false) * left : at.wet;
 		}
 	}
 	// (Stage 1162) its solids as far as a drop's blending has brought them

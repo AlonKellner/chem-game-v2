@@ -82,9 +82,15 @@ heap all but vanished: "clear, like glass".
   grains are tipped (no tip that brings or takes liquid in its fall) it is taken on the bed as drawn, after the grains'
   fall, so they thin it as they land and it ends on what is there. Held as a sum of what each arrival adds, it was the
   same where no bed changes. (The final review of the mend) Two tips within a fall's 0.4 s, one of them bringing or taking
-  liquid, still move it at once: while such a tip falls the share is taken on the lab's whole bed, so dry sand tipped on
-  then pales it by the beds' ratio, and a damp tip while dry grains fall steps it from the drawn bed to the whole one. They
-  are in the ledger (`wet_powders`, a known wrong of Stage 1753); no test reaches them. (The
+  liquid, moved it at once: while such a tip fell the share was taken on the lab's whole bed, so dry sand tipped on then
+  paled it by the beds' ratio (0.036 in a frame), and a damp tip while dry grains fell stepped it from the drawn bed to the
+  whole one (0.015). Now each arrival and each damp tip takes its share on the bed drawn, less the dry grains still in the
+  air (`heap_yet`, the share of a heaped tip's grains not yet landed), so both are a few thousandths a frame. What was left
+  (0.0033 to 0.0037) was the drawn quantum: Stage 496's colour hold (a body's rows kept until they move about 1/200) and
+  the share in 128ths, each stepping on top of the ease's steady change. The inbox for the user (q2028, option b): while a
+  heap's wetting eases or its grains fall (`ItemView::wet` set: `optics_compose` reads it as an ease) its rows are not
+  held, and the eased shares are taken as they are, not in 128ths (`optics_wet_share(..., false)`); a heap with any tip
+  still falling takes its share so too. At rest both come back, the hold no more than a hold. (The
   seventh review) A damp heap tipped out whole is drawn as wet as it was while its grains go, its liquid on the bed it was
   (in an emptied vessel it lay as it lay), not all of it on the grains drawn left; and whether a step's liquid wets a 128th
   of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
@@ -182,19 +188,25 @@ heap all but vanished: "clear, like glass".
   wet (0.872).
 
 - `wet powders: dry sand tipped onto a heap while a drop still wets it moves its colour over frames, never at once (Stage
-  1753)` (`lab_tests`; the inbox, request 2024): a drop (the least a pour gives) on 2 g of sand in a 250 mL beaker, 2 g of
-  dry sand tipped onto it 0.1 s and 0.2 s after, 60 frames a second, the heap's row from before the drop. The law, set
-  before any number was read, the tips' above: no frame by more than a smoothstep's most of the larger way it goes, or a
-  fiftieth of the way from dry sand to sand under water (0.00286), the larger. At 0.1 s: 0.244 to 0.234 at its darkest,
-  0.236 last, at most 0.00277 a frame; at 0.2 s: 0.232 and 0.235, at most 0.00285. The drop alone moves it 0.00260 at
-  most. The last row is held to the share its liquid wets on the doubled bed, within the fiftieth: 0.2362 against 0.2362
-  at 0.1 s, 0.2351 against 0.2362 at 0.2 s. Before the mend, the case was written with 0.1 mL of water (a pour's stream),
-  and it failed with a step at the tip: 0.0075 in one frame at 0.2 s, 0.0030 at 0.1 s. With the mend, that 0.1 mL drop
-  alone, with no tip, steps 0.0031 at most, over the law. The ease itself moves about 0.0016 a frame. Stage 496's colour
-  hold keeps the drawn row until it has moved about a hold, then lets it step. So at 0.1 mL the case could not tell the tip
-  from the drop. It was cut to the least drop after that read, and the law was not moved. With the tip, the 0.1 mL drop
-  steps 0.0031 at 0.2 s and 0.0035 at 0.1 s. A law with the hold's step in it would be set after these numbers, so it is
-  the user's to give.
+  1753)` (`lab_tests`; the inbox, request 2024): 0.1 mL of water on 2 g of sand in a 250 mL beaker, 2 g of dry sand
+  tipped onto it 0.1 s and 0.2 s after, 60 frames a second, the heap's row from before the drop. The law, set before any
+  number was read, the tips' below: no frame by more than a smoothstep's most of the larger way it goes, or a fiftieth of
+  the way from dry sand to sand under water (0.00286), the larger; the last row at the share its liquid wets on the
+  doubled bed, within the fiftieth. Before the mend it failed with a step at the tip: 0.0075 in one frame at 0.2 s, 0.0030
+  at 0.1 s. With the beds' mend alone, the 0.1 mL drop with no tip stepped 0.0031 (Stage 496's colour hold), so the case
+  was cut for a while to the least drop a pour gives (0.078 mL). With q2028's option (b) (no hold, no 128ths while it
+  eases) the 0.1 mL case is back, held to the same law: at most 0.0014 a frame at 0.1 s (the way 0.0125) and 0.0015 at
+  0.2 s (0.0161).
+- `wet powders: dry and damp sand tipped onto a heap one 0.2 s after the other move its colour over frames, never at once
+  (Stage 1753)` (`lab_tests`; the final review): 1 g of damp sand and 1 g of dry, 0.2 s apart, onto 1 g of damp sand,
+  both ways about. Each tip is run alone on the bench first, for its own law (tipped_smoothly's): the damp tip goes 0.0244
+  and steps 0.0020 at most (its law 0.00286), the dry one 0.0467 and 0.0033 (0.00428). The law written first, on the net
+  way, first row to last, held "damp, then dry" (0.0026 against 0.00286) but not "dry, then damp": 0.0033 against
+  0.00286, the dry tip's own steepest frame, where the damp tip then turns the colour back (the net way 0.0149, short of
+  the way each tip goes). The user (2026-12-30 12:58Z, by the inbox): "Yes, hold each tip of sand to its own limit in the
+  test with two tips." So each frame of the two is held to the steeper of the limits of the tips then running (the
+  first's, then the steeper of both): 0.0026 within 0.00286 then 0.00428, and 0.0033 within 0.00428. Every other case
+  keeps its law.
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 
@@ -204,6 +216,26 @@ passes on base: wet powders: a lump of quartz tipped out of water goes as wet as
 on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84) in the test). An earlier still, 2 s after it, caught the drawn level still rising.
 `inbox/pictures/stage1753_pour_strip.png` (q2005's mend): the pour test's bench (10 g of water at once onto 2 g of sand),
 every 5th frame from the pour to the 30th, the screen's pixel on the CPU (`lab::optics_pixel`): the heap darkens over frames 5 to 20 as the water comes in, none of it at once.
+
+## Cost of q2028 (b)
+The limits, set by the inbox before any number: an ease's frames at most +5 % on the GPU, the whole play of a tip or a drop
+at most +1 %. `make pass-times PLAY=<a play>` (`--plain`, the frame's own, the governor off, three turns turn about,
+the Mac's GPU, no game open), a play of puzzle 55's bench: 0.4 g of sand tipped into an empty beaker, 0.1 mL of acid
+dropped on it, 0.4 g more, 0.1 mL more, 0.2 g more, a minute's rest between (360 rest frames, 180 of tips, 90 of drops).
+The hold was put back for the run by a knob in the tree (not landed), and a third version, the tree again, measured the
+seat's own spread. Means a frame:
+
+| mark | the tree (b) | the hold kept | the tree again (A/A) |
+|---|---|---|---|
+| rest | 3.34 ms | 3.08 | 3.12 |
+| tip | 4.50 | 4.36 | 4.44 |
+| drop | 4.20 | 4.08 | 4.07 |
+
+At rest all three run the same code, and they part by up to 8 %: the first seat of each turn is the dearest (the A/A
+copy reads the tree 7 % dearer at rest, 1 % on the tips, 3 % on the drops). Against the copy, which sits beside the
+hold's version in each turn: the tips +1.8 %, the drops +0.2 %; the whole play (rest the same code, so its frames cost
+nothing) +0.6 %. The tree against the hold directly, less the seat's spread the copy shows: the same. Within both limits,
+and within the run's own spread.
 
 ## Budgets
 No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in `play.gd` is gone: the final read found it writes over the save it names, and a play never resumed without it).

@@ -403,7 +403,10 @@ namespace {
 // (Stage 1753, SM1; the third review) a tip from or onto a damp heap, the beaker's row frame by frame from before it: the law, set
 // before any number was read, no frame by more than a smoothstep's most of the way it goes, or a fiftieth of the way from dry
 // sand (0.244) to sand under water (0.101), the larger
-void tipped_smoothly(const char *what, const std::string &items, const std::string &tip) {
+// (its law's limit returned: the steepest frame a tip alone may take. first_limit and then_limit set (the user, 2026-12-30
+// 12:58Z, the case with two tips): each frame held instead to the steeper of the limits of the tips then running, each tip's
+// own from its case alone)
+double tipped_smoothly(const char *what, const std::string &items, const std::string &tip, const std::string &then = "", int then_at = 0, double first_limit = 0.0, double then_limit = 0.0) {
 	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", why);
@@ -424,23 +427,31 @@ void tipped_smoothly(const char *what, const std::string &items, const std::stri
 	const double was = settles();
 	REQUIRE_MESSAGE(ui->lab().command(tip, why), why);
 	for (int k = 0; k < 120; ++k) {
+		if (!then.empty() && k == then_at) {
+			REQUIRE_MESSAGE(ui->lab().command(then, why), why); // (a second tip while the first one's grains fall)
+		}
 		ui->frame(DT);
 		rows.push_back(seen(*ui).row);
 	}
-	double most = 0.0;
+	const double way = std::fabs(rows.back() - rows.front()), law = std::max(MOST * way, SPAN / 50.0);
+	const bool own = first_limit > 0.0;
+	double most = 0.0, over = 0.0; // (over: the most a frame went past its limit)
 	std::ostringstream told;
 	for (size_t k = 1; k < rows.size(); ++k) {
-		most = std::max(most, std::fabs(rows[k] - rows[k - 1]));
+		const double step = std::fabs(rows[k] - rows[k - 1]), limit = !own ? law : static_cast<int>(k) <= then_at ? first_limit : std::max(first_limit, then_limit);
+		most = std::max(most, step);
+		over = std::max(over, step - limit);
 	}
 	for (size_t k = 0; k < 30; ++k) {
 		told << " " << rows[k];
 	}
-	const double way = std::fabs(rows.back() - rows.front());
 	const double is = settles();
-	MESSAGE(std::string(what) << ": the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << std::max(MOST * way, SPAN / 50.0) << "); its first " << rows.front() << " and last " << rows.back() << ", the shares its liquid wets " << was << " and " << is);
+	const std::string held = own ? "; held to each tip's own: " + std::to_string(first_limit) + ", then the steeper of it and " + std::to_string(then_limit) : std::string();
+	MESSAGE(std::string(what) << ": the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << law << held << "); its first " << rows.front() << " and last " << rows.back() << ", the shares its liquid wets " << was << " and " << is);
 	CHECK(std::fabs(rows.front() - was) <= SPAN / 50.0); // (as wet as its liquid has it, before and after)
 	CHECK(std::fabs(rows.back() - is) <= SPAN / 50.0);
-	CHECK(most <= std::max(MOST * way, SPAN / 50.0));
+	CHECK(over <= 0.0);
+	return law;
 }
 
 } // namespace
@@ -467,6 +478,24 @@ TEST_CASE("wet powders: damp sand tipped onto a soaked heap pales it as much as 
 	tipped_smoothly("a soaked taker, held at its share before and after", R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.4}}},
 		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.2}}})",
 		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
+}
+
+// (Stage 1753, the review of the dry tip's mend) two tips within a fall's 0.4 s, one of them bringing liquid: damp sand, and
+// dry sand 0.2 s after it while the damp grains still fall; and the other way about. tipped_smoothly's law was set before any
+// number was read, on the net way, first row to last; the dry tip pales the heap and the damp one then darkens it back, so the
+// net way is short of the way each tip goes, and the dry tip's own steepest frame (0.0033, within its own case's 0.0043) read
+// past it (0.00286). The user (2026-12-30 12:58Z, by the inbox): "Yes, hold each tip of sand to its own limit in the test
+// with two tips." So each tip is run alone on this bench for its own limit, and each frame of the two is held to the steeper
+// of the limits of the tips then running (the first's, then from the second's tip on the steeper of both). Every other case
+// keeps its law
+TEST_CASE("wet powders: dry and damp sand tipped onto a heap one 0.2 s after the other move its colour over frames, never at once (Stage 1753)") {
+	const std::string bench = R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.25}}},
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.5}}},
+		{"id": "dry", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}}})";
+	const char *damp = R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})", *dry = R"({"do": "tip", "from": "dry", "to": "beaker", "species": "quartz", "g": 1})";
+	const double damp_limit = tipped_smoothly("damp alone", bench, damp), dry_limit = tipped_smoothly("dry alone", bench, dry);
+	tipped_smoothly("damp, then dry while it falls", bench, damp, dry, 12, damp_limit, dry_limit);
+	tipped_smoothly("dry, then damp while it falls", bench, dry, damp, 12, dry_limit, damp_limit);
 }
 
 // (Stage 1753, the seventh review) the giver of a whole tip, its row on every frame of its grains' fall (TIP_S, 0.4 s): as wet
@@ -594,13 +623,12 @@ TEST_CASE("wet powders: an ice bath of crushed ice and a little water takes the 
 namespace {
 
 // (Stage 1753, SM1; the inbox, request 2024) dry sand tipped onto a heap while a drop's wetting still eases in (a drop: the
-// least a pour gives, 0.078 mL, on 2 g of quartz): the heap's row frame by frame at 60 a second, from before the drop. The law
+// 0.1 mL on 2 g of quartz): the heap's row frame by frame at 60 a second, from before the drop. The law
 // was set before any number was read, and it is the one the tips above are held to: no frame by more than a smoothstep's most of the
 // larger way it goes (darker as the drop wets it, paler as the dry grains thin its share), or a fiftieth of the way from dry sand
 // to sand under water, the larger; the last row is at the share its liquid wets on the doubled bed, within that fiftieth, as
-// tipped_smoothly's. (The drop was 0.1 mL when the case was written. That drop alone, with no tip, breaks the law by Stage
-// 496's colour hold: the drawn row is held until it has moved about a hold, then steps. So the case could not tell the tip
-// from the drop, and was cut to the least drop after that read. The law was not moved: the TDD's "Tests".)
+// tipped_smoothly's. (q2028, the inbox for the user: while a heap's wetting eases or its grains fall it is drawn as it is,
+// not held by Stage 496's colour hold nor in 128ths, whose steps on top of the ease's broke this law: the TDD's "Tests".)
 void tipped_while_easing(double after_s) {
 	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
 	CAPTURE(after_s);
@@ -621,7 +649,7 @@ void tipped_while_easing(double after_s) {
 		return 0.244 - share * SPAN;
 	};
 	std::vector<double> rows{ seen(*ui).row };
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.01})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.1})", why), why);
 	const int tip_at = static_cast<int>(std::lround(after_s / DT));
 	for (int k = 0; k < 150; ++k) {
 		if (k == tip_at) {

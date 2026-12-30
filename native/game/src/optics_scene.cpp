@@ -3429,7 +3429,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const size_t all = static_cast<size_t>(ROWS_PER_SET * ROW);
 				const auto from_of = [&](size_t k) { return static_cast<size_t>(was.sets[k]) * all; };
 				const auto to_of = [&](size_t k) { return static_cast<size_t>(now.sets[k]) * all; };
-				bool alike = same_sets;
+				// (Stage 1753, q2028: the inbox for the user) a heap whose wetting eases or whose grains fall (ItemView::wet set: the
+				// screen's ease) is drawn as it is at every frame, not held: the hold's step on top of a steady change showed past
+				// the law of a smoothstep's most. At rest it is held again, by no more than the hold
+				bool alike = same_sets && !(v.wet >= 0.0 && v.solid_ml > 0.0 && !v.block);
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					alike = from_of(k) + all <= scene.rows.size() && seen_alike(&scene.rows[from_of(k)], &rows[to_of(k)], rows, static_cast<double>(now.across_cm), INFINITY);
 				}
