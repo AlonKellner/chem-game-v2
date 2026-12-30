@@ -91,6 +91,8 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 		why = "not the screen's work: " + why;
 		return false;
 	}
+	bars_gone.clear(); // (Stage 1757: a kept pair of pour bars is of the lab put away)
+	bars_gone_level = 0.0f;
 	// the tutorial first, on the lab it is set on: refused, nothing is set and no lab placed
 	const LabView on = placed ? placed->view() : lab->view();
 	std::unique_ptr<Tutorial> t;

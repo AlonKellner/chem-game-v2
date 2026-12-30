@@ -937,6 +937,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		const float was_y = m.pointer_screen_y, was_x = m.pointer_screen_x;
 		m.pointer_screen_y = screen_y;
 		m.pointer_screen_x = screen_x;
+		if (!m.pouring && m.faint_bars()) {
+			m.faint_follow(); // (Stage 1757: the faint pair's nearest column by the pointer itself, as it moves: a press with no frame between, and a replay that draws none, take that side)
+		}
 		bool crossed = false; // (Stage 1678: across to the other column at one height; a sideways pixel within a column moves nothing, as before)
 		if (m.pouring && m.tap_fill < 0 && m.bar_on) {
 			crossed = m.side_follow(); // (Stage 1685: a pour's pairs cross at the centre line, with play)
