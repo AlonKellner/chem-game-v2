@@ -1993,7 +1993,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	// the lab's moves: toward `target` as a hand follows what it means, critically damped (exact for a target held
 	// over the frame, so as steady at a long frame as at a short one)
 	const auto follow = [&](double target) {
-		const double w = FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
+		const double w = std::getenv("PROBE_FOLLOW") != nullptr ? 60.0 / pour_seconds() : FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
 		tilt = target + (c1 + c2 * lab_seconds) * e;
 		tilt_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	};
@@ -2038,12 +2038,24 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			const double e = ramp_due ? std::min(ramp_s / (std::getenv("PROBE_FOLLOW") != nullptr ? 0.05 * pour_seconds() : RAMP_S), 1.0) : 1.0;
 			if (e >= 1.0) {
 				ramp_due = false;
 			}
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
-			if (pour_to > 0.0) {
+			if (std::getenv("PROBE_NUM2") != nullptr) { // PROBE: stats
+				if (g_ps.t0 < 0.0) { g_ps.t0 = tilt; }
+				const double A = 13.0 * 119.0 / 150.0, tau = std::max(pour_since - 0.5, 0.0), best = std::min(1.0, g_ps.t0 + 0.5 * A * tau * tau), w = std::min(pour_means(held), 1e5) * lab_seconds;
+				g_ps.tot += w;
+				if (aim_tilt >= 0.999) { g_ps.w150 += w; }
+				if (aim_tilt > best + 1e-6) { g_ps.wlim += w; }
+			}
+			if (std::getenv("PROBE_LIM") != nullptr) { // PROBE: no follower: to the aim at the held acceleration, stopping on it
+				const double A = 13.0 * 119.0 / 150.0, er = aim - tilt, vd = (er >= 0 ? 1.0 : -1.0) * std::sqrt(2.0 * A * std::fabs(er));
+				tilt_v = std::min(std::max(vd, tilt_v - A * lab_seconds), tilt_v + A * lab_seconds);
+				tilt += tilt_v * lab_seconds;
+				if (std::fabs(er) < 1e-9) { tilt = aim; tilt_v = 0.0; }
+			} else if (pour_to > 0.0) {
 				follow(aim);
 			} else {
 				follow(std::max(aim, tilt)); // (its full tilt, 1, eased into as any target)
@@ -2052,6 +2064,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 					tilt_v = 0.0;
 				}
 			}
+			if (std::getenv("PROBE_NUM2") != nullptr) { g_ps.vmax = std::max(g_ps.vmax, std::fabs(tilt_v)); g_ps.amax = std::max(g_ps.amax, std::fabs(tilt_v - g_ps.vprev) / lab_seconds); g_ps.vprev = tilt_v; }
 		} else if (lab_seconds > 0.0) {
 			const double was = tilt; // (nothing left in it: it comes to rest where it is)
 			follow(tilt);

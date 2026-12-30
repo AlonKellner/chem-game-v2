@@ -189,3 +189,47 @@ TEST_CASE("probe: the number, ways 1 and 2") {
 		}
 	}
 }
+
+// the second run (Judge 2026-12-30): T from the aim's end, an up-and-down schedule, the follower scaled to T (MODE=follow) or none (MODE=lim)
+TEST_CASE("probe: the number second run") {
+	const char *mode = std::getenv("MODE") != nullptr ? std::getenv("MODE") : "follow";
+	setenv("PROBE_PACE", "1", 1);
+	setenv("PROBE_150", "1", 1);
+	setenv("PROBE_NUM2", "1", 1);
+	if (std::string(mode) == "lim") { setenv("PROBE_LIM", "1", 1); } else { setenv("PROBE_FOLLOW", "1", 1); }
+	for (const double T : { 0.5, 1.0, 2.0 }) {
+		if (std::getenv("ONLY_T") != nullptr && std::atof(std::getenv("ONLY_T")) != T) { continue; }
+		char b[32];
+		std::snprintf(b, sizeof b, "%g", T);
+		setenv("PROBE_T", b, 1);
+		for (const char *kind : { "beaker", "bottle", "crucible", "conical_flask" }) {
+			if (std::getenv("ONLY_KIND") != nullptr && std::string(std::getenv("ONLY_KIND")) != kind) { continue; }
+			const V *vp = nullptr;
+			for (const V &v : VS) { if (std::string(v.kind) == kind) { vp = &v; } }
+			REQUIRE(vp != nullptr);
+			const lab::glass::Vessel *g = lab::glass::find(vp->kind, vp->ml);
+			REQUIRE(g != nullptr);
+			for (const double keep : { 0.5, 0.05 }) {
+				if (std::getenv("ONLY_KEEP") != nullptr && std::atof(std::getenv("ONLY_KEEP")) != keep) { continue; }
+				g_trace.clear();
+				g_P = 0.0;
+				lab::g_ps = lab::ProbeStat{};
+				double over = 0, poured = 0, asked = 0, secs = 0;
+				const bool ok = one(*vp, "water", 0.95 * g->capacity() * 0.998, "", keep, 60.0, 1.0, over, poured, asked, secs);
+				if (!ok || g_trace.empty() || g_P <= 0.0) {
+					std::printf("NUM2 %s T %.1f %s keep %.2f SKIPPED\n", mode, T, kind, keep);
+					continue;
+				}
+				const double P = g_P;
+				double reach = -1.0, last = 0.0, maxover = 0.0;
+				for (const Tr &r : g_trace) {
+					if (reach < 0.0 && r.out >= P - 0.05) { reach = r.since; }
+					maxover = std::max(maxover, r.out - P);
+				}
+				for (size_t k = 1; k < g_trace.size(); ++k) { if (std::fabs(g_trace[k].out - g_trace[k - 1].out) > 1e-4) { last = g_trace[k].since; } }
+				const lab::ProbeStat &s = lab::g_ps;
+				std::printf("NUM2 %s T %.1f %-14s keep %.2f P %7.2f mL: line at %+.0f frames off (0.5+T), last change %+.0f, over %+.3f mL | max turn %.0f deg/s, %.0f deg/s2 (1739: 1550) | schedule over law at 150: %.1f%%, over law at limited hand's best: %.1f%%\n", mode, T, kind, keep, P, (reach - 0.5 - T) * 60.0, (last - 0.5 - T) * 60.0, maxover, s.vmax * 150.0, s.amax * 150.0, 100.0 * s.w150 / std::max(s.tot, 1e-9), 100.0 * s.wlim / std::max(s.tot, 1e-9));
+			}
+		}
+	}
+}
