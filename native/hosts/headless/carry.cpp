@@ -178,6 +178,7 @@ int carry_study(int argc, char **argv) {
 		std::printf("carry %s %s: its moves cross (%d, %d) to (%d, %d): %d by %d pixels stepped, the truth on every %d%s pixel\n", id.c_str(), win.name.c_str(), box[0], box[1], box[2], box[3], w, h, step,
 				step == 1 ? "st" : step == 2 ? "nd" : step == 3 ? "rd" : "th");
 		win.frames = std::make_unique<lab::OpticsFrames>(box[0], box[1], w, h, 16.0, 1, true);
+		if (std::getenv("PROBE_NOSLIP") != nullptr) { win.frames->slip(false); }
 		win.frames->split(true); // (the lean pass's step first, as the GPU's: O36)
 		win.frames->apart(true); // (its kept beams' parts put apart, as the GPU's: O37)
 		win.frames->fresh(true); // (each invocation begun with the source's globals as declared, as a GPU's)
@@ -238,6 +239,7 @@ int carry_study(int argc, char **argv) {
 			if (win.name == mark) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
+				if (t.judged) { std::fprintf(stderr, "probe %s frame %d: changed %lld ghost %lld hole %lld lagging %lld off %lld slipped %lld urgent %lld carried %lld\n", win.name.c_str(), i, static_cast<long long>(t.changed), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(win.frames->slipped()), static_cast<long long>(win.frames->urgent()), static_cast<long long>(win.frames->carried())); }
 				rows.add(mark, i, t);
 				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
 					win.worst_torn = static_cast<double>(t.torn());
