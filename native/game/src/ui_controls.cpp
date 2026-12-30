@@ -1579,9 +1579,9 @@ double approach_peak(double d, double v0, double len) {
 
 // (Stage 1739, Judge: the one law, for the turn and for the way to the hand) one step h of the held acceleration `acc` toward `to`, the slowing, once
 // begun, the one that reaches rest there exactly, v^2 / 2x: acc where it begins, and no speed left to cut as it arrives
-void ease_law(double &at, double &vel, double to, double acc, double h) {
+void ease_law(double &at, double &vel, double to, double acc, double h, double ramp = 1.0) {
 	const double x = to - at, d = x >= 0.0 ? 1.0 : -1.0, vd = vel * d, stop = vd * std::fabs(vd) / (2.0 * acc);
-	const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * acc) * d : acc * d;
+	const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * acc) * d : acc * ramp * d;
 	at += vel * h + 0.5 * a * h * h;
 	vel += a * h;
 }
@@ -1613,6 +1613,7 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
 	soft_move = soft;
+	soft_t = std::fabs(move_tilt_v) > 0.02 || std::fabs(move_eased_v) > 0.02 ? LETGO_RAMP : 0.0; // (Stage 1739: a start from rest begins its acceleration softly; one already moving does not)
 	move_long = MOVE_SECONDS * std::sqrt(way);
 	if (from_ease && !soft && goal == Hand::Approach) {
 		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
@@ -2172,6 +2173,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		}
 		move_s += seconds;
 		if (soft_move && soft_skip) {
+			soft_t = 0.0;
 			soft_skip = false; // (the let-go's own frame: the bottle only stops; the ease begins, from rest, in the next)
 			move_ev = 0.0;
 		} else if (soft_move) {
@@ -2182,7 +2184,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			const double h = seconds / steps;
 			// (the one law, for the turn and for the way to the hand: the held acceleration `acc`, the slowing, once begun, the one that reaches rest at the target exactly,
 			// v^2 / 2x: acc where it begins, and no speed left to cut as it arrives)
-			const auto ease_step = [h](double &at, double &vel, double to, double acc) { ease_law(at, vel, to, acc, h); };
+			const auto ease_step = [h, this](double &at, double &vel, double to, double acc) { const double u = std::min(1.0, soft_t / LETGO_RAMP); ease_law(at, vel, to, acc, h, u * u * (3.0 - 2.0 * u)); };
 			const double eased_goal = toward ? 1.0 : 0.0; // (a press in the way back: the way to the hand turns round, to the pouring place)
 			const bool moves_hand = go_hand || toward;
 			// (Stage 1739, Judge: the whole way is one) the way to the hand begins in the first frame in which nothing leaves the lip, beside the turn
@@ -2199,6 +2201,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				if (moves_hand && !hand_rests) {
 					ease_step(eased, move_ev, eased_goal, LETGO_HAND_ACCEL);
 				}
+				soft_t += h;
 			}
 			if (turn_rests) {
 				tilt = target;
