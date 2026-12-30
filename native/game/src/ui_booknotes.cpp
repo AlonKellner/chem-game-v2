@@ -563,7 +563,17 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// (Stage 1764: a thing under the pointer is asked before any card: where a card covers a neighbour, the neighbour wins the pointer)
 	const int under = on_panel ? -1 : item_at(lx, ly);
 	bool object_now = false; // (the pointer is on a thing itself, not on a card)
-	if (under >= 0 && under < supply_base && under != hud_hover) {
+	// (a card's own controls, a bar's layers and a burner's knobs, are reached through whatever lies under them: the card's body gives way)
+	bool on_control = knob_turning && valve_drag >= 0;
+	for (const auto &[k, bar] : hud_bars) {
+		on_control = on_control || (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y));
+	}
+	for (const int k : shown) {
+		if (BurnerCard c; burner_card(k, c) && Rect{ c.card.x - 12.0f, c.card.y - 12.0f, c.card.w + 24.0f, c.card.h + 24.0f }.has(x, y)) {
+			on_control = true;
+		}
+	}
+	if (!on_control && under >= 0 && under < supply_base && under != hud_hover) {
 		want = under;
 		found = true;
 		object_now = true;

@@ -251,7 +251,7 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	float vx = 0.0f, vy = 0.0f;
 	hand.find("item:" + id, vx, vy);
 	hand.glide(vx, vy, 0.7, 24.0f, 18.0f); // (to it, past it and back)
-	hand.pause(0.5);
+	hand.pause(0.7); // (past the card's half second of rest, Stage 1764)
 	const size_t first = static_cast<size_t>(std::find_if(seen.begin(), seen.end(), [](const Card &c) { return c.shown; }) - seen.begin());
 	REQUIRE_MESSAGE(first < seen.size(), "no card for the vessel hovered");
 	const Card placed = seen.back(); // (where it is as the person, paused, sees it)

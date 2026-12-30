@@ -403,7 +403,10 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
 	p.ui->key(lab::Ui::KeyEscape); // nothing chosen
-	p.ui->frame(1.0 / 60.0);
+	p.ui->pointer(2.0f, 2.0f, false); // (the pointer off the bench: a vessel under it is outlined at once, Stage 1764)
+	for (int k = 0; k < 20; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 	p.at("square:0,0", x0, y0);
 	p.at("square:1,0", x1, y1);

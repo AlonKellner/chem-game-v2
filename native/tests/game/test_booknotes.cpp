@@ -634,7 +634,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	ui->pointer(x, y, true, lab::Ui::ModShift);
 	ui->pointer(x, y, false, lab::Ui::ModShift);
 	ui->pointer(x, y, false); // (the card is the hovered vessel's: the pointer rests on it, Stage 1749)
-	for (int k = 0; k < 15; ++k) {
+	for (int k = 0; k < 33; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	const auto card_now = [&]() {
@@ -719,7 +719,7 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 		ui->pointer(x, y, false, lab::Ui::ModShift);
 		ui->pointer(x, y, false); // (the card's knobs are the hovered vessel's: the pointer rests on it, Stage 1749)
 	}
-	for (int k = 0; k < 15; ++k) {
+	for (int k = 0; k < 33; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	const auto burner = [&]() {
@@ -830,7 +830,7 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 		ui->pointer(960.0f + (x - 960.0f) * static_cast<float>(k) / 20.0f, 200.0f + (y - 200.0f) * static_cast<float>(k) / 20.0f, false);
 		ui->frame(1.0 / 60.0);
 	}
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK(card_of("beaker"));
@@ -839,14 +839,14 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 		CHECK(std::find(t.begin(), t.end(), "max 250 mL") != t.end());
 	}
 	away(*ui);
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_FALSE(card_of("beaker"));
 	// a burner hovered, nothing chosen: its knobs' card, and its gas turned from it
 	REQUIRE(reach::locate(*ui, "item:burner", x, y));
 	ui->pointer(x, y, false);
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	float kx = 0.0f, ky = 0.0f;
@@ -900,7 +900,7 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 		ui->pointer(x, y, false, lab::Ui::ModShift);
 		ui->pointer(x, y, false); // (the card is the hovered vessel's, Stage 1749)
 	}
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	const auto card_now = [&]() {

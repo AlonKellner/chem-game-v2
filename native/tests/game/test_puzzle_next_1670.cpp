@@ -696,7 +696,7 @@ TEST_CASE("puzzle next: on a zoomed view a vessel carried over its place is drop
 	ui->pointer(x, y, true);
 	frames(*ui, 1);
 	ui->pointer(x, y, false);
-	frames(*ui, 30);
+	frames(*ui, 36);
 	CHECK(ui->experiment() == "pour_apart"); // the press was not the button's
 	// it came to rest under the pointer, that is under the button (so it is not offered by the keys); its name card stands
 	// beside it, at the pointer (at the raw point the room's layout carried it back to x 499, y 904)
