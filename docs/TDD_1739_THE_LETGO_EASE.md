@@ -134,3 +134,11 @@ The rest of the mark is better: share 4.07 against 12.29 %, worst frame 18.3 aga
 The known rows that no longer fail here are out (`tools/carry_record.py`, `native/tests/known_wrongs.json`): upright 1231, 1232, 1233, 1237 and upright_far 522, 523 on the CPU (the let-go's mark has O50 0 against 11; `carry_record_poured` lists no upright_far frame), upright_gpu 1231, 1233, 1234, 1235 (the GPU's `carried_gpu` lists frame 308 alone).
 
 GPU records on this tip (this Mac, headless, no game open): `carried_gpu` ok, `carried_opaque_gpu` ok, `carried_over_gpu` one row past its record, `past_both` `over_jump_share` 4.15 against 3.55: main reads 4.14 there (docs/TDD_1737_WHAT_TURNS.md, "The records, made again"), so the row is not this stage's and stays as recorded.
+
+## The one row the user took (2026-12-30)
+
+`bench/carry/carried.json`, mark `upright`, `over_jump_share`: 4.79 (main) to **5.70** (this stage's tip, made on the runners,
+run 52843113094 at ec016f8dd; `make carry-check` against main's record named this row alone as worse, every other mark ok).
+The user, 2026-12-30T21:24:40Z (via the Judge): "Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up
+frame 854 as they are." Only that value is written (APPROVED=1); the rest of the file is main's. Frame 854 is a close-up that no
+test on main reads, so it has no mark in this stage: its figure, as the user took it, is the 5.8 % above (the let-go's own).
