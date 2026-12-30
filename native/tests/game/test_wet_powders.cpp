@@ -267,3 +267,44 @@ TEST_CASE("wet powders: water poured onto sand at once darkens the heap over 0.3
 	CHECK(way > 0.3 * first.row); // (it got there: wet)
 	CHECK(most <= MOST * way);
 }
+
+// (Stage 1753, SM1; the review) A drop too small to raise the level by a twentieth of a pixel (Stage 1746 eases none such) still
+// wets its share of a small heap over 0.3 s. The law as above, set before any number was read: the least a pour gives (a drop,
+// 0.078 mL) into a 250 mL beaker, on a bench seen at half the scale, on 0.5 g of sand (its pores 0.19 mL) wets about two fifths
+// of it, no frame by more than a smoothstep's most of the way
+TEST_CASE("wet powders: a drop too small to raise the level wets its share of a small heap of sand over 0.3 s, not at once (Stage 1753)") {
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3;
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 0.5, "particles": 500000}}},
+		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"water": {"g": 10}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	const Heap first = seen(*ui);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.01})", why), why);
+	std::vector<double> rows{ first.row };
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(DT);
+		rows.push_back(seen(*ui).row);
+	}
+	double most = 0.0;
+	std::ostringstream told;
+	for (size_t k = 1; k < rows.size(); ++k) {
+		most = std::max(most, std::fabs(rows[k] - rows[k - 1]));
+	}
+	for (size_t k = 0; k < 24; ++k) {
+		told << " " << rows[k];
+	}
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		if (i.id == "beaker") {
+			MESSAGE("the beaker holds " << i.liquid_ml << " mL of liquid on " << i.solid_ml << " mL of sand");
+		}
+	}
+	const double way = first.row - rows.back();
+	MESSAGE("a small heap's row at 550 nm, frame by frame:" << told.str() << "; the way " << way << " (dry " << first.row << "), at most " << most << " a frame, " << most / way << " of it (the law's " << MOST << ")");
+	CHECK(way > 0.1 * first.row); // (a share of it wet)
+	CHECK(way < 0.5 * first.row); // (not all of it)
+	CHECK(most <= MOST * way);
+}

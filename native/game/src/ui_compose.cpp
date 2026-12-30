@@ -379,7 +379,10 @@ auto Ui::Impl::note_flows() -> void {
 		const double change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
 		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
 		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
-		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+		// (Stage 1753, SM1: unless it wets a share of its bed seen, a 128th: a drop on a small heap raises no level by a twentieth
+		// of a pixel, and its colour would change at once)
+		const bool wets = gained + lost > 0.0 && v.solid_ml > 0.0 && !v.block && std::fabs(optics_wet_share(v, v.liquid_ml) - optics_wet_share(v, std::max(v.liquid_ml - gained + lost, 0.0))) >= 1.0 / 128.0;
+		if (g != nullptr && !wets && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
 			gained = lost = 0.0; // (too little to see come or go)
 		}
 		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
@@ -1368,6 +1371,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
 			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from); // (Stage 1746: down by its height)
 			take_liquid(at, c.from, (stands_at(glass_of(at), under, under + liquid, left) - under) / liquid);
+			// (Stage 1753, SM1) and its bed dries as smoothly, from as wet as it was (its pores' liquid went with the rest)
+			at.wet = at.solid_ml > 0.0 && !at.block ? optics_wet_share(at, c.from.liquid_ml) * left : at.wet;
 		}
 	}
 	// (Stage 1162) its solids as far as a drop's blending has brought them

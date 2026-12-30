@@ -60,6 +60,10 @@ heap all but vanished: "clear, like glass".
   once (Stage 1746's `arriving`) adds the share of the bed it wets over `ARRIVE_S` (smoothstep), the oldest first from
   what was there before them all, carried in `ItemView::wet` (the picture's alone, as `brought` is; −1 in the lab's own
   view): the drawn liquid alone was not enough, 10 mL fills 2 g of sand's 0.76 mL of pores in its first three frames.
+  (The review) An amount too small to raise the level by a twentieth of a pixel was no arrival (`note_flows`), so a drop
+  on a small heap still wet its share at once: it now arrives whenever it changes the wet share by a 128th. Liquid taken
+  whole at once (Stage 1710's `changes`, `take_liquid`) dries the bed by the same smoothstep, from as wet as it was. A
+  hand's running pour is no arrival: the bed follows the liquid as it runs in (the pores as they fill), not this ease.
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
   or dry is as before, a damp one is between. One heap still has one row: the line between its wet foot and its dry top
   is the ledger's (C-35, narrowed to it).
@@ -91,6 +95,10 @@ heap all but vanished: "clear, like glass".
   is told, not held: at most 0.100 of its way in a frame, with a rise of 0.005 at the first frame, because the water
   coming in front of it comes on its own curve (its surface's height, Stage 1746). A single row read there caught the
   water's bright surface going by (0.295 in one frame), which is why the run's mean is told.
+- `wet powders: a drop too small to raise the level wets its share of a small heap of sand over 0.3 s, not at once (Stage
+  1753)` (`lab_tests`; the review): the least a pour gives (0.076 mL) into a 250 mL beaker on 0.5 g of sand (0.19 mL of
+  pores), the bench at half the scale: the row goes from 0.244 to 0.186 over 18 frames, at most 0.083 of the way in one
+  (the law's 0.092). With the drop left out of the arrivals as before, it goes in one frame, and the test fails.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
