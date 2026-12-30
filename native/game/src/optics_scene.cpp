@@ -4576,7 +4576,52 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
-				if (is[2] != was[2] || is[3] != was[3] || t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+				const double *lie_is = lie_of(lies, b), *lie_was = lie_of(scene.lies, o);
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4]) {
+					continue;
+				}
+				if (lie_is[3] != lie_was[3]) {
+					// (Stage 1737, "What moves is shown where it is": turned) a body that turned (and went, both at once: a pour), as
+					// wide and as high upright as it was: each pixel it bends takes the state of the pixel its part was at, under
+					// the turn and the shift between its two lies (its frame's pivot, cosine and sine, its upright rectangle's corner;
+					// GAME_SPEC §12.3). Said as where a pixel's part was, about the middle of its rectangle now: m + R(p - m) + d, R
+					// the turn back by its sine (marked: 8 more; its cosine its root), d said here. Each frame's map is found from
+					// the two lies themselves, never added up frame by frame, so its outline never drifts from it; what a pixel
+					// shows within comes from the nearest pixel (near the pivot, under half a pixel a frame, its own: it lags
+					// half a pixel a frame it waits, at most seven), and is traced again on its tile's turn as before
+					if (lie_is[10] != lie_was[10] || lie_is[11] != lie_was[11]) {
+						continue; // (its size changed too: lifted nearer, or out of the cabinet while zoomed)
+					}
+					struct Frame {
+						double px, py, c, s, x0, y0;
+					};
+					const auto frame_of = [](const double *lie) {
+						return lie[3] != 0.0 ? Frame{ lie[4], lie[5], lie[6], lie[7], lie[8], lie[9] } : Frame{ 0.0, 0.0, 1.0, 0.0, lie[8], lie[9] };
+					};
+					const Frame now = frame_of(lie_is), then = frame_of(lie_was);
+					const double sine = then.s * now.c - then.c * now.s; // the turn from now back to then
+					if (std::abs(sine) > TURN_CARRIED || then.c * now.c + then.s * now.s <= 0.0) {
+						continue; // (turned too far in a frame to carry its picture)
+					}
+					const double mx = static_cast<double>(is[0]) + 0.5 * static_cast<double>(is[2]), my = static_cast<double>(is[1]) + 0.5 * static_cast<double>(is[3]);
+					// the middle's part: upright now, the same place of the body upright then, and on the screen then
+					const double ux = now.px + now.c * (mx - now.px) + now.s * (my - now.py) - now.x0 + then.x0;
+					const double uy = now.py - now.s * (mx - now.px) + now.c * (my - now.py) - now.y0 + then.y0;
+					const double sx = then.px + then.c * (ux - then.px) - then.s * (uy - then.py), sy = then.py + then.s * (ux - then.px) + then.c * (uy - then.py);
+					put(CARRY_BASE + 1 + carries, 0, b);
+					put(CARRY_BASE + 1 + carries, 1, sx - mx);
+					put(CARRY_BASE + 1 + carries, 2, sy - my);
+					put(CARRY_BASE + 1 + carries, 3, CARRY_TURNED + sine);
+					++carries;
+					for (const float *r : { is, was }) {
+						carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
+						carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
+						carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
+						carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
+					}
+					continue;
+				}
+				if (is[2] != was[2] || is[3] != was[3]) {
 					continue;
 				}
 				const double dx = std::round(static_cast<double>(is[0])) - std::round(static_cast<double>(was[0]));
@@ -4649,6 +4694,41 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				++carries;
 				const float *then = &kept[static_cast<size_t>(behind) * OUTLINE_FLOATS];
 				for (const float *r : { is, then }) {
+					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
+					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
+					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
+					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
+				}
+			}
+			// (Stage 1737, "What moves is shown where it is": reshaped, small) and each body that bends the view, of the same form
+			// as it was and carried by none of the above, whose rectangle changed its size and is small (a stream as it narrows):
+			// the pixels that look through it are traced afresh in this frame (CARRY_FRESH), as few as it is small
+			double fresh_px = 0.0; // (the frame's fresh bodies' pixels together: at most FRESH_MOST_PX, the first come the first taken)
+			for (int b = 0; b < count && same_view && carries < CARRY_MOST; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f)) {
+					continue;
+				}
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || (is[2] == was[2] && is[3] == was[3]) || fresh_px + static_cast<double>(is[2]) * is[3] > FRESH_MOST_PX) {
+					continue;
+				}
+				bool carried = false;
+				for (int c = 0; c < carries; ++c) {
+					carried = carried || static_cast<int>(t[static_cast<size_t>(CARRY_BASE + 1 + c) * 4]) == b;
+				}
+				if (carried) {
+					continue;
+				}
+				put(CARRY_BASE + 1 + carries, 0, b);
+				put(CARRY_BASE + 1 + carries, 1, 0.0);
+				put(CARRY_BASE + 1 + carries, 2, 0.0);
+				put(CARRY_BASE + 1 + carries, 3, CARRY_FRESH);
+				++carries;
+				fresh_px += static_cast<double>(is[2]) * is[3];
+				for (const float *r : { is, was }) {
 					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
 					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
 					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);

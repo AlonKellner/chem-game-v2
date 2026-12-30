@@ -171,6 +171,17 @@ inline constexpr int CARRY_MOST = 16;
 inline constexpr int RESHAPE_KEPT = 9;
 inline constexpr double RESHAPED_PX = 1.0;
 inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its made height and width in cm)
+// (Stage 1737, "What moves is shown where it is": turned) a carry whose w is within 1 of CARRY_TURNED is of a body that turned: w
+// less CARRY_TURNED the sine of the turn from now back to the scene before, and its y and z where the middle of its rectangle
+// now was then, from that middle: a pixel's part was at m + R(p - m) + (y, z). TURN_CARRIED: the most sine a frame carried
+inline constexpr double CARRY_TURNED = 8.0;
+inline constexpr double TURN_CARRIED = 0.5;
+static_assert(TURN_CARRIED < 1.0 && CARRY_TURNED - TURN_CARRIED > 1.5); // (a turn back, its sine less than naught, is still more than CARRY_TURNED - 1 and never read as reshaped)
+// (Stage 1737, "What moves is shown where it is": reshaped, small) a carry whose w is CARRY_FRESH is of a body that bends the
+// view, not carried, whose rectangle changed its size since the scene before (a stream as it narrows), the frame's such bodies together at most
+// FRESH_MOST_PX (one that would pass it waits its tile's turn): each pixel that looks through it is traced afresh in that frame, its history started again
+inline constexpr double CARRY_FRESH = 2.0;
+inline constexpr double FRESH_MOST_PX = 4096.0;
 inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
