@@ -13690,7 +13690,7 @@ bool carry_behind(float waited) {
 // frame leaves each pixel its own state while the part it showed moves on (and one of more, a neighbour's that is as far off).
 // Stepped `waited` runs before the one before this, what it shows has slipped about that many and one more times as far: from
 // half a pixel it is marked by the carry (CARRIED_BEHIND) and traced at once, as one behind its reshaped body is
-const float CARRY_SLIP_MOST = 0.5;
+const float CARRY_SLIP_MOST = 0.25;
 bool carry_slipped(float waited) {
 	return carry_slip > 0.0 && (waited + 1.0) * carry_slip >= CARRY_SLIP_MOST;
 }
