@@ -239,6 +239,7 @@ int carry_study(int argc, char **argv) {
 			if (win.name == mark) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
+				if (std::getenv("PROBE_PIXEL") != nullptr) { double rgba[4] = {0,0,0,0}, hh[4], pp[4], aa[4]; win.frames->shown(scene, 1443, 927, rgba); win.frames->state(1443, 927, hh, pp, aa); std::fprintf(stderr, "shown frame %d: rgba %.4f %.4f %.4f; hist %.4f %.4f %.4f %.1f; prox %.4f %.4f %.4f %.4f; aux %.3f %.3f %.3f %.3f\n", i, rgba[0], rgba[1], rgba[2], hh[0], hh[1], hh[2], hh[3], pp[0], pp[1], pp[2], pp[3], aa[0], aa[1], aa[2], aa[3]); }
 				if (t.judged) { std::fprintf(stderr, "probe %s frame %d: changed %lld ghost %lld hole %lld lagging %lld off %lld slipped %lld urgent %lld carried %lld\n", win.name.c_str(), i, static_cast<long long>(t.changed), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(win.frames->slipped()), static_cast<long long>(win.frames->urgent()), static_cast<long long>(win.frames->carried())); }
 				rows.add(mark, i, t);
 				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
