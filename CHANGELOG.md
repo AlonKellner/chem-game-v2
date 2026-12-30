@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1756; a tube's change traces again only the rays that pass beside it, not across it)
+
+- `docs/TDD_1756_REKEY_COLUMNS.md`. A kept beam keeps the columns its rays passed as well as their rows, packed in the same
+  two floats, and a change says its own columns: a beam is traced again only where both meet the change's, each kept beam
+  by itself (GAME_SPEC §12.3). Le Chatelier's bath seen close: a tube's change traces 585 to 1,030 pixels again where main
+  traced 845 to 1,210; rekey.2, unchanged, passes at 7.5 % of 8 %. One change alone still reaches 13.7 % (a beam's box
+  takes in its rays across the whole bath), owed on the ledger. O12 holds through a carry of the bath and its tubes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

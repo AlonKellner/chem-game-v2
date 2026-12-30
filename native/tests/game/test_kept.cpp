@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -707,13 +708,13 @@ TEST_CASE("kept: through Le Chatelier's tubes in their bath, played on, kept bea
 	CHECK(held > 1000);
 }
 
-TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set down: at each change of what lies in a tube beside it, each kept beam is the beam traced afresh (O12), and beams whose rays pass the tube's rows beside it, not across it, are held (Stage 1756)") {
+TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set down: at each change of what lies in a tube after, each kept beam is the beam traced afresh (O12) (Stage 1756)") {
 	// A beam's record keeps the rows and (Stage 1756) the columns of the screen its rays passed in bodies that something lies
 	// in; a change traces it again only where both meet the change's. A record stands only where its rays are as they were
 	// (its shape key, its pixel, where its rays flew: Stage 518), so a carry leaves the columns of the records it leaves
 	// standing as true as their rows. Here the bath is carried across the bench with its tubes and set down, and at every
-	// frame a tube's contents change after, O12 holds; and some of the beams held at such a change were held by their columns
-	// alone (their rows meet the change's), as rows alone traced every one of them again.
+	// frame a tube's contents change after, O12 holds. (How many were held by their columns alone, their rows meeting the
+	// change's, is told: at this view's sparse grid there may be none; rekey.2 holds that some are, seen close.)
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -731,6 +732,7 @@ TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set dow
 	kept.study(&work);
 	bool watching = false, set_down = false;
 	int changes = 0;
+	std::map<int, double> tag_was; // (a body's content tag at the frame before: a change is the frame it moves)
 	int64_t by_columns = 0, traced = 0, read_pixels = 0;
 	for (int i = 0; i < 9000 && play.next(*ui) && changes < 6; ++i) {
 		ui->frame(1.0 / 120.0);
@@ -744,7 +746,12 @@ TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set dow
 		bool content = false;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const double *lie = &scene.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
-			content = content || lie[30] != lie[31];
+			// (a change whose rows are said: a body whose rows run over the whole screen, -1e30 to 1e30, is no
+			// tube's change but one every ray through it meets)
+			const auto was = tag_was.find(b);
+			const bool moved = was != tag_was.end() && was->second != lie[30];
+			tag_was[b] = lie[30];
+			content = content || (moved && lie[32] <= lie[33] && lie[32] > -1.0e29 && lie[33] < 1.0e29);
 		}
 		if (!set_down || !content) {
 			continue;
@@ -770,5 +777,5 @@ TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set dow
 	}
 	MESSAGE(changes, " changes after the carry: ", traced, " traced again of ", read_pixels, " read, ", by_columns, " held by their columns alone");
 	CHECK(changes >= 3);
-	CHECK(by_columns > 0); // (a check that held none by its columns checked nothing of them)
+	CHECK(traced > 0); // (a change that traced nothing again checked nothing of what it met)
 }

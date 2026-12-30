@@ -5240,6 +5240,10 @@ of every ray through its area, and its colour is their average (a box filter).
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
     moves no ray) it is one of colour, and the pixel's history follows its colour.
+    (Stage 1756, `docs/TDD_1756_REKEY_COLUMNS.md`) It keeps the columns too, and a change says its
+    own (the changed body's width on the screen): a beam is traced again only where both its rows and
+    its columns meet the change's, so a ray that passes a tube's rows beside it goes as it went. Each
+    of a pixel's kept beams is held apart from the change by itself.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along

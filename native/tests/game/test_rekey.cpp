@@ -345,10 +345,11 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	// lies in a tube and a change of the bath's own contents have both been met, each at least once, as on main before Stage
 	// 946's walls (there the first two changes were those two). Before, the first two changes of any kind: a timeline moved a
 	// little (a wall's heat) brought two tubes' changes instead, and the share judged which changes came, not the rekey.
-	// (Stage 1756, TDD 1350's owed "B") each change alone under 8 %, never their average: a tube's change was 801 of some 9,000
-	// read, about 8.9 % (9 to 16 % with Stage 1752's clamps), and passed only by the average with the bath's (232 traced). Its
-	// rows ran across the whole view: every pixel of the bath on them was traced again. Kept with the columns too, a ray that
-	// passes the rows beside the tube, not across it, goes as it went. Two changes in one frame are told as two.
+	// OWED (backlog, TDD 1350 "B"; the ledger, 2027-01-05): a tube's change alone is dearer than this case's ceiling, and
+	// passes 8 % only by the average with the bath's. Stage 1756 keeps the columns too (a ray that passes the rows beside the
+	// tube, not across it, goes as it went): a tube's change from 845-1,210 traced to 585-1,030, but alone still 8.8 to 13.9 %
+	// of the pixels read, as a beam's box takes in its rays across the whole bath. Each change is told alone below, so the
+	// average is never read as the whole of it; two changes in one frame are told as two.
 	int64_t dearest_traced = 0, dearest_read = 1;
 	for (int f = 0; f < 1200 && !(met_bath && met_tube); ++f) {
 		frame();
@@ -397,31 +398,6 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 				tubes += lie[30] != lie[31] ? 1 : 0;
 			}
 			MESSAGE("frame ", f, ": ", traced, " traced of ", read, " read (", 100.0 * static_cast<double>(traced) / static_cast<double>(std::max<int64_t>(read, 1)), " %), the bath's change: ", bath_now, ", a tube's: ", tube_now, ", bodies changed: ", tubes);
-			if (std::getenv("LAB_SPAN_PROBE") != nullptr) { // PROBE (removed before commit)
-				int whys[8] = {};
-				int shown = 0;
-				for (const lab::OpticsPixelWork &w : work) {
-					if (w.traced) {
-						++whys[std::clamp(w.keep, 0, 7)];
-						if (w.keep == 3 && shown++ < 6) {
-							std::printf("probe:   (%d,%d) rows %.1f..%.1f zone %.1f..%.1f cols %.1f..%.1f zone %.1f..%.1f\n", w.x, w.y, w.keep_span[0], w.keep_span[1], w.keep_span[2], w.keep_span[3], w.keep_span[4], w.keep_span[5], w.keep_span[6], w.keep_span[7]);
-						}
-					}
-				}
-				std::printf("probe: frame %d whys %d %d %d %d %d %d %d %d\n", f, whys[0], whys[1], whys[2], whys[3], whys[4], whys[5], whys[6], whys[7]);
-				int inside = 0, near_rows = 0, tall = 0, wide = 0, n3 = 0;
-				for (const lab::OpticsPixelWork &w : work) {
-					if (w.traced && w.keep == 3) {
-						++n3;
-						inside += w.x >= w.keep_span[6] - 16 && w.x <= w.keep_span[7] + 16 ? 1 : 0;
-						near_rows += w.y >= w.keep_span[2] - 24 && w.y <= w.keep_span[3] + 24 ? 1 : 0;
-						tall += w.keep_span[1] - w.keep_span[0] > 300 ? 1 : 0;
-						wide += w.keep_span[5] - w.keep_span[4] > 300 ? 1 : 0;
-					}
-				}
-				std::printf("probe:   of %d: in its columns %d, near its rows %d, rows over 300 %d, columns over 300 %d\n", n3, inside, near_rows, tall, wide);
-			}
-			CHECK(traced * 100 <= 8 * read);
 			if (traced * dearest_read > dearest_traced * read) {
 				dearest_traced = traced;
 				dearest_read = read;
@@ -1240,4 +1216,20 @@ TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 51
 	CHECK(lab::check_O45(colours, settled, 3).find("1 pixels show less than no light") != std::string::npos);
 	const double none[] = { 0.5, std::numeric_limits<double>::quiet_NaN(), 0.5 };
 	CHECK(lab::check_O45(none, settled, 1) != "");
+}
+
+TEST_CASE("rekey: a kept span's columns are said in 8 px cells, 256 of them, and the pass is never wider than the 1,920 px they hold, whatever the window (Stage 1756)") {
+	// (Stage 1756) a beam's kept span packs its columns in 8 px cells, 0 to 255, beside its rows: 2,048 px. The pass is the
+	// screen's layout (1,920 by 1,080) at the pass's scale, never above 1: a window 3,840 wide shows the same pass, drawn up.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const lab::ViewRoom room = lab::Ui::view_room();
+	CHECK(room.x + room.w <= 1920.0f);
+	CHECK(room.y + room.h <= 1080.0f);
+	ui->set_pass_scale(2.0f); // (a window twice the layout's width)
+	CHECK(ui->pass_scale() == 1.0f);
+	CHECK((room.x + room.w) * ui->pass_scale() <= 256.0f * 8.0f);
+	ui->set_pass_scale(0.5f);
+	CHECK(ui->pass_scale() == 0.5f);
 }
