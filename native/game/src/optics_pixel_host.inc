@@ -584,6 +584,7 @@ struct Frames final : OpticsFramesCore {
 				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
 				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
 				states_[i].s = carried_state(from, carry_key);
+				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: carried from (%d,%d), apart %d, slipped %d, waited here %d, came waited %d\n", f.number, fx + x_, fy + y_, apart ? 1 : 0, slipped ? 1 : 0, i < waited_.size() ? waited_[i] : -1, came < waited_.size() ? waited_[came] : -1); }
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
 				}
@@ -762,6 +763,7 @@ struct Frames final : OpticsFramesCore {
 					told = static_cast<uint32_t>(tile_told(centre));
 					PixelState &rests = states_[i].s;
 					if (told != 0 && (f.rest_blind ? told_[i] != 0 : told_[i] == told) && (!(rests.aux.z > 0.0) || asks_wait(rests.aux.z, centre, f.number, ray_scale))) {
+						if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: at rest (told), waited %d\n", f.number, waited_[i]); }
 						restarted[i] = 0;
 						waited_[i] = 0;
 						rests.aux.w = 0.0;
@@ -797,6 +799,7 @@ struct Frames final : OpticsFramesCore {
 					laid_of[static_cast<size_t>(row)] += went_on_[i];
 					kept_slot = -1;
 				}
+				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: key.w %.3f, waited was %d, done %d\n", f.number, to_double(st.key.w), waited_was, done(q, st.key, st.aux) ? 1 : 0); }
 				if (done(q, st.key, st.aux)) {
 					st.aux.w = 0.0; // as the GPU, it does nothing; what it spent is nothing
 					told_[i] = told;
@@ -845,6 +848,7 @@ struct Frames final : OpticsFramesCore {
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
+							if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: waits (urgent %d, slipped %d, stride %.0f, before %.0f)\n", f.number, urgent ? 1 : 0, slipped ? 1 : 0, to_double(stride), before_it); }
 							++(urgent ? urgent_waiting_of : moved_waiting_of)[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;
 							lattice_on = false;
@@ -859,6 +863,7 @@ struct Frames final : OpticsFramesCore {
 						const real every = f.turns_unforeseen ? colour_every : colour_stride_past(real(f.kept), real(ray_room), before_it);
 						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, every)) {
 							st.aux.w = 0.0;
+							if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: waits its colour turn (every %.0f)\n", f.number, to_double(every)); }
 							++waiting_of[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;
 							lattice_on = false;
@@ -868,6 +873,7 @@ struct Frames final : OpticsFramesCore {
 					}
 				}
 				bool stepped = false;
+				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: stepped\n", f.number); }
 				if (f.splitting && by_rays && q.relay < 0) {
 					// (Stage 201) as the GPU's: the lean pass's step first, kept where it did not miss; else the full pass's
 					lean_pass = true;
