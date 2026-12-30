@@ -1,17 +1,23 @@
 # TDD 1755: What Stage 1752 also moved (Stage 1755)
 
-A fix forward of Stage 1752 (a vessel held in its bath, GAME_SPEC §6). Main's run after its land (52665267485, on 941b02a2b) failed four tests that
+A fix forward of Stage 1752 (a vessel held in its bath, GAME_SPEC §6). Main's run after its land (52665267485, on 941b02a2b) failed five tests that
 1752's gate had left to main and its request had not named. No code of the game changes here.
 
-## 1. `demo` and `dumas`: two records 1752 did not make again
+## 1. `demo`, `dumas` and `ammine`: three records 1752 did not make again
 
-Both stand a vessel in a bath, so 1752 moved them as it moved its other five: a vessel held off the floor touches less of the bath. Made again on the
-runners, listed for the user (`make approvals`).
+All three stand a vessel in a bath, so 1752 moved them as it moved its other five: a vessel held off the floor touches less of the bath. Made again on the
+runners, listed for the user (`make approvals`). With `alum`, found by 1752's train, eight experiments moved in all: 1752's document says five.
 
 | Experiment | Its last step ends at the lab's step | Beyond their resolution | Its answer |
 |---|---|---|---|
-| `demo` | 17365, now 17508 | 99 readings, the bath's ice and water (at most 0.73 g) the furthest | copper sulfate handed in 9.3873, now 9.3856 g |
+| `demo` | 17365, now 17508 | 54 readings: the bath's ice and water (at most 0.73 g), the crucible (0.17 C) and the wash (0.11 C, 0.01 g) | copper sulfate handed in 9.3873, now 9.3856 g |
 | `dumas` | 89999, now 89493 | 6 readings, the bath's water (at most 0.15 g) | the molar mass 45.49866 g/mol before and now (truth 58.08, within the report's 25 % as before) |
+| `ammine` | 22755, now 22787 | 58 readings, the bath's ice and water (0.10 g) | the yield 95.95, now 95.94 %; copper in the salt 25.86 % both times |
+
+`dumas`'s pace: its worst minute (step 13, +240 s) takes 294 steps, 227 before 1752, at 6.5 M instructions a step both times: 1.48 G, now 1.90, and at
+100x 1.39, now 1.81. The whole experiment costs 1.1 % more, 7.3 % at 100x. The steps are the flask's as its vapour begins to condense, a burst of 405
+over three minutes, now 473, which comes a little earlier, so part of the rise is where the minutes cut it. Why the burst takes 68 steps more is not
+proved. Owed, allowed by the inbox (2026-12-30, q2009); Speed's, by 2027-01-05.
 
 ## 2. `secret_log`: puzzle 41's bath melts, where it froze
 
@@ -30,5 +36,5 @@ with cheaper changes, and costs 11.8 to 15.8 % with it. Stage 1756 keeps the col
 
 | # | Test | Without the change |
 |---|---|---|
-| 1 | `verify_golden.demo`, `verify_golden.dumas` | fail on main at 941b02a2b |
+| 1 | `verify_golden.demo`, `verify_golden.dumas`, `verify_golden.ammine` | fail on main at 941b02a2b |
 | 2 | secret log's case over the benches (`test_secret_log.cpp`) | fails on main at 941b02a2b (freezing 0, 1 asked) |
