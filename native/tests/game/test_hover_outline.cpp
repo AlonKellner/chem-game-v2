@@ -209,6 +209,26 @@ TEST_CASE("hover outline: where it stands: round the glass's own shape, neck nar
 	}
 }
 
+TEST_CASE("hover outline: a flask in the hand, carried up to the top of the room, is outlined whole, round its own shape (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float fx = 0.0f, fy = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
+	ui->pointer(fx, fy, true); // picked up
+	ui->pointer(fx, fy, false);
+	float px = fx, py = fy;
+	for (int k = 1; k <= 60; ++k) {
+		px = fx + (1000.0f - fx) * static_cast<float>(k) / 60.0f;
+		py = fy + (400.0f - fy) * static_cast<float>(k) / 60.0f;
+		ui->pointer(px, py, false);
+		ui->frame(1.0 / 60.0);
+	}
+	frames(*ui, 60);
+	const Shape s = ring_shape(*ui, "flask", 0.0f, px, py);
+	CHECK_MESSAGE(s.rects > 0, "no outline on the flask in the hand");
+	CHECK_MESSAGE(s.y1 - s.y0 > 90.0f, "the flask's outline is only " << (s.y1 - s.y0) << " px tall");
+	CHECK_MESSAGE(s.top < 0.8f * s.mid, "the flask's outline is a box (neck " << s.top << ", body " << s.mid << ")");
+}
+
 TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointer gone, and no card; the pointer back on it brings the card (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
@@ -461,8 +481,28 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	REQUIRE_MESSAGE(ui->frames_kept() > 0, "the bench is not busy: no frame was kept short");
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:jar", x, y));
-	// (none is kept short while an outline moves: at_rest() counts it; the level moves with every frame of the ease)
-	const auto ease = [&](int target, const char *what) {
+	// (frames are kept short meanwhile, as the bench is busy: the level moves with every one, kept or not; the keys on a vessel
+	// count as hovered and have no wait: Stage 1749's first pass, as it stood)
+	const auto ease_keys = [&](int target, const char *what) {
+		const int64_t kept = ui->frames_kept();
+		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, still = 0;
+		for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
+			ui->frame(1.0 / 120.0);
+			ui->draw();
+			const int at = ring_near(*ui, x, y, 60.0f).alpha;
+			jump = std::max(jump, std::abs(at - was));
+			still += (at == was && f >= 1 && f < 8 && at != (target > 0 ? 140 : 0)) ? 1 : 0;
+			was = at;
+		}
+		CHECK_MESSAGE(ui->frames_kept() > kept, what << ": no frame of the ease was kept short: the case did not reach what it holds");
+		CHECK_MESSAGE(still == 0, what << ": " << still << " of its first frames did not move the outline");
+		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
+		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
+	};
+	ui->focus("item:jar"); // (the keys on it)
+	ease_keys(1, "keys in");
+	// (the pointer's way, beside it: none is kept short while an outline moves: at_rest() counts it)
+	const auto ease = [&](int target, const std::string &what) {
 		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, stuck = 0, still = 0, kept_moving = 0;
 		for (int f = 0; f < 24 + 40; ++f) { // (the pointer's wait of 0.2 s, each frame read for a jump; then a third of a second: the ease is 0.15 s)
 			const int64_t before = ui->frames_kept();
@@ -481,6 +521,15 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
 		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
 	};
+	std::string elsewhere; // (and on another, which is no vessel)
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (elsewhere.empty() && e.name.rfind("item:", 0) != 0 && e.role == lab::a11y::Role::Button && e.w > 0.0f) {
+			elsewhere = e.name;
+		}
+	}
+	REQUIRE(!elsewhere.empty());
+	ui->focus(elsewhere);
+	ease(0, "keys out"); // (it leaves as the pointer does, after the same 0.2 s)
 	ui->pointer(x, y, false); // (the pointer rests on it)
 	ease(1, "in");
 	ui->pointer(5.0f, 5.0f, false); // (and away)
