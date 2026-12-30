@@ -81,7 +81,10 @@ heap all but vanished: "clear, like glass".
   between (`Arriving::to_bed_ml`, the bed it came onto), what has yet to come thinned by the beds' ratio; where only dry
   grains are tipped (no tip that brings or takes liquid in its fall) it is taken on the bed as drawn, after the grains'
   fall, so they thin it as they land and it ends on what is there. Held as a sum of what each arrival adds, it was the
-  same where no bed changes. (The
+  same where no bed changes. (The final review of the mend) Two tips within a fall's 0.4 s, one of them bringing or taking
+  liquid, still move it at once: while such a tip falls the share is taken on the lab's whole bed, so dry sand tipped on
+  then pales it by the beds' ratio, and a damp tip while dry grains fall steps it from the drawn bed to the whole one. They
+  are in the ledger (`wet_powders`, a known wrong of Stage 1753); no test reaches them. (The
   seventh review) A damp heap tipped out whole is drawn as wet as it was while its grains go, its liquid on the bed it was
   (in an emptied vessel it lay as it lay), not all of it on the grains drawn left; and whether a step's liquid wets a 128th
   of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
@@ -184,9 +187,14 @@ heap all but vanished: "clear, like glass".
   before any number was read, the tips' above: no frame by more than a smoothstep's most of the larger way it goes, or a
   fiftieth of the way from dry sand to sand under water (0.00286), the larger. At 0.1 s: 0.244 to 0.234 at its darkest,
   0.236 last, at most 0.00277 a frame; at 0.2 s: 0.232 and 0.235, at most 0.00285. The drop alone moves it 0.00260 at
-  most: the rest is its ease's 128ths. Before (written first with 0.1 mL of water, a pour's stream): at 0.2 s 0.0075 in
-  one frame, at 0.1 s 0.0030; with the mend that 0.1 mL alone is 0.0031 at most (its ease's 128ths, a larger drop than
-  the case's, the tip adding nothing at 0.2 s and 0.0003 at 0.1 s).
+  most. The last row is held to the share its liquid wets on the doubled bed, within the fiftieth: 0.2362 against 0.2362
+  at 0.1 s, 0.2351 against 0.2362 at 0.2 s. Before the mend, the case was written with 0.1 mL of water (a pour's stream),
+  and it failed with a step at the tip: 0.0075 in one frame at 0.2 s, 0.0030 at 0.1 s. With the mend, that 0.1 mL drop
+  alone, with no tip, steps 0.0031 at most, over the law. The ease itself moves about 0.0016 a frame. Stage 496's colour
+  hold keeps the drawn row until it has moved about a hold, then lets it step. So at 0.1 mL the case could not tell the tip
+  from the drop. It was cut to the least drop after that read, and the law was not moved. With the tip, the 0.1 mL drop
+  steps 0.0031 at 0.2 s and 0.0035 at 0.1 s. A law with the hold's step in it would be set after these numbers, so it is
+  the user's to give.
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 

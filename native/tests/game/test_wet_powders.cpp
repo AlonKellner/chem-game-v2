@@ -594,9 +594,13 @@ TEST_CASE("wet powders: an ice bath of crushed ice and a little water takes the 
 namespace {
 
 // (Stage 1753, SM1; the inbox, request 2024) dry sand tipped onto a heap while a drop's wetting still eases in (a drop: the
-// least a pour gives, 0.078 mL, on 2 g of quartz): the heap's row frame by frame at 60 a second, from before the drop. The law, set before any number was read, the one the tips above are
-// held to: no frame by more than a smoothstep's most of the larger way it goes (darker as the drop wets it, paler as the dry
-// grains thin its share), or a fiftieth of the way from dry sand to sand under water, the larger
+// least a pour gives, 0.078 mL, on 2 g of quartz): the heap's row frame by frame at 60 a second, from before the drop. The law
+// was set before any number was read, and it is the one the tips above are held to: no frame by more than a smoothstep's most of the
+// larger way it goes (darker as the drop wets it, paler as the dry grains thin its share), or a fiftieth of the way from dry sand
+// to sand under water, the larger; the last row is at the share its liquid wets on the doubled bed, within that fiftieth, as
+// tipped_smoothly's. (The drop was 0.1 mL when the case was written. That drop alone, with no tip, breaks the law by Stage
+// 496's colour hold: the drawn row is held until it has moved about a hold, then steps. So the case could not tell the tip
+// from the drop, and was cut to the least drop after that read. The law was not moved: the TDD's "Tests".)
 void tipped_while_easing(double after_s) {
 	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
 	CAPTURE(after_s);
@@ -609,6 +613,13 @@ void tipped_while_easing(double after_s) {
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(DT);
 	}
+	const auto settles = [&] { // (its pores, as many as its solids; in 128ths: tipped_smoothly's)
+		double share = 0.0;
+		for (const lab::ItemView &i : ui->lab().view().items) {
+			share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
+		}
+		return 0.244 - share * SPAN;
+	};
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.01})", why), why);
 	const int tip_at = static_cast<int>(std::lround(after_s / DT));
@@ -628,9 +639,10 @@ void tipped_while_easing(double after_s) {
 	for (size_t k = 0; k < 40; ++k) {
 		told << " " << rows[k];
 	}
-	const double way = std::max(rows.front() - lowest, rows.back() - lowest), limit = std::max(MOST * way, SPAN / 50.0);
-	MESSAGE("dry sand tipped " << after_s << " s after a drop: the heap's row at 550 nm, frame by frame from before the drop:" << told.str() << "; the larger way " << way << ", at most " << most << " a frame (the law's " << limit << "); first " << rows.front() << ", darkest " << lowest << ", last " << rows.back());
+	const double way = std::max(rows.front() - lowest, rows.back() - lowest), limit = std::max(MOST * way, SPAN / 50.0), is = settles();
+	MESSAGE("dry sand tipped " << after_s << " s after a drop: the heap's row at 550 nm, frame by frame from before the drop:" << told.str() << "; the larger way " << way << ", at most " << most << " a frame (the law's " << limit << "); first " << rows.front() << ", darkest " << lowest << ", last " << rows.back() << " (its share's " << is << ")");
 	CHECK(rows.front() - lowest > SPAN / 50.0); // (the drop wet it, more than the floor: the case can tell)
+	CHECK(std::fabs(rows.back() - is) <= SPAN / 50.0); // (it ends on what is there)
 	CHECK(most <= limit);
 }
 
