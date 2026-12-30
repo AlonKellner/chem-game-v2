@@ -1141,7 +1141,7 @@ struct Ui::Impl {
 	// (Stage 301, GAME_SPEC §13.20 Side by side) the pair's two labs at once: each half a face of this screen (its draw and
 	// its optics this screen's, its face swapped in), at §13.17's places; this screen's own draw the frame around them
 	bool pair_sides = false;
-	static constexpr int MOD_KEYS = 32; // (Stage 1745) the press came from the keys (a journal gives kb_pressing back; an older one has no such bit)
+	static constexpr int MOD_KEYS = 32; // (Stage 1745) the press came from the keys (a journal gives replay_keys back, not kb_pressing, which goes with kb_focus; an older one has no such bit)
 	static constexpr int MOD_SCREEN = 16; // (with Ui::Mod's) a point given is the screen's own, not the window's
 	int pointer_half = -1; // the half the pointer was last over (-1: neither, or not side by side)
 	float pointer_sx = -1.0f, pointer_sy = -1.0f; // where it is on the screen (before the view's): each half's ghost of it
