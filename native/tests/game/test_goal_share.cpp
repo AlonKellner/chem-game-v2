@@ -259,7 +259,7 @@ void hover(lab::Ui &ui, const std::string &goal) {
 
 // (the Judge's rule, round 2) the row of too_much_salt read at every step from the tip to met, with `grams` of salt tipped in: the
 // percent never falls, among them the steps where the ions are enough and the last grains still lie there (0.17 mol is met with
-// about 0.06 g of 10 g left: the solid alone is unmet, and its way is how much of it has gone since its most)
+// about 0.06 g of 10 g left: the solid alone is unmet, and its way is how much of what came in has gone)
 static void salt_rises_every_step(const std::string &grams) {
 	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt", "\"g\": 10,", std::string("\"g\": ") + grams + ",");
 	must(*ui, tipping("salt", "cup", "sodium_chloride"));
@@ -447,7 +447,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 				const char *halfway = !t.started ? "-"
 									  : !within  ? "50 % (the weakest term sets the row)"
 									  : lab::solid_upper_limit(lab::builtin_table(), t)
-										? "how much of it has gone since its most, the weakest term with the others (a solid lying there is not gone yet); 0 % if it just lies there"
+										? "how much of what came in has gone, the weakest term with the others (a solid lying there is not gone yet); 0 % if it just lies there"
 										: "met (the term holds; 0 % while the play breaks it for a while)";
 				table += "| " + path.substr(path.rfind('/') + 1) + " | " + g.id + " | " + (secret ? "yes" : "") + " | " + t.quantity.what + " " + t.quantity.measure + " | " + kind + " | " +
 						 (t.started ? lab::shown(t.quantity, t.from) : std::string("-")) + " | " + lab::op_name(t.comparison.op) + " " + lab::shown(t.quantity, t.comparison.a) + " | " + e->value + " | " + halfway + " |\n";
