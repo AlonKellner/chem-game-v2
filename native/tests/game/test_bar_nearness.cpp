@@ -402,12 +402,45 @@ TEST_CASE("bars by nearness: the faint pair going out with nothing in the hand k
 	h.frames(30);
 	Steps s;
 	s.read(*h.ui);
-	h.ui->key(lab::Ui::KeyEscape); // (the vessel put down: the pair eases out as it stood)
+	h.ui->key(lab::Ui::KeyEscape); // (the first shuts the chips: the vessel is still in hand)
+	h.frames(1);
+	s.read(*h.ui);
+	h.ui->key(lab::Ui::KeyEscape); // (the second puts the vessel down: the pair eases out as it stood, nothing in the hand)
 	for (int k = 0; k < 40; ++k) {
 		h.frames(1);
 		s.read(*h.ui);
 	}
 	CHECK_MESSAGE(s.worst <= 13, "the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
+}
+
+TEST_CASE("bars by nearness: a press at once on the layers' column's side, no frame between the move and the press, pours by that side (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.layers, h.y, false);
+	h.frames(30); // (the faint pair's side, last painted: the layers' column)
+	h.ui->pointer(c.mL, h.y, false); // (across the centre line and pressed with no frame between: the side is the pointer's own)
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(30);
+	const Four f = four(*h.ui);
+	CHECK_MESSAGE(f.a[0][0] > f.a[0][1], "the mL column is the nearest after a press on it: ", f.a[0][0], " ", f.a[0][1]);
+}
+
+TEST_CASE("bars by nearness: pressed again low on the bench, no faint pair under the press, begins on the target's pair (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(30);
+	h.ui->pointer(c.mL, h.y, false); // (let go: the pair goes, none faint under the next press)
+	h.frames(2);
+	h.ui->pointer(c.mL, c.mid + 60.0f, true); // (pressed again low: the aim's rule reads the pointer's height)
+	int peak = -1;
+	for (int k = 0; k < 40; ++k) {
+		peak = std::max(peak, four(*h.ui).a[1][0]);
+		h.frames(1);
+	}
+	CHECK_MESSAGE(peak >= 240, "the target's mL column becomes the nearest, whole: ", peak);
 }
 
 TEST_CASE("bars by nearness: pressed again while the last pair goes, the target's words rise from the old level too, no step over 5 % (Stage 1757)") {

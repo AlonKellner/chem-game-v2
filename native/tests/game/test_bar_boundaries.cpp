@@ -2141,11 +2141,9 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && c.color == 0x000000ffu && c.y > ml.front().y0 - 20.0f && c.y < ml.back().y1 + 20.0f) {
 					if (std::fabs(c.x - (rx + 8.0f)) < 0.6f && std::fabs(c.y + 1.5f - edge) < std::fabs(ml_line - edge)) {
 						ml_line = c.y + 1.5f;
-						CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's line stays whole (alpha 255): ", c.color & 0xffu);
 					}
 					if (std::fabs(c.x - (lx - 30.0f)) < 0.6f) {
 						ly_line = c.y + 1.5f;
-						CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's line stays whole in the layers' column too (alpha 255): ", c.color & 0xffu);
 					}
 				}
 			}

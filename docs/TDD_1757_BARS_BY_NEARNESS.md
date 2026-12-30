@@ -65,16 +65,25 @@ passes on base: faint pour bars: a carry past the target is never caught, and le
 passes on base: ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709): BM1's sweep made shorter 40 to 20 frames, a wait made shorter, ordered 12-29 21:24Z by Judge.
 passes on base: ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, "N mL over the brim"; driven under its brim, none; the pour is not refused (Stage 381): colour reads without alpha, alpha beside; it guards the same colours.
 
-## Alpha checks as they stand (the gate's first run found two too strict)
+## Alpha checks as they stand
 
-- test_ui.cpp `bar_writing`: the words' own alpha check reads "not below a quarter" (not "255"): the layers' column's boundary figures ("83 mL", "166 mL" of the Stage 345 layered beaker) follow their column's veil, and were read at 179 while it eased. The target's line and words, the ones the design keeps whole, are held whole by test_bar_nearness.cpp.
-- test_ui.cpp Stage 381, the red outline: "not below a quarter" in place of the three settled levels (the case reads two frames after a move, mid-ease).
+- test_ui.cpp `bar_writing`: the target's line and own words read 255 exactly; the scale's figures follow their column's veil (the layered beaker's "83 mL", "166 mL" read 179 while it eased), so they read 126 or more, each edge within 2 of its word's alpha.
+- test_ui.cpp Stage 381, the red outline: 126 or more mid-ease, in place of the three settled levels.
+- test_bar_boundaries.cpp: the line is found by its colour at alpha 255 alone, so a fainter one is not found (the check is the find).
 
 ## The review's round (BLOCK, 8f6b7bb89) and the mends
 
 - Rule 3 corrected (above); the target's line is held at 255 in test_bar_boundaries.cpp (both columns), its words at 255 in `bar_writing` and the faint pair's "all" in test_bar_nearness.cpp.
 - The 'no yellow' check reads the colour without alpha; at rest a rail is whole in the nearest bar (a check).
-- The press from the faint pair keeps its side (the layers' column with the 5 px play, the source pair); a press with no faint pair (a vessel already on the bars) reads the pointer's side and height with the play, as the aim does: test_bar_nearness.cpp ("the press keeps the faint pair's side", "a press low on the bench").
+- The press from the faint pair keeps its side (the layers' column with the 5 px play, the source pair); a press with no faint pair (a vessel already on the bars) reads the pointer's side and height with the play, as the aim does: test_bar_nearness.cpp ("the press keeps the faint pair's side", "pressed again low on the bench, no faint pair under the press").
 - The faint pair easing out with nothing in the hand keeps its veil (a case).
 - Pressed again while the last pair goes: the target's line and words rise from the ghost's level too (a case).
 - No target pair drawn (no glass of a known shape): the pouring vessel's pair is the nearest.
+
+## The review's second round (BLOCK, d47f6f48f) and the mends
+
+- The faint pair's side is taken from the pointer as it moves (`Ui::pointer` calls `faint_follow`), not from a paint: a press with no frame between the move and the press, and a replay that draws none (`ScreenReplay`, `chem_tool replay --screen`), read the pointer's own side. Case: "a press at once on the layers' column's side, no frame between the move and the press".
+- The Escape case presses twice (the first shuts the chips, the second puts the vessel down), so the faint pair goes with nothing in the hand.
+- The low-press mend has its case: pressed, let go, pressed again low, so no faint pair stands under the press.
+- The GAME_SPEC note stands after the sentence at the end of the bullet, the quoted words as on main; the two alpha checks that could not fail are gone; the old alpha section is corrected.
+- Left: the unfinished `press_ease`/`solid_lift` carried through a second press after a click of a few frames (a one-frame step of the target's pair); not made worse by this stage, named for a later one.
