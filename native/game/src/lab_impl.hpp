@@ -403,6 +403,7 @@ struct Item : Air {
 	// tied vessel standing in another's liquid is its mouth there (set_mouths)
 	std::string membrane;
 	double lift_cm = 0.0;
+	bool bath_held = false; // (Stage 1752) held there by the bath's rule (bath_lift), not by an `at_mm`: raised as the bath rises
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
 	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
 	// saved: worked out again from its cells)
@@ -1917,6 +1918,14 @@ struct Lab::Impl {
 	// liquid (Simulation::tie_mouth), tied again where anything changed, untied where it left; and a refusal of what a tied
 	// vessel is not done to (a divider, a cap, a pour)
 	void set_mouths();
+	// (Stage 1752, GAME_SPEC §6 "A vessel in a vessel") how high a vessel is held in a bath: its foot BATH_FOOT_CM over the
+	// bath's floor, its rim `rim` over the bath's surface as the vessel itself raises it, whichever is the higher; 0 where
+	// what stands there is no bath (dry, or shallower than the foot's margin). And, each step, what is held so raised as its
+	// bath rises (a pour, another vessel): no faster than BATH_RISE_CM_S, and never let down by itself
+	static constexpr double BATH_FOOT_CM = 0.5, BATH_RIM_CM = 1.0, BATH_RIM_LEAST_CM = 0.7, BATH_RISE_CM_S = 2.0;
+	static double bath_rim(const glass::Vessel &g, double cm) { return std::min(cm, 0.25 * g.height); } // (a dish's, by its height)
+	double bath_lift(int inner, int outer, double rim_cm, double least_cm);
+	void hold_baths();
 	bool refuse_tied(const Item &x, std::string &why) const;
 	// (Stage 900) how far over the outer's inside floor a vessel standing in it stands, cm (0: on it)
 	double lift_of(const Item &x) const { return x.stands_in >= 0 && x.lift_cm > 0.0 ? x.lift_cm : 0.0; }

@@ -92,6 +92,7 @@
 		{
 			"id": "sand",
 			"name": "the sand, clean",
+			"label": "1.9 g sand, no saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

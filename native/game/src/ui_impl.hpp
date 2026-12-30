@@ -216,7 +216,6 @@ constexpr float INSET_RADIUS = 6;
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
 // notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
-constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
 // (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
 // puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
 // Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
@@ -1142,6 +1141,7 @@ struct Ui::Impl {
 	// (Stage 301, GAME_SPEC §13.20 Side by side) the pair's two labs at once: each half a face of this screen (its draw and
 	// its optics this screen's, its face swapped in), at §13.17's places; this screen's own draw the frame around them
 	bool pair_sides = false;
+	static constexpr int MOD_KEYS = 32; // (Stage 1745) the press came from the keys (a journal gives replay_keys back, not kb_pressing, which goes with kb_focus; an older one has no such bit)
 	static constexpr int MOD_SCREEN = 16; // (with Ui::Mod's) a point given is the screen's own, not the window's
 	int pointer_half = -1; // the half the pointer was last over (-1: neither, or not side by side)
 	float pointer_sx = -1.0f, pointer_sy = -1.0f; // where it is on the screen (before the view's): each half's ghost of it
@@ -1329,7 +1329,6 @@ struct Ui::Impl {
 	bool knob_press(float x, float y);
 	void turn_knob(float x, float y);
 	bool knob_turning = false; // (Stage 779) valve_drag's by its knob on the burner card: it follows the pointer about the knob
-	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
@@ -2008,8 +2007,12 @@ struct Ui::Impl {
 		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
 		bool drips = false;
 		Eased drip;
-		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; };
+		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; double melt_ml = 0.0; }; // (Stage 1752: melt_ml: the liquid that froze to it)
 		std::vector<Change> changes;
+		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
+		// takes it up): its span, and how much is held up, drawn going from as they were drawn to as they are, over ARRIVE_S
+		struct Span { Eased at; ItemView::Slab was; double over_ml = 0.0, suspended = 0.0, rise_held = 0.0; };
+		Span span;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
@@ -2053,6 +2056,7 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double SPAN_PX = 2.0; // (Stage 1752) a raft's edge moved by this much within a step went at once (a design number)
 	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
 	// plume is gone once its blend keeps under PLUME_GONE of it; drawn on a grid PLUME_NX across and PLUME_NZ down
@@ -2085,6 +2089,7 @@ struct Ui::Impl {
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
 	double eased_u(const Flowing::Eased &e) const;
+	void spans(ItemView &at, const Flowing::Span &from) const; // (Stage 1752)
 	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
@@ -2398,6 +2403,31 @@ struct Ui::Impl {
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
+	// (Stage 1745) the pouring vessel's pair before the press: held over a vessel it can pour into, its chips (not pinned) shown, the pair stands faintly
+	// where the pointer rested (bar_x, bar_y), in place of the grey card; the target's pair comes at the press
+	bool faint_bars() const;
+	bool pair_takes(float x, float y) const; // (Stage 1745) a pointer's press at this screen point is the faint pair's: never a key's
+	std::optional<Bar> faint_bar() const;
+	float faint_level = 0.0f; // its ease in and out (SM1), on the screen's clock
+	double faint_at = 0.0;
+	bool faint_kept = false; // (the press that follows keeps the pair where it stands)
+	std::string faint_last_id; // (the item faint_last stood for: dropped if the index now names another)
+	std::pair<size_t, size_t> bar_wedge_cmds{ 0, 0 }; // (the last bar's snap wedges: eased in at the press like its rails)
+	std::pair<size_t, size_t> bar_rail_cmds{ 0, 0 }; // (the last bar's rails, and its solid ranges: the press's ease leaves the one out, the other whole)
+	std::vector<std::pair<size_t, size_t>> bar_solid_cmds;
+	void begin_bar_press(); // (Stage 1745: the one start of a bar's press: bar_press_y, bar_armed, bar_still_s, bar_aim_held)
+	float bar_press_y = 0.0f; // (Stage 1745: the press's own height, which the shake guard measures from)
+	std::optional<Bar> faint_last; // (the last pair it stood as: drawn while it eases out)
+	float press_ease = 1.0f; // (from the press that kept the pair: the pouring pair 62 % to whole, the target's pair in, over VEIL_EASE_S)
+	double press_ease_at = 0.0;
+	float rest_x = 0, rest_y = 0, ptr_x = 0, ptr_y = 0, hold_ox = 0, hold_oy = 0; // (the pointer's room point; the cup's offset from it while the pointer is on the bars: it stays over its target)
+	double hold_at = 0.0;
+	float faint_aim_y = -1.0f; // (Stage 1745: the height pressed on the faint pair, till the pour's bars stand)
+	Rect pair_zone() const;
+	bool zone_has(float x, float y) const;
+	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
+	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
+	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
 	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)
@@ -2507,6 +2537,9 @@ struct Ui::Impl {
 		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
 		}
+		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
+			return true; // (Stage 1745: the faint pair easing in)
+		}
 		for (const auto &[item, e] : slot_ease) {
 			(void)item;
 			if (a11y_clock - e.seen <= 0.5 && a11y_clock >= e.seen && a11y_clock - e.since < SLOT_EASE_S) {
@@ -2599,6 +2632,8 @@ struct Ui::Impl {
 		std::string holds; // what it holds, by its id
 		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
 		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
+		float hangs = 0.0f; // (Stage 1752) how far its clamp reaches down to the rim of what it holds in a bath
+		bool bath = false; // (Stage 1752) it holds a vessel in a bath: behind the vessels
 		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
 		double since = -1.0e9; // the clock as it was last wanted, or no longer
 		double from = 0.0; // how much of it stood then (0 to 1)
@@ -3064,6 +3099,8 @@ struct Ui::Impl {
 	double plunger_graduation(int index) const;
 	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
+	bool replay_keys = false; // (Stage 1745) a replay of a key's press (MOD_KEYS): kb_pressing stays false there, as on main, for it goes with kb_focus, which a journal does not keep
+	bool press_by_keys() const { return kb_pressing || replay_keys; } // (Stage 1745) the press is the keys', played or replayed: read by the faint pair's rule alone
 	int64_t pointer_presses = 0; // (Stage 288) presses by the pointer, not by keys
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;
@@ -4469,8 +4506,9 @@ struct Ui::Impl {
 	const Goal *goal_of(int k) const;
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
-	static constexpr float GOAL_CHIP_W = 320.0f, GOAL_CHIP_H = 52.0f;
-	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 4;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
+	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
@@ -4489,6 +4527,16 @@ struct Ui::Impl {
 	const Lab *goal_chips_of = nullptr; // the lab they are of (a bench just opened shows them at once)
 	float goal_strip_alpha = 0.0f, goal_strip_shown_x = 12.0f, goal_strip_shown_y = 76.0f; // (Stage 1574: y)
 	std::vector<const Goal *> strip_goals() const;
+	// (Stage 1722) the row the pointer stands on, and its hover card's share (0 to 1, eased over 0.15 s: SM1); the id is kept while it fades out
+	std::string goal_hover_id, goal_hover_prev; // the card coming in, and the one leaving (a move from row to row crossfades: SM1)
+	float goal_hover_a = 0.0f, goal_hover_prev_a = 0.0f;
+	bool goal_plain(const Goal &g) const; // a row that tells met or not met alone: a box; a goal of the person (no vessel to read); a vessel's on a bench that keeps what it holds secret
+	bool goal_view_on = false; // a double click's easing of the view, its goal
+	View goal_view_to, goal_view_last; // its target, and the view it set last: a view that is not that one was moved by the player's own zoom, pan or grab, which ends it
+	double goal_press_ms = -1.0e9; // (Stage 1722) the last press on a row, for a double click: 0.4 s, the same row
+	std::string goal_press_id;
+	bool goal_target(const Goal &g, Rect &body) const; // the vessel a goal is judged on, in the room's layout
+	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
 	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
@@ -4500,10 +4548,15 @@ struct Ui::Impl {
 	bool lost_shown() const { return !hand_carry_on; }
 	void goal_lost_draw(); // (Stage 1644) drawn with the strip, under it
 	float goal_strip_x() const;
+	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	std::string held_in_slot(int slot) const;
+	std::string goal_words(const Goal &g) const;
+	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
+	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
+	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
 	void ease_goal_strip(double seconds);

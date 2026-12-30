@@ -113,6 +113,7 @@
 		{
 			"id": "cup_1_clear",
 			"name": "nothing left lying in the first cup",
+			"label": "nothing lying in cup 1",
 			"slot": 1,
 			"item": "cup_1",
 			"terms": [
@@ -137,6 +138,7 @@
 		{
 			"id": "cup_2_clear",
 			"name": "nothing left lying in the second cup",
+			"label": "nothing lying in cup 2",
 			"slot": 2,
 			"item": "cup_2",
 			"terms": [
@@ -161,6 +163,7 @@
 		{
 			"id": "salt_used",
 			"name": "all the salt used",
+			"label": "salt beaker empty",
 			"slot": 3,
 			"item": "salt",
 			"terms": [
@@ -177,6 +180,7 @@
 		{
 			"id": "saltpetre_used",
 			"name": "all the saltpetre used",
+			"label": "saltpetre beaker empty",
 			"slot": 4,
 			"item": "saltpetre",
 			"terms": [

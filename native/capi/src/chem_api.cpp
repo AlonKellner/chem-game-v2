@@ -1098,6 +1098,22 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 					static_cast<long long>(t.pixels), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(t.over_changed),
 					static_cast<long long>(t.over_torn), static_cast<long long>(t.over_off), static_cast<long long>(t.jumps), static_cast<long long>(t.over_jumps));
 		}
+		// (Stage 1737) LAB_TEAR_FILM=DIR: each judged frame of a mark whose name holds LAB_TEAR_FILM_MARK (any, unset) as a
+		// picture for a person, shown | the truth | the kinds (tear_strip), DIR/f<frame>_<left>_<top>.ppm: a film of a move
+		// at the game's own pace, the pass's own frames beside the truth (a study's: the truth read at every 2nd pixel)
+		static const char *film = std::getenv("LAB_TEAR_FILM");
+		static const char *film_mark = std::getenv("LAB_TEAR_FILM_MARK");
+		if (film != nullptr && t.judged && (film_mark == nullptr || name.find(film_mark) != std::string::npos)) {
+			const lab::Tear::Shot shot = ui->tear->shot(shown);
+			int w = 0, h = 0;
+			const std::vector<uint8_t> rgb = lab::tear_strip(ui->ui->optics_now(), shot, w, h);
+			const std::string path = std::string(film) + "/f" + std::to_string(frame) + "_" + std::to_string(shot.box[0]) + "_" + std::to_string(shot.box[1]) + ".ppm";
+			if (FILE *out = w > 0 ? std::fopen(path.c_str(), "wb") : nullptr; out != nullptr) {
+				std::fprintf(out, "P6\n%d %d\n255\n", w, h);
+				std::fwrite(rgb.data(), 1, rgb.size(), out);
+				std::fclose(out);
+			}
+		}
 		ui->tear_marks.add(name, frame, t);
 		return CG_OK;
 	} catch (const std::exception &e) {

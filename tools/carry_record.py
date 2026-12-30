@@ -6,8 +6,8 @@ steps them, and holds each frame of a move to the truth of its scene (GAME_SPEC 
 is", lab/tear.hpp): the share of the pixels a move changed that show an earlier frame instead (torn: a ghost, a hole,
 a lagging piece), mark by mark. This holds a run's rows to two things:
 
-  O50 (GAME_SPEC §18), on every mark but those that turn a body (TURNED below: measured, their rows recorded, not
-  held): no judged frame in which it does not hold (the study's own count, by lab::check_O50's limits).
+  O50 (GAME_SPEC §18), on every mark (Stage 1737: a body turned in hand too, carried by its turn): no judged frame in
+  which it does not hold (the study's own count, by lab::check_O50's limits).
 
   The record (bench/carry/<play>.json): no mark's mean share, worst frame's share, most ghosts or most holes above
   what stands, by more than what differs between machines (the frames are single precision, and the pass's own
@@ -23,7 +23,6 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TURNED = ("pour", "upright") # a body turned in hand: its picture would have to turn with it (docs/TDD_578, Open)
 # what a row may be over its record by: (of its value, and at least)
 # (Stage 583) over_share, over_share_worst: where a moved body is over another; held where the record has them
 SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3), "over_share": (0.10, 0.5), "over_share_worst": (0.15, 2.5), "jump_share": (0.10, 0.5), "over_jump_share": (0.10, 0.5)}
@@ -31,7 +30,7 @@ NOTE = ("How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC �
 		"chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, "
 		"in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled "
 		"pixels, every step-th). make carry-check fails where a mark is worse than its row, or O50 does not hold in a "
-		"straight move; make carry-record writes it (APPROVED=1 for a row worse).")
+		"move; make carry-record writes it (APPROVED=1 for a row worse).")
 
 
 def record_path(play):
@@ -58,7 +57,7 @@ def fmt(v):
 	return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
-# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a straight move's frames O50
+# (Stage 1597) the known-wrong rows (native/tests/known_wrongs.json, tools/known_wrongs.py): a move's frames (straight, or turned: Stage 1737) O50
 # may fail in, by the user's word alone, each scoped to its frames, the clause it breaks and a share it stays within.
 # Nothing wider: any other frame, a frame that breaks another clause too, a share past its most, is failed as before;
 # a run that does not record its frames (o50_frames) is let off nothing; and every figure of a row is held as before.
@@ -66,22 +65,37 @@ KNOWN_WRONG = {
 	# the user, 2026-12-26 (q1699): "mark frame 308 known-wrong": frame 308 alone, its holes alone (9 of 92 on the CPU, 10 of
 	# 92 on the GPU); the O50 line only: a row's figures (the GPU's hole_most, jump_share) are held as before
 	"across": {"id": "carry_across_o50_308", "plays": ("carried", "carried_gpu"), "frames": (308, 308), "clause": "hole", "most": 12.0},
+	# (Stage 1737) the user, 2026-12-29 16:48Z ("yes to both, and A"): a body turned in hand, its liquid's draining surface lagging, each
+	# frame its own row at the share measured (CPU: the study at step 6; GPU: four runs, the worst), the share clause alone,
+	# until the rendering guard; main fails each of them as well, by as much or more (docs/TDD_1737_WHAT_TURNS.md)
+	"upright_1231": {"id": "carry_upright_1231_o50", "mark": "upright", "plays": ("carried",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
+	"upright_1232": {"id": "carry_upright_1232_o50", "mark": "upright", "plays": ("carried",), "frames": (1232, 1232), "clause": "share", "most": 22.58},
+	"upright_1233": {"id": "carry_upright_1233_o50", "mark": "upright", "plays": ("carried",), "frames": (1233, 1233), "clause": "share", "most": 25.4},
+	"upright_1237": {"id": "carry_upright_1237_o50", "mark": "upright", "plays": ("carried",), "frames": (1237, 1237), "clause": "share", "most": 21.95},
+	"held_far_457": {"id": "carry_held_far_457_o50", "mark": "held_far", "plays": ("poured",), "frames": (457, 457), "clause": "share", "most": 24.72},
+	"upright_far_522": {"id": "carry_upright_far_522_o50", "mark": "upright_far", "plays": ("poured",), "frames": (522, 522), "clause": "share", "most": 36.0},
+	"upright_far_523": {"id": "carry_upright_far_523_o50", "mark": "upright_far", "plays": ("poured",), "frames": (523, 523), "clause": "share", "most": 36.0},
+	"upright_gpu_1231": {"id": "carry_upright_gpu_1231_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
+	"upright_gpu_1233": {"id": "carry_upright_gpu_1233_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1233, 1233), "clause": "share", "most": 25.42},
+	"upright_gpu_1234": {"id": "carry_upright_gpu_1234_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1234, 1234), "clause": "share", "most": 26.15},
+	"upright_gpu_1235": {"id": "carry_upright_gpu_1235_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1235, 1235), "clause": "share", "most": 26.39},
 }
 
 
 def let_be(mark, row, play):
-	"""How many of a mark's O50 frames its known-wrong row lets be (in the plays it names)."""
-	kw = KNOWN_WRONG.get(mark)
+	"""How many of a mark's O50 frames its known-wrong rows let be (in the plays each names). (Stage 1737) A mark may have
+	several rows, one a frame, each with its own most: a row's mark is its "mark", or its key."""
+	rows = [kw for key, kw in KNOWN_WRONG.items() if kw.get("mark", key) == mark and play in kw["plays"]]
 	frames = row.get("o50_frames")
-	if kw is None or play not in kw["plays"] or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
+	if not rows or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
 		return 0
-	return sum(1 for f in frames if kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"])
+	return sum(1 for f in frames if any(kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"] for kw in rows))
 
 
 def held(run, play=""):
-	"""The marks O50 does not hold in, as lines (the turned ones are let be, and a known-wrong row's frames)."""
-	return ["carry %s: O50 does not hold in %d frames of a straight move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
-			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark not in TURNED and mark != "all"]
+	"""The marks O50 does not hold in, as lines (a known-wrong row's frames let be)."""
+	return ["carry %s: O50 does not hold in %d frames of a move" % (mark, int(row.get("o50", 0)) - let_be(mark, row, play))
+			for mark, row in sorted(run.items()) if int(row.get("o50", 0)) - let_be(mark, row, play) > 0 and mark != "all"]
 
 
 # (Stage 1579) what a move leaves on a screen, some of it at least: 'across' was recorded as zero in all of them from
@@ -118,9 +132,10 @@ def save(path, run):
 
 def self_test():
 	row = {"judged": 100, "share": 2.0, "share_worst": 8.0, "ghost_most": 9, "hole_most": 8, "lagging_most": 27, "off_most": 79, "clean_most": 1, "o50": 0}
-	run = {"format": "chem-carry/1", "play": "p", "step": 4, "marks": {"across": dict(row), "pour": dict(row, share=30.0, o50=40), "all": dict(row)}}
+	run = {"format": "chem-carry/1", "play": "p", "step": 4, "marks": {"across": dict(row), "pour": dict(row, share=6.0), "all": dict(row)}}
 	record = json.loads(json.dumps(run))
-	assert verdict(run, record)[0] # as recorded; the turned mark's O50 is let be
+	assert verdict(run, record)[0] # as recorded
+	assert not verdict(dict(run, marks=dict(run["marks"], pour=dict(row, share=6.0, o50=1))), record)[0] # (Stage 1737) O50 in a turn, as in any move
 	assert verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=2.2))), record)[0] # within what machines differ by
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, share=2.4))), record)[0] # the mean worse
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, share_worst=10.0))), record)[0] # the worst frame worse
@@ -140,6 +155,14 @@ def self_test():
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, o50=2, o50_frames=[[308, "hole", 9.0]]))), record)[0] # frames not all told
 	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
 	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
+	# (Stage 1737) a mark with a row a frame, each at its own most (KNOWN_WRONG's upright rows, keyed upright_<frame>)
+	turned = lambda frames, play="carried": dict(run, play=play, marks=dict(run["marks"], upright=dict(row, o50=len(frames), o50_frames=frames)))
+	assert verdict(turned([[1231, "share", 22.81], [1233, "share", 25.4]]), record)[0] # two frames, each within its own row
+	assert not verdict(turned([[1231, "share", 25.4]]), record)[0] # one frame past its own most, within another's
+	assert not verdict(turned([[1234, "share", 21.0]]), record)[0] # a frame with no row of its own (on the CPU)
+	assert verdict(turned([[1234, "share", 26.15]], "carried_gpu"), record)[0] # ... which the GPU's rows name
+	assert not verdict(turned([[1232, "share", 22.0]], "carried_gpu"), record)[0] # a CPU row is no GPU row
+	assert not verdict(turned([[1231, "hole", 9.0]]), record)[0] # the share clause alone
 	# the across rows as they stood when the user decided (q1699, q1706): copies, so a record made again moves no test
 	cpu_row = {"judged": 105, "share": 2.69, "share_worst": 15.03, "ghost_most": 5, "hole_most": 8, "lagging_most": 17, "off_most": 39, "clean_most": 3, "o50": 0, "jump_share": 4.51}
 	gpu_row = {"judged": 105, "share": 2.86, "share_worst": 16.67, "ghost_most": 5, "hole_most": 6, "lagging_most": 7, "off_most": 8, "clean_most": 2, "o50": 0, "jump_share": 2.96}
@@ -198,7 +221,7 @@ def main(argv):
 		invariant = held(run["marks"], run.get("play", ""))
 		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
 			print("\n".join(invariant))
-			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
+			print("carry record: not written: O50 does not hold in a move (no approval takes that)")
 			return 1
 		empty = still(run["marks"], "measured")
 		if empty: # (Stage 1579) no approval writes a record that measures nothing

@@ -153,6 +153,7 @@
 		{
 			"id": "rust",
 			"name": "the rust alone",
+			"label": "0.3 g rust, no zinc white",
 			"slot": 1,
 			"item": "funnel_1",
 			"terms": [
@@ -177,6 +178,7 @@
 		{
 			"id": "white",
 			"name": "the white alone",
+			"label": "0.33 g zinc white, no rust",
 			"slot": 2,
 			"item": "funnel_2",
 			"terms": [

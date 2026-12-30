@@ -94,7 +94,8 @@ TEST_CASE("bath: a tube stood in a beaker raises its level by what it displaces;
 	// its level: where the beaker alone would hold its water and what the tube displaces under that level
 	const double level = b->level(after.condensed_ml + after.displaced_ml);
 	MESSAGE("displaced " << after.displaced_ml << " mL; the level from " << b->level(before.condensed_ml) << " to " << level << " cm");
-	CHECK(after.displaced_ml == doctest::Approx(t->outside_below(level - b->floor)).epsilon(1e-6));
+	CHECK(tube.held_cm == doctest::Approx(0.5)); // (Stage 1752: held off the floor)
+	CHECK(after.displaced_ml == doctest::Approx(t->outside_below(level - b->floor - tube.held_cm)).epsilon(1e-6));
 	CHECK(after.displaced_ml > 7.0); // 1.6 cm across, about 4.5 cm deep: 8.6 mL
 	CHECK(level > b->level(before.condensed_ml) + 0.2);
 	CHECK(after.condensed_ml == doctest::Approx(before.condensed_ml).epsilon(1e-9)); // the same water, higher
@@ -210,7 +211,7 @@ TEST_CASE("measured: ice's long-wave emissivity is Warren and Brandt's n + ik's 
 	CHECK(media.at("lwir").at("emissivity").at("ice").get<double>() == doctest::Approx(sum / span).epsilon(0.005));
 }
 
-TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the menu's \"stand it in\", drawn on its floor (Stage 71)") {
+TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the menu's \"stand it in\", drawn in it (Stage 71)") {
 	std::string why;
 	auto ui = lab::Ui::open(bench(150.0), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
