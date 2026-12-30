@@ -96,7 +96,8 @@ heap all but vanished: "clear, like glass".
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
 on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84) in the test). An earlier still, 2 s after it, caught the drawn level still rising.
-`inbox/pictures/stage1753_pour_strip.png` (q2005's mend): the pour onto sand, every 5th frame from the pour.
+`inbox/pictures/stage1753_pour_strip.png` (q2005's mend): the pour test's bench (10 g of water at once onto 2 g of sand),
+every 5th frame from the pour to the 30th, the screen's pixel on the CPU (`lab::optics_pixel`): the heap darkens over frames 5 to 20 as the water comes in, none of it at once.
 
 ## Budgets
 No GDScript and no shader line: both are main's (a first build's `LAB_RESUME` in `play.gd` is gone: the final read found it writes over the save it names, and a play never resumed without it).
