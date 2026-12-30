@@ -579,9 +579,16 @@ struct Frames final : OpticsFramesCore {
 				// stood here: so too); a free move's pixels are not (carry_over: carry_at's, this pixel's)
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
 				const bool apart = to_double(carry_reshaped) > 0.0 || (carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)))); // (Stage 1429: or reshaped)
+				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
+				// with the state: here the pixel's it came from)
+				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
+				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
+				}
+				if (slipped) {
+					states_[i].s.key.w = CARRIED_BEHIND;
 				}
 				if (i < told_.size()) {
 					told_[i] = 0;
@@ -672,7 +679,7 @@ struct Frames final : OpticsFramesCore {
 		}
 		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0), laid_of(static_cast<size_t>(h_), 0);
 		went_on_.assign(states_.size(), 0);
-		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), urgent_of(static_cast<size_t>(h_), 0), urgent_waiting_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), urgent_of(static_cast<size_t>(h_), 0), slipped_of(static_cast<size_t>(h_), 0), urgent_waiting_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -713,6 +720,15 @@ struct Frames final : OpticsFramesCore {
 			lattice_now = nullptr;
 		});
 		std::vector<std::vector<OpticsPixelWork>> studied(f.study != nullptr ? static_cast<size_t>(h_) : 0);
+		// (Stage 1759) the slipped ones in the rows above each row, so a slipped pixel's count is its place among the frame's in
+		// order (the GPU's is the order its invocations come in: as exact, the bound the same)
+		std::vector<int64_t> slipped_above(static_cast<size_t>(h_), 0);
+		for (int row = 0, above = 0; row < h_ && f.carry; ++row) {
+			slipped_above[static_cast<size_t>(row)] = above;
+			for (int col = 0; col < w_; ++col) {
+				above += to_double(states_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)].s.key.w) == to_double(CARRIED_BEHIND) ? 1 : 0;
+			}
+		}
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			bubble_phase = -1.0; // (Stage 233: as the corners')
@@ -816,13 +832,16 @@ struct Frames final : OpticsFramesCore {
 						// sample's as many times over; how many came before it as below)
 						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
 						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
-						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
+						// (Stage 1759) and one slipped from its turned body (CARRIED_BEHIND), by its own count (no other's stride moves by
+						// it): at once while the frame's slipped ones are within MOVED_A_FRAME, past it in turns (slipped_stride)
+						const bool slipped = f.carry && to_double(st.key.w) == to_double(CARRIED_BEHIND);
+						const bool urgent = slipped || (f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
+						const double whole = static_cast<double>(step_) * step_, before_it = slipped ? static_cast<double>(slipped_above[static_cast<size_t>(row)] + slipped_of[static_cast<size_t>(row)]++) : static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
 						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
 						// what stood here before (the fill's, a pixel or two aside)
 						const bool behind_reshaped = urgent && carried_reshaped(q);
-						const real stride = behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+						const real stride = behind_reshaped ? real(1.0) : slipped ? slipped_stride(found) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
@@ -1002,7 +1021,7 @@ struct Frames final : OpticsFramesCore {
 		f.ratio_over = ratio_frame[2].exchange(0);
 		f.ratio_worst = static_cast<double>(ratio_frame[3].exchange(0)) / 1000.0;
 		f.ratio_most_since = static_cast<int>(ratio_frame[4].exchange(0));
-		f.changed = f.moved = f.urgent = 0.0;
+		f.changed = f.moved = f.urgent = f.slipped = 0.0;
 		f.most_waited = 0;
 		for (const int w : waited_) {
 			f.most_waited = std::max(f.most_waited, w);
@@ -1016,6 +1035,7 @@ struct Frames final : OpticsFramesCore {
 			f.moved += static_cast<double>(moved_of[static_cast<size_t>(row)]);
 			f.moved_waiting += moved_waiting_of[static_cast<size_t>(row)];
 			f.urgent += static_cast<double>(urgent_of[static_cast<size_t>(row)]);
+			f.slipped += static_cast<double>(slipped_of[static_cast<size_t>(row)]);
 			f.urgent_waiting += urgent_waiting_of[static_cast<size_t>(row)];
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];

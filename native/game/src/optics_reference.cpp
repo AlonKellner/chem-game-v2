@@ -2753,6 +2753,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.ratio = ratio_mode_;
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
+	f.slip = slip_;
 	f.urgent_interleaved = urgent_interleaved_;
 	f.urgent_fill = urgent_fill_;
 	f.carry_from = seen_revision_;
@@ -2799,6 +2800,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	urgent_ = f.urgent;
 	urgent_kept_ = std::max(static_cast<int64_t>(urgent_), urgent_kept_ - urgent_kept_ / 8);
 	urgent_waiting_ = f.urgent_waiting;
+	slipped_ = f.slipped;
 	rested_ = f.rested;
 	laid_ = f.laid;
 	++frame_;
