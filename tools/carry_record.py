@@ -77,6 +77,14 @@ KNOWN_WRONG = {
 	# with the slip than without, off its truth by more than the eye's least; O50 lets the frame be (8 pixels or fewer), the worst
 	# share (100 %) is the whole mark's: that frame alone taken out of it, at most 1 changed pixel, every other frame held to 36 %
 	"upright_far_506": {"id": "carry_upright_far_506_worst", "mark": "upright_far", "marks": ("upright_far", "all"), "plays": ("poured",), "frames": (506, 506), "clause": "worst", "changed_most": 1, "rest_most": 36.0},
+	# (Stage 1765, the user's 2026-12-30 21:24Z: "the close-up frame 854 as they are") poured's upright near, frame 854: the second
+	# frame of the bottle's turn from rest, the whole body marked slipped and so traced on the long stride while 21 of its 27
+	# lagging pixels lie along one edge (row 867), two frames behind; the share clause alone, at most the share measured
+	"upright_near_854": {"id": "carry_upright_near_854_o50", "mark": "upright_near", "plays": ("poured",), "frames": (854, 854), "clause": "share", "most": 47.37},
+	# Ready, not marked: tilt near 732 (12 of 54, 22.22 %) and 733 (21 of 98, 21.43 %), the user's word owed (asked by the Judge
+	# 2026-12-30); until then the close-up record is not written and its ctest fails on them
+	# "tilt_near_732": {"id": "carry_tilt_near_732_o50", "mark": "tilt_near", "plays": ("poured",), "frames": (732, 732), "clause": "share", "most": 22.22},
+	# "tilt_near_733": {"id": "carry_tilt_near_733_o50", "mark": "tilt_near", "plays": ("poured",), "frames": (733, 733), "clause": "share", "most": 21.43},
 }
 
 

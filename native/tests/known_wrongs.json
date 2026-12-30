@@ -39,6 +39,18 @@
    "decided": "the user, 2026-12-30 21:24:40Z (Stages 1739 and 1759 exceptions, asked 19:28 and 20:17, via the Inbox): \"Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are.\""
   },
   {
+   "id": "carry_upright_near_854_o50",
+   "file": "tools/carry_record.py",
+   "case": "carry_record: upright_near_854",
+   "kinds": [
+    "list"
+   ],
+   "owner": "Artifact",
+   "why": "a body turned in hand, seen close (data/plays/poured.json, mark upright near, twice the scale), on 1739's let-go with Stage 1759's slip: O50's share clause fails on frame 854, 27 of 57 (47.37 %) torn of what a move changed, 20 % allowed. The second frame of the bottle's turn from rest: the whole body is marked slipped (more than a frame's worth of pixels) and traced on the long stride, and 21 of the 27 lagging pixels lie along one edge (row 867), showing the truth of two frames back (docs/TDD_1759_SLIPPED.md). Let be there alone: frame 854, the share clause alone, at most its measured share; every figure of the close-up record held as recorded",
+   "until": "a turn from rest traced at once along the body's edges (an edge-only slip took it to 28.1 % and broke two others: docs/TDD_1759_SLIPPED.md)",
+   "decided": "the user, 2026-12-30 21:24:40Z (Stages 1739 and 1759 exceptions, asked 19:28 and 20:17, via the Inbox): \"Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they are.\""
+  },
+  {
    "id": "tear_upright_far_drain_o50",
    "file": "native/tests/game/test_tear.cpp",
    "case": "tear: at a person's pace (data/plays/poured.json), a bottle turned back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turn, the righting's draining frames each held to main's own share at the step it samples (the user's word), where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737)",

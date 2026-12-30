@@ -106,13 +106,16 @@ compose-study: chem-tool
 .PHONY: carry-study carry-check carry-record carry-gpu carry-gpu-record
 CARRIED ?= data/plays/carried.json
 CARRY_STEP := 6
-CARRY_RUN = build/carry/$(basename $(notdir $(CARRIED))).json
+# (Stage 1765) MARKS= the marks measured, RECORD= the record they are held to (bench/carry/<play>.json by default): poured's
+# close-up marks have a record of their own (make carry-check CARRIED=data/plays/poured.json MARKS='tilt near,held near,upright
+# near' RECORD=bench/carry/poured_near.json; the far marks alone: MARKS='tilt far,held far,upright far')
+CARRY_RUN = build/carry/$(basename $(notdir $(if $(RECORD),$(RECORD),$(CARRIED)))).json
 carry-study: chem-tool
 	@$(SLOT) --slots 4 --kind test --name "study carry $(notdir $(CARRIED)) $(MARKS)" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) $(if $(MARKS),--marks "$(MARKS)",) $(if $(STEP),--step $(STEP),) $(if $(TURNS),--turns $(TURNS),) $(if $(CARRY),--carry $(CARRY),) $(if $(SHOTS),--shots $(SHOTS),) $(if $(JSON),--json $(JSON),)
 carry-check carry-record: chem-tool
 	@mkdir -p build/carry
-	@LAB_THREADS=4 $(SLOT) --slots 4 --kind test --name "$@ $(notdir $(CARRIED))" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) --step $(CARRY_STEP) --json $(CARRY_RUN)
-	@python3 -I tools/carry_record.py $(if $(filter carry-record,$@),write,check) $(CARRY_RUN)
+	@LAB_THREADS=4 $(SLOT) --slots 4 --kind test --name "$@ $(notdir $(CARRIED))" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) $(if $(MARKS),--marks "$(MARKS)",) --step $(CARRY_STEP) --json $(CARRY_RUN)
+	@python3 -I tools/carry_record.py $(if $(filter carry-record,$@),write,check) $(CARRY_RUN) $(if $(RECORD),--record $(RECORD),)
 # (Stage 578) the same measure of the GPU's own frames: the play in the game, the governor off, each frame of a move as the
 # pass shows it read back and held to the truth of its scene (LAB_TEAR: ChemLab::tear_frame), against the record of what
 # stands on this machine (bench/carry/<play>_gpu.json; carry-gpu-record writes it). Headless first, then a window under a
