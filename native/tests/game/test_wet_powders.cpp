@@ -117,22 +117,77 @@ TEST_CASE("wet powders: a little water in crushed ice wets it as high as it fill
 	CHECK(trace < 0.05);
 }
 
-TEST_CASE("wet powders: sand under water is darker than dry, by its grains' own scattering; tan both ways (Stage 1753)") {
-	// sand (quartz, 113 um grains) on a beaker's floor, dry and under 100 g of water: the grains' measured
-	// dry reflectance (data/optics/quartz_sand.csv), and under water Kubelka and Munk's K/S grown by the bed's own dry over
-	// wet transport scattering (lab::mie::grain_transport: n 1.547 against air and water)
-	const double dry_t = lab::mie::grain_transport(1.547, 113.0, 1.0, 0.0), wet_t = lab::mie::grain_transport(1.547, 113.0, 1.333, 0.0);
-	MESSAGE("transport efficiency dry " << dry_t << ", wet " << wet_t);
-	CHECK(dry_t > 2.5 * wet_t);
-	const Seen dry = seen(R"({"quartz": {"g": 20, "particles": 10000000}})");
-	const Seen wet = seen(R"({"quartz": {"g": 20, "particles": 10000000}, "water": {"g": 100}})");
-	MESSAGE("sand dry L " << dry.low.l << " a " << dry.low.a << " b " << dry.low.b << " (code " << dry.bed << "); under water L " << wet.low.l << " a " << wet.low.a << " b " << wet.low.b);
-	CHECK(dry.bed > 0.0);
-	CHECK(wet.bed > 0.0);
-	// darker wet, as wet sand is (Twomey, Bohren and Mergenthaler 1986: a wet soil's darkening, its grains' contrast lost)
-	CHECK(wet.low.l < dry.low.l - 3.0);
-	// and tan both ways: yellow over blue, a little red
-	CHECK(dry.low.b > 6.0); // (the sample under D65 alone: L* 56.4, a* 0.6, b* 11.2)
-	CHECK(dry.low.a > 0.0);
-	CHECK(wet.low.b > 3.0);
+namespace {
+
+// (Stage 1753) the heap as the player sees it: the screen's pixel (optics_pixel: the display's light, gamut-mapped,
+// sRGB-encoded) at the middle of the tan run up a 50 mL beaker's middle, as puzzle nothing_takes holds its sand
+struct Heap {
+	int px = 0; // the run's pixels
+	int rgb[3] = { 0, 0, 0 };
+	double y = 0.0; // its light (linear, the luminance)
+	lab::CieLab lab;
+};
+
+Heap heap(const std::string &contents) {
+	const std::string json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [12, 7], "contents": )" + contents + "}]}";
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(json, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &scene = ui->optics();
+	const int body = lab::optics_body(scene, "beaker");
+	REQUIRE(body >= 0);
+	namespace L = lab::optics_layout;
+	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	const int x = static_cast<int>(rect[0] + rect[2] * 0.5f);
+	const auto tan = [&](int y, double p[4]) {
+		lab::optics_pixel(scene, x, y, p);
+		return p[3] > 0.0 && p[0] - p[2] > 0.04;
+	};
+	double p[4];
+	int low = static_cast<int>(rect[1] + rect[3]), high = low;
+	while (low > rect[1] && !tan(low, p)) {
+		--low;
+	}
+	high = low;
+	while (high > rect[1] && tan(high - 1, p)) {
+		--high;
+	}
+	Heap out;
+	out.px = low - high + 1;
+	tan((low + high) / 2, p);
+	const auto linear = [](double c) { return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
+	const double r = linear(p[0]), g = linear(p[1]), b = linear(p[2]);
+	for (int k = 0; k < 3; ++k) {
+		out.rgb[k] = static_cast<int>(std::lround(p[k] * 255.0));
+	}
+	out.y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
+	out.lab = lab::to_lab(chem::optics::Xyz{ 0.4124564 * r + 0.3575761 * g + 0.1804375 * b, 0.2126729 * r + 0.7151522 * g + 0.0721750 * b, 0.0193339 * r + 0.1191920 * g + 0.9503041 * b });
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering; tan both ways (Stage 1753)") {
+	// puzzle nothing_takes's sand (1 g of quartz in a million grains, 89 um, in a 50 mL beaker), dry and under 10 g of
+	// water, as the screen draws it: dry, its grains' measured reflectance (data/optics/quartz_sand.csv); under water, its
+	// bed seen through (Stage 490: a haze of its grains along the chord), which turns back less, the more its grains take
+	// in. Held to Kubelka and Munk's account of a wet soil (Twomey, Bohren and Mergenthaler 1986): K/S = (1 - R)^2 / 2R
+	// grows by the grains' transport scattering in air over that in water (lab::mie::grain_transport: n 1.547), and the
+	// bed turns back R = 1 + K/S - sqrt(K/S (K/S + 2)); at the dry heap's own light, within a fifth
+	const double dry_t = lab::mie::grain_transport(1.547, 89.0, 1.0, 0.0), wet_t = lab::mie::grain_transport(1.547, 89.0, 1.333, 0.0);
+	const Heap dry = heap(R"({"quartz": {"g": 1, "particles": 1000000}})");
+	const Heap wet = heap(R"({"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 10}})");
+	const double ks = (1.0 - dry.y) * (1.0 - dry.y) / (2.0 * dry.y) * dry_t / wet_t;
+	const double law = (1.0 + ks - std::sqrt(ks * (ks + 2.0))) / dry.y;
+	MESSAGE("sand dry: " << dry.px << " px of heap, drawn (" << dry.rgb[0] << ", " << dry.rgb[1] << ", " << dry.rgb[2] << "), light " << dry.y << ", L " << dry.lab.l << " a " << dry.lab.a << " b " << dry.lab.b);
+	MESSAGE("sand wet: " << wet.px << " px of heap, drawn (" << wet.rgb[0] << ", " << wet.rgb[1] << ", " << wet.rgb[2] << "), light " << wet.y << ", L " << wet.lab.l << " a " << wet.lab.a << " b " << wet.lab.b);
+	MESSAGE("wet over dry " << wet.y / dry.y << ", Kubelka and Munk's " << law << " (transport dry " << dry_t << ", wet " << wet_t << ")");
+	REQUIRE(dry.px > 3);
+	REQUIRE(wet.px > 3);
+	CHECK(wet.y / dry.y == doctest::Approx(law).epsilon(0.2));
+	// and tan both ways: yellow over blue, a little red (the sample under D65 alone: L* 56.4, a* 0.6, b* 11.2)
+	CHECK(dry.lab.b > 3.0);
+	CHECK(dry.lab.a > 0.0);
+	CHECK(wet.lab.b > 3.0);
 }

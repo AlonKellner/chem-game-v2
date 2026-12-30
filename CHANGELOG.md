@@ -4,9 +4,9 @@
 
 - `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
   water. It now reflects as a measured dune sand does (the USGS library's Grand Isle sand, public domain): tan, its blue
-  taken by the iron that stains its grains, as its scientific name now says. Under water it is darker, as wet sand is:
-  its grains scatter less against water than air, so the same stain shows more (Kubelka and Munk, from the bed's own
-  scattering). White powders hardly change wet.
+  taken by the iron that stains its grains. Under water it is darker, as wet sand is, by the bed seen through (Stage
+  490) now that its grains take in light: 0.46 of its dry light, held to Kubelka and Munk's 0.45 within a fifth. White
+  powders hardly change wet. A look plays from nothing unless `LAB_RESUME` names a save.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

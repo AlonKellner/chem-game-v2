@@ -292,7 +292,7 @@
 		{"scientific": "propan-2-ol", "species": ["isopropanol_vapour"]},
 		{"scientific": "dodecyl sulfate ion", "species": ["dodecyl_sulfate_ion"]},
 		{"scientific": "sodium dodecyl sulfate", "species": ["sodium_dodecyl_sulfate"]},
-		{"everyday": "sand", "scientific": "silicon dioxide, iron-stained quartz", "species": ["quartz"]},
+		{"everyday": "sand", "scientific": "silicon dioxide", "species": ["quartz"]},
 		{"scientific": "chlorine", "species": ["chlorine", "chlorine_aq"]},
 		{"scientific": "bromine", "species": ["bromine_vapour", "bromine_aq"]},
 		{"scientific": "bromide ion", "species": ["bromide_ion"]},

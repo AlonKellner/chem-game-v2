@@ -4,7 +4,8 @@
 contaminations which make sand colored, like beach sand. At least when we call it sand, it should have some color to
 it." (18:46:32Z) "Otherwise it should just be called "silica sand" or "silica powder"", (18:48:42Z) "It could also be
 called "quartz sand" or something like that, whatever you think is more accurate". The Judge chose option C: a measured
-sand's own spectrum, the name kept "sand" and its scientific name saying what colours it.
+sand's own spectrum, the name kept "sand". (The Judge, q-sand: its scientific name stays "silicon dioxide"; what
+stains it is told in the compendium's words, "quartz grains, stained by a little iron".)
 
 ## Before
 `media.json`'s quartz was a white crystalline powder's design value, 0.85 flat (Stage 76's, given to sand by Stage 727).
@@ -24,14 +25,26 @@ heap all but vanished: "clear, like glass".
 
 ## The mend
 - `data/optics/quartz_sand.csv`: 380–780 nm every 10, each the library's 1 nm channel; `media.json`'s quartz reads it
-  (`"table"`, as malachite's does). Sand's scientific name: "silicon dioxide, iron-stained quartz".
-- **Wet is darker, by a law and the bed's own numbers** (`wet_reflectance`, `optics_pixel.glsl`, shared with the CPU
-  reference): a solid's row is a dry powder's reflectance; a grain bed under a liquid scatters less (its grains' Mie
-  against the liquid, not air: Stage 490's transport codes for both), so its absorption tells for more. Kubelka-Munk's
-  K/S = (1 − R)²/2R, K the same wet and dry, S scaled by S_dry/S_wet from the bed's two codes; R = 1 + K/S − √(K/S
-  (K/S + 2)). A bed opaque either way keeps its row. White powders (R near 1) hardly move; sand, 90–113 µm, its S
-  dry/wet about 3.3, goes from L* 42 to 30 on the bench. This is the usual account of a wet soil's darkening (Twomey,
-  Bohren and Mergenthaler 1986, Appl. Opt. 25, 431) in the bed's own terms.
+  (`"table"`, as malachite's does). Its names as before: "sand", "silicon dioxide".
+- **Wet is darker, by the bed already seen through.** A first build added Kubelka-Munk to the shader (a solid's row in a
+  wet bed darkened by K/S grown by S_dry/S_wet). Held to the drawn heap (the Judge), the wet heap came to 0.22 of the
+  dry's light against the law's 0.45: the darkening counted twice. Stage 490's seen-through bed (a haze of its grains
+  along the chord, under its liquid) already turns back less the more its grains take in; with the measured row it gives
+  sand 0.46 of its dry light by itself. The shader law is gone; Kubelka and Munk hold the drawn heap instead (Tests).
+  Linear light (luminance, `optics_truth` at the heap's middle; a 50 mL beaker of 1 g, a 250 mL one of 20 g, 20 C):
+
+  | | 1 g dry | 20 g dry | 1 g wet | 20 g wet | wet / dry | Kubelka-Munk at the dry light | with the shader law (gone) |
+  |---|---|---|---|---|---|---|---|
+  | chalk (row 0.85) | 0.862 | 0.862 | 0.764 | 0.764 | 0.886 | 0.92 | 0.74 |
+  | sand (measured, Y 0.243) | 0.263 | 0.263 | 0.125 | 0.125 | 0.475 | 0.44 | 0.22 |
+  | malachite (opaque bed) | 0.359 | 0.359 | 0.345 | 0.345 | 0.96 | (none: opaque) | 0.96 |
+
+  A heap and a deep bed are alike, dry and wet (the 106 of 255 an earlier note gave a deep bed came from another bench: a beaker at 0 C, its glass 80 g).
+  Glass and water's share: an opaque bed keeps 0.96 of its light under 10 mL (malachite's); the seen-through wet bed's
+  light is 0.028 + 0.097 × its row's scale (the row scaled 0.25 to 1 in the shader: 0.052 to 0.125), so 0.028 of
+  sand's 0.125 is the glass's and the water's own, the rest its grains'. An opaque bed (every precipitate's, malachite's
+  here) does not darken wet at all, where Kubelka and Munk would: older than this stage (Stage 490's "opaque, as
+  before"), left for a stage of its own (the findings ledger, C-34).
 - `engines/godot/tools/play.gd`: a play resumes only from `LAB_RESUME` (a bug report's save, a copy); none set, from
   nothing, so a look is never the user's own save.
 
@@ -42,19 +55,21 @@ heap all but vanished: "clear, like glass".
 - `colour: nothing named sand is grey, its spectrum rises from the blue as a stained grain's (Stage 1753)`
   (`lab_tests`): every species `data/names.json` calls sand (its everyday or scientific name) reflects, spread over
   400–700 nm by more than 0.05, redder than bluer.
-- `wet powders: sand under water is darker than dry, by its grains' own scattering; tan both ways (Stage 1753)`
-  (`lab_tests`): dry L* 42.3, b* 8.5; under water L* 30.2, b* 4.9 (`lab::optics_truth`). With the K/S scale taken out it
-  fails (wet L* 42.1).
+- `wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering; tan
+  both ways (Stage 1753)` (`lab_tests`): what the player sees, the screen's pixel (`lab::optics_pixel`: the display's
+  light, gamut-mapped, sRGB-encoded) at the middle of the heap of puzzle nothing_takes's sand (1 g in a million grains, a
+  50 mL beaker), dry and under 10 g of water: dry (150, 142, 126), light 0.272, L* 59.2, b* 9.4; wet (106, 98, 84),
+  light 0.125, L* 42.0, b* 9.1. Wet over dry 0.458, Kubelka and Munk's at the dry light 0.447 (transport 0.378 in air,
+  0.116 in water, 89 µm, n 1.547), held within a fifth; the shader law the first build had gives 0.22, and fails. (It
+  first read `lab::optics_truth` a fifth up a 250 mL beaker at 0 C: L* 42.3 and 30.2, a ray's light, not the pixel.)
 
 ## Look
-`inbox/pictures/stage1753_sand_before_after.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
+`inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
-on it. `stage1753_sand_grid.png`: the whole screens.
+on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84) in the test). An earlier still, 2 s after it, caught the drawn level still rising.
 
 ## Budgets
-`tools/shader_budget.json` raised for `wet_reflectance`: code lines 11073 to 11087, functions 502 to 503; written out,
-step_pixel 421717 to 423553, relay_step 71657 to 71929, corner_step 55686 to 55890. `play.gd` keeps its one line
-by sharing the tutorial's (the GDScript budget, 300).
+`play.gd` keeps its one line by sharing the tutorial's (the GDScript budget, 300). The shader is main's.
 
 ## Records
 (filled in at the gate)

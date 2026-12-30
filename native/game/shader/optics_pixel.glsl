@@ -2333,29 +2333,9 @@ vec2 bubble_place(int body, vec2 met) {
 	return bubble_pixel.z >= 0.0 && float(body) == bubble_pixel.z ? vec2(bubble_pixel.x, bubble_pixel.y) : met;
 }
 
-// (Stage 1753, GAME_SPEC §12 "Wet powders as measured") a solid's reflectance `r` is a dry powder's, as measured. Within its bed under
-// its liquid its grains turn aside less (their transport scattering a cm, the bed's MORE y: wet and dry), and take in as
-// much: Kubelka and Munk's K/S = (1 - r)^2 / 2r grows by dry's over wet's, and the bed turns back R = 1 + K/S -
-// sqrt(K/S (K/S + 2)): wet sand darker than dry, by its grains' own Mie scattering (none to it opaque: as before)
-float wet_reflectance(int body, float x, float y, float r) {
-	int at = HEADER_VECS + body * BODY_VECS;
-	float code = scene_vec(at + 2).y;
-	if (!(code > 0.0) || !(y > scene_vec(at + 1).z) || !(r > 0.0 && r < 1.0) || !(bed_depth(body, x, y, false) > 0.0)) {
-		return r;
-	}
-	float dry = floor((code - 1.0) / 4096.0);
-	float wet = code - 1.0 - 4096.0 * dry;
-	if (dry > 3999.5 || wet > 3999.5) {
-		return r;
-	}
-	float ks = (1.0 - r) * (1.0 - r) / (2.0 * r) * exp((dry - wet) * 0.0035);
-	return 1.0 + ks - sqrt(ks * (ks + 2.0));
-}
-
-// what a body's haze at height y turns back at nm: its solids' reflectance (wet, within its bed under its liquid) and its
-// bubbles' albedo, by their shares
+// what a body's haze at height y turns back at nm: its solids' reflectance and its bubbles' albedo, by their shares
 float haze_colour(int body, int start, float x, float y, float chord_cm, float nm) {
-	return mix(wet_reflectance(body, x, y, row_at(start + ROW, nm)), row_at(start + BUBBLE_ROW * ROW, nm), white_at(body, x, y, chord_cm));
+	return mix(row_at(start + ROW, nm), row_at(start + BUBBLE_ROW * ROW, nm), white_at(body, x, y, chord_cm));
 }
 
 // The shapes' head (Stage 30; lab/optics_scene.hpp lays it out): SHAPE_BLOCK vec4s a body: its shape's start,
