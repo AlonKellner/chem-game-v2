@@ -77,6 +77,7 @@ std::vector<std::string> words(lab::Ui &ui) {
 struct Fills {
 	int n = 0;
 	int alpha = 0;
+	int sum = 0; // (the fills' alphas summed: the nearness crossfade moves the strongest bar, not the pair's whole)
 };
 Fills fills(lab::Ui &ui) {
 	Fills f;
@@ -84,6 +85,7 @@ Fills fills(lab::Ui &ui) {
 		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
 			++f.n;
 			f.alpha = std::max(f.alpha, static_cast<int>(c.color & 0xffu));
+			f.sum += static_cast<int>(c.color & 0xffu);
 		}
 	}
 	return f;
@@ -303,12 +305,12 @@ TEST_CASE("faint pour bars: a carry past the target is never caught, and leaving
 				return 2000.0f;
 			};
 			const float joined = edge(true), main_zone = edge(false);
-			float gone = -1.0f, level0 = static_cast<float>(fills(*h.ui).alpha);
+			float gone = -1.0f, level0 = static_cast<float>(fills(*h.ui).sum);
 			const float per = v / 60.0f;
 			for (float s = per; s < 1500.0f && gone < 0.0f; s += per) {
 				h.ui->pointer(rx + dirs[d][0] * s, ry + dirs[d][1] * s, false);
 				h.frames(1);
-				if (static_cast<float>(fills(*h.ui).alpha) < level0 - 2.0f || fills(*h.ui).n == 0) {
+				if (static_cast<float>(fills(*h.ui).sum) < level0 - 4.0f || fills(*h.ui).n == 0) {
 					gone = s;
 				}
 			}
@@ -1057,4 +1059,63 @@ TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a
 	(void)back.optics();
 	back.draw();
 	CHECK_MESSAGE((back.locate("panel:slider@0.5", ix, iy) && back.locate("held:beaker", ix, iy)), "replayed: the choices are pinned and the vessel in hand, as played");
+}
+
+// (Stage 1739 meets Stage 1745; Judge 2026-12-30) the let-go's way back eased to half a second, then a press at a height of the faint pair
+// after it: the held count never rises; once the pair stands again (the hand is back, 60 frames on) the press pours down
+// to its height as a first press does (100 mL at 40 % of the scale); before (the first frames: a plain press, which pours all; frames
+// 1 to 27: a plain press, which pours all; 30 to 50: the hand's way back, which a press at a height does not take up) no pair is there to press
+TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 frames on it pours all, 30 to 50 does nothing, once the pair stands again it pours down to the height (Stage 1739)") {
+	int stood = 0;
+	for (const int gap : { 1, 6, 15, 27, 30, 40, 50, 59, 60, 90, 120 }) {
+		CAPTURE(gap);
+		Held h;
+		const Scale s = faint_scale(*h.ui);
+		REQUIRE(s.foot > s.top);
+		const float y_first = s.foot + (s.top - s.foot) * 0.55f - 5.0f;
+		h.ui->pointer(s.x, y_first, false);
+		h.frames(8);
+		h.ui->pointer(s.x, y_first, true);
+		h.frames(70); // (the pour runs: the let-go is of a pour in hand)
+		for (int k = 0; k < gap; ++k) { // (let go, the pointer back on the vessel, as a mouse reports each frame: the hand turns back)
+			h.ui->pointer(h.x, h.y, false);
+			h.frames(1);
+		}
+		const Scale again = faint_scale(*h.ui);
+		const bool standing = again.foot > again.top && again.x != 0.0f;
+		const float x = standing ? again.x : s.x, y = (standing ? again.foot + (again.top - again.foot) * 0.4f : s.foot + (s.top - s.foot) * 0.4f) - 5.0f;
+		double before = -1.0, scale = 1.0;
+		for (const lab::ItemView &v : h.ui->lab().view().items) {
+			if (v.id == "beaker") {
+				before = v.held_ml();
+				scale = v.print_scale;
+			}
+		}
+		h.ui->pointer(x, y, false);
+		h.frames(2);
+		h.ui->pointer(x, y, true);
+		double prev = 1.0e9;
+		for (int f = 0; f < 200; ++f) {
+			h.frames(1);
+			for (const lab::ItemView &v : h.ui->lab().view().items) {
+				if (v.id == "beaker") {
+					CHECK_MESSAGE(v.held_ml() <= prev + 1e-6, "frame ", f, ": the beaker's held mL rose from ", prev, " to ", v.held_ml());
+					prev = v.held_ml();
+				}
+			}
+		}
+		std::printf("faint-after-let-go gap %2d frames: the pair %s, held %.1f -> %.1f mL (printed %.1f)\n", gap, standing ? "stands" : "is gone", before, prev, prev * scale);
+		if (standing) {
+			++stood;
+			CHECK_MESSAGE(std::fabs(prev * scale - 100.0) <= 3.0, "pressed at 40 % of the scale ", gap, " frames after the let-go the beaker is left with ", prev * scale, " printed mL (a first press: 100)");
+		} else {
+			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL");
+			if (gap <= 27) { // (a plain press, which pours all, as on main)
+				CHECK_MESSAGE(prev <= 0.5, "pressed ", gap, " frames after the let-go the beaker is left with ", prev, " mL (a plain press pours all)");
+			} else { // (30 to 50: the hand's way back, which a press at a height does not take up: Fl-3)
+				MESSAGE("pressed " << gap << " frames after the let-go the press poured " << before - prev << " mL (a known fault, Fl-3: printed, not held as right)");
+			}
+		}
+	}
+	CHECK_MESSAGE(stood >= 3, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 60 frames after the let-go)");
 }

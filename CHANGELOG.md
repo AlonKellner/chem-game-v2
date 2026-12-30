@@ -12,6 +12,10 @@
   four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
   `OpticsFrames::slip(false)` turns it off for a test's comparison.
 
+## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
+
+- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (13, the 100 degrees in about 0.5 s; main stopped it and turned it back after), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (25): the whole way 0.55 s, 33 frames at 60 a second and 25 at 45 (main's 0.80 s, 47 / 35), every frame between the let-go and the end moving; a press inside the ease takes the same acceleration, a press again over the same cup pours again within 45 frames (the ease takes it when it can reach the pouring place in 0.72 s, else an ordinary press). The user's word (2026-12-29T20:38:42Z): "I'm fine with a less smooth path ... half a second even", so the way back's turning is held to 60 a frame at 60 and 95 at 45, its middle's moving to 135 / 86 / 69 and 216 / 138 / 112 (main's own at the slow, middle and full aim) in place of 10; every other move keeps 10 (a press again and a tap read no more than a tenth over a plain one's). The stream after a let-go runs 3 frames and more (main 15). What leaves the bottle stays within 1.17 / 10.4 / 20.6 mL at both rates (0.27 / 3.9 / 8.7 at 60, 0.39 / 5.2 / 11.3 at 45). The way back never tips further, never passes upright and its turn's share never rises (a shape check). Puzzle 1's oil window: the same in grams as main's, 0.017 s of the pour against main's 0.033 s at 60 fps. Two frames of the upright far tear case (508, 32 of 138, and 509, 50 of 241) are held to their own share as a known wrong until Stage 1759 lands (the user, 2026-12-30T12:47:41Z; `known_wrongs.json`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -288,6 +292,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1757.0 (2026-12-30, Stage 1757; the four pour bars by nearness)
+
+- `docs/TDD_1757_BARS_BY_NEARNESS.md`. **The bar nearest the pointer is whole, the other three half** (the user, 2026-12-29): before the press the nearest column of the faint pair 62 %, the other 31 %; after it the nearest bar 100 %, the others 50 %; a running pour all four at a quarter; the words and the target's line whole. Every change is eased (no step over 5 % a frame) and a pointer lying between two bars never flips the choice. At the let-go the bars no longer vanish in one frame: they ease out over a third of a second, dropped at once where the view or the bench changed, taken up by the live pair where it is pressed again.
 
 ## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
 
