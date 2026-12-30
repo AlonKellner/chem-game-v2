@@ -358,7 +358,9 @@ TEST_CASE("bath held: at a person's pace, puzzle 24's cup is dragged over its ba
 		went.push_back(std::hypot(seen[k][0] - seen[k - 1][0], seen[k][1] - seen[k - 1][1]));
 	}
 	float leap = 0.0f;
-	for (size_t k = 1; k + 1 < went.size(); ++k) {
+	// (but the first of all, on the bench: it is taken along at the hand's own pace, 21 px, from rest)
+	const size_t taken_up = static_cast<size_t>(std::find_if(went.begin(), went.end(), [](float w) { return w > 0.0f; }) - went.begin());
+	for (size_t k = taken_up + 1; k + 1 < went.size(); ++k) {
 		leap = std::max(leap, went[k] - std::max(went[k - 1], went[k + 1]));
 	}
 	MESSAGE("in " << seen.size() << " frames, at most " << leap << " px farther in one than in both beside it; it is " << seen.back()[3] << " px high");
