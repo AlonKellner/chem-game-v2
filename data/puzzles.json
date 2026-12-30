@@ -986,7 +986,7 @@
 			"id": "saltpetre_from_two",
 			"title": "Saltpetre from what is not saltpetre",
 			"number": 59,
-			"summary": "7 g of solid saltpetre, with no table salt on it.",
+			"summary": "7 g of solid saltpetre, with almost no table salt on it.",
 			"kind": "R",
 			"section": "halves",
 			"bench": "puzzles/saltpetre_from_two.json",

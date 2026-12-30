@@ -123,6 +123,7 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: hot, cooled, on the paper; unr
 	CHECK(grams_in(*l, "funnel", "chloride_ion") > 1.25); // (five times what the goal lets stay)
 	CHECK_FALSE(all_met(*l));
 	rinse(*l, 10);
+	CHECK(all_met(*l)); // (with a rinse to spare)
 	rinse(*l, 9.5);
 	MESSAGE(before << " g, rinsed " << grams_in(*l, "funnel", "potassium_nitrate") << " g with " << grams_in(*l, "funnel", "chloride_ion") << " g of chloride");
 	CHECK(all_met(*l));

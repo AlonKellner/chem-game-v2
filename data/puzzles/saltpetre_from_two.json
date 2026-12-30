@@ -199,8 +199,8 @@
 	"goals": [
 		{
 			"id": "saltpetre",
-			"name": "solid saltpetre, at least 7 g, with no table salt on it",
-			"label": "7 g saltpetre, no table salt",
+			"name": "solid saltpetre, at least 7 g, with almost no table salt on it",
+			"label": "7 g saltpetre, almost no salt",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

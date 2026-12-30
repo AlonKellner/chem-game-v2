@@ -28,7 +28,8 @@ after three rinses of 15 mL (measured with the first 45 g of rinsing water, not 
 by its rinsing water boiled down, and boiled 4 min too long with the spare water given back. PZ1 plays each solution.
 
 The rinsing water first held 14 g of saltpetre: boiled down it won without either salt, which the first review found. The chloride's limit went from
-0.15 g to 0.25 g with the smaller rinse, so that the two rinses it allows leave a player twice the room.
+0.15 g to 0.25 g with the smaller rinse, so that the two rinses it allows leave a player twice the room. The goal says "almost no table salt",
+for one rinse, which wins, leaves some.
 
 ## Not covered
 
