@@ -1225,7 +1225,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> F
 	float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
 	for (const int j : parts) {
 		const FocusPart f = focus_part(j); // (the screen's pixels: the ring as thick at any zoom)
-		const float c = std::cos(f.angle), sn = std::sin(f.angle);
+		const float c = static_cast<float>(chem::portable::cos(f.angle)), sn = static_cast<float>(chem::portable::sin(f.angle));
 		for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
 			const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * c - (k[1] - f.pivot_y) * sn;
 			const float y = f.angle == 0.0f ? k[1] : f.pivot_y + (k[0] - f.pivot_x) * sn + (k[1] - f.pivot_y) * c;
@@ -1247,7 +1247,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> F
 		const Rect &at = f.at;
 		const glass::Vessel *g = glass_of(v);
 		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f;
-		const float c = std::cos(-f.angle), sn = std::sin(-f.angle);
+		const float c = static_cast<float>(chem::portable::cos(-f.angle)), sn = static_cast<float>(chem::portable::sin(-f.angle));
 		for (int y = 0; y < h; ++y) {
 			for (int x = 0; x < w; ++x) {
 				float sx = static_cast<float>(x + x0) + 0.5f, sy = static_cast<float>(y + y0) + 0.5f;
