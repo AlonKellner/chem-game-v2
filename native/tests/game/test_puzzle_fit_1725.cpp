@@ -356,3 +356,61 @@ TEST_CASE("every free-standing burner stands on the row the vessels stand on (St
 	}
 	CHECK(burners >= 19);
 }
+
+// (Stage 1669, the user, 2026-12-29: "puzzles open with unreasonably far zoomed out scales"; the Judge, 12-30: every puzzle opens at the fit, clear of the
+// panels, never past the grid.) Every place of data/puzzles, opened, a moment after: what is placed stands between the booknotes' columns (x 60 to
+// 1860), clear of the goal strip's chips, and the view is not wider than the grid (the grid fills the room's width, or its height to a few pixels).
+// LAB_OPEN_PRINT=1 prints each place's box, the grid and the strip.
+TEST_CASE("every puzzle opens at the fit: its things between the booknotes, clear of the goal strip, and no wider than the grid (Stage 1669)") {
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	const bool print = std::getenv("LAB_OPEN_PRINT") != nullptr;
+	std::set<std::string> names;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		names.insert(f.path().stem().string());
+	}
+	int seen = 0;
+	for (const std::string &n : names) {
+		std::string why;
+		if (!ui->choose(n, why)) {
+			continue;
+		}
+		for (int f = 0; f < 120; ++f) { // (the strip has slid in, the view has settled)
+			ui->frame(1.0 / 60.0);
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		float l = 1e9f, r = -1e9f, t = 1e9f, b = -1e9f, gw = 0.0f, gh = 0.0f;
+		int items = 0;
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+				l = std::min(l, e.x);
+				r = std::max(r, e.x + e.w);
+				t = std::min(t, e.y);
+				b = std::max(b, e.y + e.h);
+				++items;
+			} else if (e.name == "square:") {
+				gw = e.w;
+				gh = e.h;
+			}
+		}
+		if (items == 0) {
+			continue;
+		}
+		++seen;
+		if (print) {
+			std::cout << "OPEN " << n << " scale " << ui->view().scale << " box " << l << "," << t << " - " << r << "," << b << " grid " << gw << " x " << gh << "\n";
+		}
+		CHECK_MESSAGE(l >= 59.0f, n << ": its things start at x " << l << ", under the left booknotes");
+		CHECK_MESSAGE(r <= 1861.0f, n << ": its things end at x " << r << ", under the right booknotes");
+		CHECK_MESSAGE(t >= 64.0f, n << ": its things start at y " << t << ", under the top bar");
+		CHECK_MESSAGE(b <= 1080.0f, n << ": its things end at y " << b << ", past the screen");
+		for (const lab::a11y::Element &g : tree) {
+			if (g.name.rfind("goal:", 0) == 0 && g.w > 0.0f) {
+				const bool hit = l < g.x + g.w && g.x < r && t < g.y + g.h && g.y < b;
+				CHECK_MESSAGE(!hit, n << ": its things stand under the goal strip's " << g.name);
+			}
+		}
+		const bool grid_fills = gw >= 1860.0f || gh >= 940.0f; // (the grid fills the room, or the panels leave it a width of 1860 and the grid is within it)
+		CHECK_MESSAGE(grid_fills, n << ": the view is wider than the grid (" << gw << " x " << gh << ")");
+	}
+	CHECK_MESSAGE(seen >= 65, "places opened with things: ", seen);
+}
