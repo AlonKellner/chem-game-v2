@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
+
+- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
+  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
+  vinegar, where chalk cannot). Data only. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

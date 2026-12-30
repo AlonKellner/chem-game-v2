@@ -32,22 +32,7 @@
    "owner": "Year1",
    "until": "2027-01-05"
   },
-  "46": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "47": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
   "49": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "50": {
    "reason": "no reason is on record: Year1's table is to give one",
    "owner": "Year1",
    "until": "2027-01-05"
@@ -424,6 +409,23 @@
    "bench": "9152a0d449a89b04",
    "says": "same"
   },
+  "46": {
+   "id": "ten_times",
+   "text": "991eb07b18c99396",
+   "bench": "4eaad9e58f73cb3e",
+   "says": "differs",
+   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+  },
+  "47": {
+   "id": "ten_thousand_times",
+   "text": "9887e0cf53fd55e6",
+   "bench": "fd016a7d43ad0b27",
+   "says": "differs",
+   "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
+   "owner": "Judge",
+   "until": "2027-01-05"
+  },
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
@@ -432,6 +434,12 @@
    "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
    "owner": "Puzzle",
    "until": "2027-01-05"
+  },
+  "50": {
+   "id": "rust_tells",
+   "text": "26f8a1c29c5203bd",
+   "bench": "afd5a6ab8ed49a09",
+   "says": "same"
   },
   "51": {
    "id": "rust_clean",

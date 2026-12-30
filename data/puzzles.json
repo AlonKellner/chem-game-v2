@@ -823,6 +823,38 @@
 			"explain": "First: the dye in a little of each. All four are yellow. Then: the dye cannot see acid, but acid uses up base. Solved: one drop of caustic soda in each dyed tube. Where there is only water, the drop has nothing to undo and the tube turns blue. Where there is acid, the drop is used up and the tube stays yellow. Pour the two acid cups into the acid jug and the two water cups into the water jug. What a test cannot see, you can make it see."
 		},
 		{
+			"id": "ten_times",
+			"title": "Ten times thinner",
+			"number": 46,
+			"summary": "A cup of acid of pH 2.",
+			"kind": "I",
+			"section": "dye",
+			"bench": "puzzles/ten_times.json",
+			"tutorial": null,
+			"hints": [
+				"Pour some acid into the empty cup and add as much water. How far does the pH move?",
+				"Half as strong is only a third of a step. A whole step of pH is ten times: how much of the cup may be acid?",
+				"Measure 10 mL of the acid into the measuring glass and pour it into the cup. Then 90 mL of water into the same cup, and stir."
+			],
+			"explain": "First: water into the acid's own cup. It is nearly full, and half acid, half water moves the pH by only 0.3. Then: each step of pH is ten times. Solved: one part of acid in ten: 10 mL of acid and 90 mL of water, pH 2. pH counts by tens: one step thinner is ten times the volume."
+		},
+		{
+			"id": "ten_thousand_times",
+			"title": "Ten thousand times thinner",
+			"number": 47,
+			"summary": "A cup of acid of pH 4.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/ten_thousand_times.json",
+			"tutorial": null,
+			"hints": [
+				"How many steps of pH is it from the acid to pH 4, and how many times thinner is that? Try one drop of the acid in a full cup of water.",
+				"One drop is still too much for a cup, and no cup is big enough. But what you pour need not be the acid as it came.",
+				"Mix 1 mL of the acid with 99 mL of water in a spare cup, and stir. Then 1 mL of that with 99 mL of water in the cup, and stir."
+			],
+			"explain": "First: one drop of the acid in a full cup of water: pH 3.5, and a drop is the least a pour gives. Then: four steps of pH are ten thousand times, and no cup holds that much water. A cup can hold a hundred times. Solved: 1 mL of acid in 99 mL of water: pH 2. 1 mL of that in 99 mL of water: pH 4. Thin it in steps: each step multiplies."
+		},
+		{
 			"id": "green",
 			"title": "Green",
 			"number": 48,
@@ -837,6 +869,22 @@
 				"Put 1 mL of soda into 99 mL of water, stir, and add that to the yellow cup in the smallest pours, stirring, until it is clearly green. Hand it in then."
 			],
 			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it a drop at a time (the least a pour gives is one drop, 0.08 mL), stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 9 to 12 drops (0.7 to 0.95 mL) get there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
+		},
+		{
+			"id": "rust_tells",
+			"title": "Which acids eat rust?",
+			"number": 50,
+			"summary": "The two cups of strong acid into one jug, the two of vinegar into the other.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/rust_tells.json",
+			"tutorial": null,
+			"hints": [
+				"Pour a little of each cup into its own tube and add a crumb of chalk. What does the chalk tell you, and what does it not?",
+				"Chalk only finds that a cup is acid, and all four are. There is one more powder to ask.",
+				"Pour a little of each cup into a fresh tube, add a pinch of rust to each, and wait. The two where the rust is gone are the strong acid."
+			],
+			"explain": "First: chalk in a little of each. All four fizz: all are acid. Then: chalk cannot tell acid from acid, so ask the rust. Solved: a pinch of rust in a little of each. In two it dissolves and leaves the water yellow; in two it lies red. The yellow ones are the strong acid. Acids differ in how hard they bite, and rust tells a strong acid from a weak one."
 		},
 		{
 			"id": "rust_clean",

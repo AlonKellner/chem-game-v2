@@ -970,9 +970,10 @@ the others' cross with what they held.
 **Solved:** 10 mL of the acid into the measuring glass, water up to 100 mL: pH 2.
 *pH counts by tens: one step thinner is ten times the water.*
 
-**Run:** only written.
+**Run:** built (Year1's Stage 1761, 2026-12-30): 10 mL of the acid and 90 mL of water read pH 2.04; 8 and 13 mL in 100 still win (pH 1.8 to 2.2). The
+acid stands in a 50 mL beaker, the cup is a 250 mL one: there is no 100 mL beaker.
 
-### 47. A thousand times thinner (R)
+### 47. Ten thousand times thinner (R)
 **Asked:** a cup of acid of pH 4. *Bench: acid at pH 1; a jug of water; a measuring glass; cups of 100 mL. The smallest pour the hand can make
 is 1 mL.*
 **First:** 1 mL of acid in 999 mL of water. No cup holds that.
@@ -980,7 +981,9 @@ is 1 mL.*
 **Solved:** 1 mL of acid into 100 mL of water: pH 3 (100 times thinner gives pH 3). 10 mL of that into 100 mL: pH 4.
 *Thin it in steps: each step multiplies.*
 
-**Run:** only written.
+**Run:** built (Year1's Stage 1761, 2026-12-30) with the acid at pH 0, not 1, so ten thousand times, not a thousand, and the title says so. The least pour is a drop
+of 0.08 mL, not 1 mL: of an acid at pH 1, a drop in 80 mL is pH 4 at once, and there is no riddle. At pH 0 a drop in the fullest cup is pH 3.5,
+in all the bench's water 3.6, and two steps of a hundred read 4.00.
 
 ### 48. Green (R) (the user's 32, made deliberate)
 **Asked:** make this yellow cup green. *Bench: 50 mL of a thin acid (pH 4) with the first dye in it; a bottle of strong caustic soda; a jug
@@ -1043,7 +1046,8 @@ chalk, pinches of rust, eight test tubes.*
 **Solved:** rust in a tube of each. In two it dissolves to a yellow water; in two it lies red. The yellow ones are the strong acid.
 *Acids differ in how hard they bite. Rust tells a strong acid from a weak one.*
 
-**Run:** both: rust in strong acid and in vinegar (iteration 2's 34).
+**Run:** both: rust in strong acid and in vinegar (iteration 2's 34). Built (Year1's Stage 1761, 2026-12-30): 10 mg of rust in 3 mL is gone
+from the strong acid in ten minutes and lies whole in the vinegar (9.8 mg).
 
 ### 51. Rust, whole and clean (T) (the user's 34, now a test)
 **Asked:** the rust, with no chalk in it. *Bench: 0.5 g of rust and 1 g of chalk as one powder; strong hydrochloric acid, vinegar, water; a
