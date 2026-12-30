@@ -226,3 +226,7 @@ the strip plus 64: about 7 % farther on height-limited puzzles; mending it moves
 owed to the barmarks stage with the host's fit press); the strip's width reckoned at GOAL_CHIP_W where long labels grow it (same
 stage); the goal-strip case's zoom stays a zoom in (a zoom out is pulled over a quarter second, an ease of its own; the law that a
 player's hand ends the double click's ease is held by the zoom in, the pan and the grab).
+
+- passes on base: `goal strip: a player's zoom, pan or grab ends a double click's easing of the view at once: the two never pull against each other (Stage 1722, review)`: with the zoom out variant added (4x in, then 0.8) it holds the law main held; main passes it.
+- passes on base: `every puzzle opens at the fit: its things between the booknotes, clear of the goal strip (Stage 1669)`: see its first-line check: main's opening is the far view, inside the booknotes and clear of the strip as well; the case guards that the closer opening keeps that.
+- passes on base: `view: a zoom is about the cursor, from 1x to 16x, and back to all of the room (Stage 42)`: now holds that what is placed stands near the room's middle after fit; main's fit does too.
