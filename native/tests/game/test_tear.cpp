@@ -2,6 +2,7 @@
 // frame is held to the truth of its scene, and a pixel visibly off it that shows an earlier frame is torn: a ghost, a
 // hole or a lagging piece (lab/tear.hpp). Held here: the measure itself (the truth is not torn; a picture some moves
 // behind is, by every kind, and O50 fires on each), and the pass's own frames through a play carried by hand.
+#include <cstdio>
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/tear.hpp"
@@ -444,6 +445,9 @@ void poured_turn(const char *marked, const std::vector<Main> &mains) {
 			const lab::TearFrame tw = tear_with.frame(scene, [&](int x, int y, double rgba[4]) { with->shown(scene, x, y, rgba); });
 			const lab::TearFrame to = tear_without.frame(scene, [&](int x, int y, double rgba[4]) { without->shown(scene, x, y, rgba); });
 			if (tw.judged) {
+				double tl = 0.0; std::string who;
+				for (const lab::ItemView &iv : a.ui->lab().view().items) { if (iv.tilt > tl) { tl = iv.tilt; who = iv.id; } }
+				std::printf("PROBE %s frame %d tilt %.5f %s changed %lld lagging %lld ghost %lld hole %lld share %.4f\n", marked, i, tl, who.c_str(), (long long)tw.changed, (long long)tw.lagging, (long long)tw.ghost, (long long)tw.hole, tw.changed ? double(tw.lagging) / double(tw.changed) : 0.0);
 				++judged;
 				changed += tw.changed;
 				lab::TearLimits limits;
