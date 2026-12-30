@@ -3099,6 +3099,8 @@ struct Ui::Impl {
 	double plunger_graduation(int index) const;
 	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
+	bool replay_keys = false; // (Stage 1745) a replay of a key's press (MOD_KEYS): kb_pressing stays false there, as on main, for it goes with kb_focus, which a journal does not keep
+	bool press_by_keys() const { return kb_pressing || replay_keys; } // (Stage 1745) the press is the keys', played or replayed: read by the faint pair's rule alone
 	int64_t pointer_presses = 0; // (Stage 288) presses by the pointer, not by keys
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;

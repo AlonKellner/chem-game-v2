@@ -76,7 +76,7 @@ the same thing (a press that does something other than the bars showed) be held 
 - **Major (the 8 px band above the top).** `faint_rect` reaches 8 px above the bars' top but the height was read only below it; a press in the band
   poured all. A press above the top is now the top (`bar_target` clamps it, as it does in a running pour); at or under the foot is all.
 - **Minors.** GAME_SPEC §13.3 carries the faint pair's note; the cancel case checks `held:beaker`.
-- **Sweep A, by pointer** (`sweep A by pointer ...`: two cases, the layers bench and puzzle `pour_apart`, each in 48 parts that run beside each other, `// ctest: parts 24`; it ends after three lines that fail):
+- **Sweep A, by pointer** (`sweep A by pointer ...`: two cases, the layers bench and puzzle `pour_apart`, each in 48 parts that run beside each other, `// ctest: parts 48`; it ends after three lines that fail):
   every point of the pair's rectangle (240 x 316 px) and 12 px round it on a 4 px grid, and each pixel within 3 px of an edge, pressed and
   held 10 frames. A pour begins exactly inside the rectangle; the higher the press the more is left in each line (the layers column's
   "% of the layer" starts again once, at the layers' boundary); above the top is the top's, at or under the foot is all of it. One probe is 0.08 s
@@ -108,3 +108,23 @@ The journal: a key's press was recorded as a plain pointer event, and a replay r
 Tests: sweep B presses 100 squares under, beside and at the edge of the pair with the vessel held: on an empty one inside the pair nothing pours (beside it a vessel's own reach is main's) and the vessel is put down; `a key's press on the hidden slider is the keys' in a journal, and replays to the same bench` plays the slider pinned by a key, takes the journal, replays it to every record and finds the choices pinned and the vessel in hand (with `MOD_KEYS` not recorded it fails: the replay puts the vessel down). Sweep A has no wall clock: its probes are its grid's count, which it prints. Not shown: the reviewer's own path (a vessel held over the target by keys, an empty square under the pair, Enter) does not pour or pick a height here with `!kb_pressing` taken out of `pair_takes`, so sweep B's squares do not fail with it out; the rule stands by the table above. No journal golden moved.
 
 passes on base: faint pour bars: a key's press on the hidden slider is the keys' in a journal, and replays to the same bench (Stage 1745): on main the slider is never hidden, so a key's press always pins the choices and a replay of it is the same bench; the case guards what the stage adds (the faint pair hides the slider, `pair_takes` keeps the keys out of the pair, `MOD_KEYS` keeps the keys' press a key's in the journal). It was shown failing by the mutation on the stage: with `MOD_KEYS` not recorded, the replay puts the vessel down and `verify()` is false.
+
+## Round 6 (dd26dc549), mended: two flags, not one
+
+The sixth review found that the round-5 mend, a replay setting `kb_pressing`, broke what stood: `kb_pressing` goes with `kb_focus`, which a journal does not
+keep, so in a replay every name, badge and card (`names_press`, ui_name_cards.cpp) was skipped, an Enter on `element:Cu` opened no page and an Enter on a reaction badge
+took up the vessel under it. (The Judge's own order, "turned back into kb_pressing in the replay", asked for it; he withdrew it.) There are now **two**: `kb_pressing`
+(played: a key's press, with the keys' focus, read by names, cards, the drawer and the tap, unchanged) and `replay_keys` (a replay of a press with bit 32, MOD_KEYS), and
+`press_by_keys()` is their either; the faint pair's rule (`pair_takes`, `chip_at`'s header, `faint_kept`) reads `press_by_keys()`, everything else `kb_pressing` as on main,
+which a replay leaves false as it always did.
+
+- **Replays held against main** (play, then replay; the same bench and the same panel or page): the element's page by Enter (`name cards: Enter on a focused element
+  name opens its page, and a journal of it replays ...`), the reaction badge's panel by Enter (`reaction signs: Enter on a focused badge pins its panel ...`), the slider
+  pinned by keys (the round-5 case). The first two pass on main, guards; each fails with the replay setting `kb_pressing` (round 5's mend), shown by that mutation.
+- **The squares of sweep B:** on each empty square inside the pair, a key's Enter puts the vessel down (it is out of the hand and stands over that square: a put-down
+  falls to the bench's face, so x is read) and pours nothing; counted inside the pair only, at least one. Shown failing with the flag taken out of `pair_takes`: the
+  vessel stays in hand on each (the press and its release come in one call, so the volume could never show it, as the review said).
+
+passes on base: name cards: Enter on a focused element name opens its page, and a journal of it replays to the same page (Stage 1745): a guard, main's own behaviour.
+
+passes on base: reaction signs: Enter on a focused badge pins its panel, and a journal of it replays to the same panel (Stage 1745): a guard, main's own behaviour.

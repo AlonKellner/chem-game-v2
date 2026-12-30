@@ -935,7 +935,7 @@ auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
 // what the chips cover: their header, and each of them (not the element they ring, nor the ways between)
 auto Ui::Impl::chip_at(float x, float y) const -> bool {
 	const ChipRing ring = chip_ring();
-	if (ring.head.has(x, y) && (!faint_bars() || kb_pressing)) { // (Stage 1745: the card is not drawn while the pair stands: a pointer's press there is the pair's; a key's press on the slider pins the choices, as on main)
+	if (ring.head.has(x, y) && (!faint_bars() || press_by_keys())) { // (Stage 1745: the card is not drawn while the pair stands: a pointer's press there is the pair's; a key's press on the slider pins the choices, as on main)
 		return true;
 	}
 	for (const auto &[n, r] : ring.chips) {
@@ -1621,7 +1621,7 @@ auto Ui::Impl::side_follow() -> bool {
 }
 
 auto Ui::Impl::pair_takes(float x, float y) const -> bool {
-	return faint_bars() && !kb_pressing && faint_rect().has(x, y);
+	return faint_bars() && !press_by_keys() && faint_rect().has(x, y);
 }
 
 auto Ui::Impl::faint_bars() const -> bool {

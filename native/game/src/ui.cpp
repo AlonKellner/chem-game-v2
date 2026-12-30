@@ -699,18 +699,20 @@ void Ui::hand_rests(double seconds) {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
-	if ((mods & Impl::MOD_KEYS) != 0) { // (Stage 1745) a replay of a key's press: it is the keys' again (kb_pressing; recorded again below)
-		const bool was = std::exchange(impl_->kb_pressing, true);
+	if ((mods & Impl::MOD_KEYS) != 0) { // (Stage 1745) a replay of a key's press: it is the keys' again (replay_keys, read by press_by_keys(); recorded again below)
+		const bool was = std::exchange(impl_->replay_keys, true); // (not kb_pressing: the names, badges and cards read that with the keys' focus, which a journal does not keep)
 		pointer(x, y, down, mods & ~Impl::MOD_KEYS);
-		impl_->kb_pressing = was;
+		impl_->replay_keys = was;
 		return;
 	}
 	if (impl_->woken(down)) {
 		return; // (Stage 1079) it woke the screen, no more
 	}
-	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
+	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing, replay = impl_->replay_keys] { // (Stage 527)
 			const bool was = std::exchange(impl_->kb_pressing, keys);
+			const bool was_replay = std::exchange(impl_->replay_keys, replay);
 			pointer(x, y, down, mods);
+			impl_->replay_keys = was_replay;
 			impl_->kb_pressing = was;
 		})) {
 		return;
@@ -729,7 +731,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	const bool screen_given = (mods & Impl::MOD_SCREEN) != 0 || m.kb_pressing;
 	mods &= ~Impl::MOD_SCREEN;
 	const float rec_x = x, rec_y = y; // (recorded as given)
-	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0) | (m.kb_pressing ? Impl::MOD_KEYS : 0);
+	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0) | (m.press_by_keys() ? Impl::MOD_KEYS : 0);
 	if (m.pair_sides && !screen_given) {
 		int k = 0;
 		if (!m.window_to_half(x, y, k)) {

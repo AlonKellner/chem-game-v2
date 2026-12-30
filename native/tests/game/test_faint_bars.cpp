@@ -1015,12 +1015,18 @@ TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed b
 			const bool inside = sx >= qx0 && sx < qx1 && sy >= qy0 && sy < qy1; // (beside it a vessel's own reach is main's: a press there pours as it did)
 			if (empty && inside) {
 				CHECK_MESSAGE(!(after < before - 1.0), (name + " (" + std::to_string(sx) + ", " + std::to_string(sy) + "), empty: a key pours nothing: " + std::to_string(before) + " -> " + std::to_string(after)));
+				// (the press and its release come in one call: a pour begun would be let go before a frame, so the volume cannot show it; the hand does:
+				// the vessel is out of it and stands over that square: a put-down falls to the bench's face, so x only)
+				CHECK_MESSAGE(!held, (name + ": the vessel is put down, not kept in hand"));
+				float vx = 0, vy = 0;
+				const bool stands = sw.h.ui->locate("item:beaker", vx, vy);
+				CHECK_MESSAGE((stands && std::fabs(vx - sx) < 80.0f), (name + ": the vessel stands over that square (it falls to the bench's face), at " + std::to_string(vx) + ", " + std::to_string(vy)));
+				++put_down;
 			}
-			put_down += empty && !held ? 1 : 0;
 		}
 	}
 	CHECK_MESSAGE(squares >= 8, (std::to_string(squares) + " squares under or beside the pair"));
-	CHECK_MESSAGE(put_down >= 1, "a vessel held by keys is put down on an empty square under the pair");
+	CHECK_MESSAGE(put_down >= 1, "a vessel held by keys is put down on an empty square inside the pair");
 	std::printf("\nsweep B: %zu elements, %d key presses, %d squares (%d put down)\n", tree.size(), pressed, squares, put_down);
 }
 
