@@ -19,6 +19,8 @@ runners, listed for the user (`make approvals`). With `alum`, found by 1752's tr
 over three minutes, now 473, which comes a little earlier, so part of the rise is where the minutes cut it. Why the burst takes 68 steps more is not
 proved. Owed, allowed by the inbox (2026-12-30, q2009); Speed's, by 2027-01-05.
 
+`demo`'s owed steps: 10273, now 10276; at 100x 4718, now 4727 (its cost +0.5 % and +0.9 %), allowed by the inbox (2026-12-30).
+
 ## 2. `secret_log`: puzzle 41's bath melts, where it froze
 
 The test holds that puzzle 41's log tells what went on without giving a name away. Its bath had 600 g of ice in 200 g of water at 0 °C, and its log
