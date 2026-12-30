@@ -633,8 +633,8 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	ui->pointer(x, y, false, lab::Ui::ModShift);
 	ui->pointer(x, y, true, lab::Ui::ModShift);
 	ui->pointer(x, y, false, lab::Ui::ModShift);
-	ui->pointer(960.0f, 200.0f, false);
-	for (int k = 0; k < 4; ++k) {
+	ui->pointer(x, y, false); // (the card is the hovered vessel's: the pointer rests on it, Stage 1749)
+	for (int k = 0; k < 15; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	const auto card_now = [&]() {
@@ -683,10 +683,23 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	CHECK(liquid.find("(aq)") != std::string::npos);
 	CHECK(liquid.find("(g)  ") == std::string::npos);
 	// over the beaker's top, over the liquid: its level again
-	ui->pointer(960.0f, 200.0f, false);
-	for (int k = 0; k < 15; ++k) {
-		ui->frame(1.0 / 60.0);
+	{ // (Stage 1749: the card is the hovered vessel's: out of the glass first, so the card goes, then back on the glass above the liquid)
+		float top = y;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			top = e.name == "item:beaker" ? e.y + 4.0f : top;
+		}
+		ui->pointer(960.0f, 200.0f, false);
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(card_now().empty());
+		ui->pointer(x, top, false);
+		for (int k = 0; k < 15; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
 	}
+	REQUIRE(!card_now().empty()); // (a card is drawn, over the liquid: it is the level's)
+	CHECK(card_now().find("liquid 15") != std::string::npos);
 	CHECK(card_now().find("(aq)") == std::string::npos);
 }
 
@@ -704,9 +717,11 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 		ui->pointer(x, y, false, lab::Ui::ModShift);
 		ui->pointer(x, y, true, lab::Ui::ModShift);
 		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, false); // (the card's knobs are the hovered vessel's: the pointer rests on it, Stage 1749)
 	}
-	away(*ui);
-	ui->frame(1.0 / 60.0);
+	for (int k = 0; k < 15; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
 	const auto burner = [&]() {
 		const lab::LabView view = ui->lab().view();
 		for (const lab::ItemView &v : view.items) {
@@ -743,6 +758,38 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 	// pressed a little past its centre's other side (in the gap under it, nearer none): shut
 	turn("knob:gas:burner", 0.0);
 	CHECK(burner().valve == doctest::Approx(0.0).epsilon(0.02));
+}
+
+// (Stage 1749, review of e8519e662) a burner's card brought up by the keys: a knob on it, pressed at once, is found though the pointer
+// has not rested 0.2 s there
+TEST_CASE("booknotes: a burner's card brought up by the keys has its knob pressed at once, before the hover's wait (Stage 1749)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	ui->focus("item:burner");
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("knob:gas:burner@0", x, y));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true); // (no frame between: a person's press as the pointer arrives)
+	for (int k = 1; k <= 30; ++k) {
+		REQUIRE(ui->locate("knob:gas:burner@" + std::to_string(0.75 * k / 30.0), x, y));
+		ui->pointer(x, y, true);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(x, y, false);
+	ui->frame(1.0 / 60.0);
+	double valve = 0.0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "burner") {
+			valve = v.valve;
+		}
+	}
+	CHECK_MESSAGE(valve > 0.5, "the knob on a card the keys brought up was not turned (valve " << valve << ")");
 }
 
 // (Stage 779, inbox request 587, the user: "hovering an element opens its HUD even when it is not in focus") the pointer
@@ -851,8 +898,8 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 		ui->pointer(x, y, false, lab::Ui::ModShift);
 		ui->pointer(x, y, true, lab::Ui::ModShift);
 		ui->pointer(x, y, false, lab::Ui::ModShift);
+		ui->pointer(x, y, false); // (the card is the hovered vessel's, Stage 1749)
 	}
-	away(*ui);
 	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
@@ -895,7 +942,19 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 			CHECK_MESSAGE((oil != std::string::npos && (water == std::string::npos || oil < water)), s);
 		}
 	}
-	away(*ui);
+	{ // (the card is the hovered vessel's: the pointer back on it, Stage 1749)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:blue", x, y));
+		for (const lab::a11y::Element &e : ui->elements()) {
+			y = e.name == "item:blue" ? e.y + 4.0f : y; // (the glass above the liquid)
+		}
+		away(*ui); // (the pointer leaves: the card goes, and with it the layer last pointed at)
+		for (int k = 0; k < 40; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(card_now().empty());
+		ui->pointer(x, y, false); // (the card is the hovered vessel's, back at its whole level, Stage 1749)
+	}
 	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
