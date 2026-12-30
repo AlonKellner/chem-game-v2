@@ -1060,12 +1060,12 @@ TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a
 }
 
 // (Stage 1739 meets Stage 1745; Judge 2026-12-30) the let-go's way back eased to half a second, then a press at a height of the faint pair
-// at every frame after it: the held count never rises; once the pair stands again (the hand is back, 35 frames on) the press pours down
+// at every frame after it: the held count never rises; once the pair stands again (the hand is back, 60 frames on) the press pours down
 // to its height as a first press does (100 mL at 40 % of the scale); before (the first frames: a plain press, which pours all; frames
-// 15 to 33: the hand's way back, which a press does not take up) no pair is there to press
+// 1 to 27: a plain press, which pours all; 30 to 50: the hand's way back, which a press at a height does not take up) no pair is there to press
 TEST_CASE("faint pour bars: a press again on a height straight after a let-go pours down to it, at any frame of the way back (Stage 1739)") {
 	int stood = 0;
-	for (const int gap : { 1, 5, 15, 30, 31, 32, 33, 35, 40, 60, 120 }) {
+	for (const int gap : { 1, 6, 15, 27, 30, 40, 50, 59, 60, 90, 120 }) {
 		CAPTURE(gap);
 		Held h;
 		const Scale s = faint_scale(*h.ui);
@@ -1074,7 +1074,7 @@ TEST_CASE("faint pour bars: a press again on a height straight after a let-go po
 		h.ui->pointer(s.x, y_first, false);
 		h.frames(8);
 		h.ui->pointer(s.x, y_first, true);
-		h.frames(6);
+		h.frames(70); // (the pour runs: the let-go is of a pour in hand)
 		for (int k = 0; k < gap; ++k) { // (let go, the pointer back on the vessel, as a mouse reports each frame: the hand turns back)
 			h.ui->pointer(h.x, h.y, false);
 			h.frames(1);
@@ -1110,5 +1110,5 @@ TEST_CASE("faint pour bars: a press again on a height straight after a let-go po
 			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL"); // (a plain press: it pours, as on main)
 		}
 	}
-	CHECK_MESSAGE(stood >= 4, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 32 frames after the let-go)");
+	CHECK_MESSAGE(stood >= 3, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 60 frames after the let-go)");
 }
