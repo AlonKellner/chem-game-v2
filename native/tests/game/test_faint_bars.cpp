@@ -1060,10 +1060,10 @@ TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a
 }
 
 // (Stage 1739 meets Stage 1745; Judge 2026-12-30) the let-go's way back eased to half a second, then a press at a height of the faint pair
-// at every frame after it: the held count never rises; once the pair stands again (the hand is back, 60 frames on) the press pours down
+// after it: the held count never rises; once the pair stands again (the hand is back, 60 frames on) the press pours down
 // to its height as a first press does (100 mL at 40 % of the scale); before (the first frames: a plain press, which pours all; frames
 // 1 to 27: a plain press, which pours all; 30 to 50: the hand's way back, which a press at a height does not take up) no pair is there to press
-TEST_CASE("faint pour bars: a press again on a height straight after a let-go pours down to it, at any frame of the way back (Stage 1739)") {
+TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 frames on it pours all, 30 to 50 does nothing, once the pair stands again it pours down to the height (Stage 1739)") {
 	int stood = 0;
 	for (const int gap : { 1, 6, 15, 27, 30, 40, 50, 59, 60, 90, 120 }) {
 		CAPTURE(gap);
@@ -1107,7 +1107,12 @@ TEST_CASE("faint pour bars: a press again on a height straight after a let-go po
 			++stood;
 			CHECK_MESSAGE(std::fabs(prev * scale - 100.0) <= 3.0, "pressed at 40 % of the scale ", gap, " frames after the let-go the beaker is left with ", prev * scale, " printed mL (a first press: 100)");
 		} else {
-			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL"); // (a plain press: it pours, as on main)
+			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL");
+			if (gap <= 27) { // (a plain press, which pours all, as on main)
+				CHECK_MESSAGE(prev <= 0.5, "pressed ", gap, " frames after the let-go the beaker is left with ", prev, " mL (a plain press pours all)");
+			} else { // (30 to 50: the hand's way back, which a press at a height does not take up: Fl-3)
+				CHECK_MESSAGE(before - prev <= 0.5, "pressed ", gap, " frames after the let-go the press poured ", before - prev, " mL (nothing: the known gap, Fl-3)");
+			}
 		}
 	}
 	CHECK_MESSAGE(stood >= 3, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 60 frames after the let-go)");

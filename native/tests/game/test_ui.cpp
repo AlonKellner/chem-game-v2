@@ -2285,7 +2285,7 @@ TEST_CASE("ui: from a held-back 600x to 1x by the slider, the budget's warning d
 
 // (Stage 1673; Judge, 2026-12-28) a pour pressed anew after it was let go: at the same STATE of the pour (100 mL poured: in mid-pour; or 25 mL left:
 // near its end), after the same LAB time let go (0.033, 0.1, 0.2 and 0.4 s at 60 a second, twice that at 45: a hand's pour holds
-// two lab frames a frame), the pointer pressed where it was let go; held to 10 at 60 a second, printed at 45 (the measure multiplies by 60 there too: its readings are 1.33 times the true
+// two lab frames a frame), the pointer pressed where it was let go; the press on is printed, not judged (the measure multiplies by 60 there too: its readings are 1.33 times the true
 // deg/s, the strict side; main reads 9.0 and 8.2 mid-pour, 5.4 and 4.9 near the end at 45)
 TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed from the let-go to the press are held to the way back's limits (Stage 1673)") {
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
@@ -2342,7 +2342,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 				// (Stage 1739; the user, 2026-12-29T20:38:42Z, the whole way back in half a second; Judge: the old 10 goes for the way back alone, the limits are main's own at the same aim and rate:
 				// turning 60 at 60 a second and 95 at 45, the middle's moving at the full aim 69 and 112)
 				const double turn_cap = dt < 1.0 / 50.0 ? 60.0 : 95.0, move_lim = dt < 1.0 / 50.0 ? 69.0 : 112.0;
-				const size_t press_at = let_go + static_cast<size_t>(gone); // (Judge, q1993: two spans: the let-go to the press by the way back's limits, the press on by main's 10)
+				const size_t press_at = let_go + static_cast<size_t>(gone); // (Judge, q1993: two spans: the let-go to the press by the way back's limits; the press on only printed, as main's 10 for the record)
 				const LetGoJudged judged = judge_let_go(std::vector<HandFrame>(frames.begin(), frames.begin() + static_cast<std::ptrdiff_t>(press_at)), let_go, turn_cap, move_lim);
 				const LetGoJudged from_press = judge_let_go(std::vector<HandFrame>(frames.begin() + static_cast<std::ptrdiff_t>(press_at > 2 ? press_at - 2 : 0), frames.end()), 2, 10.0);
 				MESSAGE("PRESS " << (1.0 / dt) << " fps, " << left << " mL left, " << gone << " frames let go: from the press on the turning reads " << std::max(from_press.other_turn, from_press.cut_turn) << " and the moving " << std::max(from_press.other_move, from_press.cut_move) << " (main's limit 10)");
@@ -4323,8 +4323,8 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 	}
 }
 
-// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20, 30, 45 and 60
-// frames after a let-go (the way back is 33 frames), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
+// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
+// frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
 	for (const int after : { 12, 20, 30 }) { // (a press after the way back's 33 frames is no press again: the bottle is in the hand)
 		CAPTURE(after);

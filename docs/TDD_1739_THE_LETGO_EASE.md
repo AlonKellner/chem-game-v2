@@ -50,7 +50,7 @@ The same pour let go at every half gram (win = every goal met after the water po
 3. **Too late** (let go with 6 g or less left, the rest to B): on both, water goes to C (main 2.1 g at 6 g left up to 10.8 g at 0 left, 1.7 to 11.7 g at 45 fps; now 0.7 g at 2.5 left up to 3.7 g at 0 left, 0.6 to 4.7 g at 45) and C holds more than the goal's 0.5 g of water, so on both the step is not won: the step is not won on either, by the same cause (water in C). Whether the water can be got out of C again was not tried, so whether it needs a restart is not said here; it is the same on both. Too early (6 to 4.5 g left now) leaves 1.7 to 3.2 g of oil in B: not won.
 
 
-## Readers of `Hand::Return` / `Hand::Back`, and what each does (every reader, `ui_controls.cpp` unless named; lines of the tip c3d288e18 and later: `begin_move` :1544, `soft_skip` :1570, the let-go :1976; read them by name)
+## Readers of `Hand::Return` / `Hand::Back`, and what each does (every reader, `ui_controls.cpp` unless named; read them by name: `begin_move`, `soft_skip`, the let-go in `hand_frame`)
 - :1516 `begin_move` `by_lab` (Pours or Back): the start speed is the lab's tilt speed; the ease's `soft` keeps it as `move_v`; :1528 `soft_skip` (a soft Return).
 - :1847-1848 `say_poured`: `Return` is stopped only once what runs is at most `STILL_ML_S` for the ease (`!soft_move` for the others).
 - :1912-1929 the press branch: a press in the ease (`ease_seconds` against `POUR_AGAIN_SECONDS`, not `eased`) begins an Approach with `soft`; a press once the way to the hand has begun (eased < 1) takes the old Approach with the carried speeds (:1925; the press-again test passes through it).
@@ -78,7 +78,7 @@ turn as above and its pour begins from the weakened flow, never above it.
   again within 45 frames (0.75 s at 60, 1.0 s at 45). It fails on the first design (55, 86, 83, 68 frames).
 - `ui: a press again at any frame ...`: 1.1 x a plain press from rest, turn and move, from the press on, and pours within 45 frames, at 6 to 30 frames (60) and 6 to 22 (45) after the let-go; the sweep of the way back stops there because the way back is 33 / 25 frames, not 90.
 - The pace test counts BACK over the whole way (angle 0 and the place unchanged), as main did.
-- `make fail-first` (run on main 52fac10ad): 5 of the 10 cases fail on main and hold the ease itself; five pass there, each for the reason after its line:
+- `make fail-first` (run on main 52fac10ad): 6 of the 12 cases fail on main and hold the ease itself; six pass there, each for the reason after its line:
 passes on base: ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673): fail-first runs the base with the case's old counts in the file, which main meets; the whole-way count of this case is held by the aims case (WHOLE, 33 / 25 + 2), which fails on main
 passes on base: ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed from the let-go to the press are held to the way back's limits (Stage 1673): a press anew after the let-go; from the let-go to the press it is held to the way back's 60 / 95 and 69 / 112, from the press on printed
 passes on base: ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over three frames and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174): its limit `ran >= 3` is looser than main's 15, so main passes it
