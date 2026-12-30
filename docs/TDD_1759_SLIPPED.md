@@ -45,7 +45,7 @@ frames at once.
 - A slipped pixel has a count of its own (the review's unbounded work): the CPU's `slipped_of`, the GPU's ninth pair of
   totals (`AskBuffer` 18 words). `slipped_stride(before)` traces it at once while the frame's slipped ones are fewer than
   `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`. It is in no other count: counted among the urgent,
-  it pushed their stride to 8, and on the soft start one waited 8 frames (O42 fired). `OpticsFrames::slipped()` reports
+  it pushed their stride to 8 (O42's wait on the soft start, below, is not from it). `OpticsFrames::slipped()` reports
   the frame's.
 - `OpticsFrames::slip(bool)` (on by default; `OpticsFrames::Frame::slip`): off, the corrupted trace the self-test holds.
   The GPU has no switch: it decides by the same `carry_slipped`.
@@ -89,7 +89,7 @@ On the own-pixel variant (40d724de00) the local case reads the righting as the f
 judged frames with the slip against 4 without, 26.8 % at worst against 31.5 % (frame 508). The tilt is untouched: its
 pixels that slip take a neighbour's state, which own pixel only no longer marks, so it reads 8.3 % at worst both ways.
 Its check was "lower than without", written for the full slip; it is now "none worse", as the case's name says. On Flow's
-soft start (probe-1759-ramp, `PROBE_SLIP_OWN`) one pixel waited 8 frames for its step (O42's limit is 7): named here, as
+soft start (probe-1759-ramp, `PROBE_SLIP_OWN`) one pixel waited 8 frames for its step (O42's limit is 7; the start's own, as "tear.7 after the mend" shows): named here, as
 the Judge asked; the quick start had none.
 
 
@@ -157,4 +157,36 @@ marks ("near"). Three runs, all counted:
 The 4-turn run's fourth pair is the outlier: the slip-off version read low on most marks (held far 8.75 against 9.44 ms),
 with no cause seen outside the figures. Its mean was over 1.4, so a 6-turn run decided, by the Judge's rule written before
 it ran: its six pairs' mean, none left out, at most +1.4 % (it is +1.19 %), the near marks at most +5 % (+3.00 at most).
+
+## GPU cost after the review's mend (3fe2167d55)
+
+A new version, so a new run by the same rule, six turns, all counted (the limits unchanged: the whole at most +1.4 %, the
+near marks at most +5 %). `make pass-times PLAY=data/plays/poured.json WITH=LAB_SLIP=0 PLAIN=1 TURNS=6`, the Mac's GPU,
+the game closed:
+
+| | each pair | mean (most) |
+|---|---|---|
+| whole | +0.81 +0.14 +0.94 +0.08 +0.85 −0.41 | **+0.40 %** |
+| near | +0.20 +0.35 +1.16 +0.41 +1.14 +0.16 | **+0.57 %** (+1.16) |
+
+Cheaper than before the mend (+1.19 % and +1.93 %): a scene that turned for only a few frames in a row marks fewer
+pixels slipped, and no slipped pixel is traced past the 4,096 of a frame at once. The review asked for a turn's first
+frames timed one by one; `pass-times` gives each mark's frames together, so the near marks stand for them, as the limit
+was written. What bounds a single frame is the count: at most 4,096 slipped pixels are traced at once (the case reads
+3,513 at most on main's righting, 3,499 on Flow's soft start), the rest in turns of eight.
+
+## tear.7 after the mend, and the soft start's wait
+
+On the runners, lab_tests "*bottle turned back upright*" (the probe branches, never landed):
+
+| start | O50 broken with the carry (60 judged) | without | O42 |
+|---|---|---|---|
+| 1739's present tip (1b2e37ab5c) with 3fe2167d55 (probe-1759-letgo) | 0 | 17 | none: passes |
+| Flow's quick start (0405353478) with the mend | 0 | 17 | none: passes |
+| Flow's soft start (ramp) with the mend | 0 | 14 | one pixel waited 8 frames (frame 559) |
+| Flow's soft start, the slip off (`slip(false)`) | 3 (28.2 % at worst) | 14 | 8 frames at 559 and at 560 |
+
+The soft start's wait is its own: with the slip off it waits as long, in two frames rather than one. Its slipped count
+was 3,499 in a frame at most (frames 509–565), so its stride never left 1 (the 4096 bound did not bind). It is named
+here, as the Judge asked; the start that ships, 1739's present tip, has none.
 

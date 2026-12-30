@@ -7,7 +7,8 @@
   from its part (counting the frames its state waited, but no more than the frames its body has turned in a row), it is
   traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that in turns. On
   Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
-  worst before, on its soft start), though there one pixel waited 8 frames (O42's limit is 7). On main's own righting played
+  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
+  with the slip off); on 1739's present tip none. On main's own righting played
   four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
   `OpticsFrames::slip(false)` turns it off for a test's comparison.
 
