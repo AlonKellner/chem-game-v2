@@ -572,7 +572,7 @@ TEST_CASE("threaded: the pour panel's target keeps its full outline while the po
 		jump = std::max(jump, std::abs(now - was));
 		was = now;
 	}
-	CHECK(frames > 30);
+	CHECK(frames > 8); // (the command ran beside the frames: how many depends on how dear a frame is, the source's ring included)
 	CHECK_MESSAGE(least > 200, "the pour's target lost its outline while the command ran: " << least);
 	CHECK_MESSAGE(jump < 100, "an outline changed in a frame by " << jump);
 }

@@ -50,3 +50,8 @@ where the painter draws it, from `Ui::optics()` (the body's upright rectangle tu
 by `focus_part`), and holds each side of the ring to the glass within -1 to 9 px (the ring's gap and width, 6 px as read on a vessel standing still at two
 zooms, with 3 px for the chamfer's rounding). States: standing at two zooms, carried, held over, tilting past 30 degrees (REQUIRE), let go, and lifted, moved
 to three squares and set down by the keys. A tilted source is compared on its left and top sides only: the target's ring stands by its right and bottom.
+
+Review mends (01983366c): GAME_SPEC §13.1 and the pour test's name no longer say the tilted source has no ring; the joined line (a tubing, lead, rig) of a chosen vessel
+comes in at the eased level of its ring over 0.15 s (it jumped to full); the pointer on a shown card hovers that card's item, chosen or not, so a burner's knob
+press finds it; the held vessel is outlined while the pour panel is open and while its command runs beside the frames (`alongside.drag`); the close-zoom test zooms
+about the beaker and requires it on screen; the sweep requires an outline at each rest; an upright ring stands 3 to 9 px beyond the glass (a turned one -1 to 9).

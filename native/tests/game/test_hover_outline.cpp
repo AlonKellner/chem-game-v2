@@ -315,7 +315,7 @@ TEST_CASE("hover outline: the keys on a vessel count as hovering it: its outline
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha > 0);
 }
 
-TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines the vessel it is on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
+TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each vessel it rests on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
 	std::array<float, 4> xs{}, ys{};
@@ -329,7 +329,7 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines the vess
 	for (size_t v = 0; v < names.size(); ++v) { // (what stands at rest before the sweep)
 		was[v] = ring_near(*ui, xs[v], ys[v], 25.0f).alpha;
 	}
-	int most_at_once = 0, biggest = 0;
+	int most_at_once = 0, biggest = 0, seen_outlined = 0;
 	for (size_t k = 1; k < names.size() * 2; ++k) { // (there and back, a person's pace: 20 frames between two vessels)
 		const size_t to = k < names.size() ? k : names.size() * 2 - 1 - k;
 		for (int f = 1; f <= 20; ++f) {
@@ -345,9 +345,15 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines the vess
 			}
 			most_at_once = std::max(most_at_once, at_once);
 		}
+		// (a rest longer than the 0.2 s hover wait and the 0.15 s ease: the vessel it is on stands outlined)
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		seen_outlined += ring_near(*ui, xs[to], ys[to], 130.0f).alpha > 30 ? 1 : 0;
 		px = xs[to];
 		py = ys[to];
 	}
+	CHECK_MESSAGE(seen_outlined == static_cast<int>(names.size() * 2 - 1), "outlined at rest on " << seen_outlined << " of " << names.size() * 2 - 1 << " stops");
 	CHECK_MESSAGE(most_at_once <= 2, "outlines at once: " << most_at_once);
 	CHECK_MESSAGE(biggest < 100, "an outline jumped in a frame by " << biggest);
 }
@@ -355,18 +361,18 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines the vess
 TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined with its card (Stage 1749)") {
 	for (const float factor : { 0.05f, 6.0f }) { // (out to the least view, in to a close one)
 		std::unique_ptr<lab::Ui> ui = demo();
-		ui->zoom(960.0f, 540.0f, factor);
-		frames(*ui, 60);
+		frames(*ui, 5);
 		float x = 0.0f, y = 0.0f;
-		if (!reach::locate(*ui, "item:beaker", x, y)) {
-			continue; // (zoomed out of the screen: nothing to hover)
-		}
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->zoom(x, y, factor); // (about the beaker itself, so the close view still shows it)
+		frames(*ui, 60);
+		REQUIRE_MESSAGE(reach::locate(*ui, "item:beaker", x, y), "zoom " << factor << ": the beaker is off the screen");
 		float px = x > 500.0f ? 100.0f : 1800.0f, py = 100.0f;
 		ui->pointer(px, py, false);
 		frames(*ui, 5);
 		walk(*ui, px, py, x, y, 30);
 		frames(*ui, 40);
-		const Ring r = ring_near(*ui, x, y, 120.0f);
+		const Ring r = ring_near(*ui, x, y, factor > 1.0f ? 600.0f : 120.0f); // (the close view's glass is wide)
 		CHECK_MESSAGE(r.alpha > 100, "zoom " << factor << ": no outline on the hovered vessel");
 		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
 	}
@@ -426,7 +432,7 @@ Box ring_in(lab::Ui &ui, const Box &w) {
 
 } // namespace
 
-TEST_CASE("hover outline: a pour by hand: the target is outlined in full over frames while it pours and eases away after; the source, turned about its lip, is drawn by its own turn (Stage 1749)") {
+TEST_CASE("hover outline: a pour by hand: the target is outlined in full over frames while it pours and eases away after; the source, turned about its lip, is outlined with its turn (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = two_beakers();
 	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:src", ax, ay));
@@ -478,7 +484,11 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
 	const Box r = ring_in(ui, w);
 	REQUIRE_MESSAGE(r.x1 > r.x0, id << " " << state << ": no outline near the glass at " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1);
-	const float lo = 6.0f - 6.0f - 1.0f, hi = 6.0f + 3.0f; // how far beyond the glass a side may stand: -1 to 9 px
+	// how far beyond the glass a side may stand: 3 to 9 px upright (no ring on the glass itself); -1 to 9 where the glass is turned
+	// (the corners of a turned rectangle are not the glass's own shape)
+	const lab::OpticsScene &scene = ui.optics();
+	const double turn = std::fabs(scene.shapes_exact[static_cast<size_t>(lab::optics_body(scene, id) * lab::optics_layout::SHAPE_BLOCK * 4 + 7)]);
+	const float lo = turn < 0.02 ? 3.0f : -1.0f, hi = 6.0f + 3.0f;
 	const auto side = [&](bool on, float ring_out, const char *name) {
 		CHECK_MESSAGE((!on || (ring_out >= lo && ring_out <= hi)), id << " " << state << ": the ring's " << name << " side stands " << ring_out << " px beyond the drawn glass (glass " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1 << ", ring " << r.x0 << " " << r.y0 << " " << r.x1 << " " << r.y1 << ")");
 	};

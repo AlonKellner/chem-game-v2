@@ -650,8 +650,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	for (size_t n = 0; !on_panel && !found && n < cards.size(); ++n) {
 		const auto &[k, r] = cards[n];
 		if (Rect{ r.x - 12.0f, r.y - 12.0f, r.w + 24.0f, r.h + 24.0f }.has(x, y)) {
-			const std::vector<int> chosen = focus_chosen();
-			want = chosen.empty() || chosen.front() != k ? k : hud_hover;
+			want = k; // (Stage 1749: a card is the hovered item's alone, so the pointer on it hovers that item, chosen or not: a knob press finds it)
 			found = true;
 		}
 	}
@@ -1387,8 +1386,11 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 		put(i, 1.0f);
 	}
 	// held: in the hand, a pour's source too, tilted (the ring turns with it: focus_part); a pour's target
-	if (drag >= 0 && !panel) {
+	if (drag >= 0) {
 		put(drag, 1.0f);
+	}
+	if (alongside.on && alongside.drag >= 0) { // (the same, while the command runs beside the frames: the pour panel's source)
+		put(alongside.drag, 1.0f);
 	}
 	if (pouring && pour_over >= 0) {
 		put(pour_over, 1.0f);
@@ -1467,13 +1469,15 @@ void Ui::Impl::paint_focus_outline() {
 		}
 		room_paint = was;
 	};
+	const std::vector<int> chosen_now = focus_chosen();
 	for (const auto &[i, level] : focus_level) {
 		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
 			continue;
 		}
 		const std::vector<int> parts = complex_of(i);
 		paint_ring(parts, FOCUS_WIDTH, level);
-		if (level >= 1.0f && std::find(parts.begin(), parts.end(), hover) != parts.end()) {
+		// the thin line of what is joined: a chosen vessel's, at the eased level of its own ring (it comes in over 0.15 s, as on main)
+		if (std::find(chosen_now.begin(), chosen_now.end(), i) != chosen_now.end() && std::find(parts.begin(), parts.end(), hover) != parts.end()) {
 			for (const int j : joined_to(parts)) {
 				paint_ring(complex_of(j), JOINED_WIDTH, level);
 			}
