@@ -289,8 +289,16 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	frames.ray_points(lab::Governor::FLOOR);
 	std::vector<lab::OpticsPixelWork> work;
 	frames.study(&work);
+	// (Stage 1756, the floor) the bodies each pixel's rays met, from the first frame (every pixel traced): a change of what lies in
+	// a body must trace at least the pixels whose rays met it; the least any span could trace, told beside what is traced
+	std::map<std::pair<int, int>, std::vector<int>> met_by;
 	for (int f = 0; f < 8; ++f) {
 		frames.frame(scene);
+		if (f == 0) {
+			for (const lab::OpticsPixelWork &w : work) {
+				met_by[{w.x, w.y}] = w.bodies;
+			}
+		}
 	}
 	// (Stage 441) the tubes' dew too is drawn anew once its change can be seen, and turns every ray through it: those frames
 	// are its own, not a change of what lies in a tube, and few
@@ -397,6 +405,18 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 				const double *lie = &scene.lies[static_cast<size_t>(b * lab::optics_layout::SHAPE_BLOCK) * 4];
 				tubes += lie[30] != lie[31] ? 1 : 0;
 			}
+			int64_t floor = 0;
+			std::vector<int> changed_bodies;
+			for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+				const double *lie = &scene.lies[static_cast<size_t>(b * lab::optics_layout::SHAPE_BLOCK) * 4];
+				if (lie[30] != lie[31]) {
+					changed_bodies.push_back(b);
+				}
+			}
+			for (const auto &[at, bodies] : met_by) {
+				floor += std::any_of(bodies.begin(), bodies.end(), [&](int b) { return std::find(changed_bodies.begin(), changed_bodies.end(), b) != changed_bodies.end(); }) ? 1 : 0;
+			}
+			MESSAGE("frame ", f, ": the floor (pixels whose rays met a changed body, of ", met_by.size(), " studied): ", floor, " (", 100.0 * static_cast<double>(floor) / static_cast<double>(std::max<int64_t>(read, 1)), " % of read)");
 			MESSAGE("frame ", f, ": ", traced, " traced of ", read, " read (", 100.0 * static_cast<double>(traced) / static_cast<double>(std::max<int64_t>(read, 1)), " %), the bath's change: ", bath_now, ", a tube's: ", tube_now, ", bodies changed: ", tubes);
 			if (traced * dearest_read > dearest_traced * read) {
 				dearest_traced = traced;
