@@ -848,6 +848,7 @@ struct Sweep {
 };
 std::vector<float> grid(float lo, float hi, const std::vector<float> &edges) {
 	std::vector<float> v;
+	REQUIRE((std::isfinite(lo) && std::isfinite(hi) && hi - lo < 2000.0f)); // (a layout that is not a screen's is no grid to walk)
 	for (float t = std::ceil(lo / 4.0f) * 4.0f; t <= hi; t += 4.0f) {
 		v.push_back(t);
 	}
@@ -874,6 +875,7 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 	const std::vector<float> xs = grid(x0 - 12.0f, x1 + 12.0f, { x0, x1 }), ys = grid(y0 - 12.0f, y1 + 12.0f, { y0, y1 });
 	int probes = 0, poured_n = 0;
 	int bad = 0;
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(240); // (a part is some 25 s; one that never ends is a failure, told)
 	const auto held = [&](bool good, const std::string &said) {
 		CHECK_MESSAGE(good, said);
 		bad += good ? 0 : 1;
@@ -893,6 +895,10 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 			const bool inside = in_x && y >= y0 && y < y1;
 			if (sw.on_chip(x, y)) {
 				continue; // (a choice's button: its press is its own)
+			}
+			if (std::chrono::steady_clock::now() > deadline) {
+				held(false, "the sweep did not end in 240 s");
+				break;
 			}
 			const int r = sw.at(x, y);
 			++probes;
@@ -929,6 +935,10 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 // own (pour and gentle pour all of it, cancel keeps the vessel in hand and pours nothing, the rest pour nothing); the slider (a key on it
 // pins the choices and moves it, never a pour, never the vessel put down) is the one the faint pair had left without a press; nothing else
 // pours or changes what the vessel holds, and each element offered has a place on the screen.
+// ctest: parts 24
+TEST_CASE("faint pour bars: sweep A by pointer on the layers bench (Stage 1745)") { sweep_pair("layers", "beaker", "green", false); }
+// ctest: parts 24
+TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true); }
 
 TEST_CASE("faint pour bars: sweep B by keys, every element of the tree pressed by Enter and the arrows (Stage 1745)") {
 	Sweep sw("layers", "beaker", "green", false);
