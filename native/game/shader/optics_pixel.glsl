@@ -7830,8 +7830,11 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			}
 #ifdef OPTICS_BODY_HOOK
 			// (Stage 1756) a study's: the bodies a ray met (each of a complex's it passes), the least a change of theirs traces
+			// and where its line crosses each one's depth (its row and column there: a change of the body's own rows is met there)
 			for (int j = 0; which >= 0 && j < 4 && j < met_count(met); j++) {
-				OPTICS_BODY_HOOK(met_body(met, j, which));
+				int m = met_body(met, j, which);
+				float t = abs(lu.z) > 1.0e-6 ? (body_z(m) - lp.z) / lu.z : 0.0;
+				OPTICS_BODY_HOOK(m, lp.y + t * lu.y, lp.x + t * lu.x);
 			}
 #endif
 			if (from_fork) {

@@ -1084,7 +1084,7 @@ struct OpticsPixelWork {
 	// (Stage 1756) its rays' columns and the columns changed
 	int keep = -1;
 	double keep_span[8] = {};
-	std::vector<int> bodies; // (Stage 1756) the bodies its rays met (a study's floor: what a change of theirs must trace)
+	std::vector<double> bodies; // (Stage 1756) the bodies its rays met, each as (body, row, column) where a ray crossed its depth (a study's floor)
 };
 // The renderer's own frames over a rectangle of the screen, exactly as the GPU
 // runs them (GAME_SPEC §12.2): each pixel's history, its content key and fixed

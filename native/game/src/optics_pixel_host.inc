@@ -276,9 +276,9 @@ thread_local std::vector<real> beam_stretches;
 // was, 3 changed on rows its rays pass, 4 a branch's body's colour, 5 none for the pixel, 6 none fit; 7 held at a
 // change of what lies there), its rays' rows and the rows changed
 thread_local int keep_why = -1;
-// (Stage 1756) a study's: the bodies the pixel's rays met (ray_met), each once
-thread_local std::vector<int> bodies_met;
-#define OPTICS_BODY_HOOK(b) (std::find(bodies_met.begin(), bodies_met.end(), (b)) == bodies_met.end() ? bodies_met.push_back(b) : void())
+// (Stage 1756) a study's: the bodies the pixel's rays met (ray_met), each with the row and column its ray crossed its depth at
+thread_local std::vector<double> bodies_met;
+#define OPTICS_BODY_HOOK(b, row, col) (bodies_met.insert(bodies_met.end(), {static_cast<double>(b), static_cast<double>(row), static_cast<double>(col)}))
 thread_local double keep_span[8] = {};
 // (Stage 431) a record found held by a step's later read (its second colour's, its batch's) leaves the reason the step's
 // first read traced it for: fizz's beams traced for rows were told as held

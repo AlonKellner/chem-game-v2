@@ -291,7 +291,7 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	frames.study(&work);
 	// (Stage 1756, the floor) the bodies each pixel's rays met, from the first frame (every pixel traced): a change of what lies in
 	// a body must trace at least the pixels whose rays met it; the least any span could trace, told beside what is traced
-	std::map<std::pair<int, int>, std::vector<int>> met_by;
+	std::map<std::pair<int, int>, std::vector<double>> met_by;
 	for (int f = 0; f < 8; ++f) {
 		frames.frame(scene);
 		if (f == 0) {
@@ -413,10 +413,31 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 					changed_bodies.push_back(b);
 				}
 			}
+			// a pixel is in the floor when one of its rays crossed a changed body's depth within the rows its contents changed (lie
+			// 32/33, a row beside) and within its rectangle's columns; met_body alone (any crossing of the body) told beside it
+			int64_t met_any = 0;
 			for (const auto &[at, bodies] : met_by) {
-				floor += std::any_of(bodies.begin(), bodies.end(), [&](int b) { return std::find(changed_bodies.begin(), changed_bodies.end(), b) != changed_bodies.end(); }) ? 1 : 0;
+				bool any = false, in_rows = false;
+				for (size_t i = 0; i + 2 < bodies.size(); i += 3) {
+					const int b = static_cast<int>(bodies[i]);
+					if (std::find(changed_bodies.begin(), changed_bodies.end(), b) == changed_bodies.end()) {
+						continue;
+					}
+					any = true;
+					const double *lie = &scene.lies[static_cast<size_t>(b * lab::optics_layout::SHAPE_BLOCK) * 4];
+					const float *r = &scene.rectangles[static_cast<size_t>(b) * 4];
+					in_rows = in_rows || (bodies[i + 1] >= lie[32] - 1.0 && bodies[i + 1] <= lie[33] + 1.0 && bodies[i + 2] >= r[0] - 1.0 && bodies[i + 2] <= r[2] + 1.0);
+				}
+				met_any += any ? 1 : 0;
+				floor += in_rows ? 1 : 0;
 			}
-			MESSAGE("frame ", f, ": the floor (pixels whose rays met a changed body, of ", met_by.size(), " studied): ", floor, " (", 100.0 * static_cast<double>(floor) / static_cast<double>(std::max<int64_t>(read, 1)), " % of read)");
+			std::string which_changed;
+			for (int b : changed_bodies) {
+				const double *lie = &scene.lies[static_cast<size_t>(b * lab::optics_layout::SHAPE_BLOCK) * 4];
+				const float *r = &scene.rectangles[static_cast<size_t>(b) * 4];
+				which_changed += " " + std::to_string(b) + " (rows " + std::to_string(lie[32]) + ".." + std::to_string(lie[33]) + ", rect " + std::to_string(r[0]) + "," + std::to_string(r[1]) + ".." + std::to_string(r[2]) + "," + std::to_string(r[3]) + ")";
+			}
+			MESSAGE("frame ", f, ": the floor (a ray crossed a changed body on its changed rows, of ", met_by.size(), " studied): ", floor, " (", 100.0 * static_cast<double>(floor) / static_cast<double>(std::max<int64_t>(read, 1)), " % of read); met the body anywhere: ", met_any, "; changed:", which_changed);
 			MESSAGE("frame ", f, ": ", traced, " traced of ", read, " read (", 100.0 * static_cast<double>(traced) / static_cast<double>(std::max<int64_t>(read, 1)), " %), the bath's change: ", bath_now, ", a tube's: ", tube_now, ", bodies changed: ", tubes);
 			if (traced * dearest_read > dearest_traced * read) {
 				dearest_traced = traced;
