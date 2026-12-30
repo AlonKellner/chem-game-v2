@@ -278,7 +278,17 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 	const double cup_before = grams("cup_a");
 	REQUIRE(cup_before > 1.0);
 	lab::Play play;
-	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": "item:jug_acid", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
+	// (Stage 1669: the pour is begun on a bar; the view is close, and the bars stand at the vessel's left, not under its middle: the press is
+	// at the place the bars stand over, a third in from the jug's left edge, near its foot)
+	const auto on_bars = [&](const char *name) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				return "[" + std::to_string(e.x + 0.35f * e.w) + ", " + std::to_string(e.y + 0.9f * e.h) + "]";
+			}
+		}
+		return std::string("\"") + name + "\"";
+	};
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": )" + on_bars("item:jug_acid") + R"(, "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
 	int seen = 0;
 	while (play.next(*ui)) {
 		ui->frame(1.0 / 60.0);

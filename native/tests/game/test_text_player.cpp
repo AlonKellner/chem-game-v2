@@ -265,6 +265,7 @@ TEST_CASE("text player: a cup behind the storage panel, pinned open, is said to 
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/one_cup_short.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::TextPlayer t(std::move(ui), {}, "test");
+	took(t, "click view:whole"); // (Stage 1669: the puzzle opens at its fit, between the booknotes; seen whole, the cup stands behind the panel as it did)
 	took(t, "click booknote:storage");
 	const std::string covered = t.act("hover item:cup_b");
 	CHECK_MESSAGE(has(covered, "\"item:cup_b\" is under the open storage panel"), covered);

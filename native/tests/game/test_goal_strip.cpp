@@ -384,7 +384,7 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 		frames(*ui, 3);
 		REQUIRE_MESSAGE(!(ui->view() == moving), how << ": the double click's ease did not start (nothing to cancel)");
 		if (std::string(how) == "zoom") {
-			ui->zoom(960.0f, 540.0f, 0.5f);
+			ui->zoom(960.0f, 540.0f, 1.3f); // (Stage 1669: a zoom in; a zoom out is pulled onto the grid over a quarter second, an ease of its own)
 		} else {
 			ui->pan(30.0f, 0.0f);
 		}

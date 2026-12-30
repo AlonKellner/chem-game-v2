@@ -157,6 +157,26 @@ tip. On main (the same play, at the main commit read): `zoom_in_again` hole_most
 moves is one main already fails, by a few more sampled pixels. Not re-recorded here. `pan.json` and `floor.json` (the
 other plays that click "fit", with `flicker` and `shadow_pan`) have no GPU record of their own in `bench/carry/`.
 
+## Six cases the gate found on the merged tip, mended in the test (12-30, run 52785925794)
+
+The puzzles open at their fit now, close on the things between the booknotes, so six cases that read the old far view failed. Each is told
+for what changed: the code was right in all six, the case read a layout.
+
+- `view: a zoom is about the cursor ... (Stage 42)`: the first view is the fit, so "fit" is not there at first (it was asked to be) and is
+  there once the view is moved; the scale the fit's last step lands on may be a rounding over `FIT_MOST` (a `1.0001` allowance).
+- `goal strip: a player's zoom, pan or grab ends a double click's easing ... (Stage 1722)`: its zoom was a zoom out (0.5), and a zoom out is
+  pulled onto the grid over a quarter second, an ease of its own (this stage): the case zooms in (1.3), the double click's ease is what it
+  tests.
+- `puzzles: a beaker pressed and carried ... (Stages 1228, 1248)`: it looks for a bare square a beaker's footprint fits in; close on the things
+  there is none on the screen, so it first sees the bench whole.
+- `puzzle next: on a zoomed view a vessel carried over its place ... (Stage 1670)`: the zoom is about a point high on the screen, so the
+  button's place maps to a square of the grid (about the bottom left it mapped above the grid and the vessel went home).
+- `four_clear_cups: a cup poured into a jug ... (Stage 1725)`: a pour is begun on a bar; the bars stand at the vessel's left, not under its
+  middle, so the press is at a third of the jug's width in, near its foot (it was at its middle, a few pixels off the bar: no pour, a press
+  that begins none, as designed).
+- `text player: a cup behind the storage panel ... (Stage 1230)`: the cup stood behind the panel because the room was seen far; it sees the
+  bench whole first.
+
 ## The opening in the Godot host (the Judge, 12-30: puzzles 1, 5 and 26 "too far out")
 
 Read in the host itself, from the list (menu: experiments, puzzles, the puzzle), every frame's view printed (`LAB_VIEW_PRINT=1`),
