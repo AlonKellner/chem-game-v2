@@ -78,8 +78,8 @@ TEST_CASE("hover card: the outline stands within 0.1 s of the pointer coming ont
 			card_at = f;
 		}
 	}
-	CHECK_MESSAGE(ring_at > 0 && ring_at <= 7, "the outline stood at frame " << ring_at << " (0.1 s is 6)");
-	CHECK_MESSAGE(card_at >= 30 && card_at <= 33, "the card came at frame " << card_at << " (0.5 s is 30)");
+	CHECK_MESSAGE((ring_at > 0 && ring_at <= 7), "the outline stood at frame " << ring_at << " (0.1 s is 6)");
+	CHECK_MESSAGE((card_at >= 30 && card_at <= 33), "the card came at frame " << card_at << " (0.5 s is 30)");
 }
 
 TEST_CASE("hover card: a straight sweep along the shelf outlines each vessel as it passes and shows no card (Stage 1764)") {
@@ -126,7 +126,7 @@ TEST_CASE("hover card: a shake of 6 px at rest does not restart the wait, a stra
 			card_at = f;
 		}
 	}
-	CHECK_MESSAGE(card_at >= 30 && card_at <= 33, "a tremor within 6 px: the card came at frame " << card_at);
+	CHECK_MESSAGE((card_at >= 30 && card_at <= 33), "a tremor within 6 px: the card came at frame " << card_at);
 	// the card up, the pointer wanders 20 px inside the vessel: the card is kept (it is the same vessel)
 	ui->pointer(x + 12.0f, y + 12.0f, false);
 	frames(*ui, 10);
