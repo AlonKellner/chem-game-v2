@@ -413,6 +413,7 @@ TEST_CASE("goal share: the words read the term that broke, never a solid: chalk 
 	must(*ui, R"({"do": "wait", "seconds": 5})");
 	frames(*ui, 60);
 	hover(*ui, "chalk_in");
+	CHECK(any_text(*ui, "now 0.")); // (the card tells the chalk's figure: it is lying there, over its limit, or this case judges nothing)
 	CHECK_FALSE(any_text(*ui, "too much solid"));
 	CHECK(any_text(*ui, "too much sodium"));
 }
@@ -474,7 +475,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 			}
 			for (const lab::GoalTerm &t : g.terms) {
 				const char *kind = !t.started                                  ? "not begun"
-								   : lab::meets(t.comparison, t.from, std::nullopt) ? "held (began within its limit: a fault when broken)"
+								   : lab::meets(t.comparison, t.from, std::nullopt) ? "held (began within its limit: a fault when broken, but an upper limit on a solid counts 0)"
 																				 : "progress (began outside its limit)";
 				table += "| " + path.substr(path.rfind('/') + 1) + " | " + g.id + " | " + (secret ? "yes" : "") + " | " + t.quantity.what + " " + t.quantity.measure + " | " + kind + " | " +
 						 (t.started ? lab::shown(t.quantity, t.from) : std::string("-")) + " | " + lab::op_name(t.comparison.op) + " " + lab::shown(t.quantity, t.comparison.a) + " | " + e->value + " |\n";

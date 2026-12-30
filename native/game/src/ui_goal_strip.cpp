@@ -137,7 +137,7 @@ auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
 }
 
 // (Stage 1758) THE FAULT: a term that began within what it asks and has gone out of it. Its words take the percent's
-// place on the row, and the card gives both figures. "too much salt", "too little water", "no longer gloves on".
+// place on the row, and the card gives both figures. "too much water", "too little water", "no longer gloves on".
 auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
 	if (!g.fault) {
 		return {};

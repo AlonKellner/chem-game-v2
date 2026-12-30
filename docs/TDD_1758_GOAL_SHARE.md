@@ -7,7 +7,7 @@ goal began within is broken, says so in the percent's place. Every goal of every
 ## Rules
 1. A term that BEGAN outside its limit (an `at_most` that starts over) is progress: the way from the start to the limit.
 2. A term that BEGAN within it has no way to go (met at the start); broken, the goal has a FAULT (`Goal::fault`): no percent, words in its place
-   ("too much salt", "too little water", "no longer gloves on"); the percent returns when the fault is gone. Both ease over 0.25 s.
+   ("too much water", "too little water", "no longer gloves on"); the percent returns when the fault is gone. Both ease over 0.25 s.
 3. Several terms: the weakest; a term with no percent (gear, box) counts 0 or 100, so a row never says 100 % while one is open.
 4. Secret benches: decided by the goal's own hidden mark (`goal_counted`, the bench's classes), not a list of files; the twelve secret benches tell none.
 5. `goal_share(goal)` decides whether a percent is told (the row eases toward it; the card and tree read `goal_state`); the card is a line a term ("water: at most 8 g, now 10 g"), the unit
