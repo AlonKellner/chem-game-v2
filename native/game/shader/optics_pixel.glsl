@@ -48,6 +48,7 @@ const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what e
 const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
 const int CARRY_MOST = 16;
 const float CARRY_TURNED = 8.0; // (Stage 1737) a turned body's carry: w is CARRY_TURNED and its sine, either way (lab/optics_scene.hpp)
+const float TURNING_PARTS = 32.0; // (Stage 1759) and its x's part past the body's index, in these, the scenes in a row it has turned
 const float CARRY_FRESH = 2.0; // (Stage 1737) a small body reshaped: its pixels traced afresh (lab/optics_scene.hpp)
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
@@ -12025,6 +12026,11 @@ bool carried_reshaped(Path q) {
 
 // Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
 // more than the count foresaw (past the stride's share of them) takes the rest by the longest.
+// (Stage 1759) one slipped from its turned body (carry_slipped), by the frame's own count of them alone (before): at once
+// within MOVED_A_FRAME, past it one in COLOUR_STRIDE_MOST (no other's stride moves by them, nor theirs by the frames before)
+float slipped_stride(float before) {
+	return before >= MOVED_A_FRAME ? COLOUR_STRIDE_MOST : 1.0;
+}
 float urgent_stride(float moved, float before) {
 	float by = moved > 4.0 * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : moved > 2.0 * MOVED_A_FRAME ? 4.0 : moved > MOVED_A_FRAME ? 2.0 : 1.0;
 	return before >= by * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : by;
@@ -13613,10 +13619,12 @@ OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body cove
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
 OPTICS_THREAD float carry_reshaped = 0.0; // (Stage 1429: and, the body one reshaped (carried_reshaped), how many scenes back a pixel stepped is behind it; 0 none)
 OPTICS_THREAD float carry_slip = 0.0; // (Stage 1759: and, the body one turned, how far where its part was lies from the middle of the pixel it takes; 0 none)
+OPTICS_THREAD float carry_turning = 1.0; // (Stage 1759: and how many scenes in a row it has turned, this one the first)
 vec3 carry_at(vec2 p, float size, bool carries) {
 	carry_over = false;
 	carry_reshaped = 0.0;
 	carry_slip = 0.0;
+	carry_turning = 1.0;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -13669,6 +13677,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 					// that its turn shows anyway; marking those too cost the GPU some 7 % of a play, the user's limit 1.4 %)
 					bool own = floor(from.x) == floor(p.x) && floor(from.y) == floor(p.y);
 					carry_slip = own ? sqrt(sx * sx + sy * sy) : 0.0;
+					carry_turning = max(1.0, floor((c.x - floor(c.x)) * TURNING_PARTS + 0.5));
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
 				if (c.w > 0.5) {
@@ -13690,13 +13699,14 @@ bool carry_behind(float waited) {
 
 // (Stage 1759, "What moves is shown where it is": turned) Whether a pixel a turned carry reached has slipped from its body: it
 // takes the state of the pixel nearest where its part was, carry_slip from that pixel's middle, so a turn of under half a pixel a
-// frame leaves each pixel its own state while the part it showed moves on (and one of more, a neighbour's that is as far off).
-// Stepped `waited` runs before the one before this, what it shows has slipped about that many and one more times as far: from
+// frame leaves each pixel its own state while the part it showed moves on (a neighbour's state, carry_slip 0, is not marked).
+// Stepped `waited` runs before the one before this, what it shows has slipped about that many and one more times as far, but
+// never over more frames than its body has turned in a row (carry_turning: one that stood showed where it stood): from
 // a quarter of a pixel (at a half, a quick start's frames still broke O50: up to 20.7 %) it is marked by the carry
 // (CARRIED_BEHIND) and traced at once, as one behind its reshaped body is, counted in no other's turn
 const float CARRY_SLIP_MOST = 0.25;
 bool carry_slipped(float waited) {
-	return carry_slip > 0.0 && (waited + 1.0) * carry_slip >= CARRY_SLIP_MOST;
+	return carry_slip > 0.0 && (min(waited, carry_turning - 1.0) + 1.0) * carry_slip >= CARRY_SLIP_MOST;
 }
 
 // The state a carried pixel starts from: the state `from` the pixel it came from had (its estimate, its history, its noise,

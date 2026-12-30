@@ -44,7 +44,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[16]; } ask_buffer;
+layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[18]; } ask_buffer;
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -1201,11 +1201,11 @@ void pixel_main() {
 		// exposure's pass)
 		bool slipped = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_BEHIND; // (Stage 1759: slipped from its turned body)
 		bool urgent = slipped || (OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
-		uint before = slipped ? 0u : atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u); // (Stage 1759: one slipped, traced at once, is no other's turn's count)
+		uint before = atomicAdd(ask_buffer.total[slipped ? 17 - params.parity : urgent ? 14 - params.parity : 8 - params.parity], 1u); // (Stage 1759: one slipped by its own count, the totals' ninth pair)
 		moved_told = true;
 		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
 		// stood here before)
-		float stride = slipped || (urgent && carried_reshaped(q)) ? 1.0 : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
+		float stride = urgent && carried_reshaped(q) ? 1.0 : slipped ? slipped_stride(float(before)) : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
 		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
@@ -1862,9 +1862,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(64); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
+		zero.resize(72); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another; Stage 1759: a pair, the slipped)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(64, zero);
+		asked_ = rd_->storage_buffer_create(72, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -2300,6 +2300,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (14 - parity_)), 4); // (Stage 583)
+		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (17 - parity_)), 4); // (Stage 1759)
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)

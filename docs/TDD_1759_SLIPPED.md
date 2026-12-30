@@ -12,8 +12,10 @@ parked (the Judge's option c). The user's word the same day (the inbox, 12:47Z):
 the two frames marked as known until the mend. And yes, the mend may cost the graphics card 1.4 %." So this stage lands
 "own pixel only" (below): a carried pixel is marked slipped only where the state it takes is its own pixel's. The limits
 for it, from the Judge with the user's yes: the whole play's mean at most +1.4 %, a turn's first frames at most +5 %.
-Stage 1739 lands first with poured.json's frames 508 and 509 ("upright far") held to their own shares as known wrong
-(owner Artifact, until this stage); this stage takes both out. `LAB_SLIP=0` (`OPTICS_SLIP`) turns the GPU's mark off for a
+Stage 1739 (Flow's) holds poured.json's frames 508 and 509 ("upright far") to their own shares as known wrong (owner
+Artifact, until this stage). Neither that stage nor its rows are on this branch: whichever lands second takes them out (if
+1739 lands first, this stage merges main and drops both rows; if this one does, Flow's 1739 drops them when it merges main).
+`LAB_SLIP=0` (`OPTICS_SLIP`) turns the GPU's mark off for a
 timing's comparison.
 
 ## Why it lagged
@@ -30,12 +32,21 @@ frames at once.
   pixel's part was to the middle of the pixel it takes, where that pixel is its own (0 for any carry but a turned one, and
   for a turned one that takes a neighbour's state: "own pixel only", the variant the user's 1.4 % allows; a neighbour's
   state is a whole pixel's step its turn shows anyway, and marking those too cost some 7 %).
-- `carry_slipped(waited)`: `(waited + 1) · carry_slip ≥ CARRY_SLIP_MOST` (a quarter of a pixel), `waited` the runs since
-  the state it takes was stepped (the GPU's stamp, `aux.w`; the CPU's `waited_` of the pixel it came from). Such a pixel
-  is marked `CARRIED_BEHIND` (−6) by the carry and, at its step, is urgent with stride 1 (traced at once), as one
-  behind its reshaped body is (Stage 1429).
-- A slipped pixel takes no place in the urgent or moved counts (`before_it` 0 on the CPU, no `atomicAdd` on the GPU):
-  counted, it pushed the urgent stride of the others to 8, and on the soft start one waited 8 frames (O42 fired).
+- `carry_slipped(waited)`: `(min(waited, carry_turning − 1) + 1) · carry_slip ≥ CARRY_SLIP_MOST` (a quarter of a pixel),
+  `waited` the runs since the state it takes was stepped (the GPU's stamp, `aux.w`; the CPU's `waited_` of the pixel it
+  came from), `carry_turning` the scenes in a row its body has turned, this one the first. Such a pixel is marked
+  `CARRIED_BEHIND` (−6) by the carry and, at its step, is traced among the urgent ones.
+- `carry_turning` (the review, 4d173fdeb's blocker): the GPU's stamp is not renewed on a settled, idle or rested pixel (the
+  CPU's `waited_` is), so on the GPU a turn from rest found every own pixel long waited and marked nearly the whole vessel
+  in its first frame. A pixel cannot have slipped over more frames than its body turned: before it, it showed where it
+  stood. The scene says it: a turned carry's x is the body's index plus the scenes in a row it has turned, in 32nds
+  (`TURNING_PARTS`; the scene before's count and one, 31 at most), and `carry_at` reads it. The CPU and the GPU read the
+  same.
+- A slipped pixel has a count of its own (the review's unbounded work): the CPU's `slipped_of`, the GPU's ninth pair of
+  totals (`AskBuffer` 18 words). `slipped_stride(before)` traces it at once while the frame's slipped ones are fewer than
+  `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`. It is in no other count: counted among the urgent,
+  it pushed their stride to 8, and on the soft start one waited 8 frames (O42 fired). `OpticsFrames::slipped()` reports
+  the frame's.
 - `OpticsFrames::slip(bool)` (on by default; `OpticsFrames::Frame::slip`): off, the corrupted trace the self-test holds.
   The GPU has no switch: it decides by the same `carry_slipped`.
 
