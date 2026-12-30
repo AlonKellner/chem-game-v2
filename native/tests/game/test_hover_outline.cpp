@@ -23,14 +23,40 @@ struct Ring {
 	int alpha = 0;
 };
 
+// (Stage 1749) the outline's white pieces of a drawn list: a thin white rectangle, or a thin white quadrilateral (a span of a ring
+// turned with a tilted glass), each as the rectangle that holds it: x, y, w, h and the colour
+std::vector<lab::DrawCommand> white_pieces(lab::Ui &ui) {
+	std::vector<lab::DrawCommand> out;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if ((c.color >> 8) != 0xffffffu) {
+			continue;
+		}
+		if (c.type == lab::DrawCommand::Rect) {
+			if (c.w <= 1900.0f && std::min(c.w, c.h) <= 6.0f) {
+				out.push_back(c);
+			}
+		} else if (c.type == lab::DrawCommand::Polygon && c.count == 4) {
+			const float *p = &d.points[2 * static_cast<size_t>(c.first)];
+			const float e1 = std::hypot(p[2] - p[0], p[3] - p[1]), e2 = std::hypot(p[4] - p[2], p[5] - p[3]);
+			if (std::min(e1, e2) <= 6.0f) {
+				lab::DrawCommand q = c;
+				float x0 = 1.0e9f, y0 = 1.0e9f, x1 = -1.0e9f, y1 = -1.0e9f;
+				for (int k = 0; k < 4; ++k) {
+					x0 = std::min(x0, p[2 * k]), x1 = std::max(x1, p[2 * k]), y0 = std::min(y0, p[2 * k + 1]), y1 = std::max(y1, p[2 * k + 1]);
+				}
+				q.type = lab::DrawCommand::Rect, q.x = x0, q.y = y0, q.w = x1 - x0, q.h = y1 - y0;
+				out.push_back(q);
+			}
+		}
+	}
+	return out;
+}
+
 // the white of the outline, near a vessel's middle (within `reach` px): thin rectangles, white, over the room
 Ring ring_near(lab::Ui &ui, float cx, float cy, float reach) {
 	Ring out;
-	const lab::DrawList &d = ui.draw();
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type != lab::DrawCommand::Rect || (c.color >> 8) != 0xffffffu || c.w > 1900.0f || std::min(c.w, c.h) > 6.0f) {
-			continue;
-		}
+	for (const lab::DrawCommand &c : white_pieces(ui)) {
 		if (std::fabs(c.x + c.w / 2.0f - cx) < reach && std::fabs(c.y + c.h / 2.0f - cy) < reach) {
 			++out.rects;
 			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
@@ -58,8 +84,8 @@ Shape ring_shape(lab::Ui &ui, const std::string &item, float margin = 22.0f, flo
 		margin = 0.0f;
 	}
 	std::vector<lab::DrawCommand> rs;
-	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::min(c.w, c.h) <= 6.0f && (c.color & 0xffu) > 0 &&
+	for (const lab::DrawCommand &c : white_pieces(ui)) {
+		if ((c.color & 0xffu) > 0 &&
 				c.x >= box.x - margin && c.x + c.w <= box.x + box.w + margin && c.y >= box.y - margin && c.y + c.h <= box.y + box.h + margin) {
 			rs.push_back(c);
 			s.x0 = std::min(s.x0, c.x), s.x1 = std::max(s.x1, c.x + c.w), s.y0 = std::min(s.y0, c.y), s.y1 = std::max(s.y1, c.y + c.h);
@@ -358,26 +384,6 @@ TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each ves
 	CHECK_MESSAGE(biggest < 100, "an outline jumped in a frame by " << biggest);
 }
 
-TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined with its card (Stage 1749)") {
-	for (const float factor : { 0.05f, 6.0f }) { // (out to the least view, in to a close one)
-		std::unique_ptr<lab::Ui> ui = demo();
-		frames(*ui, 5);
-		float x = 0.0f, y = 0.0f;
-		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
-		ui->zoom(x, y, factor); // (about the beaker itself, so the close view still shows it)
-		frames(*ui, 60);
-		REQUIRE_MESSAGE(reach::locate(*ui, "item:beaker", x, y), "zoom " << factor << ": the beaker is off the screen");
-		float px = x > 500.0f ? 100.0f : 1800.0f, py = 100.0f;
-		ui->pointer(px, py, false);
-		frames(*ui, 5);
-		walk(*ui, px, py, x, y, 30);
-		frames(*ui, 40);
-		const Ring r = ring_near(*ui, x, y, factor > 1.0f ? 600.0f : 120.0f); // (the close view's glass is wide)
-		CHECK_MESSAGE(r.alpha > 100, "zoom " << factor << ": no outline on the hovered vessel");
-		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
-	}
-}
-
 namespace {
 
 // two beakers, the first with water: a small bench of the test's own
@@ -421,8 +427,8 @@ Box glass_box(lab::Ui &ui, const std::string &id) {
 // the outline's white inside a window (thin white rectangles): their box
 Box ring_in(lab::Ui &ui, const Box &w) {
 	Box r;
-	for (const lab::DrawCommand &c : ui.draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::min(c.w, c.h) <= 6.0f && (c.color & 0xffu) > 0 && c.w <= 1900.0f &&
+	for (const lab::DrawCommand &c : white_pieces(ui)) {
+		if ((c.color & 0xffu) > 0 &&
 				c.x >= w.x0 && c.x + c.w <= w.x1 && c.y >= w.y0 && c.y + c.h <= w.y1) {
 			r.add(c.x, c.y), r.add(c.x + c.w, c.y + c.h);
 		}
@@ -450,8 +456,8 @@ TEST_CASE("hover outline: a pour by hand: the target is outlined in full over fr
 	// (the target's own ring: the rects below its middle, which the source turned above its mouth does not reach)
 	const auto below = [&](float cx, float cy) {
 		int top = 0;
-		for (const lab::DrawCommand &c : ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1900.0f && std::min(c.w, c.h) <= 6.0f && std::fabs(c.x + c.w / 2.0f - cx) < 60.0f && c.y + c.h / 2.0f > cy + 8.0f && c.y + c.h / 2.0f < cy + 120.0f) {
+		for (const lab::DrawCommand &c : white_pieces(*ui)) { // (the tilted source's turned pieces are polygons: the same pieces, by their boxes)
+			if (std::fabs(c.x + c.w / 2.0f - cx) < 60.0f && c.y + c.h / 2.0f > cy + 8.0f && c.y + c.h / 2.0f < cy + 120.0f) {
 				top = std::max(top, static_cast<int>(c.color & 0xffu));
 			}
 		}
@@ -556,6 +562,26 @@ TEST_CASE("hover outline: the ring stands round the glass the painter draws, rea
 	ui->pointer(px, py, false);
 	frames(*ui, 60);
 	ring_hugs_glass(*ui, "src", "let go", true, true, false, false);
+}
+
+TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined round its glass, as the painter draws it, with its card (Stage 1749)") {
+	for (const float factor : { 6.0f, 0.05f }) { // (in to a close one, out to the least view)
+		std::unique_ptr<lab::Ui> ui = demo();
+		frames(*ui, 5);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->zoom(x, y, factor); // (about the beaker itself, so the close view still shows it)
+		frames(*ui, 60);
+		REQUIRE_MESSAGE(reach::locate(*ui, "item:beaker", x, y), "zoom " << factor << ": the beaker is off the screen");
+		float px = x > 500.0f ? 100.0f : 1800.0f, py = 100.0f;
+		ui->pointer(px, py, false);
+		frames(*ui, 5);
+		walk(*ui, px, py, x, y, 30);
+		frames(*ui, 40);
+		// (the ring is looked for about the glass the optical scene draws, 30 px each way: the card's own white lines stand beside it, not there)
+		ring_hugs_glass(*ui, "beaker", factor > 1.0f ? "hovered, close view" : "hovered, whole view", true, true, true, true);
+		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
+	}
 }
 
 TEST_CASE("hover outline: a vessel lifted by the keys, moved and set down is outlined round the glass the painter draws (Stage 1749)") {

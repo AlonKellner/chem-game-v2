@@ -3,6 +3,7 @@
 ## Unreleased (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
 
 - Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
+- Mended (the Judge's review of 1749): a vessel's outline is made once, upright, and moved and turned as it is drawn: a tilting pour's source cost 3.1 ms a frame (36.8 ms at 4x), now 0.005 ms (95th percentile); the close-zoom test reads the glass from the optical scene.
 - Mended (the Judge's second pictures): a pour's tilted source in the hand has its outline too, turned with the glass (it had none); the outline test now reads the glass from the optical scene (`Ui::optics()`), not from the ring's own geometry, standing, held, tilted past 30 degrees and carried by the keys.
 - `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour-target or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
 

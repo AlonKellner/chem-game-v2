@@ -1200,10 +1200,11 @@ Ui::Impl::FocusPart Ui::Impl::focus_part(int j) const {
 	return p;
 }
 
-std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, float width) const {
+std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width) const {
 	std::string key = text_of("%.2f", width);
-	for (const int j : parts) {
-		const FocusPart f = focus_part(j);
+	for (size_t n = 0; n < parts.size(); ++n) {
+		const int j = parts[n];
+		const FocusPart &f = placed[n];
 		char at[200];
 		std::snprintf(at, sizeof at, "|%d %.2f %.2f %.2f %.2f %.4f %.2f %.2f %d", j, f.at.x, f.at.y, f.at.w, f.at.h, f.angle, f.pivot_x, f.pivot_y, f.flipped ? 1 : 0);
 		key += at;
@@ -1215,15 +1216,15 @@ std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, float width)
 // glassware by its outside's profile, row by row, upright; anything else by its drawn rectangle), each pixel's distance
 // from them (a chamfer of 3 and 4, a pixel 3), and the pixels FOCUS_GAP to FOCUS_GAP + width away white, the next
 // FOCUS_EDGE dark; as spans a row, a span the same in the next rows one span
-auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> FocusRing {
+auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative) const -> FocusRing {
 	FocusRing ring;
 	if (parts.empty()) {
 		return ring;
 	}
 	const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
 	float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
-	for (const int j : parts) {
-		const FocusPart f = focus_part(j); // (the screen's pixels: the ring as thick at any zoom)
+	for (size_t n = 0; n < parts.size(); ++n) {
+		const FocusPart &f = placed[n]; // (the screen's pixels: the ring as thick at any zoom)
 		const float c = static_cast<float>(chem::portable::cos(f.angle)), sn = static_cast<float>(chem::portable::sin(f.angle));
 		for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
 			const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * c - (k[1] - f.pivot_y) * sn;
@@ -1232,17 +1233,20 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> F
 		}
 	}
 	// (within the view's part of the screen: what the view puts past it is not seen)
-	const int x0 = static_cast<int>(std::floor(std::max(l - reach, VIEWED.x))), y0 = static_cast<int>(std::floor(std::max(t - reach, VIEWED.y)));
-	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, VIEWED.x + VIEWED.w))), y1 = static_cast<int>(std::ceil(std::min(b + reach, VIEWED.y + VIEWED.h)));
+	// (a ring made relative, the first part's corner at the origin, is not cut to the view: it is drawn where it is wanted, turned)
+	const float vl = relative ? -1.0e9f : VIEWED.x, vt = relative ? -1.0e9f : VIEWED.y, vr = relative ? 1.0e9f : VIEWED.x + VIEWED.w, vb = relative ? 1.0e9f : VIEWED.y + VIEWED.h;
+	const int x0 = static_cast<int>(std::floor(std::max(l - reach, vl))), y0 = static_cast<int>(std::floor(std::max(t - reach, vt)));
+	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, vr))), y1 = static_cast<int>(std::ceil(std::min(b + reach, vb)));
 	const int w = x1 - x0, h = y1 - y0;
 	if (w <= 0 || h <= 0) {
 		return ring;
 	}
 	constexpr int FAR = 1 << 20;
 	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
-	for (const int j : parts) {
+	for (size_t n = 0; n < parts.size(); ++n) {
+		const int j = parts[n];
 		const ItemView &v = view.items[static_cast<size_t>(j)];
-		const FocusPart f = focus_part(j);
+		const FocusPart &f = placed[n];
 		const Rect &at = f.at;
 		const glass::Vessel *g = glass_of(v);
 		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f;
@@ -1453,19 +1457,52 @@ void Ui::Impl::paint_focus_outline() {
 		if (alpha <= 0.0f || parts.empty()) {
 			return;
 		}
-		const std::string key = focus_ring_key(parts, width);
+		std::vector<FocusPart> placed; // (each part's place, taken once: a part's place is dear at a near zoom)
+		for (const int j : parts) {
+			placed.push_back(focus_part(j));
+		}
+		const FocusPart first = placed.front();
+		// (Stage 1749) parts that move and turn together about one lip (a bottle in a pour: its place and angle change every frame):
+		// the ring is made once, upright, the first part's corner at the origin, kept, and each span moved and turned as it is drawn
+		bool together = true;
+		for (const FocusPart &f : placed) {
+			together = together && std::fabs(f.angle - first.angle) < 1.0e-5f && std::fabs(f.pivot_x - first.pivot_x) < 0.01f && std::fabs(f.pivot_y - first.pivot_y) < 0.01f;
+		}
+		const bool turned = together && std::fabs(first.angle) > 1.0e-4f;
+		const float ox = together ? first.at.x : 0.0f, oy = together ? first.at.y : 0.0f;
+		std::vector<FocusPart> made = placed; // (as it is made: relative to the first's corner and upright, or as drawn)
+		if (together) {
+			for (FocusPart &f : made) {
+				f.at.x -= ox, f.at.y -= oy, f.angle = 0.0f, f.pivot_x = 0.0f, f.pivot_y = 0.0f;
+			}
+		}
+		const std::string key = focus_ring_key(parts, made, width) + (together ? "|relative" : "");
 		auto found = focus_rings.find(key);
 		if (found == focus_rings.end()) {
-			found = focus_rings.emplace(key, focus_ring(parts, width)).first;
+			found = focus_rings.emplace(key, focus_ring(parts, made, width, together)).first;
 		}
 		const int a = static_cast<int>(std::lround(255.0f * alpha));
 		const int was = room_paint;
 		room_paint = 0; // (the ring's spans are the screen's pixels already)
+		const float c = static_cast<float>(chem::portable::cos(first.angle)), sn = static_cast<float>(chem::portable::sin(first.angle));
+		const auto fill = [&](const std::array<float, 4> &s, uint32_t colour) {
+			if (!turned) {
+				rect_fill(Rect{ s[0] + ox, s[1] + oy, s[2], s[3] }, colour);
+				return;
+			}
+			float xy[8];
+			for (int k = 0; k < 4; ++k) {
+				const float x = s[0] + ox + (k == 1 || k == 2 ? s[2] : 0.0f), y = s[1] + oy + (k >= 2 ? s[3] : 0.0f);
+				xy[2 * k] = first.pivot_x + (x - first.pivot_x) * c - (y - first.pivot_y) * sn;
+				xy[2 * k + 1] = first.pivot_y + (x - first.pivot_x) * sn + (y - first.pivot_y) * c;
+			}
+			polygon(xy, 8, colour);
+		};
 		for (const auto &s : found->second.dark) {
-			rect_fill(Rect{ s[0], s[1], s[2], s[3] }, rgba(20, 24, 30, a));
+			fill(s, rgba(20, 24, 30, a));
 		}
 		for (const auto &s : found->second.white) {
-			rect_fill(Rect{ s[0], s[1], s[2], s[3] }, rgba(255, 255, 255, a));
+			fill(s, rgba(255, 255, 255, a));
 		}
 		room_paint = was;
 	};

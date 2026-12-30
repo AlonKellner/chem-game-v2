@@ -55,3 +55,12 @@ Review mends (01983366c): GAME_SPEC §13.1 and the pour test's name no longer sa
 comes in at the eased level of its ring over 0.15 s (it jumped to full); the pointer on a shown card hovers that card's item, chosen or not, so a burner's knob
 press finds it; the held vessel is outlined while the pour panel is open and while its command runs beside the frames (`alongside.drag`); the close-zoom test zooms
 about the beaker and requires it on screen; the sweep requires an outline at each rest; an upright ring stands 3 to 9 px beyond the glass (a turned one -1 to 9).
+
+## The ring's cost while a bottle tilts (review place 10, the Judge)
+
+A turned part's ring was made again every frame (its angle and place change every frame, so its cache key never held): a mask and two chamfer passes over the
+glass's box. Measured on this Mac (RelWithDebInfo, the two-beaker bench, a pour's 150 frames of pressing; `paint_focus_outline` alone, the 95th percentile):
+whole view 3.1 ms, at 4x 36.8 ms (main: no ring, 0). Now a ring is made once for the part(s) as they stand upright with the first part's corner at the origin
+(its key holds sizes and offsets, not place or turn) and kept; each span is moved and turned as it is drawn (a rect when upright, a quadrilateral turned):
+whole view 0.004 ms, at 4x 0.005 ms (p95; the build itself, once, 1.6 ms at 4x). Parts that do not turn together are made as before, in the screen's pixels.
+The held vessel carried across the bench no longer makes its ring again either. Tests read a turned ring's pieces as thin quadrilaterals as well as thin rects.
