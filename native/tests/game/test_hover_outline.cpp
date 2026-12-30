@@ -976,7 +976,7 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	CHECK_MESSAGE(ui->frames_kept() > kept, "no frame was kept once the outline stood: the case did not hold the busy bench it says");
 }
 
-TEST_CASE("hover outline: a centrifuge with a tube loaded in it has its outline, hovered and chosen, chosen, at the whole view and at 4x (its box is 0.14 million cells at the whole view, so a hovered one has none by the build rule: Stage 1749, review of 10c53caaf)") {
+TEST_CASE("hover outline: a centrifuge with a tube loaded in it has its chosen outline, at the whole view and at 4x (Stage 1749, review of 10c53caaf)") {
 	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
 		{ "items", nlohmann::json::array({ { { "id", "spinner" }, { "kind", "centrifuge" }, { "at", { 1, 7 } } },
 			{ { "id", "tube" }, { "kind", "vessel" }, { "glassware", "centrifuge_tube" }, { "volume_ml", 15 }, { "wall", "glass" }, { "wall_g", 15 }, { "at", { 14, 8 } }, { "contents", { { "water", { { "g", 10 } } } } } } }) } };

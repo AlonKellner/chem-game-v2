@@ -100,3 +100,6 @@ passes on base: booknotes: a burner's card brought up by the keys has its knob p
   by `Ui::joined_level_most` frame by frame (a card's 255 lines cannot hide it).
 - `ring_hugs_glass`: a side of the glass in the view is held to the gap (3 to 9 px upright), at least one side in the view is required in every state; a
   side past the view must end at its edge within 1 px (x 0, y 64, x 1920, y 1080); the ring stays within the view.
+
+passes on base: hover outline: a centrifuge with a tube loaded in it has its chosen outline, at the whole view and at 4x (Stage 1749, review of 10c53caaf): a guard: main outlines a chosen vessel and cuts it to the view; the stage's round-6 design lost it and this holds it
+passes on base: hover outline: a chosen vessel panned past the view's edge, and a tilted source at the edge, have rings cut to the room's view (Stage 1749, review of 10c53caaf): a guard: main cut every ring to the view; the round-6 design left the parts that do not turn together uncut and this holds it
