@@ -1,0 +1,127 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 63 (Stage 1760; PUZZLE_WALKTHROUGHS.md, iteration 4): blue from red copper. 4 g of fine copper powder (20 um, 107 million grains) in a porcelain crucible; 75 mmol of sulfuric acid in 40 g of water, for the copper's 63 mmol; a burner; a pinch of blue crystals; a funnel with paper over a flask. Burnt in air the copper turns black, warm acid takes the black, and the blue water, cooled, holds less than it has: crystals. The walk-through's 1 g left too little to crystallise (none at 21 C from 24 g of water); its cold bath is left out, for a beaker put into ice from the boil cracks.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "crucible",
+			"kind": "vessel",
+			"glassware": "crucible",
+			"volume_ml": 30,
+			"wall": "porcelain",
+			"wall_g": 22,
+			"at": [
+				14,
+				24
+			],
+			"label": "fine copper powder",
+			"contents": {
+				"copper": {
+					"g": 4,
+					"particles": 107000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.075
+				}
+			}
+		},
+		{
+			"id": "grain",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "a pinch of blue crystals (copper sulfate)",
+			"contents": {
+				"copper_sulfate_pentahydrate": {
+					"g": 0.1,
+					"particles": 1000
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				27,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				27,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				33,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "crystals",
+			"name": "blue crystals, at least 2 g",
+			"label": "2 g blue crystals",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_sulfate_pentahydrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 2
+				}
+			]
+		}
+	]
+}

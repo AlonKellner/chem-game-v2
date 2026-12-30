@@ -1015,6 +1015,54 @@
 			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.50 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
 		},
 		{
+			"id": "only_red",
+			"title": "Only the red",
+			"number": "62b",
+			"summary": "The copper that is still metal, without the black.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/only_red.json",
+			"tutorial": null,
+			"hints": [
+				"Try the paper on the powder as it is, then with water. Does either one keep the red and let the black go?",
+				"In the last puzzle acid left copper alone. Does it leave the black alone too? Try it, warm.",
+				"Pour the thin acid onto the powder, stir, warm it on the burner until the black has gone and the water is blue, take the burner away, then stir it up and pour it all through the paper."
+			],
+			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
+		},
+		{
+			"id": "blue_from_red",
+			"title": "Blue from red copper",
+			"number": 63,
+			"summary": "Blue crystals, at least 2 g.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/blue_from_red.json",
+			"tutorial": null,
+			"hints": [
+				"Tip a little of the copper into the acid and warm it. Nothing happens, as before. What did the acid take in the last puzzle?",
+				"Acid takes the black, not the red. The black is copper that has joined with the air. The bench has a flame.",
+				"Heat the dry copper in its crucible with the burner full on for ten minutes, until it is black. Let it cool, tip it into the acid, stir, and warm it until the black has gone. Take the burner away, let it cool, still stirred, with the pinch of blue crystals in it, and pour it through the paper."
+			],
+			"explain": "First: copper in the acid does nothing, warm or cold. Then: the acid takes black copper powder, so something must turn the red black, and the bench has only the fire. Solved: ten minutes over a full flame turn the copper black: it has joined with the oxygen of the air. Warm acid takes the black and the water turns deep blue. Hot, that water holds all of it; cool, it cannot, and blue crystals come, about 9 g. Copper burnt in air is no longer a metal. Acid takes what it has become."
+		},
+		{
+			"id": "who_goes_first",
+			"title": "Who goes first",
+			"number": "63a",
+			"summary": "What acid leaves of the mixed powders, on the paper, and its name on the funnel's label.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/who_goes_first.json",
+			"tutorial": null,
+			"hints": [
+				"Try each powder alone, each in its own small cup of warm acid. What does each do?",
+				"Alone, both go. Together, something red is left. It went in as black: what put it back out, and what is it now? The table of the metals' willingness may help.",
+				"Tip the mixed powders into the big cup of warm acid, stir, and wait until the fizzing stops. Stir it up, pour it through the paper, and write on the funnel's label what the red is: copper."
+			],
+			"explain": "First: each alone in its own acid, and both go: the black makes the water blue, the iron fizzes and turns it pale green. Together the iron fizzes away, but a red dust is left where the black was, and it will not go. Then: the black went in as blue, as it did alone. What came back out is red copper, a metal, and what put it out is the iron, which went in. Solved: filter off the red and label it copper. A metal that goes in more willingly puts a less willing one back out."
+		},
+		{
 			"id": "copper_from_blue",
 			"title": "Red copper out of blue crystals",
 			"number": 64,

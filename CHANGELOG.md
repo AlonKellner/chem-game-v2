@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1760; three puzzles of the metals)
+
+- **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
+  walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). Data only. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

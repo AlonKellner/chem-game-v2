@@ -1,0 +1,138 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 62b (Stage 1760; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3 on 63): only the red. 1.0 g of copper dust mixed with 1.0 g of black copper powder (copper oxide), 10 million grains of each (about 28 and 31 um: only chemistry parts them); 50 g of water; thin sulfuric acid, 20 mmol in 60 g of water, for the black's 12.6 mmol; a burner; a funnel with paper over a flask. Warm acid takes the black as blue and leaves the red; burnt first, the red turns black too.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 50
+				}
+			}
+		},
+		{
+			"id": "dust",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "copper powder and black copper powder",
+			"contents": {
+				"copper": {
+					"g": 1.0,
+					"particles": 10000000
+				},
+				"copper_oxide": {
+					"g": 1.0,
+					"particles": 10000000
+				}
+			}
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				23,
+				22
+			],
+			"label": "thin sulfuric acid",
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				34,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "copper",
+			"name": "the copper that is still metal",
+			"label": "0.8 g copper, no black",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.8
+				},
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				}
+			]
+		}
+	]
+}

@@ -67,21 +67,6 @@
    "owner": "Year1",
    "until": "2027-01-05"
   },
-  "62b": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "63": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "63a": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
   "70": {
    "reason": "no reason is on record: Year1's table is to give one",
    "owner": "Year1",
@@ -502,6 +487,31 @@
    "text": "f00bb0e4784d7a71",
    "bench": "28285cb7897f7dde",
    "says": "same"
+  },
+  "62b": {
+   "id": "only_red",
+   "text": "d1fa374af714c878",
+   "bench": "830f520aec29bf05",
+   "says": "differs",
+   "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
+   "owner": "Judge",
+   "until": "2027-01-05"
+  },
+  "63": {
+   "id": "blue_from_red",
+   "text": "0258ed077c5663b0",
+   "bench": "6eed00f31201fd01",
+   "says": "differs",
+   "differs": "4 g of copper in a porcelain crucible for 1 g on a dish; no cold bath and no boiling down: 1 g gives no crystals and a beaker put into ice from the boil cracks",
+   "allowed": "the Judge, 2026-12-30 (3 g or more, a step cut)"
+  },
+  "63a": {
+   "id": "who_goes_first",
+   "text": "2b5b35c6e69b8106",
+   "bench": "eff214a4c9580d97",
+   "says": "differs",
+   "differs": "asked: what acid leaves of the mixed powders, on the paper and named, for the red never dissolves; a flask under the funnel",
+   "allowed": "the Judge, 2026-12-30 (the table: Asked reworded)"
   },
   "64": {
    "id": "copper_from_blue",

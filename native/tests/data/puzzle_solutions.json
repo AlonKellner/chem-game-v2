@@ -4900,6 +4900,283 @@
 				"seconds": 300
 			}
 		],
+		"only_red": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "dust",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "dust",
+				"on": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dust"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.15
+			},
+			{
+				"do": "wait_until",
+				"item": "dust",
+				"above_c": 88,
+				"timeout": 1200
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "stir",
+				"vessel": "dust",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "hold",
+				"item": "dust",
+				"over": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "dust",
+				"rate": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "dust",
+				"rate": 0
+			},
+			{
+				"do": "unpour",
+				"item": "dust"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
+		"blue_from_red": [
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "crucible"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "stir",
+				"vessel": "acid",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "crucible",
+				"to": "acid",
+				"species": "copper_oxide",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "crucible",
+				"to": "acid",
+				"species": "copper",
+				"all": true,
+				"optional": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "acid"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.15
+			},
+			{
+				"do": "wait_until",
+				"item": "acid",
+				"above_c": 95,
+				"timeout": 1200
+			},
+			{
+				"do": "wait",
+				"seconds": 180
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait_until",
+				"item": "acid",
+				"below_c": 30,
+				"timeout": 7200
+			},
+			{
+				"do": "tip",
+				"from": "grain",
+				"to": "acid",
+				"species": "copper_sulfate_pentahydrate",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "stir",
+				"vessel": "acid",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "acid",
+				"to": "funnel",
+				"species": "copper_sulfate_pentahydrate",
+				"all": true,
+				"optional": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
+		"who_goes_first": [
+			{
+				"do": "tip",
+				"from": "dish",
+				"to": "cup_3",
+				"species": "copper_oxide",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "dish",
+				"to": "cup_3",
+				"species": "iron",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "hold",
+				"item": "cup_3",
+				"over": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"rate": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"rate": 0
+			},
+			{
+				"do": "unpour",
+				"item": "cup_3"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "relabel",
+				"item": "funnel",
+				"text": "copper"
+			}
+		],
 		"copper_from_blue": [
 			{
 				"do": "pour",
