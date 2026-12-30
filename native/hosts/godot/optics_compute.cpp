@@ -607,7 +607,8 @@ void main() {
 		if (was.aux.w == 0.0 && !(was.aux.y > 0.0)) {
 			return; // (the wall's, or never stepped: nothing of the body's to carry)
 		}
-		if (carry_reshaped > 0.0 && !carry_behind(float(params.stamp) - floor(abs(was.aux.w)))) {
+		float waited = float(params.stamp) - floor(abs(was.aux.w));
+		if (carry_reshaped > 0.0 && !carry_behind(waited)) {
 			return; // (Stage 1429: reshaped, and stepped since its outline stood a pixel away: it goes on as it is)
 		}
 		PixelState s = carried_state(was, carry_key);
@@ -618,6 +619,9 @@ void main() {
 		vec4 here_seen = imageLoad(anchor_seen, at);
 		if (carry_reshaped > 0.0 || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
 			s.key.w = CARRIED_APART;
+		}
+		if (carry_slipped(waited)) {
+			s.key.w = CARRIED_BEHIND; // (Stage 1759: slipped from its turned body: traced at once)
 		}
 		imageStore(hist_image, at, s.hist);
 		imageStore(key_image, at, s.key);
@@ -1195,12 +1199,13 @@ void pixel_main() {
 		// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the one that
 		// stood at its place: among its own, by their count (the totals' last pair and the count kept of them, the
 		// exposure's pass)
-		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
-		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
+		bool slipped = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_BEHIND; // (Stage 1759: slipped from its turned body)
+		bool urgent = slipped || (OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
+		uint before = slipped ? 0u : atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
 		moved_told = true;
 		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
 		// stood here before)
-		float stride = urgent && carried_reshaped(q) ? 1.0 : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
+		float stride = slipped || (urgent && carried_reshaped(q)) ? 1.0 : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
 		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;

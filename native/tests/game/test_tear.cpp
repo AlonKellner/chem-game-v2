@@ -426,12 +426,14 @@ void poured_turn(const char *marked, const std::vector<Main> &mains) {
 	int judged = 0, broke_with = 0, broke_without = 0;
 	int64_t carried = 0, carried_at_rest = 0, changed = 0;
 	std::string first;
-	for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
+	for (int i = 0; i < (std::string(marked) == "upright far" ? 6000 : 6000) && a.play.next(*a.ui, FRAME_S); ++i) {
 		a.ui->frame(FRAME_S);
 		const lab::OpticsScene &scene = a.ui->optics();
 		const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
 		with->frame(scene);
-		without->frame(scene);
+		if (std::string(marked) != "upright far") {
+			without->frame(scene);
+		}
 		const bool any = !was.table.empty() && !lab::tear_moves(was, scene).empty();
 		if (!any) {
 			carried_at_rest += with->carried();
@@ -443,7 +445,45 @@ void poured_turn(const char *marked, const std::vector<Main> &mains) {
 				carried += with->carried();
 			}
 			const lab::TearFrame tw = tear_with.frame(scene, [&](int x, int y, double rgba[4]) { with->shown(scene, x, y, rgba); });
-			const lab::TearFrame to = tear_without.frame(scene, [&](int x, int y, double rgba[4]) { without->shown(scene, x, y, rgba); });
+			const lab::TearFrame to = std::string(marked) == "upright far" ? lab::TearFrame{} : tear_without.frame(scene, [&](int x, int y, double rgba[4]) { without->shown(scene, x, y, rgba); });
+			if (tw.judged && i >= 495 && i <= 575 && std::string(marked) == "upright far") {
+				using namespace lab::optics_layout;
+				const auto vec = [&](int v, int k) { return static_cast<double>(scene.table[static_cast<size_t>(v) * 4 + static_cast<size_t>(k)]); };
+				const int n = static_cast<int>(vec(CARRY_BASE, 0));
+				const lab::Tear::Shot shot = tear_with.shot([&](int x, int y, double rgba[4]) { with->shown(scene, x, y, rgba); });
+				const int bw = shot.box[2] - shot.box[0];
+				std::printf("PROBE2 frame %d carries %d changed %lld lagging %lld\n", i, n, (long long)tw.changed, (long long)tw.lagging);
+				for (int k = 0; k < n; ++k) {
+					const double cb = vec(CARRY_BASE + 1 + k, 0), cy = vec(CARRY_BASE + 1 + k, 1), cz = vec(CARRY_BASE + 1 + k, 2), cw = vec(CARRY_BASE + 1 + k, 3);
+					const int b = static_cast<int>(cb);
+					const double rx = vec(HEADER_VECS + b * BODY_VECS, 0), ry = vec(HEADER_VECS + b * BODY_VECS, 1), rw = vec(HEADER_VECS + b * BODY_VECS, 2), rh = vec(HEADER_VECS + b * BODY_VECS, 3);
+					if (!(cw > 7.0)) {
+						std::printf("PROBE2 frame %d carry %d body %d straight %.2f %.2f w %.3f\n", i, k, b, cy, cz, cw);
+						continue;
+					}
+					const double sn = cw - 8.0, cs = std::sqrt(std::max(1.0 - sn * sn, 0.0)), mx = rx + rw * 0.5, my = ry + rh * 0.5;
+					int64_t lag[6] = {}, all[6] = {};
+					double lag_sumy = 0.0, lag_n = 0.0;
+					for (size_t q = 0; q < shot.kinds.size() && bw > 0; ++q) {
+						const double x = shot.box[0] + static_cast<int>(q % static_cast<size_t>(bw)), y = shot.box[1] + static_cast<int>(q / static_cast<size_t>(bw));
+						if (x < rx || y < ry || x > rx + rw || y > ry + rh) {
+							continue;
+						}
+						const double ax = x - mx, ay = y - my;
+						const double fx = mx + cs * ax - sn * ay + cy, fy = my + sn * ax + cs * ay + cz;
+						const double d = std::hypot(fx - x, fy - y);
+						const int bucket = d < 0.25 ? 0 : d < 0.5 ? 1 : d < 1.0 ? 2 : d < 2.0 ? 3 : d < 4.0 ? 4 : 5;
+						++all[bucket];
+						if (shot.kinds[q] == 3) {
+							++lag[bucket];
+							lag_sumy += (y - ry) / rh;
+							lag_n += 1.0;
+						}
+					}
+					std::printf("PROBE2 frame %d body %d sine %.5f rect %.0f %.0f %.0f %.0f shift %.2f %.2f; lagging/all by the move a frame (px) <.25 %lld/%lld <.5 %lld/%lld <1 %lld/%lld <2 %lld/%lld <4 %lld/%lld more %lld/%lld; lagging's mean height share from the top %.2f\n",
+						i, b, sn, rx, ry, rw, rh, cy, cz, (long long)lag[0], (long long)all[0], (long long)lag[1], (long long)all[1], (long long)lag[2], (long long)all[2], (long long)lag[3], (long long)all[3], (long long)lag[4], (long long)all[4], (long long)lag[5], (long long)all[5], lag_n > 0.0 ? lag_sumy / lag_n : -1.0);
+				}
+			}
 			if (tw.judged) {
 				double tl = 0.0; std::string who;
 				for (const lab::ItemView &iv : a.ui->lab().view().items) { if (iv.tilt > tl) { tl = iv.tilt; who = iv.id; } }

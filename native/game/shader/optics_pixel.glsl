@@ -13612,9 +13612,11 @@ OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
 OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
 OPTICS_THREAD float carry_reshaped = 0.0; // (Stage 1429: and, the body one reshaped (carried_reshaped), how many scenes back a pixel stepped is behind it; 0 none)
+OPTICS_THREAD float carry_slip = 0.0; // (Stage 1759: and, the body one turned, how far where its part was lies from the middle of the pixel it takes; 0 none)
 vec3 carry_at(vec2 p, float size, bool carries) {
 	carry_over = false;
 	carry_reshaped = 0.0;
+	carry_slip = 0.0;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -13661,6 +13663,9 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 				carry_over = carried_over_another(q);
 				if (c.w > CARRY_TURNED - 1.0) {
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
+					float sx = from.x - floor(from.x) - 0.5;
+					float sy = from.y - floor(from.y) - 0.5;
+					carry_slip = sqrt(sx * sx + sy * sy); // (Stage 1759: from the middle of the pixel it takes)
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
 				if (c.w > 0.5) {
@@ -13678,6 +13683,16 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 // one before this (0: in that one), it shows the body as it was that many scenes back and one more
 bool carry_behind(float waited) {
 	return carry_reshaped > 0.0 && waited + 1.0 >= carry_reshaped;
+}
+
+// (Stage 1759, "What moves is shown where it is": turned) Whether a pixel a turned carry reached has slipped from its body: it
+// takes the state of the pixel nearest where its part was, carry_slip from that pixel's middle, so a turn of under half a pixel a
+// frame leaves each pixel its own state while the part it showed moves on (and one of more, a neighbour's that is as far off).
+// Stepped `waited` runs before the one before this, what it shows has slipped about that many and one more times as far: from
+// half a pixel it is marked by the carry (CARRIED_BEHIND) and traced at once, as one behind its reshaped body is
+const float CARRY_SLIP_MOST = 0.25;
+bool carry_slipped(float waited) {
+	return carry_slip > 0.0 && (waited + 1.0) * carry_slip >= CARRY_SLIP_MOST;
 }
 
 // The state a carried pixel starts from: the state `from` the pixel it came from had (its estimate, its history, its noise,
@@ -13709,6 +13724,7 @@ PixelState carried_state(PixelState from, float key_z) {
 // stood (the carry dragged it). seen_apart: two shown colours (encoded) more than SEEN_APART apart in a channel.
 // seen_plain: what a state shows of its estimate alone, for a host with no shown picture of the frame before.
 const float CARRIED_APART = -5.0;
+const float CARRIED_BEHIND = -6.0; // (Stage 1759: one slipped from its turned body, carry_slipped: traced at once)
 const float SEEN_APART = 6.0 / 255.0;
 bool seen_apart(vec3 a, vec3 b) {
 	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;
