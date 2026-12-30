@@ -305,7 +305,7 @@ was let go and where it came upright, how fast it turned jumped (110 deg/s and m
 
 **What was measured** (the cases named are the tests'):
 
-- `ui: a hand's pour takes five seconds of the lab's clock from the press ...`: 240.9 mL: at its pouring place in 31
+- `ui: a hand's pour takes two seconds of the lab's clock from the press ...`: 240.9 mL: at its pouring place in 31
   frames of the screen's; the first out at 0.53 s of the lab's from the press; the most 99.5 mL/s at 2.56 s (the
   plan's 96.4 at 2.5); out by five seconds but what the lip keeps; the lip's last drop at 5.65 s. 30 mL: the most
   12.15 mL/s at 2.56 s (12.0); the last at 5.23 s. How fast it turns changes by 65 deg/s in a frame at the most (the
@@ -328,7 +328,7 @@ was let go and where it came upright, how fast it turned jumped (110 deg/s and m
   0.32 mL/s to none, at 5.5 s) the reach steps, and the vessel moved 1.4 px in one frame (85 px/s in a frame).
   **Done**: the hand follows the reach as it follows its tilt, critically damped on the lab's clock (`Ui::Impl::
   reach_cm`, `lead_cm`), and the drawn stream's axis is the hand's, so neither the vessel nor what falls from it
-  jumps. **Measured** (`ui: a hand's pour takes five seconds ...`): held at its pouring place, from its arrival past the
+  jumps. **Measured** (`ui: a hand's pour takes two seconds ...`): held at its pouring place, from its arrival past the
   last drop, its middle's speed changes by 2.2 px/s in a frame at the most, its turning's by 5.2 deg/s (where the
   approach hands over to the plan, its follower starting from rest; 0.9 for 30 mL; bounds 10 and 10).
 - **Two long cases the commit gate's fast tier had not run** failed after the third look's hand (found by running

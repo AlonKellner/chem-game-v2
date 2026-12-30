@@ -1343,6 +1343,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		p.ui->frame(1.0 / 60.0);
 	}
 	CHECK(p.item("flask").liquid_ml == 0.0);
+	const double all_acid = p.item("acid").liquid_ml;
 	p.ui->pointer(fx, fy, true); // held over the flask: to the pouring place, then tilting further each frame
 	for (int k = 0; k < 15; ++k) {
 		p.ui->frame(1.0 / 60.0);
@@ -1376,27 +1377,29 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		CHECK(lie[5] < flask_y);
 		CHECK(lab::check_O1(scene) == "");
 	}
-	for (int k = 0; k < 75; ++k) { // (Stage 1673: three seconds of the lab's clock, at twice its speed)
+	for (int k = 0; k < 45; ++k) { // (Stage 1754: 0.77 s into the plan, its top at 0.375 s: 1.27 s from the press at 60 frames a second)
 		p.ui->frame(1.0 / 60.0);
 	}
-	// three seconds held (Stage 172, 174: a hand's pace): its liquid over the lip and running, toward the most a pour
-	// of all of it in five seconds comes to (some 96 mL/s), the bottle short of its full tilt
+	// held 1.27 s (Stage 1754: the plan's 0.77 s): its liquid over the lip and running, at the most the plan's top, 1.5 times
+	// its mean, all of it over 1.5 s: all mL/s; the bottle short of its full tilt
 	CHECK(p.item("acid").tilt < 1.0);
 	CHECK(p.item("acid").head_cm > 0.0);
 	CHECK(p.item("acid").pours_ml_s > 10.0);
-	CHECK(p.item("acid").pours_ml_s < 105.0);
+	CHECK(p.item("acid").pours_ml_s <= 1.02 * all_acid);
 	const double running_at = p.item("acid").pours_ml_s;
 	const double running = p.item("flask").liquid_ml;
 	CHECK(running > 5.0);
 	const double held_at = p.item("acid").tilt;
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
-	for (int k = 0; k < 10; ++k) {
+	for (int k = 0; k < 25; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast)
+	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast) (Stage 1754: what runs is the plan's, past the law's at the full
+	// tilt: the vessel stays there while it dies away over BACK_SECONDS (0.6 s): at 25 frames 0.42 s in, 0.216 of it runs, under the law's, and the
+	// tilt has begun back)
 	CHECK(p.item("acid").tilt < held_at);
 	CHECK(p.item("acid").tilt > 0.5 * held_at);
-	CHECK(p.item("acid").pours_ml_s < running_at);
+	CHECK(p.item("acid").pours_ml_s < 0.5 * running_at);
 	CHECK(p.item("acid").pours_into >= 0); // (on its way back)
 	for (int k = 0; k < 230; ++k) {
 		p.ui->frame(1.0 / 60.0);
@@ -1529,7 +1532,7 @@ TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a je
 	}
 }
 
-TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, fast and then slowing as its liquid comes to the lip; then the stream grows smoothly for two and a half seconds, to what empties it in that time, and dies away for two and a half, until nothing comes out; the vessel turns and moves without a jump in its speed, and never back while held; held still, its pour bar's second first (Stage 172, 174, 345)") {
+TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, nothing out before it is there; then the plan's one and a half seconds: the stream climbs in a bell to one and a half times the mean flow, falls to the line and ends there, the vessel turning and moving without a jump in its speed and never back while held; held still, its pour bar's second first (Stage 172, 174, 345, 1754)") {
 	for (const double keep : { 0.0, 30.0 }) { // the bottle as it stands (some 240 mL), and with 30 mL left in it
 		CAPTURE(keep);
 		Player p;
@@ -1601,36 +1604,39 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 			if (h.flow > 0.0 && flow_was > 0.0) {
 				steepest = std::max(steepest, std::fabs(h.flow - flow_was));
 				// (against its way by more than a hundredth of its most in a frame)
-				rose_late += h.lab_s > 3.0 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0;
-				fell_early += h.lab_s > 0.9 && h.lab_s < 2.1 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0;
+				rose_late += h.lab_s > 1.8 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (the plan's bell: its descent from the line's reach on, 0.5 + 1.5 s)
+				fell_early += h.lab_s > 0.6 && h.lab_s < 0.85 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.375 s into the plan, 0.875 s from the press)
 			}
 			flow_was = h.flow;
-			early = h.lab_s <= 1.0 ? std::max(early, h.flow) : early;
-			if (h.lab_s >= 4.5 && at_four_and_a_half < 0.0) {
-				at_four_and_a_half = h.liquid;
+			early = h.lab_s <= 0.5 ? std::max(early, h.flow) : early; // (the aim's half second)
+			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) {
+				at_four_and_a_half = h.liquid; // (read at 1 s from the press: the plan's half second in)
 			}
-			if (h.lab_s >= 5.0 && out_by_five < 0.0) {
+			if (h.lab_s >= 2.1 && out_by_five < 0.0) { // (the aim, the plan's 1.5 s, and a tenth)
 				out_by_five = all - h.liquid;
 			}
 			last_flow = out ? h.lab_s : last_flow;
 			left_was = h.liquid;
 		}
-		const double peak = all / 2.5; // what a smooth step up and down again must come to, to empty it in five seconds
+		const double peak = all; // (1.5 times the mean flow all / 1.5 s: the plan's top, a bell's rise a quarter of the plan up and the descent that ends on the line)
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
-		CHECK(first > 0.0);
+		CHECK(first > 0.45); // (nothing out in the aim's half second)
 		CHECK(first < 0.8);
-		CHECK(most == doctest::Approx(peak).epsilon(0.08));
-		CHECK(most_at > 2.2);
-		CHECK(most_at < 2.8);
-		CHECK(early < 0.45 * peak); // it starts slow
-		CHECK(steepest < 0.05 * peak); // and smoothly: no jump in it
+		CHECK(most <= 1.02 * peak); // (the plan's top, by hand: 1.5 x all / 1.5 s = all mL/s)
+		CHECK(most >= 0.78 * peak); // (the law at its full tilt gives 0.81 of it for the 240.9 mL bottle)
+		CHECK(most_at > 0.8); // (the top is reached 0.375 s into the plan: 0.875 s)
+		CHECK(most_at < 1.4);
+		CHECK(early < 0.03 * peak); // it starts slow: nothing in the aim
+		CHECK(steepest < 0.06 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.044 of the top)
 		CHECK(rose_late == 0); // down all the way from its most
 		CHECK(fell_early == 0); // and up all the way to it
-		CHECK(at_four_and_a_half > 0.001 * all); // not out before its time
-		CHECK(out_by_five > 0.995 * all); // and out by five seconds, but what its lip keeps
-		CHECK(last_flow < 5.7); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(at_four_and_a_half > 0.62 * all); // not out before its time: 0.29 to 0.32 of it out half a second into the plan
+		CHECK(at_four_and_a_half < 0.76 * all);
+		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
+		CHECK(last_flow > 1.9);
+		CHECK(last_flow < 2.7); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
