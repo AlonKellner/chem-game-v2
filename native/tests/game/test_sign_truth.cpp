@@ -729,9 +729,9 @@ nlohmann::json ice_and_water(double g) {
 } // namespace
 
 TEST_CASE("sign truth: an ice bath that starts at 0 C tells its freezing and melting and never its steam, at every second from 1 to 20 (Stage 1766)") {
-	// before the stage "H2O(g) -> H2O(l)", 0.017 W, was told for 9 s while the freezing turned to melting: 0.4 mg a lab minute, which
-	// neither the balance nor the thermometer reads
-	for (const double g : { 200.0, 500.0 }) {
+	// before the stage "H2O(g) -> H2O(l)", 0.017 W, was told for 9 s while the freezing turned to melting: 0.43 mg a lab minute at
+	// 200 g of each, 0.77 at 350 g, which neither the balance nor the thermometer reads
+	for (const double g : { 200.0, 350.0 }) {
 		auto l = bath_of(0.0, ice_and_water(g));
 		bool melted = false;
 		for (int t = 1; t <= 20; ++t) {
@@ -756,4 +756,21 @@ TEST_CASE("sign truth: a warm beaker's steam is told, what the balance reads (St
 	const lab::ItemView &v = item(view, "bath");
 	MESSAGE(said(v));
 	CHECK(std::any_of(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &s) { return s.equation == "H2O(l) -> H2O(g)"; }));
+}
+
+TEST_CASE("sign truth: a bath full to the brim takes 3 mg of steam a lab minute, and every change of phase told is one the balance reads (Stage 1766)") {
+	auto l = bath_of(0.0, ice_and_water(500.0));
+	for (int t = 1; t <= 20; ++t) {
+		wait(*l, 1.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "bath");
+		bool steam = false;
+		for (const lab::ReactionSign &s : v.reactions) {
+			steam = steam || s.equation == "H2O(g) -> H2O(l)";
+			if (has(s.equation, "H2O(")) { // (18 g a mole; ten lab minutes of it against the balance's 0.01 g)
+				CHECK_MESSAGE(s.rate_mol_s * 18.015 * 600.0 >= 0.01, "t=" << t << ": " << s.equation);
+			}
+		}
+		CHECK_MESSAGE(steam, "t=" << t << said(v));
+	}
 }
