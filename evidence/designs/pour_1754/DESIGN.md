@@ -225,6 +225,57 @@ is no more sudden than a press for five of eight vessels; at 0.7 s the three tha
 
 The oil poured off the water (puzzle 1), let go with k g left in the beaker, a win = every goal met after the water pour. On
 the 1739 tip with today's plan: 60 fps 3.0 to 4.0 g, 45 fps 3.5 to 5.0 g (the figures of TDD_1739: main 7.5 to 8.5 / 7.0 to 8.5).
-**With 1754's plan (1 s, turn to 150 deg, turn-on): 2.5 to 4.0 g at 60 and at 45 fps (1.5 g wide, one half gram wider than
-1739's at 60, equal at 45 in width).** Out of it: above, oil in B; below, water in C.
+**WITHDRAWN (2026-12-30): the claim "2.5 to 4.0 g" for 1754's plan was a stale read.** Re-run, 1754's plan (150 deg, 2 lab s, turn-on at 0.8) has no winning frame at 60 or 45 fps (section 6).
 The half pour with the bead (puzzle 30) is Fl-2 in the findings ledger: main and plan lose the bead at the same moment.
+
+## 6. Round five (2026-12-30): the bar is the way; the stream's level flow, measured against main and the plan as first drawn
+
+**The bar is the way: the law must reach the line the bar sets, whatever else it does.** The goal's margin (water 0.5 g or
+less in C) is what the pour is held to; main reaches the line with 0.077 g. Everything below is measured in a probe build
+(`flow-pourprobe`, never landed), 150 deg turn, `POUR_SECONDS` 2 lab s (1 s on the screen's clock), at 60 and 45 fps.
+
+**The clock.** S and the end tau are in LAB seconds; a hand's pour runs the lab at twice the screen's clock (`POUR_PACE`).
+S = 1.05 lab s is 0.525 s of screen time for the mean stream; the rise of the tilt and the tail add the rest, which is why the
+measured pour ends at 1.4 to 2.2 s. Every time below is in the screen's seconds from the press (stream starts about 0.52 s).
+End tau 0.25 / 0.3 / 0.4 lab s = 0.125 / 0.15 / 0.2 s of the screen's clock.
+
+**The law ("level flow").** demand = min( what was to pour when the stream began / S , what is left above the line / tau_end ), 0
+once the line is reached. "What was to pour" is down to the bar's line, or all that is held when no bar. S = 1.05 for all vessels
+(no table by vessel). Earlier forms, withdrawn: the last-share law (the last fifth of a 29 mL pour at 350 mL/s is 17 ms, the
+hand turns back only at the let-go acceleration: all the water went, 33.6 g at 60 fps) and plain rem/tau (0.25: crucible 1.77 s,
+bar 0.446 g, no let-go window; 0.4: 1 window frame, crucible 2.4 s, only about 4 of 8 vessels under 1.5 s).
+
+| | main | plan as first drawn (1 s, 150 deg, turn-on) | level, end tau 0.25 | level, 0.3 (0.15 s) | level, 0.4 |
+|---|---|---|---|---|---|
+| water in C, worst of the five aims, 60 / 45 fps (limit 0.5 g) | 0.077 / 0.077 | 1.10 / 1.10 (fails) | 0.23 / 0.27 | 0.077 / 0.077 | 0.001 / 0.001 |
+| plain water pour, 44.05 g asked, clear of a snap (60 / 45 fps) | 44.25 / 44.26 | 44.98 / 44.87 | 44.13 / 44.12 | 43.98 / 44.01 | 43.94 / 43.94 |
+| puzzle 1's oil window, winning held frames, 60 / 45 fps | 2 / 2 | 0 / 0 | 2 / 1 | 2 / 1 | 2 / 1 |
+| beaker (60 fps; 45 in brackets) | 3.27 (3.29) | 1.47 (1.40) | 1.75 (1.73) | 1.87 (1.84) | 2.18 (2.20) |
+| conical flask | 3.45 (3.40) | 1.33 (1.31) | 1.53 (1.53) | 1.55 (1.58) | 1.65 (1.64) |
+| round flask | 3.40 (3.38) | 1.33 (1.29) | 1.57 (1.58) | 1.62 (1.62) | 1.87 (1.89) |
+| bottle | 3.07 (3.20) | 1.30 (1.18) | 1.43 (1.44) | 1.47 (1.49) | 1.55 (1.56) |
+| crucible | 3.05 (3.04) | 1.33 (1.36) | 2.08 (2.09) | 2.22 (2.69) | 2.57 (2.80) |
+| foam cup | 4.88 (4.96) | 1.40 (1.42) | 2.00 (2.00) | 2.22 (2.20) | 2.52 (2.51) |
+| measuring cylinder | 9.50 (9.56) | 1.33 (1.36) | 1.75 (1.80) | 1.73 (1.78) | 1.95 (1.96) |
+| test tube | 5.30 (5.29) | 1.33 (1.27) | 1.65 (1.64) | 1.92 (1.93) | 1.85 (1.84) |
+
+(the time of the last change of what is held; main's pours last 3 to 9.5 s; the oil window frames are the held-frame counts
+from the press, main at 60 / 45 fps: 78 and 79 / 58 and 59; the level law at 51 and 52 / 39)
+
+The plain water pour (an aim 40 px under the line, 44.05 mL asked) is reached by every variant to within 1 g; deeper aims (88
+and 132 mL asked) reach the whole 50 g of water in the beaker in all (the bar's top is the vessel's own contents).
+
+**Calm.** The tilt is traced frame by frame for all eight vessels (end tau 0.1, the calibration run; two rounds a frame, so the
+printed value repeats): one rise, one peak, one fall for the beaker (0.425 to 0.667, down to 0.587), the same for the others; the
+crucible's tilt rises steadily 0.145 to 0.55 with no turning back; at the very last 4 samples it ripples by 0.017 (the stop). No turning back
+and forth otherwise.
+
+**What I would take: level flow, S = 1.05, end tau 0.3 lab s (0.15 s of the screen's clock).** It keeps the bar exactly where main has it (0.077 g,
+the same at both rates), the plain water pour within 0.1 g, the let-go window (two frames at 60, one at 45, against main's two at both), and it brings the
+eight vessels from 3.05 to 9.5 s on main to 1.47 to 2.22 s (60 fps; the crucible 2.69 s at 45). It does not reach 1.5 s on seven of the eight: the plan as
+first drawn does (1.30 to 1.47 s) but loses the bar (1.10 g) and the whole window. End tau 0.25 gives 0.1 s on most, 2.08 at the crucible, with the bar at 0.23 / 0.27 g
+(half of the 0.5 g limit used). The crucible and the foam cup (2.0 to 2.2 s) are the tail's: their tilt rises slowly (a wide, shallow vessel pours at a low tilt for a long time).
+A shorter 1.5 s for them would need either the tilt's rise itself quicker or the bar's margin spent; neither is in this paper.
+
+**What is not measured:** the tap's way into this pour (the first stream's rise under 1739's let-go); the hint (two sentences at most) and the goal's margin
+(the water limit 0.5 g to what the user chooses) are Judge's to decide.
