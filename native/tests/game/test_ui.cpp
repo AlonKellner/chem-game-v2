@@ -4313,6 +4313,7 @@ TEST_CASE("probe: pour solids by hand") {
 			prev = l;
 			left = l;
 		}
+		{ std::string sp; for (const lab::SubstanceView &s : p.item("acid").contents) if (s.g > 1e-4) sp += s.species + " " + std::to_string(s.g) + "; "; std::printf("LEFT %s\n", sp.c_str()); }
 		std::printf("SOLID %-20s %6.1f g: first %.2f  90%% %.2f  99%% %.2f  99.9%% %.2f  last change %.2f  left %.3f g\n", v.name, all, t_first, t90, t99, t999, t_last, left);
 	}
 }

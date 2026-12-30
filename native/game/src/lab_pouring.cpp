@@ -3992,7 +3992,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
 		over = x.grown > 0.0 ? std::min(over, wet) : over;
 		if (sediment > 0.0) { // (Stage 1167: its bed's pores keep theirs)
-			over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0));
+			if (std::getenv("PROBE_NOKEEP") == nullptr) { over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0)); }
 		}
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
@@ -4001,10 +4001,10 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	// (Stage 475, GAME_SPEC §13; the user, 2026-12-14: "they should pour last, after all liquid layers") the bed waits
 	// under its liquid while any runs over the lip (a film its tension holds there runs none)
 	// (Stage 554: a block stays where it grew)
-	if (l.solid && l.solid_head > 0.0 && !block(x) && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) {
+	if (l.solid && l.solid_head > 0.0 && !block(x) && (std::getenv("PROBE_NOWAIT") != nullptr || !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s)))) {
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
-		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+		p.solids = packed * std::min(std::getenv("PROBE_NOHEAD") != nullptr ? 1e9 : contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
 	}
 	return p;
 }
