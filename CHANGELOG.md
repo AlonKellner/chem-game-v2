@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-30, Stage 1757; the four pour bars by nearness)
-
-- `docs/TDD_1757_BARS_BY_NEARNESS.md`. **The bar nearest the pointer is whole, the other three half** (the user, 2026-12-29): before the press the nearest column of the faint pair 62 %, the other 31 %; after it the nearest bar 100 %, the others 50 %; a running pour all four at a quarter; the words and the target's line whole. Every change is eased (no step over 5 % a frame) and a pointer lying between two bars never flips the choice. At the let-go the bars no longer vanish in one frame: they ease out over a third of a second, dropped at once where the view or the bench changed, taken up by the live pair where it is pressed again.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1757.0 (2026-12-30, Stage 1757; the four pour bars by nearness)
+
+- `docs/TDD_1757_BARS_BY_NEARNESS.md`. **The bar nearest the pointer is whole, the other three half** (the user, 2026-12-29): before the press the nearest column of the faint pair 62 %, the other 31 %; after it the nearest bar 100 %, the others 50 %; a running pour all four at a quarter; the words and the target's line whole. Every change is eased (no step over 5 % a frame) and a pointer lying between two bars never flips the choice. At the let-go the bars no longer vanish in one frame: they ease out over a third of a second, dropped at once where the view or the bench changed, taken up by the live pair where it is pressed again.
 
 ## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
 
