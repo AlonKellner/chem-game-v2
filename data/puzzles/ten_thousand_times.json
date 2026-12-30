@@ -21,6 +21,12 @@
 				23
 			],
 			"label": "hydrochloric acid, pH 0",
+			"labels": [
+				{
+					"type": "given",
+					"text": "hydrochloric acid, pH 0"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 40
@@ -92,6 +98,12 @@
 				21
 			],
 			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 300

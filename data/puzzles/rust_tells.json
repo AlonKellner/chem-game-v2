@@ -25,6 +25,13 @@
 				16
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "strong acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 25
@@ -32,14 +39,7 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.025
 				}
-			},
-			"labels": [
-				{
-					"type": "mystery",
-					"text": "strong acid",
-					"right": true
-				}
-			]
+			}
 		},
 		{
 			"id": "cup_2",
@@ -53,6 +53,13 @@
 				16
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "strong acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 30
@@ -60,14 +67,7 @@
 				"acetic_acid_aq": {
 					"mol": 0.03
 				}
-			},
-			"labels": [
-				{
-					"type": "mystery",
-					"text": "strong acid",
-					"right": false
-				}
-			]
+			}
 		},
 		{
 			"id": "cup_3",
@@ -81,6 +81,13 @@
 				16
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "strong acid",
+					"right": false
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 24
@@ -88,14 +95,7 @@
 				"acetic_acid_aq": {
 					"mol": 0.024
 				}
-			},
-			"labels": [
-				{
-					"type": "mystery",
-					"text": "strong acid",
-					"right": false
-				}
-			]
+			}
 		},
 		{
 			"id": "cup_4",
@@ -109,6 +109,13 @@
 				16
 			],
 			"label": "cup",
+			"labels": [
+				{
+					"type": "mystery",
+					"text": "strong acid",
+					"right": true
+				}
+			],
 			"contents": {
 				"water": {
 					"g": 31
@@ -116,14 +123,7 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.031
 				}
-			},
-			"labels": [
-				{
-					"type": "mystery",
-					"text": "strong acid",
-					"right": true
-				}
-			]
+			}
 		},
 		{
 			"id": "chalk",
@@ -137,6 +137,12 @@
 				16
 			],
 			"label": "chalk",
+			"labels": [
+				{
+					"type": "given",
+					"text": "chalk"
+				}
+			],
 			"contents": {
 				"calcium_carbonate": {
 					"g": 1,
@@ -156,6 +162,12 @@
 				16
 			],
 			"label": "rust",
+			"labels": [
+				{
+					"type": "given",
+					"text": "rust"
+				}
+			],
 			"contents": {
 				"iron_iii_hydroxide": {
 					"g": 0.5,

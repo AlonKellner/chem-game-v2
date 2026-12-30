@@ -412,7 +412,7 @@
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
-   "bench": "4eaad9e58f73cb3e",
+   "bench": "7fb591e1e7b5bfa0",
    "says": "differs",
    "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
    "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
@@ -420,11 +420,10 @@
   "47": {
    "id": "ten_thousand_times",
    "text": "9887e0cf53fd55e6",
-   "bench": "fd016a7d43ad0b27",
+   "bench": "476826a33f39b948",
    "says": "differs",
    "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
-   "owner": "Judge",
-   "until": "2027-01-05"
+   "allowed": "the Judge, 2026-12-30"
   },
   "48": {
    "id": "green",
@@ -438,7 +437,7 @@
   "50": {
    "id": "rust_tells",
    "text": "26f8a1c29c5203bd",
-   "bench": "afd5a6ab8ed49a09",
+   "bench": "fa65055773081a22",
    "says": "same"
   },
   "51": {
