@@ -1,7 +1,7 @@
 # Stage 1763: two puzzles: 17, up to the mark, and 20, the balloon on the empty flask
 
 **Why.** The fourth group of the approved walk-throughs that were not in the game (the user, 2026-12-29T18:03:44Z and 18:05:44Z; Stages 1760 to 1762 are
-the first three). 17 stands before 17a, 20 after 19a, both in the section of room and weight.
+the first three). 17 stands before 17a, 20 after 19a, first and last in the section of room and weight, whose summary now speaks of gases too.
 
 **What changes.** Data only: two benches (`up_to_the_mark`, `empty_flask`), their catalogue rows, design rows and steps.
 
@@ -18,7 +18,7 @@ the first three). 17 stands before 17a, 20 after 19a, both in the section of roo
 | Puzzle | Goal | Scripted solution | The tempting way |
 |---|---|---|---|
 | 17 | within 0.3 mL of the mark | 26.5 g of beads | none: there is no water |
-| 20 | 60 mL, at most 3 mg each of water and steam | 68 mL at 90 C, 75 at 100 C, 115 at 164 C, where half an hour of the low flame leaves it; under 1 mg | the water flask: 34 mL at 90 C, 45 at 97 C, 13 and 28 mg of water |
+| 20 | 60 mL, at most 3 mg each of water and steam | 68 mL at 90 C, 75 at 100 C, 115 at 164 C, where half an hour of the low flame leaves it; under 1 mg | the water flask: 34 mL at 90 C, 45 at 97 C, 13 and 28 mg of water; boiled on over a flame at 0.3 it passes 60 mL full of steam and bursts within a minute |
 
 20's glass over the low flame is strained to half of what cracks it and no more in half an hour; over a full flame it cracked at 48 s, at about 130 C, long
 after the 60 mL. The hint says a low flame.
@@ -26,7 +26,7 @@ after the 60 mL. The hint says a low flame.
 ## Tests
 
 `native/tests/game/test_puzzles_1763.cpp`: 17 by handfuls, and past the mark; 20 on the empty flask, left on the flame, fallen back; 20 on the water, hot
-and boiled. PZ1 plays each solution.
+and boiled, past 60 mL with steam and water in it. PZ1 plays each solution.
 
 ## Not covered
 

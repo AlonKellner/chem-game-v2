@@ -59,8 +59,8 @@
 		{
 			"id": "room",
 			"title": "How much room",
-			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume.",
-			"explain": "Every solid and liquid takes up room, its volume. Density is the weight of each unit of volume: water has about 1 g in each mL, aluminium 2.7 g, iron 7.9 g and lead 11.3 g. A lump that sinks pushes the water up by exactly its own volume, so a marked glass measures even an odd shape. Weight changes with how much you have, but density does not, so it helps tell what a thing is."
+			"summary": "What a thing is shows in its weight for its size, not in its weight alone. A lump in water raises it by its own volume. Heated, a gas swells a great deal, a liquid hardly at all.",
+			"explain": "Every solid and liquid takes up room, its volume. Density is the weight of each unit of volume: water has about 1 g in each mL, aluminium 2.7 g, iron 7.9 g and lead 11.3 g. A lump that sinks pushes the water up by exactly its own volume, so a marked glass measures even an odd shape. Weight changes with how much you have, but density does not, so it helps tell what a thing is. Air takes up room too, even in a flask that looks empty: warmed from 20 to 90 °C it swells by about a quarter, while water swells by only a few hundredths."
 		},
 		{
 			"id": "base",
@@ -359,22 +359,6 @@
 			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It may dip a few degrees below 0 °C first, then jump back to 0 °C as the ice starts; it waits there while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
 		},
 		{
-			"id": "empty_flask",
-			"title": "The balloon on the empty flask",
-			"number": 20,
-			"summary": "A balloon of 60 mL or more, with no steam in it.",
-			"kind": "R",
-			"section": "room",
-			"bench": "puzzles/empty_flask.json",
-			"tutorial": null,
-			"hints": [
-				"Put the balloon on the flask of water and warm it, without letting it boil. How much does the balloon grow?",
-				"Hot water swells very little. Is there anything in the other flask?",
-				"Put the balloon on the empty flask and warm it over a low flame until the flask is at 90 °C or more."
-			],
-			"explain": "First: the balloon on the flask of water, over the flame. At 90 °C it holds about 35 mL, and that is the little air over the water, and steam; boiled, it fills with steam, which was not asked. Then: is anything in the empty flask? Whatever is in the room is in the flask too. Solved: the balloon on the empty flask, over a low flame. At 90 °C it holds 68 mL. Fire off, and it falls back. Air is a material too. Heated, a gas swells a great deal, and a liquid hardly at all."
-		},
-		{
 			"id": "too_little_water",
 			"title": "Too little water",
 			"number": 21,
@@ -645,6 +629,22 @@
 				"Stand each cup on the scale: the heavier ones hold salt water. The jugs' labels give each one's grams in each mL."
 			],
 			"explain": "First: they look alike and are equally full. Then: as in 18's first set, the same room means the weight tells what it is. Solved: each cup on the scale. The salt water cups weigh 3.6 g more than the water cups, for the same 50 mL. The heavier are salt water. Salt water is heavier for its size than water."
+		},
+		{
+			"id": "empty_flask",
+			"title": "The balloon on the empty flask",
+			"number": 20,
+			"summary": "A balloon of 60 mL or more, with no steam in it.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/empty_flask.json",
+			"tutorial": null,
+			"hints": [
+				"Put the balloon on the flask of water and warm it, without letting it boil. How much does the balloon grow?",
+				"Hot water swells very little. Is there anything in the other flask?",
+				"Put the balloon on the empty flask and warm it over a low flame until the flask is at 90 °C or more."
+			],
+			"explain": "First: the balloon on the flask of water, over the flame. At 90 °C it holds about 35 mL, and that is the little air over the water, and steam; boiled, it fills with steam, which was not asked. Then: is anything in the empty flask? Whatever is in the room is in the flask too. Solved: the balloon on the empty flask, over a low flame. At 90 °C it holds 68 mL. Fire off, and it falls back. Air is a material too. Heated, a gas swells a great deal, and a liquid hardly at all."
 		},
 		{
 			"id": "chalk_with_acid",

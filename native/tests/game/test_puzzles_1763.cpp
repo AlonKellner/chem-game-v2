@@ -49,6 +49,9 @@ double off_mark(const lab::Lab &l) {
 	return ml.value_or(0.0);
 }
 // the balloon on FLASK, the burner under it at VALVE until the flask is at C
+double in_balloon(const lab::Lab &l, const char *what) {
+	return lab::measure(l.view(), lab::Quantity{ "balloon", what, "g" }).value_or(0.0);
+}
 void heated(lab::Lab &l, const char *flask, double valve, double c) {
 	must(l, { { "do", "attach" }, { "item", "balloon" }, { "to", flask } });
 	must(l, { { "do", "heat" }, { "burner", "burner" }, { "vessel", flask } });
@@ -99,9 +102,22 @@ TEST_CASE("puzzles: 20, the balloon on the empty flask: on the water it grows ha
 	MESSAGE("90 C: " << item(*l, "balloon").gas_ml << " mL");
 	CHECK(item(*l, "balloon").gas_ml < 45.0);
 	CHECK_FALSE(all_met(*l));
-	for (int k = 0; k < 90; ++k) { // boiled, looked at every two seconds
-		wait_s(*l, 2);
+	double most = 0;
+	int wet = 0;
+	for (int k = 0; k < 240; ++k) { // boiled, looked at twice a second, until the balloon bursts
+		wait_s(*l, 0.5);
 		CHECK_FALSE(all_met(*l));
+		if (item(*l, "balloon").burst) {
+			break;
+		}
+		const double ml = item(*l, "balloon").gas_ml;
+		most = std::max(most, ml);
+		if (ml > 60.0) { // (big enough, and what the goal does not take is in it)
+			++wet;
+			CHECK(in_balloon(*l, "water") + in_balloon(*l, "steam") > 0.02);
+		}
 	}
+	MESSAGE("boiled: " << most << " mL at most, " << wet << " looks past 60 mL");
+	CHECK(most > 60.0);
 	CHECK(item(*l, "water").celsius > 99.0);
 }
