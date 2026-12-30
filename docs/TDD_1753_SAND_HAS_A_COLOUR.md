@@ -126,6 +126,10 @@ heap all but vanished: "clear, like glass".
   Before: the giver to 0.102 in its first frame (0.047), the taker to 0.197 (0.046), and each a second jolt as the ease
   ended before the fall.
 
+passes on base: wet powders: a damp heap half tipped out, what it keeps drawn from as wet as it was, not wetter at once (Stage 1753): main draws a damp heap in its wet colour throughout (Stage 457), so a tip moves no row there; the jump it catches is this stage's own ease's (0.047 in the first frame before its mend)
+
+passes on base: wet powders: damp sand tipped onto a heap as damp stays as damp, never drier at once and then darkening (Stage 1753): main draws a damp heap in its wet colour throughout (Stage 457), so a tip moves no row there; the jump it catches is this stage's own ease's (0.046 in the first frame before its mend)
+
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main
 52fac10ad and this branch, the Mac's GPU): main's sand as white as the chalk; 1753's tan dry, darker with 10 mL of water
