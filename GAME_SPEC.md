@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1755.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1755.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8191,13 +8191,14 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card (but for the straight sweep along the shelf, where a pointer moving straight along it sees an outline at 1 of 7 stops: the card of the vessel the pointer just left holds the hover, Stage 779, for the follow-up stage "a card must not take the hover"); a hovered, held, pour-target or stirred vessel's ring fades from full at 36 thousand cells (0.3 of the limit, so a held 250 mL beaker is below full at 4x) to none at 120 thousand cells (about 2 ms on the dev Mac), its level easing to 0 and back (a vessel seen very close has no outline on hover; a chosen one's ring is as it was before); a chosen vessel is outlined in full at any zoom, and so is a held (a pour's tilted source too, its ring turned with the glass), pour-target or stirred one where its ring is not dear.
 - **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
   complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
   elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
   what stands in or on it and moves with it (on its mouth, standing in it, held in its places): a white line 4 px wide,
   2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
   monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
-  0.15 s of the screen's own time; what is in hand has none.
+  0.15 s of the screen's own time; what is in hand is outlined in full where its ring is not dear, see Hover above (a pour's tilted source too: the ring turns with the glass).
 - **The look: the approved mockup** (Stage 779, `docs/TDD_779_THE_MOCKUP.md`; the user, 2026-12-22: "it doesn't look like
   the mockup, which was way more pretty"; the inbox, question 335: the mockup's choice in each of nine differences). No
   top bar: the room is the whole screen's, the bench's front down to its foot. **The goal list** at the top left (§13.5), a row for each
@@ -8207,12 +8208,12 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
-  empty vessel or a thing its picture. **What is chosen, and what the pointer is over, is told on a card beside it**,
+  empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
   a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
   level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
   solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
   upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
-  chosen or hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
+  hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
   pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
   "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
 
