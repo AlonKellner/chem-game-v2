@@ -164,6 +164,24 @@ TEST_CASE("puzzles: 63, blue from red copper: burnt black, into warm acid, coole
 	CHECK(all_met(*l));
 }
 
+TEST_CASE("puzzles: 63, blue from red copper: forgotten on the flame until it is dry and white, the bench's water brings the crystals back (Stage 1760)") {
+	auto l = bench("blue_from_red");
+	heat(*l, "crucible", 1);
+	wait_s(*l, 600);
+	off(*l);
+	stir(*l, "acid", true);
+	tip(*l, "crucible", "acid", "copper_oxide");
+	heat_to(*l, "acid", 95);
+	wait_s(*l, 1200);
+	off(*l);
+	CHECK(grams_in(*l, "acid", "water") < 2.0); // (dry, or all but)
+	CHECK(grams_in(*l, "acid", "copper_sulfate_pentahydrate") < 0.1);
+	must(*l, { { "do", "wait_until" }, { "item", "acid" }, { "below_c", 60 }, { "timeout", 7200 } });
+	pour(*l, "water", "acid");
+	must(*l, { { "do", "wait_until" }, { "item", "acid" }, { "below_c", 25 }, { "timeout", 7200 } });
+	CHECK(grams_in(*l, "acid", "copper_sulfate_pentahydrate") > 4.0);
+}
+
 TEST_CASE("puzzles: 63, blue from red copper: the acid, hot, takes none of the copper as it is, and the pinch alone is not the goal (Stage 1760)") {
 	auto l = bench("blue_from_red");
 	stir(*l, "acid", true);

@@ -494,16 +494,15 @@
    "bench": "830f520aec29bf05",
    "says": "differs",
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
-   "owner": "Judge",
-   "until": "2027-01-05"
+   "allowed": "the Judge, 2026-12-30"
   },
   "63": {
    "id": "blue_from_red",
    "text": "0258ed077c5663b0",
-   "bench": "6eed00f31201fd01",
+   "bench": "5691db56805644be",
    "says": "differs",
-   "differs": "4 g of copper in a porcelain crucible for 1 g on a dish; no cold bath and no boiling down: 1 g gives no crystals and a beaker put into ice from the boil cracks",
-   "allowed": "the Judge, 2026-12-30 (3 g or more, a step cut)"
+   "differs": "4 g of copper in a porcelain crucible for 1 g on a dish; no cold bath and no boiling down: 1 g gives no crystals and a beaker put into ice from the boil cracks; 30 g of water for a cup boiled dry",
+   "allowed": "the Judge, 2026-12-30 (3 g or more, a step cut; the water told in the ask)"
   },
   "63a": {
    "id": "who_goes_first",

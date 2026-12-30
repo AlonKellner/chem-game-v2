@@ -1300,7 +1300,7 @@ piece 3 %: so fine powder and a real flame. Black copper powder into hot acid ra
 Built (Year1's Stage 1760, 2026-12-30) with 4 g of copper in a porcelain crucible, not 1 g on a dish, and without the cold bath and the boiling down:
 1 g gave no crystals (24 g of water at 21 °C holds all of it), and a beaker put into ice straight from the boil cracks and is lost. Ten minutes of flame
 leave 0.03 g of red; the black goes into 40 g of water with 75 mmol of acid by the time it boils; cooled in the room and stirred, with a pinch of
-crystals, 9.5 g of blue crystals lie on the paper.
+crystals, 9.5 g of blue crystals lie on the paper. 30 g of water stands there for a cup boiled dry.
 
 **Round 3:** after 62a and 62b this is no longer a leap: the player has burnt copper black and seen the black go into acid as blue.
 

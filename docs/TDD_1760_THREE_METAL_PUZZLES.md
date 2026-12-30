@@ -12,7 +12,7 @@ red; fire turns the red black; a more willing metal puts a less willing one back
 | Puzzle | Written | Built | Why |
 |---|---|---|---|
 | 62b | thin acid, a burner | the same, and 50 g of water | the walk-through's "Water: both stay" needs water to try |
-| 63 | 1 g of copper on a dish, boil down, the cold bath | 4 g in a porcelain crucible, neither boiled down nor put in ice | 1 g gives no crystals from 24 g of water at 21 C; a dish of glass is not for a full flame; a beaker put into ice from the boil cracked, and all was lost |
+| 63 | 1 g of copper on a dish, boil down, the cold bath | 4 g in a porcelain crucible, neither boiled down nor put in ice; 30 g of water stands there | 1 g gives no crystals from 24 g of water at 21 C; a dish of glass is not for a full flame; a beaker put into ice from the boil cracked, and all was lost; the water is for a cup boiled dry |
 | 63a | "everything in the dish dissolved, and say what is left" | what acid leaves, on the paper, its name on the funnel's label | together, the red never dissolves |
 
 63a's bench is secret (`limits.secret`): a goal with a `labelled` term is drawn as *labelled "copper"* on an open bench, which is the answer.
@@ -28,12 +28,15 @@ red; fire turns the red black; a more willing metal puts a less willing one back
 62b's limits were 0.95 g and 0.01 g in the first draft and 63a's 0.10 g and 0.01 g. They were set anew before the game's tests were run, after trial
 runs of the chemistry, so that a player has at least twice the room (the Judge, 2026-12-30): both ways, since 63a's copper is asked for more of.
 
-Time of the lab, by script: 62b 18 min, 63 73 min (ten of flame, most of the rest cooling, which the clock speeds up), 63a 20 min.
+Time of the lab, by script: 62b 18 min, 63 73 min (ten of flame, most of the rest cooling, which the clock speeds up), 63a 20 min. At the clock's 60x stop 63's 73 min are 73 s.
+
+**Waiting too long in 63 loses nothing** (trial runs, `chem_tool`): boiled 8 min and not 3, 15.4 g; boiled 15 min, dry and white at 469 C, the glass
+at 77 % of what cracks it, then the bench's water poured on at 60 C: 8.6 g; three hours of growing are only a longer wait.
 
 ## Tests (`native/tests/game/test_puzzles_1760.cpp`)
 
 - 62b: the solution; the paper, dry or with water, keeps both; burnt dry for 15 min first, 0.29 g of red is left and the goal is not met.
-- 63: the solution, at least twice the goal; copper as it is in hot acid stays, and the pinch alone does not win.
+- 63: the solution, at least twice the goal; boiled dry and wetted again, still past the goal; copper as it is in hot acid stays, and the pinch alone does not win.
 - 63a: each powder alone goes; together red is left, met once it is named copper, not unnamed, "iron" or "black copper powder"; the powders on the
   paper as they are do not win; the screen never says the name it asks for.
 - The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables. PZ1 plays each solution on the
