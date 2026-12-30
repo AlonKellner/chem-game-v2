@@ -1181,13 +1181,32 @@ std::vector<int> Ui::Impl::joined_to(const std::vector<int> &complex) const {
 	return out;
 }
 
+// (Stage 1749, review) where the glass is drawn, not where `drawn` leaves it: `seen` (on its way, risen), turned about its lip
+// by `turn_drawn` as the painter turns it, or upside down over a vessel it pours into
+Ui::Impl::FocusPart Ui::Impl::focus_part(int j) const {
+	FocusPart p;
+	const ItemView &v = view.items[static_cast<size_t>(j)];
+	const Rect room = seen(j);
+	p.at = on_screen(room);
+	p.flipped = v.inverted && v.pours_into >= 0;
+	float lip_x = 0.0f, lip_y = 0.0f;
+	int side = 1;
+	if (!p.flipped && turn_drawn(j, room, p.angle, lip_x, lip_y, side) && std::fabs(p.angle) > 1.0e-4f) {
+		const Rect q = on_screen(Rect{ lip_x, lip_y, 0.0f, 0.0f });
+		p.pivot_x = q.x;
+		p.pivot_y = q.y;
+	} else {
+		p.angle = 0.0f;
+	}
+	return p;
+}
+
 std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, float width) const {
 	std::string key = text_of("%.2f", width);
 	for (const int j : parts) {
-		const ItemView &v = view.items[static_cast<size_t>(j)];
-		const Rect r = on_screen(drawn(j));
-		char at[160];
-		std::snprintf(at, sizeof at, "|%d %.2f %.2f %.2f %.2f %.4f %d", j, r.x, r.y, r.w, r.h, v.tilt, v.inverted ? 1 : 0);
+		const FocusPart f = focus_part(j);
+		char at[200];
+		std::snprintf(at, sizeof at, "|%d %.2f %.2f %.2f %.2f %.4f %.2f %.2f %d", j, f.at.x, f.at.y, f.at.w, f.at.h, f.angle, f.pivot_x, f.pivot_y, f.flipped ? 1 : 0);
 		key += at;
 	}
 	return key;
@@ -1205,8 +1224,13 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> F
 	const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
 	float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
 	for (const int j : parts) {
-		const Rect d = on_screen(drawn(j)); // (the screen's pixels: the ring as thick at any zoom)
-		l = std::min(l, d.x), t = std::min(t, d.y), r = std::max(r, d.x + d.w), b = std::max(b, d.y + d.h);
+		const FocusPart f = focus_part(j); // (the screen's pixels: the ring as thick at any zoom)
+		const float c = std::cos(f.angle), sn = std::sin(f.angle);
+		for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
+			const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * c - (k[1] - f.pivot_y) * sn;
+			const float y = f.angle == 0.0f ? k[1] : f.pivot_y + (k[0] - f.pivot_x) * sn + (k[1] - f.pivot_y) * c;
+			l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
+		}
 	}
 	// (within the view's part of the screen: what the view puts past it is not seen)
 	const int x0 = static_cast<int>(std::floor(std::max(l - reach, VIEWED.x))), y0 = static_cast<int>(std::floor(std::max(t - reach, VIEWED.y)));
@@ -1219,20 +1243,31 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, float width) const -> F
 	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
 	for (const int j : parts) {
 		const ItemView &v = view.items[static_cast<size_t>(j)];
-		const Rect at = on_screen(drawn(j));
+		const FocusPart f = focus_part(j);
+		const Rect &at = f.at;
 		const glass::Vessel *g = glass_of(v);
-		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f && v.tilt == 0.0 && !v.inverted;
-		const int ya = std::max(0, static_cast<int>(std::floor(at.y)) - y0), yb = std::min(h, static_cast<int>(std::ceil(at.y + at.h)) - y0);
-		for (int y = ya; y < yb; ++y) {
-			const float mid = static_cast<float>(y + y0) + 0.5f;
-			float xa = at.x, xb = at.x + at.w;
-			if (shaped) {
-				const double cm = static_cast<double>(at.y + at.h - mid) * g->height / static_cast<double>(at.h);
-				const float half = static_cast<float>(g->radius_outside(cm) * static_cast<double>(at.h) / g->height);
-				xa = at.cx() - half;
-				xb = at.cx() + half;
-			}
-			for (int x = std::max(0, static_cast<int>(std::ceil(xa - 0.5f)) - x0); x < w && static_cast<float>(x + x0) + 0.5f < xb; ++x) {
+		const bool shaped = g != nullptr && g->height > 0.0 && at.h > 0.0f;
+		const float c = std::cos(-f.angle), sn = std::sin(-f.angle);
+		for (int y = 0; y < h; ++y) {
+			for (int x = 0; x < w; ++x) {
+				float sx = static_cast<float>(x + x0) + 0.5f, sy = static_cast<float>(y + y0) + 0.5f;
+				if (f.angle != 0.0f) { // (turned back to where the glass stands upright)
+					const float dx = sx - f.pivot_x, dy = sy - f.pivot_y;
+					sx = f.pivot_x + dx * c - dy * sn;
+					sy = f.pivot_y + dx * sn + dy * c;
+				}
+				if (f.flipped) {
+					sy = 2.0f * at.cy() - sy;
+				}
+				if (sy < at.y || sy >= at.y + at.h || sx < at.x || sx >= at.x + at.w) {
+					continue;
+				}
+				if (shaped) {
+					const double cm = static_cast<double>(at.y + at.h - sy) * g->height / static_cast<double>(at.h);
+					if (std::fabs(sx - at.cx()) >= static_cast<float>(g->radius_outside(cm) * static_cast<double>(at.h) / g->height)) {
+						continue;
+					}
+				}
 				d[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = 0;
 			}
 		}

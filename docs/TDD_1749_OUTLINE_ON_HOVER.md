@@ -37,3 +37,7 @@ passes on base: tables front: a chosen vessel's card that changes its side as th
 
 
 passes on base: tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714): ported: it brings its card up by resting the pointer on the vessel, which main also shows; it holds the same readings on both sides (the new law only stops showing a card without the pointer)
+
+## The mend: where the outline stands
+
+The ring was cut from the item's resting rectangle and fell back to a box once the vessel tilted or flipped. It is now cut from `seen()` (where the glass is drawn) turned back about the lip's pivot, so held, pressed, held-over, tilting and let-go vessels are outlined round their own shape. Test: "hover outline: where it stands" (neck narrower than body, hovered, carried, held over, pressed, let go). It fails on base: no outline exists there.

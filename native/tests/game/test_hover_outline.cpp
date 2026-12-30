@@ -37,6 +37,61 @@ Ring ring_near(lab::Ui &ui, float cx, float cy, float reach) {
 	return out;
 }
 
+// where the white of an outline stands round a vessel: its box, and its width in a band at the top (the neck) and in the middle
+struct Shape {
+	float x0 = 1.0e9f, x1 = -1.0e9f, y0 = 1.0e9f, y1 = -1.0e9f, top = 0.0f, mid = 0.0f;
+	int rects = 0;
+};
+
+Shape ring_shape(lab::Ui &ui, const std::string &item, float margin = 22.0f, float hx = -1.0f, float hy = -1.0f) {
+	Shape s;
+	lab::a11y::Element box;
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name == "item:" + item) {
+			box = e;
+		}
+	}
+	if (hx >= 0.0f) { // (a vessel in the hand is drawn where the hand carries it, its element where it was lifted from)
+		box.x = hx - 70.0f, box.y = hy - 150.0f, box.w = 140.0f, box.h = 210.0f;
+		margin = 0.0f;
+	}
+	std::vector<lab::DrawCommand> rs;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::min(c.w, c.h) <= 6.0f && (c.color & 0xffu) > 0 &&
+				c.x >= box.x - margin && c.x + c.w <= box.x + box.w + margin && c.y >= box.y - margin && c.y + c.h <= box.y + box.h + margin) {
+			rs.push_back(c);
+			s.x0 = std::min(s.x0, c.x), s.x1 = std::max(s.x1, c.x + c.w), s.y0 = std::min(s.y0, c.y), s.y1 = std::max(s.y1, c.y + c.h);
+		}
+	}
+	s.rects = static_cast<int>(rs.size());
+	const float h = s.y1 - s.y0;
+	const auto band = [&](float from, float to) {
+		float lo = 1.0e9f, hi = -1.0e9f;
+		for (const lab::DrawCommand &c : rs) {
+			if (c.y + c.h > s.y0 + from * h && c.y < s.y0 + to * h) {
+				lo = std::min(lo, c.x), hi = std::max(hi, c.x + c.w);
+			}
+		}
+		return hi - lo;
+	};
+	s.top = band(0.02f, 0.08f);
+	s.mid = band(0.55f, 0.65f);
+	return s;
+}
+
+// the outline follows the glass: a flask or a bottle is narrow at its neck and wide in its body, a box is not
+void follows_glass(lab::Ui &ui, const std::string &item, const std::string &state, bool upright = true) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(ui, "item:" + item, x, y));
+	const Shape s = ring_shape(ui, item);
+	REQUIRE_MESSAGE(s.rects > 0, item << " " << state << ": no outline");
+	CHECK_MESSAGE(s.top < 0.8f * s.mid, item << " " << state << ": the outline is a box (neck " << s.top << " px, body " << s.mid << " px)");
+	if (upright) {
+		const float mx = (s.x0 + s.x1) / 2.0f;
+		CHECK_MESSAGE(std::fabs(mx - x) < 0.35f * (s.x1 - s.x0) + 10.0f, item << " " << state << ": the outline stands at " << mx << ", the vessel at " << x);
+	}
+}
+
 bool card_of(lab::Ui &ui, const std::string &name) { // its card's name line, then a reading in degrees
 	const lab::DrawList &d = ui.draw();
 	std::vector<std::string> t;
@@ -107,6 +162,51 @@ TEST_CASE("hover outline: the pointer on a vessel draws its outline, weaker than
 	frames(*ui, 40);
 	CHECK(ring_near(*ui, x, y, 90.0f).rects == 0);
 	CHECK_FALSE(card_of(*ui, "beaker"));
+}
+
+TEST_CASE("hover outline: where it stands: round the glass's own shape, neck narrower than body, hovered, held, held over, pressed and waiting, tilting, let go (Stage 1749)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float fx = 0.0f, fy = 0.0f, ax = 0.0f, ay = 0.0f, px = 960.0f, py = 100.0f;
+	REQUIRE(reach::locate(*ui, "item:flask", fx, fy));
+	REQUIRE(reach::locate(*ui, "item:acid", ax, ay));
+	walk(*ui, px, py, fx, fy);
+	frames(*ui, 40);
+	follows_glass(*ui, "flask", "hovered");
+	// the bottle in the hand, carried over the flask
+	walk(*ui, px, py, ax, ay);
+	ui->pointer(ax, ay, true);
+	ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 30; ++k) {
+		px = ax + (fx - ax) * static_cast<float>(k) / 30.0f;
+		py = ay + (fy - 160.0f - ay) * static_cast<float>(k) / 30.0f;
+		ui->pointer(px, py, false);
+		ui->frame(1.0 / 60.0);
+		if (k % 10 == 0) {
+			const Shape s = ring_shape(*ui, "acid", 0.0f, px, py);
+			CHECK_MESSAGE((s.rects > 0 && s.top < 0.8f * s.mid), "held: the bottle's outline is a box (neck " << s.top << ", body " << s.mid << ")");
+		}
+	}
+	frames(*ui, 30);
+	{
+		const Shape s = ring_shape(*ui, "acid", 0.0f, px, py);
+		REQUIRE_MESSAGE(s.rects > 0, "held over: no outline on the bottle");
+		CHECK_MESSAGE(s.top < 0.8f * s.mid, "held over: the bottle's outline is a box (neck " << s.top << ", body " << s.mid << ")");
+	}
+	ui->pointer(px, py, true); // pressed: waiting, then tilting
+	for (int k = 0; k < 150; ++k) {
+		ui->frame(1.0 / 60.0);
+		const Shape s = ring_shape(*ui, "acid", 0.0f, px, py);
+		CHECK_MESSAGE(s.rects > 0, "pressed, frame " << k << ": no outline on the bottle");
+		if (k < 20) { // still upright: the waiting before the turn
+			CHECK_MESSAGE(s.top < 0.8f * s.mid, "pressed and waiting, frame " << k << ": the bottle's outline is a box (neck " << s.top << ", body " << s.mid << ")");
+		}
+	}
+	ui->pointer(px, py, false);
+	frames(*ui, 5);
+	{
+		const Shape s = ring_shape(*ui, "acid", 0.0f, px, py);
+		CHECK_MESSAGE(s.rects > 0, "let go: no outline");
+	}
 }
 
 TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointer gone, and no card; the pointer back on it brings the card (Stage 1749)") {

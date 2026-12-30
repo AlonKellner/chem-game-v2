@@ -3108,6 +3108,12 @@ struct Ui::Impl {
 	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
 	FocusRing focus_ring(const std::vector<int> &parts, float width) const;
 	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
+	struct FocusPart {
+		Rect at; // (screen pixels, upright)
+		float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f; // (turned about its lip, screen pixels)
+		bool flipped = false;
+	};
+	FocusPart focus_part(int j) const;
 	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
 	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
 	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
