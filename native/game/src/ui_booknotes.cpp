@@ -1185,7 +1185,9 @@ std::vector<int> Ui::Impl::joined_to(const std::vector<int> &complex) const {
 Ui::Impl::FocusPart Ui::Impl::focus_part(int j) const {
 	FocusPart p;
 	const ItemView &v = view.items[static_cast<size_t>(j)];
-	const Rect room = seen(j);
+	// (the pour panel's source, while its command runs beside the frames, is painted where the panel holds it: the painter's rule)
+	const bool held_by_panel = alongside.on && j == alongside.drag && v.pours_into < 0 && alongside.over.w > 0.0f;
+	const Rect room = held_by_panel ? landed(j, alongside.over) : seen(j);
 	p.at = on_screen(room);
 	p.flipped = v.inverted && v.pours_into >= 0;
 	float lip_x = 0.0f, lip_y = 0.0f;

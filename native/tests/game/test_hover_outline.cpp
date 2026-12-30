@@ -403,6 +403,7 @@ std::unique_ptr<lab::Ui> two_beakers() {
 // A box: x0 y0 x1 y1
 struct Box {
 	float x0 = 1.0e9f, y0 = 1.0e9f, x1 = -1.0e9f, y1 = -1.0e9f;
+	int alpha = 0; // (ring_in: the strongest piece it took)
 	void add(float x, float y) { x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y); }
 };
 
@@ -431,6 +432,7 @@ Box ring_in(lab::Ui &ui, const Box &w) {
 		if ((c.color & 0xffu) > 0 &&
 				c.x >= w.x0 && c.x + c.w <= w.x1 && c.y >= w.y0 && c.y + c.h <= w.y1) {
 			r.add(c.x, c.y), r.add(c.x + c.w, c.y + c.h);
+			r.alpha = std::max(r.alpha, static_cast<int>(c.color & 0xffu));
 		}
 	}
 	return r;
@@ -490,6 +492,8 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
 	const Box r = ring_in(ui, w);
 	REQUIRE_MESSAGE(r.x1 > r.x0, id << " " << state << ": no outline near the glass at " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1);
+	// (and it is strong: a hover's 0.55 is 140 of 255; the old checks asked over 100, not any trace of white)
+	CHECK_MESSAGE(r.alpha > 100, id << " " << state << ": the outline near the glass is faint (strongest " << r.alpha << ")");
 	// how far beyond the glass a side may stand: 3 to 9 px upright (no ring on the glass itself); -1 to 9 where the glass is turned
 	// (the corners of a turned rectangle are not the glass's own shape)
 	const lab::OpticsScene &scene = ui.optics();
