@@ -236,3 +236,4 @@ rounded steps); the farthest-scale drag case pans in all four directions and hol
 the glide whole, with a case; the TDD carries the handover's facts. Left: the opening room's top and the strip's width (above); a case
 for a press on "fit" during a goal row's ease (the press sets `goal_view_on` false: owed to the barmarks stage); the table's rows and
 CHANGELOG line 6 still call the opening view as it was for benches, which holds; for puzzles they are the table above.
+- passes on base: `fit: a zoom out while the view glides to the fit takes the glide's remainder with it (Stage 1669)`: main's fit is at once (no glide to take along), so the view rests where the wheel left it there too; the case guards that the glide this stage adds is not paid on after a wheel.
