@@ -582,7 +582,17 @@ struct Frames final : OpticsFramesCore {
 				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
 				// with the state: here the pixel's it came from)
 				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
-				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
+				// (and only one whose picture differs from a neighbour's the way its part lies: an edge's, slip_edge; here the
+				// neighbour is the next of the samples, and one outside the carries' reach counts as differing)
+				const auto way = [](real v) { return to_double(v) > 0.0 ? 1 : to_double(v) < 0.0 ? -1 : 0; };
+				const auto edge = [&](int bx, int by) {
+					const int nr = fy / step_ - r0 + by, nc = fx / step_ - c0 + bx;
+					if (nr < 0 || nc < 0 || nr >= down || nc >= across) {
+						return true;
+					}
+					return seen_apart(seen_plain(from), seen_plain(was[static_cast<size_t>(nr) * static_cast<size_t>(across) + static_cast<size_t>(nc)]));
+				};
+				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0)) && (edge(way(carry_slip_to.x), 0) || edge(0, way(carry_slip_to.y)));
 				states_[i].s = carried_state(from, carry_key);
 				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: carried from (%d,%d), apart %d, slipped %d, waited here %d, came waited %d\n", f.number, fx + x_, fy + y_, apart ? 1 : 0, slipped ? 1 : 0, i < waited_.size() ? waited_[i] : -1, came < waited_.size() ? waited_[came] : -1); }
 				if (apart) {

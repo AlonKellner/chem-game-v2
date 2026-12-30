@@ -13621,11 +13621,13 @@ OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks throu
 OPTICS_THREAD float carry_reshaped = 0.0; // (Stage 1429: and, the body one reshaped (carried_reshaped), how many scenes back a pixel stepped is behind it; 0 none)
 OPTICS_THREAD float carry_slip = 0.0; // (Stage 1759: and, the body one turned, how far where its part was lies from the middle of the pixel it takes; 0 none)
 OPTICS_THREAD float carry_turning = 1.0; // (Stage 1759: and how many scenes in a row it has turned, this one the first)
+OPTICS_THREAD vec2 carry_slip_to = vec2(0.0, 0.0); // (Stage 1759: and which way from that middle it lies, x and y)
 vec3 carry_at(vec2 p, float size, bool carries) {
 	carry_over = false;
 	carry_reshaped = 0.0;
 	carry_slip = 0.0;
 	carry_turning = 1.0;
+	carry_slip_to = vec2(0.0, 0.0);
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -13678,6 +13680,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 					// that its turn shows anyway; marking those too cost the GPU some 7 % of a play, the user's limit 1.4 %)
 					bool own = floor(from.x) == floor(p.x) && floor(from.y) == floor(p.y);
 					carry_slip = own ? sqrt(sx * sx + sy * sy) : 0.0;
+					carry_slip_to = own ? vec2(sx, sy) : vec2(0.0, 0.0);
 					carry_turning = max(1.0, floor((c.x - floor(c.x)) * TURNING_PARTS + 0.5));
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
@@ -13710,6 +13713,11 @@ bool carry_slipped(float waited) {
 	return carry_slip > 0.0 && (min(waited, carry_turning - 1.0) + 1.0) * carry_slip >= CARRY_SLIP_MOST;
 }
 
+// (Stage 1759, slip_edge) The pixels whose pictures a slipped one's part lies between: the one it takes and its neighbours the way the
+// part lies from that one's middle (carry_slip_to), across and down (itself where it lies on the middle's line). A slip over
+// a flat picture shows what it showed, so only a pixel whose picture differs from a neighbour's that way (an edge) is
+// marked: a turn from rest moves a whole body a quarter of a pixel at once, far past the frame's MOVED_A_FRAME, and its
+// edges, the only pixels that changed, waited their turns among the rest (frame 854 of poured's upright close-up: 47 %)
 // The state a carried pixel starts from: the state `from` the pixel it came from had (its estimate, its history, its noise,
 // its frames and what it asks, as the anchor's of a view that moved, anchor_state), under a key that is no content's and
 // no arrival's (CARRIED: its beam is its own place's of before, which stands no more, so it is traced again on its tile's

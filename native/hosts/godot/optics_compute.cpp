@@ -620,7 +620,8 @@ void main() {
 		if (carry_reshaped > 0.0 || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
 			s.key.w = CARRIED_APART;
 		}
-		if (OPTICS_SLIP != 0 && carry_slipped(waited)) {
+		vec3 came_plain = vec3(came_seen.x, came_seen.y, came_seen.z);
+		if (OPTICS_SLIP != 0 && carry_slipped(waited) && (seen_apart(came_plain, imageLoad(anchor_seen, came + ivec2(int(sign(carry_slip_to.x)), 0)).xyz) || seen_apart(came_plain, imageLoad(anchor_seen, came + ivec2(0, int(sign(carry_slip_to.y)))).xyz))) { // (an edge's: slip_edge)
 			s.key.w = CARRIED_BEHIND; // (Stage 1759: slipped from its turned body: traced at once)
 		}
 		imageStore(hist_image, at, s.hist);
