@@ -869,9 +869,9 @@ std::string at_text(float x, float y) {
 	std::snprintf(b, sizeof b, "at %.1f, %.1f", static_cast<double>(x), static_cast<double>(y));
 	return b;
 }
-// (parted: `// ctest: parts 24`) the lines x = ... of the grid round the pair's rectangle, each swept from the top to the foot
+// (parted: `// ctest: parts 48`) the lines x = ... of the grid round the pair's rectangle, each swept from the top to the foot
 void sweep_pair(const std::string &exp, const std::string &from, const std::string &to, bool puzzle) {
-	const Part share = part(); // (`// ctest: parts 24`: each entry the lines of the grid that are its share; alone, all of them)
+	const Part share = part(); // (`// ctest: parts 48`: each entry the lines of the grid that are its share; alone, all of them)
 	Sweep sw(exp, from, to, puzzle);
 	const float x0 = sw.ml_left - 128.0f, x1 = x0 + 240.0f; // the rectangle: [x0, x1) by [y0, y1)
 	const float y0 = sw.foot - 300.0f - 8.0f, y1 = sw.foot + 8.0f;
@@ -932,9 +932,9 @@ void sweep_pair(const std::string &exp, const std::string &from, const std::stri
 } // namespace
 
 
-// ctest: parts 24
+// ctest: parts 48
 TEST_CASE("faint pour bars: sweep A by pointer on the layers bench (Stage 1745)") { sweep_pair("layers", "beaker", "green", false); }
-// ctest: parts 24
+// ctest: parts 48
 TEST_CASE("faint pour bars: sweep A by pointer on puzzle pour_apart (Stage 1745)") { sweep_pair("pour_apart", "layers", "cup_c", true); }
 
 // (Stage 1745, Judge 2026-12-29, sweep B) BY KEYS: with the pair standing, each element of the tree (what locate and names_now offer) is pressed by
