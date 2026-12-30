@@ -160,7 +160,8 @@ heap all but vanished: "clear, like glass".
 - `wet powders: two damp pieces of quartz tipped out go as damp as they lay, never wetter at once (Stage 1753)`
   (`lab_tests`; the ninth review): two 1 g pieces with 0.4 g of water, less than fills their pores, tipped whole: 0.166 on
   each of the fall's first 21 frames. Counting the drawn liquid as what stays, they went to 0.096 at once and paled back
-  over 0.3 s.
+  over 0.3 s. (The tenth and eleventh reviews) Its first row is held to its share as well, between dry (0.244) and these
+  pieces' own row under water (0.096, not the fine sand's 0.101): 0.166 against 0.165.
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 

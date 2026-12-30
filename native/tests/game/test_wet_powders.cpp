@@ -544,7 +544,7 @@ TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they 
 	for (const lab::ItemView &i : ui->lab().view().items) {
 		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 	}
-	const double was = 0.244 - share * SPAN;
+	const double was = 0.244 - share * (0.244 - 0.096); // (the eleventh review: between dry and these pieces' own row under water)
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 2})", why), why);
 	for (int k = 0; k < 21; ++k) { // (the fall's first 0.35 s: the pieces still drawn)
