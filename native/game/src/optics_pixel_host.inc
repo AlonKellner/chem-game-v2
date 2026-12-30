@@ -799,7 +799,7 @@ struct Frames final : OpticsFramesCore {
 					laid_of[static_cast<size_t>(row)] += went_on_[i];
 					kept_slot = -1;
 				}
-				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: key.w %.3f, waited was %d, done %d\n", f.number, to_double(st.key.w), waited_was, done(q, st.key, st.aux) ? 1 : 0); }
+				if (x == 1443 && y == 927 && std::getenv("PROBE_PIXEL") != nullptr) { std::fprintf(stderr, "pixel frame %d: key.w %.3f, waited was %d, done %d, hist %.3f %.3f %.3f w %.1f, path key.w %.3f\n", f.number, to_double(st.key.w), waited_was, done(q, st.key, st.aux) ? 1 : 0, to_double(st.hist.x), to_double(st.hist.y), to_double(st.hist.z), to_double(st.hist.w), to_double(q.key.w)); }
 				if (done(q, st.key, st.aux)) {
 					st.aux.w = 0.0; // as the GPU, it does nothing; what it spent is nothing
 					told_[i] = told;
