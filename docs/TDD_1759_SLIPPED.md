@@ -35,16 +35,23 @@ frames at once.
 - `carry_slipped(waited)`: `(min(waited, carry_turning − 1) + 1) · carry_slip ≥ CARRY_SLIP_MOST` (a quarter of a pixel),
   `waited` the runs since the state it takes was stepped (the GPU's stamp, `aux.w`; the CPU's `waited_` of the pixel it
   came from), `carry_turning` the scenes in a row its body has turned, this one the first. Such a pixel is marked
-  `CARRIED_BEHIND` (−6) by the carry and, at its step, is traced among the urgent ones.
+  `CARRIED_BEHIND` (−6) by the carry and, at its step, is traced by its own count and stride (`slipped_stride`, below), in
+  no other's.
 - `carry_turning` (the review, 4d173fdeb's blocker): the GPU's stamp is not renewed on a settled, idle or rested pixel (the
   CPU's `waited_` is), so on the GPU a turn from rest found every own pixel long waited and marked nearly the whole vessel
   in its first frame. A pixel cannot have slipped over more frames than its body turned: before it, it showed where it
   stood. The scene says it: a turned carry's x is the body's index plus the scenes in a row it has turned, in 32nds
   (`TURNING_PARTS`; the scene before's count and one, 31 at most), and `carry_at` reads it. The CPU and the GPU read the
   same.
+- In a row (the review of d4cc16e08, its blocker): a still scene says what the last said, its carries copied, and a pause in
+  the hand made none, so a turn after a pause went on from the count before it, and on the GPU marked nearly every own pixel
+  in its first frame. `OpticsScene::composes` counts the composes (the screen's frames whose scene stood unmade, the view
+  moving, too) and `carries_composed` the last that made carries: a body's count goes on only from the compose just before.
+  A still scene, a pause or a frame whose scene stood unmade, so ends the row: the next turn counts from one.
 - A slipped pixel has a count of its own (the review's unbounded work): the CPU's `slipped_of`, the GPU's ninth pair of
   totals (`AskBuffer` 18 words). `slipped_stride(before)` traces it at once while the frame's slipped ones are fewer than
-  `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`. It is in no other count: counted among the urgent,
+  `MOVED_A_FRAME` (4096, some 2 ms), past it one in 8 by `colour_turn`, its tile's turn, never the urgent ones' `interleaved_turn`: a pixel slipped one frame and
+  moved the next keeps one phase, so it waits no more than 8 (on the interleaved turn, past a bound of 512, O42 found 16). It is in no other count: counted among the urgent,
   it pushed their stride to 8 (O42's wait on the soft start, below, is not from it). `OpticsFrames::slipped()` reports
   the frame's.
 - `OpticsFrames::slip(bool)` (on by default; `OpticsFrames::Frame::slip`): off, the corrupted trace the self-test holds.
@@ -96,7 +103,15 @@ the Judge asked; the quick start had none.
 - `tear: a bottle turned from rest at once, ... (Stage 1759)` (test_tear.cpp): `poured.json`'s righting ("upright far")
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
-  at 4×): O50 holds in every judged frame with the slip, its worst lower than without. O42 holds on every frame.
+  at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
+- After the review of d4cc16e08: `tear: a body's turns are counted in a row over composes one after another ... (Stage
+  1759)` (test_next_body.cpp): a beaker turned five composes in a row counts 1 to 5; composed twice at its last angle (to
+  the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; after a compose whose scene stood unmade, 1
+  (without the mend: 6, 7 and 8). `tear: past their bound a frame, ... (Stage 1759)` (test_tear.cpp): the righting with
+  the slipped ones' bound set to 512 (`OpticsFrames::slipped_a_frame`; no play reaches 4096, at most 3,735 here): over 1024
+  slipped in a frame, some waiting by their own count, O42 holds on every frame, and a frames object held to the bound only
+  at its check finds O42's slipped clause firing. In play, the count after a pause starts at one (`turned_carries`, each
+  judged scene).
 - The same case, after the review (016e37a715): each scene's turned carry says one more scene in a row than the scene
   before said (one where it said none; a scene that moved nothing says what the last said), checked in all 40 scenes of
   each mark, up to 31 in a row; the frame's slipped count is at most 4096 (`OpticsFrames::slipped()`). Read: the

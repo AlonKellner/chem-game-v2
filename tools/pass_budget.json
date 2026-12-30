@@ -14,15 +14,15 @@
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 421,
-			"instructions": 73498,
+			"instructions": 73501,
 			"reached": 290,
-			"written_out": 260141
+			"written_out": 260143
 		},
 		"BEAMS_LEAN": {
 			"functions": 401,
-			"instructions": 67159,
+			"instructions": 67162,
 			"reached": 290,
-			"written_out": 260135
+			"written_out": 260137
 		},
 		"CORNERS": {
 			"functions": 249,

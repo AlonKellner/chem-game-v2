@@ -5060,6 +5060,8 @@ auto Ui::Impl::compose() -> void {
 		optics_wall_tiles(scene, zoomed() && !flat && room.screen ? std::vector<OpticsRoom>{ fixed_room(*room.screen, bodies) } : std::vector<OpticsRoom>{});
 		composed_at = vw;
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
+	} else {
+		++scene.composes; // (Stage 1759) a frame whose scene stood unmade (the view moving) ends a body's turns in a row as well
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
 		flat_bodies = zoomed() || panel_open_now ? at_view(bodies) : bodies;

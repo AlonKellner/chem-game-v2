@@ -5435,10 +5435,11 @@ of every ray through its area, and its colour is their average (a box filter).
     (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn.
     **Slipped** (Stage 1759, `docs/TDD_1759_SLIPPED.md`): a pixel that takes its own state under a turn, the place it takes a
     quarter of a pixel or more from that pixel's middle once multiplied by the frames its state has waited and one more, those
-    frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood), is
-    marked (`CARRIED_BEHIND`) and traced among the urgent ones (Stage 583), CPU and GPU alike: at once while the frame's urgent
-    pixels are within their budget (`MOVED_A_FRAME`, 4096), past it in turns as theirs, so a frame traces at most that many
-    more; its lag stays about under a quarter of a pixel. **Fresh**
+    frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood; in a
+    row: composed one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
+    and a stride of its own, in no other's (`slipped_stride`), CPU and GPU alike: at once while the frame's slipped pixels
+    before it are fewer than `MOVED_A_FRAME` (4096), past it one in 8 (`COLOUR_STRIDE_MOST`) on its tile's turn, as the moved pixel it was, so a frame traces at most
+    4096 of them and an eighth of the rest; its lag stays about under a quarter of a pixel. **Fresh**
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the
     screen's edge, a vessel growing as it is lifted), has its pixels traced afresh that frame, their history begun again,

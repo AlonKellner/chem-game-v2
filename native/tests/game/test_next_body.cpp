@@ -663,3 +663,44 @@ TEST_CASE("O53: on every bench, and with each vessel stood in each other that ta
 	CHECK(pairs > 0);
 	CHECK(fired > 0);
 }
+
+TEST_CASE("tear: a body's turns are counted in a row over composes one after another: one turned after a still scene, or after a frame whose scene stood unmade, counts from one again, as one that stood (Stage 1759)") {
+	// (GAME_SPEC §12.3 "What moves is shown where it is": turned) the count a turned carry says caps how long a pixel's state
+	// has slipped from its part (carry_slipped): a pause in the hand ends it, else the first frame after the pause would mark
+	// every pixel the waits of the pause put far behind
+	const ItemView b = beaker(150.0);
+	OpticsScene scene;
+	const auto turned = [&](float angle) {
+		std::vector<OpticsBody> bodies{ OpticsBody{ &b, X, Y, W, beaker_h() } };
+		bodies[0].angle = angle;
+		bodies[0].pivot_x = X + W / 2;
+		bodies[0].pivot_y = Y + beaker_h();
+		lab::optics_compose(scene, room(), bodies);
+	};
+	const auto turning = [&]() {
+		using namespace lab::optics_layout;
+		int n = 0;
+		for (int c = 0; c < std::min(static_cast<int>(scene.table[static_cast<size_t>(CARRY_BASE) * 4]), CARRY_MOST); ++c) {
+			const float *v = &scene.table[static_cast<size_t>(CARRY_BASE + 1 + c) * 4];
+			if (std::abs(v[3] - CARRY_TURNED) < 1.0) {
+				n = static_cast<int>(std::lround((v[0] - std::floor(v[0])) * TURNING_PARTS));
+			}
+		}
+		return n;
+	};
+	turned(0.0f);
+	turned(0.0f);
+	for (int k = 1; k <= 5; ++k) { // (the self-test: turned in a row, the count goes up)
+		turned(0.01f * static_cast<float>(k));
+		CHECK(turning() == k);
+	}
+	turned(0.01f * 5.0f); // a pause: the scene still (the same angle, to the bit), its carries the last one's
+	turned(0.01f * 5.0f);
+	turned(0.06f);
+	CHECK(turning() == 1);
+	turned(0.07f);
+	CHECK(turning() == 2);
+	++scene.composes; // a frame whose scene stood unmade, as the screen's while the view moves
+	turned(0.08f);
+	CHECK(turning() == 1);
+}

@@ -1206,7 +1206,7 @@ void pixel_main() {
 		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
 		// stood here before)
 		float stride = urgent && carried_reshaped(q) ? 1.0 : slipped ? slipped_stride(float(before)) : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
-		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
+		if (!(urgent && !slipped && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) { // (Stage 1759: a slipped one on its tile's turn, as the moved one it was)
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
 			}
@@ -2586,9 +2586,9 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 		// (Stage 534) what of the frame's pixels was not as it was: changed (coloured again in turns), moved or arrived (traced
 		// in turns), and the count kept of the changed, which their stride is by
-		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 64);
-		uint32_t total[16] = {};
-		std::memcpy(total, totals.ptr(), sizeof total);
+		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 72); // (Stage 1759: and the slipped ones' pair)
+		uint32_t total[18] = {};
+		std::memcpy(total, totals.ptr(), std::min(sizeof total, static_cast<size_t>(totals.size())));
 		if (rest) {
 			// (Stage 550) the screen's tiles: how many the screen's pass will leave alone while their squares stand, how many the
 			// lean pass left alone this frame, how many have bare wall in them that the air may move
@@ -2603,7 +2603,7 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
 		}
-		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15]);
+		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u; slipped %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15], total[17 - parity_]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}

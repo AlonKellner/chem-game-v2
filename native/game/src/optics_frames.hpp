@@ -92,6 +92,8 @@ struct OpticsFramesCore {
 		int64_t urgent_waiting = 0;
 		// (Stage 1759) and those slipped from their turned body (CARRIED_BEHIND), by their own count: the frame's (slipped_stride)
 		double slipped = 0.0;
+		int64_t slipped_waiting = 0;
+		double slipped_a_frame = 0.0; // (their bound a frame, in pixels: MOVED_A_FRAME but in a case that sets it lower)
 		// (Stage 550) a pixel at rest not looked at while its tile's squares say what they said (O46; `rest_blind`, its
 		// self-test: whatever they say); how many were not
 		bool rest = false, rest_blind = false;

@@ -502,7 +502,8 @@ constexpr int WARM = 60, FRAMES = 40;
 struct Slip {
 	int judged = 0, broke = 0;
 	double worst = 0.0;
-	int64_t carried = 0, slipped = 0, slipped_most = 0;
+	int64_t carried = 0, slipped = 0, slipped_most = 0, slipped_waiting = 0;
+	int loose_fired = 0; // (a bound set lower: the frames of a trace that kept the screen's bound which O42 held to the lower)
 	int turned = 0, turning_most = 0;
 	std::string first;
 };
@@ -522,7 +523,7 @@ std::vector<std::pair<int, int>> turned_carries(const lab::OpticsScene &scene) {
 	}
 	return out;
 }
-void slip_turn(const std::string &mark, double faster, int quick, Slip &with_slip, Slip &without_slip) {
+void slip_turn(const std::string &mark, double faster, int quick, Slip &with_slip, Slip &without_slip, double bound = -1.0) {
 	CAPTURE(mark);
 	Across a;
 	a.played = "data/plays/poured.json";
@@ -532,11 +533,18 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 	a.open();
 	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(true);
 	without->slip(false);
+	std::unique_ptr<lab::OpticsFrames> loose; // (a bound set lower: the self-test, the screen's bound traced and held to the lower)
+	if (bound > 0.0) {
+		with->slipped_a_frame(bound);
+		loose = a.frames(true);
+	}
 	lab::Tear tear_with(2 * sparse()), tear_without(2 * sparse());
 	for (lab::Tear *t : { &tear_with, &tear_without }) {
 		t->within(a.box[0] + 6, a.box[1] + 6, a.box[2] - 7, a.box[3] - 7);
 	}
 	lab::OpticsScene was;
+	std::vector<std::pair<int, int>> made_last; // (the turned carries the last compose that made carries made, and which it was)
+	uint64_t made_at = 0;
 	int marked = 0;
 	for (int i = 0; i < 6000 && marked < FRAMES; ++i) {
 		const double dt = a.play.mark() == a.marked && marked < quick ? FRAME_S * faster : FRAME_S;
@@ -549,18 +557,26 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 			const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
 			with->frame(scene);
 			without->frame(scene);
+			int64_t loose_before[3] = { 0, 0, 0 };
+			if (loose) {
+				loose_before[0] = loose->changed_kept();
+				loose_before[1] = loose->moved_kept();
+				loose_before[2] = loose->urgent_kept();
+				loose->slipped_a_frame(-1.0);
+				loose->frame(scene);
+			}
 			if (a.play.mark() == a.marked) {
 				++marked;
 				with_slip.slipped += with->slipped();
 				with_slip.slipped_most = std::max(with_slip.slipped_most, with->slipped());
-				// a body's turning counts its scenes in a row: one where the scene before did not say it turned, else one more (a
-				// scene in which nothing moved says what the last said, its carries the same)
-				const bool same_carries = !was.table.empty() && std::equal(&was.table[static_cast<size_t>(lab::optics_layout::CARRY_BASE) * 4], &was.table[static_cast<size_t>(lab::optics_layout::CARRY_BASE + 1 + lab::optics_layout::CARRY_MOST) * 4], &scene.table[static_cast<size_t>(lab::optics_layout::CARRY_BASE) * 4]);
-				if (was.revision != scene.revision && !same_carries) {
+				with_slip.slipped_waiting += with->slipped_waiting();
+				// a body's turning counts its scenes in a row: one where the compose before did not make carries saying it turned
+				// (a still scene, which says what the last said, or none), else one more
+				if (scene.carries_composed == scene.composes) {
 					for (const auto &[body, turning] : turned_carries(scene)) {
 						int before = 0;
-						for (const auto &[b, n] : turned_carries(was)) {
-							before = b == body ? n : before;
+						for (const auto &[b, n] : made_last) {
+							before = made_at + 1 == scene.composes && b == body ? n : before;
 						}
 						CHECK_MESSAGE(turning == std::min(before + 1, static_cast<int>(lab::optics_layout::TURNING_PARTS) - 1), "frame " << i << ": body " << body << " turning " << turning << " after " << before);
 						++with_slip.turned;
@@ -571,6 +587,10 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 					const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
 					CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
 					with_slip.carried += with->carried();
+					if (loose) {
+						loose->slipped_a_frame(bound);
+						with_slip.loose_fired += lab::check_O42(*loose, loose_before[0], loose_before[1], loose_before[2]).find("slipped") != std::string::npos ? 1 : 0;
+					}
 				}
 				for (int k = 0; k < 2; ++k) {
 					lab::OpticsFrames &f = k == 0 ? *with : *without;
@@ -590,6 +610,10 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 		}
 		if (was.revision != scene.revision || was.table.empty()) {
 			was = scene;
+		}
+		if (scene.carries_composed == scene.composes) {
+			made_last = turned_carries(scene);
+			made_at = scene.composes;
 		}
 	}
 	MESSAGE(mark << ", its first " << quick << " frames " << faster << " times the frame: " << with_slip.judged << " frames judged; O50 does not hold in " << with_slip.broke << " with the slip (worst "
@@ -619,4 +643,13 @@ TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixe
 	slip_turn("tilt far", 4.0, 4, tilt_with, tilt_without);
 	CHECK(tilt_with.broke == 0);
 	CHECK(tilt_with.worst <= tilt_without.worst);
+}
+
+TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: no play reaches 4096, so the bound is set lower for the case (Stage 1759)") {
+	// (the review of d4cc16e08) the most a play's frame slipped is 3,513: the righting at four times the frame, its bound 512
+	Slip with_slip, without_slip;
+	slip_turn("upright far", 4.0, 5, with_slip, without_slip, 512.0);
+	CHECK(with_slip.slipped_most > 2 * 512); // (it goes past the bound)
+	CHECK(with_slip.slipped_waiting > 0); // (and the rest wait, by their own count; O42 held each frame in slip_turn)
+	CHECK(with_slip.loose_fired > 0); // (the self-test: a trace at the screen's bound, held to the lower, is fired at)
 }
