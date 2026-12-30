@@ -51,13 +51,13 @@ The same pour let go at every half gram (win = every goal met after the water po
 
 
 ## Readers of `Hand::Return` / `Hand::Back`, and what each does (every reader, `ui_controls.cpp` unless named; read them by name: `begin_move`, `soft_skip`, the let-go in `hand_frame`)
-- :1516 `begin_move` `by_lab` (Pours or Back): the start speed is the lab's tilt speed; the ease's `soft` keeps it as `move_v`; :1528 `soft_skip` (a soft Return).
-- :1847-1848 `say_poured`: `Return` is stopped only once what runs is at most `STILL_ML_S` for the ease (`!soft_move` for the others).
-- :1912-1929 the press branch: a press in the ease (`ease_seconds` against `POUR_AGAIN_SECONDS`, not `eased`) begins an Approach with `soft`; a press once the way to the hand has begun (eased < 1) takes the old Approach with the carried speeds (:1925; the press-again test passes through it).
-- :1931-1945 the let-go: `Hand::Back` is entered by nothing now (the let-go goes to `Return` at once, with liquid running soft; with nothing running plain, as the earlier `Back` then did over no flow): its readers (:1546, :1953-1960, :2058) are kept for the state and are dead code the stage leaves for its own cleanup.
-- :2014-2022 the Back update (`Back` to `Return`): unchanged.
-- :2025-2103 the Approach / Return motion: the ease's branch (turn and way to the hand, `go_hand`); the others keep the 0.5 s quintic.
-- :2111 `hand != Pours` (the end of the frame): the ease takes the let-go's own end-of-frame path.
+- `begin_move` `by_lab` (Pours or Back): the start speed is the lab's tilt speed; the ease's `soft` keeps it as `move_v`; `soft_skip` (a soft Return).
+- `say_poured`: `Return` is stopped only once what runs is at most `STILL_ML_S` for the ease (`!soft_move` for the others).
+- the press branch: a press in the ease (`ease_seconds` against `POUR_AGAIN_SECONDS`, not `eased`) begins an Approach with `soft`; a press once the way to the hand has begun (eased < 1) takes the old Approach with the carried speeds (:1925; the press-again test passes through it).
+- the let-go: `Hand::Back` is entered by nothing now (the let-go goes to `Return` at once, with liquid running soft; with nothing running plain, as the earlier `Back` then did over no flow): its readers  are kept for the state and are dead code the stage leaves for its own cleanup.
+- the Back update (`Back` to `Return`): unchanged.
+- the Approach / Return motion: the ease's branch (turn and way to the hand, `go_hand`); the others keep the 0.5 s quintic.
+- `hand != Pours` (the end of the frame): the ease takes the let-go's own end-of-frame path.
 - `ui.cpp:1395`, `ui_impl.hpp:2503` (the veil), `ui_paint.cpp:656` (`held_back = hand != Pours`: the ease is drawn as a hand-held vessel): Pours only or as before.
 
 ## The press 12 frames after the let-go
@@ -89,7 +89,7 @@ Mutation check (2026-12-30, Watch's question): with the clock faked at 0.5 ms a 
 - Records: none moved by the digests.
 
 ## Stage 1739 meets Stage 1745 (the faint pair), and presses after a let-go
-Main 8801069ce5 (with 1745) is merged. `faint pour bars: a press again on a height straight after a let-go pours down to it ...` (test_faint_bars.cpp):
+Main 8801069ce5 (with 1745) is merged. `faint pour bars: a press again on a height after a let-go: 1 to 27 frames on it pours all, 30 to 50 does nothing, once the pair stands again it pours down to the height (Stage 1739)` (test_faint_bars.cpp):
 a pour held 70 frames, let go, then a press at the 40 % height at gaps of 1 to 120 frames: the held count never rises; from the gap at which the
 pair stands again (59 frames on the tip) the press pours to 99.7 mL as a first press does (100); 1 to 27 frames: no pair, a plain press, it pours all;
 30 to 50: no pair and the press does nothing. The same presses by gap on main and on the tip (probe, not landed; the pour held 70 frames, the button held 240):
