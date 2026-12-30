@@ -38,7 +38,7 @@ at 77 % of what cracks it, then the bench's water poured on at 60 C: 8.6 g; thre
 - 62b: the solution; the paper, dry or with water, keeps both; burnt dry for 15 min first, 0.29 g of red is left and the goal is not met.
 - 63: the solution, at least twice the goal; boiled dry and wetted again, still past the goal; copper as it is in hot acid stays, and the pinch alone does not win.
 - 63a: each powder alone goes; together red is left, met once it is named copper, not unnamed, "iron" or "black copper powder"; the powders on the
-  paper as they are do not win; the screen never says the name it asks for.
+  paper as they are do not win; the screen never says the name it asks for, nor after a wrong one.
 - The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables. PZ1 plays each solution on the
   screen's own bench.
 

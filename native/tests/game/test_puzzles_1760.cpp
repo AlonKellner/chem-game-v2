@@ -259,7 +259,7 @@ TEST_CASE("puzzles: 63a, who goes first: the screen asks for a name and never sa
 		}
 		std::transform(all.begin(), all.end(), all.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		asked = asked || all.find("named") != std::string::npos;
-		for (const char *answer : { "labelled \"", "copper metal", "red copper", "metallic copper" }) {
+		for (const char *answer : { "labelled \"", "not labelled", "copper metal", "red copper", "metallic copper" }) {
 			CHECK_MESSAGE(all.find(answer) == std::string::npos, where << " says " << answer);
 		}
 	};
@@ -283,4 +283,14 @@ TEST_CASE("puzzles: 63a, who goes first: the screen asks for a name and never sa
 		look(g);
 	}
 	CHECK(asked);
+	// a wrong name: the goal stays open, and nothing says which name is right
+	ui->pointer(0, 0, false);
+	for (const char *wrong : { "iron", "black copper powder" }) {
+		name_it(ui->lab(), wrong);
+		for (int k = 0; k < 90; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		CHECK_FALSE(all_met(ui->lab()));
+		look(std::string("named ") + wrong + ", the bench");
+	}
 }
