@@ -1,0 +1,54 @@
+# Stage 1757: the four pour bars by nearness (GAME_SPEC §13.26)
+
+**Why (the user, 2026-12-29):** "the bar nearest the cursor at full opacity, the other three at 50 %". A pour has four bars: the
+pouring vessel's pair (above the press line) and the target's (below), each with its mL column (left) and its layers' column (right).
+
+## Rules (Judge's, as built)
+1. **Nearest:** the aim's own rule. The pair by the press line `stack_y`, the column by the pair's centre line, each kept with
+   `SIDE_PLAY_PX` (5 px) of play: a pointer lying between two bars never flips the choice.
+2. **Before the press** (the faint pair of Stage 1745, the pouring vessel's alone): the nearest column 62 % (FAINT_ALPHA), the other 31 %.
+   Both read plainly on the light bench (the stills), so 40 % was not needed.
+3. **At the press and after it** (nothing running): the nearest bar 100 %, the other three 50 % (`NEAR_VEIL`). **A running pour:** all four 25 %
+   (`POUR_VEIL`). The target's line and every word stay whole (alpha 255) on every bar.
+4. The target reached with the button held is included (the pointer below the press line: the target's pair is the nearest).
+5. Every change is eased: `bar_veil[pair][column]` goes to `veil_goals()` at `dt / VEIL_EASE_S * (1 - POUR_VEIL)` (about 5 % a frame at
+   60 fps), on the screen's clock; `bars_easing()` counts it for `at_rest`. A pour begun in mid-ease goes on from the level it stands at.
+6. **Let go:** the bars used to vanish in one frame (main). The last frame's commands (rectangles, lines, polygon points, words) are kept
+   and played on at a level going from 1 to 0 over about a third of a second (`bars_gone`, no frame over 5 %). Three cases:
+   - *pressed again while they go* (Stage 1739 makes it likely): for the same two vessels the live pair starts from the level the old one had
+     and the kept one is dropped: no dip, no double;
+   - *the view moved* (zoom, pan, fit), *the bench changed* (the lab's step went back: an undo; a load or resume: `set_screen_work`; a
+     vessel gone) in those frames: the kept commands (screen pixels) are dropped at once;
+   - *they take no press and give no name*: nothing in `locate`, hover or the screen reader while they go (they are draw commands only).
+7. No pair standing, none going and none easing out: the veils are whole again, so the next press begins whole as before.
+
+## The 1736 / 345 tests that read a colour with alpha (Judge: one table for the ask)
+Each check stays as it stood; the reading is the colour without alpha (`c.color | 0xffu`) and the alpha is a check of its own beside it.
+| file:line (this branch) | what it read | what it reads now |
+|---|---|---|
+| test_bar_boundaries.cpp:1713 (`mL_rails_x`) | rail rect colour with alpha 255 | colour without alpha |
+| test_bar_boundaries.cpp:1835-1836 (`lines_take_the_rails_colour`) | the line's colour | colour without alpha; alpha one of 64 / 128 / 255 (a quarter, half, whole) |
+| test_bar_boundaries.cpp:1873 (rails never crossed) | rail rect colour | colour without alpha |
+| test_bar_boundaries.cpp:1963-1965 (`sweep_at`, the by-x rails) | rail rect colour, stored as the strip's colour | colour without alpha (stored too); alpha 255 or 128 at rest |
+| test_bar_boundaries.cpp:2046 (`sweep_at`, polygon 0xecf0f6) | polygon colour | colour without alpha |
+| test_bar_boundaries.cpp:2118 (aimed at an mL rail edge) | rail rect colour | colour without alpha |
+| test_bar_boundaries.cpp:2140 (the 3 px black foot) | black rect with alpha | colour without alpha |
+| test_ui.cpp:2398, 2404 (`bar_writing`) | the words' and their edge's colours | colour without alpha; new check: the words' alpha is 255 |
+| test_ui.cpp:2842-2847 (the red outline of an overflow, Stage 345) | outline colour 0xf05a5aff | colour without alpha; alpha 255 / 128 / 64 |
+| test_faint_bars.cpp:80-88, 308-313 (the carry past the target) | the strongest fill's alpha | the fills' sum (the crossfade moves the strongest bar, not the pair's total) |
+
+**A wait made shorter, ordered 2026-12-29 21:24Z by Judge:** `test_ui.cpp:2338` (BM1's sweep) waits 20 frames where it waited 40, the
+stricter way back.
+
+## Tests (`test_bar_nearness.cpp`, 6 cases)
+Every cell of the table read off the draw list (before the press 62/31, pressed 100/50, a running pour 25 all four); the pointer on the target's pair makes
+its column the nearest with no bar stepping more than 5 % a frame; a pointer lying still at the centre line for 60 frames, a pixel's
+shake and all, never flips the nearest bar, before or after the press; from the faint pair through the press into a running pour no
+step over 5 %, a pour begun in mid-ease reaches a quarter; let go: the bars ease out over a third of a second, never a step over
+5 %, gone after it; pressed again while they go (gaps of 1, 6, 15, 30 frames): no dip, no double of the pair; the view moved: the kept
+pair is gone at once and gives no name.
+Also run: the 1736 `pour rails*`, 1745 `faint pour bars*` (sweep A included: it needed the resume to drop the kept pair) and the 345 cases.
+
+## Mended on the way
+A veil of the faint pair's fade-out is never reset by the "nothing stands" rule while the fade runs (the carry-past sweep caught it).
+A resume (`set_screen_work`) drops a kept pair: it is of the lab put away.
