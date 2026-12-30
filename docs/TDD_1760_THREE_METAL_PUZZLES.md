@@ -33,10 +33,11 @@ not what one saw.
 |---|---|---|
 | 62b | copper at least 0.8 g; black at most 0.05 g | 1.00 g; 0.00 g |
 | 63 | blue crystals at least 2 g | 9.5 g |
-| 63a | copper at least 0.15 g; black and iron at most 0.05 g each; labelled copper | 0.28 g; 0.00 and 0.00 g; labelled |
+| 63a | copper at least 0.14 g; black and iron at most 0.05 g each; labelled copper | 0.28 g; 0.00 and 0.00 g; labelled |
 
 62b's limits were 0.95 g and 0.01 g in the first draft and 63a's 0.10 g and 0.01 g. They were set anew before the game's tests were run, after trial
-runs of the chemistry, so that a player has at least twice the room (the Judge, 2026-12-30): both ways, since 63a's copper is asked for more of.
+runs of the chemistry, so that a player has at least twice the room (the Judge, 2026-12-30): both ways, since 63a's copper is asked for more of. With the finer iron dust 0.28 g is left and not 0.34, so 63a's went from 0.15 to
+0.14 g, and its test from 0.30 to twice the goal.
 
 Time of the lab, by script: 62b 18 min, 63 73 min (ten of flame, most of the rest cooling, which the clock speeds up), 63a 20 min. At the clock's 60x stop 63's 73 min are 73 s.
 

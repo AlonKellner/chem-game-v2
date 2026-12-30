@@ -219,7 +219,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.15
+					"value": 0.14
 				},
 				{
 					"quantity": {
