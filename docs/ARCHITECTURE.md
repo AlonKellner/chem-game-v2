@@ -554,7 +554,7 @@ header. The clauses stage by stage follow, a section a layer.
   for why, said in one place (`said_fell`, which leaves off "Start the puzzle again" where the saved `solved_once` latch
   says the bench was once solved -- set from `all_goals_met` at any detection, and never cleared, because the lift that
   scalds a hand takes the beaker off its mark in the same command and the goals read "not met" at every fall). The screen shows them where that goal is drawn -- EVERY place one is drawn: the goals' pill
-  (`Ui::Impl::paint_goals_pill`, `src/ui_booknotes.cpp`) crossfades an open ring into a red cross for a lost goal,
+  (Stage 1722: the pill is gone; its rows' box, `Ui::Impl::paint_goal_strip` in `src/ui_goal_strip.cpp`) crossfades an open box into a red cross for a lost goal,
   Storage's slot (`src/ui_paint.cpp`) crossfades "lost" over the word it had, by that same eased share, and never draws a
   term's "now" line in green on one, `ui_labels.cpp` crosses the
   box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)

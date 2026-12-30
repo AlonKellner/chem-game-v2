@@ -197,7 +197,8 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	const std::regex phase(R"(\((s|l|g|aq)\))");
 	const std::regex unit_twice(R"(\((g|mol|mL|C|kPa|%|nm)\))");
 	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row at the start |\n|---|---|---|---|---|---|---|---|\n";
-	int goals = 0, cards = 0;
+	int goals = 0, cards = 0, secret_goals = 0;
+	std::set<std::string> secret_files;
 	for (const nlohmann::json &p : all["experiments"]) {
 		const std::string path = p["bench"];
 		std::string why;
@@ -216,6 +217,13 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 			}
 			++goals;
 			CHECK_MESSAGE(e->value != "100 %", path << " " << g.id << " reads 100 % while open");
+			// a secret bench is decided by what its goal's own terms read (the bench's hidden classes), never a list of files: a
+			// moving percent there would be a hint, so none of its rows tells one
+			if (secret) {
+				++secret_goals;
+				secret_files.insert(path);
+				CHECK_MESSAGE(e->value.find('%') == std::string::npos, path << " " << g.id << " is a secret bench and tells \"" << e->value << "\"");
+			}
 			for (const lab::GoalTerm &t : g.terms) {
 				const char *kind = !t.started                                  ? "not begun"
 								   : lab::meets(t.comparison, t.from, std::nullopt) ? "held (began within its limit: a fault when broken)"
@@ -243,6 +251,8 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 		}
 	}
 	CHECK(goals > 80);
+	CHECK(secret_goals >= 12);
+	CHECK(secret_files.size() == 12); // (the twelve secret benches the stage was told of)
 	CHECK(cards >= goals * 9 / 10);
 	if (const char *to = std::getenv("CHEM_GOAL_TABLE")) {
 		std::ofstream(to) << table;
