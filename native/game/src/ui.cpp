@@ -1303,7 +1303,7 @@ void Ui::frame(double seconds) {
 	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
 	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
 	// so that the warning of a budget's hold-back does not flash at every pour
-	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::pour_pace() : 1.0;
 	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
 		m.achieved *= pace / m.achieved_for;
 	}
@@ -1382,7 +1382,7 @@ void Ui::frame(double seconds) {
 		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
 		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
 		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
-		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
+		const int rounds = m.paused ? 1 : static_cast<int>(lab::hand_pace_now());
 		m.mid_rounds = rounds;
 		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
 		m.carry_ml = 0.0;
@@ -2755,6 +2755,7 @@ double Ui::speed() const {
 	return impl_->speed_now(); // (Stage 214: no faster than the open file allows)
 }
 
+void Ui::probe_pour(double &since, double &ml, double &to) const { since = impl_->pour_since; ml = impl_->pour_ml; to = impl_->pour_to; }
 double Ui::probe_bar_ml() const {
 	return impl_->bar_ml;
 }

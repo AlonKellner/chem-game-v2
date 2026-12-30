@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>
 
 #include "lab/a11y.hpp"
 #include "lab/colour_names.hpp"
@@ -36,6 +37,7 @@ namespace lab {
 // (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
 // bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
 	inline constexpr double HAND_POUR_PACE = 2.0;
+	inline double hand_pace_now() { return std::getenv("PROBE_PACE") != nullptr ? std::atof(std::getenv("PROBE_PACE")) : HAND_POUR_PACE; } // PROBE (never lands)
 
 
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
@@ -698,6 +700,7 @@ public:
 	// lab's steps not collected first) or the view moving. What the level of the rays' detail is held to (lab::Detail)
 	bool working() const;
 	bool paused() const;
+	void probe_pour(double &since, double &ml, double &to) const; // PROBE (never lands): the hand's pour plan
 	double probe_bar_ml() const; // PROBE (never lands): the pour bar's target, true mL to be left
 	double probe_bar_scale() const;
 

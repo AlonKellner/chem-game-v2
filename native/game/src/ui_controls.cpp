@@ -2017,7 +2017,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		} else if (lab_seconds > 0.0) {
 			follow(tilt); // (held as it is: it comes to rest there)
 		}
-		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
+		if (bar_still_s >= still_s() && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
 			// held its second: a segment to it, from what is in it now, its five seconds as a press's were (Stage 174: from the
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;

@@ -181,7 +181,7 @@ auto Ui::Impl::tap_fill_frame(double seconds) -> void {
 		}
 		return;
 	}
-	if (bar_still_s >= STILL_S && bar_ml != tap_run_to && bar_ml > v.held_ml() + BAR_NEAR_ML) {
+	if (bar_still_s >= still_s() && bar_ml != tap_run_to && bar_ml > v.held_ml() + BAR_NEAR_ML) {
 		tap_run_to = bar_ml;
 		tap_seen_open = false;
 		// (what is to be held, of its liquid: what it holds besides, its bed, stays as it is)

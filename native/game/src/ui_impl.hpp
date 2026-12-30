@@ -2264,7 +2264,7 @@ struct Ui::Impl {
 	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
-	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
+	static double pour_pace() { return lab::hand_pace_now(); } // PROBE
 	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
 	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
 	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
@@ -2315,7 +2315,7 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static inline const double POUR_SECONDS = std::getenv("PROBE_T") != nullptr ? std::atof(std::getenv("PROBE_T")) : 5.0; // PROBE
+	static double pour_seconds() { return std::getenv("PROBE_T") != nullptr ? std::atof(std::getenv("PROBE_T")) : 5.0; } // PROBE
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2324,9 +2324,10 @@ struct Ui::Impl {
 	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
 	double pour_to = 0.0;
 	double pour_means(double left_ml) const {
-		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
+		const double POUR_SECONDS = pour_seconds(), half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
+		if (std::getenv("PROBE_NUM") != nullptr) { const double rem = left_ml - pour_to; if (rem <= 0.0) { return 0.0; } if (std::getenv("PROBE_ON") != nullptr && pour_since >= POUR_SECONDS * std::atof(std::getenv("PROBE_ON")) && rem > 0.001) { return 1.0e6; } return std::min(std::max(pour_ml - pour_to, 0.0) / (std::atof(std::getenv("PROBE_SS")) * POUR_SECONDS), rem / (std::atof(std::getenv("PROBE_ST")) * POUR_SECONDS)); } // PROBE: the number: level flow, S and the tail as shares of it, turned on at the last bit
 		if (std::getenv("PROBE_S") != nullptr) { const double rem = left_ml - pour_to; if (rem <= 0.0) { return 0.0; } return std::min(std::max(pour_ml - pour_to, 0.0) / std::atof(std::getenv("PROBE_S")), rem / std::atof(std::getenv("PROBE_TE"))); } // PROBE: the whole stream second, level; the end first-order
 		if (std::getenv("PROBE_TAU") != nullptr) { const double rem = left_ml - pour_to; return rem <= 0.0 ? 0.0 : rem / std::atof(std::getenv("PROBE_TAU")); } // PROBE: first-order approach to the line
 		if (std::getenv("PROBE_LAW") != nullptr) { // PROBE: first fast, the last share gentle toward the target
@@ -2352,7 +2353,7 @@ struct Ui::Impl {
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0 / POUR_PACE;
+	static double still_s() { return 1.0 / pour_pace(); } // PROBE
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -4155,7 +4156,7 @@ struct Ui::Impl {
 	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
 	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
 	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? pour_pace() : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
