@@ -41,7 +41,7 @@ heap all but vanished: "clear, like glass".
   |---|---|---|---|---|---|---|---|
   | chalk (row 0.85) | 0.862 | 0.862 | 0.764 | 0.764 | 0.886 | 0.92 | 0.74 |
   | sand (measured, Y 0.243) | 0.263 | 0.263 | 0.125 | 0.125 | 0.475 | 0.44 | 0.22 |
-  | malachite (opaque bed) | 0.359 | 0.359 | 0.345 | 0.345 | 0.96 | (none: opaque) | 0.96 |
+  | malachite (no grain index) | 0.359 | 0.359 | 0.345 | 0.345 | 0.96 | (none: no grain index) | 0.96 |
 
   A heap and a deep bed are alike, dry and wet (the 106 of 255 an earlier note gave a deep bed came from another bench: a beaker at 0 C, its glass 80 g).
   Glass and water's share: an opaque bed keeps 0.96 of its light under 10 mL (malachite's); the seen-through wet bed's

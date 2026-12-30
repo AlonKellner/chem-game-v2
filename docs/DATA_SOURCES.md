@@ -5801,7 +5801,7 @@ strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, n
 ## Sand (Stage 727)
 
 Sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
-species, Stage 470's forms telling them apart). Read 2026-12-22. (Stage 1753) Drawn as a measured dune sand, iron-stained: "Sand (`quartz`)" below.
+species, Stage 470's forms telling them apart). Read 2026-12-22. (Stage 1753) Drawn as a measured dune sand, iron-stained: the optics table's "Sand (`quartz`)" row, above.
 
 | Quantity | Value | Source | Class |
 |---|---|---|---|
@@ -5809,7 +5809,7 @@ species, Stage 470's forms telling them apart). Read 2026-12-22. (Stage 1753) Dr
 | Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit of Chase 1998 (298 to 847 K) at 298.15 K | measured |
 | Density | 2.65 g/cm³ | the Handbook of Mineralogy, quartz: D(meas.) 2.65 (D(calc.) 2.66) | measured |
 | Grains' index | 1.547 | the Handbook of Mineralogy: n_ω 1.544, n_ε 1.553, (2 n_ω + n_ε) / 3 | measured |
-| Colour | reflectance 0.85 | a white crystalline powder's, as the white precipitates' (Stage 76) | design |
+| Colour | diffuse reflectance, 0.13 at 380 nm rising to 0.29 at 780 (`quartz_sand.csv`; Stage 1753; was 0.85, Stage 76's design) | USGS Spectral Library 7, Grand Isle dune sand: the optics table's "Sand (`quartz`)" row | measured |
 
 Inert on a bench: no reaction is listed for it. Its true solubility in water (some 6 mg/kg as silicic acid at 25 °C)
 and its slow attack by hot strong bases are left out (GAME_SPEC §20). The gate holds its thermochemical row and its
