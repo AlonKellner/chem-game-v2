@@ -818,6 +818,12 @@ struct Goal {
 	bool operator==(const Goal &) const = default;
 };
 
+// (Stage 1758) a term asking for ions dissolved, at least: what a solid's upper limit in the same goal is on its way to
+inline bool dissolving_toward(const GoalTerm &t) {
+	const std::string &w = t.quantity.what;
+	return t.comparison.op == Comparison::AtLeast && t.quantity.measure == "mol" && w.size() > 4 && w.compare(w.size() - 4, 4, "_ion") == 0;
+}
+
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.
 constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54; an export states it, Stage 145)

@@ -241,6 +241,27 @@ TEST_CASE("goal share: at a person's pace: a fault eases OUT as it is mended, an
 	CHECK(alpha_of(*ui, "too much") == 0);
 }
 
+TEST_CASE("goal share: the words of a broken temperature: \"too hot\", never \"too much\" (Stage 1758, review)") {
+	// a cup of water at 20 C asked to stay at most 30 C (began within), on a burner
+	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [0, 0], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "contents": {"water": {"g": 20}}},
+		{"id": "burner", "at": [8, 0], "kind": "burner", "celsius": 1927, "conductance": 0.25}],
+	"goals": [{"id": "cool", "name": "kept cool", "slot": 1, "item": "cup", "terms": [
+		{"quantity": {"what": "celsius"}, "compare": "at_most", "value": 30}]}]})";
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	CHECK(element(*ui, "goals:cool")->value == "met");
+	must(*ui, R"({"do": "heat", "burner": "burner", "vessel": "cup"})");
+	must(*ui, R"({"do": "valve", "burner": "burner", "to": 1})");
+	must(*ui, R"({"do": "wait", "seconds": 20})");
+	frames(*ui, 60);
+	CHECK(element(*ui, "goals:cool")->value == "too hot");
+	CHECK(drawn(*ui, "too hot"));
+	CHECK_FALSE(drawn(*ui, "too much"));
+}
+
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pair_bench(), why);
@@ -316,6 +337,14 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 				CHECK_MESSAGE(!std::regex_search(t, unit_twice), path << " " << g.id << ": a unit in brackets (doubled) in \"" << t << "\"");
 				const bool cut_short = !t.empty() && t.back() == ':';
 				CHECK_MESSAGE(!cut_short, path << " " << g.id << ": a line cut short: \"" << t << "\"");
+			}
+			// (review) "undissolved" is said only of a limit on a solid in a goal that asks for its ions dissolved
+			bool asks_ions = false;
+			for (const lab::GoalTerm &t : g.terms) {
+				asks_ions = asks_ions || lab::dissolving_toward(t);
+			}
+			for (const std::string &t : texts(*ui)) {
+				CHECK_MESSAGE((asks_ions || t.find("undissolved") == std::string::npos), path << " " << g.id << ": undissolved without its ions asked: " << t);
 			}
 			cards += card ? 1 : 0;
 			ui->pointer(960.0f, 540.0f, false);

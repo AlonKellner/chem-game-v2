@@ -4539,13 +4539,13 @@ struct Ui::Impl {
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
-	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") ONE function feeds the row, the label at the vessel, the card and the
-	// tree: the whole percent a goal stands at, or none (met, lost, a fault, a box or gear, a counted bench's goal)
+	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
+	// goal_state): the whole percent a goal stands at, or none (met, lost, a fault, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	float chip_fault_to(const Goal &g) const; // likewise the fault words
 	std::string goal_fault_words(const Goal &g) const; // "too much salt": the first broken term, in words ("" without a fault)
-	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
+	std::string term_plain(const GoalTerm &t, const Goal *of = nullptr) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};

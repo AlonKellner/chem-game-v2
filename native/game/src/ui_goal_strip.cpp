@@ -99,9 +99,11 @@ auto Ui::Impl::goal_chip_w() const -> float {
 
 // (Stage 1758) a term's name as the player reads it: no " (g)" unit after it (the value says its own) and no phase mark
 // ("(s)", "(l)", "(aq)", "(g)") inside it
-auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
+auto Ui::Impl::term_plain(const GoalTerm &t, const Goal *of) const -> std::string {
 	std::string w = term_name(t);
-	const bool solid = w.find("(s)") != std::string::npos && t.quantity.measure != "celsius"; // (review) a limit on the UNDISSOLVED part says so
+	// (review) an upper limit on a species' grams where the same goal asks for ions dissolved is on the UNDISSOLVED part: it says so
+	const bool solid = of != nullptr && t.quantity.measure == "g" && (t.comparison.op == Comparison::AtMost || t.comparison.op == Comparison::Below) &&
+					   std::any_of(of->terms.begin(), of->terms.end(), [](const GoalTerm &o) { return dissolving_toward(o); });
 	for (bool cut = true; cut;) { // trailing " (unit)" groups
 		cut = false;
 		if (!w.empty() && w.back() == ')') {
@@ -155,13 +157,16 @@ auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
 			return "no longer " + term_plain(t);
 		}
 		const bool over = c.op == Comparison::AtMost || c.op == Comparison::Below || (c.op == Comparison::Between && *v > c.b) || (c.op == Comparison::Outside && *v > c.a);
+		if (t.quantity.what == "ph") {
+			return over ? "too basic" : "too acidic";
+		}
 		if (t.quantity.what == "celsius") {
 			return over ? "too hot" : "too cold";
 		}
-		if (t.quantity.what == "total mass") {
+		if (t.quantity.what == "mass_g") {
 			return over ? "too heavy" : "too light";
 		}
-		return std::string(over ? "too much " : "too little ") + term_plain(t);
+		return std::string(over ? "too much " : "too little ") + term_plain(t, &g);
 	}
 	return {};
 }
@@ -592,7 +597,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
-					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
+					std::vector<std::string> own = wrapped(term_plain(t, &g) + ": " + limit, 44);
 					if (!now.empty() && !own.empty() && own.back().size() + 2 + now.size() <= 44) {
 						own.back() += ", " + now; // beside the limit where it fits; else a line of its own (no comma left at a line's end)
 					} else if (!now.empty()) {

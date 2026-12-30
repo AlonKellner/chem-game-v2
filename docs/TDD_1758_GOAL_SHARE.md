@@ -38,3 +38,9 @@ passes on base: goal share: several measures: the weakest, and a term that has n
 - The "player's name setting" claim is out (none exists); `goal_share` decides whether a percent is told, the card and tree read `goal_state`.
 - A new case holds the card's whole line; the goals table's last column is named for what it is (the element tree's value).
 - The row's tail is 126 px (room for the percent or the fault's side words); `goal strip: at a person's pace`'s width number moves with it (see Fail-first).
+
+## Review round 2 (Opus, 720da44d5), mended
+- "undissolved" is said only of an upper limit in grams in a goal that also asks for a `*_ion` amount, at least, in mol (`dissolving_toward`): ice, copper, iron, nylon are not "undissolved". The sweep fails on the word anywhere else.
+- Such an upper limit (the solid on its way into the water) is no fault while the goal asks for its ions: pouring the 10 g of salt into the cup of `too_much_salt` shows no red "too much".
+- `lighter`'s "too heavy/too light" compared the label, not `mass_g`: mended. A broken pH reads "too basic/too acidic" (the row keeps two words).
+- A case heats a cup past its 30 C limit: "too hot", never "too much". The comment in ui_impl.hpp says what `goal_share` does. Not tested alone: the mass and pH words.
