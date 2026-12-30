@@ -40,7 +40,7 @@ Each check stays as it stood; the reading is the colour without alpha (`c.color 
 **A wait made shorter, ordered 2026-12-29 21:24Z by Judge:** `test_ui.cpp:2338` (BM1's sweep) waits 20 frames where it waited 40, the
 stricter way back.
 
-## Tests (`test_bar_nearness.cpp`, 15 cases)
+## Tests (`test_bar_nearness.cpp`, 16 cases)
 Every cell of the table read off the draw list (before the press 62/31, pressed 100/50, a running pour 25 all four); the pointer on the target's pair makes
 its column the nearest with no bar stepping more than 5 % a frame; a pointer lying still at the centre line for 60 frames, a pixel's
 shake and all, never flips the nearest bar, before or after the press; from the faint pair through the press into a running pour no
@@ -82,7 +82,8 @@ passes on base: ui: a pour that would overflow what it pours into says so: the t
 
 ## The review's second round (BLOCK, d47f6f48f) and the mends
 
-- The faint pair's side is taken from the pointer as it moves (`Ui::pointer` calls `faint_follow`), not from a paint: a press with no frame between the move and the press, and a replay that draws none (`ScreenReplay`, `chem_tool replay --screen`), read the pointer's own side. Case: "a press at once on the layers' column's side, no frame between the move and the press".
+- The faint pair's side is taken from the pointer as it moves (`Ui::pointer` calls `faint_follow`), not from a paint: a press with no frame between the move and the press, and a replay that draws none (`ScreenReplay`, `chem_tool replay --screen`), read the pointer's own side. Case: "a pointer across the centre line and pressed with no frame between: the column it stands on is the nearest".
+- A new faint pair begins on the mL side and then reads the pointer's own (`chips_rest_frame`), so no side is kept from an earlier pour and a replay seeked past a checkpoint reads what a straight one did. Case: "a new faint pair after a pour on the layers' column begins on the mL side".
 - The Escape case presses twice (the first shuts the chips, the second puts the vessel down), so the faint pair goes with nothing in the hand.
 - The low-press mend has its case: pressed, let go, pressed again low, so no faint pair stands under the press.
 - The GAME_SPEC note stands after the sentence at the end of the bullet, the quoted words as on main; the two alpha checks that could not fail are gone; the old alpha section is corrected.

@@ -263,9 +263,6 @@ TEST_CASE("bars by nearness: let go, the bars ease out over a third of a second,
 	h.frames(1);
 	s.read(*h.ui);
 	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the bars still stand in the frame after the let-go: ", s.prev.a[0][0]);
-	h.frames(1);
-	s.read(*h.ui);
-	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the pair still stands the frame after the vessel is put down: ", s.prev.a[0][0]);
 	for (int k = 0; k < 40; ++k) {
 		h.frames(1);
 		s.read(*h.ui);
@@ -409,6 +406,9 @@ TEST_CASE("bars by nearness: the faint pair going out with nothing in the hand k
 	h.frames(1);
 	s.read(*h.ui);
 	h.ui->key(lab::Ui::KeyEscape); // (the second puts the vessel down: the pair eases out as it stood, nothing in the hand)
+	h.frames(1);
+	s.read(*h.ui);
+	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the pair still stands the frame after the vessel is put down: ", s.prev.a[0][0]);
 	for (int k = 0; k < 40; ++k) {
 		h.frames(1);
 		s.read(*h.ui);
@@ -444,6 +444,24 @@ TEST_CASE("bars by nearness: pressed again low on the bench, no faint pair under
 		h.frames(1);
 	}
 	CHECK_MESSAGE(peak >= 240, "the target's mL column becomes the nearest, whole: ", peak);
+}
+
+TEST_CASE("bars by nearness: a new faint pair after a pour on the layers' column begins on the mL side, a press within 5 px of the centre line is on it (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.layers, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.layers, h.y, true);
+	h.frames(30);
+	h.ui->pointer(c.layers, h.y, false); // (let go: the side the pour had was the layers')
+	h.frames(60);
+	const float centre = 0.5f * (c.mL + c.layers);
+	h.ui->pointer(centre - 2.0f, h.y, false); // (rests again within the play: no side is kept from the last pour)
+	h.frames(40);
+	h.ui->pointer(centre - 2.0f, h.y, true);
+	h.frames(30);
+	const Four f = four(*h.ui);
+	CHECK_MESSAGE(f.a[0][0] > f.a[0][1], "the mL column is the nearest: ", f.a[0][0], " ", f.a[0][1]);
 }
 
 TEST_CASE("bars by nearness: pressed again while the last pair goes, the target's words rise from the old level too, no step over 5 % (Stage 1757)") {
