@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-29, Stage 1745; faint pour bars before the press)
 
-- `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars.
+- `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars. The fourth review's four items are mended (a key on the hidden slider pins the choices as on main; the 8 px band above the top is the top; GAME_SPEC §13.3's note; the cancel case), and two sweeps hold it: by pointer over the pair's rectangle and 12 px round it, by keys over every element of the tree.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
