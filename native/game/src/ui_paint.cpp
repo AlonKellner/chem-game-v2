@@ -628,11 +628,17 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
 	{
-		const float want = veil_goal(); // (while the stream runs: stopped, the target reached with the button held, the bars are whole to read what is left)
+		float want[2][2];
+		veil_goals(want); // (while the stream runs: all at POUR_VEIL; else the nearest bar whole, the others at NEAR_VEIL)
 		const double dt = std::clamp(a11y_clock - bar_veil_at, 0.0, 0.1);
 		bar_veil_at = a11y_clock;
 		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);
-		bar_veil = bar_veil < want ? std::min(want, bar_veil + step) : std::max(want, bar_veil - step);
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				float &v = bar_veil[p][c];
+				v = v < want[p][c] ? std::min(want[p][c], v + step) : std::max(want[p][c], v - step);
+			}
+		}
 	}
 	if (!pour) {
 		// (Stage 1400) a standing vessel's fill bar: its line where the pointer is over it, or what it fills to, or what
@@ -1323,13 +1329,27 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		rail_of(rx + BAR_W + 2.0f, 1.0f, [&](double ml) { return layer_y(ml); });
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
-	if (driven && bar_veil < 1.0f) {
+	// (Stage 1757) one veil per column: a command belongs to the mL column's side or the layers' by where it stands against the gap between them
+	if (driven && tap_fill < 0 && (bar.item == drag || bar.item == pour_over)) {
+		const float *veils = bar_veil[bar.item == drag ? 0 : 1];
+		const float split = rx - 0.5f * BAR_SIDE_GAP;
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {
 			if (std::any_of(solid.begin(), solid.end(), [&](const auto &r) { return k >= r.first && k < r.second; })) {
 				continue;
 			}
 			DrawCommand &c = list.commands[k];
-			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bar_veil));
+			float x = c.x;
+			if (c.type == DrawCommand::Rect || c.type == DrawCommand::Outline || c.type == DrawCommand::Image) {
+				x += 0.5f * c.w;
+			} else if (c.type == DrawCommand::Line) {
+				x = 0.5f * (c.x + c.w);
+			} else if (c.type == DrawCommand::Polygon && c.count > 0) {
+				x = list.points[static_cast<size_t>(c.first)];
+			}
+			const float veil = veils[x >= split ? 1 : 0];
+			if (veil < 1.0f) {
+				c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * veil));
+			}
 		}
 	}
 }

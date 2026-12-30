@@ -2397,8 +2397,12 @@ struct Ui::Impl {
 	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
 	bool pour_layers = false; // (Stage 1685) the pointer on the layers' side of a pour's centre line: kept until it is SIDE_PLAY_PX past the line the other way (`side_follow`)
 	static constexpr float SIDE_PLAY_PX = 5.0f; // (more than a hand's 3 px of shake)
-	float bar_veil = 1.0f;
+	// (Stage 1757, the user, 2026-12-29: "the bar nearest the cursor at full opacity, the other three at 50 %") each of a pour's four bars' veil:
+	// [0 the pouring vessel's pair, 1 the target's][0 its mL column, 1 its layers' column], eased to `veil_goals()` on the screen's clock
+	float bar_veil[2][2] = { { 1.0f, 1.0f }, { 1.0f, 1.0f } };
 	double bar_veil_at = 0.0;
+	bool pour_target = false; // (Stage 1757) the pointer nearer the target's pair: the press line's side, kept until it is SIDE_PLAY_PX past it the other way (`side_follow`)
+	static constexpr float NEAR_VEIL = 0.5f; // (Stage 1757) the bars not nearest the pointer, while nothing runs
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
@@ -2499,16 +2503,30 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
-	float veil_goal() const {
+	// (Stage 1757) each bar's veil goal: POUR_VEIL for all four while the poured vessel's stream runs (as say_poured counts it); else the bar nearest
+	// the pointer (its pair by the press line, its column by the centre line, both kept with play) whole and the other three NEAR_VEIL; a tap's fill, whole
+	void veil_goals(float (&g)[2][2]) const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
-		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
+		const bool pours = pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs;
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				g[p][c] = !pour_bar() || tap_fill >= 0 ? 1.0f : pours ? POUR_VEIL : (p == (pour_target ? 1 : 0) && c == (pour_layers ? 1 : 0)) ? 1.0f : NEAR_VEIL;
+			}
+		}
 	}
 	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
 	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
-		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
+		float goals[2][2];
+		veil_goals(goals);
+		bool veiling = false;
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				veiling = veiling || bar_veil[p][c] != goals[p][c];
+			}
+		}
+		if (veiling && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
 		}
 		for (const auto &[item, e] : slot_ease) {
