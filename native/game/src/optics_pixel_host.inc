@@ -276,10 +276,11 @@ thread_local std::vector<real> beam_stretches;
 // was, 3 changed on rows its rays pass, 4 a branch's body's colour, 5 none for the pixel, 6 none fit; 7 held at a
 // change of what lies there), its rays' rows and the rows changed
 thread_local int keep_why = -1;
-thread_local double keep_span[4] = { 0.0, 0.0, 0.0, 0.0 };
+thread_local double keep_span[8] = {};
 // (Stage 431) a record found held by a step's later read (its second colour's, its batch's) leaves the reason the step's
 // first read traced it for: fizz's beams traced for rows were told as held
-#define OPTICS_KEEP_HOOK(why, lo, hi, zlo, zhi) (keep_why = (why) == 0 && keep_why > 0 ? keep_why : (why), keep_span[0] = to_double(lo), keep_span[1] = to_double(hi), keep_span[2] = to_double(zlo), keep_span[3] = to_double(zhi))
+// (Stage 1756: and their columns, and the columns changed)
+#define OPTICS_KEEP_HOOK(why, span, zone) (keep_why = (why) == 0 && keep_why > 0 ? keep_why : (why), keep_span[0] = to_double((span).x), keep_span[1] = to_double((span).y), keep_span[2] = to_double((zone).x), keep_span[3] = to_double((zone).y), keep_span[4] = to_double((span).z), keep_span[5] = to_double((span).w), keep_span[6] = to_double((zone).z), keep_span[7] = to_double((zone).w))
 // the anchor a sample is carried from (Stage 42: a view's change; Frames::resample), its states read through it
 thread_local const OpticsFramesCore *anchor_core = nullptr;
 inline vec4 anchor_vec(int which, int x, int y) {
@@ -365,13 +366,15 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 		const Beam b = kept_beam(p.beam);
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
 		if (p.stride > 0.0 && !parts_blind) {
-			correction_span = vec2(1.0e30, -1.0e30);
+			correction_span = span_none();
 			flew_none();
 			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
-			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them
+			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them (Stage 1756: and
+			// its columns; the GPU's pass them packed between, which packed again is the same)
 			if (correction_span.y >= correction_span.x) {
 				const vec4 passed = kept_vec(p.beam + 22);
-				kept_put(p.beam + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+				const vec2 kept_span = span_pack_with(vec2(passed.x, passed.y), span_unpack(span_pack(correction_span)));
+				kept_put(p.beam + 22, vec4(kept_span.x, kept_span.y, passed.z, passed.w));
 			}
 			flew_kept(p.beam, vec2(p.q.x, p.q.y)); // (Stage 518: and where it flew)
 		}
@@ -944,7 +947,7 @@ struct Frames final : OpticsFramesCore {
 						w.corrections = corrections_taken;
 						w.traced = beam_deferred;
 						w.keep = keep_why;
-						std::copy(keep_span, keep_span + 4, w.keep_span);
+						std::copy(keep_span, keep_span + 8, w.keep_span);
 						for (int k = 0; k < 8; ++k) {
 							w.work[k] = work_done[k] - work_before[k];
 						}
@@ -1123,14 +1126,12 @@ struct Frames final : OpticsFramesCore {
 		// its next read traces it (a pixel whose turn it is not yet waits so, record_waits). One whose record should have
 		// been carried through the change, and was not, is held to it as ever
 		if (kept[(1 + 22) * 4 + 2] != q.content.x) {
-			real lo = 1.0e30, hi = -1.0e30;
+			bool apart = true;
 			for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
 				const size_t rows = static_cast<size_t>(1 + b * KEPT_BEAM + 22) * 4;
-				lo = min(lo, kept[rows]);
-				hi = max(hi, kept[rows + 1]);
+				apart = apart && span_apart(span_unpack(vec2(kept[rows], kept[rows + 1])), q.zone);
 			}
-			const real beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-			if (kept[(1 + 22) * 4 + 2] != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+			if (kept[(1 + 22) * 4 + 2] != q.content.y || !apart) { // (Stage 1756: rows or columns, beam by beam)
 				return true;
 			}
 		}
@@ -1158,9 +1159,10 @@ struct Frames final : OpticsFramesCore {
 				}
 			}
 			// (Stage 248) the rows kept are at least the rows its rays pass now: its corrections' rays' rows are taken in
-			// as they are traced (an empty span, lo over hi, holds anything)
-			const real lo = fresh[at + 22 * 4], hi = fresh[at + 22 * 4 + 1];
-			if (lo <= hi && (kept[at + 22 * 4] > lo || kept[at + 22 * 4 + 1] < hi)) {
+			// as they are traced (an empty span, lo over hi, holds anything); (Stage 1756) and the columns
+			const vec4 span_now = span_unpack(vec2(fresh[at + 22 * 4], fresh[at + 22 * 4 + 1]));
+			const vec4 span_said = span_unpack(vec2(kept[at + 22 * 4], kept[at + 22 * 4 + 1]));
+			if (span_now.x <= span_now.y && (span_said.x > span_now.x || span_said.y < span_now.y || span_said.z > span_now.z || span_said.w < span_now.w)) {
 				return false;
 			}
 			// (Stage 518) and so where they flew: the box's reach to each side, and the cells they cross
@@ -1261,10 +1263,12 @@ struct Frames final : OpticsFramesCore {
 		}
 		const size_t head = static_cast<size_t>(1 + KEPT_GEOMETRY) * 4;
 		if (how == 2) {
-			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last
+			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last (Stage 1756: its columns kept)
 			const size_t rows = static_cast<size_t>(1 + 22) * 4;
-			st->kept[rows] = st->kept[rows + 1] + real(3.0);
-			st->kept[rows + 1] = st->kept[rows];
+			const vec4 was = span_unpack(vec2(st->kept[rows], st->kept[rows + 1]));
+			const vec2 told = span_pack(vec4(was.y + 3.0, was.y + 3.0, was.z, was.w));
+			st->kept[rows] = told.x;
+			st->kept[rows + 1] = told.y;
 			return;
 		}
 		if (how == 3) {

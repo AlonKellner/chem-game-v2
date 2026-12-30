@@ -156,7 +156,7 @@ TEST_CASE("rekey: what changes the tags of Le Chatelier's bath seen close, print
 			note("heap_more", moved(&now.table[at + L::MORE * 4 + 2], &was.table[at + L::MORE * 4 + 2], 1));
 			if (c) {
 				char zone[96];
-				std::snprintf(zone, sizeof zone, " zone rows %.1f..%.1f (behind %.1f..%.1f)", ln[32], ln[33], ln[36], ln[37]);
+				std::snprintf(zone, sizeof zone, " zone rows %.1f..%.1f (behind, packed: %.0f, %.0f)", ln[32], ln[33], ln[36], ln[37]);
 				what += zone;
 			}
 			if (f < 60 || s || c) {
@@ -345,9 +345,11 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	// lies in a tube and a change of the bath's own contents have both been met, each at least once, as on main before Stage
 	// 946's walls (there the first two changes were those two). Before, the first two changes of any kind: a timeline moved a
 	// little (a wall's heat) brought two tubes' changes instead, and the share judged which changes came, not the rekey.
-	// OWED (backlog, TDD 1350 "B"): a tube's change alone is dearer than this case's ceiling: 801 of some 9,000 read, about
-	// 8.9 %, on main at e609e6874; it passes 8 % only by the average with the bath's (232 traced). B: a tube's change alone
-	// under 8 %.
+	// (Stage 1756, TDD 1350's owed "B") each change alone under 8 %, never their average: a tube's change was 801 of some 9,000
+	// read, about 8.9 % (9 to 16 % with Stage 1752's clamps), and passed only by the average with the bath's (232 traced). Its
+	// rows ran across the whole view: every pixel of the bath on them was traced again. Kept with the columns too, a ray that
+	// passes the rows beside the tube, not across it, goes as it went. Two changes in one frame are told as two.
+	int64_t dearest_traced = 0, dearest_read = 1;
 	for (int f = 0; f < 1200 && !(met_bath && met_tube); ++f) {
 		frame();
 		scene = ui->optics();
@@ -371,16 +373,59 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 				// own spread beside, as the source holds them), never for a change it does not look through; or (Stage 281)
 				// because the light of a body its later branch met past the next one moved (its guard: a tube's contents
 				// move its light)
+				// (Stage 1756) and the columns that changed, as the rows
 				const double spread = 1.0 + 0.25 * std::max(w.keep_span[1] - w.keep_span[0], 0.0);
+				const double across = 1.0 + 0.25 * std::max(w.keep_span[5] - w.keep_span[4], 0.0);
+				const bool rows = w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3];
+				const bool columns = w.keep_span[5] + across >= w.keep_span[6] && w.keep_span[4] - across <= w.keep_span[7];
 				guarded += w.keep == 4 ? 1 : 0;
-				beside += w.keep == 4 || (w.keep == 3 && w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3]) ? 0 : 1;
+				beside += w.keep == 4 || (w.keep == 3 && rows && columns) ? 0 : 1;
 			}
 		}
 		if (traced > 0) {
 			++changes;
-			read_at_changes += frames.read();
+			const int64_t read = frames.read();
+			read_at_changes += read;
 			traced_at_changes += traced;
-			changed_of(scene, met_bath, met_tube);
+			bool bath_now = false, tube_now = false;
+			changed_of(scene, bath_now, tube_now);
+			met_bath = met_bath || bath_now;
+			met_tube = met_tube || tube_now;
+			int tubes = 0;
+			for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+				const double *lie = &scene.lies[static_cast<size_t>(b * lab::optics_layout::SHAPE_BLOCK) * 4];
+				tubes += lie[30] != lie[31] ? 1 : 0;
+			}
+			MESSAGE("frame ", f, ": ", traced, " traced of ", read, " read (", 100.0 * static_cast<double>(traced) / static_cast<double>(std::max<int64_t>(read, 1)), " %), the bath's change: ", bath_now, ", a tube's: ", tube_now, ", bodies changed: ", tubes);
+			if (std::getenv("LAB_SPAN_PROBE") != nullptr) { // PROBE (removed before commit)
+				int whys[8] = {};
+				int shown = 0;
+				for (const lab::OpticsPixelWork &w : work) {
+					if (w.traced) {
+						++whys[std::clamp(w.keep, 0, 7)];
+						if (w.keep == 3 && shown++ < 6) {
+							std::printf("probe:   (%d,%d) rows %.1f..%.1f zone %.1f..%.1f cols %.1f..%.1f zone %.1f..%.1f\n", w.x, w.y, w.keep_span[0], w.keep_span[1], w.keep_span[2], w.keep_span[3], w.keep_span[4], w.keep_span[5], w.keep_span[6], w.keep_span[7]);
+						}
+					}
+				}
+				std::printf("probe: frame %d whys %d %d %d %d %d %d %d %d\n", f, whys[0], whys[1], whys[2], whys[3], whys[4], whys[5], whys[6], whys[7]);
+				int inside = 0, near_rows = 0, tall = 0, wide = 0, n3 = 0;
+				for (const lab::OpticsPixelWork &w : work) {
+					if (w.traced && w.keep == 3) {
+						++n3;
+						inside += w.x >= w.keep_span[6] - 16 && w.x <= w.keep_span[7] + 16 ? 1 : 0;
+						near_rows += w.y >= w.keep_span[2] - 24 && w.y <= w.keep_span[3] + 24 ? 1 : 0;
+						tall += w.keep_span[1] - w.keep_span[0] > 300 ? 1 : 0;
+						wide += w.keep_span[5] - w.keep_span[4] > 300 ? 1 : 0;
+					}
+				}
+				std::printf("probe:   of %d: in its columns %d, near its rows %d, rows over 300 %d, columns over 300 %d\n", n3, inside, near_rows, tall, wide);
+			}
+			CHECK(traced * 100 <= 8 * read);
+			if (traced * dearest_read > dearest_traced * read) {
+				dearest_traced = traced;
+				dearest_read = read;
+			}
 		}
 	}
 	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard); ", of_coats, " of ", watched, " frames drew a coat anew, ", of_bath, " the bath's level; a tube's change met: ", met_tube, ", the bath's: ", met_bath);
@@ -388,7 +433,9 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	REQUIRE_MESSAGE(met_tube, "no change of what lies in a tube in 1,200 frames");
 	REQUIRE_MESSAGE(met_bath, "no change of the bath's own contents in 1,200 frames");
 	CHECK(of_coats * 10 <= watched + 10);
-	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
+	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%; Stage
+	// 1756: each change alone, above)
+	MESSAGE("the dearest change: ", dearest_traced, " traced of ", dearest_read, " read");
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
 	CHECK(beside == 0);
 }

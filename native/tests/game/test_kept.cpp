@@ -706,3 +706,69 @@ TEST_CASE("kept: through Le Chatelier's tubes in their bath, played on, kept bea
 	CHECK(checked > 60);
 	CHECK(held > 1000);
 }
+
+TEST_CASE("kept: Le Chatelier's bath carried sideways with its tubes and set down: at each change of what lies in a tube beside it, each kept beam is the beam traced afresh (O12), and beams whose rays pass the tube's rows beside it, not across it, are held (Stage 1756)") {
+	// A beam's record keeps the rows and (Stage 1756) the columns of the screen its rays passed in bodies that something lies
+	// in; a change traces it again only where both meet the change's. A record stands only where its rays are as they were
+	// (its shape key, its pixel, where its rays flew: Stage 518), so a carry leaves the columns of the records it leaves
+	// standing as true as their rows. Here the bath is carried across the bench with its tubes and set down, and at every
+	// frame a tube's contents change after, O12 holds; and some of the beams held at such a change were held by their columns
+	// alone (their rows meet the change's), as rows alone traced every one of them again.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/tubes.json");
+	const std::string last = "{\"frames\": 120, \"mark\": \"set down\"}";
+	const size_t at = text.find(last);
+	REQUIRE(at != std::string::npos);
+	text.replace(at, last.size(), "{\"frames\": 2400, \"mark\": \"set down\"}"); // (until its changes are met)
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	namespace L = lab::optics_layout;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	std::vector<lab::OpticsPixelWork> work;
+	kept.study(&work);
+	bool watching = false, set_down = false;
+	int changes = 0;
+	int64_t by_columns = 0, traced = 0, read_pixels = 0;
+	for (int i = 0; i < 9000 && play.next(*ui) && changes < 6; ++i) {
+		ui->frame(1.0 / 120.0);
+		watching = watching || play.mark() == "whole";
+		set_down = set_down || play.mark() == "set down";
+		if (!watching) {
+			continue;
+		}
+		const lab::OpticsScene scene = ui->optics();
+		kept.frame(scene);
+		bool content = false;
+		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+			const double *lie = &scene.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
+			content = content || lie[30] != lie[31];
+		}
+		if (!set_down || !content) {
+			continue;
+		}
+		++changes;
+		int64_t columns = 0, again = 0;
+		for (const lab::OpticsPixelWork &w : work) {
+			const double spread = 1.0 + 0.25 * std::max(w.keep_span[1] - w.keep_span[0], 0.0);
+			const bool rows = w.keep_span[0] <= w.keep_span[1] && w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3];
+			columns += w.keep == 7 && rows ? 1 : 0;
+			again += w.traced ? 1 : 0;
+		}
+		by_columns += columns;
+		traced += again;
+		read_pixels += kept.read();
+		int64_t holds = 0;
+		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &holds);
+		MESSAGE("change ", changes, " (frame ", i, "): ", again, " traced again of ", kept.read(), " read, ", columns, " held by their columns alone, ", holds, " holding kept beams");
+		CHECK_MESSAGE(o12 == "", "change " << changes << ": " << o12);
+		if (o12 != "") {
+			break;
+		}
+	}
+	MESSAGE(changes, " changes after the carry: ", traced, " traced again of ", read_pixels, " read, ", by_columns, " held by their columns alone");
+	CHECK(changes >= 3);
+	CHECK(by_columns > 0); // (a check that held none by its columns checked nothing of them)
+}

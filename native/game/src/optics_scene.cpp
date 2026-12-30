@@ -34,6 +34,18 @@ namespace lab {
 
 namespace {
 
+// (Stage 1756) rows lo..hi and columns left..right of the screen kept as two floats, as the per-pixel source's span_pack
+// keeps a beam's: each a whole number under 2^24, rounded outward (none: lo over hi; no columns: every column)
+std::array<double, 2> span_packed(double lo, double hi, double left, double right) {
+	if (lo > hi) {
+		return { 1.0e30, -1.0e30 };
+	}
+	const bool columns = left <= right;
+	const double r0 = std::clamp(std::floor((lo + 1024.0) * 16.0), 0.0, 65535.0), r1 = std::clamp(std::ceil((hi + 1024.0) * 16.0), 0.0, 65535.0);
+	const double c0 = columns ? std::clamp(std::floor(left / 8.0), 0.0, 255.0) : 0.0, c1 = columns ? std::clamp(std::ceil(right / 8.0), 0.0, 255.0) : 255.0;
+	return { r0 * 256.0 + c0, r1 * 256.0 + c1 };
+}
+
 // a vessel's wall as rings (Stage 53: lab/walls.hpp), cut once for each shape (Stage 570: walls::rings_kept)
 const std::vector<lab::walls::Ring> &rings_cut(const lab::glass::Vessel *made) {
 	static const std::vector<lab::walls::Ring> none;
@@ -4929,7 +4941,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			bool lower = false;
 			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h, lay = h, h_was = h;
 			bool waits = bent_was[static_cast<size_t>(b)] > -0.5f, behind_waits = false; // (Stage 564)
-			double low = 1.0e30, high = -1.0e30;
+			double low = 1.0e30, high = -1.0e30, left = 1.0e30, right = -1.0e30; // (Stage 1756: and their columns)
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
@@ -4970,6 +4982,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// traced again at each step of a thermometer's column standing in it)
 					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
 					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
+					if (zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) { // (Stage 1756) within its rectangle
+						left = std::min(left, static_cast<double>(other[0]) - 1.0);
+						right = std::max(right, static_cast<double>(other[0]) + static_cast<double>(other[2]) + 1.0);
+					}
 				}
 			}
 			lie[28] = shape_tag[static_cast<size_t>(b)];
@@ -5005,8 +5021,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 518) as the scene before signed it, where its bodies are these: one that has come into reach or left it
 			// since is in what moved (above), and a beam that met neither goes on from the signature it had
 			lie[35] = stood ? lie_of(scene.lies, b)[34] : lower ? tag(was) : 0.0;
-			lie[36] = low;
-			lie[37] = high;
+			// (Stage 1756) kept as a beam's rays' rows and columns are (the per-pixel source's span_pack)
+			const std::array<double, 2> behind = span_packed(low, high, left, right);
+			lie[36] = behind[0];
+			lie[37] = behind[1];
 			for (size_t k = 0; k < 4; ++k) { // (Stage 568)
 				lie[static_cast<size_t>(TINTS_LIE) + k] = static_cast<double>(held_up_rows[static_cast<size_t>(b)][k]);
 			}

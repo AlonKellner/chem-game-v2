@@ -692,10 +692,11 @@ void main() {
 	}
 #endif
 	if (v5.z > 0.0) {
-		correction_span = vec2(1.0e30, -1.0e30);
+		correction_span = span_none();
 		flew_none();
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
-		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
+		vec2 told = span_pack(correction_span); // (Stage 1756: its rows and columns, kept as a beam's are)
+		job_buffer.v[at + 5u] = vec4(told.x, told.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
 		job_buffer.v[at] = flew_crossed(); // (Stage 518: and where it flew, in what this pass alone reads)
 		job_buffer.v[at + 1u] = vec4(flew_pack(vec2(q.x, q.y)), 0.0, 0.0, 0.0);
 	}
@@ -735,7 +736,8 @@ void main() {
 		if (v5.z > 0.0 && v5.y >= v5.x) {
 			int kept_at = beam_at + 22;
 			vec4 passed = kept_vec(kept_at);
-			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
+			vec2 kept_span = span_pack_with(vec2(passed.x, passed.y), span_unpack(vec2(v5.x, v5.y))); // (Stage 1756: and columns)
+			kept_put(kept_at, vec4(kept_span.x, kept_span.y, passed.z, passed.w));
 		}
 		if (v5.z > 0.0) {
 			// (Stage 518) and where it flew
