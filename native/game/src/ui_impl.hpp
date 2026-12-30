@@ -3186,11 +3186,30 @@ struct Ui::Impl {
 		std::vector<std::array<float, 4>> white, dark;
 	};
 	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
-	FocusRing focus_ring(const std::vector<int> &parts, float width) const;
-	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
-	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
-	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
-	double focus_changed_at = -1.0e9;
+		std::size_t focus_rings_made = 0; // (rings built so far: held by a test)
+		static constexpr double FOCUS_BUILD_CELLS = 120000.0; // (a hovered or held vessel's ring is built on at most this many cells: 2 ms on the Mac that measured it, a whole first frame of 1.7 ms at 98 thousand and 2.3 ms at 132 thousand; a dearer one eases away; the chosen one is main's)
+		std::size_t focus_cells(int item, float width) const; // the cells a build of this vessel's ring would hold (FOCUS_BUILD_CELLS)
+		mutable std::size_t focus_mask_cells = 0; // (the largest mask a ring was made on, in cells: held by a test)
+		static constexpr float FOCUS_RELATIVE_CELLS = 2.5e6f; // (a ring made once, past the view, only up to this many cells; else made where drawn, cut to the view)
+		std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
+	struct FocusPart {
+		Rect at; // (screen pixels, upright)
+		float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f; // (turned about its lip, screen pixels)
+		bool flipped = false;
+	};
+		std::vector<int> focus_parts_in_sight(const std::vector<int> &all, std::vector<FocusPart> &placed, float width) const;
+	FocusPart focus_part(int j) const;
+	// (the parts' places taken once, `placed` beside `parts`; relative: not cut to the view, to be drawn moved and turned)
+	FocusRing focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative) const;
+	std::string focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width) const;
+	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
+	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
+	std::map<int, float> focus_level;
+	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
+	double focus_at = -1.0e9;
+	static constexpr float HOVER_LEVEL = 0.55f;
+	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
+	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
 	struct ChipRing {
@@ -3249,7 +3268,10 @@ struct Ui::Impl {
 	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
-	void focus_follow(); // the chosen as they are now, and when they changed
+	void joined_targets(std::map<int, float> &want) const; // the chosen vessels whose joined line is asked for
+	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
+	bool focus_moving() const; // one still on its way (at_rest)
+	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came
 	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)

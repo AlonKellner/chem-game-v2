@@ -1510,7 +1510,7 @@ auto Ui::Impl::paint_room_overlays() -> void {
 		paint_item(drag, drawn(drag));
 		paint_tip_mark(); // (Stage 474)
 	}
-	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 527: not what the panel pours, tilted)
+	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 1749: a pour panel's source too, with its turn)
 	if (marquee && down) {
 		outline(marquee_rect(), WALL_INK, 1);
 	}
