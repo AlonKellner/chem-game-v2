@@ -581,7 +581,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
 - `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
 - `optics/malachite.csv`: USGS splib07a, Malachite GDS801
-- `optics/quartz_sand.csv`: USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana)
+- `optics/quartz_sand.csv`: USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana); its 760 nm row interpolated between the library's 758 and 770 nm channels
 - `optics/copper_sulfate_aq.csv`: NBS Circular 484, Table 4; 760-780 nm to Davenet et al.'s 790 nm
 - `glassware.json`: (Stage 780) Buckingham and Edwards' orifices No. 28 and 31 (NBS Scientific Paper 359, 1920, Table 5): holes of 0.069 and 0.087 mm through platinum-iridium plates 0.10 mm thick, measured under a micrometer microscope and by a micrometer caliper
 - `species.json`: (Stage 800) Goldberg and Parker 1985 (J. Res. NBS 90, 341-358, nvlpubs.nist.gov/nistpubs/jres/090/jresv90n5p341_a1b.pdf, a scan read page by page), Table 10, at 298.15 K and 1 bar: S(cr, rhombic) 0, S 32.054, Cp 22.686; SO2(g) -296.81, 248.223, 39.842 (CODATA's selections); SO2(aq) -323.78, 159.48, 195; HSO3- -627.41, 134.17; SO3 2- -631.06, -15.40 (the ions on the convention H+ = 0)
