@@ -80,9 +80,9 @@
 		},
 		"RESAMPLE": {
 			"functions": 113,
-			"instructions": 14638,
+			"instructions": 14678,
 			"reached": 113,
-			"written_out": 58162
+			"written_out": 58199
 		},
 		"SCREEN": {
 			"functions": 420,

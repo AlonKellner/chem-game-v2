@@ -13665,7 +13665,10 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 					vec2 from = carried_turned(p, c, scene_vec(HEADER_VECS + q.refractor * BODY_VECS), true);
 					float sx = from.x - floor(from.x) - 0.5;
 					float sy = from.y - floor(from.y) - 0.5;
-					carry_slip = sqrt(sx * sx + sy * sy); // (Stage 1759: from the middle of the pixel it takes)
+					// (Stage 1759: from the middle of the pixel it takes, where that is its own: a neighbour's state is a step of a pixel
+					// that its turn shows anyway; marking those too cost the GPU some 7 % of a play, the user's limit 1.4 %)
+					bool own = floor(from.x) == floor(p.x) && floor(from.y) == floor(p.y);
+					carry_slip = own ? sqrt(sx * sx + sy * sy) : 0.0;
 					return vec3(from.x, from.y, 1.0); // (Stage 1737: turned, where its part was)
 				}
 				if (c.w > 0.5) {

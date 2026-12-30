@@ -7,8 +7,13 @@ start (0405353478) with every frame under 20 %, and on the soft-start probe; O50
 play; GPU: the whole play's mean at most 1 % dearer, the dearest of a turn's first frames at most 5 %; a test that fails
 without the mend, CPU and GPU by the same rule.
 
-**Parked (2026-12-30, the Judge's option c):** no variant both mends tear.7 and keeps the GPU's limits. It waits for an
-optimisation stage after the reset, with the table below. `LAB_SLIP=0` (`OPTICS_SLIP`) turns the GPU's mark off for a
+**Parked, then taken up again (2026-12-30).** No variant both mended tear.7 and kept the GPU's limits, so the stage was
+parked (the Judge's option c). The user's word the same day (the inbox, 12:47Z): "Yes to A for the let-go: land it with
+the two frames marked as known until the mend. And yes, the mend may cost the graphics card 1.4 %." So this stage lands
+"own pixel only" (below): a carried pixel is marked slipped only where the state it takes is its own pixel's. The limits
+for it, from the Judge with the user's yes: the whole play's mean at most +1.4 %, a turn's first frames at most +5 %.
+Stage 1739 lands first with poured.json's frames 508 and 509 ("upright far") held to their own shares as known wrong
+(owner Artifact, until this stage); this stage takes both out. `LAB_SLIP=0` (`OPTICS_SLIP`) turns the GPU's mark off for a
 timing's comparison.
 
 ## Why it lagged

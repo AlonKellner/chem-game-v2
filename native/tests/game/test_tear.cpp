@@ -573,9 +573,11 @@ TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixe
 	slip_turn("upright far", 4.0, 5, with_slip, without_slip);
 	CHECK(without_slip.broke > with_slip.broke); // (the self-test: the frames the slip mends)
 	CHECK(with_slip.worst < without_slip.worst);
-	// the tilt to pour, its first four frames four times the frame: O50 holds throughout, with the slip
+	// the tilt to pour, its first four frames four times the frame: O50 holds throughout, with the slip, and none worse. (Its
+	// slipped pixels take their states from a neighbour, which the slip marks no more: the user's 1.4 %, own pixel only, the
+	// TDD's table; so the slip leaves it as it was, 8.3 % at worst)
 	Slip tilt_with, tilt_without;
 	slip_turn("tilt far", 4.0, 4, tilt_with, tilt_without);
 	CHECK(tilt_with.broke == 0);
-	CHECK(tilt_with.worst < tilt_without.worst);
+	CHECK(tilt_with.worst <= tilt_without.worst);
 }
