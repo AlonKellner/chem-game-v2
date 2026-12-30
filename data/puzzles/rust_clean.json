@@ -123,6 +123,7 @@
 		{
 			"id": "rust",
 			"name": "the rust, with no chalk",
+			"label": "0.45 g rust, no chalk",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

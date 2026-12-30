@@ -64,8 +64,8 @@ TEST_CASE("puzzle labels: puzzle 1's cups wear a marker and their goal, and no l
 	const auto l = labels_of("pour_apart");
 	CHECK(l.at("label:acid:given") == "given label: \"hydrochloric acid (bromothymol blue)\""); // (Stage 1687: the dyes named)
 	CHECK(l.at("label:layers:given") == "given label: \"oil (iodine) on water (bromothymol blue)\"");
-	for (const auto &[cup, letter, what] : { std::tuple{ "cup_a", "A", "the acid in cup A" }, std::tuple{ "cup_b", "B", "the water in cup B" },
-		     std::tuple{ "cup_c", "C", "the oil in cup C" } }) {
+	for (const auto &[cup, letter, what] : { std::tuple{ "cup_a", "A", "#1 0.7 g acid, no oil" }, std::tuple{ "cup_b", "B", "#2 45 g water, no oil, no acid" },
+		     std::tuple{ "cup_c", "C", "#3 20 g oil, dry" } }) {
 		CHECK(l.at(std::string("label:") + cup + ":marker") == std::string("marker: \"") + letter + "\"");
 		CHECK(l.at(std::string("label:") + cup + ":goal") == std::string("goal, not met: \"") + what + "\"");
 		CHECK(l.count(std::string("label:") + cup + ":given") == 0); // (an empty cup is not said to hold anything)

@@ -10,7 +10,7 @@
 		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [30, 22], "label": "water", "contents": {"water": {"g": 100}}}
 	],
 	"goals": [
-		{"id": "hangs", "name": "the bead in the middle, ten minutes", "slot": 1, "item": "glass", "for_s": 600, "terms": [
+		{"id": "hangs", "name": "the bead in the middle, ten minutes", "label": "bead rests 15-25 mL, 10 min", "slot": 1, "item": "glass", "for_s": 600, "terms": [
 			{"quantity": {"what": "nylon_66", "measure": "rests_ml"}, "compare": "between", "values": [15, 25]}
 		]}
 	]

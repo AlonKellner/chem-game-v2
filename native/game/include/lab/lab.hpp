@@ -251,6 +251,9 @@ struct ItemView {
 	// vortex's share (0 to 1) of the largest that fits; and the share of its solids the liquid holds up (the rest
 	// lies as sediment)
 	double swirl_j = 0.0, swirl_most_j = 0.0, vortex = 0.0, suspended = 0.0;
+	// (Stage 1746) drawn while its first liquid comes in at once: how much of that liquid is in, and so of what it holds up,
+	// which comes with it (1: all; the lab's own view always)
+	double brought = 1.0;
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
 	// and how fast they fall, and its grains' (um, mm/s)
 	double floc_um = 0.0, floc_mm_s = 0.0, grain_um = 0.0;
@@ -784,6 +787,9 @@ struct Goal {
 	std::string lost_says;
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
+	// holds, then what must not be in it; "" where the name stands (a secret bench: an amount would tell)
+	std::string label;
 	int slot = 1; // 1 to 6
 	bool game = false; // the bench's: locked
 	// (Stage 1513, GAME_SPEC §13.5 "The goal strip"; PUZZLES.md §8) how the strip shows its way: "bar" (its progress),

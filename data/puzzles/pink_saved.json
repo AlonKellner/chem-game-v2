@@ -129,6 +129,7 @@
 		{
 			"id": "pink_saved",
 			"name": "the pink salt, solid, with nothing else",
+			"label": "5.5 g pink salt, no chalk, no saltpetre",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

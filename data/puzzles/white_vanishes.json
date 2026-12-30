@@ -103,6 +103,7 @@
 		{
 			"id": "white",
 			"name": "the white solid",
+			"label": "0.38 g white solid",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

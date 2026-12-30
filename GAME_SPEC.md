@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1750.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1751.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5707,6 +5707,11 @@ of every ray through its area, and its colour is their average (a box filter).
       layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
       that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
+      (Stage 1746, `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`) The smoothstep is the surface's height, not the volume: what stands
+      is what the vessel holds below that height. In upright walls the two are one; in a funnel's point 2 mL of 56 stand
+      most of the way up. One emptied at once falls so too, back to what lies on its floor. What a first liquid holds up
+      comes in with it, never thicker than it will be; the dew on the glass is drawn from the edge of the liquid drawn.
+      Of two changes at once the newest is taken back first: at its first moment a vessel is as it was drawn before it.
       (Stage 720, `SM1`; `docs/TDD_720_A_TIP_FALLS.md`) A heap tipped out (`tip`, which the lab moves whole) leaves its
       vessel and lands in the other over 0.4 s of the screen's clock (`TIP_S`, a smoothstep), each solid species by
       what it lost or gained, what it holds up and what lies in strata as much less; a heap from or to nothing by the
@@ -6416,8 +6421,13 @@ per-pixel source's own (`bezold_bruecke`, `whiten`, `shoulder`, `display_light`;
   of Gaussians (Stage 1275's `lab::optics_glare_veil`: CIE's total glare equation, age 25, pigmentation 0.5, the person
   half a metre from the bench) at the eye's angle a pixel (`Ui::eye_deg_per_px`). A pixel is shown with its veil added
   to its light before the display's rules; where the veil is none, as the passes showed it, to the byte: nothing past
-  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. Held: within
-  a tenth of the reference at 0.1 to 2 degrees, on the CPU's build and on the GPU (`make glare-check`).
+  white, nothing changed. While the view moves, the light is the anchor's where the view carries it from. A pixel that
+  shows the wall (its own, or past a flame's shimmer: Stage 319) has the wall's light, never what its state last held: its
+  state is cleared where the wall is written, so the anchor carries none of it into a moving view (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`: a flame seen nearer left its light there, and the glare drew it at the
+  view's old scale, the user's flame ghosts). Held: within a tenth of the reference at 0.1 to 2 degrees, on the CPU's
+  build and on the GPU (`make glare-check`); a burner lit low, the view zoomed in at it by the wheel's notches and out,
+  then panned, back at the scale before the zoom no more light past the white than before it, within twice (`make glare-zoom`,
+  `data/plays/flame_zoom.json`).
 
 **A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
 (`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
@@ -8181,7 +8191,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   0.15 s of the screen's own time; what is in hand has none.
 - **The look: the approved mockup** (Stage 779, `docs/TDD_779_THE_MOCKUP.md`; the user, 2026-12-22: "it doesn't look like
   the mockup, which was way more pretty"; the inbox, question 335: the mockup's choice in each of nine differences). No
-  top bar: the room is the whole screen's, the bench's front down to its foot. **The goals' pill** at the top left, each
+  top bar: the room is the whole screen's, the bench's front down to its foot. **The goal list** at the top left (§13.5), a row for each
   game goal ticked once met; **the clock's pill** at the top right (running or paused, the time, the speed) is a
   booknote: its **menu**, a card under it, holds the experiments, pause, reset, the notebook, the speed, check every
   step, the lights, debug and the notices. The booknotes are narrow rounded tabs, their names upright. Supplies, Storage
@@ -9141,6 +9151,11 @@ does not judge the player: it says what is wanted, and whether what is there mee
   (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
+- **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
+  22 px high, 2 apart, one column (24 a column), as wide as its widest label in the screen's font (never under 312 px; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
+  where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's label, each term with its limit, what is there now (none on a secret bench, nor where `card_values` is false; a secret bench's card is the name and the state alone) and its state
+  and lights the goal's vessel (a goal with an `item`) in orange; a double click on it eases the view to that vessel; a single click opens Storage at the goal's
+  slot where it has one. The goals pill is not painted.
 - **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
   chips, a percent, only the goals handed in). A bench's game goals handed in to a slot (none with an `item`: its label
   carries it) stand on the HUD as chips, 320 by 52, stacked in the room's top-left corner at (12, 76), 6 apart, four a
@@ -9152,7 +9167,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   no partial at all. A press on a chip opens Storage pinned at its slot (Storage stays the one road a thing is handed in
   by); the strip fades out under Storage and a spoilt bench's card. Its fill eases (most of the way in 0.15 s, at most a
   bar in 0.5 s), met crossfades over 0.25 s (SM1). The tree: a group "goals", an element `goals:<id>` each (role item),
-  its label the goal's whole name, its value its state.
+  its label the goal's name and then its label, "name: label" (Stage 1722), its value its state.
 - **A label of the player's** (Stage 1249, `docs/TDD_1249_LABELLED.md`; puzzle systems 2 and 3, q1088's answer: the goal
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of

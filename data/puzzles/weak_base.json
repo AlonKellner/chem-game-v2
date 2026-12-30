@@ -107,6 +107,7 @@
 		{
 			"id": "white",
 			"name": "at least 0.25 g of the white",
+			"label": "0.25 g white solid",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [

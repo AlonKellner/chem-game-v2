@@ -3063,7 +3063,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 				}
 				// (Stage 500: of several solids, what is held up is the cloud's own grains, not a share of all of theirs)
-				const double haze = (own_cloud ? 1.0 : held_up) * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
+				// (Stage 1746: a first liquid part of its way in has as much of them, as thick as the lab's; all of them in the
+				// first of it were black)
+				const double haze = (own_cloud ? 1.0 : held_up) * shades * std::max(extinction_cm2, 0.0) * v.brought / v.liquid_ml;
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')
