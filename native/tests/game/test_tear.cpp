@@ -417,6 +417,7 @@ void poured_turn(const char *marked, const std::vector<Main> &mains) {
 	a.find(1000);
 	a.open();
 	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(false);
+	with->slip(false); // probe: the soft start without the slip
 	const int step = 2 * sparse();
 	lab::Tear tear_with(step), tear_without(step);
 	for (lab::Tear *t : { &tear_with, &tear_without }) {
