@@ -278,7 +278,15 @@ thread_local std::vector<real> beam_stretches;
 thread_local int keep_why = -1;
 // (Stage 1756) a study's: the bodies the pixel's rays met (ray_met), each with the row and column its ray crossed its depth at
 thread_local std::vector<double> bodies_met;
-#define OPTICS_BODY_HOOK(b, row, col) (bodies_met.insert(bodies_met.end(), {static_cast<double>(b), static_cast<double>(row), static_cast<double>(col)}))
+// (a float of the single-precision build, optics_single.cpp's f32, read by its value)
+template <class T> double study_value(const T &x) {
+	if constexpr (requires { x.v; }) {
+		return static_cast<double>(x.v);
+	} else {
+		return static_cast<double>(x);
+	}
+}
+#define OPTICS_BODY_HOOK(b, row, col) (bodies_met.insert(bodies_met.end(), {static_cast<double>(b), study_value(row), study_value(col)}))
 thread_local double keep_span[8] = {};
 // (Stage 431) a record found held by a step's later read (its second colour's, its batch's) leaves the reason the step's
 // first read traced it for: fizz's beams traced for rows were told as held
