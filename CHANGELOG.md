@@ -281,6 +281,34 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1755.0 (2026-12-30, Stage 1755; what Stage 1752 also moved)
+
+- `docs/TDD_1755_WHAT_1752_ALSO_MOVED.md`. A fix forward of Stage 1752: `demo`'s, `dumas`'s and `ammine`'s records made again, whose vessels stand in a bath too, and
+  puzzle 41's log asked for its bath's melting, where it froze before the bath held as much water as ice.
+
+## 0.1752.0 (2026-12-29, Stage 1752; a vessel put in a bath is held in it)
+
+- `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
+  its foot 5 mm off the floor, whichever is the higher, and is raised as the bath rises. Puzzles 24, 28 and 41's ice baths hold as much water as
+  ice, so the rim is clear of the ice too. A supercooled tube's ice, ice that comes to rest on its floor, and floating ice packed anew within a
+  step are drawn going there over 0.3 s, not at once; a heap that stands out of its liquid stays as the first of it floats.
+
+## 0.1751.3 (2026-12-29, Stage 1737; a pour's tilt carried as a held vessel's move is)
+
+- `docs/TDD_1737_WHAT_TURNS.md`. A vessel that turns as it pours, is held tilted and is righted keeps its picture: each
+  pixel it bends takes the state of the pixel it came from under the turn (`CARRY_TURNED`, made afresh each frame from the
+  two lies, never a turn on a turn; nearest, never a blend), as a straight move's carry does; the stream as it narrows (a
+  small body that changed size, carried by nothing) is traced afresh that frame (`CARRY_FRESH`). O50 holds a turning
+  body's frames as any move's (the let-off for turns gone): frames over 20 % torn, outside the near marks, 43 on main and 7
+  now; seen at twice the scale (the near marks, measured, not recorded) 64 on main and 11 now. The eleven left (seven on the CPU, four on the GPU: the draining surface lagging as
+  the glass rights itself) are known wrong, a row a frame at its own share, until the rendering guard; eight frames of
+  the righting at a person's pace are held to main's own share in `test_tear` (the user, 2026-12-29). Of the carry records,
+  only the rows the user approved were written (the jump rows and those over another body: the jump shares rise, the
+  picture now steps with its truth where main's lagged); every other row is main's;
+  `bench/carry/poured.json` new. `lab_tests` kept.1 (Stage 1742's test): a shared corner's colour may differ from a pixel's
+  own corner's by 0.08 on the eye metric, read on the colours themselves (the user's "A", 2026-12-29: chosen after 3 of
+  1 564 800 samples differed, 0.025 the worst); O12 and the estimates stay bit for bit.
+
 ## 0.1751.2 (2026-12-29, Stage 1722; the goal list)
 - The goal strip is a list of rows (#n, a label, a small bar, a tick box), every game goal one; a row hovered brings a card with the goal's label, each term with its limit, what is there now and its state, and lights its vessel; a double click on it eases the view to the vessel; the old goals pill is gone. `docs/TDD_1722_GOAL_LIST.md`.
 

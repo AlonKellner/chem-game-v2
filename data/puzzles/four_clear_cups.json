@@ -201,7 +201,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				31,
+				30,
 				17
 			],
 			"label": "crumbs of chalk",
@@ -262,15 +262,15 @@
 				34,
 				22
 			],
-			"celsius": 0,
+			"celsius": 0.01,
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 600,
-					"particles": 12000
+					"g": 500,
+					"particles": 10000
 				},
 				"water": {
-					"g": 200
+					"g": 500
 				}
 			}
 		},
