@@ -3195,7 +3195,7 @@ struct Ui::Impl {
 	struct FocusRing {
 		std::vector<std::array<float, 4>> white, dark;
 	};
-	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.1f; // (Stage 1764: an outline comes and goes within 0.1 s)
+	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f; // (Stage 1764: two thirds of the way at 0.1 s, plainly visible)
 		std::size_t focus_rings_made = 0; // (rings built so far: held by a test)
 		static constexpr double FOCUS_BUILD_CELLS = 120000.0; // (a hovered or held vessel's ring is built on at most this many cells: 2 ms on the Mac that measured it, a whole first frame of 1.7 ms at 98 thousand and 2.3 ms at 132 thousand; a dearer one eases away; the chosen one is main's)
 		std::size_t focus_cells(int item, float width) const; // the cells a build of this vessel's ring would hold (FOCUS_BUILD_CELLS)
