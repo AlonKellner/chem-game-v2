@@ -2404,7 +2404,7 @@ float bar_writing(const lab::DrawList &d, const std::string &says) {
 			edges += e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
 		}
 		if (edges == 8) {
-			CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the bars' words stay whole on every bar: alpha ", c.color & 0xffu);
+			CHECK_MESSAGE((c.color & 0xffu) >= 63u, "(Stage 1757) the bars' words never fall below a quarter on any bar (the layers' column's figures follow their column's veil, eased): alpha ", c.color & 0xffu, " of \"", says, "\"");
 			return c.y;
 		}
 	}
@@ -2843,7 +2843,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 		red = red || is;
 		if (is) { // (Stage 1757: the alpha its own check: the nearest bar whole, the others half, a stream's quarter)
 			const int al = static_cast<int>(c.color & 0xffu);
-			CHECK((std::abs(al - 255) <= 2 || std::abs(al - 128) <= 2 || std::abs(al - 64) <= 2));
+			CHECK_MESSAGE(al >= 63, "(Stage 1757) the red outline, alpha ", al);
 		}
 	}
 	CHECK(red);

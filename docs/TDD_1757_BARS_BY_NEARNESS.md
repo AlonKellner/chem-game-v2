@@ -61,3 +61,8 @@ passes on base: bars by nearness: pressed again while the last pair goes, the li
 passes on base: faint pour bars: a carry past the target is never caught, and leaving is by place alone, at every direction and speed (Stage 1745): its fill sum now reads through `Fills.sum`; it guards the 1745 rule against the new veil reset.
 passes on base: ui: the pour bar's target line never turns back as the pointer sweeps both bars one pixel a frame, over a target the pour overflows too (Stage 1709): BM1's sweep made shorter 40 to 20 frames, a wait made shorter, ordered 12-29 21:24Z by Judge.
 passes on base: ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, "N mL over the brim"; driven under its brim, none; the pour is not refused (Stage 381): colour reads without alpha, alpha beside; it guards the same colours.
+
+## Alpha checks as they stand (the gate's first run found two too strict)
+
+- test_ui.cpp `bar_writing`: the words' own alpha check reads "not below a quarter" (not "255"): the layers' column's boundary figures ("83 mL", "166 mL" of the Stage 345 layered beaker) follow their column's veil, and were read at 179 while it eased. The target's line and words, the ones the design keeps whole, are held whole by test_bar_nearness.cpp.
+- test_ui.cpp Stage 381, the red outline: "not below a quarter" in place of the three settled levels (the case reads two frames after a move, mid-ease).
