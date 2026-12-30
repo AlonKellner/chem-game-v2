@@ -35,6 +35,12 @@ one while the main one passes through nought, so every sign would wait, and 1542
 
 passes on base: sign truth: a warm beaker's steam is told, what the balance reads (Stage 1766): it guards the rule's other side, that steam an instrument reads is still told.
 
+## A tutorial's sentence that was false
+
+`data/tutorials/separate.json`, step 5, said "the stirring keeps the powder up, and much of it goes with the liquid". Played as a
+person plays it on main 850248caeb (`docs/TDD_1710_BEAKER_FLIP.md`; measured for Stage 1735's design), none of the 0.951 g of
+copper oxide is on the paper after that pour; all of it goes at step 6. It now says the powder stays at the bottom of the beaker.
+
 ## Left out
 
 - A coloured vapour (iodine's) could be seen by eye below a milligram a minute; the rule does not ask for colour.
