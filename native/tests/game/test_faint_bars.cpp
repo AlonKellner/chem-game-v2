@@ -1058,3 +1058,57 @@ TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a
 	back.draw();
 	CHECK_MESSAGE((back.locate("panel:slider@0.5", ix, iy) && back.locate("held:beaker", ix, iy)), "replayed: the choices are pinned and the vessel in hand, as played");
 }
+
+// (Stage 1739 meets Stage 1745; Judge 2026-12-30) the let-go's way back eased to half a second, then a press at a height of the faint pair
+// at every frame after it: the held count never rises; once the pair stands again (the hand is back, 35 frames on) the press pours down
+// to its height as a first press does (100 mL at 40 % of the scale); before (the first frames: a plain press, which pours all; frames
+// 15 to 33: the hand's way back, which a press does not take up) no pair is there to press
+TEST_CASE("faint pour bars: a press again on a height straight after a let-go pours down to it, at any frame of the way back (Stage 1739)") {
+	int stood = 0;
+	for (const int gap : { 1, 5, 15, 30, 31, 32, 33, 35, 40, 60, 120 }) {
+		CAPTURE(gap);
+		Held h;
+		const Scale s = faint_scale(*h.ui);
+		REQUIRE(s.foot > s.top);
+		const float y_first = s.foot + (s.top - s.foot) * 0.55f - 5.0f;
+		h.ui->pointer(s.x, y_first, false);
+		h.frames(8);
+		h.ui->pointer(s.x, y_first, true);
+		h.frames(6);
+		for (int k = 0; k < gap; ++k) { // (let go, the pointer back on the vessel, as a mouse reports each frame: the hand turns back)
+			h.ui->pointer(h.x, h.y, false);
+			h.frames(1);
+		}
+		const Scale again = faint_scale(*h.ui);
+		const bool standing = again.foot > again.top && again.x != 0.0f;
+		const float x = standing ? again.x : s.x, y = (standing ? again.foot + (again.top - again.foot) * 0.4f : s.foot + (s.top - s.foot) * 0.4f) - 5.0f;
+		double before = -1.0, scale = 1.0;
+		for (const lab::ItemView &v : h.ui->lab().view().items) {
+			if (v.id == "beaker") {
+				before = v.held_ml();
+				scale = v.print_scale;
+			}
+		}
+		h.ui->pointer(x, y, false);
+		h.frames(2);
+		h.ui->pointer(x, y, true);
+		double prev = 1.0e9;
+		for (int f = 0; f < 200; ++f) {
+			h.frames(1);
+			for (const lab::ItemView &v : h.ui->lab().view().items) {
+				if (v.id == "beaker") {
+					CHECK_MESSAGE(v.held_ml() <= prev + 1e-6, "frame ", f, ": the beaker's held mL rose from ", prev, " to ", v.held_ml());
+					prev = v.held_ml();
+				}
+			}
+		}
+		std::printf("faint-after-let-go gap %2d frames: the pair %s, held %.1f -> %.1f mL (printed %.1f)\n", gap, standing ? "stands" : "is gone", before, prev, prev * scale);
+		if (standing) {
+			++stood;
+			CHECK_MESSAGE(std::fabs(prev * scale - 100.0) <= 3.0, "pressed at 40 % of the scale ", gap, " frames after the let-go the beaker is left with ", prev * scale, " printed mL (a first press: 100)");
+		} else {
+			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL"); // (a plain press: it pours, as on main)
+		}
+	}
+	CHECK_MESSAGE(stood >= 4, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 32 frames after the let-go)");
+}
