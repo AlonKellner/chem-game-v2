@@ -76,9 +76,9 @@ left): the usual vessels end 0.2 to 0.7 s late; the cylinder and tube are far of
 
 **What the law allows, vessel by vessel (the shortest whole pour, wait included):** with a turn of up to 150 deg, 1.25 to
 1.55 s to the last 1 % on every vessel (the plan's own second is the limit, not the law). Named as over 1.5 s: the crucible
-(99 % at 1.55, last change 1.77: its 24 mL are slowed by the lip, not by the turn; a hand's plan of 1 s over a small
-quantity asks 22 mL/s, which the lip's rules do not hold back, the tail is a dry lip's puddle) and the foam cup (last
-change 1.53). Without the turn past full tilt: seven of eight are over 1.5 s (all but none): the beaker 2.7, conical 2.8,
+(99 % at 1.55, last change 1.77: its 24 mL are slowed by the lip, not by the turn; its tilt peaks at only 0.49 of 150 deg, so the
+lip's puddle, not the turn, is the tail; not yet traced to its rule) and the foam cup (last
+change 1.53). Without the turn past full tilt: all eight are over 1.5 s: the beaker 2.7, conical 2.8,
 round 2.6, bottle 2.5, foam cup 3.2, cylinder 8.3, tube not at all.
 
 **The one thing the law does not give.** A model of the air (a bottle filled to the brim with its mouth full of liquid
