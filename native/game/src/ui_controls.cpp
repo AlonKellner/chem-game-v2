@@ -1022,6 +1022,8 @@ auto Ui::Impl::chips_rest_frame() -> void {
 			bar_y = sy(py);
 			rest_x = ptr_x;
 			rest_y = ptr_y;
+			pour_layers = false; // (Stage 1757: a new pair begins on the mL side, then the pointer's own: no side kept from an earlier pour, so a replay seeked past a checkpoint reads what a straight one did)
+			faint_follow();
 		}
 	}
 	// (Stage 1745) the cup stays over its target while the pointer is on the pair's rectangle, eased (SM1) there and back to the hand

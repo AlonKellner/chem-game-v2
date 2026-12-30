@@ -263,6 +263,9 @@ TEST_CASE("bars by nearness: let go, the bars ease out over a third of a second,
 	h.frames(1);
 	s.read(*h.ui);
 	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the bars still stand in the frame after the let-go: ", s.prev.a[0][0]);
+	h.frames(1);
+	s.read(*h.ui);
+	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the pair still stands the frame after the vessel is put down: ", s.prev.a[0][0]);
 	for (int k = 0; k < 40; ++k) {
 		h.frames(1);
 		s.read(*h.ui);
@@ -413,7 +416,7 @@ TEST_CASE("bars by nearness: the faint pair going out with nothing in the hand k
 	CHECK_MESSAGE(s.worst <= 13, "the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
 }
 
-TEST_CASE("bars by nearness: a press at once on the layers' column's side, no frame between the move and the press, pours by that side (Stage 1757)") {
+TEST_CASE("bars by nearness: a pointer across the centre line and pressed with no frame between: the column it stands on is the nearest (Stage 1757)") {
 	Held h;
 	const Cols c = cols_of(h);
 	h.ui->pointer(c.layers, h.y, false);
