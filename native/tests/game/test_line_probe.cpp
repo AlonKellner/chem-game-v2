@@ -170,3 +170,18 @@ TEST_CASE("probe: the 44.05 g pour of DESIGN.md section 6 (50 g in the beaker, t
 		std::printf("LINE44 %3.0f fps beaker 50 g: asked %7.3f poured %7.3f over %+8.4f mL %.1f s %s\n", fps, asked, poured, over, secs, ok ? "" : "SKIPPED");
 	}
 }
+
+// the time a plain pour takes on main (held to its end), by vessel, size and frame rate: what the number would have to meet
+TEST_CASE("probe: the time of a plain pour by vessel and size") {
+	for (const double fps : { 30.0, 60.0, 120.0 }) {
+		for (const V &v : VS) {
+			const lab::glass::Vessel *g = lab::glass::find(v.kind, v.ml);
+			REQUIRE(g != nullptr);
+			for (const double keep : { 0.85, 0.5, 0.05 }) {
+				double over = 0, poured = 0, asked = 0, secs = 0;
+				const bool ok = one(v, "water", 0.95 * g->capacity() * 0.998, "", keep, fps, 1.0, over, poured, asked, secs);
+				std::printf("TIME %3.0f fps %-19s cap %6.1f asked %7.2f mL poured %7.2f: %.2f s %s\n", fps, v.kind, g->capacity(), asked, poured, secs, ok ? "" : "SKIPPED");
+			}
+		}
+	}
+}
