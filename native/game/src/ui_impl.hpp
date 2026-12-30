@@ -2650,7 +2650,7 @@ struct Ui::Impl {
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
-	static constexpr double BACK_SECONDS = 0.6;
+	static constexpr double BACK_SECONDS = 0.3; // (Stage 1754: the lab's clock is the screen's now; the die-away, as Stage 1739's 0.6 s of the lab at twice its speed, 0.3 s of the screen's, within the turn's 0.55 s)
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {

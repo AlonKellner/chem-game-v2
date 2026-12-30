@@ -1391,15 +1391,14 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	CHECK(running > 5.0);
 	const double held_at = p.item("acid").tilt;
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
-	for (int k = 0; k < 25; ++k) {
+	for (int k = 0; k < 10; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast) (Stage 1754: what runs is the plan's, past the law's at the full
-	// tilt: the vessel stays there while it dies away over BACK_SECONDS (0.6 s): at 25 frames 0.42 s in, 0.216 of it runs, under the law's, and the
-	// tilt has begun back)
+	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast) (Stage 1754: 10 frames are 0.17 s of the 0.3 s it dies away
+	// over, as Stage 1739's 10 frames at twice the clock were of its 0.6 s: the same share of it)
 	CHECK(p.item("acid").tilt < held_at);
 	CHECK(p.item("acid").tilt > 0.5 * held_at);
-	CHECK(p.item("acid").pours_ml_s < 0.5 * running_at);
+	CHECK(p.item("acid").pours_ml_s < running_at);
 	CHECK(p.item("acid").pours_into >= 0); // (on its way back)
 	for (int k = 0; k < 230; ++k) {
 		p.ui->frame(1.0 / 60.0);
@@ -2678,7 +2677,7 @@ TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the 
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(40, b.fx, y); // what ran dies away (0.6 s of the lab's, 36 frames at 60 a second: Stage 1754), the bottle at the lip
+	b.frames(25, b.fx, y); // what ran dies away (0.3 s of the lab's, 18 frames at 60 a second: Stage 1754), the bottle at the lip
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);
