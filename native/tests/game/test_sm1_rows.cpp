@@ -74,3 +74,23 @@ TEST_CASE("quota: an amount poured on the funnel's paper in one step: the drops 
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("yield: the slurry poured on the funnel's paper at once: the dew on its glass stays as it is at the first moment, no liquid drawn yet (Stage 1746)") {
+	// 174.745 s: the pour's first frame, by 6.2 over 4 tiles: the dew under where the whole pour will stand gone at once, for the
+	// lab's liquid is there before any of it is drawn
+	const sm1::Walked w = sm1::walked("data/benches/yield.json", "data/tutorials/yield.json", 13, 0.0, 14, 174.76);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	// (the walk goes on into the next step, whose tip of the solid is another row, at 175.34 s: reported:1798456632)
+	CHECK(std::none_of(w.report.found.begin(), w.report.found.end(), [](const lab::SmoothFound &f) { return f.lab_s < 175.0; }));
+}
+
+TEST_CASE("copper_cycle: a wash poured on the funnel's paper at once, some of it run through before it is drawn: the liquid stands as it stood at the first moment (Stage 1746)") {
+	// 256.56 s (and 269.19, the next wash): the pour's first frame, by 41.0: the funnel's 1.3 mL drawn as none, then there (alarm 1975)
+	const sm1::Walked w = sm1::walked("data/benches/copper_cycle.json", "data/tutorials/copper_cycle.json", 11, 239.2, 14, 256.7);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

@@ -1333,6 +1333,11 @@ if(CHEM_BUILD_TESTS)
     foreach(t known_wrongs known_wrongs_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/known_wrongs.py" "reads:native/tests" "reads:tools/carry_record.py") # (Stage 1597: a tool's own rows)
     endforeach()
+    # (Stage 1750) every written puzzle is shipped and compared with its text, or has a reason, an owner and a date
+    add_test(NAME written_puzzles COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --check)
+    add_test(NAME written_puzzles_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --self-test)
+    set_property(TEST written_puzzles APPEND PROPERTY LABELS "reads:tools/written_puzzles.py" "reads:docs/roadmap/PUZZLE_WALKTHROUGHS.md" "reads:docs/roadmap/puzzles_written.json" "reads:data/puzzles.json" "reads:data/puzzles")
+    set_property(TEST written_puzzles_self_test APPEND PROPERTY LABELS "reads:tools/written_puzzles.py")
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)

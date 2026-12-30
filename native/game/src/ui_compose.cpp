@@ -983,6 +983,17 @@ static double solution_of(const Of &v) {
 	return ml;
 }
 
+// (Stage 1746, GAME_SPEC §12.8, SM1) what stands in a vessel (cm^3) when its surface is a share `s` of the way from where
+// `from` stands to where `to` does. It is the height that is seen: eased by volume, a liquid that begins in a funnel's point is
+// most of the way up it in its first frame, as a cone's height goes as its volume's cube root. In upright walls the two are one
+static double stands_at(const glass::Vessel *g, double from, double to, double s) {
+	if (g == nullptr) {
+		return from + (to - from) * s;
+	}
+	const double a = g->level(std::max(from, 0.0)), b = g->level(std::max(to, 0.0));
+	return b == a ? from + (to - from) * s : g->volume_below(a + (b - a) * s); // (over the brim, its volume)
+}
+
 // (Stage 764) the liquid a vessel no longer has (emptied at once), drawn from what it last held, at k of it
 static void take_liquid(ItemView &a, const ItemView &from, double k) {
 	const auto grow = [k](std::vector<SubstanceView> &contents) {
@@ -1065,14 +1076,26 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 	};
-	for (const auto &[from_floor, since, ml] : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+	// (Stage 1746: whether all it has came so: then what the liquid holds up comes with it, below)
+	const double all_ml = at.liquid_ml;
+	double had_ml = all_ml;
+	for (const Flowing::Arriving &a : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+		had_ml -= clock - a.since < ARRIVE_S ? a.ml : 0.0;
+	}
+	// (Stage 1746, SM1: the newest taken back first, so that at its first moment what is left is what was drawn before it. Oldest
+	// first, a funnel's 10 mL poured in was taken from what was left once 1.5 mL had run on through, and the 1.3 mL it had went)
+	std::vector<Flowing::Arriving> newest_first = comes ? f->second.arriving : std::vector<Flowing::Arriving>{};
+	std::reverse(newest_first.begin(), newest_first.end());
+	for (const auto &[from_floor, since, ml] : newest_first) {
 		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
 		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
 		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
-		const double yet = ml * (1.0 - u * u * (3.0 - 2.0 * u)); // what it has yet to bring
-		if (yet == 0.0 || there <= 0.0) {
+		if (u >= 1.0 || ml == 0.0 || there <= 0.0) {
 			continue;
 		}
+		// what it has yet to bring, its surface smoothly from where it stood to where it stands (Stage 1746: its height)
+		const double all = at.condensed_ml + at.displaced_ml, per_ml = (at.layers.empty() ? solution_of(at) : at.layers[from_top].solution_ml()) / there;
+		const double yet = (all - stands_at(glass_of(at), all - ml * per_ml, all, u * u * (3.0 - 2.0 * u))) / per_ml;
 		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
 		if (at.layers.empty()) { // (its first liquid, all one)
 			at.condensed_ml -= (1.0 - e) * solution_of(at); // (Stage 1738: with what it has dissolved; first: it reads the whole)
@@ -1090,6 +1113,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		grow(l.contents, e);
 		at.liquid_ml -= liquid - l.liquid_ml;
 		at.condensed_ml -= solution - l.solution_ml();
+	}
+	if (all_ml > 0.0 && had_ml <= 1e-6 * all_ml) {
+		at.brought = std::clamp(at.liquid_ml / all_ml, 0.0, 1.0);
 	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
 	// time and placed at its axis (the vessel's: declared), its floor the vessel's, its own stretch and lean; summed on a
@@ -1322,7 +1348,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
-			take_liquid(at, c.from, left);
+			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from); // (Stage 1746: down by its height)
+			take_liquid(at, c.from, (stands_at(glass_of(at), under, under + liquid, left) - under) / liquid);
 		}
 	}
 	// (Stage 1162) its solids as far as a drop's blending has brought them
@@ -2578,10 +2605,13 @@ auto Ui::Impl::compose() -> void {
 							// (Stage 441, lab/coat.hpp) dew's drops, frost's six-armed crystals: a texture the pass makes at each
 							// place, on the face as the vessel is drawn; an inside coat's from where its liquid meets the glass
 							double above = 0.0;
-							if (!coats.front().outside && v.liquid_ml > 0.0) {
-								const double sediment = v.sediment_ml();
-								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml, sediment, v.vortex, 1,
-										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
+							// (Stage 1746: the liquid as it is drawn, not the lab's: the scene puts the drawn one's edge here where one is
+							// drawn, so at the first moment of a liquid coming in, none drawn yet, the lab's whole one cut the dew off)
+							const ItemView &d = *body.item;
+							if (!coats.front().outside && d.liquid_ml > 0.0) {
+								const double sediment = d.sediment_ml();
+								const contents::Lying l = contents::lying(*g, 0.0, std::max(d.condensed_ml - sediment, 0.0) + d.displaced_ml + d.swell_ml, sediment, d.vortex, 1,
+										optics_liquid(d.capillary_cm, d.wall_cos, d.dry_cos, false));
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
 							}
 							const chem::SpeciesId id = lab_table().find(species);
