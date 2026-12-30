@@ -460,13 +460,16 @@ void ring_hugs_glass(lab::Ui &ui, const std::string &id, const std::string &stat
 	const auto side = [&](bool on, float ring_out, const char *name) {
 		CHECK_MESSAGE((!on || (ring_out >= lo && ring_out <= hi)), id << " " << state << ": the ring's " << name << " side stands " << ring_out << " px beyond the drawn glass (glass " << g.x0 << " " << g.y0 << " " << g.x1 << " " << g.y1 << ", ring " << r.x0 << " " << r.y0 << " " << r.x1 << " " << r.y1 << ")");
 	};
-	side(left, g.x0 - r.x0, "left");
-	side(top, g.y0 - r.y0, "top");
-	side(right, r.x1 - g.x1, "right");
-	side(bottom, r.y1 - g.y1, "bottom");
+	// (a side of the glass past the room's view, ROOM 0 64 1920 1016: the ring is cut at the view's edge, as main's was, and ends there)
+	side(left && g.x0 >= 0.0f, g.x0 - r.x0, "left");
+	side(top && g.y0 >= 64.0f, g.y0 - r.y0, "top");
+	side(right && g.x1 <= 1920.0f, r.x1 - g.x1, "right");
+	side(bottom && g.y1 <= 1080.0f, r.y1 - g.y1, "bottom");
+	const bool within = r.x0 >= -0.5f && r.y0 >= 63.5f && r.x1 <= 1920.5f && r.y1 <= 1080.5f;
+	CHECK_MESSAGE(within, id << " " << state << ": the ring leaves the room's view");
 }
 
-TEST_CASE("hover outline: a pointer sweeping the crowded shelf outlines each vessel it rests on, never more than two at a frame, and no outline jumps in a frame (Stage 1749)") {
+TEST_CASE("hover outline: a pointer sweeping the crowded shelf: never more than two outlines at a frame, none jumps in a frame, and each vessel the pointer comes to from the clear bench is outlined at rest; the straight sweep along the shelf is counted and printed, not held (Stage 1749)") {
 	std::unique_ptr<lab::Ui> ui = demo();
 	const std::array<const char *, 4> names = { "item:jar", "item:flask", "item:beaker", "item:waste" };
 	std::array<float, 4> xs{}, ys{};
@@ -605,7 +608,7 @@ TEST_CASE("hover outline: the ring stands round the glass the painter draws, rea
 }
 
 TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel is outlined round its glass, as the painter draws it, with its card (Stage 1749)") {
-	for (const float factor : { 6.0f, 0.05f }) { // (in to a close one, out to the least view)
+	for (const float factor : { 16.0f, 0.05f }) { // (in to the nearest view, VIEW_MOST, out to the least)
 		std::unique_ptr<lab::Ui> ui = demo();
 		frames(*ui, 5);
 		float x = 0.0f, y = 0.0f;
@@ -622,6 +625,90 @@ TEST_CASE("hover outline: at the farthest zoom and the nearest, a hovered vessel
 		ring_hugs_glass(*ui, "beaker", factor > 1.0f ? "hovered, close view" : "hovered, whole view", true, true, true, true);
 		CHECK_MESSAGE(card_of(*ui, "beaker"), "zoom " << factor << ": no card");
 	}
+}
+
+TEST_CASE("hover outline: zoomed to the nearest view, a hovered or chosen vessel's ring lies within the room's view, never over the strip above it or past its sides (Stage 1749, review of 98c717df6)") {
+	for (const bool chosen : { false, true }) {
+		std::unique_ptr<lab::Ui> ui = demo();
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		ui->zoom(x, y, 16.0f);
+		frames(*ui, 60);
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		float px = 960.0f, py = 300.0f;
+		ui->pointer(px, py, false);
+		if (chosen) {
+			ui->focus("item:beaker");
+			frames(*ui, 40);
+		} else {
+			walk(*ui, px, py, x, y, 30);
+			frames(*ui, 40);
+		}
+		int pieces = 0, outside = 0;
+		for (const lab::DrawCommand &c : white_pieces(*ui)) {
+			if ((c.color & 0xffu) > 0) {
+				++pieces;
+				outside += c.x + c.w > 1920.5f || c.x < -0.5f || c.y < 63.5f || c.y + c.h > 1080.5f ? 1 : 0;
+			}
+		}
+		// (a count, not a time: the mask a ring is made on is the room's view's at most, 1920 x 1016, with the cap of one made once)
+		CHECK_MESSAGE(ui->focus_mask_cells() <= 3000000, (chosen ? "chosen" : "hovered") << ": a ring's mask of " << ui->focus_mask_cells() << " cells");
+		CHECK_MESSAGE(pieces > 0, (chosen ? "chosen" : "hovered") << ": no ring at the nearest view");
+		CHECK_MESSAGE(outside == 0, (chosen ? "chosen" : "hovered") << ": " << outside << " white pieces lie outside the room's view");
+	}
+}
+
+TEST_CASE("hover outline: the keys move the focus and take the outline and the card at once, the pointer takes them back when it really moves, both by easing (Stage 1749, review of 98c717df6)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:flask", bx, by));
+	ui->pointer(px, py, false);
+	frames(*ui, 5);
+	walk(*ui, px, py, ax, ay, 30);
+	frames(*ui, 40);
+	const auto strength = [&](const char *id) {
+		const Box g = glass_box(*ui, id);
+		Box w = g;
+		w.x0 -= 30.0f, w.y0 -= 30.0f, w.x1 += 30.0f, w.y1 += 30.0f;
+		return ring_in(*ui, w).alpha;
+	};
+	CHECK(strength("beaker") > 100);
+	// (the pointer rests on the beaker; the keys take the flask)
+	int biggest = 0, was_a = strength("beaker"), was_b = strength("flask");
+	ui->focus("item:flask");
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int a = strength("beaker"), b = strength("flask");
+		biggest = std::max(biggest, std::max(std::abs(a - was_a), std::abs(b - was_b)));
+		was_a = a, was_b = b;
+	}
+	CHECK_MESSAGE(strength("flask") > 100, "the keys' vessel has no outline: " << strength("flask"));
+	CHECK_MESSAGE(strength("beaker") == 0, "the pointer's vessel keeps its outline: " << strength("beaker"));
+	CHECK_MESSAGE(biggest < 100, "an outline jumped by " << biggest << " in a frame");
+	// (the pointer, put on the flask by the keys, really moves: from the clear bench to the beaker, and it takes them back)
+	biggest = 0;
+	px = bx, py = by;
+	for (const std::array<float, 2> to : { std::array<float, 2>{ 960.0f, 120.0f }, { ax, ay } }) {
+		for (int k = 1; k <= 30; ++k) {
+			const float t = static_cast<float>(k) / 30.0f;
+			ui->pointer(px + (to[0] - px) * t, py + (to[1] - py) * t, false);
+			ui->frame(1.0 / 60.0);
+			const int a = strength("beaker"), b = strength("flask");
+			biggest = std::max(biggest, std::max(std::abs(a - was_a), std::abs(b - was_b)));
+			was_a = a, was_b = b;
+		}
+		px = to[0], py = to[1];
+	}
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int a = strength("beaker"), b = strength("flask");
+		biggest = std::max(biggest, std::max(std::abs(a - was_a), std::abs(b - was_b)));
+		was_a = a, was_b = b;
+	}
+	CHECK_MESSAGE(strength("beaker") > 100, "the pointer's vessel did not get its outline back: " << strength("beaker"));
+	CHECK_MESSAGE(strength("flask") == 0, "the keys' vessel keeps its outline: " << strength("flask"));
+	CHECK_MESSAGE(biggest < 100, "an outline jumped by " << biggest << " in a frame (back)");
 }
 
 TEST_CASE("hover outline: a vessel lifted by the keys, moved and set down is outlined round the glass the painter draws (Stage 1749)") {

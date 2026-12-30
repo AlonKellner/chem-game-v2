@@ -640,6 +640,20 @@ TEST_CASE("tubing ui: the thin line round what a chosen vessel's tubing joins co
 	CHECK_MESSAGE(first <= 80, "the joined line came in at " << first << " of 255 in its first frame");
 	CHECK_MESSAGE(step <= 80, "the joined line changed by " << step << " in a frame");
 	CHECK_MESSAGE(most >= 200, "the joined line never came in (strongest " << most << " short of full)");
+	// (and out: the pointer away and the choice given up by a click on the clear bench, it goes by frames to nothing)
+	ui->pointer(960.0f, 120.0f, false);
+	ui->pointer(960.0f, 120.0f, true);
+	ui->pointer(960.0f, 120.0f, false);
+	int out_step = 0, last = most, ended = 255;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int a = line_at_low();
+		out_step = std::max(out_step, last >= 200 && a == 0 ? 0 : std::abs(a - last));
+		last = a;
+		ended = a;
+	}
+	CHECK_MESSAGE(out_step <= 80, "the joined line went by " << out_step << " in a frame");
+	CHECK_MESSAGE(ended == 0, "the joined line stands after the choice is given up (" << ended << ")");
 }
 
 TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in one beaker and one in another (up over both brims, across and down), the last point again; taken back a point at a time and given up by the keys; a click on a laid one and on its \"take off\" takes it off (Stage 97)") {

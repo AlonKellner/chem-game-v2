@@ -3106,6 +3106,8 @@ struct Ui::Impl {
 		std::vector<std::array<float, 4>> white, dark;
 	};
 	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
+		mutable std::size_t focus_mask_cells = 0; // (the largest mask a ring was made on, in cells: held by a test)
+		static constexpr float FOCUS_RELATIVE_CELLS = 2.5e6f; // (a ring made once, past the view, only up to this many cells; else made where drawn, cut to the view)
 		std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
 	struct FocusPart {
 		Rect at; // (screen pixels, upright)

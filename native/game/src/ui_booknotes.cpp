@@ -1235,7 +1235,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 		}
 	}
 	// (within the view's part of the screen: what the view puts past it is not seen)
-	// (a ring made relative, the first part's corner at the origin, is not cut to the view: it is drawn where it is wanted, turned)
+	// (a ring made relative, the first part's corner at the origin, lies within the view when it is drawn: nothing to cut)
 	const float vl = relative ? -1.0e9f : VIEWED.x, vt = relative ? -1.0e9f : VIEWED.y, vr = relative ? 1.0e9f : VIEWED.x + VIEWED.w, vb = relative ? 1.0e9f : VIEWED.y + VIEWED.h;
 	const int x0 = static_cast<int>(std::floor(std::max(l - reach, vl))), y0 = static_cast<int>(std::floor(std::max(t - reach, vt)));
 	const int x1 = static_cast<int>(std::ceil(std::min(r + reach, vr))), y1 = static_cast<int>(std::ceil(std::min(b + reach, vb)));
@@ -1243,6 +1243,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 	if (w <= 0 || h <= 0) {
 		return ring;
 	}
+	focus_mask_cells = std::max(focus_mask_cells, static_cast<size_t>(w) * static_cast<size_t>(h)); // (a count the tests hold)
 	constexpr int FAR = 1 << 20;
 	std::vector<int> d(static_cast<size_t>(w) * static_cast<size_t>(h), FAR);
 	for (size_t n = 0; n < parts.size(); ++n) {
@@ -1366,20 +1367,26 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 // read by the outline and the card (the action arc, a later stage, will read it too). The pointer's (the one a press would take, once it has stayed
 // HOVER_SWITCH_S); with no pointer on one, the vessel the keys are on (kb_shown: a pointer's press hides it)
 int Ui::Impl::hovered_item() const {
+	// (Stage 1749, review: whichever moved last decides) a key that moved the focus takes the outline and the card at once, the pointer
+	// back as soon as it really moves (kb_still_px: the pointer where the keys last put it; Stage 1712 reads it the same way for the notes)
+	int keys = -1;
+	if (kb_shown && !kb_focus.empty()) {
+		if (kb_focus.rfind("item:", 0) == 0) {
+			keys = item_index(kb_focus.substr(5));
+		} else if (kb_focus.rfind("square:", 0) == 0) {
+			float x = 0.0f, y = 0.0f;
+			kb_square_point(kb_focus, x, y, keys);
+		}
+		keys = keys >= 0 && keys < supply_base && keys < static_cast<int>(view.items.size()) && visible(keys) ? keys : -1;
+	}
+	const bool pointer_rests = note_px == kb_still_px && note_py == kb_still_py;
+	if (keys >= 0 && pointer_rests) {
+		return keys;
+	}
 	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover)) {
 		return hud_hover;
 	}
-	if (!kb_shown || kb_focus.empty()) {
-		return -1;
-	}
-	int at = -1;
-	if (kb_focus.rfind("item:", 0) == 0) {
-		at = item_index(kb_focus.substr(5));
-	} else if (kb_focus.rfind("square:", 0) == 0) {
-		float x = 0.0f, y = 0.0f;
-		kb_square_point(kb_focus, x, y, at);
-	}
-	return at >= 0 && at < supply_base && at < static_cast<int>(view.items.size()) && visible(at) ? at : -1;
+	return -1; // (the pointer moved after the keys: what it is on decides, even nothing)
 }
 
 void Ui::Impl::focus_targets(std::map<int, float> &out) const {
@@ -1508,9 +1515,28 @@ void Ui::Impl::paint_focus_outline() {
 		const FocusPart first = placed.front();
 		// (Stage 1749) parts that move and turn together about one lip (a bottle in a pour: its place and angle change every frame):
 		// the ring is made once, upright, the first part's corner at the origin, kept, and each span moved and turned as it is drawn
-		bool together = true;
+		bool together = true, cut_at_draw = false;
 		for (const FocusPart &f : placed) {
 			together = together && std::fabs(f.angle - first.angle) < 1.0e-5f && std::fabs(f.pivot_x - first.pivot_x) < 0.01f && std::fabs(f.pivot_y - first.pivot_y) < 0.01f;
+		}
+		// (as main cut every ring to the view, one that reaches past it is made where it is drawn, its mask the view's at most:
+		// the relative one, moved and turned, is for rings within the view, where nothing needs cutting)
+		if (together) {
+			float l = 1.0e9f, t = 1.0e9f, r = -1.0e9f, b = -1.0e9f;
+			const float reach = FOCUS_GAP + width + FOCUS_EDGE + 2.0f;
+			for (const FocusPart &f : placed) {
+				const float fc = static_cast<float>(chem::portable::cos(f.angle)), fs = static_cast<float>(chem::portable::sin(f.angle));
+				for (const std::array<float, 2> k : { std::array<float, 2>{ f.at.x, f.at.y }, { f.at.x + f.at.w, f.at.y }, { f.at.x, f.at.y + f.at.h }, { f.at.x + f.at.w, f.at.y + f.at.h } }) {
+					const float x = f.angle == 0.0f ? k[0] : f.pivot_x + (k[0] - f.pivot_x) * fc - (k[1] - f.pivot_y) * fs;
+					const float y = f.angle == 0.0f ? k[1] : f.pivot_y + (k[0] - f.pivot_x) * fs + (k[1] - f.pivot_y) * fc;
+					l = std::min(l, x), t = std::min(t, y), r = std::max(r, x), b = std::max(b, y);
+				}
+			}
+			// (within the view: nothing to cut; past it but small: made once, each piece cut to the view as it is drawn; large: made where
+			// it is drawn, cut to the view, a mask the view's at most)
+			const bool within = l - reach >= VIEWED.x && t - reach >= VIEWED.y && r + reach <= VIEWED.x + VIEWED.w && b + reach <= VIEWED.y + VIEWED.h;
+			cut_at_draw = !within;
+			together = within || (r - l + 2.0f * reach) * (b - t + 2.0f * reach) <= FOCUS_RELATIVE_CELLS;
 		}
 		const bool turned = together && std::fabs(first.angle) > 1.0e-4f;
 		const float ox = together ? first.at.x : 0.0f, oy = together ? first.at.y : 0.0f;
@@ -1531,16 +1557,58 @@ void Ui::Impl::paint_focus_outline() {
 		const float c = static_cast<float>(chem::portable::cos(first.angle)), sn = static_cast<float>(chem::portable::sin(first.angle));
 		const auto fill = [&](const std::array<float, 4> &s, uint32_t colour) {
 			if (!turned) {
-				rect_fill(Rect{ s[0] + ox, s[1] + oy, s[2], s[3] }, colour);
+				Rect q{ s[0] + ox, s[1] + oy, s[2], s[3] };
+				if (cut_at_draw) { // (main cut every ring to the view; this one is cut as it is drawn)
+					const float x0 = std::max(q.x, VIEWED.x), y0 = std::max(q.y, VIEWED.y), x1 = std::min(q.x + q.w, VIEWED.x + VIEWED.w), y1 = std::min(q.y + q.h, VIEWED.y + VIEWED.h);
+					if (x1 <= x0 || y1 <= y0) {
+						return;
+					}
+					q = Rect{ x0, y0, x1 - x0, y1 - y0 };
+				}
+				rect_fill(q, colour);
 				return;
 			}
-			float xy[8];
+			std::array<float, 2> pts[12];
+			size_t n = 4;
 			for (int k = 0; k < 4; ++k) {
 				const float x = s[0] + ox + (k == 1 || k == 2 ? s[2] : 0.0f), y = s[1] + oy + (k >= 2 ? s[3] : 0.0f);
-				xy[2 * k] = first.pivot_x + (x - first.pivot_x) * c - (y - first.pivot_y) * sn;
-				xy[2 * k + 1] = first.pivot_y + (x - first.pivot_x) * sn + (y - first.pivot_y) * c;
+				pts[k] = { first.pivot_x + (x - first.pivot_x) * c - (y - first.pivot_y) * sn, first.pivot_y + (x - first.pivot_x) * sn + (y - first.pivot_y) * c };
 			}
-			polygon(xy, 8, colour);
+			if (cut_at_draw) { // (a convex quad cut by the view's four sides in turn)
+				for (int side = 0; side < 4 && n >= 3; ++side) {
+					std::array<float, 2> next[12];
+					size_t m = 0;
+					const auto inside = [&](const std::array<float, 2> &p) {
+						return side == 0 ? p[0] >= VIEWED.x : side == 1 ? p[0] <= VIEWED.x + VIEWED.w : side == 2 ? p[1] >= VIEWED.y : p[1] <= VIEWED.y + VIEWED.h;
+					};
+					const auto cross = [&](const std::array<float, 2> &a, const std::array<float, 2> &b) {
+						const float edge = side == 0 ? VIEWED.x : side == 1 ? VIEWED.x + VIEWED.w : side == 2 ? VIEWED.y : VIEWED.y + VIEWED.h;
+						const int axis = side < 2 ? 0 : 1;
+						const float t = (edge - a[static_cast<size_t>(axis)]) / (b[static_cast<size_t>(axis)] - a[static_cast<size_t>(axis)]);
+						return std::array<float, 2>{ a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t };
+					};
+					for (size_t k = 0; k < n; ++k) {
+						const std::array<float, 2> &a = pts[k], &b = pts[(k + 1) % n];
+						if (inside(a)) {
+							next[m++] = a;
+						}
+						if (inside(a) != inside(b)) {
+							next[m++] = cross(a, b);
+						}
+					}
+					n = m;
+					std::copy(next, next + m, pts);
+				}
+				if (n < 3) {
+					return;
+				}
+			}
+			float xy[24];
+			for (size_t k = 0; k < n; ++k) {
+				xy[2 * k] = pts[k][0];
+				xy[2 * k + 1] = pts[k][1];
+			}
+			polygon(xy, 2 * n, colour);
 		};
 		for (const auto &s : found->second.dark) {
 			fill(s, rgba(20, 24, 30, a));

@@ -54,7 +54,7 @@ to three squares and set down by the keys. A tilted source is compared on its le
 Review mends (01983366c): GAME_SPEC §13.1 and the pour test's name no longer say the tilted source has no ring; the joined line (a tubing, lead, rig) of a chosen vessel
 comes in at the eased level of its ring over 0.15 s (it jumped to full); the pointer on a shown card hovers that card's item, chosen or not, so a burner's knob
 press finds it; the held vessel is outlined while the pour panel is open and while its command runs beside the frames (`alongside.drag`); the close-zoom test zooms
-about the beaker and requires it on screen; the sweep requires an outline at each rest; an upright ring stands 3 to 9 px beyond the glass (a turned one -1 to 9).
+about the beaker and requires it on screen; the sweep requires an outline at each vessel the pointer comes to from the clear bench (the straight sweep along the shelf is counted and printed, not held: its older fault, the card of the first vessel keeping the hover, is on main too); an upright ring stands 3 to 9 px beyond the glass (a turned one -1 to 9).
 
 ## The ring's cost while a bottle tilts (review place 10, the Judge)
 
@@ -81,3 +81,14 @@ has its knob pressed at once: a guard test (it passes without a change: the revi
 passes on base: booknotes: a burner's card brought up by the keys has its knob pressed at once, before the hover's wait (Stage 1749): a guard, not a fail-first: the review's order (a press before the 0.2 s hover wait) could not be made to fail on the stage's code or on main; it holds that the knob answers at once on both.
 
 passes on base: tubing ui: the thin line round what a chosen vessel's tubing joins comes in over frames from nothing, never at its ring's level in one frame; it goes the same way (Stage 1749, review of e8519e662): main's chosen vessel also draws a line to the far end that eases in by frames (no hover ring existed to jump); the test holds the same smoothness on both and fails on the stage's own earlier tip (169 of 255 in the first frame), which is the fault it was written for.
+
+### Review of 98c717df6 (round 4)
+
+- A ring is cut to the room's view as main cut every ring. One that lies within the view is made once and moved (the rigid motion); one that reaches
+  past it is made where it is drawn, or, when small, made once and each span or turned quad cut to the view as it is drawn (a four-side clip). A test at
+  16x (VIEW_MOST) holds that no white piece lies outside the room's view and that the mask is at most 3 million cells (`Ui::focus_mask_cells`, a count).
+- The keys against the pointer: whichever moved last decides. A key that moves the focus takes the outline and the card at once; the pointer takes them
+  back as soon as it really moves (not by lying still). A test walks both ways by frames.
+- The joined line goes out by frames too, when the choice is given up (tubing case).
+- Cost at 16x (test build, one vessel hovered, 150 frames): per ring 0.003 ms median, 0.005 ms at the 95th, mean 0.079 ms a frame; the one build at a zoom
+  change took up to 11 ms (the view's mask), 0.9 ms at 4x.

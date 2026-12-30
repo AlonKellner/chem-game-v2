@@ -1689,6 +1689,10 @@ std::vector<FallingDrop> Ui::falling_drops() const {
 	return out;
 }
 
+std::size_t Ui::focus_mask_cells() const {
+	return impl_->focus_mask_cells;
+}
+
 const OpticsScene &Ui::optics() {
 	if (impl_->face_parent != nullptr) { // (Stage 301) a half's: its screen's scene, its face swapped in
 		const Impl::Painting painting(*impl_->face_parent);
