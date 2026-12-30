@@ -5801,7 +5801,7 @@ strong acid (Raschman and Fedoročková 2004, 2006) is a sintered periclase's, n
 ## Sand (Stage 727)
 
 Sand: pure alpha-quartz (SiO2, solid, its form "quartz"; the glass wall stays its own
-species, Stage 470's forms telling them apart). Read 2026-12-22. (Stage 1753) Drawn as a measured dune sand, iron-stained: the optics table's "Sand (`quartz`)" row, above.
+species, Stage 470's forms telling them apart). Read 2026-12-22. (Stage 1753) Drawn as a measured dune sand, tan as an iron(III) stain is (read from the spectrum's shape): the optics table's "Sand (`quartz`)" row, above.
 
 | Quantity | Value | Source | Class |
 |---|---|---|---|
