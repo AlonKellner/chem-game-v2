@@ -1277,6 +1277,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_STACK_GAP`, `POUR_VEIL`, `VEIL_EASE_S`, `bar_veil`, `bars_easing`; `ui_controls.cpp` `bar_stack` (the pairs about the press), `pour_bar`/`into_bar` stacked, `bar_target`'s gap; `ui_paint.cpp` `paint_bar`'s veil and lockable wedges, `pointer_on_layers`'s centre line; `ui.cpp` `at_rest` counts `bars_easing`.
 - (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`, GAME_SPEC §12.8) `ui_impl.hpp`: `Flowing::Held`, `held_left`; `ui_compose.cpp`: `hold_up` (what is up, what lies and the vortex, a share of the way back to another view's), noted in `note_flows`, drawn in `drawn_item`.
 - (Stage 1738, `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`, GAME_SPEC §12.3, §18 SM1) `ui_compose.cpp`: `mixing_of`, `mix_from` (what a mixture takes beyond its parts, a share of the way with its contents), `solution_of` (a liquid's volume with all it has dissolved); `Flowing::Tint::mixing`, `layers_mixing`; `lab/smooth.hpp`: `scene_no_number`, `SmoothReport::no_numbers`, `no_number`.
+- (Stage 1746, `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`, GAME_SPEC §12.8) `ui_compose.cpp`: `stands_at` (what a vessel holds when its surface is a share of the way between two levels), what an arrival brings and an emptied vessel keeps are eased by; `lab.hpp`: `ItemView::brought` (how much of a first liquid is drawn, and so of what it holds up).
 - (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_aim_y`, `bar_aim_held`, `bar_dwell_s`, `BAR_BAND_PX`, `BAR_LAG_PX`, `BAR_DWELL_S` (the height the aim was taken at, the shake's band and the dwell that makes a held pointer the aim while a hand's pour to a mark runs: `bar_follow`, `hand_frame`).
 - (Stage 1525, `docs/TDD_1525_BADGE_COVERS.md`, GAME_SPEC §13.24) `ui_impl.hpp`: `badge_covers` (`src/ui_name_cards.cpp`), counted
   by `Ui::locate_screen`'s `covered` beside `card_covers`: a badge over another vessel covers it for the hand;
@@ -1730,6 +1731,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1085, `docs/TDD_1085_NO_BAR_AT_THE_JUMP.md`) `optics_compute.cpp`: the resample pass's mode 2 folds a place of the anchor into the room's picture at 1x only where each pixel it reads has points (`anchor_traced`).
 - (Stage 1731, `docs/TDD_1731_THE_PLAYERS_FILES.md`) `ChemLab`'s `authored_folder` and `pictures_path`: settable, "" for none.
 - (Stage 1733, `docs/TDD_1733_THE_GAMES_OWN_FOLDER.md`) `LAB_USER_UNDER`: `ChemLab::_ready` ends the game, nothing read, where `user://` is not in the folder it names; set by `tools/own_user.py`.
+- (Stage 1751, `docs/TDD_1751_FLAME_GHOSTS.md`) `optics_compute.cpp`: `shows_wall` (the meter and glare passes): a pixel keyed the wall's, or past a flame's shimmer (w -3), takes the wall's light, never its state's; the screen pass clears `hist` and `prox` where it writes the wall; `probe_glare`'s line adds the pixels past the white, their light and the view's scale (`probe_scale_`); `make glare-zoom` (`tools/glare_check.py --zoom`, `data/plays/flame_zoom.json`).
 
 ## `engines/godot/`
 
