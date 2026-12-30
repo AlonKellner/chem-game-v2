@@ -200,3 +200,130 @@ TEST_CASE("bars by nearness: a pointer lying at the centre line for 60 frames, a
 	}
 	CHECK_MESSAGE(flips == 0, "the nearest column flipped ", flips, " times");
 }
+
+// the largest alpha any of the four bars' frames moved by since the last reading, and how many are drawn
+namespace {
+
+struct Steps {
+	Four prev;
+	int worst = 0;
+	bool began = false;
+	std::string trace;
+	void read(lab::Ui &ui) {
+		const Four now = four(ui);
+		trace += std::to_string(now.a[0][0]) + "," + std::to_string(now.a[0][1]) + "," + std::to_string(now.a[1][0]) + "," + std::to_string(now.a[1][1]) + " ";
+		for (int p = 0; p < 2; ++p) {
+			for (int q = 0; q < 2; ++q) {
+				if (began && now.a[p][q] >= 0 && prev.a[p][q] >= 0) { // (a bar's coming and going is the press's own ease, press_ease; here its veil)
+					worst = std::max(worst, std::abs(now.a[p][q] - prev.a[p][q]));
+				}
+			}
+		}
+		prev = now;
+		began = true;
+	}
+};
+
+} // namespace
+
+TEST_CASE("bars by nearness: from the faint pair through the press into a running pour no bar steps more than 5 % a frame, and a pour begun in mid-ease reaches a quarter (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	Steps s;
+	s.read(*h.ui);
+	h.ui->pointer(c.layers, h.y, false);
+	for (int k = 0; k < 20; ++k) {
+		h.frames(1);
+		s.read(*h.ui);
+	}
+	h.ui->pointer(c.layers, h.y, true); // (the press: the faint pair eases to whole, the target's comes in)
+	bool quarter = false;
+	for (int k = 0; k < 400; ++k) {
+		h.frames(1);
+		s.read(*h.ui);
+		const Four f = s.prev;
+		quarter = quarter || (near_to(f.a[0][0], 0.25f) && near_to(f.a[0][1], 0.25f) && near_to(f.a[1][0], 0.25f) && near_to(f.a[1][1], 0.25f));
+	}
+	CHECK_MESSAGE(s.worst <= 13, "the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
+	CHECK(quarter);
+}
+
+TEST_CASE("bars by nearness: let go, the bars ease out over a third of a second, no step over 5 % a frame, and are gone after it (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(20);
+	Steps s;
+	s.read(*h.ui);
+	REQUIRE(s.prev.a[0][0] >= 0);
+	h.ui->pointer(c.mL, h.y, false); // (let go)
+	h.frames(1);
+	s.read(*h.ui);
+	CHECK_MESSAGE(s.prev.a[0][0] > 0, "the bars still stand in the frame after the let-go: ", s.prev.a[0][0]);
+	for (int k = 0; k < 40; ++k) {
+		h.frames(1);
+		s.read(*h.ui);
+	}
+	CHECK_MESSAGE(s.worst <= 13, "the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
+	CHECK_MESSAGE(s.prev.a[0][0] < 0, "gone after 40 frames: ", s.prev.a[0][0]);
+}
+
+namespace {
+
+int frames_of_bars(lab::Ui &ui) {
+	int n = 0;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		n += c.type == lab::DrawCommand::Outline && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 300.0f) < 0.01f ? 1 : 0;
+	}
+	return n;
+}
+
+} // namespace
+
+TEST_CASE("bars by nearness: pressed again while the last pair goes, the live pair rises from the level the old one had, never a dip or a double (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(20);
+	const int pair = frames_of_bars(*h.ui);
+	REQUIRE(pair >= 2);
+	for (const int gap : { 1, 6, 15, 30 }) {
+		h.ui->pointer(c.mL, h.y, false); // (let go)
+		Steps s;
+		s.read(*h.ui);
+		for (int k = 0; k < gap; ++k) {
+			h.frames(1);
+			s.read(*h.ui);
+		}
+		h.ui->pointer(c.mL, h.y, true); // (pressed again)
+		for (int k = 0; k < 20; ++k) {
+			h.frames(1);
+			s.read(*h.ui);
+			CHECK_MESSAGE(frames_of_bars(*h.ui) <= pair, "no double of the pair at gap ", gap, ": ", frames_of_bars(*h.ui), " frames");
+		}
+		CHECK_MESSAGE(s.worst <= 13, "gap ", gap, ": the strongest step of a bar's alpha in a frame: ", s.worst, " of 255: ", s.trace);
+		h.frames(20);
+	}
+}
+
+TEST_CASE("bars by nearness: the view moved while the last pair goes drops it at once, and it takes no press and gives no name (Stage 1757)") {
+	Held h;
+	const Cols c = cols_of(h);
+	h.ui->pointer(c.mL, h.y, false);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, true);
+	h.frames(20);
+	h.ui->pointer(c.mL, h.y, false); // (let go)
+	h.frames(3);
+	CHECK_MESSAGE(frames_of_bars(*h.ui) >= 1, "the last pair stands while it goes");
+	float x = 0, y = 0;
+	CHECK_MESSAGE(!h.ui->locate("pourbar", x, y), "it gives no name while it goes");
+	CHECK(h.ui->take_spoken().find("mL") == std::string::npos);
+	h.ui->zoom(h.x, h.y, 1.5f);
+	h.frames(1);
+	CHECK_MESSAGE(frames_of_bars(*h.ui) == 0, "the view moved: the kept pair is gone at once, not standing at the old place");
+}

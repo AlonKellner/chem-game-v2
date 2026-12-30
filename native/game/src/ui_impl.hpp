@@ -2402,6 +2402,21 @@ struct Ui::Impl {
 	// [0 the pouring vessel's pair, 1 the target's][0 its mL column, 1 its layers' column], eased to `veil_goals()` on the screen's clock
 	float bar_veil[2][2] = { { 1.0f, 1.0f }, { 1.0f, 1.0f } };
 	double bar_veil_at = 0.0;
+	// (Stage 1757) a bar's going at the let-go: the last frame's pair of pour bars (their commands, polygon points and words) stands over `bars_gone_level`
+	// 1 to 0 on the screen's clock, no frame changing it by more than 5 % (SM1): where the bars once vanished in a frame
+	struct GhostCmd {
+		DrawCommand c;
+		std::string text;
+		std::vector<float> points;
+	};
+	std::vector<GhostCmd> bars_gone;
+	float bars_gone_level = 0.0f;
+	double bars_gone_at = 0.0;
+	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
+	std::string bars_gone_from, bars_gone_into;
+	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
+	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
+	void bars_gone_follow(size_t from);
 	bool pour_target = false; // (Stage 1757) the pointer nearer the target's pair: the press line's side, kept until it is SIDE_PLAY_PX past it the other way (`side_follow`)
 	static constexpr float NEAR_VEIL = 0.5f; // (Stage 1757) the bars not nearest the pointer, while nothing runs
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
@@ -2561,6 +2576,9 @@ struct Ui::Impl {
 		}
 		if (veiling && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
+		}
+		if (bars_gone_level > 0.0f && !bars_gone.empty() && a11y_clock - bars_gone_at <= 0.5) {
+			return true; // (Stage 1757: the bars going at the let-go)
 		}
 		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
 			return true; // (Stage 1745: the faint pair easing in)

@@ -2404,6 +2404,7 @@ float bar_writing(const lab::DrawList &d, const std::string &says) {
 			edges += e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
 		}
 		if (edges == 8) {
+			CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the bars' words stay whole on every bar: alpha ", c.color & 0xffu);
 			return c.y;
 		}
 	}
@@ -2838,7 +2839,12 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK_FALSE(std::isnan(drawn_text(d, says, 0xf05a5affu)));
 	bool red = false;
 	for (const lab::DrawCommand &c : d.commands) {
-		red = red || (c.type == lab::DrawCommand::Outline && (c.color | 0xffu) == 0xf05a5affu && std::fabs(c.h - 300.0f) < 0.01f && std::fabs(c.y - (into.foot - 300.0f)) < 0.01f);
+		const bool is = c.type == lab::DrawCommand::Outline && (c.color | 0xffu) == 0xf05a5affu && std::fabs(c.h - 300.0f) < 0.01f && std::fabs(c.y - (into.foot - 300.0f)) < 0.01f;
+		red = red || is;
+		if (is) { // (Stage 1757: the alpha its own check: the nearest bar whole, the others half, a stream's quarter)
+			const int al = static_cast<int>(c.color & 0xffu);
+			CHECK((std::abs(al - 255) <= 2 || std::abs(al - 128) <= 2 || std::abs(al - 64) <= 2));
+		}
 	}
 	CHECK(red);
 	// to the beaker's 50 mark from the target bar: no warning

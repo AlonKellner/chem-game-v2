@@ -1832,6 +1832,8 @@ void lines_take_the_rails_colour(const bool pours) {
 			}
 			for (const RailRect &r : rails) {
 				if (c.y + 0.5f > r.y0 + 0.5f && c.y + 0.5f < r.y1 - 0.5f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff || (c.color | 0xffu) == 0x78c88cff || (c.color | 0xffu) == 0xe0a040ff)) {
+					const int al = static_cast<int>(c.color & 0xffu); // (Stage 1757: the alpha its own check: a stream running, a quarter; waiting, the nearest whole or the others half)
+					CHECK_MESSAGE((std::abs(al - 64) <= 2 || std::abs(al - 255) <= 2 || std::abs(al - 128) <= 2), (pours ? "pouring" : "waiting"), ": the line's alpha ", al);
 					CHECK_MESSAGE((c.color | 0xffu) == r.colour, (pours ? "pouring" : "waiting"), ": the line at y ", c.y, " is ", c.color, ", its rail's strip ", r.colour);
 					seen_colours.insert(c.color | 0xffu);
 					++judged;
@@ -1959,7 +1961,8 @@ void sweep_at(const float zoom) {
 				std::vector<lab::DrawCommand> rects;
 				for (const lab::DrawCommand &c : d.commands) {
 					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
-						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color });
+						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color | 0xffu });
+						CHECK_MESSAGE((std::abs(static_cast<int>(c.color & 0xffu) - 255) <= 2 || std::abs(static_cast<int>(c.color & 0xffu) - 128) <= 2), "(Stage 1757) at rest a rail is whole (the nearest bar) or half: alpha ", c.color & 0xffu);
 						rects.push_back(c);
 					}
 				}

@@ -610,7 +610,9 @@ auto Ui::Impl::paint() -> void {
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_focus_card(); // (Stage 779) over the room, under the screen's own panels
 	paint_screen_own();
+	const size_t bars_from = list.commands.size();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
+	bars_gone_follow(bars_from);
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
@@ -624,7 +626,81 @@ static double top_mark_ml(const Ui::Impl::Bar &into) {
 	return into.g != nullptr && into.marked() && (!into.g->marks.empty() || into.g->mark) && into.g->nominal_ml > 0.0 ? into.g->nominal_ml / into.scale : 0.0;
 }
 
+// (Stage 1757; SM1) the pair of pour bars as the last frame drew them, kept while it stands, and drawn again as it goes (the let-go, the pour's end): over
+// VEIL_EASE_S/0.75 (a whole bar's alpha steps by 5 % a frame at most), the veil of its own bars carried down with it
+auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
+	const double dt = std::clamp(a11y_clock - bars_gone_at, 0.0, 0.1);
+	bars_gone_at = a11y_clock;
+	if (tap_fill < 0 && pour_bar()) { // (the pair stands: kept as drawn)
+		bars_gone.clear();
+		for (size_t k = first_cmd; k < list.commands.size(); ++k) {
+			GhostCmd g;
+			g.c = list.commands[k];
+			if (g.c.type == DrawCommand::Text) {
+				g.text = list.text.c_str() + g.c.first;
+			} else if (g.c.type == DrawCommand::Polygon) {
+				g.points.assign(list.points.begin() + 2 * g.c.first, list.points.begin() + 2 * (g.c.first + g.c.count));
+			}
+			bars_gone.push_back(std::move(g));
+		}
+		bars_gone_level = 1.0f;
+		bars_gone_view = vw;
+		bars_gone_step = view.step;
+		bars_gone_from = view.items[static_cast<size_t>(drag)].id;
+		bars_gone_into = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].id : std::string();
+		return;
+	}
+	bars_gone_level = std::max(0.0f, bars_gone_level - static_cast<float>(dt / VEIL_EASE_S * 0.75));
+	if (bars_gone_level <= 0.0f || tap_fill >= 0 || faint_last || !bars_gone_same()) { // (the view moved, the bench changed, a press elsewhere: gone at once, never standing at the old place)
+		bars_gone.clear();
+		bars_gone_level = 0.0f;
+		return;
+	}
+	for (const GhostCmd &g : bars_gone) {
+		DrawCommand c = g.c;
+		if (c.type == DrawCommand::Text) {
+			c.first = static_cast<int32_t>(list.text.size());
+			list.text += g.text;
+			list.text.push_back('\0');
+		} else if (c.type == DrawCommand::Polygon) {
+			c.first = static_cast<int32_t>(list.points.size() / 2);
+			list.points.insert(list.points.end(), g.points.begin(), g.points.end());
+		}
+		c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bars_gone_level));
+		list.commands.push_back(c);
+	}
+}
+
+auto Ui::Impl::bars_gone_same() const -> bool {
+	if (bars_gone.empty() || bars_gone_view != vw || view.step < bars_gone_step) {
+		return false;
+	}
+	const auto id_of = [&](int k) { return k >= 0 && k < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(k)].id : std::string(); };
+	for (const std::string *id : { &bars_gone_from, &bars_gone_into }) { // (the vessels still on the bench)
+		if (!id->empty() && std::none_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.id == *id; })) {
+			return false;
+		}
+	}
+	return !pour_bar() || (id_of(drag) == bars_gone_from && id_of(pour_over) == bars_gone_into);
+}
+
 auto Ui::Impl::paint_pour_bar() -> void {
+	if (!bars_gone.empty() && bars_gone_level < 1.0f && tap_fill < 0 && pour_bar()) { // (pressed again while the last pair goes: the live one rises from the level the old one had, the kept one dropped)
+		if (bars_gone_same()) {
+			for (auto &row : bar_veil) {
+				for (float &v : row) {
+					v *= bars_gone_level;
+				}
+			}
+		}
+		bars_gone.clear();
+		bars_gone_level = 0.0f;
+	}
+	if (bars_gone.empty() && !(tap_fill < 0 && pour_bar()) && !faint_bars() && faint_level <= 0.0f) {
+		for (auto &row : bar_veil) {
+			row[0] = row[1] = 1.0f; // (Stage 1757: no pair stands and none goes: the next press begins whole, as it did, not at a level the last one ended at)
+		}
+	}
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
 	if (!pouring && faint_bars()) {
