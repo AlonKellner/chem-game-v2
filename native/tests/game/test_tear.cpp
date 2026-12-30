@@ -187,6 +187,29 @@ TEST_CASE("tear: a frame O50 does not hold in is recorded with EVERY clause it b
 	CHECK(record.find("\"o50_frames\": [[1, \"hole\", 10.00], [2, \"hole+share\", 10.00], [3, \"ghost+hole\", 9.00]]}") != std::string::npos);
 }
 
+TEST_CASE("tear: a mark whose worst frame changed few pixels (O50 lets it be) tells that frame, its pixels and share, and the worst of its other frames; a worst frame of more pixels is not told (Stage 1759)") {
+	lab::TearFrame some;
+	some.judged = true;
+	some.moved = true;
+	some.pixels = 100;
+	some.changed = 50;
+	some.lagging = 10; // (a fifth)
+	lab::TearFrame one = some; // one changed pixel, shown as it was
+	one.changed = 1;
+	one.lagging = 1;
+	lab::TearMarks rows;
+	rows.add("few", 504, some);
+	rows.add("few", 506, one);
+	rows.add("few", 507, lab::TearFrame(some));
+	rows.add("many", 3, some);
+	const std::string record = rows.record("p", 6);
+	CAPTURE(record);
+	CHECK(record.find("\"share_worst\": 100.00, ") != std::string::npos);
+	CHECK(record.find("\"few_worst\": [506, 1, 100.00, 20.00]}") != std::string::npos);
+	CHECK(record.find("\"many\": {") != std::string::npos);
+	CHECK(record.find("\"few_worst\"", record.find("\"many\": {")) == record.find("\"few_worst\"", record.find("\"all\": {"))); // (many: none of its own; all's is 506 again)
+}
+
 TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all's, the worst frame, a move's end until it is clean, the frames O50 does not hold in; as lines and as a record (Stage 578)") {
 	lab::TearMarks rows;
 	CHECK(rows.empty());
