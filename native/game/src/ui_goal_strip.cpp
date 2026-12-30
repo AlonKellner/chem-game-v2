@@ -569,9 +569,15 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					}
 					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
 					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
-						now = ", now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
+						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
-					for (const std::string &l : wrapped(term_plain(t) + ": " + limit + now, 44)) {
+					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
+					if (!now.empty() && !own.empty() && own.back().size() + 2 + now.size() <= 44) {
+						own.back() += ", " + now; // beside the limit where it fits; else a line of its own (no comma left at a line's end)
+					} else if (!now.empty()) {
+						own.push_back(now);
+					}
+					for (const std::string &l : own) {
 						lines.push_back(l);
 					}
 				}

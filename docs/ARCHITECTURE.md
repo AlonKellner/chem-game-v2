@@ -1286,6 +1286,7 @@ header. The clauses stage by stage follow, a section a layer.
   `test_badge_covers.cpp`.
 - (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`, GAME_SPEC §13.5 "The goal strip") `ui_impl.hpp`: `GoalChip`, `strip_goals`,
 - (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`, GAME_SPEC §13.5 "The goal list") `lab.hpp` `Goal::label`; `ui_impl.hpp` `goal_hover_id`, `goal_hover_a`, `goal_hover_now`, `goal_target`, `goal_press_ms`; `ui_goal_strip.cpp` the rows, the hover card, the vessel's light, the double click; `paint_goals_pill` paints nothing.
+- (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`, GAME_SPEC §13.5 "A goal's share") `lab.hpp` `Goal::fault`; `lab_items.cpp` `term_progress` (one rule: began within = held, broken = fault); `ui_impl.hpp`/`ui_goal_strip.cpp` `goal_share`, `goal_fault_words`, `term_plain`, `GoalChip::share/fault` eased, the card's line a term. Test: `test_goal_share.cpp`.
 - (Stage 1574, `docs/TDD_1574_STRIP_UNDER_SWITCH.md`) `ui_impl.hpp`: `goal_strip_y()`, `goal_strip_shown_y`: the strip under the shadow lab's switch while a pair stands, eased.
   `goal_chip_rect`, `goal_counted`, `goal_way`, `goal_state`, `ease_goal_strip`, `paint_goal_strip`, `goal_strip_press`,
   `open_goal_slot`, `goal_chip_of` (`src/ui_goal_strip.cpp`); `secret_class` shared (`src/ui_paint.cpp`); `lab.hpp`:

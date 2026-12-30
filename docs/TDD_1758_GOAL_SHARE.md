@@ -1,0 +1,31 @@
+# Stage 1758: a goal's share on its row, a fault in its place (GAME_SPEC §13.5 "A goal's share")
+
+**Why (the user, approved design):** a row said only a bar and a box. It now tells how far the goal has come in percent, and where a limit the
+goal began within is broken, says so in the percent's place. Every goal of every shipped puzzle is in `evidence/designs/goal_share/goals_table.md`
+(kind, start, limit, what the row says at the start).
+
+## Rules
+1. A term that BEGAN outside its limit (an `at_most` that starts over) is progress: the way from the start to the limit.
+2. A term that BEGAN within it has no way to go (met at the start); broken, the goal has a FAULT (`Goal::fault`): no percent, words in its place
+   ("too much salt", "too little water", "no longer gloves on"); the percent returns when the fault is gone. Both ease over 0.25 s.
+3. Several terms: the weakest; a term with no percent (gear, box) counts 0 or 100, so a row never says 100 % while one is open.
+4. Secret benches: decided by the goal's own hidden mark (`goal_counted`, the bench's classes), not a list of files; the twelve secret benches tell none.
+5. One function, `goal_share(goal)`, feeds the row, the card and the element tree; the card is a line a term ("water: at most 8 g, now 10 g"), the unit
+   once, names as the player's name setting has them, no phase mark; a "now" that does not fit goes on its own line (no comma at a line's end).
+
+## Parts
+| part | what | test |
+|---|---|---|
+| 1 | `term_progress` one rule; `Goal::fault` | `goal share: one rule for every limit` |
+| 2 | several measures: the weakest | `goal share: several measures` |
+| 3 | percent/fault eased, nothing on the row moves | `goal share: at a person's pace` |
+| 4 | the card a line a term | `goal share: the card tells a line a term` |
+| 5 | every shipped goal worded whole; no 100 % open; secret benches tell no % | `goal share: every goal of every shipped puzzle` |
+
+## Fail-first
+`make fail-first` on the stage's tests (see the ask).
+
+## Review minors folded in
+- ARCHITECTURE.md's stale `paint_goals_pill` line says the pill is gone (Stage 1722).
+- Left for the stage that changes the data: `lighter` / `without_a_bubble` label terms the label hides; `white_vanishes` 0.38 g against 0.4 g;
+  first_crystal's funnel share + mass in one goal (Stage of puzzle 22).
