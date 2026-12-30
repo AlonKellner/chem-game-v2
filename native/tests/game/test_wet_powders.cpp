@@ -540,6 +540,11 @@ TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they 
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(DT);
 	}
+	double share = 0.0; // (the tenth review: damp, not only steady: its pores, at sand's packing of half, as many as its solids)
+	for (const lab::ItemView &i : ui->lab().view().items) {
+		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
+	}
+	const double was = 0.244 - share * SPAN;
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 2})", why), why);
 	for (int k = 0; k < 21; ++k) { // (the fall's first 0.35 s: the pieces still drawn)
@@ -552,6 +557,7 @@ TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they 
 		told << " " << row;
 		far = std::max(far, std::fabs(row - rows.front()));
 	}
-	MESSAGE("the pieces' row at 550 nm, frame by frame from before the tip:" << told.str() << "; at most " << far << " from its first");
+	MESSAGE("the pieces' row at 550 nm, frame by frame from before the tip:" << told.str() << "; at most " << far << " from its first, its share's " << was);
+	CHECK(std::fabs(rows.front() - was) <= SPAN / 50.0);
 	CHECK(far <= SPAN / 50.0);
 }
