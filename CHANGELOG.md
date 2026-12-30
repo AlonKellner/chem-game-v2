@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
