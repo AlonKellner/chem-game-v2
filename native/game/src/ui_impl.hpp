@@ -4491,6 +4491,7 @@ struct Ui::Impl {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
+		std::string said = std::string(); // (Stage 1758) the fault's last words, kept while it eases out
 		float share = 0.0f, fault = 0.0f; // (Stage 1758) the row's "NN %" and its fault words, each crossfaded 0 to 1 in the share's place
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
@@ -4541,6 +4542,8 @@ struct Ui::Impl {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") ONE function feeds the row, the label at the vessel, the card and the
 	// tree: the whole percent a goal stands at, or none (met, lost, a fault, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
+	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
+	float chip_fault_to(const Goal &g) const; // likewise the fault words
 	std::string goal_fault_words(const Goal &g) const; // "too much salt": the first broken term, in words ("" without a fault)
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);

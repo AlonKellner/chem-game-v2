@@ -10,8 +10,8 @@ goal began within is broken, says so in the percent's place. Every goal of every
    ("too much salt", "too little water", "no longer gloves on"); the percent returns when the fault is gone. Both ease over 0.25 s.
 3. Several terms: the weakest; a term with no percent (gear, box) counts 0 or 100, so a row never says 100 % while one is open.
 4. Secret benches: decided by the goal's own hidden mark (`goal_counted`, the bench's classes), not a list of files; the twelve secret benches tell none.
-5. One function, `goal_share(goal)`, feeds the row, the card and the element tree; the card is a line a term ("water: at most 8 g, now 10 g"), the unit
-   once, names as the player's name setting has them, no phase mark; a "now" that does not fit goes on its own line (no comma at a line's end).
+5. `goal_share(goal)` decides whether a percent is told (the row eases toward it; the card and tree read `goal_state`); the card is a line a term ("water: at most 8 g, now 10 g"), the unit
+   once, the everyday name where names.json has one, a limit on an undissolved solid saying "undissolved", no phase mark; a "now" that does not fit goes on its own line (no comma at a line's end).
 
 ## Parts
 | part | what | test |
@@ -30,3 +30,11 @@ passes on base: goal share: several measures: the weakest, and a term that has n
 - ARCHITECTURE.md's stale `paint_goals_pill` line says the pill is gone (Stage 1722).
 - Left for the stage that changes the data: `lighter` / `without_a_bubble` label terms the label hides; `white_vanishes` 0.38 g against 0.4 g;
   first_crystal's funnel share + mass in one goal (Stage of puzzle 22).
+
+## Review round 1 (Opus, d96633ae0), mended
+- The fault eases out (the chip keeps its last words, `said`); share and fault count in `goal_strip_moving`; the percent eases in from the way's first 1 % (`chip_share_to`); tests follow the percent in and the fault out.
+- A limit on an undissolved solid says "undissolved" ("too much undissolved table salt"): true while the salt is still dissolving. The transient red words while salt dissolves are put to Judge in the ask.
+- Words: no " amount" after a mol term; "too hot/too cold", "too heavy/too light" for temperature and total mass.
+- The "player's name setting" claim is out (none exists); `goal_share` decides whether a percent is told, the card and tree read `goal_state`.
+- A new case holds the card's whole line; the goals table's last column is named for what it is (the element tree's value).
+- The row's tail is 126 px (room for the percent or the fault's side words); `goal strip: at a person's pace`'s width number moves with it (see Fail-first).

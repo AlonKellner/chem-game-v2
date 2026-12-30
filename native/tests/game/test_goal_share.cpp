@@ -190,13 +190,85 @@ TEST_CASE("goal share: the card tells a line a term, its limit and its figure no
 	CHECK(state);
 }
 
+// (the review) the strongest alpha of any "NN %" text on the screen (the number moves as the bar eases; its strength is what is followed)
+int percent_alpha(lab::Ui &ui) {
+	static const std::regex pct(R"(^\d+ %$)");
+	int most = 0;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::regex_match(std::string(d.text.c_str() + c.first), pct)) {
+			most = std::max(most, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return most;
+}
+
+TEST_CASE("goal share: at a person's pace: a fault eases OUT as it is mended, and a percent eases IN from nothing, neither in one frame (Stage 1758, review)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pair_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	// the percent of "over" (A at 20 g, at most 10) comes in from nothing as A is poured down
+	CHECK(percent_alpha(*ui) == 0);
+	must(*ui, R"({"do": "pour", "from": "a", "to": "b", "ml": 3})");
+	int last = 0, jumps = 0, part = 0;
+	for (int f = 0; f < 90; ++f) {
+		ui->frame(1.0 / 60.0);
+		const int a = percent_alpha(*ui);
+		jumps += std::abs(a - last) > 90 ? 1 : 0;
+		part += a > 0 && a < 250 ? 1 : 0;
+		last = a;
+	}
+	CHECK_MESSAGE(jumps == 0, jumps << " frames jumped the percent's strength by more than a third");
+	CHECK_MESSAGE(part >= 3, "the percent comes in over " << part << " part-way frames");
+	// the fault: break B's limit, then mend it by pouring back, and follow the words out
+	must(*ui, R"({"do": "pour", "from": "a", "to": "b", "ml": 5})");
+	must(*ui, R"({"do": "wait", "seconds": 1})");
+	frames(*ui, 40);
+	CHECK(alpha_of(*ui, "too much") > 200);
+	must(*ui, R"({"do": "pour", "from": "b", "to": "a", "ml": 7})");
+	must(*ui, R"({"do": "wait", "seconds": 1})");
+	int out_jumps = 0, out_part = 0, prev = alpha_of(*ui, "too much");
+	for (int f = 0; f < 60; ++f) {
+		ui->frame(1.0 / 60.0);
+		const int a = alpha_of(*ui, "too much");
+		out_jumps += std::abs(a - prev) > 90 ? 1 : 0;
+		out_part += a > 0 && a < 250 ? 1 : 0;
+		prev = a;
+	}
+	CHECK_MESSAGE(out_jumps == 0, out_jumps << " frames jumped the fault's strength by more than a third as it went");
+	CHECK_MESSAGE(out_part >= 3, "the fault goes over " << out_part << " part-way frames");
+	CHECK(alpha_of(*ui, "too much") == 0);
+}
+
+TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pair_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	must(*ui, R"({"do": "pour", "from": "a", "to": "b", "ml": 5})");
+	must(*ui, R"({"do": "wait", "seconds": 1})");
+	frames(*ui, 60);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:within", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 40);
+	std::string joined;
+	for (const std::string &t : texts(*ui)) {
+		if (t.rfind("water:", 0) == 0 || t.rfind("now ", 0) == 0) {
+			joined += (joined.empty() ? "" : " | ") + t;
+		}
+	}
+	CHECK_MESSAGE(std::regex_match(joined, std::regex(R"(water: at most 8(\.0+)? g, now (9|10)(\.\d+)? g)")), joined);
+}
+
 // every goal of every shipped puzzle, its row at the start and its card, held to the wording rules; with
 // CHEM_GOAL_TABLE=path the table of them (kind of each term, where it starts, its limit, what the row says) is written
 TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start never says 100 %, its card holds no phase mark, no doubled unit and no empty or broken line (Stage 1758)") {
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	const std::regex phase(R"(\((s|l|g|aq)\))");
 	const std::regex unit_twice(R"(\((g|mol|mL|C|kPa|%|nm)\))");
-	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row at the start |\n|---|---|---|---|---|---|---|---|\n";
+	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) |\n|---|---|---|---|---|---|---|---|\n";
 	int goals = 0, cards = 0, secret_goals = 0;
 	std::set<std::string> secret_files;
 	for (const nlohmann::json &p : all["experiments"]) {

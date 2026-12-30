@@ -1,4 +1,4 @@
-| puzzle | goal | secret | term | kind | starts | limit | the row at the start |
+| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) |
 |---|---|---|---|---|---|---|---|
 | carry_safely.json | gear_on |  | worn gloves | not begun | - | at least worn | not met |
 | carry_safely.json | gear_on |  | worn lab_coat | not begun | - | at least worn | not met |
