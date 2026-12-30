@@ -39,4 +39,6 @@ with cheaper changes, and costs 11.8 to 15.8 % with it. Stage 1756 keeps the col
 | # | Test | Without the change |
 |---|---|---|
 | 1 | `verify_golden.demo`, `verify_golden.dumas`, `verify_golden.ammine` | fail on main at 941b02a2b |
-| 2 | secret log's case over the benches (`test_secret_log.cpp`) | fails on main at 941b02a2b (freezing 0, 1 asked) |
+| 2 | secret log's case over the benches (`test_secret_log.cpp`) | as main has it, it fails at 941b02a2b (freezing 0, 1 asked); as it is here, it passes there |
+
+passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): the game is right on main since Stage 1752 and it is the case that is mended: main's own text of it fails there.
