@@ -1617,7 +1617,29 @@ auto Ui::Impl::side_follow() -> bool {
 	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
 		pour_layers = false;
 	}
+	float stack_left = 0.0f, stack_y = 0.0f; // (Stage 1757: the pair nearer the pointer, by the press line, with the same play)
+	bar_stack(stack_left, stack_y);
+	if (pointer_screen_y > stack_y + SIDE_PLAY_PX) {
+		pour_target = true;
+	} else if (pointer_screen_y < stack_y - SIDE_PLAY_PX) {
+		pour_target = false;
+	}
 	return was != pour_layers;
+}
+
+// (Stage 1757) before the press the faint pair's nearest column, by the same centre line and play (the pair is the pouring vessel's alone)
+auto Ui::Impl::faint_follow() -> void {
+	const std::optional<Bar> bar = faint_bar();
+	if (!bar) {
+		return;
+	}
+	const float centre = bar->left + 0.5f * BAR_FULL;
+	if (pointer_screen_x > centre + SIDE_PLAY_PX) {
+		pour_layers = true;
+	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
+		pour_layers = false;
+	}
+	pour_target = false;
 }
 
 auto Ui::Impl::pair_takes(float x, float y) const -> bool {
@@ -1981,6 +2003,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_ml = 0.0;
 		begin_bar_press();
 		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
+		pour_target = false; // (Stage 1757: and on the press line, the pouring vessel's pair)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;

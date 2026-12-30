@@ -627,6 +627,9 @@ static double top_mark_ml(const Ui::Impl::Bar &into) {
 auto Ui::Impl::paint_pour_bar() -> void {
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
+	if (!pouring && faint_bars()) {
+		faint_follow();
+	}
 	{
 		float want[2][2];
 		veil_goals(want); // (while the stream runs: all at POUR_VEIL; else the nearest bar whole, the others at NEAR_VEIL)
@@ -1387,7 +1390,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
 	// (Stage 1757) one veil per column: a command belongs to the mL column's side or the layers' by where it stands against the gap between them
-	if (driven && tap_fill < 0 && (bar.item == drag || bar.item == pour_over)) {
+	if ((driven || faint_paint) && tap_fill < 0 && (bar.item == drag || bar.item == pour_over)) {
 		const float *veils = bar_veil[bar.item == drag ? 0 : 1];
 		const float split = rx - 0.5f * BAR_SIDE_GAP;
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {

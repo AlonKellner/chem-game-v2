@@ -2511,6 +2511,7 @@ struct Ui::Impl {
 	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
 	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
 	bool pointer_on_layers(const Bar &bar) const;
+	void faint_follow(); // (Stage 1757) before the press: the faint pair's nearest column
 	bool side_follow(); // (Stage 1685) the pour's side from the pointer's x: kept with SIDE_PLAY_PX of play either way; true if it changed
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
@@ -2534,10 +2535,16 @@ struct Ui::Impl {
 	void veil_goals(float (&g)[2][2]) const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
-		const bool pours = pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs;
+		const bool pair = tap_fill < 0 && pour_bar(), faint = !pair && faint_bars();
 		for (int p = 0; p < 2; ++p) {
 			for (int c = 0; c < 2; ++c) {
-				g[p][c] = !pour_bar() || tap_fill >= 0 ? 1.0f : pours ? POUR_VEIL : (p == (pour_target ? 1 : 0) && c == (pour_layers ? 1 : 0)) ? 1.0f : NEAR_VEIL;
+				if (!pair && !faint) {
+					g[p][c] = bar_veil[p][c]; // (no pair of the pour's stands: a bar going, a tap's fill: kept as it was, never brightened to go)
+				} else if (pair && hand == Hand::Pours && runs) {
+					g[p][c] = POUR_VEIL;
+				} else {
+					g[p][c] = p == (pour_target ? 1 : 0) && c == (pour_layers ? 1 : 0) ? 1.0f : NEAR_VEIL;
+				}
 			}
 		}
 	}

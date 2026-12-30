@@ -2335,7 +2335,7 @@ TEST_CASE("ui: the pour bar's target line never turns back as the pointer sweeps
 			for (float y = (dir > 0.0f ? top : bottom) - dir * 12.0f; (dir > 0.0f ? y < top : y > bottom); y += dir) {
 				b.frames(1, b.fx, y);
 			}
-			b.frames(40, b.fx, dir > 0.0f ? top : bottom);
+			b.frames(20, b.fx, dir > 0.0f ? top : bottom);
 			for (float y = dir > 0.0f ? top : bottom; (dir > 0.0f ? bottom - y : y - top) > 0.0f; y += dir) {
 				b.frames(1, b.fx, y);
 				lab::BarFrame f;
@@ -2395,13 +2395,13 @@ TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen,
 float bar_writing(const lab::DrawList &d, const std::string &says) {
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		if (c.type != lab::DrawCommand::Text || c.color != 0xffffffffu || std::string(d.text.c_str() + c.first) != says) {
+		if (c.type != lab::DrawCommand::Text || (c.color | 0xffu) != 0xffffffffu || std::string(d.text.c_str() + c.first) != says) {
 			continue;
 		}
 		int edges = 0;
 		for (size_t j = (k >= 8 ? k - 8 : 0); j < k; ++j) {
 			const lab::DrawCommand &e = d.commands[j];
-			edges += e.type == lab::DrawCommand::Text && e.color == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
+			edges += e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
 		}
 		if (edges == 8) {
 			return c.y;
@@ -2838,7 +2838,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	CHECK_FALSE(std::isnan(drawn_text(d, says, 0xf05a5affu)));
 	bool red = false;
 	for (const lab::DrawCommand &c : d.commands) {
-		red = red || (c.type == lab::DrawCommand::Outline && c.color == 0xf05a5affu && std::fabs(c.h - 300.0f) < 0.01f && std::fabs(c.y - (into.foot - 300.0f)) < 0.01f);
+		red = red || (c.type == lab::DrawCommand::Outline && (c.color | 0xffu) == 0xf05a5affu && std::fabs(c.h - 300.0f) < 0.01f && std::fabs(c.y - (into.foot - 300.0f)) < 0.01f);
 	}
 	CHECK(red);
 	// to the beaker's 50 mark from the target bar: no warning

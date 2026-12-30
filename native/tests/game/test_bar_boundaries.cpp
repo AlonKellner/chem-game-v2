@@ -1710,7 +1710,7 @@ float mL_rails_x(Pouring &p) {
 	for (int k = 0; k < 60 * 6; ++k) {
 		float rx = 1e9f;
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 				rx = std::min(rx, c.x);
 			}
 		}
@@ -1868,7 +1868,7 @@ TEST_CASE("pour rails: no line of the bars crosses a rail, at any aim on either 
 				if (c.type != lab::DrawCommand::Rect) {
 					continue;
 				}
-				if (std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+				if (std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 					rails.push_back(&c);
 				} else if ((std::fabs(c.w - 26.0f) < 0.01f || std::fabs(c.w - 28.0f) < 0.01f) && c.h <= 3.01f) {
 					lines.push_back(&c);
@@ -1958,7 +1958,7 @@ void sweep_at(const float zoom) {
 				std::map<int, std::vector<RailRect>> by_x;
 				std::vector<lab::DrawCommand> rects;
 				for (const lab::DrawCommand &c : d.commands) {
-					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+					if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 						by_x[static_cast<int>(std::lround(c.x * 4.0f))].push_back(RailRect{ c.y, c.y + c.h, c.color });
 						rects.push_back(c);
 					}
@@ -2040,7 +2040,7 @@ void sweep_at(const float zoom) {
 				}
 				// each drop stands level with an end of a strip (its tip or its belly on the end's line)
 				for (const lab::DrawCommand &c : d.commands) {
-					if (c.type == lab::DrawCommand::Polygon && c.count == 3 && c.color == 0xecf0f6ffu) {
+					if (c.type == lab::DrawCommand::Polygon && c.count == 3 && (c.color | 0xffu) == 0xecf0f6ffu) {
 						const float level = d.points[static_cast<size_t>(c.first) * 2u + 1u], dx = d.points[static_cast<size_t>(c.first) * 2u];
 						bool beside = false; // (a drop beside a rail's outer side, within its length)
 						for (const lab::DrawCommand &r : rects) {
@@ -2112,7 +2112,7 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 		}
 		float rx = 1e9f, lx = -1e9f;
 		for (const lab::DrawCommand &c : p.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && (c.color == 0x3cc060ffu || c.color == 0xf0d428ffu || c.color == 0xf05a5aff)) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 6.0f) < 0.01f && ((c.color | 0xffu) == 0x3cc060ffu || (c.color | 0xffu) == 0xf0d428ffu || (c.color | 0xffu) == 0xf05a5aff)) {
 				rx = std::min(rx, c.x);
 				lx = std::max(lx, c.x);
 			}
@@ -2134,7 +2134,7 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 			const std::vector<RailRect> ly = target_run(lx);
 			float ml_line = -1e9f, ly_line = -1e9f;
 			for (const lab::DrawCommand &c : p.ui->draw().commands) {
-				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && c.color == 0x000000ffu && c.y > ml.front().y0 - 20.0f && c.y < ml.back().y1 + 20.0f) {
+				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 28.0f) < 0.01f && std::fabs(c.h - 3.0f) < 0.01f && (c.color | 0xffu) == 0x000000ffu && c.y > ml.front().y0 - 20.0f && c.y < ml.back().y1 + 20.0f) {
 					if (std::fabs(c.x - (rx + 8.0f)) < 0.6f && std::fabs(c.y + 1.5f - edge) < std::fabs(ml_line - edge)) {
 						ml_line = c.y + 1.5f;
 					}
