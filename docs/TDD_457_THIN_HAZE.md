@@ -106,4 +106,5 @@ water is as placed and paler dry. The cloud then: L 71.6 against the solution's 
 
 - The room's light diffused through a haze is the room's, not a blurred picture of what lies behind it (no more rays).
 - A haze is grey in its depth (its extinction at 550 nm); its colour is its row's.
-- A heap partly out of its liquid is its wet colour throughout.
+- A heap partly out of its liquid is its wet colour throughout. (Stage 1753 replaced this: one colour, its dry and wet rows
+  mixed by the share of the bed its liquid wets.)
