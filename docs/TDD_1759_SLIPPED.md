@@ -97,7 +97,21 @@ the Judge asked; the quick start had none.
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst lower than without. O42 holds on every frame.
+- The same case, after the review (016e37a715): each scene's turned carry says one more scene in a row than the scene
+  before said (one where it said none; a scene that moved nothing says what the last said), checked in all 40 scenes of
+  each mark, up to 31 in a row; the frame's slipped count is at most 4096 (`OpticsFrames::slipped()`). Read: the
+  righting as before (1 broken against 4, 26.8 % against 31.5 %), 79,813 slipped over its 40 frames, 3,513 in a frame at
+  most; the tilt 8.3 % both ways, 13,894 slipped, 1,646 at most. The tilt half is a check of no harm, not of the slip (its
+  name says so now): own pixel only marks none of the pixels that lag there.
 - Flow's tear.7 is the binding limit: green on Flow's branch once this lands and is merged there.
+
+## Budgets raised
+
+`make budgets` against main: the shader source's ratchet 11,097 → 11,115 code lines, 503 → 505 functions
+(`carry_slipped`, `slipped_stride`), 75 → 77 thread globals (`carry_slip`, `carry_turning`). The passes: RESAMPLE (the
+carry) 14,579 → 14,694 instructions (+115: the slip, its own-pixel test and the turning read in `carry_at`), the lean
+beams' passes 67,100 → 67,159 and 73,439 → 73,498 (+59: the slipped's count and stride), every other pass +2 (the new
+constant and global's declarations), `written_out` with them. Their cost on the GPU is what the timing below measures.
 
 ## GPU cost and the variants (parked)
 
