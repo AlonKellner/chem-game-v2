@@ -8647,7 +8647,7 @@ does not move the cabinet; the cabinet with its trash and the outbox are the scr
 **An experiment begins at its first view** (Stage 290, the user's word): what is placed (every item on the bench, on,
 under or in another, a circuit's part, a tubing's path; the rectangle round their bodies as drawn) with a quarter of
 its size more on every side, centred and as large as the view shows it whole, no closer than 4× (by the bench's edge,
-as near its middle as the view allows); nothing placed, the bench's middle at 2×. Opening, choosing, resetting and
+as near its middle as the view allows); nothing placed, the bench's middle at 2× (the free lab: its grid whole, 2.52×). (Stage 1669, the user's word: "too far out") A puzzle opens at its **opening view**: the same box with a twentieth of its size more (not a quarter), within the room between the left and right booknotes, right of the goal strip and below the solved puzzle's "next" button with a label's height more, so no label stands under it, no closer than 4×. Opening, choosing, resetting and
 loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home and Ctrl/Cmd+0 come
 back to it, the view's "whole" (shown while zoomed) to 1×; its scale beside them. The view's "fit" (in its top right
 corner, shown where the view is not the fit already, the first view too) goes to what is placed, and the squares a lesson's

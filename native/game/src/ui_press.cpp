@@ -555,6 +555,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (fit_button_shown() && fit_rect().has(x, y)) {
 		const View f = fit_view(); // (Stage 1669) the way home is paid over time, as a zoom out's pull is
 		set_view(vw);
+		goal_view_on = false; // (a double click's easing of the view ends: the press is the player's)
 		view_owe(view_owed, View{ f.scale - vw.scale, f.x - vw.x, f.y - vw.y }, screen_ms());
 		return;
 	}

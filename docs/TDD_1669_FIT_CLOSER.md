@@ -127,7 +127,7 @@ Run on main's code by Watch: four of `test_fit_closer.cpp`'s cases pass there. T
 - passes on base: `puzzles: a beaker pressed and carried at a person's pace, held down, onto a cup and let go there asks what to pour, and poured by it; onto a free square, it stands there (Stages 1228, 1248)`: mended with `whole_view()` before the play so the vessels stand where the case was written; the carry and the pour are main's behaviour.
 - passes on base: `text player: a cup behind the storage panel, pinned open, is said to be under it, not gone; its booknote pressed again, the cup is there (Stage 1230)`: mended with a first click on view:whole so the cup is behind the panel as written; the text player's words are main's.
 - passes on base: `view: a zoom is about the cursor, from 1x to 16x, and back to all of the room (Stage 42)`: mended not to expect "fit" at the first view and the scale to stay at most FIT_MOST; the zoom law is main's.
-- passes on base: `fit: a play's press on fit rests at the fit of what is placed, the lab on its own thread as the Godot host has it, and not (Stage 1669)`: the two placed vessels' fit is 4.0x on main as on the tip (FIT_MOST); the case guards that the glide is paid by the frames of a lab on its own thread, which the stage's earlier tip broke (2.0x) and main never did.
+- passes on base: `fit: a play's press on fit rests at the fit of what is placed, the lab on its own thread as the Godot host has it, and not (Stage 1669)`: the case passes without the pay in the threaded branch too (12 of 12 on the earlier tip), so it does not prove that mend the cause of the host's missing fit; the host's fit press has not been read again (the stills above are the openings, not a press on fit), and it is owed: Screen reads it in the barmarks stage. The earlier `docs/HANDOVER_1669.md` is dropped (its facts are here).
 
 ## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
@@ -154,7 +154,7 @@ https://github.com/AlonKellner/chem-game-v2/actions/runs/52223648632).
 
 ## Records
 
-The opening view is as it was except the fit button (drawn, now, at every opening view with something placed), a wide
+The opening view is as it was for a bench but a puzzle's (opened at a twentieth of margin between the booknotes, right of the goal strip, below the next button's strip: `opening_view`, tables above) except the fit button (drawn, now, at every opening view with something placed), a wide
 bench's floor and an empty bench's (the free lab opens at its grid, 2.52x, not 2x); what moves is listed above.
 
 **The GPU fit plays, read again this round** (`make carry-gpu CARRIED=data/plays/view_moves.json`, no game open, the
@@ -212,3 +212,17 @@ New case: "a puzzle opened after the view was changed in another one opens at it
 a zoom, a pan and the whole view in the one before, held to the view it has opened alone).
 
 **The print aids**: `LAB_VIEW_PRINT` (host `optics_frame`: one static `getenv` read once, then a bool test a frame) is kept and costs nothing measurable when off. `LAB_BENCH` (a line in `play.gd`) is taken out: the gdscript budget (300 lines) has no room for it; the plays open the puzzle from the list instead.
+
+
+## The review of the tip (12-30, 8cc0d06ea): what was mended, what is left
+
+Mended in one commit: a pan from a view standing off the grid (after a zoom in from the whole room, or mid-pull) is kept to the
+room's clamp, not the grid's, so it is not put on the grid in one frame (the blocker: a lurch of hundreds of px); a zoom out
+keeps what is still owed of a "fit" glide in place only, its scale is the wheel's; a "fit" pressed during a goal row's double-click
+ease ends that ease; the clear-of-the-goal-strip check names `goals:` (it named `goal:`, a Storage slot, and could never fire); the
+first-view case holds that what is placed stands inside the room after "fit"; the spec's opening rule is written (§13.1).
+Left, with why: the opening room's top counted from the screen's y is added to the room's y once more (the room starts 24 px below
+the strip plus 64: about 7 % farther on height-limited puzzles; mending it moves the three opening readings and the gate again,
+owed to the barmarks stage with the host's fit press); the strip's width reckoned at GOAL_CHIP_W where long labels grow it (same
+stage); the goal-strip case's zoom stays a zoom in (a zoom out is pulled over a quarter second, an ease of its own; the law that a
+player's hand ends the double click's ease is held by the zoom in, the pan and the grab).

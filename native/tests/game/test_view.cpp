@@ -207,6 +207,19 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(h.ui->view().scale >= first.scale);
 	CHECK(h.ui->view().scale <= lab::FIT_MOST * 1.0001f); // (the pull's last step lands a rounding over)
 	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (once fit, no \"fit\")
+	float kx = 0, ky = 0; // (and where the fit stands is held: what is placed is in the room, whole, not out at its edge)
+	REQUIRE(h.ui->locate("item:acid", kx, ky));
+	CHECK(kx > 60.0f);
+	CHECK(kx < 1860.0f);
+	CHECK(ky > 64.0f);
+	CHECK(ky < 1080.0f);
+	{ // (what is placed stands as the fit centres it: the acid and the flask lie at the placed box's middle across (cells 22 and 27 of 17 to 32 and a little more), the free room's middle, to a tenth of the room)
+		float ox = 0, oy = 0;
+		REQUIRE(h.ui->locate("item:acid", ox, oy));
+		float qx = 0, qy = 0;
+		REQUIRE(h.ui->locate("item:flask", qx, qy));
+		CHECK_MESSAGE(std::fabs((ox + qx) / 2.0f - 960.0f) < 190.0f, "the two things' middle at x " << (ox + qx) / 2.0f);
+	}
 	h.move_to("view:whole"); // the view's corner's button
 	h.click();
 	CHECK(h.ui->view().scale == 1.0f);

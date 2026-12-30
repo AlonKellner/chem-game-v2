@@ -414,7 +414,7 @@ TEST_CASE("every puzzle opens at the fit: its things between the booknotes, clea
 		CHECK_MESSAGE(t >= 64.0f, n << ": its things start at y " << t << ", under the top bar");
 		CHECK_MESSAGE(b <= 1080.0f, n << ": its things end at y " << b << ", past the screen");
 		for (const lab::a11y::Element &g : tree) {
-			if (g.name.rfind("goal:", 0) == 0 && g.w > 0.0f) {
+			if (g.name.rfind("goals:", 0) == 0 && g.w > 0.0f) {
 				const bool hit = l < g.x + g.w && g.x < r && t < g.y + g.h && g.y < b;
 				CHECK_MESSAGE(!hit, n << ": its things stand under the goal strip's " << g.name);
 			}

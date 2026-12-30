@@ -2616,6 +2616,7 @@ void Ui::zoom(float x, float y, float factor) {
 	// (Stage 1669) the scale answers the wheel; a zoom out's pull onto the grid is owed and paid over the frames after, a zoom in
 	// (or a pan) drops what is owed: the hand wins
 	ViewOwed owed = factor < 1.0f ? m.view_owed : ViewOwed{};
+	owed.ds = 0.0f; // (a "fit" still gliding has its scale answered by the wheel: only the place is still owed)
 	View pull = view_owed_left(owed); // (in: what is owed already; out: what this zoom adds)
 	const View zoomed = view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor, m.view_limit(), &pull);
 	m.set_view(zoomed);
@@ -2676,7 +2677,10 @@ void Ui::pan(float dx, float dy) {
 		dy /= Impl::SIDE_SCALE;
 	}
 	if (std::isfinite(dx) && std::isfinite(dy)) {
-		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy, m.view_limit()));
+		// (a view standing off the grid, as after a zoom in from the whole room or mid-pull, is panned within the room only: the
+		// grid's own clamp would put it on the grid in one frame, a lurch)
+		const bool on_grid = !view_limited(m.view_limit()) || m.vw == view_within(m.vw, Impl::VIEW_ROOM, m.view_limit());
+		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy, on_grid ? m.view_limit() : ViewRoom{}));
 	}
 }
 
