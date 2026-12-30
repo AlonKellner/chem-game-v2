@@ -1319,7 +1319,14 @@ struct Ui::Impl {
 	// (Stage 779, inbox request 673) what the pointer is with now, when that is not what the card shows: since when, and
 	// the layer it points at there; it is shown once the pointer has stayed with it HOVER_SWITCH_S
 	static constexpr int HUD_NONE = -2;
-	static constexpr double HOVER_SWITCH_S = 0.2;
+	static constexpr double HOVER_SWITCH_S = 0.2; // (Stage 1764: now only the grace on leaving a thing for nothing, so a card is reached across a gap)
+	// (Stage 1764, the user 12-30: "outlines come and go quickly, but hover cards require some stability") a card shows once the pointer
+	// has RESTED CARD_REST_S on one thing: the wait restarts when the thing changes or the pointer strays more than CARD_STRAY_PX
+	// (screen pixels, at any zoom) from where it came to rest; the outline is not held to this (outline_over)
+	static constexpr double CARD_REST_S = 0.5;
+	static constexpr float CARD_STRAY_PX = 6.0f;
+	float hud_rest_x = 0.0f, hud_rest_y = 0.0f; // where the pointer came to rest (the pending thing's wait)
+	int outline_over = -1; // (Stage 1764) the thing the pointer is over NOW (or whose card it is on): the hover outline's, no wait
 	int hud_pending = HUD_NONE, hud_pending_layer = -1;
 	double hud_pending_since = 0.0;
 	void hud_hover_settle();
@@ -3188,7 +3195,7 @@ struct Ui::Impl {
 	struct FocusRing {
 		std::vector<std::array<float, 4>> white, dark;
 	};
-	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
+	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.1f; // (Stage 1764: an outline comes and goes within 0.1 s)
 		std::size_t focus_rings_made = 0; // (rings built so far: held by a test)
 		static constexpr double FOCUS_BUILD_CELLS = 120000.0; // (a hovered or held vessel's ring is built on at most this many cells: 2 ms on the Mac that measured it, a whole first frame of 1.7 ms at 98 thousand and 2.3 ms at 132 thousand; a dearer one eases away; the chosen one is main's)
 		std::size_t focus_cells(int item, float width) const; // the cells a build of this vessel's ring would hold (FOCUS_BUILD_CELLS)
@@ -3211,6 +3218,7 @@ struct Ui::Impl {
 	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
+	int outlined_item() const; // (Stage 1764) hovered_item() with the pointer's thing at once: the hover outline's
 	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
 	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each

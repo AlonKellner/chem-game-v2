@@ -560,8 +560,16 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// player's, a person's play) else holds a card gone since, a burner's over the balance a vessel was set on
 	const std::vector<int> shown = hud_items();
 	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
+	// (Stage 1764: a thing under the pointer is asked before any card: where a card covers a neighbour, the neighbour wins the pointer)
+	const int under = on_panel ? -1 : item_at(lx, ly);
+	bool object_now = false; // (the pointer is on a thing itself, not on a card)
+	if (under >= 0 && under < supply_base && under != hud_hover) {
+		want = under;
+		found = true;
+		object_now = true;
+	}
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (!on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (!found && !on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
 			const ItemView &iv = view.items[static_cast<size_t>(k)];
 			// (Stage 1665) the layers' column: its slot's layer, the bed's slot the bottom layer's, the air's none
@@ -586,7 +594,8 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 			found = true;
 		}
 	}
-	if (const int at = found || on_panel ? -1 : item_at(lx, ly); at >= 0 && at < supply_base) {
+	if (const int at = (found && !object_now) || on_panel ? -1 : under; at >= 0 && at < supply_base) {
+		object_now = true;
 		want = at;
 		found = true;
 		// (in the vessel itself, upright: the layer at the pointer's height in its glass; over what it holds, the last kept)
@@ -602,6 +611,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		const bool on_its_card = !on_panel && hud_hover >= 0 && std::any_of(cards.begin(), cards.end(), [&](const std::pair<int, Rect> &c) { return c.first == hud_hover && Rect{ c.second.x - 48.0f, c.second.y - 12.0f, c.second.w + 96.0f, c.second.h + 24.0f }.has(x, y); });
 		want = on_its_card || (knob_turning && valve_drag >= 0) ? hud_hover : -1;
 	}
+	outline_over = want; // (Stage 1764: the outline follows the pointer at once; only the card waits)
 	if (want == hud_hover) {
 		hud_pending = HUD_NONE;
 		if (layer >= 0 && want >= 0) {
@@ -612,15 +622,25 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		if (hud_pending != want) {
 			hud_pending = want;
 			hud_pending_since = clock;
+			hud_rest_x = x;
+			hud_rest_y = y;
+			if (object_now && hud_hover >= 0) { // (Stage 1764: another thing under the pointer: the old card goes that frame)
+				hud_hover = -1;
+				hud_layer_of = hud_layer = -1;
+			}
+		} else if (std::hypot(x - hud_rest_x, y - hud_rest_y) > CARD_STRAY_PX) { // (strayed from where it rested: the wait begins again)
+			hud_pending_since = clock;
+			hud_rest_x = x;
+			hud_rest_y = y;
 		}
 		hud_pending_layer = layer;
 	}
 	hud_hover_settle();
 }
 
-// (Stage 779) the thing the pointer has stayed with HOVER_SWITCH_S becomes the one whose card is shown
+// (Stage 779) the thing the pointer has rested on CARD_REST_S (nothing: HOVER_SWITCH_S) becomes the one whose card is shown
 auto Ui::Impl::hud_hover_settle() -> void {
-	if (hud_pending == HUD_NONE || clock - hud_pending_since < HOVER_SWITCH_S) {
+	if (hud_pending == HUD_NONE || clock - hud_pending_since < (hud_pending >= 0 ? CARD_REST_S : HOVER_SWITCH_S)) {
 		return;
 	}
 	hud_hover = hud_pending;
@@ -1374,6 +1394,18 @@ int Ui::Impl::hovered_item() const {
 	return -1; // (the pointer moved after the keys: what it is on decides, even nothing)
 }
 
+// (Stage 1764) the vessel the hover outline is on: the pointer's thing at once, the keys' as hovered_item() reads them
+int Ui::Impl::outlined_item() const {
+	const int settled = hovered_item();
+	if (settled >= 0 && !(hud_hover >= 0 && settled == hud_hover)) {
+		return settled; // (the keys')
+	}
+	if (outline_over >= 0 && outline_over < supply_base && outline_over < static_cast<int>(view.items.size()) && visible(outline_over)) {
+		return outline_over;
+	}
+	return -1;
+}
+
 void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	const auto put = [&](int i, float level) {
 		if (i >= 0 && i < static_cast<int>(view.items.size()) && visible(i)) {
@@ -1409,7 +1441,7 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 			cheap(static_cast<int>(i), 1.0f);
 		}
 	}
-	cheap(hovered_item(), HOVER_LEVEL);
+	cheap(outlined_item(), HOVER_LEVEL);
 }
 
 // (Stage 1749, review: SM1) the outlines ease with the frame's own seconds, every frame, a frame that keeps the batch's too
