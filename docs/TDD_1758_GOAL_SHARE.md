@@ -23,7 +23,8 @@ goal began within is broken, says so in the percent's place. Every goal of every
 | 5 | every shipped goal worded whole; no 100 % open; secret benches tell no % | `goal share: every goal of every shipped puzzle` |
 
 ## Fail-first
-`make fail-first` on the stage's tests (see the ask).
+fails on base: goal share: one rule for every limit; goal share: at a person's pace; goal share: the card tells a line a term; goal share: every goal of every shipped puzzle; goal strip: at a person's pace (its row width moved from 312 to 352 with the tail's room for the percent: the number is changed in place, the old width cannot hold).
+passes on base: goal share: several measures: the weakest, and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758): main's `goal_progress` already took the least term (and a term with no way counts 0 or 1); the case pins that through the row's value, which the new share function now feeds, so a later change to the share cannot loosen it.
 
 ## Review minors folded in
 - ARCHITECTURE.md's stale `paint_goals_pill` line says the pill is gone (Stage 1722).
