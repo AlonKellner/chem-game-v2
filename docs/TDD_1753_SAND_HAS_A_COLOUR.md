@@ -82,7 +82,8 @@ heap all but vanished: "clear, like glass".
   of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
   The liquid that stays counts as well as what went with the grains, so pieces tipped out of standing liquid (one piece
   holds no pores' liquid) go as wet as they lay; a dry tip's `with_liquid` and the drying test's `dried` read the shares
-  unrounded too. A drop too small to
+  unrounded too. (The ninth review) What stays is the lab's liquid, not the drawn one: what goes with the grains is still
+  easing out of that, and would be counted twice. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
@@ -156,6 +157,10 @@ heap all but vanished: "clear, like glass".
   the eighth review): one 2 g piece under 20 mL of water tipped whole into an empty beaker, its row on each of the fall's
   first 21 frames within a fiftieth of the way of its first: 0.096 throughout. Counting only the liquid that went with
   it, it was drawn dry (0.243) from the first frame.
+- `wet powders: two damp pieces of quartz tipped out go as damp as they lay, never wetter at once (Stage 1753)`
+  (`lab_tests`; the ninth review): two 1 g pieces with 0.4 g of water, less than fills their pores, tipped whole: 0.166 on
+  each of the fall's first 21 frames. Counting the drawn liquid as what stays, they went to 0.096 at once and paled back
+  over 0.3 s.
 
 passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): main draws a lump under water one colour throughout (Stage 457), so it never jumped; the case guards this stage's own wet share, which drew it dry from the first frame before the eighth review's mend
 

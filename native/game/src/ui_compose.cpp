@@ -1340,8 +1340,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.liquid_ml += h.liquid_ml;
 			// (Stage 1753, the seventh review) a damp heap tipped out whole, as wet as it was while it goes: its liquid on the bed
 			// it was, not all of it on the grains drawn left; (the eighth) what stays as well as what went with it, so pieces
-			// tipped out of standing liquid go as wet
-			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, at.liquid_ml * at.solid_ml / lay);
+			// tipped out of standing liquid go as wet; (the ninth) what stays the lab's, not as drawn: what goes is easing out
+			// of that, and would be counted twice
+			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, (std::max(v.liquid_ml, 0.0) + h.liquid_ml) * at.solid_ml / lay);
 			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
 			at.capillary_cm = h.capillary_cm;
 			at.wall_cos = h.wall_cos;
