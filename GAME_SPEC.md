@@ -5329,7 +5329,9 @@ of every ray through its area, and its colour is their average (a box filter).
     colours* (what its liquid and its gas absorb, a solid's reflectance): until the cube root of the light
     through the body's width would move by over a 200th at some wavelength (0.2 of L*, some 0.4 on the eye
     metric, where under 1 is the same picture); all its sets or none, and drawn anew at once where any
-    other row of them moves (its glass, its glow, its bands). *Its liquid's index*, with its colours (Stage
+    other row of them moves (its glass, its glow, its bands); but not a heap whose wetting eases or onto or out of which
+    grains still fall (Stage 1753, the user's choice q2028: the screen's ItemView::wet set), drawn anew each frame
+    until it rests, as a step of a hold on top of a steady change shows. *Its liquid's index*, with its colours (Stage
     537): until a ray through it could land a quarter of a pixel elsewhere, turned by as much as the index moved
     over twice the body's width, so the closer the view the sooner. *Its liquid's surface* (level,
     vortex, shape): until some part has moved a 16th of a pixel, all its parts or none, where the vessel

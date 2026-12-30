@@ -254,8 +254,9 @@ struct ItemView {
 	// (Stage 1746) drawn while its first liquid comes in at once: how much of that liquid is in, and so of what it holds up,
 	// which comes with it (1: all; the lab's own view always)
 	double brought = 1.0;
-	// (Stage 1753, SM1) drawn while its liquid comes in at once: the share of its bed drawn wet, each amount that comes adding
-	// what it wets over the same 0.3 s (-1: as its liquid has it; the lab's own view always)
+	// (Stage 1753, SM1) drawn while its liquid comes in at once, or while grains tipped onto or out of it still fall: the share
+	// of its bed drawn wet, each amount that comes adding what it wets over the same 0.3 s, unrounded (-1: as its liquid has
+	// it; the lab's own view always). Set, the scene draws its colours anew each frame, not held (optics_compose; q2028)
 	double wet = -1.0;
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
 	// and how fast they fall, and its grains' (um, mm/s)

@@ -233,7 +233,7 @@ seat's own spread. Means a frame:
 
 At rest all three run the same code, and they part by up to 8 %: the first seat of each turn is the dearest (the A/A
 copy reads the tree 7 % dearer at rest, 1 % on the tips, 3 % on the drops). Against the copy, which sits beside the
-hold's version in each turn: the tips +1.8 %, the drops +0.2 %; the whole play (rest the same code, so its frames cost
+hold's version in each turn: the tips +1.8 %, the drops -0.2 % (4.07 against 4.08 ms); the whole play (rest the same code, so its frames cost
 nothing) +0.6 %. The tree against the hold directly, less the seat's spread the copy shows: the same. Within both limits,
 and within the run's own spread.
 
