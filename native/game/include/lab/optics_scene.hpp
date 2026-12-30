@@ -793,6 +793,9 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies);
+// (Stage 1753, GAME_SPEC §12, SM1) the share of a vessel's bed its liquid wets, were its liquid `liquid_ml`: the bulk under the
+// level that liquid fills its pores to (Stage 490), all of it in a block; its row is its dry one and its wet one by it
+double optics_wet_share(const ItemView &v, double liquid_ml, bool to_128th = true); // (the seventh review: false, as it is)
 // The wall's table and what is drawn on it, from the room (optics_compose calls it; O7 makes a wall of
 // its own with it).
 void optics_wall(OpticsScene &scene, const OpticsRoom &room);

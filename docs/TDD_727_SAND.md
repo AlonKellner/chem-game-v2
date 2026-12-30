@@ -1,7 +1,9 @@
 # TDD 727: sand, white quartz
 
 T-PUZ-4 (docs/roadmap/ROADMAP.md, the puzzles' track: a new element, sand). The inbox's choice on the user's behalf
-(2026-12-22, request 218 a): sand as a lab's washed white sand, pure quartz, one substance with open data.
+(2026-12-22, request 218 a): sand as a lab's washed white sand, pure quartz, one substance with open data. (Stage 1753
+replaced its colour: sand is now a beach's, tan, its reflectance the USGS library's Grand Isle dune sand, measured; the
+0.85 below is what it was. `docs/TDD_1753_SAND_HAS_A_COLOUR.md`.)
 
 ## 1. What it is
 
@@ -16,7 +18,7 @@ T-PUZ-4 (docs/roadmap/ROADMAP.md, the puzzles' track: a new element, sand). The 
 | Cp, S at 298.15 K | 44.58, 41.46 J/(mol K) | the WebBook's Shomate fit (298 to 847 K) at 298.15 K |
 | Density | 2.65 g/cm³ | the Handbook of Mineralogy, D(meas.) |
 | Grains' index | 1.547 | the Handbook of Mineralogy, (2 × 1.544 + 1.553) / 3 |
-| Reflectance | 0.85 | design: the white powders' (Stage 76) |
+| Reflectance | 0.85 (until Stage 1753: the Grand Isle dune sand's spectrum since) | design: the white powders' (Stage 76) |
 
 - Inert: no reaction lists it. Its true solubility (some 6 mg/kg at 25 °C as silicic acid) and hot strong bases'
   slow attack are left out (GAME_SPEC §20 `sand_inert`).

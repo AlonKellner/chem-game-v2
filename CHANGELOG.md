@@ -289,6 +289,17 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
+
+- `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
+  water. It now reflects as a measured dune sand does (the USGS library's Grand Isle sand, public domain): tan, its blue
+  taken, as an iron(III) stain on its grains would take it. Under water it is darker, as wet sand is, by Stage 457's wet powders (its
+  grains' scattering in water over air) now that its grains take in light: 0.46 of its dry light, held to Kubelka and Munk's 0.45 within a tenth. White
+  powders hardly change wet.
+- A heap is wet by the share of it its liquid wets (the level it fills the pores to), not whole at the first drop: 0.05 g of
+  water on 2 g of sand leaves it near dry, and water poured onto it darkens it over 0.3 s, as the water comes in. The same for
+  every powder whose grains' index is known (chalk, the hydroxides, ice).
+
 ## 0.1755.2 (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
 
 - Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
