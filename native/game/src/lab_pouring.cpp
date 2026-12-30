@@ -86,6 +86,8 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.pour = edge;
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
+	x.plan_ml_s = -1.0;
+	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
@@ -109,6 +111,8 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.pour = EdgeId{};
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
+	x.plan_ml_s = -1.0;
+	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
@@ -3803,6 +3807,7 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		turned.runs = true;
 		const auto runs_at = [&](double tilt) {
 			turned.tilt = tilt;
+			turned.plan_ml_s = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
 			return p.runs_ml_s + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all)
 		};
@@ -3901,6 +3906,15 @@ auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
 	return drop > 0.0 && runs_ml_s * 1.0e-6 < drop / LIP_HOLDS_S;
 }
 
+Lab::PlanRan Lab::pour_plan_ran(const std::string &id) const {
+	for (const Item &item : impl_->items) {
+		if (item.id == id) {
+			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6 };
+		}
+	}
+	return PlanRan{};
+}
+
 double Lab::pour_starts(const std::string &id) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {
@@ -3915,6 +3929,7 @@ double Lab::pour_starts(const std::string &id) const {
 		Item turned = item;
 		const auto leaves = [&](double tilt) {
 			turned.tilt = tilt;
+			turned.plan_ml_s = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
 			return (p.liquid > 0.0 && !impl_->film_holds(turned, p.runs_ml_s)) || p.solids > 0.0;
 		};
@@ -3976,7 +3991,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.head_cm = mixture > 0.0 ? plain.head : 0.0;
 		if (plain.head > 0.0 && mixture > 0.0 && lets_go(plain.head)) {
 			const double over = std::max(mixture - plain.lip_holds, 0.0);
-			p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
+			p.law_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
+			p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s; // (Stage 1754: the plan's flow, no more than stands over the lip)
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
 			carries(); // (Stage 316: the slice it takes from the top)
 		}
@@ -4007,7 +4023,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		if (sediment > 0.0) { // (Stage 1167: its bed's pores keep theirs)
 			over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0));
 		}
-		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
+		p.law_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
+		p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s;
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
 	}
@@ -4211,6 +4228,10 @@ auto Lab::Impl::set_pours() -> void {
 			}
 			lands = aired(x, out, from, x.pours_into);
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
+			if (x.plan_ml_s >= 0.0) { // (Stage 1754) what the plan ran past what the law gave at this tilt, counted
+				x.planned_m3 += p.runs_ml_s * 1e-6 * sim->step_seconds();
+				x.forced_m3 += std::max(p.runs_ml_s - p.law_ml_s, 0.0) * 1e-6 * sim->step_seconds();
+			}
 		} else if (g != nullptr) {
 			// upside down: out of its cap's opening, a tip of that bore (what rests lies on the cap, and goes with it)
 			const Fill held = fill(x);

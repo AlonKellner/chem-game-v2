@@ -1194,6 +1194,12 @@ public:
 	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing
 	// leaves at any tilt; under nought as pour_tilt's.
 	double pour_starts(const std::string &id) const;
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) what a hand's pour ran by the plan's flow, and what of it past what the lip's law gave
+	// at the tilt it stood at (mL, from the pour's start; none: 0, 0)
+	struct PlanRan {
+		double ml = 0.0, past_law_ml = 0.0;
+	};
+	PlanRan pour_plan_ran(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.
 	ItemDebug debug(const std::string &item) const;

@@ -729,6 +729,7 @@ const Object &command() {
 			K("from", STRING).req().d("the vessel poured"),
 			K("to", STRING).d("the vessel poured into (none: the one it is held over)"),
 			K("rate", NUMBER).in(0, 1).d("a held pour's tilt (this form when given)"),
+			K("flow", NUMBER).u("mL/s").d("(Stage 1754) with a held pour's tilt: the flow the plan means over the frame, no more than stands over the lip (none: the lip's law)"),
 			K("ml", NUMBER).u("mL").d("how much"),
 			K("all", BOOL).d("all its liquid"),
 			K("about", BOOL).d("by hand: about that much, missed by the seed"),
