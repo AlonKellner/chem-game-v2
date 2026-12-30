@@ -819,6 +819,16 @@ struct Goal {
 	bool operator==(const Goal &) const = default;
 };
 
+// (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
+// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it does not hold the goal's percent down while another term is unmet
+inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
+	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
+		return false;
+	}
+	const chem::SpeciesId id = table.find(t.quantity.what);
+	return table.has(id) && table.species(id).phase == chem::Phase::Solid;
+}
+
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.
 constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54; an export states it, Stage 145)

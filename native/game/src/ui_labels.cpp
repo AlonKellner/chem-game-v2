@@ -564,7 +564,7 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			if (g.lost && lost_shown()) {
 				return "lost";
 			}
-			return goal_state(g); // (Stage 1758) the one telling: "met", "NN %", a fault's words, "open" (what the row and the card say)
+			return goal_state(g); // (Stage 1758) the one telling: "met", "NN %", "open" (what the row and the card say)
 		}
 		if (action == "counts") {
 			std::string out;

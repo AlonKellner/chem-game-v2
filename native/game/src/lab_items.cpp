@@ -628,12 +628,15 @@ auto Lab::Impl::open_if_solved() -> void {
 // so a term that began over its limit is progress (the way from the start to the limit), and one that began within it is
 // held or broken. Before this a broken limit that began within read "1.0" (v - from over limit - from, clamped), which
 // is a goal not met drawn as nearly there.
-static double term_progress(const GoalTerm &t, double v) {
+static double term_progress(const GoalTerm &t, double v, bool *broke = nullptr) {
 	if (meets(t.comparison, v, std::nullopt)) {
 		return 1.0;
 	}
 	const Comparison &c = t.comparison;
 	if (t.started && meets(c, t.from, std::nullopt) && c.op != Comparison::Reaches) {
+		if (broke != nullptr) {
+			*broke = true;
+		}
 		return 0.0; // (a broken limit has no way to go: 0 %, as it began within it)
 	}
 	double target = c.a;
@@ -661,6 +664,10 @@ static bool amount_asked(const GoalTerm &t) {
 auto Lab::Impl::goal_progress(Goal &g) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	// (Stage 1758, the Judge's rule) a broken upper limit on a SOLID (by the kernel's table) lies there and is not gone yet: it
+	// is left out of the least while another term is unmet, so a salt dissolving reads the way its ions come; it alone unmet, 0
+	bool solid_broke = false;
+	double least_rest = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
 	for (GoalTerm &t : g.terms) {
 		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
@@ -673,7 +680,18 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
 		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
 		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
-		least = std::min(least, judged ? term_progress(t, *judged) : 0.0);
+		bool broke = false;
+		const double way = judged ? term_progress(t, *judged, &broke) : 0.0;
+		if (broke && solid_upper_limit(table(), t)) {
+			solid_broke = true;
+			least = std::min(least, way);
+		} else {
+			least = std::min(least, way);
+			least_rest = std::min(least_rest, way);
+		}
+	}
+	if (solid_broke && least_rest < 1.0) {
+		least = least_rest;
 	}
 	if (g.lost) {
 		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again

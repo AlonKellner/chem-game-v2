@@ -4,6 +4,7 @@
 // goal of every shipped puzzle worded whole.
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -250,24 +251,52 @@ void hover(lab::Ui &ui, const std::string &goal) {
 }
 } // namespace
 
-TEST_CASE("goal share: a solid's limit broken reads 0 %, no red words: too_much_salt with the salt tipped in, and chalk in the water (Stage 1758, review)") {
+TEST_CASE("goal share: a solid lying there is not gone yet: too_much_salt reads the way its ions come while the salt dissolves, rising and never held at 0 (Stage 1758, the Judge's rule)") {
 	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt");
 	must(*ui, tipping("salt", "cup", "sodium_chloride"));
-	must(*ui, R"({"do": "wait", "seconds": 5})");
-	frames(*ui, 60);
-	const std::string row = element(*ui, "goals:all_salt")->value;
-	CHECK_MESSAGE(row.find("too ") == std::string::npos, row);
-	CHECK_FALSE(any_text(*ui, "too much"));
+	int last = -1, falls = 0, rises = 0, matched = 0;
+	for (int k = 0; k < 40; ++k) {
+		must(*ui, R"({"do": "wait", "seconds": 0.25})");
+		frames(*ui, 3);
+		const std::string row = element(*ui, "goals:all_salt")->value;
+		double ions = 0.0; // the sodium ion's mol, by hand: its grams over 22.98977
+		for (const lab::ItemView &it : ui->lab().view().items) {
+			ions += it.id == "cup" ? lab::grams(it, "sodium_ion") / 22.98977 : 0.0;
+		}
+		if (row == "met") {
+			break;
+		}
+		REQUIRE_MESSAGE(row.size() > 2, row);
+		const int pct = std::atoi(row.c_str());
+		const int expect = static_cast<int>(std::floor(100.0 * std::min(1.0, ions / 0.17)));
+		matched += std::abs(pct - expect) <= 2 && ions > 0.0 ? 1 : 0;
+		falls += last >= 0 && pct < last ? 1 : 0;
+		rises += last >= 0 && pct > last ? 1 : 0;
+		last = pct;
+		CHECK_MESSAGE(row.find("too ") == std::string::npos, row);
+	}
+	CHECK_MESSAGE(rises >= 3, "the percent rose " << rises << " times while the salt dissolved");
+	CHECK_MESSAGE(falls == 0, "the percent fell " << falls << " times");
+	CHECK_MESSAGE(matched >= 3, matched << " readings of the row stood within 2 % of the ions' way (ions / 0.17 mol)");
 	hover(*ui, "all_salt");
 	CHECK(any_text(*ui, "table salt: at most"));
-	CHECK_FALSE(any_text(*ui, "undissolved"));
-	std::unique_ptr<lab::Ui> two = puzzle("nothing_takes");
-	must(*two, tipping("chalk", "water", "calcium_carbonate"));
-	must(*two, R"({"do": "wait", "seconds": 5})");
-	frames(*two, 60);
-	hover(*two, "salt_in"); // the water cup, the chalk lying there over its limit
-	CHECK(any_text(*two, "#1: 0 %"));
-	CHECK_FALSE(any_text(*two, "too much"));
+}
+
+TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) 0 % (Stage 1758, the Judge's rule)") {
+	std::unique_ptr<lab::Ui> ui = puzzle("nothing_takes");
+	must(*ui, tipping("salt", "water", "sodium_chloride"));
+	must(*ui, tipping("chalk", "water", "calcium_carbonate"));
+	must(*ui, R"({"do": "wait", "seconds": 5})");
+	frames(*ui, 60);
+	double ions = 0.0, chalk = 0.0;
+	for (const lab::ItemView &it : ui->lab().view().items) {
+		ions += it.id == "water" ? lab::grams(it, "sodium_ion") / 22.98977 : 0.0;
+		chalk += it.id == "water" ? lab::grams(it, "calcium_carbonate") : 0.0;
+	}
+	REQUIRE_MESSAGE(ions >= 0.016, "the salt cup's ions: " << ions << " mol (the goal asks 0.016)");
+	REQUIRE_MESSAGE(chalk > 0.025, "the chalk lying in the salt cup: " << chalk << " g (the limit 0.025)");
+	CHECK(element(*ui, "goals:salt_in")->value == "0 %"); // the ions are enough, the chalk lies there: not nearly there
+	CHECK_FALSE(any_text(*ui, "too much"));
 }
 
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
@@ -297,7 +326,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	const std::regex phase(R"(\((s|l|g|aq)\))");
 	const std::regex unit_twice(R"(\((g|mol|mL|C|kPa|%|nm)\))");
-	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) |\n|---|---|---|---|---|---|---|---|\n";
+	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) | halfway through the right play, by the term's kind (worked out, not played) |\n|---|---|---|---|---|---|---|---|---|\n";
 	int goals = 0, cards = 0, secret_goals = 0;
 	std::set<std::string> secret_files;
 	for (const nlohmann::json &p : all["experiments"]) {
@@ -330,8 +359,14 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 								   : lab::meets(t.comparison, t.from, std::nullopt)
 									 ? "held (began within its limit: 0 % when broken)"
 									 : "progress (began outside its limit)";
+				const bool within = t.started && lab::meets(t.comparison, t.from, std::nullopt);
+				const char *halfway = !t.started ? "-"
+									  : !within  ? "50 % (the weakest term sets the row)"
+									  : lab::solid_upper_limit(lab::builtin_table(), t)
+										? "left out while another term is unmet (a solid lying there is not gone yet); 0 % if it alone is unmet"
+										: "met (the term holds; 0 % while the play breaks it for a while)";
 				table += "| " + path.substr(path.rfind('/') + 1) + " | " + g.id + " | " + (secret ? "yes" : "") + " | " + t.quantity.what + " " + t.quantity.measure + " | " + kind + " | " +
-						 (t.started ? lab::shown(t.quantity, t.from) : std::string("-")) + " | " + lab::op_name(t.comparison.op) + " " + lab::shown(t.quantity, t.comparison.a) + " | " + e->value + " |\n";
+						 (t.started ? lab::shown(t.quantity, t.from) : std::string("-")) + " | " + lab::op_name(t.comparison.op) + " " + lab::shown(t.quantity, t.comparison.a) + " | " + e->value + " | " + halfway + " |\n";
 			}
 			float x = 0.0f, y = 0.0f;
 			if (!ui->locate("goals:" + g.id, x, y)) {
