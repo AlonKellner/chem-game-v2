@@ -376,8 +376,16 @@ def places_at(branch, sha, routing=None):
         places = review_rulings.load(branch)
     except ValueError as e:
         raise Unknown(str(e))
-    text_of = lambda f: {line.strip() for line in git("show", f"{sha}:{f}", ok=(0, 128)).splitlines()}
-    return review_rulings.standing(places, hunks(git("merge-base", MAIN, sha), sha, routing or rules("routing.json")), text_of, judges) if places else []
+    lines = lambda at, f: [line.strip() for line in git("show", f"{at}:{f}", ok=(0, 128)).splitlines()]
+
+    def then_of(p):
+        """(Stage 1748) P's file at the commit its ruling was asked at, which the request keeps; [] where that is not known."""
+        import inbox
+        try:
+            return lines(inbox.load(p["request"])["head"], p["file"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+    return review_rulings.standing(places, hunks(git("merge-base", MAIN, sha), sha, routing or rules("routing.json")), lambda f: lines(sha, f), judges, then_of) if places else []
 
 
 def mend_at(sha, commit, at):
@@ -434,7 +442,7 @@ def settle(branch, sha, before, routing):
     import review_rulings
     if not branch:
         return [], before
-    new = [{**p, "why": "it was ruled on, and its text has changed since"} for p, holds in places_at(branch, sha, routing) if not holds]
+    new = [{**p, "why": review_rulings.CHANGED} for p, holds in places_at(branch, sha, routing) if not holds]
     if before and before["branch"] == branch and "pending" not in before:
         old = [f for f in before["findings"] if by_the_gate(f)]
         placed = []

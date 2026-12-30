@@ -80,6 +80,7 @@
 		{
 			"id": "clear",
 			"name": "the water, with none of its iron",
+			"label": "40 g water, no iron",
 			"slot": 1,
 			"item": "flask",
 			"terms": [

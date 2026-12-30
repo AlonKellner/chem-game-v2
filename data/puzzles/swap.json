@@ -157,6 +157,7 @@
 		{
 			"id": "chalk_in",
 			"name": "the chalk dissolved, in the acid",
+			"label": "1 g dissolved chalk",
 			"slot": 1,
 			"item": "flask_a",
 			"terms": [
@@ -181,6 +182,7 @@
 		{
 			"id": "salt_in",
 			"name": "the salt dissolved, in the water",
+			"label": "3 g dissolved salt",
 			"slot": 2,
 			"item": "flask_b",
 			"terms": [

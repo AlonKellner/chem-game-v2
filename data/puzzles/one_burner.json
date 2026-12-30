@@ -110,6 +110,7 @@
 		{
 			"id": "salt_dissolved",
 			"name": "the salt dissolved in its cup",
+			"label": "9 g dissolved salt",
 			"slot": 1,
 			"item": "salt",
 			"terms": [
@@ -134,6 +135,7 @@
 		{
 			"id": "saltpetre_dissolved",
 			"name": "the saltpetre dissolved in its cup",
+			"label": "14 g dissolved saltpetre",
 			"slot": 2,
 			"item": "saltpetre",
 			"terms": [

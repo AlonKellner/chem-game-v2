@@ -28,12 +28,15 @@ struct Bench {
 	lab::hand::Point last{ -1.0f, -1.0f };
 	float most_jump = 0.0f; // the vessel's drawn place, the most it moved in a frame
 	std::string said;
-	explicit Bench(double water_g = 0.0) {
+	explicit Bench(double water_g = 0.0, bool cup = false) {
 		json beaker = { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } } };
 		if (water_g > 0.0) { // (part-filled to begin with: a hold takes its scale at the first painted frame)
 			beaker["contents"] = { { "water", { { "g", water_g } } } };
 		}
-		const json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } }, beaker });
+		json items = json::array({ { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } }, beaker });
+		if (cup) {
+			items.push_back({ { "id", "cup" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 48, 16 } } });
+		}
 		const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", items } };
 		std::string why;
 		ui = lab::Ui::open(bench.dump(), why);
@@ -291,4 +294,45 @@ TEST_CASE("tap held: the fill bar's words stand on the mL side, its target told 
 	}
 	CHECK_MESSAGE(ml, "the tap's fill bar words its target in mL after the fill");
 	CHECK_MESSAGE(!share, "and never as a share of a layer");
+}
+
+// (review of 041e9fc22, blocker; Judge's request) a tap's fill press begins the bar's press as a pour's does: a hand's 1-3 px tremor at the press chooses
+// nothing, and a real move past SNAP_PX sets the line; also straight after a pour begun at another height, where a stale press height would show
+TEST_CASE("tap held: at a person's pace, a hand's 1 to 3 px tremor at the press chooses no line, a real move does, also after a pour at another height (Stage 1745)") {
+	for (const bool after_pour : { false, true }) {
+		for (const float tremor : { 1.0f, 3.0f }) {
+			CAPTURE(after_pour);
+			CAPTURE(tremor);
+			Bench b(100.0, after_pour);
+			if (after_pour) {
+				const lab::hand::Point from = b.where("item:beaker");
+				b.press(from.x, from.y); // in hand
+				const lab::hand::Point cup = b.where("item:cup");
+				b.go(cup.x, cup.y - 40.0f, false);
+				b.frames(8);
+				b.ui->pointer(b.at.x, b.at.y, true); // a pour begun, its bar at this height
+				b.frames(20);
+				b.ui->pointer(b.at.x, b.at.y, false); // let go: the pour ends, the vessel stays in hand
+				b.frames(30);
+			}
+			if (!after_pour) {
+				b.held_under();
+			} else {
+				const lab::hand::Point tap = b.where("item:water_tap");
+				b.go(tap.x, tap.y - 10.0f, false);
+				b.frames(8);
+				b.ui->pointer(b.at.x, b.at.y, true);
+				b.frames(30);
+			}
+			float bx = 0.0f, by = 0.0f;
+			REQUIRE(b.ui->locate("bar:tap", bx, by));
+			const double before = b.item("beaker").liquid_ml;
+			b.ui->pointer(b.at.x, b.at.y - tremor, true); // (up: an armed line would rise and fill)
+			b.frames(400);
+			CHECK_MESSAGE(b.item("beaker").liquid_ml == doctest::Approx(before), "after_pour ", after_pour, " tremor ", tremor, " px: nothing is chosen: ", b.item("beaker").liquid_ml, " against ", before);
+			b.go(b.at.x, b.at.y - 90.0f, true);
+			b.frames(420);
+			CHECK_MESSAGE(b.item("beaker").liquid_ml > before + 5.0, "a real move sets the line: ", b.item("beaker").liquid_ml);
+		}
+	}
 }

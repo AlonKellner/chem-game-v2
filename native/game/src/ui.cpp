@@ -173,7 +173,7 @@ bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
 		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
-		pred_moving() || bars_easing() || cards_sliding()); // (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
+		pred_moving() || bars_easing() || cards_sliding() || focus_moving()); // (Stage 1749: an outline on its way) (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
 
 void Ui::Impl::collect() {
@@ -497,9 +497,19 @@ void Ui::Impl::finish_beside() {
 		// (a frame of no steps, made here: nothing for the stepping thread)
 		const bool asked = std::exchange(threaded, false);
 		const int64_t cut = std::exchange(replay_cut, 0);
+		// (put back whatever the frame does, a throw included)
+		struct Back {
+			Impl &m;
+			bool asked;
+			int64_t cut;
+			~Back() {
+				m.catching_up = false;
+				m.threaded = asked;
+				m.replay_cut = cut;
+			}
+		} back{ *this, asked, cut };
+		catching_up = true;
 		alongside.ui->frame(next.seconds);
-		threaded = asked;
-		replay_cut = cut;
 	}
 }
 
@@ -699,12 +709,20 @@ void Ui::hand_rests(double seconds) {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if ((mods & Impl::MOD_KEYS) != 0) { // (Stage 1745) a replay of a key's press: it is the keys' again (replay_keys, read by press_by_keys(); recorded again below)
+		const bool was = std::exchange(impl_->replay_keys, true); // (not kb_pressing: the names, badges and cards read that with the keys' focus, which a journal does not keep)
+		pointer(x, y, down, mods & ~Impl::MOD_KEYS);
+		impl_->replay_keys = was;
+		return;
+	}
 	if (impl_->woken(down)) {
 		return; // (Stage 1079) it woke the screen, no more
 	}
-	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
+	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing, replay = impl_->replay_keys] { // (Stage 527)
 			const bool was = std::exchange(impl_->kb_pressing, keys);
+			const bool was_replay = std::exchange(impl_->replay_keys, replay);
 			pointer(x, y, down, mods);
+			impl_->replay_keys = was_replay;
 			impl_->kb_pressing = was;
 		})) {
 		return;
@@ -723,7 +741,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	const bool screen_given = (mods & Impl::MOD_SCREEN) != 0 || m.kb_pressing;
 	mods &= ~Impl::MOD_SCREEN;
 	const float rec_x = x, rec_y = y; // (recorded as given)
-	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0);
+	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0) | (m.press_by_keys() ? Impl::MOD_KEYS : 0);
 	if (m.pair_sides && !screen_given) {
 		int k = 0;
 		if (!m.window_to_half(x, y, k)) {
@@ -908,8 +926,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.putting_down = true;
 			}
 		}
-		m.px = x;
-		m.py = y;
+		m.ptr_x = x;
+		m.ptr_y = y;
+		m.px = x + m.hold_ox; // (Stage 1745: the cup stays over its target while the pointer is on the faint pair)
+		m.py = y + m.hold_oy;
 		m.down = down;
 		if (!down) {
 			m.chips_hover(screen_x, screen_y, x, y); // (Stage 738) the pair's chips, under something carried
@@ -1314,6 +1334,9 @@ void Ui::frame(double seconds) {
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
+	if (!m.catching_up) {
+		m.focus_follow(seconds); // (Stage 1749) the outlines ease with every frame, kept or not (SM1)
+	}
 	m.booknotes_rest(seconds); // (Stage 1326) a booknote rested on opens its panel, whatever the frame does after
 	m.lights_ease(seconds); // (Stage 1222) the room's lights follow the dimmer
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
@@ -1676,6 +1699,22 @@ std::vector<FallingDrop> Ui::falling_drops() const {
 		}
 	}
 	return out;
+}
+
+std::size_t Ui::focus_rings_made() const {
+	return impl_->focus_rings_made;
+}
+
+float Ui::joined_level_most() const {
+	float most = 0.0f;
+	for (const auto &[i, level] : impl_->joined_level) {
+		most = std::max(most, level);
+	}
+	return most;
+}
+
+std::size_t Ui::focus_mask_cells() const {
+	return impl_->focus_mask_cells;
 }
 
 const OpticsScene &Ui::optics() {
@@ -3861,6 +3900,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	const ItemView &source = m.view.items[static_cast<size_t>(m.pair_from())];
 	const bool pours = source.kind != "burner" && !m.has_chip("drop") && source.liquid_ml > 0.0; /* (Stage 1664: nor a dropper's, which lets drops go: no slider) */ // (Stage 783: a burner's fuel is not poured)
 	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
+	if (what == "panel:zone:tl" || what == "panel:zone:br" || what == "panel:pair:tl" || what == "panel:pair:br") { // (Stage 1745: the hover zone's corners, as main holds the chips by it, and joined with the faint pair)
+		const Rect z = what.rfind("panel:zone", 0) == 0 ? m.chip_ring().zone : m.pair_zone();
+		x = what.back() == 'l' ? z.x : z.x + z.w;
+		y = what.back() == 'l' ? z.y : z.y + z.h;
+		return true;
+	}
+	if (what == "panel:head") { // (Stage 1745: where the grey card stands or stood: while the faint pair stands, a press there is the pair's)
+		return centre(m.chip_ring().head);
+	}
 	if (what == "panel:pour") {
 		return pours_or_asked("panel:pour") && centre(m.pour_button());
 	}

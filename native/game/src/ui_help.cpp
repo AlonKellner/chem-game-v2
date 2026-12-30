@@ -351,7 +351,7 @@ auto Ui::Impl::next_rect() const -> Rect {
 	Rect r = NEXT_SOLVED;
 	if (!goal_chips.empty()) {
 		const float columns = static_cast<float>((goal_chips.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN);
-		r.x = std::max(r.x, goal_strip_shown_x + (columns - 1.0f) * (GOAL_CHIP_W + 12.0f) + GOAL_CHIP_W + 16.0f);
+		r.x = std::max(r.x, goal_strip_shown_x + columns * (goal_chip_w() + 12.0f) + 4.0f);
 	}
 	return r;
 }
@@ -368,7 +368,7 @@ auto Ui::Impl::next_under() const -> bool {
 	if (debug_shown() && over(DEBUG)) {
 		return true;
 	}
-	if (notices_open && over(NOTICES)) {
+	if (notices_open && over(NOTICES)) { // (Stage 1722 review: an opened circuit moves the list right, under the notices panel's edge)
 		return true;
 	}
 	if (draft.edit != Draft::None && over(EDITOR)) {

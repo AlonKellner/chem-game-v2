@@ -685,6 +685,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	step_began = static_cast<int64_t>(world().ticks()); // (Stage 822) where a failure's step began
 	set_ideals(); // (Stage 909) the knobs' ideal limits, before anything of the step moves (a pour's landing is the step's)
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
+	hold_baths(); // (Stage 1752: what is held in a bath, raised as the bath rises)
 	set_heights(); // (Stage 94: where everything stands now)
 	set_mouths(); // (Stage 900: a tied vessel's mouth in the liquid it stands in)
 	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)

@@ -936,6 +936,58 @@ auto Lab::Impl::reshape_bath(int outer, std::string &why) -> bool {
 	return true;
 }
 
+auto Lab::Impl::bath_lift(int inner, int outer, double rim_cm, double least_cm) -> double {
+	Item &x = items[static_cast<size_t>(inner)];
+	const Item &o = items[static_cast<size_t>(outer)];
+	const glass::Vessel *g = outside_glass(x), *go = glass::find(o.glassware, o.nominal_ml);
+	const Fill f = fill(o);
+	if (g == nullptr || go == nullptr || !f.defined || !(liquid_m3(o) > 0.0)) {
+		return 0.0;
+	}
+	const int was_in = x.stands_in;
+	const double was_cm = x.lift_cm, held_cm3 = f.condensed * 1e6;
+	x.stands_in = outer;
+	const double rim = bath_rim(*g, rim_cm);
+	// its rim over the bath's surface less the margin, held `lift` over the bath's floor: more the higher it is held
+	const auto spare = [&](double lift) {
+		x.lift_cm = lift;
+		return go->floor + lift + g->height - shape_with(outer, go).level(held_cm3) - rim;
+	};
+	double lift = least_cm;
+	if (spare(least_cm) < 0.0) {
+		double low = least_cm, high = std::max(go->height - go->floor + rim, least_cm); // (at the bath's brim: clear of any surface)
+		for (int k = 0; k < 40; ++k) {
+			const double mid = 0.5 * (low + high);
+			(spare(mid) < 0.0 ? low : high) = mid;
+		}
+		lift = high;
+	}
+	x.stands_in = was_in;
+	x.lift_cm = was_cm;
+	return lift;
+}
+
+auto Lab::Impl::hold_baths() -> void {
+	for (size_t k = 0; k < items.size(); ++k) {
+		Item &x = items[k];
+		if (!x.bath_held || x.retired || x.stands_in < 0) {
+			continue;
+		}
+		const double want = bath_lift(static_cast<int>(k), x.stands_in, BATH_RIM_LEAST_CM, x.lift_cm);
+		if (!(want > x.lift_cm)) {
+			continue;
+		}
+		x.lift_cm = std::min(want, x.lift_cm + BATH_RISE_CM_S * chem::ticks_seconds(sim->step_ticks()));
+		Item &o = items[static_cast<size_t>(x.stands_in)];
+		x.walls_were.clear();
+		o.walls_were.clear();
+		forget_walls(x);
+		forget_walls(o);
+		std::string ignored;
+		reshape_bath(x.stands_in, ignored);
+	}
+}
+
 auto Lab::Impl::set_heights() -> void {
 	const double square = glass::square_cm() * 0.01;
 	std::vector<double> height(items.size(), 0.0);
@@ -1176,6 +1228,7 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 		CHEM_ASSERT(untied == Refusal::None, refusal_text(untied));
 	}
 	i.lift_cm = 0.0;
+	i.bath_held = false;
 	i.stands_in = -1;
 	i.walls_were.clear();
 	items[static_cast<size_t>(outer)].walls_were.clear();

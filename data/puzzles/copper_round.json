@@ -212,6 +212,7 @@
 		{
 			"id": "red",
 			"name": "at least 0.9 g of red copper",
+			"label": "0.9 g copper, nothing else",
 			"slot": 1,
 			"terms": [
 				{

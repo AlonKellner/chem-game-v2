@@ -156,7 +156,7 @@ def left_said(left, run=None):
     if not limit + cover:
         return ""
     return (f"{limit + cover} tests the change reaches were NOT run ({limit} over the time limit, {cover} left out by the cover): "
-            f"left out is not passed, a train or main runs them. Their names: python3 -I tools/ci.py left {run or 'RUN'}")
+            f"left out is not passed: a train leaves them out as well, main alone runs them. Their names: python3 -I tools/ci.py left {run or 'RUN'}")
 
 
 def must_names(listing, must):

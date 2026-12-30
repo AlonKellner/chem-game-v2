@@ -137,6 +137,10 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 		bed = BED_COLOUR;
 		capture(k, colours, bed);
 	}
+	if (faint_bars()) { // (Stage 1745: the faint pair shows each liquid's own colour, the layers' boundary seen before the press)
+		capture(drag, bar_colours, bar_bed);
+		return;
+	}
 	if (!(pouring || tap_fill >= 0) || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) { // (Stage 1398: a tap's fill too)
 		return;
 	}

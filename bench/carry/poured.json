@@ -1,0 +1,124 @@
+{
+	"note": "How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC \u00a712.3 'What moves is shown where it is'; chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled pixels, every step-th). make carry-check fails where a mark is worse than its row, or O50 does not hold in a move; make carry-record writes it (APPROVED=1 for a row worse).",
+	"format": "chem-carry/1",
+	"play": "poured",
+	"step": 6,
+	"marks": {
+		"tilt_far": {
+			"judged": 40,
+			"share": 4.73,
+			"share_worst": 18.52,
+			"ghost_most": 0,
+			"hole_most": 2,
+			"lagging_most": 15,
+			"off_most": 15,
+			"clean_most": 0,
+			"o50": 0,
+			"over_frames": 40,
+			"over_share": 2.48,
+			"over_share_worst": 21.43,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 7.11,
+			"jump_share_worst": 25.93,
+			"over_jump_share": 4.39
+		},
+		"held_far": {
+			"judged": 79,
+			"share": 5.86,
+			"share_worst": 24.72,
+			"ghost_most": 7,
+			"hole_most": 5,
+			"lagging_most": 17,
+			"off_most": 14,
+			"clean_most": 0,
+			"o50": 1,
+			"over_frames": 50,
+			"over_share": 4.45,
+			"over_share_worst": 30.0,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 3.45,
+			"jump_share_worst": 21.05,
+			"over_jump_share": 4.62,
+			"o50_frames": [
+				[
+					457,
+					"share",
+					24.72
+				]
+			]
+		},
+		"upright_far": {
+			"judged": 60,
+			"share": 12.02,
+			"share_worst": 36.0,
+			"ghost_most": 0,
+			"hole_most": 6,
+			"lagging_most": 16,
+			"off_most": 18,
+			"clean_most": 0,
+			"o50": 2,
+			"over_frames": 35,
+			"over_share": 17.34,
+			"over_share_worst": 88.89,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 6.77,
+			"jump_share_worst": 30.77,
+			"over_jump_share": 13.97,
+			"o50_frames": [
+				[
+					522,
+					"share",
+					36.0
+				],
+				[
+					523,
+					"share",
+					36.0
+				]
+			]
+		},
+		"all": {
+			"judged": 179,
+			"share": 7.67,
+			"share_worst": 36.0,
+			"ghost_most": 7,
+			"hole_most": 6,
+			"lagging_most": 17,
+			"off_most": 18,
+			"clean_most": 0,
+			"o50": 3,
+			"over_frames": 125,
+			"over_share": 7.43,
+			"over_share_worst": 88.89,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 5.38,
+			"jump_share_worst": 30.77,
+			"over_jump_share": 7.17,
+			"o50_frames": [
+				[
+					457,
+					"share",
+					24.72
+				],
+				[
+					522,
+					"share",
+					36.0
+				],
+				[
+					523,
+					"share",
+					36.0
+				]
+			]
+		}
+	}
+}

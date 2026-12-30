@@ -774,7 +774,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (carrying && drag >= 0) {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
-		const int target = item_at(x, y, drag, true);
+		int target = item_at(x, y, drag, true);
+		// (Stage 1745) the faint pair stands: a press on the pair's rectangle is on the vessel it stands for (over a neighbour too); elsewhere exactly as before
+		if (hover_to >= 0 && pair_takes(screen_px, screen_py)) {
+			target = hover_to;
+		}
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
@@ -811,7 +815,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 				not_now(); // a tutorial pours by the menu, an amount
 				return;
 			}
-			begin_pour(target);
+			faint_aim_y = -1.0f;
+			faint_kept = faint_bars() && !press_by_keys(); // (Stage 1745: pressed over the faint pair's vessel: the pair stays where it stands)
+			// (Stage 1745) a press on the pair's columns chooses that height: the aim as after the press today, the line, the words and the snap the same
+			// (anywhere in the pair's rectangle between the bars' top and foot, the words included; at or below the foot: all)
+			const std::optional<Bar> on_bars = faint_bar();
+			const bool at_height = on_bars && pair_takes(screen_px, screen_py) && screen_py < on_bars->foot; // (a press above the top is the top: bar_target clamps it)
+			if (!begin_pour(target)) {
+				faint_kept = false;
+			} else if (at_height) {
+				faint_aim_y = screen_py; // (taken by the first frame the pour's bars stand: the pointer's own height, never the cup's)
+			}
 			return;
 		}
 		if (!(mods & Ui::ModRight)) {
