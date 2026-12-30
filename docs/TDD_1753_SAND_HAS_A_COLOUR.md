@@ -79,7 +79,10 @@ heap all but vanished: "clear, like glass".
   0.3 s are rare; the mend would keep the bed each arrival eases toward and hold the share until the fall ends. (The
   seventh review) A damp heap tipped out whole is drawn as wet as it was while its grains go, its liquid on the bed it was
   (in an emptied vessel it lay as it lay), not all of it on the grains drawn left; and whether a step's liquid wets a 128th
-  of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. A drop too small to
+  of its bed is told by the shares as they are, not rounded, so a hair across a step starts no ease. (The eighth review)
+  The liquid that stays counts as well as what went with the grains, so pieces tipped out of standing liquid (one piece
+  holds no pores' liquid) go as wet as they lay; a dry tip's `with_liquid` and the drying test's `dried` read the shares
+  unrounded too. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
@@ -149,6 +152,10 @@ heap all but vanished: "clear, like glass".
   (`lab_tests`; the seventh review): 2 g of sand with 0.25 g of water tipped whole into an empty beaker, the giver's row on
   each of the fall's first 21 frames within a fiftieth of the way from its share's 0.197: 0.197 throughout (at most 0.0001
   from it). Without the mend it went to 0.101 (wholly wet) by the ninth frame.
+- `wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753)` (`lab_tests`;
+  the eighth review): one 2 g piece under 20 mL of water tipped whole into an empty beaker, its row on each of the fall's
+  first 21 frames within a fiftieth of the way of its first: 0.096 throughout. Counting only the liquid that went with
+  it, it was drawn dry (0.243) from the first frame.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main

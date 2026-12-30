@@ -501,3 +501,30 @@ TEST_CASE("wet powders: a damp heap tipped out whole goes as damp as it was, nev
 	CHECK(std::fabs(rows.front() - was) <= SPAN / 50.0);
 	CHECK(far <= SPAN / 50.0);
 }
+
+// (Stage 1753, the eighth review) pieces under standing liquid tipped out whole (few grains: no slurry; one piece holds no
+// pores' liquid): drawn as wet as they lay, the liquid left behind counted as well as what went with them
+TEST_CASE("wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753)") {
+	constexpr double DT = 1.0 / 60.0, SPAN = 0.244 - 0.101;
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 1}, "water": {"g": 20}}},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	std::vector<double> rows{ seen(*ui).row };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 2})", why), why);
+	for (int k = 0; k < 21; ++k) { // (the fall's first 0.35 s: the piece still drawn)
+		ui->frame(DT);
+		rows.push_back(seen(*ui).row);
+	}
+	std::ostringstream told;
+	double far = 0.0;
+	for (const double row : rows) {
+		told << " " << row;
+		far = std::max(far, std::fabs(row - rows.front()));
+	}
+	MESSAGE("the lump's row at 550 nm, frame by frame from before the tip:" << told.str() << "; at most " << far << " from its first");
+	CHECK(far <= SPAN / 50.0);
+}

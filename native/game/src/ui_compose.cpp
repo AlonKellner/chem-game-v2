@@ -336,7 +336,7 @@ auto Ui::Impl::note_flows() -> void {
 			const double liquid_g = grams(f.last, false) - grams(f.last, true);
 			// (Stage 1753, SM1; the review) or a damp bed's drop, too little to move the level, that wetted a share of it seen (a
 			// 128th): half a damp heap tipped out takes all of it
-			const bool dried = f.last.solid_ml > 0.0 && !f.last.block && optics_wet_share(f.last, f.ml) >= 1.0 / 128.0;
+			const bool dried = f.last.solid_ml > 0.0 && !f.last.block && optics_wet_share(f.last, f.ml, false) >= 1.0 / 128.0; // (the eighth review: as it is, not rounded)
 			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && (seen_ml(-f.ml) || dried) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
 				-total_g >= 0.5 * liquid_g;
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
@@ -495,7 +495,7 @@ auto Ui::Impl::note_flows() -> void {
 			h.of = std::move(of);
 			h.seen = heap_seen;
 			// (on the bed it found, its pores as many as its solids; into none: any)
-			const auto on_bed = [&](double ml) { return optics_wet_share(v, std::max(ml, 0.0) * v.solid_ml / solid_before); };
+			const auto on_bed = [&](double ml) { return optics_wet_share(v, std::max(ml, 0.0) * v.solid_ml / solid_before, false); }; // (as it is)
 			// (or an amount of it eased in or out now: a soaked bed's share moves not, though liquid came)
 			h.with_liquid = (solid_before > 0.0 && v.solid_ml > 0.0 && !v.block ? std::fabs(on_bed(v.liquid_ml) - on_bed(v.liquid_ml - liquid)) >= 1.0 / 128.0 : liquid != 0.0) ||
 				std::any_of(f.arriving.begin(), f.arriving.end(), [&](const auto &a) { return a.since == clock; });
@@ -1339,8 +1339,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.bed_share = h.bed_share;
 			at.liquid_ml += h.liquid_ml;
 			// (Stage 1753, the seventh review) a damp heap tipped out whole, as wet as it was while it goes: its liquid on the bed
-			// it was, not all of it on the grains drawn left
-			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, h.liquid_ml * at.solid_ml / lay);
+			// it was, not all of it on the grains drawn left; (the eighth) what stays as well as what went with it, so pieces
+			// tipped out of standing liquid go as wet
+			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, at.liquid_ml * at.solid_ml / lay);
 			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
 			at.capillary_cm = h.capillary_cm;
 			at.wall_cos = h.wall_cos;
