@@ -5421,7 +5421,7 @@ of every ray through its area, and its colour is their average (a box filter).
     before, rounded: pictures carried many times over never drift a pixel from their body), and before a frame's passes each
     pixel the body bends takes the state of the pixel it came from (its estimate, its history, its noise), under a key that is
     no content's. Such a pixel is traced again on its tile's turn exactly as before (its own beam stands no more), so a frame
-    traces no more than it did (a fresh body, below, the one exception); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
+    traces no more than it did (a fresh body and a slipped pixel, below, the exceptions); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
     another body bends now, starts again at once and shows no ghost of it; over the bare wall the wall was shown at once
     already. Said for the frames that stepped the scene before, once; a view's own move carries every pixel its own way
     (Stage 42) and no body's carry is taken with it. **Turned** (Stage 1737, `docs/TDD_1737_WHAT_TURNS.md`): a body that
@@ -5432,7 +5432,14 @@ of every ray through its area, and its colour is their average (a box filter).
     so where a turn moves a place less than half a pixel a frame (near its pivot) the pixel takes its own state and lags: by
     at most half a pixel for each frame it has waited, at most seven (`O42`), about 3.5 pixels, until its tile's turn traces
     it anew (a straight carry, by its body's rounded places, does not lag). What it holds turns with it, a liquid's level too
-    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn. **Fresh**
+    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn.
+    **Slipped** (Stage 1759, `docs/TDD_1759_SLIPPED.md`): a pixel that takes its own state under a turn, the place it takes a
+    quarter of a pixel or more from that pixel's middle once multiplied by the frames its state has waited and one more, those
+    frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood; in a
+    row: the screen's frames one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
+    and a stride of its own, in no other's (`slipped_stride`), CPU and GPU alike: at once while the frame's slipped pixels
+    before it are fewer than `MOVED_A_FRAME` (4096), past it one in 8 (`COLOUR_STRIDE_MOST`) on its tile's turn, as the moved pixel it was, so a frame traces at most
+    4096 of them and an eighth of the rest; its lag stays about under a quarter of a pixel. **Fresh**
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the
     screen's edge, a vessel growing as it is lifted), has its pixels traced afresh that frame, their history begun again,

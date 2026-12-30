@@ -4667,7 +4667,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double ux = now.px + now.c * (mx - now.px) + now.s * (my - now.py) - now.x0 + then.x0;
 					const double uy = now.py - now.s * (mx - now.px) + now.c * (my - now.py) - now.y0 + then.y0;
 					const double sx = then.px + then.c * (ux - then.px) - then.s * (uy - then.py), sy = then.py + then.s * (ux - then.px) + then.c * (uy - then.py);
-					put(CARRY_BASE + 1 + carries, 0, b);
+					// (Stage 1759) how many scenes in a row it has turned: one more than the scene before said, if it said this body turned
+					// and was the compose just before this one (a still scene's carries, or a pause's, are the turn's before it: not in a row)
+					double turning = 1.0;
+					const int said_count = scene.frame <= scene.carries_frame + 1 ? static_cast<int>(scene.table[static_cast<size_t>(CARRY_BASE) * 4]) : 0;
+					for (int c = 0; c < std::min(said_count, CARRY_MOST); ++c) {
+						const float *said = &scene.table[static_cast<size_t>(CARRY_BASE + 1 + c) * 4];
+						if (static_cast<int>(said[0]) == o && said[3] > CARRY_TURNED - 1.0) {
+							turning = std::min(TURNING_PARTS - 1.0, 1.0 + std::round((static_cast<double>(said[0]) - o) * TURNING_PARTS));
+						}
+					}
+					put(CARRY_BASE + 1 + carries, 0, b + turning / TURNING_PARTS);
 					put(CARRY_BASE + 1 + carries, 1, sx - mx);
 					put(CARRY_BASE + 1 + carries, 2, sy - my);
 					put(CARRY_BASE + 1 + carries, 3, CARRY_TURNED + sine);
@@ -4798,6 +4808,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(CARRY_BASE, 0, carries);
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
+			scene.carries_frame = scene.frame;
 			for (size_t k = 0; k < 4; ++k) {
 				scene.carry_box[k] = carries > 0 ? static_cast<float>(k < 2 ? std::floor(carried_in[k]) : std::ceil(carried_in[k])) : 0.0f;
 			}

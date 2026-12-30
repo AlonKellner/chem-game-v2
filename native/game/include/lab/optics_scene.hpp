@@ -174,8 +174,12 @@ inline constexpr size_t OUTLINE_FLOATS = 6; // (a scene's: its rectangle, its ma
 // (Stage 1737, "What moves is shown where it is": turned) a carry whose w is within 1 of CARRY_TURNED is of a body that turned: w
 // less CARRY_TURNED the sine of the turn from now back to the scene before, and its y and z where the middle of its rectangle
 // now was then, from that middle: a pixel's part was at m + R(p - m) + (y, z). TURN_CARRIED: the most sine a frame carried
+// (Stage 1759) its x the body's index and, in TURNING_PARTS, how many scenes in a row it has turned, this one the first: a
+// pixel's state has slipped from its part over those at most, whatever it waited (one that stood before has slipped none).
+// In a row: the screen's frames one after another, each making its carries (a still scene, a pause in the hand, ends it)
 inline constexpr double CARRY_TURNED = 8.0;
 inline constexpr double TURN_CARRIED = 0.5;
+inline constexpr double TURNING_PARTS = 32.0;
 static_assert(TURN_CARRIED < 1.0 && CARRY_TURNED - TURN_CARRIED > 1.5); // (a turn back, its sine less than naught, is still more than CARRY_TURNED - 1 and never read as reshaped)
 // (Stage 1737, "What moves is shown where it is": reshaped, small) a carry whose w is CARRY_FRESH is of a body that bends the
 // view, not carried, whose rectangle changed its size since the scene before (a stream as it narrows), the frame's such bodies together at most
@@ -406,6 +410,11 @@ struct OpticsScene {
 	int carry_count = 0;
 	std::vector<std::vector<float>> outlines; // (Stage 1429) each body's rectangle and made height and width in the last RESHAPE_KEPT scenes, the latest first
 	uint64_t carry_from = 0;
+	// (Stage 1759) the screen's frame it was composed at (the screen's count, set before each compose; a scene composed by
+	// hand stands at 0), and the frame its carries were last made at (not a still scene's, which says what the last said): a
+	// body's turns are in a row only over frames one after another, a scene composed again within its frame no new one
+	uint64_t frame = 0;
+	uint64_t carries_frame = 0;
 	float carry_box[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
@@ -1220,6 +1229,13 @@ public:
 	// traced again on its tile's turn as before), and one it bent before, which another body bends now, starts again at
 	// once. Without, such a pixel shows what was at its place until its turn (these frames' own way, which every digest holds).
 	void carry(bool on) { carry_ = on; }
+	// (Stage 1759, "What moves is shown where it is": turned) whether a turned body's pixel whose state slipped from its part
+	// (carry_slipped) is traced at once, as the GPU's (off: it waits its tile's turn, the corrupted trace a self-test holds)
+	void slip(bool on) { slip_ = on; }
+	// (Stage 1759) the slipped ones' bound a frame, in pixels (MOVED_A_FRAME; the CPU's alone: a case that goes past it, which
+	// no play reaches, sets it lower, and O42 holds the frame to it)
+	void slipped_a_frame(double pixels) { slipped_a_frame_ = pixels; }
+	double slipped_a_frame() const;
 	// (Stage 583) the over-another class's turns pixel by pixel, and its fill (off: a study's comparison)
 	void urgent_turns(bool interleaved, bool fill) {
 		urgent_interleaved_ = interleaved;
@@ -1245,6 +1261,10 @@ public:
 	int64_t urgent() const { return static_cast<int64_t>(urgent_); }
 	int64_t urgent_waiting() const { return urgent_waiting_; }
 	int64_t urgent_kept() const { return urgent_kept_; }
+	// (Stage 1759) the pixels marked slipped from their turned body that reached their step this frame (at once within
+	// MOVED_A_FRAME, past it in turns)
+	int64_t slipped() const { return static_cast<int64_t>(slipped_); }
+	int64_t slipped_waiting() const { return slipped_waiting_; } // (and of them those left waiting, past the bound)
 	double ray_points() const { return ray_points_; }
 	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
@@ -1280,6 +1300,8 @@ private:
 	OpticsRatioHeld ratio_held_;
 	bool bare_ = false; // (Stage 578)
 	bool carry_ = false;
+	bool slip_ = true; // (Stage 1759)
+	double slipped_a_frame_ = -1.0; // (Stage 1759: below 0, MOVED_A_FRAME)
 	uint64_t seen_revision_ = 0;
 	bool urgent_interleaved_ = true, urgent_fill_ = true;
 	int64_t carried_ = 0, left_ = 0;
@@ -1292,6 +1314,8 @@ private:
 	int64_t moved_kept_ = 0, moved_waiting_ = 0;
 	double urgent_ = 0.0; // (Stage 583)
 	int64_t urgent_kept_ = 0, urgent_waiting_ = 0;
+	double slipped_ = 0.0; // (Stage 1759)
+	int64_t slipped_waiting_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
