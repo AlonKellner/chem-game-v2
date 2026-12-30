@@ -219,7 +219,7 @@ rows over another body 16:48:13Z, "yes to both, and A"; record | main now | 1737
 | CPU over_jump_share pour, upright, all | 0.97, 2.39, 2.91 | 2.52, 3.5, 3.92 | 2.48, 4.79, 4.31 |
 
 Only those rows were written: every other row of `carried.json` and `carried_gpu.json` is main's record as it was, and
-`bench/carry/carried_over.json` holds main's rows unchanged (its note, as every carry record's, says O50 is held in any move). The rows that read worse than their records here (CPU
+`bench/carry/carried_over.json` holds main's rows unchanged (its note says O50 is held in any move; three GPU records' notes, carried_opaque_gpu, carried_over_gpu and view_moves_gpu, still say a straight move, untouched here). The rows that read worse than their records here (CPU
 carried_over's rest_share, rest_over_share, hole_most, clean_most and past_both's over_share_worst and over_jump_share;
 CPU across's jump_share_worst, share_worst and hole_most; to_pour's hole_most and share_worst; GPU pour's share_worst and
 set_down's jump_share_worst; the small rises of lagging_most, off_most, close's and to_pour's shares) are main's, not
