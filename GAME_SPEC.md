@@ -10071,7 +10071,7 @@ be edited): a level edited is another challenge (T-COM-1).
   goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
   then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
   (Stage 1362, Playtest's finding) Every puzzle that asks the player to tell things apart is secret: 18, 27, 37, 38,
-  41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
+  41, 44, 45, 50 (Stage 1761) and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
   (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
@@ -10084,7 +10084,8 @@ be edited): a level edited is another challenge (T-COM-1).
   screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
   (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
   "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
-  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (`"instruments": {"ph": false}`): no pH is read or told on them; nor on 50 (Stage 1761), where a meter would tell a
+  strong acid from a weak one and the rust is to.
   (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two
