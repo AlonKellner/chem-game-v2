@@ -63,6 +63,7 @@ minutes, not 2.7. So it waits for that puzzle's new bath, then is decided. Owner
 | 9 | the three baths tell no process but their ice's melting for 20 s | fails with the baths at 0 °C (`sign_truth.23`) |
 | 8 | puzzle 24 as a player may: the bath stirred, the cup out for a minute and back: 7.4 g of saltpetre | fails |
 
+| 12 | puzzles 28 and 41 as a player may (`test_puzzles_1353.cpp`, `test_puzzles_1528.cpp`): the bath stirred, a cup out for a minute and back: 14.3 g of saltpetre and no salt; crystals (0.35 g) from the saltpetre water alone | not run |
 | 11 | puzzle 41: the chalk beside the stand and each pan in the bath are what a press on them takes; the stand takes none | no stand to ask of |
 | 10 | `test_sm1_rows.cpp`: `mixtures` 6 and 7, `freezing_ideal` 8 and 9, `freezing_point` 11 to 14 walked for what changes at once | the walks' rows below |
 
