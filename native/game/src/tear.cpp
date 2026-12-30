@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstdio>
 // What moves is shown where it is (Stage 578, GAME_SPEC §12.3, §18 O50): lab/tear.hpp
 #include "lab/tear.hpp"
 
@@ -283,6 +285,7 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		const bool was_in = then && p.ring[static_cast<size_t>(best)].in_moved, is_in = p.ring[0].in_moved;
 		p.kind = !then || (!was_in && !is_in) ? 4 : is_in && was_in ? 3 : is_in ? 2 : 1;
 		++(p.kind == 1 ? out.ghost : p.kind == 2 ? out.hole : p.kind == 3 ? out.lagging : out.off);
+		if (p.kind == 3 && std::getenv("PROBE_TEAR_PIXELS") != nullptr) { std::fprintf(stderr, "probe lagging x %d y %d: off %.2f, best moment %d of %d at %.2f; seen L %.1f, truth L %.1f, then L %.1f\n", x, y, off, best, p.count, least, seen[0], p.ring[0].lab[0], p.ring[static_cast<size_t>(best)].lab[0]); }
 		if (over) {
 			++(p.kind == 4 ? out.over_off : out.over_torn);
 		}
