@@ -11209,6 +11209,10 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   counter-ion it pairs with, or turns a tenth (`TURNED_SHARE`) of it over the seconds read, else it stays an ion (no Ca(OH)2 over chalk under water). A sign judged too small to tell is told
   again only after it has grown by `TOLD_GROWTH` (2), so a vessel's steam is not told for the seconds its freezing turns to
   melting. RS3 reads every sign of every puzzle's solution along its steps.
+- **A change of phase an instrument reads (Stage 1766, RS3).** A sign of one formula passing between solid, liquid and gas
+  and nothing else is told only where, kept up for ten lab minutes (`READ_MINUTES`), the balance (0.01 g) or the
+  thermometer (0.1 C, by the vessel's own heat capacity) would read it: an ice bath's steam, 0.4 mg a minute, is never
+  told, whatever its main process does; a warm beaker's is.
 - **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`lab::pairing_text`) is
   written as the species table writes its compound where the table has a neutral dissolved species made of those ions (its
   retired formula unit, or an acid by its basis: the same master ions, counted) and of the pairing's atoms: an acid paired

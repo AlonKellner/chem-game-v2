@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-30, Stage 1766; a change of phase no instrument reads is not told)
+
+- `docs/TDD_1766_SLIGHT_STEAM.md`, GAME_SPEC §13.24. An ice bath that starts at 0 C told its steam condensing for nine
+  seconds while its freezing turned to melting. A substance only changing its phase is now told where the balance or the
+  thermometer would read it within ten lab minutes. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

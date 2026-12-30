@@ -703,3 +703,57 @@ TEST_CASE("sign truth: the spellings are made by a table's serial, not by where 
 	CHECK(lab::spelling_builds() == before + 2);
 	second->~SpeciesTable();
 }
+
+namespace {
+
+// puzzle 24's ice bath with other contents, alone read
+std::unique_ptr<lab::Lab> bath_of(double celsius, const nlohmann::json &contents) {
+	nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/cold_back.json"));
+	for (nlohmann::json &x : bench.at("items")) {
+		if (x.at("id") == "bath") {
+			x["celsius"] = celsius;
+			x["contents"] = contents;
+		}
+	}
+	std::string why;
+	auto l = lab::Lab::open(bench.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_checking(false);
+	return l;
+}
+
+nlohmann::json ice_and_water(double g) {
+	return { { "ice", { { "g", g }, { "particles", 4000 } } }, { "water", { { "g", g } } } };
+}
+
+} // namespace
+
+TEST_CASE("sign truth: an ice bath that starts at 0 C tells its freezing and melting and never its steam, at every second from 1 to 20 (Stage 1766)") {
+	// before the stage "H2O(g) -> H2O(l)", 0.017 W, was told for 9 s while the freezing turned to melting: 0.4 mg a lab minute, which
+	// neither the balance nor the thermometer reads
+	for (const double g : { 200.0, 500.0 }) {
+		auto l = bath_of(0.0, ice_and_water(g));
+		bool melted = false;
+		for (int t = 1; t <= 20; ++t) {
+			wait(*l, 1.0);
+			const lab::LabView view = l->view();
+			const lab::ItemView &v = item(view, "bath");
+			MESSAGE(g << " g, t=" << t << said(v));
+			CHECK_MESSAGE(lab::check_RS1(v).empty(), lab::check_RS1(v));
+			for (const lab::ReactionSign &s : v.reactions) {
+				CHECK_MESSAGE(!has(s.equation, "H2O(g)"), g << " g, t=" << t << ": " << s.equation);
+				melted = melted || s.equation == "H2O(s) -> H2O(l)";
+			}
+		}
+		CHECK_MESSAGE(melted, g << " g: its melting is told");
+	}
+}
+
+TEST_CASE("sign truth: a warm beaker's steam is told, what the balance reads (Stage 1766)") {
+	auto l = bath_of(60.0, { { "water", { { "g", 200.0 } } } });
+	wait(*l, 5.0);
+	const lab::LabView view = l->view();
+	const lab::ItemView &v = item(view, "bath");
+	MESSAGE(said(v));
+	CHECK(std::any_of(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &s) { return s.equation == "H2O(l) -> H2O(g)"; }));
+}
