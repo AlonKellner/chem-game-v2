@@ -3,6 +3,8 @@
 // goals handed in) a bench's handed-in game goals on the HUD: a chip each, stacked in the room's top-left corner, its
 // target sign, its name, its way (a bar, or counted by terms where the bench keeps what a term reads, or a box) and its
 // state in words. A press opens Storage at its slot: Storage stays the one road a thing is handed in by.
+#include <cstring>
+#include "lab/names.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -31,6 +33,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 
 constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
 constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 70.0f; // the row's words start 42 px in; its bar and box take the last 70
+constexpr float ROW_SHARE_SIZE = 11.0f, ROW_SHARE_GAP = 8.0f; // (Stage 1758) its "NN %" or fault, right-aligned to the bar's left, in 11 px
 
 } // namespace
 
@@ -92,6 +95,76 @@ auto Ui::Impl::goal_chip_w() const -> float {
 		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
 	}
 	return std::max(GOAL_CHIP_W, std::ceil(ROW_TEXT_X + most + ROW_TAIL));
+}
+
+// (Stage 1758) a term's name as the player reads it: no " (g)" unit after it (the value says its own) and no phase mark
+// ("(s)", "(l)", "(aq)", "(g)") inside it
+auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
+	std::string w = term_name(t);
+	for (bool cut = true; cut;) { // trailing " (unit)" groups
+		cut = false;
+		if (!w.empty() && w.back() == ')') {
+			const size_t open = w.rfind(" (");
+			if (open != std::string::npos && w.find(')', open) == w.size() - 1) {
+				w.erase(open);
+				cut = true;
+			}
+		}
+	}
+	for (const char *mark : { "(aq)", "(s)", "(l)", "(g)" }) {
+		for (size_t at; (at = w.find(mark)) != std::string::npos;) {
+			w.erase(at, std::strlen(mark));
+		}
+	}
+	// the substance by its name where data/names.json has one ("water", not "H2O"); the formula stays where it has none
+	if (const SubstanceName *n = name_of(t.quantity.what); n != nullptr && !t.quantity.what.empty()) {
+		std::string head = what_name(t.quantity.what);
+		for (const char *mark : { "(aq)", "(s)", "(l)", "(g)" }) {
+			for (size_t at; (at = head.find(mark)) != std::string::npos;) {
+				head.erase(at, std::strlen(mark));
+			}
+		}
+		if (!head.empty() && w.compare(0, head.size(), head) == 0) {
+			w = n->first() + w.substr(head.size());
+		}
+	}
+	return w;
+}
+
+// (Stage 1758) THE FAULT: a term that began within what it asks and has gone out of it. Its words take the percent's
+// place on the row, and the card gives both figures. "too much salt", "too little water", "no longer gloves on".
+auto Ui::Impl::goal_fault_words(const Goal &g) const -> std::string {
+	if (!g.fault) {
+		return {};
+	}
+	const std::string held = goal_held(g);
+	for (const GoalTerm &t : g.terms) {
+		if (!t.started || !meets(t.comparison, t.from, std::nullopt)) {
+			continue;
+		}
+		const std::optional<double> v = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+		if (!v || meets(t.comparison, *v, std::nullopt)) {
+			continue;
+		}
+		const Comparison &c = t.comparison;
+		if (yes_no(t.quantity)) {
+			return "no longer " + term_plain(t);
+		}
+		const bool over = c.op == Comparison::AtMost || c.op == Comparison::Below || (c.op == Comparison::Between && *v > c.b) || (c.op == Comparison::Outside && *v > c.a);
+		return std::string(over ? "too much " : "too little ") + term_plain(t);
+	}
+	return {};
+}
+
+// (Stage 1758) THE SHARE: the way a goal stands as a whole percent, never 100 while it is open. Where a term has no way
+// to go (a box, a piece of gear, a limit it began within) it counts 0 or 100 in `progress`; none where a fault is,
+// where the bench keeps what its terms read (a moving figure would tell), or where nothing is there to judge yet.
+auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
+	if (g.met || g.fault || (g.lost && lost_shown()) || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
+		return std::nullopt;
+	}
+	int met_terms = 0;
+	return std::min(99, static_cast<int>(std::floor(goal_way(g, met_terms) * 100.0f)));
 }
 
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
@@ -191,6 +264,9 @@ auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	if (goal_counted(g, held)) {
 		return std::to_string(met_terms) + " of " + std::to_string(g.terms.size()) + " terms met";
 	}
+	if (g.fault) {
+		return goal_fault_words(g);
+	}
 	return std::to_string(static_cast<int>(std::floor(way * 100.0f))) + " %";
 }
 
@@ -211,6 +287,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.id = g->id;
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
+			c.share = goal_share(*g) ? 1.0f : 0.0f;
+			c.fault = !goal_fault_words(*g).empty() && !goal_counted(*g, goal_held(*g)) && !goal_plain(*g) ? 1.0f : 0.0f;
 			goal_chips.push_back(c);
 		}
 		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
@@ -243,6 +321,9 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		const float way = goal_way(*g, n);
 		const float fill_step = std::clamp((way - c.fill) * k, -dt / 0.5f, dt / 0.5f);
 		c.fill = std::fabs(way - c.fill) < 0.002f ? way : c.fill + fill_step;
+		const float share_to = goal_share(*g) ? 1.0f : 0.0f, fault_to = !goal_fault_words(*g).empty() && !goal_counted(*g, goal_held(*g)) && !goal_plain(*g) ? 1.0f : 0.0f;
+		c.share = share_to > c.share ? std::min(share_to, c.share + dt / 0.25f) : std::max(share_to, c.share - dt / 0.25f); // (Stage 1758) one fades as the other comes (SM1)
+		c.fault = fault_to > c.fault ? std::min(fault_to, c.fault + dt / 0.25f) : std::max(fault_to, c.fault - dt / 0.25f);
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
 		next.push_back(c);
@@ -416,6 +497,22 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				rect_fill(Rect{ bar.x, bar.y, bar.w * c.fill, bar.h }, fill_colour);
 			}
 		}
+		// (Stage 1758) its share in whole percent as the bar has eased to it, or a fault's words in its place; right-aligned
+		// to the bar; the list's width is its labels' (no row widens for a fault)
+		if (c.share > 0.0f && c.met < 1.0f && c.fill >= 0.01f) { // (none at 0: a row begun is the one that tells it)
+			const std::string pct = std::to_string(std::min(99, static_cast<int>(std::floor(c.fill * 100.0f)))) + " %";
+			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(pct, ROW_SHARE_SIZE)), mid_y + 4.0f, pct, faded(STEEL, a * c.share * (1.0f - c.met)), 11);
+		}
+		if (c.fault > 0.0f) {
+			// the words in the room the label leaves; where they do not fit, the side alone ("too much": the card names the term)
+			std::string said = goal_fault_words(g);
+			const float room = bar.x - ROW_SHARE_GAP - (r.x + ROW_TEXT_X + static_cast<float>(typeset::width(words, ROW_TEXT_SIZE)) + ROW_SHARE_GAP);
+			if (static_cast<float>(typeset::width(said, ROW_SHARE_SIZE)) > room) {
+				const size_t first = said.find(' '), second = first == std::string::npos ? first : said.find(' ', first + 1);
+				said = said.substr(0, second); // ("too much", "too little", "no longer")
+			}
+			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(said, ROW_SHARE_SIZE)), mid_y + 4.0f, said, faded(BAD, a * c.fault), 11);
+		}
 		const Rect box{ r.x + r.w - 18.0f, mid_y - 7.0f, 14.0f, 14.0f };
 		if (c.met > 0.0f) {
 			rect_fill(box, faded(TICK_BOX, a * c.met));
@@ -459,8 +556,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				for (const std::string &l : wrapped(goal_words(g), 44)) {
 					lines.push_back(l);
 				}
+				// (Stage 1758) a line a term: its name, what it asks with its unit once, and what is there now beside it
+				const std::string held = goal_held(g);
 				for (const GoalTerm &t : g.terms) {
-					const std::string &w = term_name(t);
 					const Comparison &c = t.comparison;
 					std::string limit = std::string(op_name(c.op)) + " " + shown(t.quantity, c.a);
 					if (yes_no(t.quantity)) { // (the review) a thing that is or is not: "yes", not "at least 1.00"
@@ -469,19 +567,13 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					if ((c.op == Comparison::Between || c.op == Comparison::Outside) && !yes_no(t.quantity)) {
 						limit += " and " + shown(t.quantity, c.b);
 					}
-					for (const std::string &l : wrapped(w + ": " + limit, 44)) {
+					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
+					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+						now = ", now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
+					}
+					for (const std::string &l : wrapped(term_plain(t) + ": " + limit + now, 44)) {
 						lines.push_back(l);
 					}
-				}
-				const std::string held = goal_held(g);
-				std::string now; // (the review) none where the bench hides live values (`card_values: false`)
-				for (const GoalTerm &t : g.terms) {
-					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
-						now += (now.empty() ? "now " : ", ") + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v)) + " " + term_name(t);
-					}
-				}
-				for (const std::string &l : wrapped(now, 44)) {
-					lines.push_back(l);
 				}
 			}
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));

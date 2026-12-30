@@ -4491,6 +4491,7 @@ struct Ui::Impl {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
+		float share = 0.0f, fault = 0.0f; // (Stage 1758) the row's "NN %" and its fault words, each crossfaded 0 to 1 in the share's place
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4537,6 +4538,11 @@ struct Ui::Impl {
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
+	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") ONE function feeds the row, the label at the vessel, the card and the
+	// tree: the whole percent a goal stands at, or none (met, lost, a fault, a box or gear, a counted bench's goal)
+	std::optional<int> goal_share(const Goal &g) const;
+	std::string goal_fault_words(const Goal &g) const; // "too much salt": the first broken term, in words ("" without a fault)
+	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};

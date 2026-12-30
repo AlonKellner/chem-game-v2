@@ -812,6 +812,9 @@ struct Goal {
 	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
 	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
 	double progress = 0.0;
+	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") a term that began within its limit is broken now: the goal has a
+	// FAULT and no share (derived with `progress`, not saved)
+	bool fault = false;
 	bool operator==(const Goal &) const = default;
 };
 
