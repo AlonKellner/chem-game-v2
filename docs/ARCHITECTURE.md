@@ -554,7 +554,7 @@ header. The clauses stage by stage follow, a section a layer.
   for why, said in one place (`said_fell`, which leaves off "Start the puzzle again" where the saved `solved_once` latch
   says the bench was once solved -- set from `all_goals_met` at any detection, and never cleared, because the lift that
   scalds a hand takes the beaker off its mark in the same command and the goals read "not met" at every fall). The screen shows them where that goal is drawn -- EVERY place one is drawn: the goals' pill
-  (`Ui::Impl::paint_goals_pill`, `src/ui_booknotes.cpp`) crossfades an open ring into a red cross for a lost goal,
+  (Stage 1722: the pill is gone; its rows' box, `Ui::Impl::paint_goal_strip` in `src/ui_goal_strip.cpp`) crossfades an open box into a red cross for a lost goal,
   Storage's slot (`src/ui_paint.cpp`) crossfades "lost" over the word it had, by that same eased share, and never draws a
   term's "now" line in green on one, `ui_labels.cpp` crosses the
   box a met goal ticks and writes "lost" on the label's second line, and `Ui::Impl::goal_lost_draw` (`ui_goal_strip.cpp`)
@@ -1286,6 +1286,7 @@ header. The clauses stage by stage follow, a section a layer.
   `test_badge_covers.cpp`.
 - (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`, GAME_SPEC §13.5 "The goal strip") `ui_impl.hpp`: `GoalChip`, `strip_goals`,
 - (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`, GAME_SPEC §13.5 "The goal list") `lab.hpp` `Goal::label`; `ui_impl.hpp` `goal_hover_id`, `goal_hover_a`, `goal_hover_now`, `goal_target`, `goal_press_ms`; `ui_goal_strip.cpp` the rows, the hover card, the vessel's light, the double click; `paint_goals_pill` paints nothing.
+- (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`, GAME_SPEC §13.5 "A goal's share") `lab_items.cpp` `term_progress` (one rule: began within = held, broken = 0); `ui_impl.hpp`/`ui_goal_strip.cpp` `goal_share`, `term_plain`, `GoalChip::share` eased, the card's line a term. Test: `test_goal_share.cpp`.
 - (Stage 1574, `docs/TDD_1574_STRIP_UNDER_SWITCH.md`) `ui_impl.hpp`: `goal_strip_y()`, `goal_strip_shown_y`: the strip under the shadow lab's switch while a pair stands, eased.
   `goal_chip_rect`, `goal_counted`, `goal_way`, `goal_state`, `ease_goal_strip`, `paint_goal_strip`, `goal_strip_press`,
   `open_goal_slot`, `goal_chip_of` (`src/ui_goal_strip.cpp`); `secret_class` shared (`src/ui_paint.cpp`); `lab.hpp`:
