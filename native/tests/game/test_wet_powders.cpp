@@ -171,10 +171,11 @@ Heap heap(const std::string &contents) {
 TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering; tan both ways (Stage 1753)") {
 	// puzzle nothing_takes's sand (1 g of quartz in a million grains, 89 um, in a 50 mL beaker), dry and under 10 g of
 	// water, as the screen draws it: dry, its grains' measured reflectance (data/optics/quartz_sand.csv); under water, its
-	// bed seen through (Stage 490: a haze of its grains along the chord), which turns back less, the more its grains take
-	// in. Held to Kubelka and Munk's account of a wet soil (Twomey, Bohren and Mergenthaler 1986): K/S = (1 - R)^2 / 2R
+	// row made wet by Stage 457's wet_powders (mie::wet_row) and drawn as Stage 490's seen-through bed. Held to Kubelka
+	// and Munk's account of a wet soil (Twomey, Bohren and Mergenthaler 1986), wet_powders' own law: K/S = (1 - R)^2 / 2R
 	// grows by the grains' transport scattering in air over that in water (lab::mie::grain_transport: n 1.547), and the
-	// bed turns back R = 1 + K/S - sqrt(K/S (K/S + 2)); at the dry heap's own light, within a fifth
+	// bed turns back R = 1 + K/S - sqrt(K/S (K/S + 2)); at the dry heap's own light, within a fifth: the law applied
+	// once (lost or doubled, this fails), not a measurement of wet sand
 	const double dry_t = lab::mie::grain_transport(1.547, 89.0, 1.0, 0.0), wet_t = lab::mie::grain_transport(1.547, 89.0, 1.333, 0.0);
 	const Heap dry = heap(R"({"quartz": {"g": 1, "particles": 1000000}})");
 	const Heap wet = heap(R"({"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 10}})");

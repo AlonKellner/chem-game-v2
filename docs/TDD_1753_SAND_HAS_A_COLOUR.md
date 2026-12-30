@@ -5,7 +5,8 @@ contaminations which make sand colored, like beach sand. At least when we call i
 it." (18:46:32Z) "Otherwise it should just be called "silica sand" or "silica powder"", (18:48:42Z) "It could also be
 called "quartz sand" or something like that, whatever you think is more accurate". The Judge chose option C: a measured
 sand's own spectrum, the name kept "sand". (The Judge, q-sand: its scientific name stays "silicon dioxide"; what
-stains it is told in the compendium's words, "quartz grains, stained by a little iron".)
+stains it is for the compendium's words, "quartz grains, stained by a little iron": the compendium has no such line
+yet, so it waits in the backlog; here the stain is told in `sand_inert`'s simplification, GAME_SPEC §20.)
 
 ## Before
 `media.json`'s quartz was a white crystalline powder's design value, 0.85 flat (Stage 76's, given to sand by Stage 727).
@@ -26,11 +27,14 @@ heap all but vanished: "clear, like glass".
 ## The mend
 - `data/optics/quartz_sand.csv`: 380–780 nm every 10, each the library's 1 nm channel; `media.json`'s quartz reads it
   (`"table"`, as malachite's does). Its names as before: "sand", "silicon dioxide".
-- **Wet is darker, by the bed already seen through.** A first build added Kubelka-Munk to the shader (a solid's row in a
+- **Wet is darker, by Stage 457's wet powders.** A first build added Kubelka-Munk to the shader (a solid's row in a
   wet bed darkened by K/S grown by S_dry/S_wet). Held to the drawn heap (the Judge), the wet heap came to 0.22 of the
-  dry's light against the law's 0.45: the darkening counted twice. Stage 490's seen-through bed (a haze of its grains
-  along the chord, under its liquid) already turns back less the more its grains take in; with the measured row it gives
-  sand 0.46 of its dry light by itself. The shader law is gone; Kubelka and Munk hold the drawn heap instead (Tests).
+  dry's light against the law's 0.45: the darkening counted twice. Stage 457's `wet_powders` (`optics_scene.cpp`,
+  `mie::wet_row` and `mie::wet_reflectance`) already rewrites the row of every solid with a grain index in
+  `data/grains.json` by that same law, its grains' scattering in water over where its row was placed (quartz's: in air),
+  before the bed is drawn; Stage 490's seen-through bed (a haze of its grains along the chord) then draws the darker row.
+  A white row hardly moved by it; the measured row turns back 0.46 of its dry light. The shader law is gone (a next
+  stage adds nothing on top of `wet_powders`); the drawn heap is held to the law instead (Tests).
   Linear light (luminance, `optics_truth` at the heap's middle; a 50 mL beaker of 1 g, a 250 mL one of 20 g, 20 C):
 
   | | 1 g dry | 20 g dry | 1 g wet | 20 g wet | wet / dry | Kubelka-Munk at the dry light | with the shader law (gone) |
@@ -42,9 +46,10 @@ heap all but vanished: "clear, like glass".
   A heap and a deep bed are alike, dry and wet (the 106 of 255 an earlier note gave a deep bed came from another bench: a beaker at 0 C, its glass 80 g).
   Glass and water's share: an opaque bed keeps 0.96 of its light under 10 mL (malachite's); the seen-through wet bed's
   light is 0.028 + 0.097 × its row's scale (the row scaled 0.25 to 1 in the shader: 0.052 to 0.125), so 0.028 of
-  sand's 0.125 is the glass's and the water's own, the rest its grains'. An opaque bed (every precipitate's, malachite's
-  here) does not darken wet at all, where Kubelka and Munk would: older than this stage (Stage 490's "opaque, as
-  before"), left for a stage of its own (the findings ledger, C-34).
+  sand's 0.125 is the glass's and the water's own, the rest its grains'. Malachite does not darken wet because it has
+  no grain index in `data/grains.json` (`wet_powders` passes it by), not because its bed is opaque: 18 solids have one
+  (barium sulfate, silver chloride, chalk, the hydroxides), and 119 of 137 reflecting ones (malachite, the salts,
+  hematite) none. Older than this stage, left for one of its own: their indices, no new law (the findings ledger, C-34).
 - `engines/godot/tools/play.gd`: a play resumes only from `LAB_RESUME` (a bug report's save, a copy); none set, from
   nothing, so a look is never the user's own save.
 
@@ -60,7 +65,10 @@ heap all but vanished: "clear, like glass".
   light, gamut-mapped, sRGB-encoded) at the middle of the heap of puzzle nothing_takes's sand (1 g in a million grains, a
   50 mL beaker), dry and under 10 g of water: dry (150, 142, 126), light 0.272, L* 59.2, b* 9.4; wet (106, 98, 84),
   light 0.125, L* 42.0, b* 9.1. Wet over dry 0.458, Kubelka and Munk's at the dry light 0.447 (transport 0.378 in air,
-  0.116 in water, 89 µm, n 1.547), held within a fifth; the shader law the first build had gives 0.22, and fails. (It
+  0.116 in water, 89 µm, n 1.547), held within a fifth; the shader law the first build had gives 0.22, and fails. The
+  law is `wet_powders`' own, fed by the same `mie::grain_transport`: the test holds the drawn heap to it once (a lost
+  or a doubled darkening fails), and is no measurement of wet sand from outside the code (a measured wet/dry sand pair
+  is for the backlog). (It
   first read `lab::optics_truth` a fifth up a 250 mL beaker at 0 C: L* 42.3 and 30.2, a ray's light, not the pixel.)
 
 ## Look
@@ -72,4 +80,6 @@ on it, 10 s after the pour (the wet heap (107, 99, 85) on the GPU, (106, 98, 84)
 `play.gd` keeps its one line by sharing the tutorial's (the GDScript budget, 300). The shader is main's.
 
 ## Records
-(filled in at the gate)
+`data/CREDITS.md` and `data/references.json` made again (the new sources); GAME_SPEC §20 from `simplifications.json`.
+No golden record, picture or digest moved: the branch's gate on 513d7218f passed (run 52642276373), and copper ore's
+golden records, the one experiment the gate left out whose bench holds sand, passed on the runners (run 52644493977).

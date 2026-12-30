@@ -1971,8 +1971,8 @@
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
-			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures",
-			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals"
+			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures; (Stage 1753) it is drawn as a measured dune sand, tan by the iron oxide that coats its grains, which the model does not hold",
+			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals: here the coat is in its colour alone, so acid neither strips it nor takes up its iron"
 		},
 		{
 			"id": "pink_salt_one_make",
