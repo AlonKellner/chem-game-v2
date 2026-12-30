@@ -48,10 +48,12 @@ cracks at 149 s, the warning saying why (the heat through its glass); the third 
 ## Tests (`native/tests/game/test_puzzles_1760.cpp`)
 
 - 62b: the solution; the paper, dry or with water, keeps both; burnt dry for 15 min first, 0.29 g of red is left and the goal is not met.
-- 63: the solution, at least twice the goal; boiled dry and wetted again, still past the goal; copper as it is in hot acid stays, and the pinch alone does not win.
+- 63: the solution, at least twice the goal; boiled dry, wetted again and filtered, still past the goal; copper as it is in hot acid stays, and the pinch alone does not win.
 - 63a: each powder alone goes; together red is left, met once it is named copper, not unnamed, "iron" or "black copper powder"; the powders on the
-  paper as they are do not win; the screen never says the name it asks for, nor after a wrong one, nor in the ring of the goal's label ("what counts").
-- The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables. PZ1 plays each solution on the
+  paper as they are do not win; the screen never says the name it asks for, nor after a wrong one, nor in the ring of the goal's label ("what counts"). Once the red is there, in the cup and on the paper,
+  no line the screen adds names it (the cup, the funnel and the flask rested on and chosen), and a hand names it on the mounted funnel, by its details' "label" button.
+- The three are added to `test_puzzle_labels.cpp`'s benches and 63a to `test_puzzle_tools.cpp`'s promised tables, `test_puzzle_mysteries.cpp`
+  and `test_secret_walkthroughs.cpp`. PZ1 plays each solution on the
   screen's own bench.
 - Stage 1758's sweep counted twelve secret benches; 63a is the thirteenth. It now holds the set it finds to the benches whose own files say `secret`,
   and to thirteen at least.
@@ -60,5 +62,7 @@ passes on base: goals: a plain bench's slot says the label it asks for (Stage 12
 
 ## Not covered
 
-- Nobody has played them by hand yet: Playtest has not been asked.
+- A funnel on a flask shows none of its labels, the goal's among them (`ui_labels.cpp`: a vessel on a mouth wears none on the screen), in every puzzle
+  that filters; 63a's name is written by the details' button there. Told to Screen, not mended here.
+- Nobody has played them by hand yet: Playtest has them for its round of 2027-01-02.
 - In 63, a beaker taken from the boil into ice is no longer possible on the bench (no ice there); the crack itself was seen in a trial run only.

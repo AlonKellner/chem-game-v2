@@ -3,6 +3,7 @@
 #include "lab/a11y.hpp"
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -11,6 +12,9 @@
 
 #include <algorithm>
 #include <memory>
+#include <regex>
+#include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -180,6 +184,13 @@ TEST_CASE("puzzles: 63, blue from red copper: forgotten on the flame until it is
 	pour(*l, "water", "acid");
 	must(*l, { { "do", "wait_until" }, { "item", "acid" }, { "below_c", 25 }, { "timeout", 7200 } });
 	CHECK(grams_in(*l, "acid", "copper_sulfate_pentahydrate") > 4.0);
+	stir(*l, "acid", false);
+	paper(*l);
+	pour(*l, "acid", "funnel");
+	tip(*l, "acid", "funnel");
+	wait_s(*l, 300);
+	MESSAGE(grams_in(*l, "funnel", "copper_sulfate_pentahydrate") << " g of blue crystals on the paper");
+	CHECK(all_met(*l));
 }
 
 TEST_CASE("puzzles: 63, blue from red copper: the acid, hot, takes none of the copper as it is, and the pinch alone is not the goal (Stage 1760)") {
@@ -311,4 +322,104 @@ TEST_CASE("puzzles: 63a, who goes first: the screen asks for a name and never sa
 		CHECK_FALSE(all_met(ui->lab()));
 		look(std::string("named ") + wrong + ", the bench");
 	}
+}
+
+TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and on the paper, no line the screen adds names it, and a hand names it where the funnel stands (Stage 1760)") {
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/puzzles/who_goes_first.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	// every line painted and every element's words, with each of the three rested on and chosen, its details open
+	bool details = false;
+	const auto lines = [&]() {
+		std::set<std::string> out;
+		const auto take = [&]() {
+			std::istringstream painted(ui->draw().text);
+			for (std::string line; std::getline(painted, line);) {
+				out.insert(line);
+			}
+			for (const lab::a11y::Element &e : ui->elements()) {
+				if (e.name.rfind("suppl", 0) != 0) { // (the cabinet's own list of what it offers)
+					out.insert(e.name + " | " + e.label + " | " + e.value);
+				}
+				details = details || (e.name == "readout:rows" && !e.value.empty());
+			}
+		};
+		take();
+		for (const char *id : { "cup_3", "funnel", "flask" }) {
+			float x = 0, y = 0;
+			REQUIRE_MESSAGE(ui->locate(std::string("item:") + id, x, y), id);
+			for (int k = 0; k < 60; ++k) {
+				ui->pointer(x, y, false);
+				ui->frame(1.0 / 60.0);
+			}
+			take();
+			for (const bool down : { false, true, false }) {
+				ui->pointer(x, y, down, lab::Ui::ModRight);
+				ui->frame(1.0 / 60.0);
+			}
+			for (int k = 0; k < 20; ++k) {
+				ui->frame(1.0 / 60.0);
+			}
+			take();
+			ui->key(lab::Ui::KeyEscape);
+			ui->frame(1.0 / 60.0);
+		}
+		return out;
+	};
+	const std::set<std::string> before = lines();
+	CHECK(details);
+	const auto held_to = [&](const std::string &when) {
+		for (std::string line : lines()) {
+			if (before.count(line) > 0) {
+				continue;
+			}
+			const std::string whole = line;
+			for (const std::string given : { "black copper powder and iron dust", "black copper powder" }) { // (the bench's own labels)
+				for (size_t at = line.find(given); at != std::string::npos; at = line.find(given)) {
+					line.erase(at, given.size());
+				}
+			}
+			CHECK_MESSAGE(!std::regex_search(line, std::regex("[Cc]opper|Cu([^a-z]|$)")), when << ": " << whole);
+		}
+	};
+	lab::Lab &l = ui->lab();
+	tip(l, "dish", "cup_3");
+	stir(l, "cup_3", true);
+	wait_s(l, 60); // (the reaction going: its signs, if any, are up)
+	held_to("the copper coming out");
+	wait_s(l, 840);
+	REQUIRE(grams_in(l, "cup_3", "copper") > 0.14);
+	held_to("the red in the cup");
+	filtered(l, "cup_3");
+	REQUIRE(grams_in(l, "funnel", "copper") > 0.14);
+	held_to("the red on the paper");
+	CHECK_FALSE(all_met(l)); // (not named yet)
+	// named by hand where the funnel stands, on the flask: chosen, its "label" button pressed, typed, Enter
+	float x = 0, y = 0;
+	const auto press = [&](const std::string &what, int with) {
+		REQUIRE_MESSAGE((ui->locate(what, x, y) || (lab::bring_into_sight(*ui, what) && ui->locate(what, x, y))), what); // (a shut panel opened by its booknote)
+		for (const bool down : { false, true, false }) {
+			ui->pointer(x, y, down, with);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	press("item:funnel", lab::Ui::ModRight);
+	press("relabel:funnel", 0);
+	for (const char c : std::string("copper")) {
+		ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		ui->frame(1.0 / 60.0);
+	}
+	ui->key(lab::Ui::KeyEnter);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(all_met(l));
 }
