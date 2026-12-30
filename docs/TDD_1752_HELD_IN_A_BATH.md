@@ -63,6 +63,7 @@ minutes, not 2.7. So it waits for that puzzle's new bath, then is decided. Owner
 | 9 | the three baths tell no process but their ice's melting for 20 s | fails with the baths at 0 °C (`sign_truth.23`) |
 | 8 | puzzle 24 as a player may: the bath stirred, the cup out for a minute and back: 7.4 g of saltpetre | fails |
 
+| 11 | puzzle 41: the chalk beside the stand and each pan in the bath are what a press on them takes; the stand takes none | no stand to ask of |
 | 10 | `test_sm1_rows.cpp`: `mixtures` 6 and 7, `freezing_ideal` 8 and 9, `freezing_point` 11 to 14 walked for what changes at once | the walks' rows below |
 
 Phases 1 to 8 were run with the rule switched off by hand: `make fail-first` cannot build these cases on main, which has no `held_cm`.
@@ -78,15 +79,23 @@ shows. All are gone; main's own rows at the same steps went with them.
 
 | Where | Main | With the tubes held | Cause and mend |
 |---|---|---|---|
-| `mixtures` 7, a clamp | none | 77.2 | A tube on its way in was drawn before the clamps, one that stands behind them. A bath's stands are given before the vessels, so they are behind both; and the tube's depth comes to the bench's by when its foot is at the mouth, not by a clock of its own |
+| `mixtures` 7, a clamp | none | 77.2 | A tube on its way in was drawn before the clamps, one that stands behind them. A bath's stands are given before the vessels, so they are behind both; and the depth of a tube the bath will hold comes to the bench's by when its foot is at the mouth, not by a clock of its own (a syringe keeps its clock: its nozzle met the beaker a frame early, `smooth_screen.22`) |
 | `freezing_ideal` 8, the bath | not found | 16.6 | The first speck of ice that floated took the place of the heap standing out of the liquid: the shader kept one cone of the two (`optics_trace.cpp`, the truth, keeps both). It keeps both |
 | `freezing_ideal` 9, `freezing_point` 12 and 13: the tubes freeze | 10.3 to 11.6 | 14.4 to 18.3 | 1.3 mL of ice in one of the lab's steps at 60 times. Drawn coming over 0.3 s, as what is poured in is, the water it was going as it comes |
 | `freezing_point` 14, both tubes | 11.2 | 13.9 | Ice that reaches the floor was drawn lower at once, and lower again as a block. It stands on the floor as high as it is, and what freezes on fills its pores, down to the block's height |
 | `freezing_point` 11, the bath; 14, 8.0 | 11.7 | 11.7 | The lab packs what floats anew in a step (stirring takes it up, its last grains come to rest). Its span is drawn going over 0.3 s |
 
-Only what is drawn is eased; the lab, its steps and its readings are as they were. Two older faults were in the way. An ease of a vessel's solids read their
-amounts as it changed them, so what lay of a solid got another share than its contents (since Stage 764). And a tube's ice taking more room than its
-water, while the bath's ice melted, was taken for a tip of ice from one to the other (Stage 720's rule).
+Only what is drawn is eased; the lab, its steps and its readings are as they were. Ice on its floor comes to be a block with what stands over its liquid
+going evenly to none, so its top moves by 0.0186 cm in a second at most (`freezing_lab.5` allows 0.02; a first form, its packing going evenly, had 0.0213).
+
+**Two older faults, each run with its mend alone taken out:**
+
+| Fault | Since | With it back |
+|---|---|---|
+| An ease of a vessel's solids read their amounts as it changed them, so what lay of a solid got another share than its contents | Stage 764 | `freezing_ideal` 8 and 9 fails, by 22.0 (21 samples) |
+| A tube's ice taking more room than its water, as the bath's ice melted, was taken for a tip of ice from one to the other | Stage 720 | `freezing_ideal` 8 and 9 fails, by 17.9 (21 samples); `freezing_point` 11 to 14 fails, by 14.4 (27 samples) |
+
+A bed raised by more of the same solid was tried as a smaller case of the first: it passes either way, so it is not kept.
 
 ## Records
 

@@ -268,3 +268,38 @@ TEST_CASE("bath held: the ice baths of puzzles 24, 28 and 41 melt from the first
 		}
 	}
 }
+
+TEST_CASE("bath held: in puzzle 41 the bath's stand takes no press: the chalk beside it, and each of the two pans it holds, is what a press on it takes (Stage 1752)") {
+	std::string why;
+	auto ui = lab::Ui::open(json::parse(pupil::read("data/puzzles/four_clear_cups.json")).dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "stand", "item": "pan_1", "in": "bath"})");
+	ok(ui->lab(), R"({"do": "stand", "item": "pan_2", "in": "bath"})");
+	for (int k = 0; k < 90; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	// (each asked over all of its own rectangle but its edges, where a neighbour's press area may begin)
+	for (const std::string id : { "chalk", "pan_1", "pan_2" }) {
+		CAPTURE(id);
+		int asked = 0, own = 0;
+		std::string centre, others; // (what took the rest, and where, tenths of it across and down)
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name != "item:" + id) {
+				continue;
+			}
+			for (int i = 1; i < 10; ++i) {
+				for (int j = 1; j < 10; ++j) {
+					++asked;
+					const std::string takes = ui->press_takes(e.x + e.w * static_cast<float>(i) / 10.0f, e.y + e.h * static_cast<float>(j) / 10.0f);
+					own += takes == "item:" + id ? 1 : 0;
+					centre = i == 5 && j == 5 ? takes : centre;
+					others += takes == "item:" + id ? "" : " " + takes + " at " + std::to_string(i) + "," + std::to_string(j);
+				}
+			}
+		}
+		MESSAGE(id << ": " << own << " of " << asked << " places" << others);
+		CHECK(asked == 81);
+		CHECK(own >= 75); // (along its edge by the other pan a few are the bath's own)
+		CHECK(centre == "item:" + id);
+	}
+}

@@ -1933,10 +1933,10 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 		return 0.0f;
 	}
 	double share = at->second.share(clock);
-	// (Stage 1752, SM1) one on its way down into a vessel is as far back as the bench by when its foot is at the mouth, where it
+	// (Stage 1752, SM1) one on its way down into a bath that holds it is as far back as the bench by when its foot is at the mouth, where it
 	// goes into the vessel's layer: with its depth on a clock of its own it was still in front there, and what stands behind it
 	// (a clamp across the bath) was seen through its glass until that frame, and over it from there
-	if (const auto goes_in = landings.find(id(index)); goes_in != landings.end() && over_its_mouth(index)) {
+	if (const auto goes_in = landings.find(id(index)); goes_in != landings.end() && view.items[static_cast<size_t>(index)].held_cm > 0.0 && over_its_mouth(index)) {
 		const Rect now_at = seen(index), &let_go_at = goes_in->second.from;
 		const float brim_y = seen(holder_of(index)).y, whole_way = brim_y - (let_go_at.y + let_go_at.h);
 		share = std::min(share, whole_way > 0.0f ? std::clamp(static_cast<double>((brim_y - (now_at.y + now_at.h)) / whole_way), 0.0, 1.0) : 0.0);

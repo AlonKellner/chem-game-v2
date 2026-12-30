@@ -2826,10 +2826,13 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			}
 			// (Stage 1752, SM1) what would reach under the floor stands on it, its liquid in its pores as high as it goes there: the
 			// rest of it over that, as it was the moment it touched. What a liquid freezes on to from there (Item::grown) fills its
-			// pores, from its packing then to a block's as it comes to be one: it stands ever lower, as high as the block at last
+			// pores: what stands over its liquid goes evenly, to none as it comes to be a block, its packing then the block's
 			const double loose_share = rising.bed_share, block_share = 1.0 - flocs::constants().porosity, touch_share = 1.0 / (under / loose_share + 1.0 - under);
-			const double share = x.grown > touch_share && block_share > touch_share ? loose_share + std::min((x.grown - touch_share) / (block_share - touch_share), 1.0) * (block_share - loose_share) : loose_share;
-			const double bulk = q.m3 / share, fills = (foot[n] - q.m3) / (1.0 - share); // (m^3: its own; its liquid's height in it)
+			const double loose = loose_share / (1.0 - loose_share), liquid_m3 = foot[n] - q.m3; // (a solid's volume to its pores')
+			const double left = x.grown > touch_share && block_share > touch_share ? std::max(1.0 - (x.grown - touch_share) / (block_share - touch_share), 0.0) : -1.0;
+			const double stands_m3 = left >= 0.0 ? left * foot[n] * (touch_share - loose * (1.0 - touch_share)) : q.m3 - loose * liquid_m3;
+			const double packed = liquid_m3 > 0.0 ? (q.m3 - stands_m3) / liquid_m3 : 0.0, share = packed > 0.0 ? packed / (1.0 + packed) : loose_share;
+			const double bulk = q.m3 / share, fills = liquid_m3 / (1.0 - share); // (m^3: its own; its liquid's height in it)
 			if (n == 1 && fills > 0.0 && fills < bulk) {
 				v.over_ml += (bulk - fills) * share * 1e6;
 				v.slabs.push_back(ItemView::Slab{ 0.0, bulk * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
