@@ -397,3 +397,49 @@ TEST_CASE("wet powders: half a damp small heap tipped out takes its drop, and th
 	CHECK(way > 0.1 * dry.row); // (it dried)
 	CHECK(most <= MOST * way);
 }
+
+namespace {
+
+// (Stage 1753, SM1; the third review) a tip from or onto a damp heap, the beaker's row frame by frame from before it: the law, set
+// before any number was read, no frame by more than a smoothstep's most of the way it goes, or a fiftieth of the way from dry
+// sand (0.244) to sand under water (0.101), the larger
+void tipped_smoothly(const std::string &items, const std::string &tip) {
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(DT);
+	}
+	std::vector<double> rows{ seen(*ui).row };
+	REQUIRE_MESSAGE(ui->lab().command(tip, why), why);
+	for (int k = 0; k < 120; ++k) {
+		ui->frame(DT);
+		rows.push_back(seen(*ui).row);
+	}
+	double most = 0.0;
+	std::ostringstream told;
+	for (size_t k = 1; k < rows.size(); ++k) {
+		most = std::max(most, std::fabs(rows[k] - rows[k - 1]));
+	}
+	for (size_t k = 0; k < 30; ++k) {
+		told << " " << rows[k];
+	}
+	const double way = std::fabs(rows.back() - rows.front());
+	MESSAGE("the beaker's heap's row at 550 nm, frame by frame from before the tip:" << told.str() << "; the way " << way << ", at most " << most << " a frame (the law's " << std::max(MOST * way, SPAN / 50.0) << ")");
+	CHECK(most <= std::max(MOST * way, SPAN / 50.0));
+}
+
+} // namespace
+
+TEST_CASE("wet powders: a damp heap half tipped out, what it keeps drawn from as wet as it was, not wetter at once (Stage 1753)") {
+	tipped_smoothly(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.5}}},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]})",
+		R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 1})");
+}
+
+TEST_CASE("wet powders: damp sand tipped onto a heap as damp stays as damp, never drier at once and then darkening (Stage 1753)") {
+	tipped_smoothly(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 0.25}}},
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [36, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.5}}})",
+		R"({"do": "tip", "from": "jar", "to": "beaker", "species": "quartz", "g": 1})");
+}

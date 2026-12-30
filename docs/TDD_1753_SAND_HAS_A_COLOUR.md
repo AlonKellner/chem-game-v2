@@ -66,8 +66,11 @@ heap all but vanished: "clear, like glass".
   hand's running pour is no arrival: the bed follows the liquid as it runs in (the pores as they fill), not this ease.
   (The second review) A tip carries damp grains with their pores' liquid (`wet_with`), so an arrival keeps the bed that
   was there before it (`Arriving::bed_ml`): one that came into no bed came with its grains, and what it wets is there at
-  once. While a pile tipped in from nothing is drawn falling (`TIP_S`, 0.4 s, longer than the ease), it is drawn as wet
-  as it is, not by the grains drawn landed so far: with all of its liquid in they would be wetter. A drop too small to
+  once. (The third review) Each arrival eases on the bed it found, its pores taken as many as its solids (one packing):
+  a heap half tipped out, or tipped onto, goes on from as wet as it was, where the old liquid over the new bed jumped. An
+  arrival that has run its 0.3 s is skipped whatever it brought (its liquid is in what was there). While a tip's grains
+  are drawn falling (`TIP_S`, 0.4 s, longer than the ease), the heap is drawn as wet as it is, not by the grains drawn
+  landed so far: fewer, with all of its liquid in, would be wetter, and more drier. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
@@ -114,6 +117,14 @@ heap all but vanished: "clear, like glass".
   1753)` (`lab_tests`; the second review): the drop test's bench, then 0.25 g of its sand tipped into a dish, which takes
   all of its 0.076 mL: the half left goes from 0.186 to 0.244 over 18 frames, at most 0.088 of the way in one (the law's
   0.092). Before: in one frame.
+- `wet powders: a damp heap half tipped out, what it keeps drawn from as wet as it was, not wetter at once (Stage 1753)`
+  and `wet powders: damp sand tipped onto a heap as damp stays as damp, never drier at once and then darkening (Stage
+  1753)` (`lab_tests`; the third review): 1 g tipped from 2 g damp with 0.5 g of water, the giver's heap read, and the
+  same tipped onto 1 g damp with 0.25 g, the taker's; 120 frames from before the tip. The law, set first: no frame by
+  more than a smoothstep's most of the way, or a fiftieth of the way from dry sand to sand under water, the larger. The
+  giver 0.149 to 0.198, at most 0.0041 a frame (law 0.0045); the taker 0.150 to 0.126, at most 0.0028 (law 0.0029).
+  Before: the giver to 0.102 in its first frame (0.047), the taker to 0.197 (0.046), and each a second jolt as the ease
+  ended before the fall.
 
 ## Look
 `inbox/pictures/stage1753_sand_settled.png` (puzzle nothing_takes, the bench as given, zoomed at the beakers; main

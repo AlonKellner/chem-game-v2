@@ -1126,28 +1126,32 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	// (Stage 1753, GAME_SPEC §12, SM1) its bed wet as its liquid comes: each amount that comes adds the share of the bed it wets
 	// over ARRIVE_S (smoothstep), the oldest first from what was there before them all, so a heap darkens over 0.3 s whatever
 	// share of its pores the first liquid fills, and an amount that comes as one is easing goes on from where that stands. (The
-	// review) Grains that came with their liquid, into a vessel that held none (damp sand tipped), were never dry: what that
-	// amount wets is there at once
+	// reviews) Each on the bed it found (Arriving::bed_ml: a tip changes the bed as well), its pores as many as its solids (one
+	// packing), so a heap half tipped out, or tipped onto, goes on from as wet as it was; one that came into no bed came with
+	// its grains (damp sand tipped into an empty vessel), never dry: what it wets is there at once
 	if (comes && at.solid_ml > 0.0 && !at.block) {
-		double ml = std::max(had_ml, 0.0), share = optics_wet_share(at, ml);
-		bool easing = false;
+		std::vector<const Flowing::Arriving *> live;
 		for (const Flowing::Arriving &a : f->second.arriving) {
+			if (clock - a.since < ARRIVE_S) { // (one run out is in had_ml)
+				live.push_back(&a);
+			}
+		}
+		const auto wet_on = [&](double ml, double bed) { return bed > 1e-6 * at.solid_ml ? optics_wet_share(at, ml * at.solid_ml / bed) : 0.0; };
+		double ml = std::max(had_ml, 0.0), share = live.empty() ? 0.0 : wet_on(ml, live.front()->bed_ml);
+		for (size_t k = 0; k < live.size(); ++k) {
+			const Flowing::Arriving &a = *live[k];
 			const bool came_with = !(a.bed_ml > 1e-6 * at.solid_ml);
 			const double u = came_with ? 1.0 : std::clamp((clock - a.since) / ARRIVE_S, 0.0, 1.0);
-			if (u >= 1.0 && !came_with) {
-				continue;
-			}
-			const double next = std::max(ml + a.ml, 0.0);
-			share += (optics_wet_share(at, next) - optics_wet_share(at, ml)) * u * u * (3.0 - 2.0 * u);
+			const double next = std::max(ml + a.ml, 0.0), bed_next = k + 1 < live.size() ? live[k + 1]->bed_ml : at.solid_ml;
+			share += (wet_on(next, bed_next) - wet_on(ml, a.bed_ml)) * u * u * (3.0 - 2.0 * u);
 			ml = next;
-			easing = true;
 		}
-		at.wet = easing ? std::clamp(share, 0.0, 1.0) : at.wet;
+		at.wet = !live.empty() ? std::clamp(share, 0.0, 1.0) : at.wet;
 	}
-	// (the review) a pile tipped in from nothing, its grains drawn falling (TIP_S, longer than the ease): as wet as it is while
-	// they fall, not by those drawn landed so far, which with all of its liquid in would be wetter
+	// (the reviews) a tip's grains drawn falling (TIP_S, longer than the ease): its heap as wet as it is while they fall, not by
+	// those drawn landed so far (fewer, with all of its liquid in, are wetter; more, drier)
 	if (heaps && !(at.wet >= 0.0) && at.solid_ml > 0.0 && !at.block &&
-		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return h.bare && h.gained && eased_s(h.at) < TIP_S; })) {
+		std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return eased_s(h.at) < TIP_S; })) {
 		at.wet = optics_wet_share(at, at.liquid_ml);
 	}
 	// (Stage 716) its drops' plumes: each its run's frames at its age (between the two about it), scaled by its radius and
