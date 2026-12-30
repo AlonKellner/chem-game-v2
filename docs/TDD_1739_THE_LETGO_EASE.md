@@ -85,3 +85,24 @@ passes on base: ui: let go, a hand turns the bottle back slowly while its liquid
 passes on base: ui: a press and a release in the first frames of the let-go's way back keep the ease (Stage 1739): its bar (a tenth over main's own tap's peak) is one main's quick stop also meets; the ease is held by the sweep case, which fails on main
 passes on base: ui: the way back judged by shape: a bottle that tips on for two frames, one whose way back begins outward for two frames, or one past upright fires the checks; one that eases back does not (Stage 1739): it is the self-test of the shape judge, which is a helper in the test file and runs on made-up traces; main has no ease for it to judge, and the aims case that uses the judge fails on main
 - Records: none moved by the digests.
+
+## Stage 1739 meets Stage 1745 (the faint pair), and presses after a let-go
+Main 8801069ce5 (with 1745) is merged. `faint pour bars: a press again on a height straight after a let-go pours down to it ...` (test_faint_bars.cpp):
+a pour held 70 frames, let go, then a press at the 40 % height at gaps of 1 to 120 frames: the held count never rises; from the gap at which the
+pair stands again (59 frames on the tip) the press pours to 99.7 mL as a first press does (100); 1 to 27 frames: no pair, a plain press, it pours all;
+30 to 50: no pair and the press does nothing. The same presses by gap on main and on the tip (probe, not landed; the pour held 70 frames, the button held 240):
+
+| press | main 8801069ce5 | tip |
+|---|---|---|
+| on the target, held | pours all at every gap; first drop 0 to 38 frames in | pours all at every gap; first drop 36 to 45 frames in |
+| on the target, a tap (6 frames) | 1 to 1.5 mL at gaps 1 to 12 and 24, else nothing | nothing (1 mL at gap 1): the hand needs about 36 frames to arrive, so a short tap pours little: older than 1739, on main too |
+| at the 40 % height, held | pours all at gaps 1 to 40; nothing at 50 and 60; pair stands from 90: pours to 99.8 | pours all at gaps 1 to 27; nothing at 30 to 50; pair stands from 60: pours to 99.7 |
+| at the 40 % height, a tap | puts the vessel down at gaps 50 and 60 | puts the vessel down at gaps 30 to 50 |
+
+A held press at a height in the gap where no pair stands does nothing even once the hand is back: ledger row Fl-3 (owner Flow, dated 2027-01-08).
+
+## Oil in two goes, today's comparison
+60 fps, k = frames of the second press before the second let-go, k 0 to 110, main 941b02a2b against 1739 (b9f72d04d0): 8 g left: main wins 37
+frames (k 0 to 36), 1739 wins 6 (k 54 to 59); 12 g left: main 6 (k 44 to 49), 1739 4 (k 63 to 66). A scan of k 0 to 30 finds nothing on 1739: its window
+sits at k 54 to 66. 16 g was not measured again. The table of the two goes above stands. The price: 8 g in two goes goes from 0.6 s to 0.1 s of a window,
+the bar unchanged.
