@@ -1188,6 +1188,7 @@ public:
 	// (Stage 475) `ml_s` as what it holds stands: its liquid's, or its bed's as it runs alone, gaps and all (the
 	// solids' own volume over their packing).
 	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
+	double pour_rate_at(const std::string &id, double tilt) const; // PROBE
 	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
 	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring
 	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing

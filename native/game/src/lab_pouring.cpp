@@ -3776,6 +3776,24 @@ auto Lab::Impl::air_lands() -> void {
 	}
 }
 
+double Lab::pour_rate_at(const std::string &id, double tilt) const { // PROBE
+	for (const Item &item : impl_->items) {
+		if (item.id != id) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		if (g == nullptr || item.pours_into < 0 || item.inverted) {
+			return 0.0;
+		}
+		Item turned = item;
+		turned.runs = true;
+		turned.tilt = tilt;
+		const auto p = impl_->by_hand(turned, *g);
+		return p.runs_ml_s + p.solids * 1e6 / contents::PACKING;
+	}
+	return 0.0;
+}
+
 double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {

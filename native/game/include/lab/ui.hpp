@@ -37,7 +37,7 @@ namespace lab {
 // (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
 // bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
 	inline constexpr double HAND_POUR_PACE = 2.0;
-	struct ProbeStat { double vmax = 0, amax = 0, tot = 0, w150 = 0, wlim = 0, t0 = -1, vprev = 0; };
+	struct ProbeStat { double vmax = 0, amax = 0, tot = 0, w150 = 0, wlim = 0, t0 = -1, vprev = 0; bool braking = false; };
 inline ProbeStat g_ps;
 inline double hand_pace_now() { return std::getenv("PROBE_PACE") != nullptr ? std::atof(std::getenv("PROBE_PACE")) : HAND_POUR_PACE; } // PROBE (never lands)
 

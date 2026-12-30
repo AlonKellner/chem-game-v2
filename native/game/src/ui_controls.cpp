@@ -2045,12 +2045,33 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
 			if (std::getenv("PROBE_NUM2") != nullptr) { // PROBE: stats
 				if (g_ps.t0 < 0.0) { g_ps.t0 = tilt; }
-				const double A = 13.0 * 119.0 / 150.0, tau = std::max(pour_since - 0.5, 0.0), best = std::min(1.0, g_ps.t0 + 0.5 * A * tau * tau), w = std::min(pour_means(held), 1e5) * lab_seconds;
+				const double A = 13.0 * 119.0 / 150.0 * (std::getenv("PROBE_ACCM") != nullptr ? std::atof(std::getenv("PROBE_ACCM")) : 1.0), tau = std::max(pour_since - 0.5, 0.0), best = std::min(1.0, g_ps.t0 + 0.5 * A * tau * tau), w = std::min(pour_means(held), 1e5) * lab_seconds;
 				g_ps.tot += w;
 				if (aim_tilt >= 0.999) { g_ps.w150 += w; }
 				if (aim_tilt > best + 1e-6) { g_ps.wlim += w; }
 			}
-			if (std::getenv("PROBE_LIM") != nullptr) { // PROBE: no follower: to the aim at the held acceleration, stopping on it
+			if (std::getenv("PROBE_BRAKE") != nullptr) { // PROBE: the limited hand that brakes in time
+				const double A = 13.0 * 119.0 / 150.0 * (std::getenv("PROBE_ACCM") != nullptr ? std::atof(std::getenv("PROBE_ACCM")) : 1.0);
+				const double rem = held - pour_to;
+				if (!g_ps.braking) {
+					// the dry run: what still runs as the hand goes back to upright at the held acceleration (the sqrt law), at the level as it is
+					double th = tilt, vv = tilt_v, ran = 0.0;
+					const double dts = 0.01;
+					for (int k = 0; k < 80 && th > 1e-3; ++k) {
+						const double fl = seen().pour_rate_at(v->id, th);
+						if (fl <= 1e-9) { break; }
+						const double vd = -std::sqrt(2.0 * A * th);
+						vv = std::min(std::max(vd, vv - A * dts), vv + A * dts);
+						th += vv * dts;
+						ran += 0.5 * (fl + (th > 1e-3 ? seen().pour_rate_at(v->id, th) : 0.0)) * dts;
+					}
+					if (rem <= ran && rem > 0.0) { g_ps.braking = true; }
+				}
+				const double tgt = g_ps.braking ? 0.0 : aim, er2 = tgt - tilt, vd2 = (er2 >= 0 ? 1.0 : -1.0) * std::sqrt(2.0 * A * std::fabs(er2));
+				tilt_v = std::min(std::max(vd2, tilt_v - A * lab_seconds), tilt_v + A * lab_seconds);
+				tilt += tilt_v * lab_seconds;
+				if (std::fabs(er2) < 1e-9) { tilt = tgt; tilt_v = 0.0; }
+			} else if (std::getenv("PROBE_LIM") != nullptr) { // PROBE: no follower: to the aim at the held acceleration, stopping on it
 				const double A = 13.0 * 119.0 / 150.0, er = aim - tilt, vd = (er >= 0 ? 1.0 : -1.0) * std::sqrt(2.0 * A * std::fabs(er));
 				tilt_v = std::min(std::max(vd, tilt_v - A * lab_seconds), tilt_v + A * lab_seconds);
 				tilt += tilt_v * lab_seconds;
