@@ -281,6 +281,26 @@ TEST_CASE("puzzles: 63a, who goes first: the screen asks for a name and never sa
 		look(g);
 	}
 	CHECK(asked);
+	// the goal's own label on the funnel pressed, its ring open, and "what counts" pressed in it
+	const auto press = [&](const std::string &what) {
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		for (const bool down : { false, true, false }) {
+			ui->pointer(x, y, down);
+			ui->frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	press("label:funnel:goal");
+	std::string counts;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		counts = e.name == "label:funnel:goal:counts" ? e.value : counts;
+	}
+	CHECK_MESSAGE(counts.find("named") != std::string::npos, "what counts: " << counts);
+	look("the goal's ring");
+	press("label:funnel:goal:counts");
+	look("what counts, read");
 	// a wrong name: the goal stays open, and nothing says which name is right
 	ui->pointer(0, 0, false);
 	for (const char *wrong : { "iron", "black copper powder" }) {
