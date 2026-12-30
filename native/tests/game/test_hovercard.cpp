@@ -133,13 +133,13 @@ TEST_CASE("hover card: a shake of 6 px at rest does not restart the wait, a stra
 	CHECK(card_of(*ui, "beaker"));
 	// another vessel: the old card goes that frame, the new one waits its rest
 	float jx = 0.0f, jy = 0.0f;
-	REQUIRE(reach::locate(*ui, "item:jar", jx, jy));
+	REQUIRE(reach::locate(*ui, "item:flask", jx, jy));
 	ui->pointer(jx, jy, false);
 	ui->frame(1.0 / 60.0);
 	CHECK_FALSE(card_of(*ui, "beaker"));
 	frames(*ui, 5);
-	CHECK_FALSE(card_of(*ui, "jar"));
+	CHECK_FALSE(card_of(*ui, "flask"));
 	CHECK(ring_alpha(*ui, jx, jy, 90.0f) > 60);
 	frames(*ui, 30);
-	CHECK(card_of(*ui, "jar"));
+	CHECK(card_of(*ui, "flask"));
 }
