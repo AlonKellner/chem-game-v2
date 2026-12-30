@@ -108,3 +108,7 @@ A held press at a height in the gap where no pair stands does nothing even once 
 frames (k 0 to 36), 1739 wins 6 (k 54 to 59); 12 g left: main 6 (k 44 to 49), 1739 4 (k 63 to 66). A scan of k 0 to 30 finds nothing on 1739: its window
 sits at k 54 to 66. 16 g was not measured again. The table of the two goes above stands. The price: 8 g in two goes goes from 0.6 s to 0.1 s of a window,
 the bar unchanged.
+
+## tear.7 and the known frames (2026-12-30)
+
+The gate (run 52724810936) failed `tear.7` only on frames 508 (32 of 138, 23.2 %) and 509 (50 of 241, 20.7 %) of the upright far righting, O50 at 20 %: the ease's first frames move before the drain. The user (2026-12-30T12:47:41Z, via the Inbox): "Yes to A for the let-go: land it with the two frames marked as known until the mend." Both frames are held to their own share in `test_tear.cpp`'s upright far case (every 2nd pixel, as 516 to 524 are; every other frame stays at 20 %; the runner counts the same as this machine), and the case's row in `known_wrongs.json` (`tear_upright_far_drain_o50`, owner Artifact) names them, until Stage 1759 lands (due 2027-01-05).
