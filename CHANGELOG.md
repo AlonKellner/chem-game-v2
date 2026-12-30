@@ -281,6 +281,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1755.0 (2026-12-30, Stage 1755; what Stage 1752 also moved)
+
+- `docs/TDD_1755_WHAT_1752_ALSO_MOVED.md`. A fix forward of Stage 1752: `demo`'s, `dumas`'s and `ammine`'s records made again, whose vessels stand in a bath too, and
+  puzzle 41's log asked for its bath's melting, where it froze before the bath held as much water as ice.
+
 ## 0.1752.0 (2026-12-29, Stage 1752; a vessel put in a bath is held in it)
 
 - `docs/TDD_1752_HELD_IN_A_BATH.md` (the user, 2026-12-29). A vessel put in a bath is held by a clamp with its rim 10 mm over the bath's surface and
