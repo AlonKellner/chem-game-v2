@@ -195,7 +195,7 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(first.scale > 1.0f); // (what is placed, fitted: the bench's middle part)
 	CHECK(first.scale <= lab::FIT_MOST);
 	float fx = 0, fy = 0;
-	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (Stage 1669: the first view is the fit, so no "fit"; it is there once the view is moved)
+	// (Stage 1669: the first view is the opening view, the fit but for the strip the next button keeps clear: "fit" is there or not by the bench; once moved it is)
 	h.ui->zoom(ax, ay, 3.0f);
 	h.frame();
 	CHECK(h.ui->locate("view:fit", fx, fy));

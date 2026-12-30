@@ -162,8 +162,8 @@ other plays that click "fit", with `flicker` and `shadow_pan`) have no GPU recor
 The puzzles open at their fit now, close on the things between the booknotes, so six cases that read the old far view failed. Each is told
 for what changed: the code was right in all six, the case read a layout.
 
-- `view: a zoom is about the cursor ... (Stage 42)`: the first view is the fit, so "fit" is not there at first (it was asked to be) and is
-  there once the view is moved; the scale the fit's last step lands on may be a rounding over `FIT_MOST` (a `1.0001` allowance).
+- `view: a zoom is about the cursor ... (Stage 42)`: the first view is the opening view (the fit, in a room that keeps the next button's strip clear), so "fit" is there or not by
+  the bench at first, and is there once the view is moved; the scale the fit's last step lands on may be a rounding over `FIT_MOST` (a `1.0001` allowance).
 - `goal strip: a player's zoom, pan or grab ends a double click's easing ... (Stage 1722)`: its zoom was a zoom out (0.5), and a zoom out is
   pulled onto the grid over a quarter second, an ease of its own (this stage): the case zooms in (1.3), the double click's ease is what it
   tests.
@@ -176,6 +176,12 @@ for what changed: the code was right in all six, the case read a layout.
   that begins none, as designed).
 - `text player: a cup behind the storage panel ... (Stage 1230)`: the cup stood behind the panel because the room was seen far; it sees the
   bench whole first.
+
+## The next button's strip (the gate's third run, NX1 of Stage 1670)
+
+With the opening at the fit, `filter_hot`'s funnel label stood under the solved puzzle's "next" button (`NEXT_SOLVED`, y 66 to 100): NX1 held
+by the far views only. The opening view's room now starts below that strip and a label's height (`NEXT_LABEL_CLEAR`, 24 px): a puzzle whose
+fit is limited by height opens a little farther (puzzles 1 and 26 about a tenth), none opens under the button. The stills below were made again.
 
 ## The opening in the Godot host (the Judge, 12-30: puzzles 1, 5 and 26 "too far out")
 
