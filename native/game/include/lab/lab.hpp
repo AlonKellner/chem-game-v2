@@ -823,7 +823,7 @@ struct Goal {
 };
 
 // (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
-// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it does not hold the goal's percent down while another term is unmet
+// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it has a way of its own: how much of it has gone since its most (GoalTerm::most), not 0
 inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
 	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
 		return false;

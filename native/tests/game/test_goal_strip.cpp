@@ -452,13 +452,13 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 					box_w = std::max(box_w, c.w);
 				}
 			}
-			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 70.0f;
+			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 110.0f; // (Stage 1758: the tail is 110, the bar from w - 102)
 			CHECK_MESSAGE(box_w + 0.5f >= need, path << ": " << words << " needs " << need << " px, its row is " << box_w);
 			widest = std::max(widest, static_cast<int>(need));
 		}
 	}
 	CHECK(rows > 100);
-	CHECK(widest > 312); // some label is wider than the old row: the list grew to it
+	CHECK(widest > 352); // some label is wider than the new row: the list grew to it (Stage 1758: 352, was 312)
 }
 
 TEST_CASE("goal strip: the hover card tells the label, each term with its limit, and what is there now; a secret bench's card keeps name and state (Stage 1722)") {

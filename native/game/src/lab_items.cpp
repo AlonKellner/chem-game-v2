@@ -682,6 +682,9 @@ auto Lab::Impl::goal_progress(Goal &g) const -> void {
 		// mark and the goal unmeetable for ever. The two must answer from the same reading or the screen contradicts itself
 		const std::optional<double> judged = v && t.worst >= 0.0 && safety_bar(t.quantity.what) ? std::optional<double>(std::min(*v, t.worst)) : v;
 		bool broke = false;
+		if (!judged) {
+			t.most = -1.0; // nothing there to read (the slot is empty or holds another): no most to measure from
+		}
 		const double way = judged ? term_progress(t, *judged, &broke) : 0.0;
 		if (broke && solid_upper_limit(table(), t)) {
 			solid_broke = true;
