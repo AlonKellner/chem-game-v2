@@ -41,10 +41,10 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				19,
+				18,
 				22
 			],
-			"label": "empty flask"
+			"label": "flask"
 		},
 		{
 			"id": "balloon",
@@ -54,7 +54,7 @@
 			"loss": 0.5,
 			"capacity_ml": 250,
 			"at": [
-				24,
+				22,
 				25
 			]
 		},
@@ -64,7 +64,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				29,
+				27,
 				26
 			]
 		}
