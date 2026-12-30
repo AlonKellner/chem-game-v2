@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1755.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1757.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7859,6 +7859,7 @@ input to them, and a session script is a list of them.
     then its bed. Its settled solids are one bed (two powders put in one after the other lie mixed in it: not
     strata). Its stream leaves the lip as a liquid's does, along the same path, as wide as it runs as it stands, its
     grains a cloud through it (§12.3).
+    (Stage 1757, the user, 2026-12-29: the bar nearest the pointer is whole and the other three half; before the press the faint pair's nearest column 62 % and the other 31 %; a running pour all four at a quarter; the target's line and its own words whole, the scale's figures with their column; every change eased, and at the let-go the bars ease out over a third of a second instead of vanishing in a frame: `docs/TDD_1757_BARS_BY_NEARNESS.md`.)
   - **A script's pour**: `pour {from, to, ml | all}` is as it was (Stage 27): exactly that much, at
     the vessel's own rate (`pour_ml_s` in `data/glassware.json`: a beaker's lip pours faster than a
     flask's or a bottle's neck), its liquid with what is dissolved in it, decanted; then upright.
