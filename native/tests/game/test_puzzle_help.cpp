@@ -524,7 +524,7 @@ TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down
 	REQUIRE(first.find("\"cup C\"") != std::string::npos); // (Stage 1247 on main: the cups wear typed labels, "cup C" its told label, no longer "wants the oil")
 	p.act("move " + middle("item:cup_a") + " in 0.5");
 	p.act("click"); // taken up,
-	p.act("move " + middle("square:20,18") + " in 0.5");
+	p.act("move " + middle("square:26,25") + " in 0.5"); // (a free square the closer opening view shows, Stage 1669: 20,18 lies outside it)
 	p.act("click"); // and put down: chosen
 	p.act("wait 0.5");
 	const std::string again = p.act("move " + c + " in 0.5");
