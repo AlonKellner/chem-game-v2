@@ -620,7 +620,7 @@ void main() {
 		if (carry_reshaped > 0.0 || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
 			s.key.w = CARRIED_APART;
 		}
-		if (carry_slipped(waited)) {
+		if (OPTICS_SLIP != 0 && carry_slipped(waited)) {
 			s.key.w = CARRIED_BEHIND; // (Stage 1759: slipped from its turned body: traced at once)
 		}
 		imageStore(hist_image, at, s.hist);
@@ -1599,6 +1599,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MOVED_A_FRAME") != nullptr ? godot::String("#define OPTICS_MOVED_A_FRAME_ASKED ") + godot::String(std::getenv("LAB_MOVED_A_FRAME")) + godot::String("\n") : godot::String()) + // (Stage 583: a study's)
 						godot::String("#define OPTICS_URGENT_ALL ") + godot::String(std::getenv("LAB_URGENT_ALL") != nullptr ? std::getenv("LAB_URGENT_ALL") : "0") + godot::String("\n") + // (Stage 583: 1, every carried pixel over another in the class, its picture changed or not)
 						godot::String("#define OPTICS_URGENT_TURNS ") + godot::String(std::getenv("LAB_URGENT_TURNS") != nullptr ? std::getenv("LAB_URGENT_TURNS") : "2") + godot::String("\n") + // (Stage 583: 0, for a comparison: with the others whose rays moved)
+						godot::String("#define OPTICS_SLIP ") + godot::String(std::getenv("LAB_SLIP") != nullptr ? std::getenv("LAB_SLIP") : "1") + godot::String("\n") + // (Stage 1759: 0, for a timing's comparison: no turned carry's pixel marked slipped, OpticsFrames::slip(false)'s)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
 						godot::String("#define OPTICS_LAY ") + godot::String(std::getenv("LAB_LAY") != nullptr ? std::getenv("LAB_LAY") : "1") + godot::String("\n") + // (Stage 553: 0, for timing: a level that moves has every pixel of its vessel coloured again)
 						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)

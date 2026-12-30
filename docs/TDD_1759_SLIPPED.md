@@ -7,6 +7,10 @@ start (0405353478) with every frame under 20 %, and on the soft-start probe; O50
 play; GPU: the whole play's mean at most 1 % dearer, the dearest of a turn's first frames at most 5 %; a test that fails
 without the mend, CPU and GPU by the same rule.
 
+**Parked (2026-12-30, the Judge's option c):** no variant both mends tear.7 and keeps the GPU's limits. It waits for an
+optimisation stage after the reset, with the table below. `LAB_SLIP=0` (`OPTICS_SLIP`) turns the GPU's mark off for a
+timing's comparison.
+
 ## Why it lagged
 
 A turned carry (Stage 1737) gives each pixel the state of the pixel nearest where its part was, from the pixel's own
@@ -68,3 +72,31 @@ alike, 4 to 7 of 39 frames broken), and each run takes 16 min on this machine.
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst lower than without. O42 holds on every frame.
 - Flow's tear.7 is the binding limit: green on Flow's branch once this lands and is merged there.
+
+## GPU cost and the variants (parked)
+
+The limits were set before any number. GPU timing: `make pass-cost PLAY=data/plays/poured.json`, windowed, M3 Pro, with
+the user's game closed, `LAB_SLIP=1` against `LAB_SLIP=0` in interleaved pairs. "Whole" is the frames-weighted mean of
+the six marks; "near" is the three near marks. Each pair's difference is listed, with its range.
+
+| variant | whole, each pair | whole: mean (range) | near: mean (range) |
+|---|---|---|---|
+| full slip (c661e7a96a) | +8.02 +10.15 +1.51 +8.28 | **+6.99 %** (+1.51..+10.15) | +10.48 % (+3.04..+13.60) |
+| own pixel only | +1.39 +1.15 +1.47 +1.51 | **+1.38 %** (+1.15..+1.51) | +2.53 % (+2.32..+3.07) |
+
+The limits are +1 % on the whole and +5 % on a turn's first frames. Under "own pixel only", every pair is over +1 %.
+
+tear.7 (`bottle turned back upright`), O50 in each judged frame, run on the runners by the probe knobs
+(`PROBE_SLIP_MOST`, `PROBE_SLIP_STRIDE`, `PROBE_SLIP_OWN` on probe-1759-tip / probe-1759-ramp, 5ace39aca1 / 672c61a6ce):
+
+| variant | quick start (frames over 20 %) | soft start | the local case "turned from rest at once" |
+|---|---|---|---|
+| full slip (a quarter pixel, stride 1) | 0 | 0 | holds |
+| half a pixel | 0 | 2 (20.3 %) | not run |
+| stride 2 | 1 (23.9 %) | 1 (27.2 %), O42 waits of 8-13 frames | not run |
+| half a pixel and stride 2 | 1 (21.7 %) | 1 (24.3 %), O42 waits up to 18 frames | not run |
+| own pixel only | 0 | 0, one O42 wait of 8 frames | fails (tilt worst 0.0829, as without) |
+
+So the full slip is the only one that holds everywhere, and it is about seven times over the whole play's limit.
+"Own pixel only" is near the limit, but it does not hold the local case. An optimisation stage could try marking only on
+the frames a turn moved, or making a slipped pixel's trace cheaper. Either has to be timed before it is told.
