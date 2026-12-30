@@ -74,7 +74,9 @@ heap all but vanished: "clear, like glass".
   a tip that brought or took liquid enough to change the share of the bed it found by a 128th (`Heaped::with_liquid`): a
   dry tip's heap follows its grains as they land, its liquid where it was, as before. (The fifth review) A tip that eased
   an amount of liquid in or out counts too: onto a soaked bed the share it found is capped at 1 before and after, though
-  liquid came. A drop too small to
+  liquid came. Left (the sixth review; no test reaches it): dry sand tipped within 0.3 s of a drop still easing in moves
+  the heap's colour at once, as that drop's ease turns to the new bed and then ends before the fall. Two commands within
+  0.3 s are rare; the mend would keep the bed each arrival eases toward and hold the share until the fall ends. A drop too small to
   move the level, taken whole by a tip of part of its bed, dries the half left by the same smoothstep (`liquid_gone`
   takes a drop that wet a 128th of the bed as gone).
   It goes for every solid with a grain index (chalk, barium sulfate, the hydroxides, ice): a heap fully under its liquid
