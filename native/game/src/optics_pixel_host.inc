@@ -582,7 +582,10 @@ struct Frames final : OpticsFramesCore {
 				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
 				// with the state: here the pixel's it came from)
 				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
-				const bool slipped = carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
+				static const double probe_most = std::getenv("PROBE_SLIP_MOST") != nullptr ? std::atof(std::getenv("PROBE_SLIP_MOST")) : 0.25; // PROBE
+				static const bool probe_own = std::getenv("PROBE_SLIP_OWN") != nullptr; // PROBE
+				const double probe_waited = came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0; // PROBE
+				const bool slipped = (!probe_own || came == static_cast<size_t>(i)) && to_double(carry_slip) > 0.0 && (probe_waited + 1.0) * to_double(carry_slip) >= probe_most; // PROBE
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
@@ -831,7 +834,8 @@ struct Frames final : OpticsFramesCore {
 						// (Stage 1429) one behind its reshaped body: traced at once, a neighbour's picture through a lens that grew being
 						// what stood here before (the fill's, a pixel or two aside)
 						const bool behind_reshaped = slipped || (urgent && carried_reshaped(q)); // (Stage 1759: or slipped, traced at once too)
-						const real stride = behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+						static const double probe_stride = std::getenv("PROBE_SLIP_STRIDE") != nullptr ? std::atof(std::getenv("PROBE_SLIP_STRIDE")) : 1.0; // PROBE
+						const real stride = slipped ? real(probe_stride) : behind_reshaped ? real(1.0) : urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
