@@ -113,7 +113,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(red->role == lab::a11y::Role::Item);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:red", x, y));
-	CHECK(x == doctest::Approx(12.0f + 156.0f)); // the corner list: at x 12, its top at y 76, rows 312 by 22
+	CHECK(x == doctest::Approx(12.0f + 176.0f)); // the corner list: at x 12, its top at y 76, rows 22 high; (Stage 1758: 352 wide, the widest label and a tail of 126 with the room for its percent or fault; was 312)
 	CHECK(y == doctest::Approx(76.0f + 11.0f));
 	float gx = 0.0f, gy = 0.0f;
 	REQUIRE(ui->locate("goals:grit", gx, gy));

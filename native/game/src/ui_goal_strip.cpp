@@ -32,7 +32,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 }
 
 constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
-constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 70.0f; // the row's words start 42 px in; its bar and box take the last 70
+constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 126.0f; // the row's words start 42 px in; its bar and box take the last 70, its percent or fault words (Stage 1758) the 56 before them
 constexpr float ROW_SHARE_SIZE = 11.0f, ROW_SHARE_GAP = 8.0f; // (Stage 1758) its "NN %" or fault, right-aligned to the bar's left, in 11 px
 
 } // namespace
@@ -504,13 +504,10 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(pct, ROW_SHARE_SIZE)), mid_y + 4.0f, pct, faded(STEEL, a * c.share * (1.0f - c.met)), 11);
 		}
 		if (c.fault > 0.0f) {
-			// the words in the room the label leaves; where they do not fit, the side alone ("too much": the card names the term)
+			// the row's tail has the room for the side alone ("too much", "too little", "no longer"): the card names the term
 			std::string said = goal_fault_words(g);
-			const float room = bar.x - ROW_SHARE_GAP - (r.x + ROW_TEXT_X + static_cast<float>(typeset::width(words, ROW_TEXT_SIZE)) + ROW_SHARE_GAP);
-			if (static_cast<float>(typeset::width(said, ROW_SHARE_SIZE)) > room) {
-				const size_t first = said.find(' '), second = first == std::string::npos ? first : said.find(' ', first + 1);
-				said = said.substr(0, second); // ("too much", "too little", "no longer")
-			}
+			const size_t first = said.find(' '), second = first == std::string::npos ? first : said.find(' ', first + 1);
+			said = said.substr(0, second);
 			text(bar.x - ROW_SHARE_GAP - static_cast<float>(typeset::width(said, ROW_SHARE_SIZE)), mid_y + 4.0f, said, faded(BAD, a * c.fault), 11);
 		}
 		const Rect box{ r.x + r.w - 18.0f, mid_y - 7.0f, 14.0f, 14.0f };

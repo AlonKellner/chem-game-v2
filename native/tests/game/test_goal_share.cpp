@@ -108,7 +108,7 @@ TEST_CASE("goal share: one rule for every limit: a limit a term began over is pr
 	CHECK_MESSAGE((over == "49 %" || over == "50 %" || over == "51 %"), over);
 	CHECK(element(*ui, "goals:within")->value == "too much water");
 	// the fault is drawn in the percent's place on its row, and A's half is drawn as a percent
-	CHECK(drawn(*ui, "too much water"));
+	CHECK(drawn(*ui, "too much"));
 	CHECK(drawn(*ui, over));
 	// B is the fault: its bar and its percent are not both told
 	CHECK_FALSE(drawn(*ui, "0 %"));
@@ -117,7 +117,7 @@ TEST_CASE("goal share: one rule for every limit: a limit a term began over is pr
 	must(*ui, R"({"do": "wait", "seconds": 1})");
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:within")->value == "met");
-	CHECK_FALSE(drawn(*ui, "too much water"));
+	CHECK_FALSE(drawn(*ui, "too much"));
 }
 
 TEST_CASE("goal share: several measures: the weakest, and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758)") {
@@ -150,7 +150,7 @@ TEST_CASE("goal share: at a person's pace: the percent and the fault cross over 
 	int first_alpha = -1, steps = 0, jumps = 0, last = 0;
 	for (int f = 0; f < 40; ++f) {
 		ui->frame(1.0 / 60.0);
-		const int a = alpha_of(*ui, "too much water");
+		const int a = alpha_of(*ui, "too much");
 		if (a > 0 && first_alpha < 0) {
 			first_alpha = a;
 		}
