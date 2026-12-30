@@ -2401,14 +2401,18 @@ float bar_writing(const lab::DrawList &d, const std::string &says) {
 		int edges = 0;
 		for (size_t j = (k >= 8 ? k - 8 : 0); j < k; ++j) {
 			const lab::DrawCommand &e = d.commands[j];
-			edges += e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f ? 1 : 0;
+			const bool edge = e.type == lab::DrawCommand::Text && (e.color | 0xffu) == 0x000000ffu && std::string(d.text.c_str() + e.first) == says && std::fabs(e.x - c.x) <= 1.0f && std::fabs(e.y - c.y) <= 1.0f;
+			edges += edge ? 1 : 0;
+			if (edge) { // (Stage 1757: each edge has the alpha of its own word)
+				CHECK_MESSAGE(std::abs(static_cast<int>(e.color & 0xffu) - static_cast<int>(c.color & 0xffu)) <= 2, "(Stage 1757) an edge of \"", says, "\" has its word's alpha: ", e.color & 0xffu, " against ", c.color & 0xffu);
+			}
 		}
 		if (edges == 8) {
 			const bool target_words = says.find(" after") != std::string::npos || says.find(" left") != std::string::npos || says.find("over the brim") != std::string::npos || says == "all";
 			if (target_words) { // (the design keeps the target line's own words whole; the scale's figures follow their column's veil, eased)
 				CHECK_MESSAGE((c.color & 0xffu) == 0xffu, "(Stage 1757) the target's words stay whole: alpha ", c.color & 0xffu, " of \"", says, "\"");
 			} else {
-				CHECK_MESSAGE((c.color & 0xffu) >= 63u, "(Stage 1757) a figure of the bars never falls below a quarter (it follows its column's veil, eased): alpha ", c.color & 0xffu, " of \"", says, "\"");
+				CHECK_MESSAGE((c.color & 0xffu) >= 126u, "(Stage 1757) a figure of the bars: nothing pours, so half or whole as its column's veil eases: alpha ", c.color & 0xffu, " of \"", says, "\"");
 			}
 			return c.y;
 		}
@@ -2848,7 +2852,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 		red = red || is;
 		if (is) { // (Stage 1757: the alpha its own check: the nearest bar whole, the others half, a stream's quarter)
 			const int al = static_cast<int>(c.color & 0xffu);
-			CHECK_MESSAGE(al >= 63, "(Stage 1757) the red outline, alpha ", al);
+			CHECK_MESSAGE(al >= 126, "(Stage 1757) the red outline: nothing pours, so half or whole, alpha ", al);
 		}
 	}
 	CHECK(red);

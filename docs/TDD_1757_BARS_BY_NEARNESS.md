@@ -32,9 +32,9 @@ Each check stays as it stood; the reading is the colour without alpha (`c.color 
 | test_bar_boundaries.cpp:1963-1965 (`sweep_at`, the by-x rails) | rail rect colour, stored as the strip's colour | colour without alpha (stored too); alpha 255 or 128 at rest |
 | test_bar_boundaries.cpp:2046 (`sweep_at`, polygon 0xecf0f6) | polygon colour | colour without alpha |
 | test_bar_boundaries.cpp:2118 (aimed at an mL rail edge) | rail rect colour | colour without alpha |
-| test_bar_boundaries.cpp:2140 (the 3 px black foot) | black rect with alpha | colour without alpha |
-| test_ui.cpp:2398, 2404 (`bar_writing`) | the words' and their edge's colours | colour without alpha; new check: the target's own words are alpha 255, the scale's figures not below a quarter (they follow their column's veil) |
-| test_ui.cpp:2842-2847 (the red outline of an overflow, Stage 345) | outline colour 0xf05a5aff | colour without alpha; alpha not below a quarter (a read two frames after a move is mid-ease) |
+| test_bar_boundaries.cpp:2140 (the 3 px black foot) | black rect, colour 0x000000ff | as on main (the target's line stays whole), and its alpha checked at 255 beside it |
+| test_ui.cpp:2398, 2404 (`bar_writing`) | the words' and their edge's colours | colour without alpha; new check: the target's own words alpha 255; the scale's figures 126 or more (nothing pours: half to whole as their column's veil eases); each of the eight edges within 2 of its own word's alpha |
+| test_ui.cpp:2842-2847 (the red outline of an overflow, Stage 345) | outline colour 0xf05a5aff | colour without alpha; alpha 126 or more (nothing pours here: half to whole, read two frames after a move) |
 | test_faint_bars.cpp:80-88, 308-313 (the carry past the target) | the strongest fill's alpha | the fills' sum (the crossfade moves the strongest bar, not the pair's total) |
 
 **A wait made shorter, ordered 2026-12-29 21:24Z by Judge:** `test_ui.cpp:2338` (BM1's sweep) waits 20 frames where it waited 40, the
