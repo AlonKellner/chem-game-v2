@@ -10342,6 +10342,117 @@
 				"access": "second-hand",
 				"licence": "facts"
 			}
+		},
+		{
+			"id": "kokaly2013oil",
+			"type": "article-journal",
+			"title": "Spectroscopic remote sensing of the distribution and persistence of oil from the Deepwater Horizon spill in Barataria Bay marshes",
+			"author": [
+				{
+					"family": "Kokaly"
+				},
+				{
+					"family": "Couvillion"
+				},
+				{
+					"family": "Holloway"
+				},
+				{
+					"family": "Roberts"
+				},
+				{
+					"family": "Ustin"
+				},
+				{
+					"family": "Peterson"
+				},
+				{
+					"family": "Khanna"
+				},
+				{
+					"family": "Piazza"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2013
+					]
+				]
+			},
+			"container-title": "Remote Sensing of Environment",
+			"volume": "129",
+			"page": "210-230",
+			"DOI": "10.1016/j.rse.2012.10.028",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "the paper's own DOI line (its USGS copy)"
+			}
+		},
+		{
+			"id": "kokaly2017splib07",
+			"type": "dataset",
+			"title": "USGS Spectral Library Version 7",
+			"author": [
+				{
+					"family": "Kokaly"
+				},
+				{
+					"family": "Clark"
+				},
+				{
+					"family": "Swayze"
+				},
+				{
+					"family": "Livo"
+				},
+				{
+					"family": "Hoefen"
+				},
+				{
+					"family": "Pearson"
+				},
+				{
+					"family": "Wise"
+				},
+				{
+					"family": "Benzel"
+				},
+				{
+					"family": "Lowers"
+				},
+				{
+					"family": "Driscoll"
+				},
+				{
+					"family": "Klein"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2017
+					]
+				]
+			},
+			"publisher": "U.S. Geological Survey",
+			"collection-title": "Data Series 1035",
+			"DOI": "10.3133/ds1035",
+			"accessed": {
+				"date-parts": [
+					[
+						2026,
+						12,
+						29
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "us_gov",
+				"checked": "the report's own suggested citation (ds1035.pdf)"
+			}
 		}
 	]
 }

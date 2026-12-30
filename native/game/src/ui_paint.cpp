@@ -610,7 +610,9 @@ auto Ui::Impl::paint() -> void {
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_focus_card(); // (Stage 779) over the room, under the screen's own panels
 	paint_screen_own();
+	const size_t bars_from = list.commands.size();
 	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
+	bars_gone_follow(bars_from);
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
@@ -624,15 +626,104 @@ static double top_mark_ml(const Ui::Impl::Bar &into) {
 	return into.g != nullptr && into.marked() && (!into.g->marks.empty() || into.g->mark) && into.g->nominal_ml > 0.0 ? into.g->nominal_ml / into.scale : 0.0;
 }
 
+// (Stage 1757; SM1) the pair of pour bars as the last frame drew them, kept while it stands, and drawn again as it goes (the let-go, the pour's end): over
+// VEIL_EASE_S/0.75 (a whole bar's alpha steps by 5 % a frame at most), the veil of its own bars carried down with it
+auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
+	const double gap = a11y_clock - bars_gone_at; // (unclamped: a screen not painted for a while has let the pair go long since)
+	const double dt = std::clamp(gap, 0.0, 0.1);
+	bars_gone_at = a11y_clock;
+	if (tap_fill < 0 && pour_bar()) { // (the pair stands: kept as drawn)
+		bars_gone.clear();
+		for (size_t k = first_cmd; k < list.commands.size(); ++k) {
+			GhostCmd g;
+			g.c = list.commands[k];
+			if (g.c.type == DrawCommand::Text) {
+				g.text = list.text.c_str() + g.c.first;
+			} else if (g.c.type == DrawCommand::Polygon) {
+				g.points.assign(list.points.begin() + 2 * g.c.first, list.points.begin() + 2 * (g.c.first + g.c.count));
+			}
+			bars_gone.push_back(std::move(g));
+		}
+		bars_gone_level = 1.0f;
+		bars_gone_view = vw;
+		bars_gone_step = view.step;
+		bars_gone_from = view.items[static_cast<size_t>(drag)].id;
+		bars_gone_into = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].id : std::string();
+		return;
+	}
+	bars_gone_level = std::max(0.0f, bars_gone_level - static_cast<float>(dt / VEIL_EASE_S * 0.75));
+	if (gap > 0.5) {
+		bars_gone_level = 0.0f; // (Stage 1757: read after a long wait it is already gone, however few the paints were)
+	}
+	if (bars_gone_level <= 0.0f || tap_fill >= 0 || faint_last || !bars_gone_same()) { // (the view moved, the bench changed, a press elsewhere: gone at once, never standing at the old place)
+		bars_gone.clear();
+		bars_gone_level = 0.0f;
+		return;
+	}
+	for (const GhostCmd &g : bars_gone) {
+		DrawCommand c = g.c;
+		if (c.type == DrawCommand::Text) {
+			c.first = static_cast<int32_t>(list.text.size());
+			list.text += g.text;
+			list.text.push_back('\0');
+		} else if (c.type == DrawCommand::Polygon) {
+			c.first = static_cast<int32_t>(list.points.size() / 2);
+			list.points.insert(list.points.end(), g.points.begin(), g.points.end());
+		}
+		c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bars_gone_level));
+		list.commands.push_back(c);
+	}
+}
+
+auto Ui::Impl::bars_gone_same() const -> bool {
+	if (bars_gone.empty() || bars_gone_view != vw || view.step < bars_gone_step) {
+		return false;
+	}
+	const auto id_of = [&](int k) { return k >= 0 && k < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(k)].id : std::string(); };
+	for (const std::string *id : { &bars_gone_from, &bars_gone_into }) { // (the vessels still on the bench)
+		if (!id->empty() && std::none_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.id == *id; })) {
+			return false;
+		}
+	}
+	return !pour_bar() || (id_of(drag) == bars_gone_from && id_of(pour_over) == bars_gone_into);
+}
+
 auto Ui::Impl::paint_pour_bar() -> void {
+	if (!bars_gone.empty() && bars_gone_level < 1.0f && tap_fill < 0 && pour_bar()) { // (pressed again while the last pair goes: the live one rises from the level the old one had, the kept one dropped)
+		if (bars_gone_same()) {
+			for (auto &row : bar_veil) {
+				for (float &v : row) {
+					v *= bars_gone_level;
+				}
+			}
+			solid_lift = bars_gone_level;
+		}
+		bars_gone.clear();
+		bars_gone_level = 0.0f;
+	}
+	if (bars_gone.empty() && !(tap_fill < 0 && pour_bar()) && !faint_bars() && faint_level <= 0.0f) {
+		for (auto &row : bar_veil) {
+			row[0] = row[1] = 1.0f; // (Stage 1757: no pair stands and none goes: the next press begins whole, as it did, not at a level the last one ended at)
+		}
+	}
 	const std::optional<Bar> pour = pour_bar();
 	// (Stage 1685) the veil follows a running pour, eased over VEIL_EASE_S on the screen's clock (no frame changes it by more than its share)
+	if (!pouring && faint_bars()) {
+		faint_follow();
+	}
 	{
-		const float want = veil_goal(); // (while the stream runs: stopped, the target reached with the button held, the bars are whole to read what is left)
+		float want[2][2];
+		veil_goals(want); // (while the stream runs: all at POUR_VEIL; else the nearest bar whole, the others at NEAR_VEIL)
 		const double dt = std::clamp(a11y_clock - bar_veil_at, 0.0, 0.1);
 		bar_veil_at = a11y_clock;
 		const float step = static_cast<float>(dt / VEIL_EASE_S) * (1.0f - POUR_VEIL);
-		bar_veil = bar_veil < want ? std::min(want, bar_veil + step) : std::max(want, bar_veil - step);
+		solid_lift = std::min(1.0f, solid_lift + step);
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				float &v = bar_veil[p][c];
+				v = v < want[p][c] ? std::min(want[p][c], v + step) : std::max(want[p][c], v - step);
+			}
+		}
 	}
 	{
 		// (Stage 1745) the faint pair before the press: eased in and out on the screen's clock (SM1), a pair of the pouring vessel alone, its line at the foot ("all")
@@ -1380,13 +1471,31 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 	}
 	// (Stage 1685) the veil: where a pour runs, all of the bar but the solid ranges is drawn at the veil's share of its alpha
-	if (driven && bar_veil < 1.0f) {
+	// (Stage 1757) one veil per column: a command belongs to the mL column's side or the layers' by where it stands against the gap between them
+	if ((driven || faint_paint) && tap_fill < 0 && (faint_paint || bar.item == drag || bar.item == pour_over)) {
+		const float *veils = bar_veil[faint_paint || bar.item == drag ? 0 : 1]; // (Stage 1757: the faint pair easing out with nothing in the hand keeps its veil)
+		const float split = rx - 0.5f * BAR_SIDE_GAP;
 		for (size_t k = cmd0; k < list.commands.size(); ++k) {
 			if (std::any_of(solid.begin(), solid.end(), [&](const auto &r) { return k >= r.first && k < r.second; })) {
+				if (solid_lift < 1.0f) { // (pressed again as the last pair went: the line and words rise with the rest)
+					DrawCommand &s = list.commands[k];
+					s.color = (s.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(s.color & 0xffu) * solid_lift));
+				}
 				continue;
 			}
 			DrawCommand &c = list.commands[k];
-			c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bar_veil));
+			float x = c.x;
+			if (c.type == DrawCommand::Rect || c.type == DrawCommand::Outline || c.type == DrawCommand::Image) {
+				x += 0.5f * c.w;
+			} else if (c.type == DrawCommand::Line) {
+				x = 0.5f * (c.x + c.w);
+			} else if (c.type == DrawCommand::Polygon && c.count > 0) {
+				x = list.points[static_cast<size_t>(c.first)];
+			}
+			const float veil = veils[x >= split ? 1 : 0];
+			if (veil < 1.0f) {
+				c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * veil));
+			}
 		}
 	}
 }
@@ -1411,7 +1520,7 @@ auto Ui::Impl::paint_room_overlays() -> void {
 		paint_item(drag, drawn(drag));
 		paint_tip_mark(); // (Stage 474)
 	}
-	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 527: not what the panel pours, tilted)
+	paint_focus_outline(); // (Stage 679, §13.1 In focus: what is chosen, by its own shape and what moves with it; Stage 1749: a pour panel's source too, with its turn)
 	if (marquee && down) {
 		outline(marquee_rect(), WALL_INK, 1);
 	}

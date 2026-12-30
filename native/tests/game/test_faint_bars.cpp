@@ -77,6 +77,7 @@ std::vector<std::string> words(lab::Ui &ui) {
 struct Fills {
 	int n = 0;
 	int alpha = 0;
+	int sum = 0; // (the fills' alphas summed: the nearness crossfade moves the strongest bar, not the pair's whole)
 };
 Fills fills(lab::Ui &ui) {
 	Fills f;
@@ -84,6 +85,7 @@ Fills fills(lab::Ui &ui) {
 		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
 			++f.n;
 			f.alpha = std::max(f.alpha, static_cast<int>(c.color & 0xffu));
+			f.sum += static_cast<int>(c.color & 0xffu);
 		}
 	}
 	return f;
@@ -303,12 +305,12 @@ TEST_CASE("faint pour bars: a carry past the target is never caught, and leaving
 				return 2000.0f;
 			};
 			const float joined = edge(true), main_zone = edge(false);
-			float gone = -1.0f, level0 = static_cast<float>(fills(*h.ui).alpha);
+			float gone = -1.0f, level0 = static_cast<float>(fills(*h.ui).sum);
 			const float per = v / 60.0f;
 			for (float s = per; s < 1500.0f && gone < 0.0f; s += per) {
 				h.ui->pointer(rx + dirs[d][0] * s, ry + dirs[d][1] * s, false);
 				h.frames(1);
-				if (static_cast<float>(fills(*h.ui).alpha) < level0 - 2.0f || fills(*h.ui).n == 0) {
+				if (static_cast<float>(fills(*h.ui).sum) < level0 - 4.0f || fills(*h.ui).n == 0) {
 					gone = s;
 				}
 			}

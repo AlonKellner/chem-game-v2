@@ -73,6 +73,36 @@ double bulky(const lab::ItemView &v) {
 double slope_of(const lab::ItemView &v) {
 	return bulky(v) > 1.0 ? 0.0 : REPOSE * v.heaps(); // (Stage 554: a bed whose pores filled, level)
 }
+// (Stage 490) what lies at rest of its solids (mL), the bulk it makes and the pores in that bulk
+struct Bed {
+	double resting = 0.0, bulk = 0.0, pores = 0.0;
+};
+Bed bed_of(const lab::ItemView &v) {
+	Bed b;
+	b.resting = (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml) + v.going_ml;
+	b.bulk = b.resting * bulky(v) / PACKING;
+	b.pores = b.bulk - b.resting;
+	return b;
+}
+// (Stage 1753, SM1) the share of its bed its liquid wets: the bulk under the level its liquid fills the pores to, as the bed is
+// drawn (Stage 490), all of it once they are full or in a block (Stage 554). Its liquid as drawn (Stage 1746: what arrives
+// comes over 0.3 s), so a heap darkens as its liquid comes and a trace on it wets a trace of it; to a 128th, so a liquid
+// warming by a hair keeps its pixels
+double wet_share(const lab::ItemView &v, double liquid_ml, bool to_128th = true) {
+	if (v.block) {
+		return 1.0;
+	}
+	if (!(liquid_ml > 0.0)) {
+		return 0.0;
+	}
+	const Bed b = bed_of(v);
+	const double share = b.pores > 0.0 ? std::min(liquid_ml / b.pores, 1.0) : 1.0;
+	return to_128th ? std::ceil(128.0 * share) / 128.0 : share;
+}
+// (and as drawn: the screen's, while what comes eases it in, ItemView::wet)
+double wet_share(const lab::ItemView &v) {
+	return v.wet >= 0.0 && !v.block ? std::min(v.wet, 1.0) : wet_share(v, v.liquid_ml);
+}
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
 constexpr double SURFACE_HELD_PX = 1.0 / 32.0; // (Stage 518) how far a carried vessel's surface may be drawn from where it was in it
 constexpr double MOVED_BESIDE = 3.0; // (Stage 518) a body's rectangle's margin, pixels: a ray meets it up to two beside it
@@ -678,13 +708,8 @@ void add_powder(const chem::optics::Media &lit, chem::SpeciesId id, Kind kind, c
 // (Stage 457, docs/TDD_457_THIN_HAZE.md) a powder whose grains' index is known is seen in what lies around it: its
 // row was placed in air (a dry powder's) or, a precipitate's placed by eye, in water; under a liquid (not a metal)
 // or dry its grains turn aside more or less where their index is farther from or nearer to that around them (Mie,
-// at the sodium D line), what they take the same. Mixed by mass as before. `liquid_n`: its liquid's index (none: 0, a
-// metal: -1); `wet`: it holds a liquid
-void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grains, double solid_g, double liquid_n, bool wet, float *solid) {
-	if (!(solid_g > 0.0) || !(liquid_n >= 0.0)) { // (under a metal: as placed)
-		return;
-	}
-	const double around = wet && liquid_n > 1.0 ? liquid_n : 1.0;
+// at the sodium D line), what they take the same. Mixed by mass as before. `around`: the index around its grains
+void seen_in(const chem::optics::Media &lit, const std::vector<Grains> &grains, double solid_g, double around, float *solid) {
 	bool moved = false;
 	for (const Grains &gr : grains) {
 		moved = moved || (gr.n > 0.0 && gr.size_um > 0.0 && (gr.placed != around || gr.absorbs));
@@ -720,6 +745,26 @@ void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grai
 	}
 	for (size_t i = 0; i < mixed.size(); ++i) {
 		solid[i] = static_cast<float>((mixed[i] + std::max(grey_g, 0.0) * GREY) / solid_g);
+	}
+}
+
+// (Stage 457) its row seen in what lies around it: dry in air, under its liquid in that. `liquid_n`: its liquid's index (none:
+// 0, a metal: -1); `wet` (Stage 1753): the share of its bed its liquid wets (`wet_share`), its row the dry one and the wet
+// one by it, so that a heap darkens as its liquid comes (SM1)
+void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grains, double solid_g, double liquid_n, double wet, float *solid) {
+	if (!(solid_g > 0.0) || !(liquid_n >= 0.0)) { // (under a metal: as placed)
+		return;
+	}
+	const double share = liquid_n > 1.0 ? std::clamp(wet, 0.0, 1.0) : 0.0;
+	std::vector<float> dry(solid, solid + ROW), wetted(solid, solid + ROW);
+	if (share < 1.0) {
+		seen_in(lit, grains, solid_g, 1.0, dry.data());
+	}
+	if (share > 0.0) {
+		seen_in(lit, grains, solid_g, liquid_n, wetted.data());
+	}
+	for (int i = 0; i < ROW; ++i) {
+		solid[i] = static_cast<float>((1.0 - share) * dry[static_cast<size_t>(i)] + share * wetted[static_cast<size_t>(i)]);
 	}
 }
 
@@ -930,6 +975,10 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 }
 
 } // namespace
+
+double optics_wet_share(const ItemView &v, double liquid_ml, bool to_128th) {
+	return wet_share(v, liquid_ml, to_128th);
+}
 
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries() {
 	return panel().primaries;
@@ -2179,7 +2228,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		// (Stage 457) a powder whose grains' index is known is seen in what lies around it (wet_powders)
-		wet_powders(lit, grains, solid_g, liquid_n, v.liquid_ml > 0.0 || v.block, solid); // (Stage 554: in a block, none of its grains stand in air)
+		wet_powders(lit, grains, solid_g, liquid_n, wet_share(v), solid); // (Stage 554: in a block, none of its grains stand in air; Stage 1753: by the share wet)
 
 		// (Stage 490, docs/TDD_490_WET_POWDERS.md) the bed its solids lie in, packed as a heap is (a sludge at its own share),
 		// seen through where it is thin: its transport scattering a centimetre, 1.5 phi t / D by each grain's count and size,
@@ -2995,7 +3044,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
 				// (Stage 490) a bed seen through whose pores its liquid does not fill: wet under the level its liquid stands at in
 				// them (the bed's bulk that holds it), dry over it (an opaque bed hid the liquid wherever it was)
-				const double resting = (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml) + v.going_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
+				const Bed laid = bed_of(v);
+				const double bulk = laid.bulk, pores = laid.pores;
 				if (bed > 0.0 && made && !body.flipped && pores > 0.0 && v.liquid_ml < pores) {
 					// (its capillary fringe within that: in a vessel that does not drain, Jurin's rise is over a water table its
 					// pores' water stands over, not over this level; a drained bed's, a filter cake's, is its liquid's, the lab's)
@@ -3284,7 +3334,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int i = 0; i < LWIR_ROW; ++i) {
 					colour[static_cast<size_t>(ROW + i)] = static_cast<float>(part_lw / part_g);
 				}
-				wet_powders(lit, part_grains, part_g, liquid_n, v.liquid_ml > 0.0 || v.block, colour.data());
+				wet_powders(lit, part_grains, part_g, liquid_n, wet_share(v), colour.data());
 				int key = alike(colour, own_colour.data()) ? 0 : -1;
 				for (size_t c = 0; key < 0 && c < colours.size(); ++c) {
 					key = alike(colour, colours[c].data()) ? static_cast<int>(c) + 1 : -1;
@@ -3385,7 +3435,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const size_t all = static_cast<size_t>(ROWS_PER_SET * ROW);
 				const auto from_of = [&](size_t k) { return static_cast<size_t>(was.sets[k]) * all; };
 				const auto to_of = [&](size_t k) { return static_cast<size_t>(now.sets[k]) * all; };
-				bool alike = same_sets;
+				// (Stage 1753, q2028: the inbox for the user) a heap whose wetting eases or whose grains fall (ItemView::wet set: the
+				// screen's ease) is drawn as it is at every frame, not held: the hold's step on top of a steady change showed past
+				// the law of a smoothstep's most. At rest it is held again, by no more than the hold
+				bool alike = same_sets && !(v.wet >= 0.0 && v.solid_ml > 0.0 && !v.block);
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					alike = from_of(k) + all <= scene.rows.size() && seen_alike(&scene.rows[from_of(k)], &rows[to_of(k)], rows, static_cast<double>(now.across_cm), INFINITY);
 				}

@@ -1022,6 +1022,8 @@ auto Ui::Impl::chips_rest_frame() -> void {
 			bar_y = sy(py);
 			rest_x = ptr_x;
 			rest_y = ptr_y;
+			pour_layers = false; // (Stage 1757: a new pair begins on the mL side, then the pointer's own: no side kept from an earlier pour, so a replay seeked past a checkpoint reads what a straight one did)
+			faint_follow();
 		}
 	}
 	// (Stage 1745) the cup stays over its target while the pointer is on the pair's rectangle, eased (SM1) there and back to the hand
@@ -1666,7 +1668,29 @@ auto Ui::Impl::side_follow() -> bool {
 	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
 		pour_layers = false;
 	}
+	float stack_left = 0.0f, stack_y = 0.0f; // (Stage 1757: the pair nearer the pointer, by the press line, with the same play)
+	bar_stack(stack_left, stack_y);
+	if (pointer_screen_y > stack_y + SIDE_PLAY_PX) {
+		pour_target = true;
+	} else if (pointer_screen_y < stack_y - SIDE_PLAY_PX) {
+		pour_target = false;
+	}
 	return was != pour_layers;
+}
+
+// (Stage 1757) before the press the faint pair's nearest column, by the same centre line and play (the pair is the pouring vessel's alone)
+auto Ui::Impl::faint_follow() -> void {
+	const std::optional<Bar> bar = faint_bar();
+	if (!bar) {
+		return;
+	}
+	const float centre = bar->left + 0.5f * BAR_FULL;
+	if (pointer_screen_x > centre + SIDE_PLAY_PX) {
+		pour_layers = true;
+	} else if (pointer_screen_x < centre - SIDE_PLAY_PX) {
+		pour_layers = false;
+	}
+	pour_target = false;
 }
 
 auto Ui::Impl::pair_takes(float x, float y) const -> bool {
@@ -2025,12 +2049,14 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 			bar_y = sy(py);
 		} // (Stage 1745: after the faint pair, where it stood)
+		const bool from_faint = faint_kept, faint_layers = pour_layers; // (Stage 1757: the side the faint pair had, kept through the press)
 		press_ease = faint_kept ? 0.0f : 1.0f; // (Stage 1745: from the faint pair: its ease to whole)
 		press_ease_at = a11y_clock;
 		faint_kept = false;
 		bar_ml = 0.0;
 		begin_bar_press();
 		pour_layers = false; // (Stage 1685: the press stands on the centre line, the mL side)
+		pour_target = false; // (Stage 1757: and on the press line, the pouring vessel's pair)
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
 		bar_bed = into_bed = BED_COLOUR;
@@ -2038,7 +2064,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
 		aim_tilt = -1.0;
 		if (const std::optional<Bar> shifted = pour_bar()) { // (Stage 1685: the side the pointer stands on at the press: a pair shifted in from the screen's side leaves the press off its centre line)
-			pour_layers = pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX;
+			pour_layers = from_faint ? faint_layers : pointer_screen_x > shifted->left + 0.5f * BAR_FULL + SIDE_PLAY_PX; // (Stage 1757: from the faint pair its side stands, the play kept)
+			float stack_left = 0.0f, stack_y = 0.0f; // (and the pair by the press line: a press lower on the bench is on the target's side)
+			bar_stack(stack_left, stack_y);
+			pour_target = !from_faint && pointer_screen_y > stack_y + SIDE_PLAY_PX; // (the faint pair is the source pair: its press stays on it)
 		}
 		if (faint_aim_y >= 0.0f && bar_on && pour_bar()) { // (Stage 1745) a press on the faint pair: the aim at the pointer's own height, on the side it stands on (set first), the line and snap as after the press
 			bar_armed = true; // (a press at a height is a choice, however near the press)

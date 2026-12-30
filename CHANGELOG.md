@@ -281,6 +281,29 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1757.0 (2026-12-30, Stage 1757; the four pour bars by nearness)
+
+- `docs/TDD_1757_BARS_BY_NEARNESS.md`. **The bar nearest the pointer is whole, the other three half** (the user, 2026-12-29): before the press the nearest column of the faint pair 62 %, the other 31 %; after it the nearest bar 100 %, the others 50 %; a running pour all four at a quarter; the words and the target's line whole. Every change is eased (no step over 5 % a frame) and a pointer lying between two bars never flips the choice. At the let-go the bars no longer vanish in one frame: they ease out over a third of a second, dropped at once where the view or the bench changed, taken up by the live pair where it is pressed again.
+
+## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
+
+- `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
+  water. It now reflects as a measured dune sand does (the USGS library's Grand Isle sand, public domain): tan, its blue
+  taken, as an iron(III) stain on its grains would take it. Under water it is darker, as wet sand is, by Stage 457's wet powders (its
+  grains' scattering in water over air) now that its grains take in light: 0.46 of its dry light, held to Kubelka and Munk's 0.45 within a tenth. White
+  powders hardly change wet.
+- A heap is wet by the share of it its liquid wets (the level it fills the pores to), not whole at the first drop: 0.05 g of
+  water on 2 g of sand leaves it near dry, and water poured onto it darkens it over 0.3 s, as the water comes in. The same for
+  every powder whose grains' index is known (chalk, the hydroxides, ice).
+
+## 0.1755.2 (2026-12-29, Stage 1749; a vessel outlined when hovered, held or focused)
+
+- Mended (the Judge's pictures): the outline of a vessel in the hand, pressed or tilting was a plain box, and one lifted by keys stood on the wrong place. It now follows the glass's own shape where the glass is drawn (rising, landing, turned at the lip, flipped), and a test holds the neck narrower than the body in every state.
+- Mended (the Judge's review of 1749): a vessel's outline is made once, upright, and moved and turned as it is drawn: a tilting pour's source cost 3.1 ms a frame (36.8 ms at 4x), now 0.005 ms (95th percentile); the close-zoom test reads the glass from the optical scene.
+- Mended (the Judge's second pictures): a pour's tilted source in the hand has its outline too, turned with the glass (it had none); the outline test now reads the glass from the optical scene (`Ui::optics()`), not from the ring's own geometry, standing, held, tilted past 30 degrees and carried by the keys.
+- **A pointer moving straight along the crowded shelf gets an outline at 1 of 7 stops (the card of the vessel it just left holds the hover, as on main since Stage 779; the follow-up stage "a card must not take the hover" mends it). A vessel seen very close has no outline on hover** (the Judge's ruling on the review of 10c53caaf; its own row, `closeoutline`, is for later): a hovered or held vessel whose ring would hold more than 120 thousand cells (about 2 ms) is not outlined, and its level eases to 0 and back with the zoom. A chosen vessel's ring is main's at every zoom. A ring is cut to the room's view; a centrifuge's tube held out of sight no longer takes its ring away; the joined line's way out is held frame by frame (`joined_level`).
+- `docs/TDD_1749_OUTLINE_ON_HOVER.md`. A hovered vessel gets a white outline at 0.55 strength, a chosen, held, pour-target or stirred one at full; the card shows only while the pointer (or the keys) is on its vessel. Levels ease and crossfade between vessels.
+
 ## 0.1755.1 (2026-12-29, Stage 1745; faint pour bars before the press)
 
 - `docs/TDD_1745_FAINT_POUR_BARS.md`. A held vessel over one it can pour into shows the pouring vessel's pair of bars faintly in place of the grey card; a press on a height pours down to it, a press elsewhere works as before. The rest no longer moves a running pour's bars. The fourth review's four items are mended (a key on the hidden slider pins the choices as on main; the 8 px band above the top is the top; GAME_SPEC §13.3's note; the cancel case), and two sweeps hold it: by pointer over the pair's rectangle and 12 px round it, by keys over every element of the tree. The fifth and sixth reviews' mends: a key's press is never the faint pair's (`pair_takes`), recorded in the journal (bit 32) and given back to a replay as its own flag (`replay_keys`), so names, badges and cards replay as on main; sweep B presses the bench's squares, sweep A is held by a count of probes.
