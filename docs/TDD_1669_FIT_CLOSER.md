@@ -127,6 +127,7 @@ Run on main's code by Watch: four of `test_fit_closer.cpp`'s cases pass there. T
 - passes on base: `puzzles: a beaker pressed and carried at a person's pace, held down, onto a cup and let go there asks what to pour, and poured by it; onto a free square, it stands there (Stages 1228, 1248)`: mended with `whole_view()` before the play so the vessels stand where the case was written; the carry and the pour are main's behaviour.
 - passes on base: `text player: a cup behind the storage panel, pinned open, is said to be under it, not gone; its booknote pressed again, the cup is there (Stage 1230)`: mended with a first click on view:whole so the cup is behind the panel as written; the text player's words are main's.
 - passes on base: `view: a zoom is about the cursor, from 1x to 16x, and back to all of the room (Stage 42)`: mended not to expect "fit" at the first view and the scale to stay at most FIT_MOST; the zoom law is main's.
+- passes on base: `fit: a play's press on fit rests at the fit of what is placed, the lab on its own thread as the Godot host has it, and not (Stage 1669)`: the two placed vessels' fit is 4.0x on main as on the tip (FIT_MOST); the case guards that the glide is paid by the frames of a lab on its own thread, which the stage's earlier tip broke (2.0x) and main never did.
 
 ## Found, not mended: a carried vessel jumped when the pointer left the room (not shown on main)
 
