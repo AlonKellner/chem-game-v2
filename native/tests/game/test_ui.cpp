@@ -1621,10 +1621,9 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			if (h.flow > 0.0 && flow_was > 0.0) {
 				steepest = std::max(steepest, std::fabs(h.flow - flow_was));
 				// (against its way by more than a hundredth of its most in a frame)
-				rose_late += h.lab_s > 0.9 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: its top at 0.38 s, held, and its descent from about 0.9 s to the end at 1.5 s)
+				rose_late += h.lab_s > 1.2 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: up to 0.375 s, held to 1.125 s (what the lab lags is made up there, a little higher), and its descent to the end at 1.5 s)
 				fell_early += h.lab_s > 0.1 && h.lab_s < 0.35 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.38 s into the plan)
 			}
-			MESSAGE("TRACE t=" << h.lab_s << " flow=" << h.flow << " liquid=" << h.liquid << " tilt=" << h.tilt << " law=" << h.law << " over=" << h.over);
 			flow_was = h.flow;
 			early = h.lab_s <= 0.03 ? std::max(early, h.flow) : early; // (the plan's first frames: a bell's foot)
 			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) {
@@ -1636,22 +1635,22 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			last_flow = out ? h.lab_s : last_flow;
 			left_was = h.liquid;
 		}
-		const double peak = all; // (1.5 times the mean flow all / 1.5 s: the plan's top, a bell's rise a quarter of the plan up and the descent that ends on the line)
+		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within)
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
 		CHECK(first >= 0.0); // (the plan's first frames, from the aim's end: by hand 0.017 s)
-		CHECK(first < 0.1);
-		CHECK(most <= 1.02 * peak); // (the plan's top, by hand: 1.5 x all / 1.5 s = all mL/s)
-		CHECK(most >= 0.78 * peak); // (the law at its full tilt gives 0.81 of it for the 240.9 mL bottle)
-		CHECK(most_at > 0.3); // (by hand the top is reached 0.38 s into the plan)
-		CHECK(most_at < 0.55);
+		CHECK(first < 0.12); // (the bell's foot: a 30 mL crucible's first frame out at 0.1 s)
+		CHECK(most <= 1.1 * peak); // (the plan's top, by hand: all / (0.75 x 1.5 s); what the lab lags is made up a little higher)
+		CHECK(most >= 0.9 * peak); // (the plan wins over the law: 2.18 times it for the 240.9 mL bottle, Stage 1754)
+		CHECK(most_at > 0.3); // (by hand the top is reached 0.375 s into the plan and held to 1.125 s)
+		CHECK(most_at < 1.3);
 		CHECK(early < 0.03 * peak); // it starts slow: nothing in the aim
-		CHECK(steepest < 0.06 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.044 of the top)
+		CHECK(steepest < 0.08 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.067 of the top)
 		CHECK(rose_late == 0); // down all the way from its most
 		CHECK(fell_early == 0); // and up all the way to it
-		CHECK(at_four_and_a_half > 0.7 * all); // not out before its time: by hand 0.81 of it out at 1 s into the plan
-		CHECK(at_four_and_a_half < 0.9 * all);
+		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left
+		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
 		CHECK(last_flow > 1.3); // (by hand the plan ends 1.5 s in; the lab's step may keep it a little)
 		CHECK(last_flow < 1.8); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)

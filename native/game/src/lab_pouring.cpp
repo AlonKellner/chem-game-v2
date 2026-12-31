@@ -86,7 +86,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.pour = edge;
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
-	x.plan_ml_s = -1.0;
+	x.plan_ml_s = x.plan_keep_m3 = -1.0;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -111,7 +111,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.pour = EdgeId{};
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
-	x.plan_ml_s = -1.0;
+	x.plan_ml_s = x.plan_keep_m3 = -1.0;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -3807,7 +3807,7 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		turned.runs = true;
 		const auto runs_at = [&](double tilt) {
 			turned.tilt = tilt;
-			turned.plan_ml_s = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
+			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
 			return p.runs_ml_s + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all)
 		};
@@ -3929,7 +3929,7 @@ double Lab::pour_starts(const std::string &id) const {
 		Item turned = item;
 		const auto leaves = [&](double tilt) {
 			turned.tilt = tilt;
-			turned.plan_ml_s = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
+			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
 			return (p.liquid > 0.0 && !impl_->film_holds(turned, p.runs_ml_s)) || p.solids > 0.0;
 		};
@@ -3982,6 +3982,14 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		if (!p.carried_of.empty()) {
 			const double solution = std::max(wet - x.off_m3 * 1e6, liquid_m3(x) * 1e6);
 			p.liquid = solution > 0.0 ? p.runs_ml_s / (1.0 + c.thick) * (liquid_m3(x) * 1e6 / solution) * 1e-6 : 0.0;
+		}
+		// (Stage 1754) a hand's pour is told the line: a step moves at most what is above it, however long the step, so that none goes beyond
+		if (x.plan_keep_m3 >= 0.0 && p.liquid > 0.0) {
+			const double most = std::max(liquid_m3(x) - x.plan_keep_m3, 0.0) / sim->step_seconds();
+			if (p.liquid > most) {
+				p.runs_ml_s *= most / p.liquid;
+				p.liquid = most;
+			}
 		}
 	};
 	if (!(sediment > 0.0) && !(x.swirl > 0.0)) {
