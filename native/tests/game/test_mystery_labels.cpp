@@ -124,7 +124,7 @@ TEST_CASE("mystery labels: at a person's pace: the hand presses cup 2's tag, \"a
 	CHECK(seen["label:cup_2:mystery:answer"].value.rfind("wrong: it held ", 0) == 0);
 }
 
-// (Stage 1483) puzzles 37, 45 and 52 the same way: each mystery cup wears the one guess, and solving turns each over
+// (Stage 1483; 50 since Stage 1761) puzzles 37, 45, 50 and 52 the same way: each mystery cup wears the one guess, and solving turns each over
 namespace {
 
 struct Mysteries {
@@ -154,6 +154,8 @@ const std::vector<Mysteries> &more() {
 				{ { "do", "stir" }, { "vessel", "cup_b" }, { "on", true } }, { { "do", "wait" }, { "seconds", 1800 } },
 				{ { "do", "submit" }, { "item", "cup_b" }, { "slot", 1 } } },
 			"cup_b" },
+		{ "rust_tells", "strong acid", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "cup_1", "cup_4" }, "cup_2", "acet", "chlor",
+			{ pour_all("cup_1", "jug_strong"), pour_all("cup_2", "jug_vinegar"), pour_all("cup_3", "jug_vinegar"), pour_all("cup_4", "jug_strong") }, "" },
 	};
 	return all;
 }
@@ -168,7 +170,7 @@ std::unique_ptr<lab::Ui> bench_of(const std::string &puzzle) {
 
 } // namespace
 
-TEST_CASE("mystery labels: puzzles 37 and 45's cups each wear the guess \"acid\", puzzle 52's two cups \"dissolves all the chalk\", which tell nothing until the bench is solved (Stage 1483)") {
+TEST_CASE("mystery labels: puzzles 37 and 45's cups each wear the guess \"acid\", puzzle 50's \"strong acid\", puzzle 52's two cups \"dissolves all the chalk\", which tell nothing until the bench is solved (Stage 1483)") {
 	for (const Mysteries &m : more()) {
 		CAPTURE(m.puzzle);
 		auto ui = bench_of(m.puzzle);
@@ -186,7 +188,7 @@ TEST_CASE("mystery labels: puzzles 37 and 45's cups each wear the guess \"acid\"
 	}
 }
 
-TEST_CASE("mystery labels: puzzles 37, 45 and 52 at a person's pace: the hand presses a cup's tag, \"a guess, to check\"; solved, each tag on the bench turns over, right where it was, wrong and what it held where not (Stage 1483)") {
+TEST_CASE("mystery labels: puzzles 37, 45, 50 and 52 at a person's pace: the hand presses a cup's tag, \"a guess, to check\"; solved, each tag on the bench turns over, right where it was, wrong and what it held where not (Stage 1483)") {
 	for (const Mysteries &m : more()) {
 		CAPTURE(m.puzzle);
 		auto ui = bench_of(m.puzzle);

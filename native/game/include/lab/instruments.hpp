@@ -31,6 +31,7 @@ struct Meter {
 double lagged(double reading, double truth, double dt, double tau);
 
 const std::vector<Balance> &balances(); // in data/instruments.json's order; the first is a bench's default
+const Balance *finest_balance(double load_g); // (Stage 1766) the finest that carries the load; null: none does
 const Balance *balance(std::string_view name); // null if there is none of that name
 Meter thermometer(); // °C
 Meter ph_meter();
