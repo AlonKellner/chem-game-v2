@@ -2347,7 +2347,7 @@ struct Ui::Impl {
 	// how far past its lip its stream comes down, as the hand has it (cm): it follows the stream's reach as it follows
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
-	double reach_cm = 0.0, reach_v = 0.0;
+	double reach_cm = 0.0, reach_v = 0.0, reach_goal = 0.0; // (Stage 1754: the goal the reach follows, itself lagged: its first drop's jump is no step in the hand's acceleration)
 	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
 	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
 	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's

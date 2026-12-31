@@ -2090,7 +2090,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 		} else {
 			if (hand == Hand::Approach || eased <= 0.0) {
-				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
+				reach_cm = reach_goal = lead_cm(drag); // (from the hand: what it will begin with)
 				reach_v = 0.0;
 			}
 			// (Stage 1739; Judge: by time) pressed again in the let-go's way back: if the same ease brings the turn to the pouring tilt and the hand to the pouring
@@ -2292,8 +2292,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
 		// its stream's reach, followed as its tilt is
-		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
-		reach_cm = lead_cm(drag) + (c1 + c2 * lab_seconds) * e;
+		// (Stage 1754) the goal itself lags by a first-order step (the follow's rate), so the stream's first drop, which jumps the reach's goal, is no step
+		// in the hand's acceleration: the jerk of its pose (ui.22 at 45 frames a second) is a ramp, not a hump
+		reach_goal = lead_cm(drag) + (reach_goal - lead_cm(drag)) * chem::portable::exp(-FOLLOW_RATE * lab_seconds);
+		const double w = FOLLOW_RATE, c1 = reach_cm - reach_goal, c2 = reach_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
+		reach_cm = reach_goal + (c1 + c2 * lab_seconds) * e;
 		reach_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	}
 }
@@ -2476,7 +2479,7 @@ auto Ui::Impl::stop_pouring(bool tell) -> void {
 	bar_on = false; // (Stage 345)
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
-	reach_cm = reach_v = 0.0;
+	reach_cm = reach_v = reach_goal = 0.0;
 	if (tell) {
 		act({ { "do", "unpour" }, { "item", id(drag) } });
 	}
