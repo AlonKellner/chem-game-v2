@@ -88,3 +88,27 @@ TEST_CASE("play whole_room: the carry plays' marks stand at the scales their zoo
 	CHECK(off.played.at("close") != doctest::Approx(on.played.at("close")).epsilon(0.01));
 }
 
+
+TEST_CASE("play whole_room: the room held whole is the play's own: when the play is over a person is held to the level's bounds again (Stage 1769)") {
+	auto farthest = [](bool play_first) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		if (play_first) {
+			lab::Play play;
+			REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
+			REQUIRE(play.whole_room());
+			for (int i = 0; i < 20000 && play.next(*ui, FRAME_S); ++i) {
+				ui->frame(FRAME_S);
+			}
+			CHECK_FALSE(play.next(*ui, FRAME_S)); // (over: the flag is cleared at its end)
+		}
+		for (int i = 0; i < 90; ++i) {
+			ui->zoom(600.0f, 400.0f, 0.9f);
+			ui->frame(FRAME_S);
+		}
+		return ui->view().scale;
+	};
+	CHECK(farthest(true) == doctest::Approx(farthest(false)).epsilon(0.001));
+}

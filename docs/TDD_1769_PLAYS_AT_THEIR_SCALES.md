@@ -21,14 +21,11 @@ O50's `carried_gpu` record failed.
   made again, no limit moved.
 
 fails on base (the key is not in the schema; the play is not read): play whole_room: the carry plays' marks stand at the scales their zooms make from the room whole; without the field they stand elsewhere, at a person's pace (Stage 1769)
-- Watch's finding (run 52876403464, main at e51c3b092): `puzzle 4: at a person's pace, the water layer poured off ...` (Stage 1724) failed
-  since 1669 as well: the test aimed at fixed pixels (x 1222, y 650) and 1669's fit moved puzzle 4's first view, the boundary line drawn
-  at y 893.9 now (the right-hand bar's lines at 441, 530, 630, 894, 953). The test now reads the line off the drawn bar (the second
-  lowest of the column's lines, above the chalk's slot at the foot) and aims there; its limits are as they were (0.02 g of chalk in B).
-  A person's pointer at that line pours the water and leaves the chalk (500 of 500 assertions); at y 530 0.0207 g came over, so the aim
-  is a narrow one in the new view as it was before.
-
-passes on base: puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10): a mend of the test alone: it failed on main as it stood (its fixed pixels, since 1669's fit), and it reads the line off the drawn bar now, so it passes on main's code as it did before 1669; the stage's behaviour is the whole_room case above
+- Puzzle 4's test (Stage 1724, `lab_tests.puzzle_no_room_layer_1724.1`), red on main since 1669's fit, is not in this stage: the line above the chalk on cup A's bar
+  is at y 530 in the new first view, and 0.0207 g of chalk came over there, past the puzzle's 0.02 g; that may be a real fault for a player who follows the hint,
+  and it is open as a stage of its own (Flow's). The test file is main's, letter for letter, and stays main's known red until then.
+- The flag is the play's own: `Play::next` clears it when the play is over (the case below holds a person to the level's bounds after it), and `chem_tool record`
+  refuses a play with it (a journal holds a zoom as point and factor, not the limit it was clamped by).
 
 ## The other zooming plays
 

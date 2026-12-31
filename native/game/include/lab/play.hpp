@@ -105,6 +105,7 @@ public:
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
 	// (Stage 311) `seconds`: the frame's, as the screen is about to be given it (what a person step's frames pay)
 	bool next(Ui &ui, double seconds = 1.0 / 60.0);
+	bool whole_room() const { return whole_room_; } // (Stage 1769) the play holds the room whole as its farthest view: a journal cannot say so, so chem_tool record refuses it
 	bool over() const { return at_ >= steps_.size(); }
 	// the mark of the frame last given ("" for none, or when the play is over)
 	const std::string &mark() const { return mark_; }

@@ -6,10 +6,7 @@
 
 #include <doctest/doctest.h>
 
-#include <algorithm>
 #include <cmath>
-#include <functional>
-#include <vector>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -64,18 +61,11 @@ bool met(lab::Ui &ui, const char *id) {
 TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10)") {
 	Hand h;
 	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
-	// (Stage 1769: the line is looked for where it is drawn, not at fixed pixels: the first view moved with 1669's fit)
-	float kLayers = 0.0f, kBoundary = 0.0f;
-	std::vector<float> ys; // (the right-hand bar's lines, the foot's lowest: the chalk's slot is the lowest, the boundary above it the second lowest)
+	constexpr float kLayers = 1222.0f, kBoundary = 650.0f;
+	bool line = false; // (the layers' column's boundary line between the chalk's slot and the water's is where the aim is: read off the drawn bar)
 	for (const lab::DrawCommand &c : h.ui->draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
-			ys.push_back(c.y + 0.5f);
-			kLayers = c.x + 15.1f;
-		}
+		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
 	}
-	std::sort(ys.begin(), ys.end(), std::greater<float>());
-	const bool line = ys.size() >= 2; // (the layers' column's boundary line between the chalk's slot and the water's is where the aim is: read off the drawn bar)
-	kBoundary = line ? ys[1] : 0.0f;
 	REQUIRE_MESSAGE(line, "a boundary line of the layers' column at the aim's height");
 	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
 		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);

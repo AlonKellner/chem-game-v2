@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-31, Stage 1769; carry plays at the room's scales)
 
-- `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do, so main's carry hold stands at its records again. The player's view is unchanged. No record moves.
+- `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do. Run on the runners on this branch's tip: the long tier's carry_record, carry_record_over and carry_record_poured pass; on the Mac, carried_gpu holds (7 marks, torn 4.2 % in the mean). Not run: carried_over_gpu and carried_opaque_gpu, and the other zooming plays' marks (a table is left). The flag is cleared when its play is over, and `chem_tool record` refuses a play with it. The player's view is unchanged. No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
