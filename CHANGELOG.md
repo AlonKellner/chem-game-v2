@@ -9,7 +9,9 @@
   A record that names its O50 frames holds their count, known ones counted (the close-up's 3, the slip's gain since 1759's
   four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
   quarter pixel (`lab::optics_carry_slipped`).
-  The carry hold's upright mark on the graphics card is held to its jump share as read with the slip (4.48 %, was 7.0).
+  The carried play on the graphics card is held to what it shows with the slip, the worst of three readings: the righting
+  torn 3.43 % in the mean (was 14.85), its worst frame 12.5 % (50), O50 broken in no frame (24); the pour 4.58 % (8.62), its
+  worst 13.79 % (31.25), no frame (13).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
