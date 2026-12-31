@@ -27,6 +27,8 @@ Main (e808865bf): 80 puzzles, 239 labels, 3 overlapping pairs, 1 label under the
 Main's `CHECK(chip.edge_radius == chip.radius)` and `CHECK(widest > 352)` stand as on main (the row's outline is drawn with radius 1, as its fill; one made bench more, its label of 40 wide letters, makes the list grow). Two probes read the new geometry more loosely than main read the old and are named for the ruling: `puzzle 2a` lost mark (reads the red share of the 40x22 tab, no longer a separate red cross) and the lost-line probe `c.x < 364` (was 300: the row ends at 12 + 352).
 Text starts at 48 px (was 42); the row's width is 48 + text + 64; the fill bar read is the lower edge.
 
+Also moved: `at a person's pace: nothing of a lost goal appears or vanishes in one frame` (test_puzzle_2a.cpp) reads the chip's "lost" word by `y < 200`; with a lost label wider by its tail the acid's label climbs to the room's top (the placing rule, the 01-05 row, Judge's find on the stills), so the reading now also asks the strip's own column (`x < 364`). The chip's reading is as before; a climbed label's word is not the chip's.
+
 ## Fail-first
 fails on base: goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up
 fails on base: card style: at a person's pace, a burner's knob card is the hover card's look, and a goal's chip is a square tab-and-edge with its own edge and no shadow (Stage 1652; the review's minor, Stage 1658)
