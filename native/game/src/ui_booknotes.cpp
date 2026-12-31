@@ -792,7 +792,7 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		return std::string();
 	}
 	// (Stage 1773, Judge 12-31) one rule, no lists of vessels: what counts is every species of ANY phase that is not the air's own gas
-	// and stands above 2e-5 mol per kg of the contents (the room's CO2 and its ions, ~2.5e-6, fall under by amount, not by name).
+	// and stands above 2e-5 mol per kg of the contents (the room's CO2 and its ions, ~2.5e-6, fall under by amount; dissolved CO2 itself has a limit of its own, 1e-4, below).
 	// One counts: its name. Water and one more: "X in water" (a salt's ions together are the one salt, where made_label knows it).
 	// Anything else: "a solution in water" where water is the most, else "a mixture". Never one name for a mixture.
 	constexpr double LIMIT_MOL_PER_KG = 2.0e-5;
@@ -843,9 +843,6 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 			const std::string unit = made.substr(0, at_in);
 			const size_t open = unit.rfind(" (");
 			return (open != std::string::npos && unit.back() == ')' ? unit.substr(0, open) : unit) + " in water";
-		}
-		if (!made.empty()) {
-			return made;
 		}
 	}
 	if (others_dissolved) { // (a weak acid or base: its own ions stand beside it, 80 % or more of what is dissolved is the one species)

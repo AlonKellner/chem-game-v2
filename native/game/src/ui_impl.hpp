@@ -2432,7 +2432,7 @@ struct Ui::Impl {
 	};
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
-	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
+	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated before them, so the cards lie on top (only while the notebook or the part editor is open does a frame round a panel stay on top)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
 	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant

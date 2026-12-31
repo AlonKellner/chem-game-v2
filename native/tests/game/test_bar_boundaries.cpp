@@ -2723,6 +2723,9 @@ TEST_CASE("bar boundaries: the title of a vessel is by amounts: water with the r
 	CHECK(title(R"({"water": {"g": 250}, "copper_sulfate_aq": {"mol": 0.025}})") == "copper(II) sulfate in water"); // (a bracket in the name is the name's own)
 	CHECK(title(R"({"water": {"g": 250}, "carbon_dioxide_aq": {"mol": 0.0075}})") == "carbon dioxide in water"); // (fizzy water, 0.03 mol/kg)
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}})") == "alcohol in water");
+	CHECK(title(R"({"water": {"g": 10}, "sodium_chloride_aq": {"mol": 1.0e-5}})") == "table salt in water"); // (small, dilute: not the raw "water (H2O)")
+	CHECK(title(R"({"water": {"g": 250}, "calcium_chloride_aq": {"mol": 0.025}})") == "calcium chloride in water");
+	CHECK(title(R"({"water": {"g": 250}, "copper_nitrate_aq": {"mol": 0.025}})") == "copper(II) nitrate in water"); // (a formula with brackets of its own)
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}, "acetone": {"g": 10}})") == "a solution in water");
 	CHECK(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})") == "a mixture");
 }

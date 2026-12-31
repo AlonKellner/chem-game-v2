@@ -8233,7 +8233,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
   a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
   layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
-  the vessel (the heaviest thing's everyday name; a solution by what is dissolved, "... in water"; none where the bench
+  the vessel (by amounts, species counted above 2e-5 mol per kg of the contents, the air's own gases never, dissolved CO2 from 1e-4: one counted, its everyday name; water and one more, "X in water"; else "a solution in water" where water is the most, or "a mixture"; none where the bench
   hides the contents, nor for an empty vessel); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
   holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
   counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
