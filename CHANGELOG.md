@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1776.0 (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
+
+- `docs/TDD_1776_SECRET_CARD.md`. A vessel's hover card and bar no longer tell, on a secret bench, the species, the grams or the mL its
+  bench keeps, until it is solved (`paint_item_card`).
+
 ## 0.1775.3 (2026-12-30, Stage 1765; the close-up carry record)
 
 - `docs/TDD_1765_CLOSE_UP_RECORD.md`. A bottle tilted, held and righted seen close (poured's near marks, twice the scale) is

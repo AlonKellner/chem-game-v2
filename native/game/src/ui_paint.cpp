@@ -747,7 +747,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		}
 		if (faint_last && !pour) { // (the last pair stands while it eases out)
 			faint_paint = true;
+			bar_hides_mL = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(faint_last->item)].id, "volume"); // (Stage 1776: the faint bar writes a bed's and a surface's mL only where the bench tells the volume)
 			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
+			bar_hides_mL = false;
 			faint_paint = false;
 		}
 		// (the press that kept it: its pair 62 % to whole, the target's in, over VEIL_EASE_S)
@@ -1364,7 +1366,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (g->nominal_ml > 0.0) {
 		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
 	}
-	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
