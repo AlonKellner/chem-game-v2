@@ -281,6 +281,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
+
+## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
+
+- A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip
+  than is in it. Before, its flow came from its height of liquid alone, and an empty one ran on, heard, with nothing in it.
+
+## 0.1793.0 (2026-12-31, Stage 1793; cool the water first, then add the grains)
+
+- "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
+  water dissolves the grains. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
+## 0.1791.0 (2026-12-31, Stage 1791; the hints say what to stir)
+
+- "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
+  Five other puzzles' hints and explanations name the vessel to stir. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
 ## 0.1789.2 (2026-12-31, Stage 1787; a vessel's title is its purity share, name and formula)
 
 - `docs/TDD_1787_TITLE_SHARE.md`. The contents title reads "90 % water H2O" (share of all the contents, everyday name, formula small); "100 %" is written only for a vessel with nothing else in it (an invariant over every vessel of every bench and puzzle, with a self-test); a withheld title says "hidden". A tube in a rack or on a black card is drawn with it in a hand.

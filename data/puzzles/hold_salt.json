@@ -176,13 +176,13 @@
 			"kind": "vessel",
 			"glassware": "beaker",
 			"volume_ml": 50,
-			"wall": "glass",
+			"wall": "fused_silica",
 			"wall_g": 40,
 			"at": [
 				23,
 				23
 			],
-			"label": "dish"
+			"label": "quartz dish"
 		},
 		{
 			"id": "jug_salt",

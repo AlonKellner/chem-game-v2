@@ -122,7 +122,10 @@ auto Lab::Impl::set_outlets() -> void {
 		} else {
 			// (The air between) through the air, landing when its fall is over: the outlet's own drain carries nothing
 			Outflow out;
-			out.law = rate;
+			// (Stage 1794) no more than is in it can leave: run empty, it has no stream, and no drop hangs of what is gone
+			out.left = std::max(liquid_m3(x), 0.0);
+			x.owed_m3 = out.left > 0.0 ? x.owed_m3 : 0.0;
+			out.law = out.left > 0.0 ? rate : 0.0;
 			out.bore_cm = g->tip_bore;
 			out.rim_cm = 0.5 * g->tip_bore + TIP_GLASS;
 			aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to);
