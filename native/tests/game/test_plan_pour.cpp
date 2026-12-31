@@ -120,3 +120,46 @@ TEST_CASE("plan pour: the natural time of a full vessel by the law alone, for th
 		CHECK(natural > 0.0);
 	}
 }
+
+// (Stage 1754, Judge 2026-12-31) a pour saved at its half and loaded ends at the same line: the plan's flow, line and end are
+// each frame's command, not saved, so the loaded lab, given the same commands, continues as the one that was not saved
+TEST_CASE("plan pour: a pour saved at its half and loaded ends where the unsaved one does, never beyond the line (Stage 1754)") {
+	const V &v = VESSELS[0];
+	char text[900];
+	std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+		{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 2000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+		{"id": "acid", "at": [18, %d], "kind": "vessel", "volume_ml": %d, "wall": "glass", "glassware": "%s", "wall_g": %d, "contents": {"water": {"g": %g}}}]})", v.row, v.ml, v.kind, v.wall, v.water_g);
+	std::string why;
+	std::unique_ptr<lab::Lab> a = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(a != nullptr, why);
+	REQUIRE_MESSAGE(a->command(R"({"do": "hold", "item": "acid", "over": "flask"})", why), why);
+	const double all = liquid_of(*a, "acid"), asked = all * 0.5, dt = 1.0 / 60.0, plan_s = 1.5;
+	std::unique_ptr<lab::Lab> b;
+	double tilt = a->pour_starts("acid");
+	for (int k = 0; k < static_cast<int>((plan_s + 0.4) / dt); ++k) {
+		for (std::unique_ptr<lab::Lab> *lp : { &a, &b }) {
+			if (!*lp) {
+				continue;
+			}
+			lab::Lab &l = **lp;
+			const double left = asked - (all - liquid_of(l, "acid")) - l.pour_plan_ran("acid").owed_ml;
+			const double flow = lab::pour_plan_flow(left, k * dt, plan_s, dt);
+			double t2 = l.pour_tilt("acid", flow, tilt);
+			t2 = t2 >= 0.0 ? std::max(t2, l.pour_starts("acid")) : 1.0;
+			if (lp == &a) {
+				tilt = t2;
+			}
+			char c[200];
+			std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": %.17g, "flow": %.17g, "keep": %.17g})", std::min(tilt, 1.0), std::max(flow, 0.0), all - asked);
+			REQUIRE_MESSAGE(l.command(c, why), why);
+			REQUIRE_MESSAGE(l.run(lab::STEP_TICKS, why), why);
+		}
+		if (k == static_cast<int>(0.5 * plan_s / dt)) {
+			b = lab::Lab::load(a->save(), why);
+			REQUIRE_MESSAGE(b != nullptr, why);
+		}
+	}
+	CHECK(liquid_of(*b, "flask") == doctest::Approx(liquid_of(*a, "flask")).epsilon(1e-9));
+	CHECK(liquid_of(*b, "flask") <= asked + 1e-9);
+	CHECK(liquid_of(*b, "flask") >= asked - 0.3);
+}
