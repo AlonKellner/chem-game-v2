@@ -2272,12 +2272,11 @@ struct Ui::Impl {
 	// - Pours, by the lab's clock: the plan below, its tilt followed as a hand follows what it means, critically
 	//   damped at FOLLOW_RATE (no jump in how fast it turns: into its full tilt too), never back while the button is
 	//   held
-	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
 	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
 	//   (`return_share`, the approach's mirror)
 	// - (Stage 345) Waits, by the lab's clock: at the pouring place, nothing meant to run (what ran dies away as Back's
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
-	enum class Hand { Approach, Pours, Back, Return, Waits };
+	enum class Hand { Approach, Pours, Return, Waits };
 	Hand hand = Hand::Approach;
 	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
 	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time

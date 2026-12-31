@@ -1601,7 +1601,7 @@ double ease_seconds(double at, double vel, double to, double acc, double cap) {
 
 auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	// from where it is and as fast as it turns and moves now (a share a screen second)
-	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
+	const bool by_lab = hand == Hand::Pours;
 	const bool from_ease = hand == Hand::Return && soft_move;
 	const bool was_approach = hand == Hand::Approach; // (Stage 1739; review: a release in the way back after a press goes on at the speed it has, no frame of stopping)
 	move_tilt_v = by_lab ? tilt_v * rate : move_v;
@@ -2077,14 +2077,12 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		faint_aim_y = -1.0f;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
-		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
+		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Pours || hand == Hand::Waits)) {
 			// (pressed again as what it poured died away: it pours on from there; with a bar, once it has held)
 			if (bar_on) {
-				if (hand != Hand::Back) {
-					back_ml_s = runs_ml_s;
-					back_tilt = tilt;
-				} // (Stage 1673: pressed while it dies away, the dying-away goes on on its own curve: what it means does not step down to what runs now over again)
-				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
+				back_ml_s = runs_ml_s;
+				back_tilt = tilt;
+				wait_since = BACK_SECONDS;
 				hand = Hand::Waits;
 			} else {
 				hand = Hand::Pours;
@@ -2186,16 +2184,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			const double was = tilt; // (nothing left in it: it comes to rest where it is)
 			follow(tilt);
 			tilt = std::max(tilt, was);
-		}
-	} else if (hand == Hand::Back) {
-		back_since += lab_seconds;
-		if (lab_seconds > 0.0 && liquid && back_since < BACK_SECONDS) {
-			// to the tilt its law gives what is meant to run still, and no further on than it was let go at
-			const double at = back_since / BACK_SECONDS, means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
-			follow(std::min(back_tilt, aim_tilt));
-		} else if (lab_seconds > 0.0 || !liquid) {
-			begin_move(Hand::Return, rate);
 		}
 	}
 	if (hand == Hand::Approach || hand == Hand::Return) {
