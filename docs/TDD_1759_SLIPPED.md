@@ -110,6 +110,7 @@ the Judge asked; the quick start had none.
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
+  Since 1739's let-go (below, "tear.9 after 1739's let-go"): the slip's own promise, on both marks, and the tears no worse.
 - After the review of d4cc16e08: `tear: a body's turns are counted in a row over the screen's frames one after another ... (Stage
   1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
   (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
@@ -297,3 +298,30 @@ GPU lock held through each run, the load stamped at every turn. Terms set by the
 The mean of the 24: whole **+0.12 %** (standard error 0.72), near **+0.43 %** (0.73): both within their limits.
 
 passes on base: ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739): the case is Stage 1739's and judges its let-go, which main has had since 02:07Z (fae7b8c19); this stage only starts its loop at the let-go's own frame (the review's major), at the same limits, so main's let-go meets it too
+
+## tear.9 after 1739's let-go: the slip's own promise (2026-12-31)
+
+The train (42b83285a) failed on tear.9 alone: with 1739's let-go merged, the far righting at four times the frame broke
+O50 in no frame with the slip and none without (12 % at worst both ways), so "fewer broken with the slip" had nothing to
+see. The Judge set the course before any run: (a) the close righting ("upright near"), the same checks, run once; if it
+too showed nothing, the slip's own promise, which no play has to be lucky for; no third variant.
+
+(a), on a runner at every sample (run 52887581323; the train's LAB_SPARSE=3 was not passed on): the close righting broke O50 in no frame with the slip and none
+without (11.9 % and 12.4 % at worst; 13.4 % and 13.8 % on the Mac); 8,630 slipped in a frame at most, past the 4096
+bound. The case took 1016 s there, most of it the close box (a close mark's body reaches past the screen's edges: the
+box is now held to the screen; unheld, the case crashed).
+
+The same run found O42 firing on its frames: "a pixel has waited 17 (18) frames to be coloured again (the longest stride
+is 8)". Counted on both frames of the same run: **18 frames with the slip, longest wait 18; 18 without, longest wait
+18** (4× over five frames, on the Mac at LAB_SPARSE=3); at the play's own pace, 5 frames each, longest wait 9 each. The slip does not cause it:
+main's, a finding dated 2027-01-05, Artifact's first that day. The lead, read and not run: every `colour_turn` stride is
+a power of two on one tile phase, so their turns nest; `interleaved_turn`'s are not, its shear changing with the stride
+(1, 2, 3 for 2, 4, 8), so an over-another pixel whose urgent stride changes from frame to frame, or that goes between
+interleaved and tile turns, can miss its turn for more than eight frames (Stage 583's).
+
+tear.9 now holds the slip's promise: without the slip, the carried pixels it marks (`carry_slipped`: a quarter pixel or
+more behind their part) wait past the frame; with it, none waits in a frame whose slipped count is within the bound.
+The CPU counts them whether the slip is on or off (`OpticsFrames::behind`, `behind_waiting`, a study's count: a pixel's
+mark holds while it keeps the state its carry gave it, until it is traced; the GPU has no such count). The tears are
+checks of no harm, far righting and tilt: with the slip none worse than without. The close righting is left out for its
+time (1016 s); its readings are above.

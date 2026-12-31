@@ -1268,6 +1268,10 @@ public:
 	// MOVED_A_FRAME, past it in turns)
 	int64_t slipped() const { return static_cast<int64_t>(slipped_); }
 	int64_t slipped_waiting() const { return slipped_waiting_; } // (and of them those left waiting, past the bound)
+	// (a study's, the CPU's: the pixels the slip marks whether it is on or off, and of them those left waiting; off, they
+	// wait as the moved ones they then are)
+	int64_t behind() const { return behind_; }
+	int64_t behind_waiting() const { return behind_waiting_; }
 	double ray_points() const { return ray_points_; }
 	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
@@ -1320,6 +1324,7 @@ private:
 	int64_t urgent_kept_ = 0, urgent_waiting_ = 0;
 	double slipped_ = 0.0; // (Stage 1759)
 	int64_t slipped_waiting_ = 0;
+	int64_t behind_ = 0, behind_waiting_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;

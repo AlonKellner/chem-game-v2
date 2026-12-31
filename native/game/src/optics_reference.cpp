@@ -2804,6 +2804,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	urgent_waiting_ = f.urgent_waiting;
 	slipped_ = f.slipped;
 	slipped_waiting_ = f.slipped_waiting;
+	behind_ = f.behind;
+	behind_waiting_ = f.behind_waiting;
 	rested_ = f.rested;
 	laid_ = f.laid;
 	++frame_;
