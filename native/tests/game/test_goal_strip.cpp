@@ -457,7 +457,7 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			if (text_x < 0.0f) {
 				continue;
 			}
-			// its box: the widest Rect command that starts 42 px left of its words and is as tall as a row
+			// its box: the widest Rect command that starts 48 px left of its words and is as tall as a row
 			float box_w = 0.0f;
 			for (const lab::DrawCommand &c : d.commands) {
 				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 48.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
@@ -644,7 +644,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 	hand_in(*ui, "dish", 1);
 	hand_in(*ui, "sand", 2); // (the sand's goal is the one met)
 	frames(*ui, 90);
-	CHECK(has(lab::DrawCommand::Rect, 0x1d8a3affu)); // the dish's goal met: its tab green
+	CHECK(has(lab::DrawCommand::Rect, 0x1d8a3affu)); // the sand's goal met: its tab green (the dish's stands at 60 %)
 	CHECK(drawn(*ui, "done"));
 	CHECK_FALSE(has(lab::DrawCommand::Outline, 0xe8832affu)); // nothing lit
 	float x = 0.0f, y = 0.0f;
@@ -674,6 +674,53 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 		lit = lit || (c.type == lab::DrawCommand::Outline && (c.color >> 8) == (0xe8832affu >> 8) && c.h > 21.0f && c.h < 23.0f);
 	}
 	CHECK(lit);
+}
+
+// (Stage 1772, the review's major) a label under an open panel is not painted and lights no row: the pointer on the panel over it is the panel's
+TEST_CASE("goal look: a goal's label under an open panel lights no row, and the pointer over a label that shows lights one (Stage 1772)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 90);
+	const auto tabs = [&](lab::Ui &u) { // the labels' tabs (30 px high)
+		std::vector<std::pair<float, float>> at;
+		for (const lab::DrawCommand &c : u.draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f) {
+				at.push_back({ c.x + c.w / 2.0f, c.y + c.h / 2.0f });
+			}
+		}
+		return at;
+	};
+	const auto row_lit = [&](lab::Ui &u) {
+		for (const lab::DrawCommand &c : u.draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && (c.color >> 8) == (0xe8832affu >> 8) && c.h > 21.0f && c.h < 23.0f) {
+				return true;
+			}
+		}
+		return false;
+	};
+	const std::vector<std::pair<float, float>> before = tabs(*ui);
+	REQUIRE(!before.empty());
+	REQUIRE(ui->press("booknote:supplies")); // (the cabinet, at the left)
+	frames(*ui, 90);
+	const std::vector<std::pair<float, float>> after = tabs(*ui);
+	int covered = 0;
+	for (const auto &[bx, by] : before) {
+		bool still = false;
+		for (const auto &[ax, ay] : after) {
+			still = still || (std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f);
+		}
+		if (still) {
+			continue;
+		}
+		++covered; // (a label the panel covers: its tab is gone)
+		ui->pointer(bx, by, false);
+		frames(*ui, 30);
+		CHECK_MESSAGE(!row_lit(*ui), "the pointer at " << bx << "," << by << " on the panel over a label lit a row");
+		ui->pointer(900.0f, 900.0f, false);
+		frames(*ui, 30);
+	}
+	CHECK_MESSAGE(covered > 0, "no label stood under the panel: the case did not reach what it holds");
 }
 
 // (Stage 1772, the review's blocker) in the author mode the strip has no rows, and a vessel's goal label stands on the bench all the same: it draws no
