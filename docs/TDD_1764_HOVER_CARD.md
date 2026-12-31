@@ -49,3 +49,5 @@ passes on base: dropper: at a person's pace: standing at its mark by instruments
 
 ## Open (named, not built)
 Rule 4 asked that a card be placed so it covers no neighbour where there is room. Not built: the bench's cards (about 570 px wide) cover a neighbour on the tightest shipped benches whichever side they stand; the controls exception above is what keeps them reachable. The Judge to say whether a placement stage is wanted.
+
+What a player may meet (Judge, 2026-12-31; no code): a hand that goes straight back across a card's own body loses the card where a vessel lies hidden under it, since the neighbour under the pointer wins (rule 4: a card must not make its neighbour unreachable). The card hand case found it: its first calm route crossed the card's middle and the card went at frame 370; along the card's top, down its edge and across at the vessel's height it holds. Screen's compact card (S3) is much smaller; Judge looks again there at whether it still happens.
