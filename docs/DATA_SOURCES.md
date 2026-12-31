@@ -1035,8 +1035,19 @@ maker rates it to, quenched in water at 20 C (Stage 714)`.
 | Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K); its strength borosilicate's (**stand-in**): cracks at about 550 K in water | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the materials test |
 | A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
 
-Every shelf item is borosilicate still (a crucible porcelain): soda-lime and fused silica are kinds a later stage may
-give a vessel.
+Every shelf item is borosilicate still (a crucible porcelain); soda-lime is a kind a later stage may give a vessel, and
+fused silica is a puzzle's dish (below).
+
+## Fused silica (Stage 1795)
+
+A wall species of its own, `fused_silica`: the clear dish of puzzles 27 and 41, boiled dry over the bare flame.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Conductivity, heat capacity, density | 1.3 W/(m K), 45.3 J/(mol K), 2.203 g/cm³ | the row above (Wikipedia, Fused quartz) | the materials test |
+| Its refractive index | n² − 1 = Σ B λ²/(λ² − C), λ in µm: B 0.6961663, 0.4079426, 0.8974794; √C 0.0684043, 0.1162414, 9.896161 | Malitson 1965, *J. Opt. Soc. Am.* 55, 1205, at 20 °C, 0.21 to 3.71 µm, as refractiveindex.info gives it (read 2026-12-31) | `measured: fused silica bends light as Malitson measured it` |
+| In the long-wave infrared | the table the lab's glass already has | Kitamura et al. 2007: fused silica's own | — |
+| Its emittance | the glass's | **Estimated (stand-in)**: none read for a vessel of it | — |
 
 ## Glass and stoppers under pressure (Stage 28)
 

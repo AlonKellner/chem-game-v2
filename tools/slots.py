@@ -1035,7 +1035,11 @@ def run(argv):
             heal_deps(opts["build"], name)
             env = tree_env(opts["build"], env)
         # (Stage 1586) its memory watched and capped; paused while the machine is short of it (not the user's own)
-        rc, peak = memory_cap.run_job(cmd, env=env, name=name, pauses=not USER, again=wider if narrow else None)
+        woken = playing.Woken() if times(name) else None  # (Stage 1797)
+        rc, peak = memory_cap.run_job(cmd, env=env, name=name, pauses=not USER, again=wider if narrow else None, stop=woken)
+        if woken and woken():
+            woke_said(name)
+            rc = playing.WOKE_RC
     except KeyboardInterrupt:
         rc = 130
     finally:
@@ -1102,7 +1106,7 @@ def other_godots(own=None, headless=False):
             pid, seen = procs[pid][0], seen + 1
         return False
     return [(pid, cmd) for pid, (_, cmd) in procs.items()
-            if is_godot(cmd, headless) and not (own and under(pid, own))]
+            if is_godot(cmd, headless) and not (own and under(pid, own)) and playing.asleep(pid) is None]  # (Stage 1797: asleep it draws nothing)
 
 
 # (Stage 373) The GPU's queue: short runs (a look someone waits for) before long measurements (batches of timings),
@@ -1110,6 +1114,22 @@ def other_godots(own=None, headless=False):
 # short runs that asked after it. The hold itself stays the one exclusive flock: nothing runs beside a measurement.
 GPU_SHORT = ("screenshots", "gpu-parity", "prism-shots")  # the Makefile's targets: one look, waited for
 GPU_LONG = ("pass-times", "pass-cost", "compile-cost")    # measurements, run in batches (census: pass-times)
+CPU_TIMES = ("pace-", "times-record")  # (Stage 1797) the runs that time or count the processor
+
+
+def times(name, cls=None):
+    """(Stage 1797) Whether a run measures time (CLS: a GPU run's class; None: a run on the slots): ended, and nothing of it
+    kept, where a game that slept as it began wakes. A picture's run ends by its own limit; the smells' long ones time nothing."""
+    word = (name or "").split(" ")[0]
+    if cls is None:
+        return word.startswith(CPU_TIMES)
+    return word in GPU_LONG or (cls == "long" and not word.startswith("smell"))
+
+
+def woke_said(name):
+    print(f"!! slots: {name}: {playing.WOKE}: ended, its timings thrown away", file=sys.stderr, flush=True)
+
+
 GPU_SHORT_S = 120.0   # a name neither lists: short when its past runs' median is under this
 GPU_STARVE_S = float(os.environ.get("SLOTS_GPU_STARVE_S") or 900)
 GPU_PASS_MOST = int(os.environ.get("SLOTS_GPU_PASS_MOST") or 3)
@@ -1414,8 +1434,12 @@ def gpu(argv):
         print(f"slots: {name}: the GPU back after {away:.0f} s given to those waiting", file=sys.stderr, flush=True)
 
     try:
-        rc = held_run(cmd, holder, name, poll_s=min(5.0, GPU_POLL_S), between=give_way, peaks=peaks)
+        woken = playing.Woken() if times(name, cls) else None  # (Stage 1797)
+        rc = held_run(cmd, holder, name, poll_s=min(5.0, GPU_POLL_S), between=give_way, peaks=peaks, stop=woken)
         rc = 128 - rc if rc < 0 else rc  # (a run ended by a signal: as a shell says it, 128 and the signal)
+        if woken and woken():
+            woke_said(name)
+            rc = playing.WOKE_RC
     except KeyboardInterrupt:
         rc = 130
     finally:
@@ -1501,10 +1525,10 @@ def quiet_start(quiet, others, now=time.time, sleep=time.sleep, most=None):
         sleep(min(5.0, max(0.5, quiet / 10)))
 
 
-def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.0, between=None, peaks=None):
+def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.0, between=None, peaks=None, stop=None):
     """(Stage 448) CMD run holding the GPU (GPU_HELD: the runs it makes pass straight through), ended past the
     holder's "until" (renew moves it): its return code. (Stage 641) BETWEEN, at each poll: where one of its turns asks
-    it, the GPU given way and taken back."""
+    it, the GPU given way and taken back. (Stage 1797) STOP, at each poll: once true the run is ended."""
     cmd, env = quiet_godot.quieted(cmd, dict(os.environ))  # (Stage 516) its Godot's window is never shown
     p = popen(cmd, env=dict(env, GPU_HELD="1", GPU_HOLDER=holder, GPU_HOLDER_PID=str(os.getpid())))
     ending = None
@@ -1520,6 +1544,9 @@ def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.
             looked = now()
             if (rc := watch.look()) is not None:
                 return rc
+        if stop is not None and stop():
+            memory_cap.end_tree(p.pid)
+            return p.wait()
         if between is not None and ending is None:
             between()
         until = (read_json(holder, {}) or {}).get("until")
@@ -2036,6 +2063,76 @@ def self_test_856():
         assert waiter.returncode == 0 and "ran" in out, (waiter.returncode, out, err)
 
 
+def self_test_1797():
+    """A process of its own for our game, asleep and awake by its file: asleep, a GPU run starts beside it and the play hold has
+    nothing; awake, none starts and the hold has its slots, let go within its loop once it sleeps. Woken, a run that times is
+    ended and says so, on the GPU and on the slots; a picture's goes on to its end; and one beside a game asleep all along is kept."""
+    import tempfile
+    assert times("pass-times x (s)", "short") and times("carry-gpu (s)", "long") and times("pace-hold@fizz") and times("times-record")
+    assert not times("screenshots (s)", "short") and not times("smell-e0 (s)", "long") and not times("study carry x") and not times("core")
+    me = [sys.executable, "-I", os.path.abspath(__file__)]
+    with tempfile.TemporaryDirectory() as d:
+        game = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+        slept, mark = os.path.join(d, "asleep", str(game.pid)), os.path.join(d, "mark")
+        os.mkdir(os.path.dirname(slept))
+        env = dict(os.environ, SLOTS_DIR=d, PLAYING=f"game:{game.pid}", PLAYING_ASLEEP=os.path.dirname(slept), PLAYING_FLAG=os.path.join(d, "none"),
+                   PLAYING_GAMES=os.path.join(d, "none"), PLAYING_ASKED_S="0.05", SLOTS_GPU_POLL_S="0.05", SLOTS_PLAY_HOLD_POLL_S="0.1",
+                   LOCAL_SLOTS="10", SLOTS_PLAYING="4", LOCAL="only", REASON="a test", MEMORY_TELL="0", MEMORY_FREE_FILE=os.path.join(d, "memory"))
+        for k in ("GPU_HELD", "SLOTS_HELD", "SLOTS_USER", "SLOTS_GPU_CLASS"):
+            env.pop(k, None)
+        with open(env["MEMORY_FREE_FILE"], "w") as f:
+            f.write("90")
+
+        def asleep(yes):
+            open(slept, "w").close() if yes else unlinked(slept)
+
+        def until(what, most=30):
+            t0 = time.time()
+            while not what() and time.time() - t0 < most:
+                time.sleep(0.02)
+            return what()
+
+        def begun(argv, seconds):
+            """ARGV's run started beside the sleeping game, once its command goes."""
+            unlinked(mark)
+            asleep(True)
+            step = f"import time; open({mark!r}, 'w').close(); time.sleep({seconds}); print('to its end')"
+            p = subprocess.Popen([*me, *argv, "--", sys.executable, "-c", step], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            assert until(lambda: os.path.exists(mark)), "asleep: it starts"
+            return p
+
+        hold = None
+        try:
+            for argv in (["gpu", "--name", "pass-times x", "--quiet", "0"], ["run", "--slots", "1", "--kind", "test", "--name", "pace-hold"]):
+                p = begun(argv, 60)
+                asleep(False)
+                out, err = p.communicate(timeout=60)
+                assert p.returncode == playing.WOKE_RC and playing.WOKE in err and "to its end" not in out, (argv, p.returncode, out, err)
+            p = begun(["gpu", "--name", "screenshots x"], 1)
+            asleep(False)
+            out, err = p.communicate(timeout=60)
+            assert p.returncode == 0 and "to its end" in out and playing.WOKE not in err, (p.returncode, out, err)
+            unlinked(mark)
+            waits = subprocess.Popen([*me, "gpu", "--name", "screenshots y", "--", sys.executable, "-c", f"open({mark!r}, 'w').close()"], env=env,
+                                     stderr=subprocess.PIPE, text=True)
+            assert "a person plays" in waits.stderr.readline() and not os.path.exists(mark), "awake: no new run"
+            asleep(True)
+            waits.communicate(timeout=60)
+            assert waits.returncode == 0 and os.path.exists(mark), "asleep: it goes on"
+            out, err = begun(["gpu", "--name", "pass-times x"], 0.5).communicate(timeout=60)
+            assert "to its end" in out and playing.WOKE not in err, "asleep to the end: kept"
+            asleep(False)
+            hold = subprocess.Popen([*me, "play-hold"], env=env)
+            assert until(lambda: play_held(d) == 6), "awake: the hold has its six"
+            asleep(True)
+            assert until(lambda: play_held(d) == 0), "asleep: let go"
+        finally:
+            for x in (hold, game):
+                if x is not None:
+                    x.terminate()
+                    x.wait()
+
+
 def self_test_1590():
     """While a person plays the hold has six slots and the GPU's lock, which a copy from before 1586 finds taken; a run of
     this copy has its four; the user's GPU run goes at once; the game closed, all is let go."""
@@ -2262,6 +2359,7 @@ def self_test():
     os.environ["PLAYING"] = "0"  # (Stage 1586: nor does who plays here, now, matter to them)
     self_test_1590()
     self_test_1602()
+    self_test_1797()
     self_test_1586()
     self_test_883()
     self_test_856()

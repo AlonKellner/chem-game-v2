@@ -283,6 +283,22 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1797.0 (2026-12-31, Stage 1797; a game asleep is nobody playing)
+
+- `docs/TDD_1797_ASLEEP_IS_AWAY.md`. A game started by `make run` tells this Mac's tools while it sleeps, so tests, builds and
+  screenshots go on beside it as if it were closed. Once it wakes no new run starts, and a run that measures time is ended and
+  thrown away. A shipped game writes nothing. No record moves.
+
+## 0.1795.1 (2026-12-31, Stage 1792; tags and a title stand over every vessel)
+
+- Over every vessel with something in it, at rest: its readings (volume, temperature, pH, mass, each with an up or down trend) as small tags, and the contents title under them (a rack tube: the title only). Crowded: the tags give way, then the title steps up. Look stage (SHOW_FIRST.md): rough, hover bars next.
+
+## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
+
 ## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
 
 - A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip

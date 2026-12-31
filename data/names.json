@@ -17,6 +17,7 @@
 		{"scientific": "copper(II) sulfate trihydrate", "species": ["copper_sulfate_trihydrate"]},
 		{"scientific": "copper(II) sulfate monohydrate", "species": ["copper_sulfate_monohydrate"]},
 		{"everyday": "glass", "scientific": "silica glass", "species": ["glass"]},
+		{"everyday": "quartz glass", "scientific": "fused silica", "species": ["fused_silica"]},
 		{"everyday": "latex", "scientific": "polyisoprene", "species": ["latex"]},
 		{"everyday": "caustic soda", "scientific": "sodium hydroxide", "species": ["sodium_hydroxide_aq"]},
 		{"scientific": "sodium sulfate", "species": ["sodium_sulfate_aq", "sodium_sulfate"]},

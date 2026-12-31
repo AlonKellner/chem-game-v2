@@ -772,9 +772,9 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 }
 
 // (Stage 1787) a contents title (a vessel's, a layer's): "" where nothing is in it, "hidden" where the bench withholds the contents
-Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v) const {
+Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v, bool hint) const {
 	if (view.instruments || (view.secret && view.limits.hides(v.id, "contents"))) {
-		return Title{ std::string(), "hidden", std::string() };
+		return Title{ std::string(), "hidden", std::string(), std::string() };
 	}
 	std::vector<SubstanceView> in;
 	for (const SubstanceView &s : v.contents) {
@@ -783,7 +783,12 @@ Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v) const {
 		}
 	}
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
-	return contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
+	int others = 0;
+	Title t = contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"), &others);
+	if (hint && others > 0) {
+		t.more = "+" + std::to_string(others);
+	}
+	return t;
 }
 
 std::string Ui::Impl::share_words(double share) {
@@ -802,7 +807,7 @@ std::string Ui::Impl::share_words(double share) {
 	return buf;
 }
 
-Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden) const {
+Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden, int *others) const {
 	// (Stage 1787, the user's 12-31 rule) one rule for a vessel and a layer: the species with the most mass, its share of the mass of
 	// everything in (a solid too), its everyday name, its formula small beside it. "100 %" is said only where nothing else is in it at all
 	// but the air's dissolved gases and the water's own ions; anything else, however little, is under: 99.9 %, 99.99 %, >99.99 %.
@@ -895,7 +900,7 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 		if (biggest == nullptr) {
 			return Title{};
 		}
-		return Title{ strength_hidden ? std::string("? %") : std::string("100 %"), name_of(biggest->species), biggest->formula };
+		return Title{ strength_hidden ? std::string("? %") : std::string("100 %"), name_of(biggest->species), biggest->formula, std::string() };
 	}
 	for (const Entry &e : entries) {
 		pure = pure && (&e == top);
@@ -903,6 +908,9 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 	double total_g = 0.0; // (what weighs: not the air's gases dissolved, nor water's own ions, which "pure" lets stand)
 	for (const Entry &e : entries) {
 		total_g += e.g;
+	}
+	if (others != nullptr) {
+		*others = static_cast<int>(entries.size()) - 1; // (Stage 1792: what the title leaves out)
 	}
 	Title t;
 	t.name = top->name;
@@ -916,6 +924,9 @@ float Ui::Impl::title_width(const Title &t, float size) const {
 	if (!t.formula.empty()) {
 		w += 4.0f + static_cast<float>(lab::typeset::width(t.formula, size * 0.72f, lab::typeset::Face::Regular));
 	}
+	if (!t.more.empty()) {
+		w += 5.0f + static_cast<float>(lab::typeset::width(t.more, size * 0.72f, lab::typeset::Face::Bold));
+	}
 	return w;
 }
 
@@ -925,6 +936,11 @@ void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t col
 	if (!t.formula.empty()) { // (small, and low: the formula as a subscript beside the name)
 		const float w = static_cast<float>(lab::typeset::width(lead, size, lab::typeset::Face::Bold));
 		text(x + w + 4.0f, baseline + size * 0.22f, t.formula, DIM, size * 0.72f);
+	}
+	if (!t.more.empty()) { // (the hint that there is more: hover tells)
+		const float lead_w = static_cast<float>(lab::typeset::width(lead, size, lab::typeset::Face::Bold));
+		const float form_w = t.formula.empty() ? 0.0f : 4.0f + static_cast<float>(lab::typeset::width(t.formula, size * 0.72f, lab::typeset::Face::Regular));
+		bold(x + lead_w + form_w + 5.0f, baseline - size * 0.18f, t.more, GUIDE, size * 0.72f);
 	}
 }
 
@@ -961,8 +977,8 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const std::string which = hidden ? std::string() : one ? std::string() : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
 	// (Stage 1787) a layer's title is its own, by the one rule; the instruments' bench withholds it too, as "hidden"
 	const bool withheld = hidden || view.instruments;
-	const Title named = withheld ? Title{ std::string(), "hidden", std::string() } : contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
-	const Title title = !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : which, std::string() };
+	const Title named = withheld ? Title{ std::string(), "hidden", std::string(), std::string() } : contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
+	const Title title = !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : which, std::string(), std::string() };
 	const std::string sub = !named.empty() && !which.empty() ? which : std::string();
 	constexpr size_t MOST_ROWS = 8;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
@@ -1072,6 +1088,7 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_cards.clear();
 	hud_bars.clear();
 	focus_cards_from = list.commands.size();
+	paint_vessel_tags(); // (Stage 1792) the title and readings stand over every vessel, hovered or not
 	for (const int i : hud_items()) {
 		paint_item_card(i);
 	}
@@ -1218,33 +1235,6 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar_hides_mL = false;
 			hud_bars.emplace_back(i, bar);
 			paint_slot_card(i, Rect{ x, y, w, h });
-			if (bar_only) {
-				// (Stage 1773) the contents title stands above the vessel while its card shows; no standing label (it goes with the card)
-				const Title name = vessel_title(v);
-				if (!name.empty()) {
-					const float tw = title_width(name, 15.0f), pw = tw + 20.0f;
-					Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
-					// (Judge, the user's 12-27 word) where the title's place meets a drawn label's rectangle, it stands directly above that label
-					// (the label's x), by the label's own alpha so it eases in and out with the label (no jump); again for the next one up
-					for (int pass = 0; pass < 6; ++pass) {
-						const HudLabel *hit = nullptr;
-						for (const HudLabel &l : hud_labels) {
-							const Rect lr = l.rect();
-							if (l.alpha > 0.0f && !label_covered(lr) && lr.x < pill.x + pill.w && pill.x < lr.x + lr.w && lr.y < pill.y + pill.h && pill.y < lr.y + lr.h && (hit == nullptr || lr.y < hit->rect().y)) {
-								hit = &l;
-							}
-						}
-						if (hit == nullptr) {
-							break;
-						}
-						const Rect lr = hit->rect();
-						pill.x += (std::clamp(lr.x, 8.0f, 1880.0f - pw) - pill.x) * hit->alpha;
-						pill.y += (std::max(lr.y - pill.h - 4.0f, 8.0f) - pill.y) * hit->alpha;
-					}
-					floating_card(pill);
-					paint_title(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15.0f);
-				}
-			}
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
