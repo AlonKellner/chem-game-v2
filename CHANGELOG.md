@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1771; a known failure said again by hand holds)
-
-- `docs/TDD_1771_SAID_AGAIN_BY_HAND.md`. Tooling alone. A test that main has failed for over 24 hours and that a person says again by hand
-  (`train.py known`) is forgiven for that word's own 24 hours, in the trees main fails it in; main's own record had hidden the word. The
-  conductor's own word renews nothing.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1771.0 (2026-12-31, Stage 1771; a known failure said again by hand holds)
+
+- `docs/TDD_1771_SAID_AGAIN_BY_HAND.md`. Tooling alone. A test that main has failed for over 24 hours and that a person says again by hand
+  (`train.py known`) is forgiven for that word's own 24 hours, in the trees main fails it in; main's own record had hidden the word. The
+  conductor's own word renews nothing.
 
 ## 0.1768.1 (2026-12-30, Stage 1766; a change of phase no instrument reads is not told)
 
