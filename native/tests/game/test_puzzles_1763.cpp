@@ -121,3 +121,12 @@ TEST_CASE("puzzles: 20, the balloon on the empty flask: on the water it grows ha
 	CHECK(most > 60.0);
 	CHECK(item(*l, "water").celsius > 99.0);
 }
+
+TEST_CASE("puzzles: 20 and 35, the balloon: it lies on the row its flask stands on, not under the picture's edge (Stage 1766)") {
+	for (const auto &[bench_id, flask] : { std::pair{ "empty_flask", "empty" }, std::pair{ "balloon_full", "flask" } }) {
+		CAPTURE(bench_id);
+		const auto l = bench(bench_id);
+		const lab::ItemView balloon = item(*l, "balloon"), stands = item(*l, flask);
+		CHECK(balloon.row + balloon.h == stands.row + stands.h);
+	}
+}

@@ -68,17 +68,7 @@ KNOWN_WRONG = {
 	# (Stage 1737) the user, 2026-12-29 16:48Z ("yes to both, and A"): a body turned in hand, its liquid's draining surface lagging, each
 	# frame its own row at the share measured (CPU: the study at step 6; GPU: four runs, the worst), the share clause alone,
 	# until the rendering guard; main fails each of them as well, by as much or more (docs/TDD_1737_WHAT_TURNS.md)
-	"upright_1231": {"id": "carry_upright_1231_o50", "mark": "upright", "plays": ("carried",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
-	"upright_1232": {"id": "carry_upright_1232_o50", "mark": "upright", "plays": ("carried",), "frames": (1232, 1232), "clause": "share", "most": 22.58},
-	"upright_1233": {"id": "carry_upright_1233_o50", "mark": "upright", "plays": ("carried",), "frames": (1233, 1233), "clause": "share", "most": 25.4},
-	"upright_1237": {"id": "carry_upright_1237_o50", "mark": "upright", "plays": ("carried",), "frames": (1237, 1237), "clause": "share", "most": 21.95},
 	"held_far_457": {"id": "carry_held_far_457_o50", "mark": "held_far", "plays": ("poured",), "frames": (457, 457), "clause": "share", "most": 24.72},
-	"upright_far_522": {"id": "carry_upright_far_522_o50", "mark": "upright_far", "plays": ("poured",), "frames": (522, 522), "clause": "share", "most": 36.0},
-	"upright_far_523": {"id": "carry_upright_far_523_o50", "mark": "upright_far", "plays": ("poured",), "frames": (523, 523), "clause": "share", "most": 36.0},
-	"upright_gpu_1231": {"id": "carry_upright_gpu_1231_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1231, 1231), "clause": "share", "most": 22.81},
-	"upright_gpu_1233": {"id": "carry_upright_gpu_1233_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1233, 1233), "clause": "share", "most": 25.42},
-	"upright_gpu_1234": {"id": "carry_upright_gpu_1234_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1234, 1234), "clause": "share", "most": 26.15},
-	"upright_gpu_1235": {"id": "carry_upright_gpu_1235_o50", "mark": "upright", "plays": ("carried_gpu",), "frames": (1235, 1235), "clause": "share", "most": 26.39},
 }
 
 
@@ -156,13 +146,14 @@ def self_test():
 	assert not verdict(known("set_down", [[308, "hole", 9.78]]), record)[0] # another mark: no row
 	assert not verdict(known("across", [[308, "hole", 9.78]], "p"), record)[0] # a play the row does not name
 	# (Stage 1737) a mark with a row a frame, each at its own most (KNOWN_WRONG's upright rows, keyed upright_<frame>)
-	turned = lambda frames, play="carried": dict(run, play=play, marks=dict(run["marks"], upright=dict(row, o50=len(frames), o50_frames=frames)))
-	assert verdict(turned([[1231, "share", 22.81], [1233, "share", 25.4]]), record)[0] # two frames, each within its own row
-	assert not verdict(turned([[1231, "share", 25.4]]), record)[0] # one frame past its own most, within another's
-	assert not verdict(turned([[1234, "share", 21.0]]), record)[0] # a frame with no row of its own (on the CPU)
-	assert verdict(turned([[1234, "share", 26.15]], "carried_gpu"), record)[0] # ... which the GPU's rows name
-	assert not verdict(turned([[1232, "share", 22.0]], "carried_gpu"), record)[0] # a CPU row is no GPU row
-	assert not verdict(turned([[1231, "hole", 9.0]]), record)[0] # the share clause alone
+	turned = lambda frames, play="carried", mark="upright": dict(run, play=play, marks=dict(run["marks"], **{mark: dict(row, o50=len(frames), o50_frames=frames)}))
+	# (Stage 1739) the rows of upright (1231 to 1237) and upright_far (522, 523) taken out: the let-go's own ease no longer fails them, so those frames fail as any other
+	assert not verdict(turned([[1231, "share", 22.81]]), record)[0] # a row taken out
+	assert not verdict(turned([[1234, "share", 26.15]], "carried_gpu"), record)[0] # ... on the GPU too
+	assert not verdict(turned([[522, "share", 36.0]], "poured", "upright_far"), record)[0] # ... and upright_far's
+	assert verdict(turned([[457, "share", 24.72]], "poured", "held_far"), record)[0] # held_far 457 stays, within its row
+	assert not verdict(turned([[457, "share", 26.0]], "poured", "held_far"), record)[0] # a share past its most
+	assert not verdict(turned([[457, "hole", 9.0]], "poured", "held_far"), record)[0] # the share clause alone
 	# the across rows as they stood when the user decided (q1699, q1706): copies, so a record made again moves no test
 	cpu_row = {"judged": 105, "share": 2.69, "share_worst": 15.03, "ghost_most": 5, "hole_most": 8, "lagging_most": 17, "off_most": 39, "clean_most": 3, "o50": 0, "jump_share": 4.51}
 	gpu_row = {"judged": 105, "share": 2.86, "share_worst": 16.67, "ghost_most": 5, "hole_most": 6, "lagging_most": 7, "off_most": 8, "clean_most": 2, "o50": 0, "jump_share": 2.96}

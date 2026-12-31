@@ -2307,6 +2307,12 @@ struct Ui::Impl {
 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 13 is
+	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 24 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
+	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
+	static constexpr double LETGO_TURN_ACCEL = 13.0;
+	static constexpr double LETGO_HAND_ACCEL = 24.0;
+	static constexpr double POUR_AGAIN_SECONDS = 0.72; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2327,7 +2333,8 @@ struct Ui::Impl {
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
-	void begin_move(Hand goal, double rate);
+	void begin_move(Hand goal, double rate, bool soft = false);
+	bool soft_move = false, soft_skip = false, go_hand = false; // (Stage 1739: the move in hand is the let-go's ease)
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
 	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
 	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
