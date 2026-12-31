@@ -258,9 +258,9 @@
 			"hints": [
 				"Try stirring each cup and watch. Does either solid get any smaller?",
 				"Each solid lies in the liquid that will not take it, and the other cup holds the one that would. You have learnt what paper stops and what it lets through.",
-				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir."
+				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir both flasks."
 			],
-			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
+			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir both. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
 		},
 		{
 			"id": "small_jug",
@@ -420,7 +420,7 @@
 				"The saltpetre on the paper is what the water had no room for, and there is no more water. You have made room in water before.",
 				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C. Shut the burner, pour it through the funnel at once, while it is hot, and tip the sand left in the cup onto the paper."
 			],
-			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
+			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2.1 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
 		},
 		{
 			"id": "no_cold_bath",
@@ -434,9 +434,9 @@
 			"hints": [
 				"Stand the tube in the crushed ice and wait. How cold does it get, and is that cold enough?",
 				"Ice holds 0 °C, and water freezes at 0 °C, so nothing draws the last heat out. You have met a colder bath before: what did its label say was in it?",
-				"Tip the table salt into the bowl of ice, stir, and stand the tube in it."
+				"Tip the table salt into the bowl of ice, stir the bowl, and stand the tube in the bowl."
 			],
-			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
+			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir the bowl. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
 		},
 		{
 			"id": "cold_without_ice",
@@ -465,26 +465,26 @@
 			"tutorial": null,
 			"hints": [
 				"Pour the cup through the funnel and see what stays on the paper. Why were only those few grains still solid?",
-				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do.",
-				"Stand the cup in the ice bath and stir it for about twenty minutes, until some 7 g lie at the bottom. Take it out and pour it through the funnel."
+				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do. In still water crystals grow very slowly: what helps is to move the water they grow in.",
+				"Stand the cup in the ice bath and stir the cup, not the bath, for about twenty minutes, until some 7 g lie at the bottom. Take the cup out and pour it through the funnel."
 			],
-			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir. Crystals grow from the grains until about 7 g lie there. Left still, they come far more slowly. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
+			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir the cup. Crystals grow from the grains until about 7 g lie there. Left still they come far more slowly, and stirring the bath instead does not help: it is the water round the crystals that has to move. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
 		},
 		{
 			"id": "first_crystal",
 			"title": "Where a crystal starts",
 			"number": 25,
-			"summary": "At least 2 g of saltpetre, solid.",
+			"summary": "Bring saltpetre back out of clear water, solid, and catch it on the paper.",
 			"kind": "R",
 			"section": "back",
 			"bench": "puzzles/first_crystal.json",
 			"tutorial": null,
 			"hints": [
 				"Stand the cup in the ice bath and wait. Does anything come out, and is the cold cup still clear?",
-				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
-				"Cool the cup in the ice bath, tip in the saltpetre's pinch and stir. When grams lie at the bottom, take the cup out and pour it through the funnel."
+				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes? And think when to add it: water that is still warm would dissolve the grains.",
+				"First cool the cup in the ice bath, five minutes or more: in warm water the grains only dissolve. Then tip in the spoonful of saltpetre and stir the cup. The first goal fills as the crystals come. Once it is met, stir on a while for more to spare, then take the cup out, pour it through the funnel on the flask, and tip in the crystals left in the cup."
 			],
-			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes with a pinch each. Solved: the salt's pinch, and stir: nothing for twenty minutes. The saltpetre's pinch, and stir: crystals run out from it, and in ten minutes about 2.5 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes, a pinch of table salt and a spoonful of saltpetre. The water has to be cold before the grains go in: warm water still has room for them, and they dissolve. Solved: the salt's pinch in the cup, and stir the cup: nothing for a quarter of an hour. The spoonful of saltpetre, and stir the cup: crystals run out from it, and in ten minutes over 4 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
 		},
 		{
 			"id": "salt_fire",
@@ -538,7 +538,7 @@
 			"id": "both_alone",
 			"title": "Two ways back",
 			"number": 28,
-			"summary": "Hand in 8 g of saltpetre and 5 g of table salt, each with none of the other.",
+			"summary": "Hand in 8 g of saltpetre and 3.5 g of table salt, each with none of the other.",
 			"kind": "T",
 			"section": "back",
 			"bench": "puzzles/both_alone.json",
@@ -546,9 +546,9 @@
 			"hints": [
 				"Dissolve the powder in the water and boil it dry. What comes back, and is either of them alone?",
 				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
-				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
+				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
-			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -676,7 +676,7 @@
 				"The acid is the only big liquid, and it eats the chalk. The soda is too little to take the salt itself, but it can change what the acid is.",
 				"Pour the caustic soda into the acid. Pour that onto the pile, stir, let the chalk settle, and pour the liquid off."
 			],
-			"explain": "First: the acid takes the salt, and every grain of chalk with it. Then: 5 mL of soda is far too little for 3 g of salt. What does it do to the acid? Solved: pour the soda into the acid. It warms to 31 °C and its pH climbs from 1 to 7: now it is only salt water. Pour it onto the pile, stir, wait and pour off. The chalk is all there, 1.00 g. A base undoes an acid, and where they meet they grow warm."
+			"explain": "First: the acid takes the salt, and every grain of chalk with it. Then: 5 mL of soda is far too little for 3 g of salt. What does it do to the acid? Solved: pour the soda into the acid. It warms to 31 °C and its pH climbs from 1 to 7: now it is only salt water. Pour it onto the pile, stir, wait and pour off. The chalk is all there, 1.10 g. A base undoes an acid, and where they meet they grow warm."
 		},
 		{
 			"id": "spend_the_acid",
@@ -818,9 +818,9 @@
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
 				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
-				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry, one cup at a time, letting the dish cool between (cold water on a hot dry dish breaks it): no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry, one cup at a time, letting the dish cool between (cold water on a hot dry dish breaks it): no crust is water. Boil a little of each crusting cup down to a third in a pan, let it cool, then stand the pan in the ice bath and stir the pan: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry, one at a time, letting the dish cool before the next. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry, one at a time, letting the dish cool before the next. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third in a pan, let it cool, stand the pan in the ice and stir the pan: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",
@@ -996,7 +996,7 @@
 				"The chalk is in the water now, but changed: part of it left as gas. Something on the bench can give that part back.",
 				"Pour the thin acid onto the dirty chalk, pour the clear liquid off into the empty beaker, add the washing soda water, and filter."
 			],
-			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 0.93 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
+			"explain": "First: the acid takes the chalk and leaves the sand. Pour the clear liquid into the empty beaker. Cooling gives nothing, and boiling no chalk. Then: part of the chalk left as gas, and something must bring it back. Solved: pour in the washing soda water. It goes white at once. Filter: 1.03 g of chalk, and no sand. What an acid has changed does not come back by itself. Two clear waters can make a solid."
 		},
 		{
 			"id": "make_solids",
@@ -1044,7 +1044,7 @@
 				"Water takes only the salt. A weak acid takes the chalk and leaves the rust. What acid has taken, washing soda can bring down again.",
 				"Water, then pour off and boil that dry. Vinegar on the rest: the rust stays. All the washing soda into the vinegar water, and filter out the chalk."
 			],
-			"explain": "First: strong acid early takes chalk and rust together, and soda brings both down as one mud. Then: let each solid leave by its own door. Solved: stir the powder in water and pour it through a funnel; keep the salt water. Put vinegar on what stayed: the chalk goes, 0.5 g of rust stays. Pour off through a second funnel, add all the washing soda, and filter 1 g of chalk. Boil the salt water dry: 3 g of salt. What acid has changed comes back only by a second change."
+			"explain": "First: strong acid early takes chalk and rust together, and soda brings both down as one mud. Then: let each solid leave by its own door. Solved: stir the powder in water and pour it through a funnel; keep the salt water. Put vinegar on what stayed: the chalk goes, 0.5 g of rust stays. Pour off through a second funnel, add all the washing soda, and filter 1 g of chalk or a little more. Boil the salt water dry: 3 g of salt. What acid has changed comes back only by a second change."
 		},
 		{
 			"id": "four_salts",
@@ -1124,7 +1124,7 @@
 				"Acid does take one of these two metals, only very slowly in the cold. Think what made dissolving quicker before.",
 				"Tip the dust into the acid, put the burner under it until it boils, take the burner away, wait until the fizzing stops, and filter."
 			],
-			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.50 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
+			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.55 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
 		},
 		{
 			"id": "only_red",
@@ -1364,7 +1364,7 @@
 				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
 				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
 			],
-			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.30 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
+			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
 		},
 		{
 			"id": "three_metals",

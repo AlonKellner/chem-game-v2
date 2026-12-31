@@ -700,6 +700,8 @@ def self_test_1627():
             assert code == 1 and "still runs" in said and not requests(), said
             code, said = asks("Stage 5: y. Branch gate passed.", "--incomplete", "in a hurry")  # (request 1760's words)
             assert code == 1 and "Branch gate passed" in said and "does not excuse" in said and not requests(), said
+            code, said = asks("LOOK: y.", "--incomplete", "by SHOW_FIRST.md")
+            assert code == 1 and "once its gate passed" in said and not requests(), said
             code, said = asks("Stage 5: y.", "--incomplete", "main is red, and this mends it")
             assert code == 0 and "still runs on abc" in requests()[0]["summary"], said
             n = requests()[0]["id"]
@@ -1018,7 +1020,7 @@ def main(argv):
     dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
     ru = sub.add_parser("rule")
     ru.add_argument("id", type=int)
-    ru.add_argument("ruling", choices=("allowed", "no_less", "refused"))
+    ru.add_argument("ruling", choices=("allowed", "no_less", "stricter", "reasonable", "refused"))
     ru.add_argument("--place", required=True, help="a number, or several under one ruling: 7,11-13 (Stage 1748)")
     ru.add_argument("--words", default="", help="the user's own, as they are recorded")
     ru.add_argument("--why", default="")
@@ -1042,6 +1044,13 @@ def main(argv):
             by = []
             lacks = ask_complete.missing(os.getcwd(), by)
             import review_gate
+            try:  # (Stage 1786) what it changes of main's tests, put to the Judge before the sign-off is asked
+                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD")
+            except (review_gate.Unknown, OSError, ValueError) as e:
+                print(f"!! ask: what it changes of main's tests cannot be listed: {e}\ninbox: not asked", file=sys.stderr)
+                return 1
+            if put:
+                print(f"inbox: what the stage changes of main's tests is before the Judge: request {put}; it lands once each place is ruled on")
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
@@ -1061,6 +1070,10 @@ def main(argv):
                 if false:
                     print(f"!! ask: it says {false!r}, and {gate['said']}. A gate that passed is named by its run or its commit\n"
                           "inbox: not asked: INCOMPLETE does not excuse a claim that does not hold", file=sys.stderr)
+                    return 1
+                if args.summary.lstrip().startswith("LOOK:"):  # (Stage 1788; the inbox's SHOW_FIRST.md, 2) all else of a look may wait, its gate not
+                    print(f"!! ask: {gate['said']}\ninbox: not asked: a look stage is asked once its gate passed (main's known failures aside); INCOMPLETE does not excuse that",
+                          file=sys.stderr)
                     return 1
                 lacks = [*lacks, gate["said"]]
             if lacks and not args.incomplete:

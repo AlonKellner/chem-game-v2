@@ -1662,6 +1662,7 @@ struct Lab::Impl {
 		double bore_cm = 1.0e3, rim_cm = -1.0;
 		double head_cm = 0.0, turn = 0.0;
 		const glass::Vessel *lip = nullptr;
+		double left = -1.0; // (Stage 1794) an outlet's: all the liquid there is to leave, m^3; below 0: not counted
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
 		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
 		std::vector<double> carried_of = {}; // (Stage 485) each solid's own share with the liquid; none: all at `carried`

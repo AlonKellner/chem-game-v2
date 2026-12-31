@@ -1542,6 +1542,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
     # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    add_test(NAME changed_tests_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/changed_tests.py)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
     # (Stage 1726) tools/meter.py: what 1 % of the week's usage costs by family of models, fitted to the monitor's readings
@@ -1550,6 +1551,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME landing_kind_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/landing_kind.py --self-test)
     # (Stage 1642) tools/review_shadow.py: twenty unreviewed Opus stages read after they landed
     add_test(NAME review_shadow_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_shadow.py --self-test)
+    # (Stage 1788) tools/review_landed.py: what landed is read after main's runs, its findings in one ledger, repairs first
+    add_test(NAME review_landed_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_landed.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
     add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
     # (Stage 1697) tools/fail_first.py: a stage's new test cases run on main without it

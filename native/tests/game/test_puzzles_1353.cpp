@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -124,10 +125,10 @@ TEST_CASE("puzzles: 25, the first crystal: cold and stirred with the salt's pinc
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		must(*l, tip(pinch, "cup", species));
 		must(*l, stir("cup", true));
-		must(*l, wait_s(1200));
+		must(*l, wait_s(900));
 		must(*l, stir("cup", false));
-		MESSAGE("  " << std::string(pinch) << ", stirred 20 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre at " << item(*l, "cup").celsius << " C");
-		must(*l, place("cup", 6, 23));
+		MESSAGE("  " << std::string(pinch) << ", stirred 15 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre at " << item(*l, "cup").celsius << " C");
+		must(*l, place("cup", 5, 22));
 		filter(*l, "cup", "funnel", "flask", { "potassium_nitrate", "sodium_chloride" });
 		MESSAGE("  on the paper: " << grams_in(*l, "funnel", "potassium_nitrate") << " g");
 		return l;
@@ -187,4 +188,48 @@ TEST_CASE("puzzles: 28 as a player may do it, the bath stirred, the cup lifted o
 	MESSAGE("the paper: " << grams_in(*l, "funnel", "potassium_nitrate") << " g of saltpetre, " << grams_in(*l, "funnel", "sodium_chloride") << " g of salt");
 	CHECK(grams_in(*l, "funnel", "potassium_nitrate") >= 8.0);
 	CHECK(grams_in(*l, "funnel", "sodium_chloride") < 0.05);
+}
+
+// (Stage 1785: the salt asked is 3.5 g, 5 before) neither way alone brings both back. Boiled down alone, the salt can come clean (at 5 g too), but
+// what is left gives its saltpetre with salt in it or under 8 g; cooled alone, no salt comes.
+TEST_CASE("puzzles: 28 needs both ways: boiled down alone, wherever the two filterings are made, or cooled alone, it is not solved (Stage 1785)") {
+	const auto met = [](const lab::Lab &l, const std::string &id) {
+		const auto goals = l.view().goals;
+		return std::any_of(goals.begin(), goals.end(), [&](const lab::Goal &g) { return g.id == id && g.met; });
+	};
+	const auto dissolved_hot = [](lab::Lab &l) {
+		must(l, tip("powder", "cup", "potassium_nitrate"));
+		must(l, tip("powder", "cup", "sodium_chloride"));
+		must(l, stir("cup", true));
+	};
+	const std::pair<double, double> CUTS[] = { { 17.5, 7.9 }, { 16.5, 7.4 }, { 15.5, 7.0 }, { 14.8, 8.9 }, { 11.0, 6.6 } }; // (g of water left at each filtering)
+	for (const auto &[first, second] : CUTS) {
+		auto l = bench_of("data/puzzles/both_alone.json");
+		dissolved_hot(*l);
+		boil_down(*l, "cup", first, 0.2);
+		filter(*l, "cup", "funnel_2", "flask_2", { "sodium_chloride", "potassium_nitrate" });
+		must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel_2" } });
+		boil_down(*l, "flask_2", second, 0.2);
+		filter(*l, "flask_2", "funnel", "flask", { "sodium_chloride", "potassium_nitrate" });
+		MESSAGE("boiled to " << first << " g: " << grams_in(*l, "funnel_2", "sodium_chloride") << " g of salt, " << grams_in(*l, "funnel_2", "potassium_nitrate") << " g of saltpetre; to " << second << " g: "
+							 << grams_in(*l, "funnel", "sodium_chloride") << " and " << grams_in(*l, "funnel", "potassium_nitrate"));
+		CHECK_FALSE_MESSAGE(met(*l, "saltpetre"), "boiled alone to " << first << " g, then " << second);
+	}
+	auto l = bench_of("data/puzzles/both_alone.json");
+	dissolved_hot(*l);
+	heat_to(*l, "cup", 65, 0.2);
+	must(*l, wait_s(60)); // (the glass cools before the ice, as in the written solution)
+	must(*l, stand_in("cup", "bath"));
+	must(*l, wait_s(300));
+	must(*l, tip("saltpetre_grain", "cup", "potassium_nitrate"));
+	must(*l, wait_s(900));
+	must(*l, stir("cup", false));
+	must(*l, place("cup", 7, 22));
+	filter(*l, "cup", "funnel", "flask", { "potassium_nitrate", "sodium_chloride" });
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel" } });
+	must(*l, wait_s(1800));
+	filter(*l, "flask", "funnel_2", "flask_2", { "sodium_chloride", "potassium_nitrate" });
+	CHECK(met(*l, "saltpetre")); // (the cold does its half)
+	CHECK_FALSE(met(*l, "salt"));
+	CHECK(grams_in(*l, "funnel_2", "sodium_chloride") < 0.1);
 }

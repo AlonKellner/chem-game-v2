@@ -436,6 +436,14 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
 	}
+	if (of_level(table(), q)) { // (Stage 1783) a goal of the level: its grams in every vessel, as `measure` reads them of the view
+		const SpeciesId s = table().find(q.what);
+		double g = 0.0;
+		for (const Item &x : items) {
+			g += x.kind == Kind::Vessel && !x.retired && x.place != Place::Cabinet && x.place != Place::Trash ? grams(x, s) : 0.0;
+		}
+		return g;
+	}
 	if (!item_read_view(q)) {
 		return std::nullopt;
 	}
@@ -663,19 +671,22 @@ static bool amount_asked(const GoalTerm &t) {
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
-	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
+	const bool there = i >= 0 || level;
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	double least = there && !g.terms.empty() ? 1.0 : 0.0;
 	// (Stage 1758, the Judge's rule) a broken upper limit on a SOLID (by the kernel's table) lies there and is not gone yet: its way
 	// is how much of what came in has gone, not 0, so a salt dissolving rises with it; a heap that just lies reads 0
 	bool solid_broke = false;
 	double solid_way = 1.0;
-	double least_rest = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	double least_rest = there && !g.terms.empty() ? 1.0 : 0.0;
 	for (GoalTerm &t : g.terms) {
-		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
+		const std::optional<double> v = there ? reading(Quantity{ of, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
 			t.started = true;
 			// (Stage 1513, PUZZLES.md §8 rule 3) a slot goal asking for at least an amount measures from what an empty slot
 			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
-			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
+			t.from = !level && g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
 		// (Stage 1644) a safety bar's progress is judged by its WORST, as goal_holds judges it: read as it stands, the
 		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
@@ -689,7 +700,7 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 			// salt tipped in two portions reads the second portion's way from its tip, not 0; emptied (nothing in the slot) starts afresh
 			const double cur = v.value_or(0.0);
 			// `track` false (after a load): the history stays as saved, so the saved lab saves again as the same text (D2, D7)
-			if (i < 0) {
+			if (!there) {
 				put = -1.0;
 				if (track) {
 					t.put = t.seen = -1.0;

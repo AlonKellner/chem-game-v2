@@ -1203,6 +1203,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
+			if (of_person && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) { return t.quantity.measure != "g" && impl->table().has(impl->table().find(t.quantity.what)); })) { // (Stage 1783)
+				why = "the bench's goal \"" + g.id + "\": a goal of the level (no \"slot\", no \"item\") reads a substance in \"g\"";
+				return nullptr;
+			}
 			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
 			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {

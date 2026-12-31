@@ -3616,8 +3616,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		x.owed_began = timed && x.owed_m3 > 0.0 ? now : -1;
 		exits = left / dt;
 		Item::Aloft a;
-		a.m3 = left;
-		a.all_m3 = left / x.drop_share;
+		a.m3 = o.left >= 0.0 ? std::min(left, o.left) : left; // (Stage 1794) a last drop is what is left
+		a.all_m3 = a.m3 / x.drop_share;
 		a.began = a.ended = now;
 		a.drop = true;
 		a.head_cm = o.head_cm;
@@ -3627,7 +3627,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
 		}
 		a.falls = falls(0.0, a.cm_s);
-		made_of(a, left);
+		made_of(a, a.m3);
 		x.aloft.push_back(a);
 	};
 	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
@@ -3654,11 +3654,12 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			x.owed_m3 += o.law * dt; // (Stage 1279) a stream begins at the next step, with this one's owed
 		} else if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
 			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
-			const double leaves = o.law * dt + x.owed_m3;
+			// (Stage 1794) its last step's length is of what was left; the drain is asked for its law's, so that none stays
+			const double asked = o.law * dt + x.owed_m3, leaves = o.left >= 0.0 ? std::min(asked, o.left) : asked;
 			x.owed_m3 = 0.0;
 			x.owed_began = -1;
-			x.streams_m3_s = o.law;
-			exits = leaves / dt;
+			x.streams_m3_s = std::min(o.law, leaves / dt);
+			exits = asked / dt;
 			stream_leaves(leaves, leaves / x.drop_share, false);
 		} else {
 			x.drips_m3_s = o.law;
