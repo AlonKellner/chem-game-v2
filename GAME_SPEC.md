@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1789.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1789.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8233,8 +8233,10 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
   a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
   layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
-  the vessel (the heaviest thing's everyday name; a solution by what is dissolved, "... in water"; none where the bench
-  hides the contents, nor for an empty vessel); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
+  the vessel (the purity share of all the contents together, then the heaviest thing's everyday name and its formula
+  small: "90 % water H2O". Whole per cent; from 99 a decimal, from 99.99 two, always rounded down near the top; "100 %" only
+  where nothing at all but the air's dissolved gases and water's own ions is in it; "hidden" where the bench hides the
+  contents; none for an empty vessel; a dissolved salt counts as the one salt, not its ions); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
   holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
   counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
   holds, each layer's volume, temperature and species by mass; inbox request 587) are the debug panel's **facts** switch,

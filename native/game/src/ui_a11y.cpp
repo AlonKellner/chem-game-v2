@@ -694,7 +694,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (i == hud_hover && !card_facts && glass_of(v) != nullptr) {
 				// (Stage 1773) the title the card stands above its vessel with, the layers bar's card having no row to tell it
-				if (const std::string title = vessel_title(v); !title.empty() && e.value.find(title) == std::string::npos) {
+				if (const std::string title = vessel_title(v).words(); !title.empty() && e.value.find(title) == std::string::npos) {
 					e.value += (e.value.empty() ? "" : "; ") + title;
 				}
 			}
