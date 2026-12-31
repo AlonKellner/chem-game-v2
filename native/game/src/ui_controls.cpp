@@ -424,7 +424,7 @@ auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	if (Rect track; valve_rect(index, track)) {
 		return false; // (Stage 686) a burette's, a pipette's: the readout draws its tap there, and no stirring
 	}
-	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
+	if (index != selected || v.kind != "vessel" || (v.place != "bench" && v.place != "in") || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass; Stage 1783: one that stands in a bath too)
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
@@ -434,7 +434,7 @@ auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 auto Ui::Impl::divider_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	Rect stir;
-	if (!stir_rect(index, stir) || v.glassware.empty() || v.syringe || v.sealed) {
+	if (!stir_rect(index, stir) || v.place != "bench" || v.glassware.empty() || v.syringe || v.sealed) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };

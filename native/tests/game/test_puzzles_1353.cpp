@@ -125,10 +125,10 @@ TEST_CASE("puzzles: 25, the first crystal: cold and stirred with the salt's pinc
 		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		must(*l, tip(pinch, "cup", species));
 		must(*l, stir("cup", true));
-		must(*l, wait_s(1200));
+		must(*l, wait_s(900));
 		must(*l, stir("cup", false));
-		MESSAGE("  " << std::string(pinch) << ", stirred 20 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre at " << item(*l, "cup").celsius << " C");
-		must(*l, place("cup", 6, 23));
+		MESSAGE("  " << std::string(pinch) << ", stirred 15 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre at " << item(*l, "cup").celsius << " C");
+		must(*l, place("cup", 5, 22));
 		filter(*l, "cup", "funnel", "flask", { "potassium_nitrate", "sodium_chloride" });
 		MESSAGE("  on the paper: " << grams_in(*l, "funnel", "potassium_nitrate") << " g");
 		return l;

@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1789.1 (2026-12-31, Stage 1783; "Where a crystal starts" forgives, and a goal may read the whole level)
+
+- `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`. Twice the water and saltpetre, a bigger bath and ten times the seed: over 4 g come where
+  3 g are asked and 2 g must reach the paper. Its first goal is the solid saltpetre of the whole level, filling as the crystals come
+  (GAME_SPEC §13.5 "A goal of the level"); its second the funnel's, its mass and its share at once. A cup that stands in a bath now has its stir button: there was no way to
+  stir it there on the screen, and this puzzle and "Cooling for a change" ask for it. No record moves.
+
 ## 0.1789.0 (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
 
 - `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.

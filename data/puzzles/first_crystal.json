@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:solubility"],
-	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3): the first crystal. 8 g of saltpetre dissolved in 40 g of water, no grain left; an ice bath; a pinch of table salt and one of saltpetre (0.1 g in a thousand grains each); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. The fill is the window (Stage 1294's model): stirred unseeded twenty minutes it stays clear, seeded it gives 2.5 g; from 9 g a stirred cup crashes alone. The edge comes from the first-speck law, still the soluble salts' stand-in.",
+	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3; Stage 1783, the user: far more forgiving): the first crystal. 16 g of saltpetre dissolved in 80 g of water, no grain left; an ice bath of 250 g of ice and 250 g of water; a pinch of table salt (0.1 g) and a spoonful of saltpetre (1 g in ten thousand grains); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. Goal 1 reads the solid saltpetre of the whole level, the spoonful's gram in it from the start; goal 2 the funnel's, its mass and its share of what lies there. The fill is the window (Stage 1294's model): cooled ten minutes and stirred unseeded another fifteen it stays clear; seeded, stirred ten minutes, it gives over 4 g. The edge comes from the first-speck law, still the soluble salts' stand-in.",
 	"grid": [
 		56,
 		30
@@ -14,20 +14,20 @@
 			"id": "cup",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 50,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 40,
+			"wall_g": 80,
 			"at": [
-				6,
-				23
+				5,
+				22
 			],
 			"label": "saltpetre water, clear",
 			"contents": {
 				"water": {
-					"g": 40
+					"g": 80
 				},
 				"potassium_nitrate_aq": {
-					"mol": 0.079127
+					"mol": 0.158254
 				}
 			}
 		},
@@ -35,22 +35,22 @@
 			"id": "bath",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 250,
+			"volume_ml": 1000,
 			"wall": "glass",
-			"wall_g": 80,
+			"wall_g": 230,
 			"at": [
 				14,
-				22
+				20
 			],
-			"celsius": 0,
+			"celsius": 0.01,
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 100,
-					"particles": 2000
+					"g": 250,
+					"particles": 5000
 				},
 				"water": {
-					"g": 15
+					"g": 250
 				}
 			}
 		},
@@ -62,7 +62,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				24,
+				26,
 				23
 			],
 			"label": "a pinch of table salt",
@@ -81,14 +81,14 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				30,
+				32,
 				23
 			],
-			"label": "a pinch of saltpetre",
+			"label": "a spoonful of saltpetre",
 			"contents": {
 				"potassium_nitrate": {
-					"g": 0.1,
-					"particles": 1000
+					"g": 1,
+					"particles": 10000
 				}
 			}
 		},
@@ -121,9 +121,24 @@
 	],
 	"goals": [
 		{
+			"id": "grown",
+			"name": "3 g of solid saltpetre in the level",
+			"label": "3 g solid saltpetre in the level",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 3
+				}
+			]
+		},
+		{
 			"id": "crystals",
-			"name": "at least 2 g of saltpetre, solid",
-			"label": "2 g saltpetre",
+			"name": "2 g of saltpetre on the paper, at least 40 % of what lies there",
+			"label": "2 g saltpetre in the funnel, 40 % pure",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -134,6 +149,14 @@
 					},
 					"compare": "at_least",
 					"value": 2
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "purity"
+					},
+					"compare": "at_least",
+					"value": 40
 				}
 			]
 		}

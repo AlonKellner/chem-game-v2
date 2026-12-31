@@ -570,13 +570,15 @@ it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. Where a crystal starts (R) (the user's 19)
-**Asked:** at least 2 g of saltpetre, solid. *Bench: 8 g of saltpetre dissolved in 40 mL of water at room temperature, no grain left; the
-cold bath; a funnel; a dish with a pinch of table salt, a dish with a pinch of saltpetre (a pinch, not one grain: see the run).*
+**Asked:** 3 g of solid saltpetre in the level (it fills as the crystals come); then 2 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 16 g of saltpetre dissolved in 80 mL of water at room temperature, no grain left; the
+cold bath (250 g of ice, 250 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
-**Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes with a pinch each.
-**Solved:** the salt's pinch, and stir: nothing. The saltpetre's pinch, and stir: crystals run out from it, and grams of them lie in the cup.
+**Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes.
+**Solved:** the salt's pinch, and stir: nothing. The spoonful of saltpetre, and stir: crystals run out from it, and grams of them lie in the cup.
 Take the cup out of the bath, and filter.
 *A crystal starts far sooner on one of its own kind.*
+
+**Stage 1783 (the user, 2026-12-29: "way more forgiving, so the player has way over 2g"), measured:** twice the water and salt, ten times the seed, a bath that stays cold. Cooled 5 min and stirred 10: 4.4 g in the cup; stirred 20: 5.7 g. Unseeded or with the salt's pinch it is clear after 10 min of cold and 15 of stirring. The runs below are of the older, smaller cup (8 g in 40 g of water).
 
 **Goals review (Stage 1634, measured):** the other road is real physics: left alone, the cold cup stays clear (0.0006 g in an hour), but stirred with no seed it is clear at 15 min, 0.006 g at 20, 2.2 g at 25 and 2.5 g at 30 min (and the room's stirred cup does nothing); the salt's pinch stirred 30 min gives 2.37 g too: it is no seed. So stirring with no seed also solves it, after the 10 min of cooling and some 25 min of stirring; the seed does it within five to ten minutes of stirring (the window below: 1.71 g at 150 s, 2.47 g at 10 min). The Inbox's rule for puzzle 7 (a long wait is physics, no spoils rule, no named clock) is followed: the explanation says it true, and `test_puzzle_goals_1634.cpp` holds the numbers.
 
