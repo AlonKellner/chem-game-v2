@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
+
+- `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.
+  A stage not asked 8 hours after its first gate is cut (`docs/SESSIONS.md`). Tooling only: nothing of the lab moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
