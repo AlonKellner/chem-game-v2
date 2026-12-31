@@ -73,6 +73,10 @@ int record(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool record: %s\n", why.c_str());
 		return 2;
 	}
+	if (play.whole_room()) { // (Stage 1769) the journal holds zooms as point and factor, not the limit they were clamped by: a replay would clamp them elsewhere
+		std::fprintf(stderr, "chem_tool record: this play holds the room whole (\"whole_room\"); a journal does not say so, and its replay would zoom elsewhere\n");
+		return 2;
+	}
 	ui->record("chem_tool");
 	int frames = 0;
 	for (; frames < most && play.next(*ui); ++frames) {
