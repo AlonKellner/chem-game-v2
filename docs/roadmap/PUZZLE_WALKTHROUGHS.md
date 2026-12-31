@@ -1291,7 +1291,8 @@ burner.*
 **Solved:** into warm acid: the black goes, the water turns blue, the red stays. Filter: 1.0 g of red copper.
 *The black is not copper any more: acid takes it, and leaves the metal.*
 
-**Run:** only written (black copper powder into hot acid ran in iteration 2's 52).
+**Run:** built (Year1's Stage 1760, 2026-12-30): 20 mmol of sulfuric acid in 60 g of water, warmed to 88 °C and left ten minutes: no black left,
+1.00 g of red on the paper. The goal asks for 0.8 g, with at most 0.05 g of black.
 
 ### 63. Blue from red copper (R) (the user's 44)
 **Asked:** blue crystals, at least 2 g. *Bench: 1 g of fine copper powder (20 µm); thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
@@ -1305,6 +1306,11 @@ water turns blue. Boil down, cool, the grain (25): blue crystals.
 **Run:** Chem's Stage 1168 (on main): at 800 °C for ten minutes, 20 µm powder turns wholly to black CuO, 100 µm about half, a 2 mm
 piece 3 %: so fine powder and a real flame. Black copper powder into hot acid ran in iteration 2's 52.
 
+Built (Year1's Stage 1760, 2026-12-30) with 4 g of copper in a porcelain crucible, not 1 g on a dish, and without the cold bath and the boiling down:
+1 g gave no crystals (24 g of water at 21 °C holds all of it), and a beaker put into ice straight from the boil cracks and is lost. Ten minutes of flame
+leave 0.03 g of red; the black goes into 40 g of water with 75 mmol of acid by the time it boils; cooled in the room and stirred, with a pinch of
+crystals, 9.5 g of blue crystals lie on the paper. 30 g of water stands there for a cup boiled dry.
+
 **Round 3:** after 62a and 62b this is no longer a leap: the player has burnt copper black and seen the black go into acid as blue.
 
 ### 63a. Who goes first (R) (new, the user's round 3 on 64)
@@ -1316,8 +1322,10 @@ dust is left where the black was, and it will not go.
 **Solved:** the red filtered off and named on its label: copper.
 *A metal that goes in more willingly puts a less willing one back out.*
 
-The table gains the metals' willingness row here, with its optional depth. **Run:** only written (iron putting copper out of blue water
-ran in 64).
+The table gains the metals' willingness row here, with its optional depth. **Run:** built (Year1's Stage 1760, 2026-12-30): the third cup holds
+60 mmol of acid, twice what the mixed powders can take; in a quarter of an hour the iron and the black are gone and 0.28 g of red copper is left. The
+red never dissolves, so the game asks for what is left, on the paper, with its name on the funnel's label. The bench is secret, for a goal's words
+would give the name.
 
 ### 64. Red copper out of blue crystals (R) (the user's 44)
 **Asked:** at least 0.5 g of red copper metal. *Bench: 2.5 g of blue crystals mixed with 2 g of sand; water; a funnel, two flasks; a burner;

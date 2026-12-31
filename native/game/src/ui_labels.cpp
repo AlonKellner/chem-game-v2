@@ -567,6 +567,9 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			return goal_state(g); // (Stage 1758) the one telling: "met", "NN %", "open" (what the row and the card say)
 		}
 		if (action == "counts") {
+			if (goal_asks_name(g)) {
+				return goal_words(g);
+			}
 			std::string out;
 			for (const GoalTerm &t : g.terms) {
 				out += (out.empty() ? "" : "; ") + term_name(t) + " " + op_name(t.comparison.op) + " " + shown(t.quantity, t.comparison.a);

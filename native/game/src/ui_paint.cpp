@@ -320,6 +320,9 @@ auto Ui::Impl::paint_slots() -> void {
 			text(r.x + 6, y, line, DIM, 12);
 			y += 14;
 		}
+		if (goal_asks_name(*g)) { // (Stage 1760)
+			continue;
+		}
 		for (const GoalTerm &t : g->terms) {
 			y += 4;
 			for (const std::string &line : wrapped(term_name(t), 17)) {
