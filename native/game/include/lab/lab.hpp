@@ -142,8 +142,8 @@ struct ReactionSign {
 	static constexpr double TURNED_SHARE = 0.1; // (Stage 1542) an acid or a base taken up is a compound the vessel holds where it turns this of its counter-ion
 	static constexpr double TOLD_GROWTH = 2.0; // (Stage 1542) a sign once too small to tell is told again only after growing by this
 	// (Stage 1766) a substance only melting, freezing, boiling off or settling is told where, kept up for READ_MINUTES, the
-	// lab's balance (data/instruments.json: 0.01 g) or its thermometer (0.1 C) in that vessel would read it
-	static constexpr double READ_MINUTES = 10.0, READ_G = 0.01, READ_K = 0.1;
+	// finest balance of data/instruments.json that carries its vessel, or the thermometer in it, would read it
+	static constexpr double READ_MINUTES = 10.0;
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;

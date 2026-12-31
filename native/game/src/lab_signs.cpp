@@ -357,20 +357,23 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 	return side_text(sides[0], true) + " -> " + side_text(sides[1], true);
 }
 
-// a sign's size: its largest shown term's change, mol/s
-// (Stage 1766) one substance passing between solid, liquid and gas and nothing else: what it moves, g/s; none for a reaction
-// or anything dissolved (a trace of an ion or a dye is seen by its colour or a meter)
-std::optional<double> phase_grams(const SpeciesTable &table, const std::vector<Shown> &kept) {
-	double most = 0.0;
+// (Stage 1766) one substance passing between solid, liquid and gas and nothing else: the gas it gives off or takes up, g/s
+// (nought between solid and liquid: no balance reads that); none for a reaction or anything dissolved (a trace of an ion or a
+// dye is seen by its colour or a meter)
+std::optional<double> gas_grams(const SpeciesTable &table, const std::vector<Shown> &kept) {
+	double gas = 0.0;
 	for (const Shown &t : kept) {
 		if (t.formula != kept.front().formula || t.phase == Phase::Aqueous || t.species.empty()) {
 			return std::nullopt;
 		}
-		most = std::max(most, std::fabs(t.mol_s) * static_cast<double>(table.molar_mass_ug(SpeciesId{ t.species.front() })) * 1e-6);
+		if (t.phase == Phase::Gas) {
+			gas = std::max(gas, std::fabs(t.mol_s) * static_cast<double>(table.molar_mass_ug(SpeciesId{ t.species.front() })) * 1e-6);
+		}
 	}
-	return kept.empty() ? std::nullopt : std::optional<double>(most);
+	return kept.empty() ? std::nullopt : std::optional<double>(gas);
 }
 
+// a sign's size: its largest shown term's change, mol/s
 double most_told(const std::vector<Shown> &kept) {
 	double most = 0.0;
 	for (const Shown &t : kept) {
@@ -791,19 +794,28 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 	for (const auto &[s, n] : ions_held) {
 		ions_total[table.species(SpeciesId{ s }).charge > 0 ? 1 : 0] += hub(s) ? 0.0 : n;
 	}
-	// (Stage 1766) a change of phase no instrument there reads in READ_MINUTES: neither its mass nor its heat over the vessel's
+	// (Stage 1766) a change of phase no instrument there reads in READ_MINUTES: neither its gas's mass, by the finest balance
+	// that carries the vessel with all it holds, nor its heat over its contents' heat capacity
 	const auto unread = [&](const std::vector<Shown> &kept, const std::optional<double> &watts) {
-		const std::optional<double> grams = phase_grams(table, kept);
+		const std::optional<double> grams = gas_grams(table, kept);
 		const double read_s = ReactionSign::READ_MINUTES * 60.0;
-		if (!grams || !watts || *grams * read_s >= ReactionSign::READ_G) {
+		if (!grams || !watts) {
 			return false;
+		}
+		if (const int thing = find(v.id); *grams > 0.0 && thing >= 0) {
+			double load_g = 0.0, load_cm3 = 0.0;
+			load_of(thing, load_g, load_cm3);
+			const instruments::Balance *scale = instruments::finest_balance(load_g);
+			if (scale != nullptr && *grams * read_s >= scale->readability_g) {
+				return false;
+			}
 		}
 		double capacity = 0.0; // J/K, of its cells
 		for (const CellId c : cells) {
 			const chem::Thermal t = chem::thermal_state(table, world().snapshot_cell(c), &world().meta(c));
 			capacity += t.defined ? t.heat_capacity : 0.0;
 		}
-		return std::fabs(*watts) * read_s < ReactionSign::READ_K * capacity;
+		return std::fabs(*watts) * read_s < instruments::thermometer().resolution * capacity;
 	};
 	struct Told {
 		ReactionSign sign;

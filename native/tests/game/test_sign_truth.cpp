@@ -3,6 +3,7 @@
 // NaHCO3(aq) + HCl(aq)"), two or three changes summed with the moment's ratios as coefficients ("73 CO2(g) + ... 86
 // HCO3-"), spectators borrowed to write a formula. Played on the benches of the puzzles that were reported, then over
 // every puzzle's first lab seconds.
+#include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 #include "pupil.hpp"
@@ -749,7 +750,7 @@ TEST_CASE("sign truth: an ice bath that starts at 0 C tells its freezing and mel
 	}
 }
 
-TEST_CASE("sign truth: a warm beaker's steam is told, what the balance reads (Stage 1766)") {
+TEST_CASE("sign truth: a warm beaker's steam is told, which the balance reads (Stage 1766)") {
 	auto l = bath_of(60.0, { { "water", { { "g", 200.0 } } } });
 	wait(*l, 5.0);
 	const lab::LabView view = l->view();
@@ -758,19 +759,65 @@ TEST_CASE("sign truth: a warm beaker's steam is told, what the balance reads (St
 	CHECK(std::any_of(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &s) { return s.equation == "H2O(l) -> H2O(g)"; }));
 }
 
-TEST_CASE("sign truth: a bath full to the brim takes 3 mg of steam a lab minute, and every change of phase told is one the balance reads (Stage 1766)") {
-	auto l = bath_of(0.0, ice_and_water(500.0));
+TEST_CASE("sign truth: the finest balance that carries a load: 0.1 mg to 220 g, 10 mg to 620 g, none over it (Stage 1766)") {
+	for (const auto &[load_g, readability_g] : { std::pair{ 50.0, 0.0001 }, std::pair{ 220.0, 0.0001 }, std::pair{ 221.0, 0.01 }, std::pair{ 620.0, 0.01 } }) {
+		CAPTURE(load_g);
+		REQUIRE(lab::instruments::finest_balance(load_g) != nullptr);
+		CHECK(lab::instruments::finest_balance(load_g)->readability_g == readability_g);
+	}
+	CHECK(lab::instruments::finest_balance(621.0) == nullptr);
+}
+
+TEST_CASE("sign truth: a small cup's slow drying is told, which the analytical balance reads, and as slow a one of a litre beaker's is not (Stage 1766)") {
+	// 5 g of water at 15 C in a 20 g cup, and 200 g at 5 C in the litre beaker: each loses far less than 1 mg a lab minute
+	for (const bool small : { true, false }) {
+		CAPTURE(small);
+		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/cold_back.json"));
+		for (nlohmann::json &x : bench.at("items")) {
+			if (x.at("id") == "bath") {
+				x["celsius"] = small ? 15.0 : 5.0;
+				x["contents"] = { { "water", { { "g", small ? 5.0 : 200.0 } } } };
+				if (small) {
+					x["volume_ml"] = 50;
+					x["wall_g"] = 20;
+				}
+			}
+		}
+		std::string why;
+		auto l = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		l->set_checking(false);
+		wait(*l, 5.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "bath");
+		double load_g = 0.0;
+		for (const lab::SubstanceView &row : v.contents) {
+			load_g += row.g;
+		}
+		MESSAGE(load_g << " g" << said(v));
+		CHECK((load_g < 220.0) == small);
+		double told_g = -1.0; // in ten lab minutes
+		for (const lab::ReactionSign &s : v.reactions) {
+			told_g = s.equation == "H2O(l) -> H2O(g)" ? s.rate_mol_s * 18.015 * 600.0 : told_g;
+		}
+		CHECK((told_g >= 0.0) == small);
+		CHECK(told_g < 0.01); // (the top-loading balance reads neither)
+	}
+}
+
+TEST_CASE("sign truth: a bath full to the brim, over what any balance carries, tells its melting and never its steam (Stage 1766)") {
+	auto l = bath_of(0.0, ice_and_water(500.0)); // 1.23 kg with its beaker: 3 mg of steam a lab minute, 0.02 C in ten
+	bool melted = false;
 	for (int t = 1; t <= 20; ++t) {
 		wait(*l, 1.0);
 		const lab::LabView view = l->view();
 		const lab::ItemView &v = item(view, "bath");
-		bool steam = false;
+		MESSAGE("t=" << t << said(v));
+		CHECK_MESSAGE(lab::check_RS1(v).empty(), lab::check_RS1(v));
 		for (const lab::ReactionSign &s : v.reactions) {
-			steam = steam || s.equation == "H2O(g) -> H2O(l)";
-			if (has(s.equation, "H2O(")) { // (18 g a mole; ten lab minutes of it against the balance's 0.01 g)
-				CHECK_MESSAGE(s.rate_mol_s * 18.015 * 600.0 >= 0.01, "t=" << t << ": " << s.equation);
-			}
+			CHECK_MESSAGE(!has(s.equation, "H2O(g)"), "t=" << t << ": " << s.equation);
+			melted = melted || s.equation == "H2O(s) -> H2O(l)";
 		}
-		CHECK_MESSAGE(steam, "t=" << t << said(v));
 	}
+	CHECK(melted);
 }
