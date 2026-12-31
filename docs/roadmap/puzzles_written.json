@@ -135,8 +135,8 @@
   },
   "6": {
    "id": "wait_pour",
-   "text": "1087936d70540b48",
-   "bench": "633262c214213681",
+   "text": "ae00fec1469a65cb",
+   "bench": "2c9e4f7e8e8fb133",
    "says": "same"
   },
   "7": {
@@ -149,8 +149,8 @@
   },
   "8": {
    "id": "swap",
-   "text": "f23a1ba1d6d9c074",
-   "bench": "386ca4a17fa1d361",
+   "text": "78cd1edaac6384e8",
+   "bench": "12c381c55d6b10be",
    "says": "same"
   },
   "9": {

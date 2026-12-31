@@ -644,6 +644,52 @@ void pour_by_hand(lab::Lab &l, const char *from, const char *over, double second
 }
 } // namespace
 
+// (Stage 1779, the user, 2026-12-31) the salt was gone in seconds, stirred or not: now it needs the stirring, and over a minute of it
+TEST_CASE("puzzles: 6, the salt takes over a minute of stirring, and left alone it still lies there after ten (Stage 1779)") {
+	auto stirred = bench_of("data/puzzles/wait_pour.json");
+	must(*stirred, pour("jug", "pile"));
+	auto alone = bench_of("data/puzzles/wait_pour.json");
+	must(*alone, pour("jug", "pile"));
+	must(*stirred, stir("pile"));
+	must(*stirred, wait_s(60));
+	const double after_a_minute = grams_in(*stirred, "pile", "sodium_chloride");
+	CHECK_MESSAGE(after_a_minute > 0.1, "stirred a minute: " << after_a_minute << " g of salt still lies there");
+	must(*stirred, wait_s(90));
+	const double after_more = grams_in(*stirred, "pile", "sodium_chloride");
+	CHECK_MESSAGE(after_more < 0.02, "stirred two and a half minutes: " << after_more << " g of salt still lies there");
+	must(*alone, wait_s(600));
+	const double unstirred = grams_in(*alone, "pile", "sodium_chloride");
+	CHECK_MESSAGE(unstirred > 1.0, "ten minutes unstirred: " << unstirred << " g of salt still lies there");
+	// what is poured off is under the 50 mL the pour menu gives first, so that "pour gently" takes it all
+	const double ml = lab::item_of(stirred->view(), "pile")->liquid_ml;
+	CHECK_MESSAGE(ml < 50.0, "the cup holds " << ml << " mL");
+}
+
+// (Stage 1779, the user, 2026-12-31: "too tight, it should be slightly more forgiving, perhaps 5% more salt and chalk") each cup emptied onto its paper by
+// two three-second pours, which leave some of both behind
+TEST_CASE("puzzles: 8, the swap forgives a sloppy hand: two short pours a cup leave some solid behind and both goals are met (Stage 1779)") {
+	auto l = bench_of("data/puzzles/swap.json");
+	must(*l, attach("funnel_a", "flask_a"));
+	must(*l, attach("funnel_b", "flask_b"));
+	for (int i = 0; i < 2; ++i) {
+		pour_by_hand(*l, "salt_in_acid", "funnel_a", 3);
+	}
+	for (int i = 0; i < 2; ++i) {
+		pour_by_hand(*l, "chalk_in_water", "funnel_b", 3);
+	}
+	must(*l, wait_s(120));
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel_a" } });
+	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel_b" } });
+	must(*l, tip("funnel_a", "flask_b", "sodium_chloride"));
+	must(*l, tip("funnel_b", "flask_a", "calcium_carbonate"));
+	must(*l, stir("flask_a"));
+	must(*l, stir("flask_b"));
+	must(*l, wait_s(120));
+	const double left = grams_in(*l, "salt_in_acid", "sodium_chloride");
+	CHECK_MESSAGE(left > 0.02, "left in the salt's cup: " << left << " g"); // the hand is a sloppy one
+	CHECK(all_met(*l));
+}
+
 TEST_CASE("puzzles: 7, the cloud that never settles: poured through the paper the water runs clear; waited for ten minutes and poured off, the cloud goes with it (Stage 1255)") {
 	auto good = bench_of("data/puzzles/cloud.json");
 	must(*good, attach("funnel", "flask"));

@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
+
+- `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
+  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

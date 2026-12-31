@@ -243,18 +243,21 @@ falls back to a gentle one, turbulence that does not move the surface, like a we
 ## Wait, or stop it on the paper
 
 ### 6. Wait before you pour (R) (the user's)
-**Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1 g of chalk as one pile in a cup, a jug of water, an empty
+**Asked:** all of the chalk, with no salt left in it. *Bench: 9 g of coarse salt and 1 g of chalk as one pile in a cup, a jug of water, an empty
 cup. No paper.*
 **First:** water in, stir until the salt is gone, and pour off. The chalk is still stirred up and goes over with the water: 0.98 g of it.
 **Then:** the salt needed the stirring. The chalk needs the opposite. Pouring is the only tool, so what else can change? When they pour, and how
 far.
-**Solved:** water in, stir until the salt is gone, then stop. Wait a minute while the chalk sinks. Pour gently and stop before the last drops:
-39.9 of the 40 mL leave, and all of the chalk stays.
+**Solved:** water in, stir until the salt is gone, which takes over a minute (unstirred, half an hour), then stop. Wait while the chalk sinks. Pour
+gently and stop before the last drops: nearly all the water leaves, and all of the chalk stays.
 *Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait.*
 
 **Run:** both (`a23`).
 
 **Round 3:** this is where the speed-up is first offered: the minute of waiting can pass in a few seconds.
+
+**The user, 2026-12-31 (Stage 1779):** 3 g of fine salt was gone in seconds, unstirred too. More salt, and coarser, makes the stirring needed and the wait
+over a minute.
 
 ### 7. Catch it on the way (R) (the user's 7, second way)
 **Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
@@ -269,7 +272,7 @@ hour. A little salt clumps it (1.2 mM of table salt: none left up in ten to twen
 filtering.
 
 ### 8. The swap (T) (the user's)
-**Asked:** dissolve both. *Bench: table salt lying in acid, chalk lying in water; two funnels with paper, two flasks.*
+**Asked:** dissolve both. *Bench: table salt lying in acid, chalk lying in water, 5 % more of each than the goals ask; two funnels with paper, two flasks.*
 **First:** more stirring, more of the same liquid. Neither goes.
 **Solved:** filter both cups, each into its own flask. Now there are two solids and two free liquids. Salt into the water, chalk into the acid.
 Both clear.
