@@ -55,5 +55,7 @@ paper. Read by `Lab::Impl::reading` of the cells and by `measure` of the view. A
 `native/tests/game/test_level_goal_1783.cpp`; the older cases of this puzzle (Stages 1353 and 1634) keep their claims, with the cup's new place and fifteen minutes where the
 salt's pinch was stirred twenty. The table of every gram goal's margin is in the inbox's `evidence/gram_margins_1783.md`.
 
+passes on base: puzzles: 25, the first crystal: cold and stirred with the salt's pinch the cup stays clear; with the saltpetre's pinch, grams come (Stage 1353): the claim is Stage 1353's and still holds; only the cup's place and the wait changed with the bench
+
 ## Records
 No record of an experiment holds a puzzle's bench; no digest moves.
