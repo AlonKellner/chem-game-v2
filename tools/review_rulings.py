@@ -379,6 +379,10 @@ def not_stricter(was, now, why, stands=lambda line: False):
             under, over = bool(re.search(r"(?<![<])<=?$", before)), bool(re.search(r"(?<![->])>=?$", before))
             signed = lambda m, k: -k[0] if m[0].lstrip().startswith("-") else k[0]
             rose = signed(y, v) > signed(x, u)
+            if not (under or over) and (m := re.match(r"\s*(<|>)=?(?![<>=])", a[x.end():])):  # (Stage 1788) the number left of the comparison
+                under, over = m[1] == ">", m[1] == "<"
+            if not (under or over):
+                under = any(re.search(r"epsilon|toler|within|margin", m[1], re.I) and m.start(2) <= x.start() < m.end(2) for m in SPANS.finditer(a))
             loop = bool(re.search(r"\b(?:for|while)\s*\(", a))
             turned = bool(re.search(r"_FALSE|!\s*\(", a))
             if (under or over) and not turned and rose == (under != loop):
@@ -401,7 +405,7 @@ def users_own(p, text_of, spoken):
         return "a record or a known wrong"
     if KEPT_FILE.search(p["file"]):
         return f"{p['file']} holds records, measured data or invariants to their word"
-    if any(PUT_ASIDE.search(code(line)) and line not in p["was"] for line in p["now"]):
+    if any(PUT_ASIDE.search(line) and line not in p["was"] for line in p["now"]):  # (the line whole: a decorator stands on one that begins with *)
         return "it puts a test aside"
     if m := next((m for line in [*p["was"], *p["now"]] if (m := re.search(r"\bcheck_(?:[A-Z]+\d+\w*|all)\b", line))), None):
         return f"it is of an invariant ({m[0]})"

@@ -4,7 +4,7 @@
 
 - `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every
   six hours. A session with an open blocker claims no new stage but its repair. The Judge may rule a test made looser `reasonable`, within bounds a program holds
-  (the user, 2026-12-31). Tooling only: nothing of the lab moves.
+  (the user, 2026-12-31). The list of changed tests sees whole test files, ctest entries and tests switched off that it missed. Tooling only: nothing of the lab moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

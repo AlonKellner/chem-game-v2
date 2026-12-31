@@ -1019,6 +1019,9 @@ def after_landing(t, here, refused, taken):
     for stood, stands, word in ((["CHECK(a < 0.2);", "CHECK(b);"], ["CHECK(a < 0.02);"], "checks taken out"), (["CHECK(a >= 3);"], ["CHECK(a >= 2);"], "a limit made wider"),
                            (["for (int k = 0; k < 100; ++k)"], ["for (int k = 0; k < 5; ++k)"], "fewer turns"), (["CHECK(a < 0.2);", "CHECK(b > 3);"], ["CHECK(a < 0.02);", "CHECK(b > 2);"], "a limit made wider"),
                            (["CHECK(a < 3);"], ["CHECK(a <= 2);"], "no line has"), (["CHECK(a >= 2);"], ["CHECK(a >= 3);"], ""), (["CHECK(a > -2);"], ["CHECK(a > -3);"], "a limit made wider"),
+                           (["CHECK(a == Approx(b).epsilon(0.02));"], ["CHECK(a == Approx(b).epsilon(0.2));"], "a limit made wider"), (["CHECK(a == Approx(b).epsilon(0.2));"], ["CHECK(a == Approx(b).epsilon(0.02));"], ""),
+                           (["CHECK(2 > a);"], ["CHECK(3 > a);"], "a limit made wider"), (["CHECK(3 < a);"], ["CHECK(2 < a);"], "a limit made wider"), (["CHECK(2 < a);"], ["CHECK(3 < a);"], ""),
+                           (["const double tolerance = 0.02;"], ["const double tolerance = 0.2;"], "a limit made wider"),
                            (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
         got = W.not_stricter(stood, stands, w)
         assert (word in got) if word else got == "", (stood, stands, got)
@@ -1039,6 +1042,46 @@ def after_landing(t, here, refused, taken):
     taken(t.ask())
     t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
     refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    alike(t, refused, taken, judge)
+
+
+def alike(t, refused, taken, judge):
+    """(Stage 1788) Two changes alike are two places, in one case or in two; a refused one may be asked again; a pattern of the list taken out."""
+    import review_rulings as W
+    case = lambda name: f'TEST_CASE("{name}") {{\n\tx();\n\tCHECK(same(1));\n\ty();\n\tCHECK(same(1));\n}}\n'
+    whole = case("a") + case("b")
+    t.main("two alike", {"native/tests/r.cpp": whole})
+    t.git("checkout", "-q", "main")
+    cut = whole.replace("\ty();\n\tCHECK(same(1));\n", "\ty();\n", 1)
+    t.branch({"native/tests/r.cpp": cut})
+    branch = f"stage-{t.stage}"
+    n = R.ask_changed(branch, "HEAD")
+    why = "it checked same(1) twice in the case, it checks it once now and the call between them changes nothing"
+    W.rule(branch, n, 1, "refused", why=why, by=judge)
+    refused(t.ask(), "refused by the Judge")
+    W.save(branch, [{**p, "ruled_at": 1.0} for p in W.load(branch)])  # (the bench's commits are of an earlier day)
+    t.put("the mend", {"tools/mended.py": "x = 1\n"})
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert R.ask_again([1], "tools/mended.py:1", "HEAD", "the check stands in tools/mended.py now, on its first line") == 0
+    refused(t.ask(), "wait for the Judge's ruling")
+    # ruled on, as one asked before its key had its case; then the same line out of the other case: another place
+    old = W.load(branch)
+    W.save(branch, [{k: v for k, v in {**p, "ruling": "allowed", "hunk": p["text"]}.items() if k != "text"} for p in old])
+    taken(t.ask())
+    assert R.ask_changed(branch, "HEAD") is None, "asked again of what was ruled on under its old key"
+    t.put("two", {"native/tests/r.cpp": whole.replace("\ty();\n\tCHECK(same(1));\n", "\ty();\n")})
+    refused(t.ask(), "not asked of the Judge")
+    W.save(branch, [{**p, "ruling": "allowed"} for p in old])
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    t.put("the other alone", {"native/tests/r.cpp": case("a") + cut[:len(cut) - len(case("b"))].replace('"a"', '"b"')})
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    t.git("checkout", "-q", "main")
+    rules = json.loads(open(os.path.join(R.REPO, R.DIR, "places.json"), encoding="utf-8").read())
+    t.branch({f"{R.DIR}/places.json": json.dumps({**rules, "tests": rules["tests"][1:], "more": ["x"]})})
+    refused(t.ask(), "takes native/tests/* out of")
+    t.git("checkout", "-q", "main")
+    t.branch({f"{R.DIR}/places.json": "{"})
+    refused(t.ask(), "takes every pattern out of")
 
 
 def self_test():

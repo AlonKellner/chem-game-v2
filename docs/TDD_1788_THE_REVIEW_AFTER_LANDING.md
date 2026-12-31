@@ -23,10 +23,27 @@ and of their word on request 2129, 17:20:12Z:
 | 4 | `make review-landed NUMBERS=1`: what the trial is judged by on 2027-01-09, with the stops the Judge set before the first read: over 10 blockers and majors open for 2 days, over 12 h of main red by a landed fault, any save lost | the same: each stop at its limit and one past it |
 | 5 | The ruling `reasonable` (`make inbox-rule`): a test made looser, the Judge's alone, with the old and the new figure, what no longer fails and why that is plain. A list of its own for the daily audit (`AUDIT/reasonable.txt`) and in the user's weekly list | `review_gate.py --self-test`, `looser` |
 | 6 | The shadow of Stage 1642 ends at 17 stages read, not 20 (audit 2026-12-31, line 28): every stage is read now | `review_shadow.py --self-test` |
+| 7 | What the first read found in Stage 1786, mended (below) | `changed_tests.py --self-test`; `review_gate.py --self-test`, `alike` |
 
 `reasonable` is refused, so that the user's own words are needed, for: a record or a golden; a known wrong; a skip or a `may_fail` put in; a test of measured data or of an invariant,
 told by its name (`measured:`, `reference body:`, `invariants:`, `sweeps:`, `smooth:`, `carry:`, `pace:`, `golden:`, `digest:`), by its file, by a `check_ID` in its lines, or by its being named in
 GAME_SPEC.md or docs/DATA_SOURCES.md; and any place whose test cannot be told. A line outside every test case counts as each of the file's.
+
+## The first read: Stage 1786
+
+Tried on 2026-12-31 on the one stage landed so far, with a scratch ledger: 161 s, $1.57, three blockers, five majors and a minor. Each was held against the code before it was mended:
+
+- One ruling covered every equal change of a file: `CHECK(copy->digest() == l->digest());` stands four times in test_bath.cpp. The case git says a place stands in, and which of several alike
+  there, are now in its key. A ruling made before this holds where its text stands once in the stage.
+- Whole test files were not listed (`tools/test_*`, the smell track's tests, `native/cmake/*_test.cmake`), nor a test taken out of `native/CMakeLists.txt`, nor its command, limit or labels changed there.
+- A test could be switched off unseen: `#if 0`, a block comment, `if (false)`; `return 0`, `return true;` and a Python `if slow: return` were no way out to it. The return of a function put in is none.
+- `stricter` took a wider `epsilon`, tolerance, `within` or margin, and a number left of its comparison (`2 > a` made `3 > a`).
+- A pattern taken out of `places.json` is the user's to sign, and now the lock says so. The rules of the list are themselves listed (`guards`).
+- A listed place that was refused could not be asked again (`make review-again`). A binary file changed twice read the same.
+
+Over the last 40 landings the wider list has 4.5 places a stage at the median and 33 at most (Stage 1722); 10 stages have none.
+
+What it still does not see: the workflows of `.github/` and the filters by which a gate leaves an entry out, but for a line there that judges by its words; and what Stage 1786's document names.
 
 ## What it does not do
 
