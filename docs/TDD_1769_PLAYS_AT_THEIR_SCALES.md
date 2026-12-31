@@ -21,6 +21,12 @@ O50's `carried_gpu` record failed.
   made again, no limit moved.
 
 fails on base (the key is not in the schema; the play is not read): play whole_room: the carry plays' marks stand at the scales their zooms make from the room whole; without the field they stand elsewhere, at a person's pace (Stage 1769)
+- Watch's finding (run 52876403464, main at e51c3b092): `puzzle 4: at a person's pace, the water layer poured off ...` (Stage 1724) failed
+  since 1669 as well: the test aimed at fixed pixels (x 1222, y 650) and 1669's fit moved puzzle 4's first view, the boundary line drawn
+  at y 893.9 now (the right-hand bar's lines at 441, 530, 630, 894, 953). The test now reads the line off the drawn bar (the second
+  lowest of the column's lines, above the chalk's slot at the foot) and aims there; its limits are as they were (0.02 g of chalk in B).
+  A person's pointer at that line pours the water and leaves the chalk (500 of 500 assertions); at y 530 0.0207 g came over, so the aim
+  is a narrow one in the new view as it was before.
 
 ## The other zooming plays
 
