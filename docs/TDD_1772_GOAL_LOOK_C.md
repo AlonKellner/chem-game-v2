@@ -22,3 +22,10 @@ Text starts at 48 px (was 42); the row's width is 48 + text + 64; the fill bar r
 
 ## Fail-first
 fails on base: goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up
+fails on base: card style: at a person's pace, a burner's knob card is the hover card's look, and a goal's chip is a square tab-and-edge with its own edge and no shadow (Stage 1652; the review's minor, Stage 1658)
+fails on base: goal strip: at a person's pace: the handed-in goals stand as chips in the room's top-left corner, each told; the copper's fills to 60 % by frames, never at once; the box tells only not met; a press opens Storage at its slot and the strip fades out under it (Stage 1513)
+fails on base: goal strip: with a shadow lab standing the strip stands under its switch, so "both" is pressed at a person's pace and the pair goes side by side; the chips are told where they are drawn (Stage 1574, Playtest's find on 1513)
+fails on base: goal strip: every shipped puzzle's every goal row shows its label whole, inside its box, none ending in "..." (Stage 1722)
+fails on base: at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)
+passes on base: at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644): it guards that a lost goal's fill stays empty, which look C keeps (the lower edge stays empty); it reads the draw list's text order, not the geometry
+passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): it guards the order of the rows and that a person's goal has no slot, which look C does not touch; main's test, edited only to look for the beaker after the gear
