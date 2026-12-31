@@ -1630,6 +1630,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 				out_by_five = all - h.liquid;
 			}
 			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-3 ? h.lab_s : last_flow; // (the last of it leaving the vessel, a thousandth of a mL a frame at least: the vessel's own evaporation is 2e-7; what is in the air falls on)
+			if (h.lab_s > 1.4 && h.lab_s < 1.75) { std::printf("  UIDIAG keep %g lab_s %.4f flow %.5f liquid %.6f aloft %d\n", keep, h.lab_s, h.flow, h.liquid, h.aloft ? 1 : 0); }
 			left_was = h.liquid;
 		}
 		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within)
