@@ -283,6 +283,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1795.1 (2026-12-31, Stage 1792; tags and a title stand over every vessel)
+
+- Over every vessel with something in it, at rest: its readings (volume, temperature, pH, mass, each with an up or down trend) as small tags, and the contents title under them (a rack tube: the title only). Crowded: the tags give way, then the title steps up. Look stage (SHOW_FIRST.md): rough, hover bars next.
+
 ## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
 
 - "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall

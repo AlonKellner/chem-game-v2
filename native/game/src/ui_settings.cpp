@@ -852,6 +852,13 @@ std::string Ui::settings() const {
 	return impl_->settings_json().dump();
 }
 
+void Ui::set_standing_tags(bool on) {
+	impl_->tags.standing = on;
+	if (!on) {
+		impl_->tags.of.clear(); // (switched off: gone at once)
+	}
+}
+
 bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	impl_->collect();
 	if (!schema::check(settings_json, "chem-settings/1", why)) {
