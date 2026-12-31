@@ -34,9 +34,11 @@ Why the frame has two values goes to row 1304 (the unsteady carry hold), with th
 
 ## What changes
 
-- set down `share_worst`: 15.65, main's value before 1765 (allows 18.0), from 14.53. It is a limit raised over the record
-  that stands, so it is put to the user in the ask. Without it, main's hold fails each time frame 535 reads 17.1. The other
-  way is to keep 14.53 and mend frame 535 (row 1304).
+- set down `share_worst`: 15.65, main's value before 1765 (allows 18.0), from 14.53. It raises a limit over the record
+  that stood, so it was put to the user (question 2110, the other way being to keep 14.53 and mend frame 535 under row
+  1304). The user, 2026-12-31T12:14:13Z: "Yes to A: put the two limits of 1780 back to their values before 1765." The
+  question was asked when this stage also put to pour's over share back to 1.78. After the review that row stays at 1.77
+  (every reading of the same code holds it, below): the user's yes allows 1.78 but does not ask for it.
 - Nothing is set above its value before 1765, and no code changes.
 
 ## The other 23 rows
