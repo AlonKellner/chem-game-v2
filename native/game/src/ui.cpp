@@ -1,6 +1,7 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include <array>
 #include <limits>
+#include "lab/drawable.hpp"
 #include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
@@ -1631,6 +1632,15 @@ std::vector<exports::File> Ui::take_exports() {
 }
 
 const DrawList &Ui::draw() {
+	const DrawList &list = drawn_list();
+	if (std::string fault = impl_->drawable_told ? std::string() : check_DL1(list); !fault.empty()) { // (Stage 1778, §18 DL1)
+		impl_->drawable_told = true; // (once a screen: a fault drawn stands for many frames)
+		tell_drawable_fault(fault);
+	}
+	return list;
+}
+
+const DrawList &Ui::drawn_list() {
 	Impl &m = *impl_;
 	if (m.face_parent != nullptr) { // (Stage 301) a half of a pair side by side: its screen's draw, its face swapped in
 		const Impl::Painting painting(*m.face_parent);
