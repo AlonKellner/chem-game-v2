@@ -38,6 +38,7 @@ const std::map<std::string, std::vector<std::pair<std::string, Table>>> &promise
 		{ "one_dye_a_little_base", { { "45", Table::dyes } } },
 		{ "green", { { "48", Table::dyes } } },
 		{ "blue_no_base", { { "61", Table::dyes } } },
+		{ "who_goes_first", { { "63a", Table::metals } } },
 		{ "copper_from_blue", { { "64", Table::metals } } },
 		{ "weak_base", { { "69", Table::metals } } },
 		{ "ammonia_keeps_copper", { { "72", Table::metals } } },

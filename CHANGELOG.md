@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
-
-- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (13, the 100 degrees in about 0.5 s; main stopped it and turned it back after), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (25): the whole way 0.55 s, 33 frames at 60 a second and 25 at 45 (main's 0.80 s, 47 / 35), every frame between the let-go and the end moving; a press inside the ease takes the same acceleration, a press again over the same cup pours again within 45 frames (the ease takes it when it can reach the pouring place in 0.72 s, else an ordinary press). The user's word (2026-12-29T20:38:42Z): "I'm fine with a less smooth path ... half a second even", so the way back's turning is held to 60 a frame at 60 and 95 at 45, its middle's moving to 135 / 86 / 69 and 216 / 138 / 112 (main's own at the slow, middle and full aim) in place of 10; every other move keeps 10 (a press again and a tap read no more than a tenth over a plain one's). The stream after a let-go runs 3 frames and more (main 15). What leaves the bottle stays within 1.17 / 10.4 / 20.6 mL at both rates (0.27 / 3.9 / 8.7 at 60, 0.39 / 5.2 / 11.3 at 45). The way back never tips further, never passes upright and its turn's share never rises (a shape check). Puzzle 1's oil window: the same in grams as main's, 0.017 s of the pour against main's 0.033 s at 60 fps. Two frames of the upright far tear case (508, 32 of 138, and 509, 50 of 241) are held to their own share as a known wrong until Stage 1759 lands (the user, 2026-12-30T12:47:41Z; `known_wrongs.json`).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,63 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1768.0 (2026-12-31, Stage 1768; a funnel on a flask wears its labels)
+
+- `docs/TDD_1768_FUNNEL_LABELS.md`. A vessel on a mouth (a filter funnel on a flask) shows its labels, the goal's among them, as one on
+  the bench; before, none showed in any filtering puzzle. No record moves.
+
+## 0.1767.1 (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
+
+- `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (13, the 100 degrees in about 0.5 s; main stopped it and turned it back after), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (24): the whole way 0.55 s, 33 frames at 60 a second and 25 at 45 (main's 0.80 s, 47 / 35), every frame between the let-go and the end moving; a press inside the ease takes the same acceleration, a press again over the same cup pours again within 45 frames (the ease takes it when it can reach the pouring place in 0.72 s, else an ordinary press). The user's word (2026-12-29T20:38:42Z): "I'm fine with a less smooth path ... half a second even", so the way back's turning is held to 60 a frame at 60 and 95 at 45, its middle's moving to 135 / 86 / 69 and 216 / 138 / 112 (main's own at the slow, middle and full aim) in place of 10; every other move keeps 10 (a press again and a tap read no more than a tenth over a plain one's). The stream after a let-go runs 3 frames and more (main 15). What leaves the bottle stays within 1.17 / 10.4 / 20.6 mL at both rates (0.27 / 3.9 / 8.7 at 60, 0.39 / 5.2 / 11.3 at 45). The way back never tips further, never passes upright and its turn's share never rises (a shape check). Puzzle 1's oil window: the same in grams as main's, 0.017 s of the pour against main's 0.033 s at 60 fps. Two frames of the upright far tear case (508, 32 of 138, and 509, 50 of 241) are held to their own share as a known wrong until Stage 1759 lands (the user, 2026-12-30T12:47:41Z; `known_wrongs.json`).
+
+## 0.1767.0 (2026-12-31, Stage 1767; a pass ends the review's rounds)
+
+- `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`. Tooling alone. After two passes in a row `make review` buys no third read of a stage, and no second read of its
+  final version after one that passed, but for a reason, which is kept. The locks are as they were: nothing lands unread. `make ask` names the majors that were
+  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first. gravimetric's step 14 is
+  owed 1.964 G instructions until 2027-01-05 (Stage 1752's; the Judge).
+
+## 0.1763.3 (2026-12-27, Stage 1669; fit closer, and no zoom out past the grid)
+
+- `docs/TDD_1669_FIT_CLOSER.md` (the user, play note 4, 2026-12-27). The top bar's `fit` fits what is placed, and a lesson step's
+  squares, with a twentieth of its size on each side (`fit_view`, `FIT_CLOSE`; the first view keeps its quarter), never wider than
+  the grid, and is shown whenever the view is not the fit already (the first view too). The farthest zoom out is the level's
+  grid (`view_least`, `Impl::view_limit`): one floor for the wheel, a zoom in from the whole room and the first view of a wide
+  bench; a zoom in is exactly about the pointer, a zoom out is about it too and pulled onto the grid near the farthest, the
+  pull owed and paid over a quarter second of the screen's clock (the fit button goes home the same way); a pan or a zoom
+  in drops it (GAME_SPEC §13.1); the pan is the room's as before. The way from a vessel under the tap to its fill bar is the bar's
+  (`tap_stand_frame`): a hand going straight from a small vessel to its bar keeps it.
+  Puzzles 1, 5 and 26 open in the Godot host at their fit (1.71x, 4x, 1.82x where main opened at 1.26x, 4x, 1.34x), read frame by frame
+  and shown in stills; a puzzle opened after the view was changed in another opens at its own fit (a case).
+
+## 0.1763.2 (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
+
+- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
+  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
+  vinegar, where chalk cannot). Data only. No record moves.
+
+## 0.1763.1 (2026-12-30, Stage 1760; three puzzles of the metals)
+
+- **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
+  walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). No record moves.
+- On a secret bench a goal that asks for a name no longer says that name, nor its other terms, in its Storage slot and on its label's ring.
+
+## 0.1763.0 (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
+## 0.1762.0 (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
+
+- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
+  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
+  No record moves.
+
+## 0.1758.0 (2026-12-30, Stage 1758; a goal's share on its row)
+
+- `docs/TDD_1758_GOAL_SHARE.md`. A goal row tells how far it has come as a percent (never 100 while open); a limit that began broken is progress, one that began within and broke reads 0 % (a broken upper limit on a solid lets the other terms' way show, and alone its way is how much of what came in has gone: salt dissolving); several measures give the weakest; secret benches tell none. The card is a line a term with its unit once.
 
 ## 0.1757.0 (2026-12-30, Stage 1757; the four pour bars by nearness)
 

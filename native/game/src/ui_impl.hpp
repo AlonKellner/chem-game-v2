@@ -223,6 +223,7 @@ constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
 // it is painted over the card, as a floating card is
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
+constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -1211,13 +1212,23 @@ struct Ui::Impl {
 	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
 	double screen_ms() const { return clock * 1000.0; }
 	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
-	void set_view(const View &v);
+	void set_view(const View &v, bool keep_owed = false); // (Stage 1669: a view set by a hand drops what is owed)
+	ViewOwed view_owed; // (Stage 1669) what the view still owes: a zoom out's pull onto the grid, the way to "fit"
+	void view_owed_pay(); // paid by the screen's clock, a frame at a time
 	// (Stage 290, the user's word) what is placed in the room (every item on the bench, on, under or in another, a
 	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
 	std::optional<Rect> placed_bounds() const;
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
-	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
+	// EMPTY_SCALE; Home's and Ctrl/Cmd+0's (Stage 1669: no wider than the level's grid shows; the top bar's "fit" is fit_view's)
 	View default_view() const;
+	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
+	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
+	View fit_view() const;
+	std::optional<Rect> fit_box() const; // (what a fit takes in: what is placed, and the squares a lesson's step asks the hand to reach)
+	View opening_view() const; // (Stage 1669, the user, 2026-12-29) a puzzle's opening: the fit, in the room the screen's panels leave; Home's too
+	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
+	// and what is placed past it; the farthest zoom out shows no more than this, whole
+	ViewRoom view_limit() const;
 	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
 	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
 		to_layout(x, y);
@@ -2290,7 +2301,7 @@ struct Ui::Impl {
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 13 is
-	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 25 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
+	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 24 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
 	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
@@ -4339,12 +4350,12 @@ struct Ui::Impl {
 	void paint_gear(int k);
 	bool gear_press(float x, float y);
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
-	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
+	// zoomed (Stage 42: the top bar's), "fit" (Stage 1669: the view fit closer, fit_view) where the view is not it
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != default_view(); }
+	bool fit_button_shown() const { const View f = fit_view(); return std::fabs(vw.scale - f.scale) > 0.001f || std::fabs(vw.x - f.x) > 0.01f || std::fabs(vw.y - f.y) > 0.01f; } // (Stage 1669: whenever the view is not the fit already)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
@@ -4592,12 +4603,13 @@ struct Ui::Impl {
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
-	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
+		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4637,6 +4649,7 @@ struct Ui::Impl {
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
+	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;
 	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
@@ -4644,6 +4657,11 @@ struct Ui::Impl {
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
+	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
+	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
+	std::optional<int> goal_share(const Goal &g) const;
+	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
+	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};

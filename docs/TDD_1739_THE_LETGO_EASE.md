@@ -8,7 +8,7 @@ put after it: the bottle comes upright in one ease, at a held acceleration, inst
 doesn't cause any other non visual issue, I want it to be shorter, half a second even." (This replaces "A, yes." and its 1.1 to 1.4 s.)
 
 ## The law (one law, two numbers; same held acceleration, only T is new)
-- `LETGO_TURN_ACCEL` 13.0 (tilt, 1 = about 119 deg, a screen second squared, about 1550 deg/s^2: the 100 deg upright in about 0.5 s) and `LETGO_HAND_ACCEL` 25.0 (shares of the
+- `LETGO_TURN_ACCEL` 13.0 (tilt, 1 = about 119 deg, a screen second squared, about 1550 deg/s^2: the 100 deg upright in about 0.5 s) and `LETGO_HAND_ACCEL` 24.0 (25 was the first take: 112.09 at 45 a second, over the limit of 112, the review's minor; 24 is the mend, held by the same tests' own limits, 33 / 25 frames and 112) (shares of the
   way a second squared): from rest, or from a speed already toward upright, speeds up at that acceleration to the midway and slows at the same one to rest (32 substeps a frame).
   The hand starts in the first frame in which what runs is at most `STILL_ML_S`, beside the turn. Only the let-go's own way (`soft`): every other Return keeps 0.5 s.
 - **The whole way (turn and hand) is 0.55 s**: Judge's 30 / 23 frames (0.5 s) moved to **33 / 25** after my table (his ruling, option a): the moving limit at full aim (the hand's way
@@ -16,7 +16,7 @@ doesn't cause any other non visual issue, I want it to be shorter, half a second
   at the largest acceleration that limit allows. 33 / 25 is still stricter than main's 47 / 35. The test's own whole count at each aim (slow / middle / full; the aims case prints it, the
   pace test holds 33 / 25 + 2): **30 / 31 / 32 frames at 60 (0.50 to 0.53 s), 23 / 24 / 24 at 45 (0.51 to 0.53 s)**.
 - Tries (turn accel, hand accel -> whole frames at 60 / 45 | the moving worst at full aim at 60 / 45, limit 69 / 112): 10, 22 -> 38 / 29 | 51 / 89; 13, 22 -> 34 / 26 | 59 / 105; 13, 26 -> 33 / 25 |
-  63 / 112 (112.09 at 45, over); **13, 25 -> 33 / 25 | 62.7 / 112 (taken)**; 15, 24 -> 33 / 25 | 66 / 119; 17, 22 -> 33 / 26 | 69 / 122; 17, 30 -> 30 / 23 | 77 / 136 (over);
+  63 / 112 (112.09 at 45, over); 13, 25 -> 33 / 25 | 62.7 / 112 (first take, 112.09 at 45); **13, 24 (taken after the review; held by the tests' limits)**; 15, 24 -> 33 / 25 | 66 / 119; 17, 22 -> 33 / 26 | 69 / 122; 17, 30 -> 30 / 23 | 77 / 136 (over);
   25, 30 -> 29 / 22 | 100 / 169 (over); 17, 19 -> 35 / 27 | 66 / 116.
 - What runs weakens with the tilt by the pour law; the stream only weakens (checked each frame).
 
@@ -134,3 +134,13 @@ The rest of the mark is better: share 4.07 against 12.29 %, worst frame 18.3 aga
 The known rows that no longer fail here are out (`tools/carry_record.py`, `native/tests/known_wrongs.json`): upright 1231, 1232, 1233, 1237 and upright_far 522, 523 on the CPU (the let-go's mark has O50 0 against 11; `carry_record_poured` lists no upright_far frame), upright_gpu 1231, 1233, 1234, 1235 (the GPU's `carried_gpu` lists frame 308 alone).
 
 GPU records on this tip (this Mac, headless, no game open): `carried_gpu` ok, `carried_opaque_gpu` ok, `carried_over_gpu` one row past its record, `past_both` `over_jump_share` 4.15 against 3.55: main reads 4.14 there (docs/TDD_1737_WHAT_TURNS.md, "The records, made again"), so the row is not this stage's and stays as recorded.
+
+## The one row the user took (2026-12-30)
+
+`bench/carry/carried.json`, mark `upright`, `over_jump_share`: 4.79 (main) to **5.70** (this stage's tip, made on the runners,
+run 52843113094 at ec016f8dd; `make carry-check` against main's record named this row alone as worse, every other mark ok).
+The user, 2026-12-30T21:24:40Z (via the Judge): "Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up
+frame 854 as they are." Only that value is written (APPROVED=1); the rest of the file is main's. Frame 854 is a close-up that no
+test on main reads, so it has no mark in this stage: its figure, as the user took it, is the 5.8 % above (the let-go's own).
+
+passes on base: tear: at a person's pace (data/plays/poured.json), a bottle turned back upright takes its picture with it by the turn and the shift between its lies: O50 holds in every judged frame of the turn, the righting's draining frames each held to main's own share at the step it samples (the user's word), where without the carry it fires; nothing is carried at rest, and a carried pixel waits its turn (O42) (Stage 1737): the case is Stage 1737's and holds the picture's O50 on main's tip as on this one; this stage only gives frames 508 and 509 their own allowed shares (23.2 % and 20.7 %, the user's word of 2026-12-30T12:47Z, in known_wrongs.json) and so changes the case without making it newly fail on main: main's motion passes it.

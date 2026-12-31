@@ -1,0 +1,106 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 20 (Stage 1763; PUZZLE_WALKTHROUGHS.md, iteration 3): the balloon on the empty flask. Two 250 mL conical flasks, one with 310 g of water, full into its neck, the other with nothing but the room's air; one balloon that holds 250 mL; a burner. At 90 C the air gives the balloon 68 mL, the water flask 34 mL, most of it the little air over the water, and steam; boiled, it gives steam, which the goal does not take. One balloon and not one on each flask, for a goal names its balloon.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 310
+				}
+			}
+		},
+		{
+			"id": "empty",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "flask"
+		},
+		{
+			"id": "balloon",
+			"kind": "balloon",
+			"wall": "latex",
+			"wall_g": 2,
+			"loss": 0.5,
+			"capacity_ml": 250,
+			"at": [
+				22,
+				25
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				27,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "grown",
+			"name": "a balloon of 60 mL or more, with no steam in it",
+			"label": "balloon 60 mL, no steam",
+			"slot": 1,
+			"item": "balloon",
+			"terms": [
+				{
+					"quantity": {
+						"what": "gas_ml"
+					},
+					"compare": "at_least",
+					"value": 60
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.003
+				},
+				{
+					"quantity": {
+						"what": "steam",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.003
+				}
+			]
+		}
+	]
+}

@@ -96,7 +96,7 @@ auto Ui::Impl::follow_labels() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
-		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under")) || !visible(i) || hidden(i)) {
+		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, {} };
@@ -564,9 +564,12 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			if (g.lost && lost_shown()) {
 				return "lost";
 			}
-			return g.met ? std::string("met") : text_of("%.0f %%", std::floor(100.0 * g.progress));
+			return goal_state(g); // (Stage 1758) the one telling: "met", "NN %", "open" (what the row and the card say)
 		}
 		if (action == "counts") {
+			if (goal_asks_name(g)) {
+				return goal_words(g);
+			}
 			std::string out;
 			for (const GoalTerm &t : g.terms) {
 				out += (out.empty() ? "" : "; ") + term_name(t) + " " + op_name(t.comparison.op) + " " + shown(t.quantity, t.comparison.a);
