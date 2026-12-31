@@ -539,7 +539,8 @@ nor is replaced by it.
   between; (Stage 667) and what a `make remote-check` on main's own tip failed, its commit main's with `.remote/`
   alone added, until a newer such run passes it) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
   and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
-  for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
+  for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again, unless
+  a person says it again (`train.py known ENTRY MAINSHA WHO WHY`, Stages 932 and 1771), for as many hours each time. A train
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
