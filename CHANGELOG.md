@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1769; carry plays at the room's scales)
+
+- `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do, so main's carry hold stands at its records again. The player's view is unchanged. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

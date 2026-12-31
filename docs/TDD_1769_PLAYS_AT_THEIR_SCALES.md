@@ -1,0 +1,31 @@
+# Stage 1769 — a play may hold the room whole as its farthest view
+
+Watch's alarm (main's GPU carry hold failing at 17cc04ca5) and the inbox's diagnosis (q2067): Stage 1669 made the farthest zoom out the
+level's grid (`view_least`, `Ui::Impl::view_limit`). `data/plays/carried.json` zooms 1.25 a frame for four frames from the room whole;
+since 1669 a zoom in lands at the grid's 1.587x at least, so the carry marks (upright, close, to_pour) were seen at other scales and
+O50's `carried_gpu` record failed.
+
+## Behaviour
+
+- A play may say `"whole_room": true` (the schema's new play key): its farthest zoom out is the room whole, as before 1669, for that
+  play alone. `Play::next` sets it on the Ui at its first step (`Ui::set_whole_room`; `view_limit()` returns the open room then).
+  Nothing else changes: the player's own view keeps 1669's limits.
+- Set on `carried.json`, `carried_over.json`, `carried_opaque.json` and `poured.json` (the plays whose records stand at the room's scales).
+  The inbox found `poured.json` did not move; it carries the field as well as a guard.
+
+## Tests
+
+- `test_play_whole_room.cpp`: each mark of carried.json at its first frame stands at the scale its zoom steps give from the room whole
+  (clamped to 1..16); the same play without the field ("close" mark) does not.
+- Proof, GPU: `make carry-gpu` on this branch holds `bench/carry/carried_gpu.json` unchanged (7 marks, torn 4.2 % in the mean); no record
+  made again, no limit moved.
+
+fails on base (the key is not in the schema; the play is not read): play whole_room: a carry play's marks stand at the room's scales (Stage 1769)
+
+## The other zooming plays
+
+38 plays have "zoom"; 4 carry the field. The table of the rest (each one's final scale with the level's bounds and with the room whole,
+`LAB_PLAYS_TABLE=1 lab_tests -tc="play whole_room*"`) is made on the runners and follows this stage in its own commit; those that differ,
+and the long tier's carry_record, carry_record_over and carry_record_poured, are named there, not mended quietly.
+
+No digest moves.
