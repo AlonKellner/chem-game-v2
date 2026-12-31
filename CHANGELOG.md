@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-30, Stage 1766; a change of phase no instrument reads is not told)
-
-- `docs/TDD_1766_SLIGHT_STEAM.md`, GAME_SPEC §13.24. An ice bath that starts at 0 C told its steam condensing for nine
-  seconds while its freezing turned to melting. A substance only changing its phase is now told where the finest
-  balance that carries the vessel, or the thermometer, would read it within ten lab minutes. No record moves.
-- The tutorial "separate" says at its pour that the liquid is poured off the powder, as it is.
-- The loose balloon of puzzles 20 and 35 lies where its flask stands, no more half under the bottom bar.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +276,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1768.1 (2026-12-30, Stage 1766; a change of phase no instrument reads is not told)
+
+- `docs/TDD_1766_SLIGHT_STEAM.md`, GAME_SPEC §13.24. An ice bath that starts at 0 C told its steam condensing for nine
+  seconds while its freezing turned to melting. A substance only changing its phase is now told where the finest
+  balance that carries the vessel, or the thermometer, would read it within ten lab minutes. No record moves.
+- The tutorial "separate" says at its pour that the liquid is poured off the powder, as it is.
+- The loose balloon of puzzles 20 and 35 lies where its flask stands, no more half under the bottom bar.
 
 ## 0.1768.0 (2026-12-31, Stage 1768; a funnel on a flask wears its labels)
 
