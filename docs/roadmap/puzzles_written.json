@@ -285,7 +285,7 @@
   "27": {
    "id": "hold_salt",
    "text": "5c308134e2cc9fdd",
-   "bench": "b8d41d620798fdc1",
+   "bench": "0d714eda0407af4a",
    "says": "same"
   },
   "27a": {
@@ -371,7 +371,7 @@
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "530453fddbca8509",
+   "bench": "7f649de25c2cb8b2",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead (they stay unless the user says otherwise), six test tubes for ten, and two pans the text does not name",
    "owner": "Puzzle",

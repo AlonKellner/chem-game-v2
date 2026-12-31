@@ -111,9 +111,11 @@ const Data &data() {
 		for (const auto &[name, density] : j.at("walls_g_cm3").items()) {
 			o.walls.emplace_back(name, density.get<double>());
 		}
-		// (Stage 1452) borosilicate glass's: data/walls.json's, its one home (shock's materials)
-		if (const shock::Material *glass = shock::material("glass"); glass && glass->density > 0.0) {
-			o.walls.emplace_back("glass", glass->density / 1000.0);
+		// (Stage 1452) borosilicate glass's: data/walls.json's, its one home (shock's materials); (Stage 1795) fused silica's too
+		for (const shock::Material &m : shock::materials()) {
+			if (m.density > 0.0) {
+				o.walls.emplace_back(m.id, m.density / 1000.0);
+			}
 		}
 		return o;
 	}();
