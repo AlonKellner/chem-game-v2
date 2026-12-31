@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1771.3 (2026-12-31, Stage 1769; carry plays at the room's scales)
+
+- `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do. Run on the runners on this branch's tip: the long tier's carry_record, carry_record_over and carry_record_poured pass; on the Mac, carried_gpu holds (7 marks, torn 4.2 % in the mean). Not run: carried_over_gpu and carried_opaque_gpu, and the other zooming plays' marks (a table is left). The flag is cleared when its play is over, and `chem_tool record` refuses a play with it. The player's view is unchanged. No record moves.
+
 ## 0.1771.2 (2026-12-31, Stage 1770; puzzle 4's aim, from the bar's foot)
 
 - Test only: the hand that aims cup A's bar at the line above the chalk starts at the bar's foot and finds the line by the bar's box; from the foot 0.0032 g of chalk reaches B (limit 0.02 g). No behaviour moves. `docs/TDD_1770_PUZZLE_4_AIM_FROM_THE_PRESS.md`.

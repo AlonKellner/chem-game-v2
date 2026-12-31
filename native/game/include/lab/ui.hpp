@@ -160,6 +160,8 @@ public:
 	void zoom(float x, float y, float factor);
 	void pan(float dx, float dy);
 	void reset_view();
+	// (Stage 1769) the farthest zoom out is the room whole, not the level's bounds (Stage 1669): a play's own ("whole_room"), where its records were made at the room's scales; nothing else sets it
+	void set_whole_room(bool on);
 	void whole_view();
 	View view() const;
 	// Whether the view is moving (Stage 42; GAME_SPEC §12.3): it changed within the last VIEW_QUIET_MS of the screen's

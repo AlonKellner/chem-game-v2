@@ -2693,6 +2693,10 @@ void Ui::pan(float dx, float dy) {
 	}
 }
 
+void Ui::set_whole_room(bool on) {
+	impl_->whole_room = on;
+}
+
 void Ui::reset_view() {
 	if (impl_->kept_for_later([this] { reset_view(); })) { // (Stage 527)
 		return;
