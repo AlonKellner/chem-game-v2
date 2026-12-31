@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
-
-- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
-  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now;
-  a rack's own tubes neither.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1782.0 (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
+
+- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
+  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now;
+  a rack's own tubes neither.
 
 ## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
 
