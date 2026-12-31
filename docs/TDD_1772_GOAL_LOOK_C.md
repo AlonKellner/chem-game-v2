@@ -31,3 +31,6 @@ fails on base: at a person's pace: the goal row's box eases its lost mark (the c
 passes on base: at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644): it guards that a lost goal's fill stays empty, which look C keeps (the lower edge stays empty); it reads the draw list's text order, not the geometry
 passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): it guards the order of the rows and that a person's goal has no slot, which look C does not touch; main's test, edited only to look for the beaker after the gear
 fails on base: goal look: a met goal's tab is green and says done; the pointer on a row, or on the goal's label on the bench, makes the row's edge orange (Stage 1772)
+
+## Left over from 1764 and a flaky case (the Judge)
+`help()` (text_player) and GAME_SPEC §13.21 say that a card needs a rest: "wait 0.6 over a thing: its card". `hover outline: on a busy bench ...` (Stage 1749; seen failing once at its line `frames_kept() > kept`, 1 > 1: a fast runner kept no frame short) tries the keys' way in and out up to 20 times until one try has a frame kept short; every other check stands in every try, and the case fails if none had one. Its precondition was the machine's speed, not the game.

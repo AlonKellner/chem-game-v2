@@ -10942,7 +10942,7 @@ takes one line for what a hand does and answers with what the screen then shows.
 - **It says and takes nothing a player could not see**: a name not on the screen is refused, and the lab's report, its save,
   the tutorial's stored gestures and its checks' conditions are never given.
 - **What changed is the answer to an action**: what the screen said aloud, its notice, and the elements come, changed and
-  gone. A wait ends early when a step passes or a notice comes.
+  gone. A wait ends early when a step passes or a notice comes. (Stage 1764) A card comes after half a second of rest on a thing: `wait 0.6` over a thing, its card.
 - **`report KIND: TEXT`** tells the makers, with the step and the journal's frame it was told at: *stuck* (could not do it)
   apart from *confused* (did not understand it), a *bug*, or a *note*.
 - **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it

@@ -923,7 +923,7 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	REQUIRE(reach::locate(*ui, "item:jar", x, y));
 	// (frames are kept short meanwhile, as the bench is busy: the level moves with every one, kept or not; the keys on a vessel
 	// count as hovered and have no wait: Stage 1749's first pass, as it stood)
-	const auto ease_keys = [&](int target, const char *what) {
+	const auto ease_keys = [&](int target, const char *what) -> bool { // (whether a frame of the ease was kept short)
 		const int64_t kept = ui->frames_kept();
 		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, still = 0;
 		for (int f = 0; f < 40; ++f) { // (a third of a second: the ease is 0.15 s)
@@ -934,13 +934,29 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 			still += (at == was && f >= 1 && f < 8 && at != (target > 0 ? 140 : 0)) ? 1 : 0;
 			was = at;
 		}
-		CHECK_MESSAGE(ui->frames_kept() > kept, what << ": no frame of the ease was kept short: the case did not reach what it holds");
 		CHECK_MESSAGE(still == 0, what << ": " << still << " of its first frames did not move the outline");
 		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
 		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
+		return ui->frames_kept() > kept;
 	};
-	ui->focus("item:jar"); // (the keys on it)
-	ease_keys(1, "keys in");
+	std::string elsewhere; // (another, which is no vessel)
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (elsewhere.empty() && e.name.rfind("item:", 0) != 0 && e.role == lab::a11y::Role::Button && e.w > 0.0f) {
+			elsewhere = e.name;
+		}
+	}
+	REQUIRE(!elsewhere.empty());
+	// (Stage 1772, the Judge: whether a frame is kept short depends on the machine's speed, a runner finishing the thread's steps within each of the 40 frames:
+	// the keys' way in and out is tried again, at most 20 times, until a try had a frame kept short. All its checks stand in EVERY try; the case fails if no try
+	// kept one)
+	bool reached = false;
+	for (int attempt = 0; attempt < 20 && !reached; ++attempt) {
+		ui->focus("item:jar"); // (the keys on it)
+		reached = ease_keys(1, "keys in");
+		ui->focus(elsewhere);
+		reached = ease_keys(0, "keys back out") || reached;
+	}
+	CHECK_MESSAGE(reached, "no frame of the keys' ease was kept short in 20 tries: the case did not reach what it holds");
 	// (the pointer's way, beside it: none is kept short while an outline moves: at_rest() counts it)
 	const auto ease = [&](int target, const std::string &what) {
 		int was = ring_near(*ui, x, y, 60.0f).alpha, jump = 0, stuck = 0, still = 0, kept_moving = 0;
@@ -961,13 +977,6 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 		CHECK_MESSAGE(jump < 100, what << ": its outline changed in a frame by " << jump);
 		CHECK_MESSAGE((target > 0 ? was > 100 : was == 0), what << ": the outline stands at " << was);
 	};
-	std::string elsewhere; // (and on another, which is no vessel)
-	for (const lab::a11y::Element &e : ui->elements()) {
-		if (elsewhere.empty() && e.name.rfind("item:", 0) != 0 && e.role == lab::a11y::Role::Button && e.w > 0.0f) {
-			elsewhere = e.name;
-		}
-	}
-	REQUIRE(!elsewhere.empty());
 	ui->focus(elsewhere);
 	ease(0, "keys out"); // (it leaves as the pointer does, after the same 0.2 s)
 	ui->pointer(x, y, false); // (the pointer rests on it)
