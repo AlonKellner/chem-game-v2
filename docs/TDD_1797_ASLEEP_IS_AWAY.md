@@ -41,3 +41,8 @@ It did block them: `tools/playing.py` (Stage 1586) saw a window of ours open and
 - The host's own file is seen only by a real run: `tools/sleep_cost.py` with `LAB_ASLEEP_DIR` set, when nobody plays.
 
 No record and no limit moves.
+
+## The one real try
+
+`tools/sleep_cost.py` with the folder named, 2026-12-31, nobody playing, its window never shown: awake 15 s, no file; asleep 20 s, the
+file there and `playing.asleep` true throughout; woken, the file gone; nothing left behind as it closed.
