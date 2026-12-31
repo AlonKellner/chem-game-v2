@@ -1043,6 +1043,7 @@ def after_landing(t, here, refused, taken):
     t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
     refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
     alike(t, refused, taken, judge)
+    in_hunks(t, refused, taken, judge)
 
 
 def alike(t, refused, taken, judge):
@@ -1082,6 +1083,27 @@ def alike(t, refused, taken, judge):
     t.git("checkout", "-q", "main")
     t.branch({f"{R.DIR}/places.json": "{"})
     refused(t.ask(), "takes every pattern out of")
+
+
+def in_hunks(t, refused, taken, judge):
+    """(Stage 1789; request 2131) A record file changed in several hunks is one place: asked, ruled on, signed. The older rulings' check read
+    git's hunks and took the same ruling for one of a text changed since."""
+    import review_rulings as W
+    row = lambda k, most: f'  "p{k}": {{\n    "at_most": {most}\n  }}'
+    name, whole = "native/tests/data/solved.json", lambda most: "{\n" + ",\n".join(row(k, most(k)) for k in range(9)) + "\n}\n"
+    t.git("checkout", "-q", "main")
+    t.main("a record", {name: whole(lambda k: 5)})
+    t.git("checkout", "-q", "main")
+    t.branch({name: whole(lambda k: 5 if k % 4 else 6)})
+    branch = f"stage-{t.stage}"
+    assert len([h for h in t.git("diff", "-U0", "main", "HEAD", "--", name).splitlines() if h.startswith("@@")]) == 3
+    n = R.ask_changed(branch, "HEAD")
+    assert [p["file"] for p in W.load(branch)] == [name], W.load(branch)
+    refused(t.ask(), "wait for the Judge's ruling")
+    W.rule(branch, n, 1, "no_less", why="before: nine rows; now: the same nine, three of them for another recipe; each is still held to its own", by=judge)
+    taken(t.ask())
+    t.put("a fourth hunk", {name: whole(lambda k: 5 if k % 2 else 6)})
+    refused(t.ask(), "not asked of the Judge")
 
 
 def self_test():

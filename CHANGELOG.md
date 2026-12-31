@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1789.0 (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
+
+- `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.
+  A stage not asked 8 hours after its first gate is cut (`docs/SESSIONS.md`). Tooling only: nothing of the lab moves.
+
 ## 0.1788.1 (2026-12-31, Stage 1785; no puzzle's grams are won by a hair)
 
 - `docs/TDD_1785_GRAM_MARGINS.md`. A goal that asks for at least so many grams leaves its written solution at least 8 % to
