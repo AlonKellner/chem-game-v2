@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <map>
 #include <memory>
@@ -129,6 +131,15 @@ std::unique_ptr<lab::Ui> opened(const std::string &puzzle) {
 	return ui;
 }
 
+// WCAG's relative luminance and contrast (as test_calculator_screen's)
+double luminance_of(uint32_t c) {
+	const auto lin = [](uint32_t v) {
+		const double s = static_cast<double>(v & 0xffu) / 255.0;
+		return s <= 0.04045 ? s / 12.92 : std::pow((s + 0.055) / 1.055, 2.4);
+	};
+	return 0.2126 * lin(c >> 24) + 0.7152 * lin(c >> 16) + 0.0722 * lin(c >> 8);
+}
+
 } // namespace
 
 TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel goal's label whole, on the screen and under nothing (Stage 1781, GL1)") {
@@ -226,4 +237,29 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 	}
 	const std::vector<std::string> owed = {}; // (none crowd: a gap named here would stand with its reason and its count)
 	CHECK_MESSAGE(crowded == owed, "puzzles with two labels on each other with the cabinet open: " << [&] { std::string t; for (const std::string &c : crowded) { t += c + " "; } return t; }());
+}
+
+TEST_CASE("goal labels: the open puzzle's title above the checklist is dark bold ink, at least 4.5 to 1 against the lit wall and its grid (Stage 1790)") {
+	for (const std::string puzzle : { "carry_safely", "pour_apart", "pure_water" }) {
+		std::unique_ptr<lab::Ui> ui = opened(puzzle);
+		const lab::DrawList &d = ui->draw();
+		bool found = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text || c.x > 40.0f || c.y > 100.0f || c.y < 60.0f) {
+				continue;
+			}
+			const std::string words = std::string(d.text.c_str() + c.first);
+			if (words.size() < 4 || !std::isdigit(static_cast<unsigned char>(words[0])) || words.find(". ") == std::string::npos || (c.color & 0xffu) == 0) {
+				continue;
+			}
+			found = true;
+			for (const uint32_t behind : { 0xdededeffu, 0xc4c4c4ffu }) {
+				const double a = luminance_of(c.color), b = luminance_of(behind);
+				const double ratio = (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+				CHECK_MESSAGE(ratio >= 4.5, puzzle << ": " << words << " " << ratio);
+			}
+			CHECK_MESSAGE(c.width > 1.5f, puzzle << ": the title is bold");
+		}
+		CHECK_MESSAGE(found, puzzle << ": a title above the checklist is drawn");
+	}
 }

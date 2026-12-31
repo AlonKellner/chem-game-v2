@@ -61,7 +61,7 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 // where the stack begins: the room's top-left corner, right of a left panel that is open
 // (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
 // (Stage 1790) the open puzzle's number and title stand above the checklist: its row begins TITLE_H lower
-constexpr float TITLE_H = 20.0f;
+constexpr float TITLE_H = 28.0f;
 auto Ui::Impl::strip_title() const -> std::string {
 	if (!lab || shown_k < 0 || shown_k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(shown_k)].puzzle) {
 		return {};
@@ -575,7 +575,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
 	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
-		text(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 6.0f, title, faded(INK, a), 14);
+		bold(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 10.0f, title, faded(LOOK_INK, a), 17); // (the checklist's own dark ink: white was unreadable on the grey room)
 	}
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
