@@ -277,6 +277,25 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1776.0 (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
+
+- `docs/TDD_1776_SECRET_CARD.md`. A vessel's hover card and bar no longer tell, on a secret bench, the species, the grams or the mL its
+  bench keeps, until it is solved (`paint_item_card`).
+
+## 0.1775.3 (2026-12-30, Stage 1765; the close-up carry record)
+
+- `docs/TDD_1765_CLOSE_UP_RECORD.md`. A bottle tilted, held and righted seen close (poured's near marks, twice the scale) is
+  held to O50 and a record of its own (`bench/carry/poured_near.json`, ctest `carry_record_poured_near`), as the far marks
+  are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but three, each known wrong by
+  the user's word at its own share: 732 and 733 (tipping to pour, 22.22 and 21.43 %) and 854 (the turn from rest, 47.37 %).
+  A record that names its O50 frames holds their count, known ones counted (the close-up's 3, the slip's gain since 1759's
+  four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
+  quarter pixel (`lab::optics_carry_slipped`).
+  The carried play on the graphics card is held to what it shows with the slip, the worst of three readings: the righting
+  torn 3.43 % in the mean (was 14.85), its worst frame 12.5 % (50), O50 broken in no frame (24); the pour 4.58 % (8.62), its
+  worst 13.79 % (31.25), no frame (13).
+  The slip turned off (`LAB_SLIP=0`, the carry study's too) fails both records by their shares.
+
 ## 0.1775.2 (2026-12-30, Stage 1759; what turns slowly is not left behind)
 
 - `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their

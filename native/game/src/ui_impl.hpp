@@ -2498,6 +2498,7 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
+	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
@@ -2650,7 +2651,6 @@ struct Ui::Impl {
 		}
 		return false;
 	}
-	bool bar_ml_hidden = false; // (Stage 1773) set while a bar of a vessel whose volume the bench hides is painted: no mL numbers in its writing
 	std::string vessel_title(const ItemView &v) const; // (Stage 1773) the title above a vessel's hover card
 	std::string contents_title(const ItemView &v, const std::vector<SubstanceView> &in) const; // (Stage 1773) the heaviest species' everyday name, the list sorted by mass; "" none
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
