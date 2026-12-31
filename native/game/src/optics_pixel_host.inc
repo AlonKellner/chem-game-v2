@@ -495,6 +495,7 @@ struct Frames final : OpticsFramesCore {
 	std::vector<uint32_t> told_; // (Stage 550) what each pixel's tile's squares said where it was found with nothing to do (0: it was not)
 	std::vector<uint8_t> went_on_; // (Stage 553) whether each pixel went on in the last frame where only what lies in its vessels moved
 	std::vector<int> waited_; // (Stage 495) the frames on end each pixel has waited its turn to be coloured again
+	std::vector<uint8_t> behind_; // (Stage 1759, a study's) whether each pixel's carried state is one the slip marks, slip or none, until it is traced
 
 	Frames(int x, int y, int w, int h, int step) :
 			x_(x), y_(y), w_(w), h_(h), step_(step), states_(static_cast<size_t>(w) * static_cast<size_t>(h)) {
@@ -512,6 +513,7 @@ struct Frames final : OpticsFramesCore {
 		std::fill(states_.begin(), states_.end(), State{});
 		begin();
 		waited_.clear();
+		behind_.clear();
 		told_.clear();
 	}
 	// the state of pixel (x, y) of the screen, if it is of the sample's rectangle
@@ -539,6 +541,9 @@ struct Frames final : OpticsFramesCore {
 			return;
 		}
 		const int across = c1 - c0, down = r1 - r0;
+		if (behind_.size() != states_.size()) {
+			behind_.assign(states_.size(), 0);
+		}
 		std::vector<PixelState> was(static_cast<size_t>(across) * static_cast<size_t>(down)); // as they were: what a carried pixel starts from
 		for (int row = r0; row < r1; ++row) {
 			for (int col = c0; col < c1; ++col) {
@@ -582,7 +587,11 @@ struct Frames final : OpticsFramesCore {
 				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
 				// with the state: here the pixel's it came from)
 				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
-				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
+				const bool behind = f.slip_every || carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
+				const bool slipped = f.slip && behind;
+				if (i < behind_.size()) {
+					behind_[i] = behind ? 1 : 0; // (a study's: with the slip off, the pixels it would mark)
+				}
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;
@@ -679,7 +688,7 @@ struct Frames final : OpticsFramesCore {
 		}
 		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0), laid_of(static_cast<size_t>(h_), 0);
 		went_on_.assign(states_.size(), 0);
-		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), urgent_of(static_cast<size_t>(h_), 0), slipped_of(static_cast<size_t>(h_), 0), slipped_waiting_of(static_cast<size_t>(h_), 0), urgent_waiting_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), urgent_of(static_cast<size_t>(h_), 0), slipped_of(static_cast<size_t>(h_), 0), slipped_waiting_of(static_cast<size_t>(h_), 0), behind_of(static_cast<size_t>(h_), 0), behind_waiting_of(static_cast<size_t>(h_), 0), urgent_waiting_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -835,6 +844,10 @@ struct Frames final : OpticsFramesCore {
 						// (Stage 1759) and one slipped from its turned body (CARRIED_BEHIND), by its own count (no other's stride moves by
 						// it): at once while the frame's slipped ones are within MOVED_A_FRAME, past it in turns (slipped_stride)
 						const bool slipped = f.carry && to_double(st.key.w) == to_double(CARRIED_BEHIND);
+						// (a study's count: the slip's, slip or none; a mark holds while the pixel keeps the state its carry gave it)
+						const double carried_as = to_double(st.key.w);
+						const bool behind = i < behind_.size() && behind_[i] != 0 && (carried_as == to_double(CARRIED) || carried_as == to_double(CARRIED_APART) || carried_as == to_double(CARRIED_BEHIND));
+						behind_of[static_cast<size_t>(row)] += behind ? 1 : 0;
 						const bool urgent = slipped || (f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
 						const double whole = static_cast<double>(step_) * step_, before_it = slipped ? static_cast<double>(slipped_above[static_cast<size_t>(row)] + slipped_of[static_cast<size_t>(row)]++) : static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						// (Stage 1759: the slipped ones' bound a case may set lower, as a share of MOVED_A_FRAME)
@@ -849,10 +862,14 @@ struct Frames final : OpticsFramesCore {
 						if (!(urgent && !slipped && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
 							++(slipped ? slipped_waiting_of : urgent ? urgent_waiting_of : moved_waiting_of)[static_cast<size_t>(row)]; // (Stage 1759: the slipped by their own)
+							behind_waiting_of[static_cast<size_t>(row)] += behind ? 1 : 0;
 							waited_[i] = waited_was + 1;
 							lattice_on = false;
 							kept_slot = -1;
 							continue;
+						}
+						if (behind) {
+							behind_[i] = 0; // (traced: behind no more)
 						}
 					}
 					if (waits_for == 1) {
@@ -1025,7 +1042,7 @@ struct Frames final : OpticsFramesCore {
 		f.ratio_worst = static_cast<double>(ratio_frame[3].exchange(0)) / 1000.0;
 		f.ratio_most_since = static_cast<int>(ratio_frame[4].exchange(0));
 		f.changed = f.moved = f.urgent = f.slipped = 0.0;
-		f.slipped_waiting = 0;
+		f.slipped_waiting = f.behind = f.behind_waiting = 0;
 		f.most_waited = 0;
 		for (const int w : waited_) {
 			f.most_waited = std::max(f.most_waited, w);
@@ -1041,6 +1058,8 @@ struct Frames final : OpticsFramesCore {
 			f.urgent += static_cast<double>(urgent_of[static_cast<size_t>(row)]);
 			f.slipped += static_cast<double>(slipped_of[static_cast<size_t>(row)]);
 			f.slipped_waiting += slipped_waiting_of[static_cast<size_t>(row)];
+			f.behind += behind_of[static_cast<size_t>(row)];
+			f.behind_waiting += behind_waiting_of[static_cast<size_t>(row)];
 			f.urgent_waiting += urgent_waiting_of[static_cast<size_t>(row)];
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];

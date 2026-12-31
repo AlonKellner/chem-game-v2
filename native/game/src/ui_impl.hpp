@@ -2293,7 +2293,7 @@ struct Ui::Impl {
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 13 is
-	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 25 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
+	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 24 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
 	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;

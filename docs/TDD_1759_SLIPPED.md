@@ -110,6 +110,7 @@ the Judge asked; the quick start had none.
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
+  Since 1739's let-go (below, "tear.9 after 1739's let-go"): the slip's own promise, on both marks, none torn with the slip, and the slip's quarter pixel held.
 - After the review of d4cc16e08: `tear: a body's turns are counted in a row over the screen's frames one after another ... (Stage
   1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
   (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
@@ -242,3 +243,92 @@ held close-up; two of this stage's own cases failed. Not taken (the Judge, 2026-
 (2026-12-30 21:24:40Z, "Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they
 are"): at 47.4 % and no more, in the close-up record written after 1739 and 1759 land. Until: a body slipped all at once
 has its edges traced first (on the host, by the picture's own neighbour, not the next sample's six pixels).
+
+## On 1739's final tip (5ea161cefd, 2026-12-31)
+Merged with Flow's let-go at its final code (73ea7cd06) and the 506 mark. tear.7's frames 508 and 509 are out of its
+known-wrong list (test and ledger) and held to 20 % again: the case passes on a runner every pixel (LAB_SPARSE=1, run
+52863273924).
+
+The GPU carry, the Mac's, the game closed: `carried_gpu` holds its record. `carried_over_gpu` fails one figure, past
+both's jump share over another body 4.16 against 3.55 recorded; with `LAB_SLIP=0` the same tree reads 4.13, so the slip
+does not move it: the record was stale before this stage (1737's owed GPU records), and it is left for that. `poured_gpu`
+has no record; the GPU's close-up reads 732 at 28.6 % and 854 at 27.3 % (O50), figures the user has not seen, so none is
+written here.
+
+The cost, the same rule (six turns, all counted, limits +1.4 % whole and +5 % near), run twice with the machine's load at
+9 to 12 (other sessions' work):
+
+| run | whole, each pair | mean | near, each pair | mean (most) |
+|---|---|---|---|---|
+| 1 | +13.96 +10.95 −1.16 −0.73 +1.91 +2.09 | **+4.50 %** | +14.36 +12.08 −0.84 −0.62 +2.89 +2.21 | **+5.01 %** (+14.36) |
+| 2 | −1.42 −2.31 +0.12 −3.53 +7.22 −12.35 | **−2.04 %** | +1.23 −2.01 +0.81 −2.51 +6.54 −12.44 | **−1.40 %** (+6.54) |
+
+A pair swings by up to 12 % either way under that load, eight times the limit, so neither run decides: run 1 fails it,
+run 2 passes it, and the earlier quiet run (above, 3fe2167d55) read +0.40 % and +0.57 %. Since then only 1739's let-go and
+the 506 mark came in, neither of which touches the slipped path. A third run waits for a quiet machine (load under 3).
+
+## tear.10's self-test corrupts the trace (2026-12-31)
+On 1739's let-go the gate failed tear.10: its self-test (a trace at the screen's bound, O42 holding it to the case's 512)
+was no longer fired at. That trace counted the play's own new slips, 913 a frame at most (3,513 before the softer
+let-go), under what O42 allows at 512 (1.5 × (512 + (913 − 512) / 8) + 4 tiles of 64 = 1,099). The self-test now corrupts
+the trace and not the play: `OpticsFrames::slip_every`, the CPU's alone, counts every carried pixel slipped and traces it
+at once, so its count is the carried picture's size (4,755 a frame at most), however softly the body turns. Fired at in
+39 of 39 frames. O42 is unchanged.
+
+## The cost on 1739's final tip: the deciding runs (2026-12-31)
+Limits unchanged (the user's 1.4 %): the whole play at most +1.4 %, the near marks at most +5 %. `pass-times` on poured,
+six turns a run, the tree against `LAB_SLIP=0`, a pair's figure its marks' frame-weighted mean; all ten CPU slots and the
+GPU lock held through each run, the load stamped at every turn. Terms set by the Judge before each run was read:
+
+- Runs 1 and 2 (load 9 to 12, no slots held): void for their load (whole +4.50 % and −2.04 %).
+- Run 3 (load 5.6 to 6.5): void, its load over the term then set (under 3), one the run's own Godot cannot meet (whole +1.08 %).
+- Run 4 (load 5.1 to 6.1): void, its pairs 8.9 points apart against a term of 4 (whole +1.05 %). The Judge then dropped
+  the spread term (pairs swing by about 4 on their own, so a close six is luck) and the load's own spread (it measured the
+  1-minute average's climb after a quiet start, not a disturbance; a pair's two sides run one after the other), while no
+  figure of the next runs had been read.
+- Runs 5, 5 again, 6 and 7 count, all 24 pairs (load under 7.0 at every turn):
+
+| run | load | whole, each pair | near, each pair |
+|---|---|---|---|
+| 5 | 5.55-6.93 | −1.06 −12.37 +1.94 +1.26 +4.34 −0.23 | −1.59 −11.77 +3.16 −0.44 +3.93 +0.39 |
+| 5 again | 2.77-4.56 | +0.02 −1.81 +0.07 +1.09 +0.39 +1.08 | +0.19 −1.67 +1.50 +1.71 −0.94 +0.21 |
+| 6 | 4.24-5.21 | +0.01 +2.64 −6.83 +5.99 −0.08 +0.37 | +1.32 +2.14 −5.62 +7.76 +0.69 +0.53 |
+| 7 | 3.05-4.71 | +0.30 +0.82 +1.53 +0.17 +0.76 +2.53 | +0.97 +1.13 +1.46 +0.97 +0.39 +3.88 |
+
+The mean of the 24: whole **+0.12 %** (standard error 0.72), near **+0.43 %** (0.73): both within their limits.
+
+passes on base: ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739): the case is Stage 1739's and judges its let-go, which main has had since 02:07Z (fae7b8c19); this stage only starts its loop at the let-go's own frame (the review's major), at the same limits, so main's let-go meets it too
+
+## tear.9 after 1739's let-go: the slip's own promise (2026-12-31)
+
+The train (42b83285a) failed on tear.9 alone: with 1739's let-go merged, the far righting at four times the frame broke
+O50 in no frame with the slip and none without (12 % at worst both ways), so "fewer broken with the slip" had nothing to
+see. The Judge set the course before any run: (a) the close righting ("upright near"), the same checks, run once; if it
+too showed nothing, the slip's own promise, which no play has to be lucky for; no third variant.
+
+(a), on a runner at every sample (run 52887581323; the train's LAB_SPARSE=3 was not passed on): the close righting broke O50 in no frame with the slip and none
+without (11.9 % and 12.4 % at worst; 13.4 % and 13.8 % on the Mac); 8,630 slipped in a frame at most, past the 4096
+bound. The case took 1016 s there, most of it the close box (a close mark's body reaches past the screen's edges: the
+box is now held to the screen; unheld, the case crashed).
+
+The same run found O42 firing on its frames: "a pixel has waited 17 (18) frames to be coloured again (the longest stride
+is 8)". Counted on both frames of the same run: **18 frames with the slip, longest wait 18; 18 without, longest wait
+18** (4× over five frames, on the Mac at LAB_SPARSE=3); at the play's own pace, 5 frames each, longest wait 9 each. The slip does not cause it:
+main's, a finding dated 2027-01-05, Artifact's first that day. The lead, read and not run: every `colour_turn` stride is
+a power of two on one tile phase, so their turns nest; `interleaved_turn`'s are not, its shear changing with the stride
+(1, 2, 3 for 2, 4, 8), so an over-another pixel whose urgent stride changes from frame to frame, or that goes between
+interleaved and tile turns, can miss its turn for more than eight frames (Stage 583's).
+
+tear.9 now holds the slip's promise: without the slip, the carried pixels it marks (`carry_slipped`: a quarter pixel or
+more behind their part) wait past the frame; with it, none waits in a frame whose slipped count is within the bound.
+The CPU counts them whether the slip is on or off (`OpticsFrames::behind`, `behind_waiting`, a study's count: a pixel's
+mark holds while it keeps the state its carry gave it, until it is traced; the GPU has no such count). The tears are
+checks of no harm, far righting and tilt: with the slip none broken (the Judge's ruling on request 2089: "no worse" would
+pass a start that breaks both ways; the tilt had held 0 before), its worst no more than without. The slip's threshold, the
+quarter pixel, is held by its own check (`CARRY_SLIP_MOST`, read from the shader, equal to 0.25), since `behind_waiting`
+counts by the slip's own mark and cannot see a wrong one. The close righting is left out for its time (1016 s) and for
+its O42 wait (main's, above); its readings are above.
+
+The slip's visible gain, fewer torn frames, is held nowhere on the CPU since the let-go: both ways tear 0 frames at the
+4x start. Stage 1765's close-up record holds it (3 frames against 15, as the Judge's ruling gives them), and 1765 follows
+at once, from this stage's landed tip.

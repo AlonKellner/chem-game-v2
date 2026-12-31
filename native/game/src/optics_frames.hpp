@@ -93,6 +93,7 @@ struct OpticsFramesCore {
 		// (Stage 1759) and those slipped from their turned body (CARRIED_BEHIND), by their own count: the frame's (slipped_stride)
 		double slipped = 0.0;
 		int64_t slipped_waiting = 0;
+		int64_t behind = 0, behind_waiting = 0; // (a study's: those the slip marks, slip or none, and of them those left waiting)
 		double slipped_a_frame = 0.0; // (their bound a frame, in pixels: MOVED_A_FRAME but in a case that sets it lower)
 		// (Stage 550) a pixel at rest not looked at while its tile's squares say what they said (O46; `rest_blind`, its
 		// self-test: whatever they say); how many were not
@@ -117,6 +118,7 @@ struct OpticsFramesCore {
 		// are from one scene, and taken once); how many pixels were carried, and how many a carried body left start again
 		bool carry = false;
 		bool slip = true; // (Stage 1759) a turned carry's slipped pixel traced at once (off: the self-test's corrupted trace)
+		bool slip_every = false; // (Stage 1759) every carried pixel counted slipped: O42's self-test, its slipped bound's corrupted trace
 		// (Stage 583) the over-another class's turns pixel by pixel (interleaved_turn) rather than by tile, and its fill:
 		// one that waits takes the picture of the nearest traced this frame (as the GPU's resample pass's mode 4)
 		bool urgent_interleaved = true, urgent_fill = true;

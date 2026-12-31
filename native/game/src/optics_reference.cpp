@@ -2754,6 +2754,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
 	f.slip = slip_;
+	f.slip_every = slip_every_;
 	f.slipped_a_frame = slipped_a_frame();
 	f.urgent_interleaved = urgent_interleaved_;
 	f.urgent_fill = urgent_fill_;
@@ -2803,6 +2804,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	urgent_waiting_ = f.urgent_waiting;
 	slipped_ = f.slipped;
 	slipped_waiting_ = f.slipped_waiting;
+	behind_ = f.behind;
+	behind_waiting_ = f.behind_waiting;
 	rested_ = f.rested;
 	laid_ = f.laid;
 	++frame_;

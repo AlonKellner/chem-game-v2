@@ -2110,7 +2110,7 @@ TEST_CASE("ui: a threaded hand's pour frame waits for the thread once, never bet
 // (Stage 1673; Judge, 2026-12-29) the pace of what is not the pour's own turn is kept: the bottle's way back after a let-go takes as long of the screen's time as it did
 // with the rounds (the frames after the let-go's own run both rounds), and the bar's still second before the next pour is as long (a mark reached with the button held
 // does not make every frame one round). The wait's counts are those of d0a881b09 (the two-batch path); two frames of slack. (Stage 1739; the user, 2026-12-29, q1954
-// then the user, 2026-12-29T20:38:42Z, "1.4 is too long ... half a second even") the bottle's way back after a let-go is one ease upright (turning 13, the hand 25,
+// then the user, 2026-12-29T20:38:42Z, "1.4 is too long ... half a second even") the bottle's way back after a let-go is one ease upright (turning 13, the hand 24,
 // 0.55 s) with the way to the hand beside it: 33 frames at 60 a second and 25 at 45, the case's two frames of slack apart. (0.5 s would be 30 / 23; the moving limit at full aim binds, and 33 / 25 is still short of main's 47 / 35.)
 constexpr int BACK60 = 33, BACK45 = 25, WAIT60 = 40, WAIT45 = 30;
 TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second before the next pour keep the pace (Stage 1673)") {
@@ -4338,8 +4338,6 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 	}
 }
 
-// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
-// frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 // (Stage 1739; the inbox, q2030) a let-go where the pour has just ended at its mark (the bottle already turning up, nothing running) and one as the bar's wait dies away:
 // turning and moving held to main's own reading in the same case (below): no stop for a frame and then the old speed back
 TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739)") {
@@ -4374,7 +4372,7 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 			}
 			double turn = 0.0, move = 0.0;
 			long worst_k = 0;
-			for (size_t k = let_go + 2; k < fr.size(); ++k) {
+			for (size_t k = let_go; k < fr.size(); ++k) { // (from the let-go itself: its first frame's stop and the next one's old speed are the fault judged; two frames held at the mark seed it)
 				const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
 				turn = std::max(turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
 				const double m = std::hypot((d.x - c.x) - (c.x - a.x), (d.y - c.y) - (c.y - a.y)) * 60.0;
@@ -4398,6 +4396,8 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 	}
 }
 
+// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
+// frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
 	for (const int after : { 12, 20, 30 }) { // (a press after the way back's 33 frames is no press again: the bottle is in the hand)
 		CAPTURE(after);
@@ -4546,7 +4546,7 @@ TEST_CASE("ui: a press and a release in the first frames of the let-go's way bac
 	};
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		// (main's own plain tap from rest, at this rate, 1, 2 and 4 frames held: what main reads (52fac10adf, the peak of the three the bar; run beside this build's: 49.7, 82.8, 106.8 and 87.3, 141.4, 179.7); Judge: the bar is 1.1 times main's,
-		// the build's own up to 9 % more sudden at the release, a question for the user)
+		// the build's own up to 9 % more sudden at the release, answered by the user at 2026-12-30T09:04:42Z: A, with the quick tap)
 		const double main_tap[2][3] = { { 45.6, 81.1, 104.2 }, { 80.2, 139.3, 172.2 } };
 		for (const int held : { 1, 2, 4 }) {
 			const double plain = *std::max_element(main_tap[dt < 1.0 / 50.0 ? 0 : 1], main_tap[dt < 1.0 / 50.0 ? 0 : 1] + 3); // (the peak over the tap lengths: a tap's release in the way back reads what a tap's does)

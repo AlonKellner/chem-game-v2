@@ -145,6 +145,12 @@ struct Across {
 				was = scene;
 			}
 		}
+		// (Stage 1759) on the screen: a close mark's body reaches past its edges
+		box[0] = std::max(box[0], 0);
+		box[1] = std::max(box[1], 0);
+		box[2] = std::min(box[2], 1920);
+		box[3] = std::min(box[3], 1080);
+		MESSAGE(marked << "'s box: " << box[0] << ", " << box[1] << " to " << box[2] << ", " << box[3]);
 		REQUIRE(box[2] > box[0]);
 		REQUIRE(box[3] > box[1]);
 	}
@@ -509,11 +515,9 @@ TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned ba
 	// frames 506 to 545) are each held to main's own share, main's counts written here at the step the test samples: every 2nd
 	// pixel here, every 6th on CI (LAB_SPARSE=3), where of the drain's frames over 20 % only 522 and 523 have more than O50's
 	// few torn (9 of 25 each, on main and 1737 alike, main with Stage 1742 the same)
-	// (Stage 1739; the user, 2026-12-30T12:47:41Z, "Yes to A for the let-go: land it with the two frames marked as known until the mend.")
-	// frames 508 (32 of 138) and 509 (50 of 241) of the righting, every 2nd pixel, are held to their own share until Stage 1759 mends them
-	// (the let-go's one ease moves the frames before the drain; the runner counts the same as this machine; every 6th pixel holds without them)
+	// (Stage 1739's frames 508 and 509 of the righting, held to their own share until Stage 1759: mended by its slip, held to 20 % again)
 	REQUIRE((sparse() == 1 || sparse() == 3));
-	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 508, 32, 138 }, { 509, 50, 241 }, { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
+	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
 	poured_turn("upright far", known_wrong);
 }
 
@@ -529,8 +533,12 @@ struct Slip {
 	int judged = 0, broke = 0;
 	double worst = 0.0;
 	int64_t carried = 0, slipped = 0, slipped_most = 0, slipped_waiting = 0;
+	int64_t loose_most = 0; // (the most the trace at the screen's bound slipped in a frame)
 	int loose_fired = 0; // (a bound set lower: the frames of a trace that kept the screen's bound which O42 held to the lower)
 	int turned = 0, turning_most = 0;
+	int o42 = 0, waited_most = 0; // (the frames O42 fired at, the most frames a pixel waited)
+	int64_t behind = 0, behind_waiting = 0; // (those the slip marks, slip or none, and of them those left waiting)
+	int held_back = 0; // (the frames within the slipped bound where one the slip marks waited: none, with the slip)
 	std::string first;
 };
 // (Stage 1759) a scene's turned carries: each body's index and the scenes in a row it has turned, this one the first
@@ -559,10 +567,11 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 	a.open();
 	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(true);
 	without->slip(false);
-	std::unique_ptr<lab::OpticsFrames> loose; // (a bound set lower: the self-test, the screen's bound traced and held to the lower)
+	std::unique_ptr<lab::OpticsFrames> loose; // (a bound set lower: the self-test, a corrupted trace at the screen's bound held to the lower)
 	if (bound > 0.0) {
 		with->slipped_a_frame(bound);
 		loose = a.frames(true);
+		loose->slip_every(true); // (every carried pixel counted slipped: thousands a frame, however softly the body turns)
 	}
 	lab::Tear tear_with(2 * sparse()), tear_without(2 * sparse());
 	for (lab::Tear *t : { &tear_with, &tear_without }) {
@@ -581,6 +590,7 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 		const lab::OpticsScene &scene = a.ui->optics();
 		if (i >= a.first - WARM) {
 			const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
+			const int64_t without_before[3] = { without->changed_kept(), without->moved_kept(), without->urgent_kept() };
 			with->frame(scene);
 			without->frame(scene);
 			int64_t loose_before[3] = { 0, 0, 0 };
@@ -596,6 +606,19 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 				with_slip.slipped += with->slipped();
 				with_slip.slipped_most = std::max(with_slip.slipped_most, with->slipped());
 				with_slip.slipped_waiting += with->slipped_waiting();
+				// (the slip's own promise, which no play has to be lucky for: those it marks wait without it, and with it none
+				// does while the frame's slipped ones are within their bound)
+				for (int k = 0; k < 2; ++k) {
+					const lab::OpticsFrames &f = k == 0 ? *with : *without;
+					Slip &r = k == 0 ? with_slip : without_slip;
+					r.behind += f.behind();
+					r.behind_waiting += f.behind_waiting();
+				}
+				const double whole = static_cast<double>(with->step()) * with->step();
+				if (static_cast<double>(with->slipped()) * whole <= with->slipped_a_frame() && with->behind_waiting() > 0) {
+					++with_slip.held_back;
+					MESSAGE("frame " << i << ": within the bound (" << with->slipped() << " slipped, " << with->slipped_waiting() << " waiting), " << with->behind_waiting() << " of " << with->behind() << " the slip marks waited");
+				}
 				// a body's turning counts its scenes in a row: one where the compose before did not make carries saying it turned
 				// (a still scene, which says what the last said, or none), else one more
 				if (scene.carries_frame == scene.frame) {
@@ -612,9 +635,14 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 				if (!was.table.empty() && !lab::tear_moves(was, scene).empty()) {
 					const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
 					CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
+					with_slip.o42 += o42.empty() ? 0 : 1;
+					without_slip.o42 += lab::check_O42(*without, without_before[0], without_before[1], without_before[2]).empty() ? 0 : 1;
+					with_slip.waited_most = std::max(with_slip.waited_most, with->most_waited());
+					without_slip.waited_most = std::max(without_slip.waited_most, without->most_waited());
 					with_slip.carried += with->carried();
 					if (loose) {
 						loose->slipped_a_frame(bound);
+						with_slip.loose_most = std::max(with_slip.loose_most, loose->slipped());
 						with_slip.loose_fired += lab::check_O42(*loose, loose_before[0], loose_before[1], loose_before[2]).find("slipped") != std::string::npos ? 1 : 0;
 					}
 				}
@@ -644,7 +672,9 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 	}
 	MESSAGE(mark << ", its first " << quick << " frames " << faster << " times the frame: " << with_slip.judged << " frames judged; O50 does not hold in " << with_slip.broke << " with the slip (worst "
 				  << with_slip.worst << "; " << with_slip.first << "), " << without_slip.broke << " without (worst " << without_slip.worst << "; " << without_slip.first << "); " << with_slip.carried << " carried; " << with_slip.slipped << " slipped ("
-				  << with_slip.slipped_most << " in a frame at most); turned in " << with_slip.turned << " scenes, " << with_slip.turning_most << " in a row at most");
+				  << with_slip.slipped_most << " in a frame at most); turned in " << with_slip.turned << " scenes, " << with_slip.turning_most << " in a row at most; the slip's marked: "
+				  << without_slip.behind_waiting << " of " << without_slip.behind << " waited without it, " << with_slip.behind_waiting << " of " << with_slip.behind << " with it (" << with_slip.held_back
+				  << " frames within the bound); O42 fired in " << with_slip.o42 << " with (" << with_slip.waited_most << " frames waited at most), " << without_slip.o42 << " without (" << without_slip.waited_most << ")");
 	CHECK(with_slip.judged > 10);
 	CHECK(with_slip.carried > 0);
 	CHECK(with_slip.turning_most > 1);
@@ -654,28 +684,40 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 }
 } // namespace
 
-TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixel a frame, takes its picture with it: a carried pixel whose state slipped from its part, over no more frames than its body has turned in a row, is traced at once, so O50 fails in fewer of the righting's judged frames (whose rest is the draining liquid's own lag) than without the slip, and the pour's tilt is no worse (Stage 1759)") {
-	// the righting, its first five frames four times the frame: without the slip O50 fails in four of its first 40 (31.5 % at
-	// worst), with it in one (26.8 %, frame 508: the liquid's lag inside the glass, out of this stage)
-	Slip with_slip, without_slip;
-	slip_turn("upright far", 4.0, 5, with_slip, without_slip);
-	CHECK(without_slip.broke > with_slip.broke); // (the self-test: the frames the slip mends)
-	CHECK(with_slip.worst < without_slip.worst);
-	CHECK(with_slip.slipped > 0);
-	// the tilt to pour, its first four frames four times the frame: a check of no harm, not of the slip. Its slipped pixels
-	// take their states from a neighbour, which the slip marks no more (the user's 1.4 %, own pixel only, the TDD's table), so
-	// the slip leaves it as it was, 8.3 % at worst: O50 holds throughout, and none worse
-	Slip tilt_with, tilt_without;
-	slip_turn("tilt far", 4.0, 4, tilt_with, tilt_without);
-	CHECK(tilt_with.broke == 0);
-	CHECK(tilt_with.worst <= tilt_without.worst);
+TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixel a frame, takes its picture with it: a carried pixel whose state slipped from its part, over no more frames than its body has turned in a row, is traced at once: without the slip such pixels wait past the frame, with it none does within the bound, and with it the righting and the pour's tilt tear in no frame, at worst no more than without (Stage 1759)") {
+	// The slip's own promise, which no play has to be lucky for (the Judge, 2026-12-31): without it, the carried pixels it
+	// marks (a quarter pixel or more behind their part) wait past the frame; with it, none waits while the frame's count is
+	// within the bound. Since Stage 1739's let-go no righting tears with or without the slip, far or close (close, on a
+	// runner: 0 frames each, 11.9 % and 12.4 % at worst), so the tears are checks of no harm: none with the slip, its worst no more than without. The close righting is left
+	// out for its time (1016 s on a runner); the TDD has its readings. Before 1739 the far righting failed O50 in four of
+	// its first 40 frames without the slip (31.5 % at worst), in one with it
+	for (const auto &[mark, quick] : { std::pair<const char *, int>{ "upright far", 5 }, { "tilt far", 4 } }) {
+		Slip with_slip, without_slip;
+		slip_turn(mark, 4.0, quick, with_slip, without_slip);
+		CHECK(without_slip.behind_waiting > 0); // (the self-test: without the slip, those it marks wait)
+		CHECK(with_slip.held_back == 0);
+		CHECK(with_slip.slipped > 0);
+		CHECK(with_slip.broke == 0); // (the Judge, request 2089: no worse is not enough, a start that breaks both ways would pass)
+		CHECK(with_slip.worst <= without_slip.worst);
+	}
+	// (the Judge, request 2089) behind_waiting counts by the slip's own mark (carry_slipped), so it cannot see a wrong
+	// threshold: the threshold is held here, the quarter pixel, read from its line in the shader (CARRY_SLIP_MOST)
+	const std::string src = read("native/game/shader/optics_pixel.glsl");
+	const std::string key = "const float CARRY_SLIP_MOST = ";
+	const size_t at = src.find(key);
+	REQUIRE_MESSAGE(at != std::string::npos, "CARRY_SLIP_MOST is gone from the shader");
+	CHECK(std::stod(src.substr(at + key.size())) == 0.25);
 }
 
 TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: no play reaches 4096, so the bound is set lower for the case (Stage 1759)") {
-	// (the review of d4cc16e08) the most a play's frame slipped is 3,513: the righting at four times the frame, its bound 512
+	// (the review of d4cc16e08, before 1739's let-go was merged) the most a play's frame slipped was 3,513: the righting at four times the frame, its bound 512 (it still goes past twice the bound: below).
+	// Its self-test corrupts the trace (every carried pixel slipped, the screen's bound), not the play: 1739's softer let-go
+	// slipped 913 at most in a frame, under what O42 allows at 512 (1,099 there), so a trace of the play's own slips went silent
 	Slip with_slip, without_slip;
 	slip_turn("upright far", 4.0, 5, with_slip, without_slip, 512.0);
 	CHECK(with_slip.slipped_most > 2 * 512); // (it goes past the bound)
 	CHECK(with_slip.slipped_waiting > 0); // (and the rest wait, by their own count; O42 held each frame in slip_turn)
-	CHECK(with_slip.loose_fired > 0); // (the self-test: a trace at the screen's bound, held to the lower, is fired at)
+	CHECK(with_slip.held_back == 0); // (and within the bound none the slip marks waits)
+	MESSAGE("the trace at the screen's bound: " << with_slip.loose_most << " slipped in a frame at most, fired at in " << with_slip.loose_fired);
+	CHECK(with_slip.loose_fired > 0); // (the self-test: a corrupted trace at the screen's bound, held to the lower, is fired at)
 }
