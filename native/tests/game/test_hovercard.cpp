@@ -27,20 +27,11 @@ int ring_alpha(lab::Ui &ui, float cx, float cy, float reach) { // the strongest 
 	return out;
 }
 
-bool card_of(lab::Ui &ui, const std::string &name) { // its card's name line, then a reading in degrees
-	const lab::DrawList &d = ui.draw();
-	std::vector<std::string> t;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text) {
-			t.emplace_back(&d.text[static_cast<size_t>(c.first)]);
-		}
-	}
-	for (size_t k = 0; k + 1 < t.size(); ++k) {
-		if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
-			return true;
-		}
-	}
-	return false;
+// (Stage 1773) the card is up when its layers bar is: read on the card itself, whatever rows it tells
+bool card_of(lab::Ui &ui, const std::string &name) {
+	ui.draw();
+	float x = 0.0f, y = 0.0f;
+	return ui.locate("card-bar:" + name + "@0", x, y);
 }
 
 void frames(lab::Ui &ui, int n) {
@@ -49,10 +40,11 @@ void frames(lab::Ui &ui, int n) {
 	}
 }
 
-std::unique_ptr<lab::Ui> demo() {
+std::unique_ptr<lab::Ui> demo(bool facts = false) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(facts);
 	ui->whole_view();
 	frames(*ui, 5);
 	return ui;
@@ -165,7 +157,7 @@ TEST_CASE("hover card: from a card's body onto a neighbour it covers: the neighb
 			if (std::string(a) == b) {
 				continue;
 			}
-			std::unique_ptr<lab::Ui> ui = demo();
+			std::unique_ptr<lab::Ui> ui = demo(true);
 			float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
 			if (!reach::locate(*ui, std::string("item:") + a, ax, ay) || !reach::locate(*ui, std::string("item:") + b, bx, by)) {
 				continue;
