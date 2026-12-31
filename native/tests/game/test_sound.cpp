@@ -357,14 +357,14 @@ TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it s
 	const std::vector<float> after = render(m, 3.0);
 	CHECK(check_AU1(after.data(), static_cast<int>(after.size() / 2), static_cast<int>(after.size() / 2) - RATE / 2) == "");
 	CHECK(m.silent());
+	// (Stage 1796) a drop landing rings once, every drop: 40 of them, 40 rings (they were a rate, six in ten of it heard)
 	Mixer drip;
-	Source t = fizzing(0.0, "flask");
-	t.drops_per_s = 4.0;
-	t.drop_radius_m = 2.3e-3;
-	drip.set_scene(Scene{{t}, {}, {}, {}});
-	render(drip, 10.0);
-	CHECK(drip.rings_made() > 10);
-	CHECK(drip.rings_made() < 40);
+	const Source t = fizzing(0.0, "flask");
+	for (int k = 0; k < 40; ++k) {
+		drip.set_scene(Scene{{t}, {}, {}, {}, {{"flask", 2.3e-3, 1.4, 0.0}}});
+		render(drip, 0.25);
+	}
+	CHECK(drip.rings_made() == 40);
 }
 
 TEST_CASE("sound: a burette's tap open runs a stream into its flask and is heard; barely open it drips, heard too; shut, the bench falls silent (Stage 725)") {
@@ -1312,13 +1312,14 @@ TEST_CASE("sound: a vessel's events come as often as the clock makes them: ten t
 	CHECK(std::abs(rings(fizzing(200.0), 1.0) - 400.0) < 5.0 * 20.0);
 	CHECK(std::abs(rings(fizzing(200.0), 10.0) - 4000.0) < 5.0 * 63.0);
 	CHECK(std::abs(rings(fizzing(200.0), 0.1) - 40.0) < 5.0 * 6.3);
-	// drops nearly regular: 4 a lab second, 80 in 2 s at 10x (each rings by its share)
-	Source t = fizzing(0.0);
-	t.drops_per_s = 4.0;
-	t.drop_radius_m = 2.3e-3;
-	const double drops = rings(t, 10.0);
-	CHECK(drops > 30.0);
-	CHECK(drops < 90.0);
+	// (Stage 1796) drops, 4 a lab second, at 10x 40 a second: each heard once, however many land in a frame, never a rate
+	Mixer m;
+	for (int k = 0; k < 40; ++k) { // (2 s of frames of a twentieth, two landing in each)
+		m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}, {{"flask", 2.3e-3, 1.4, 0.0}, {"flask", 2.3e-3, 1.4, 0.025}}});
+		render(m, 0.05);
+	}
+	CHECK(m.drops_made() == 80);
+	CHECK(m.rings_made() == 80);
 	// a stream too slow to take air down: its splash alone, sample for sample the same at any speed
 	Source s = fizzing(0.0, "beaker");
 	s.jet_ml_s = 15.0;
@@ -1558,4 +1559,31 @@ TEST_CASE("sound: at a person's pace, a fizzing beaker as the clock's keys step 
 	CHECK(power[5] < 0.25 * power[4]); // 0.1x
 	CHECK(power[4] > 0.25 * power[0]); // 1x again
 	CHECK(power[6] > 0.25 * power[0]);
+}
+
+TEST_CASE("sound: a drop rings once, when it lands and not before, by its own speed: twice as fast, four times the energy; what lands while the clock runs too fast to be heard is not heard after (Stage 1796)") {
+	const auto energy = [](double m_s) {
+		Mixer m;
+		m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}, {{"flask", 2.3e-3, m_s, 0.01}}});
+		CHECK(all_zero(render(m, 0.009))); // (still falling)
+		CHECK(m.drops_made() == 0);
+		const std::vector<float> landed = render(m, 0.5);
+		CHECK(m.drops_made() == 1);
+		return rms(landed) * rms(landed);
+	};
+	const double slow = energy(0.35), fast = energy(0.7);
+	CHECK(slow > 0.0);
+	CHECK(fast / slow == doctest::Approx(4.0).epsilon(0.03));
+	Mixer m;
+	m.set_speed(10.0);
+	m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}});
+	render(m, 4.0); // (its speed glides there)
+	for (int k = 0; k < 60; ++k) {
+		m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}, {{"flask", 2.3e-3, 1.4, 0.0}}});
+		render(m, 1.0 / 60.0);
+	}
+	m.set_speed(1.0);
+	m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}});
+	render(m, 4.0);
+	CHECK(m.drops_made() == 0);
 }

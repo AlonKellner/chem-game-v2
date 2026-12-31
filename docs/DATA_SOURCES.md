@@ -6226,8 +6226,8 @@ Sci. 48, 3585) reviews, Qa / Qw = k Fr^a (h / d)^b, Fr = v² / (g d), its consta
 (k 0.04, a 0.28, b 0.4). This stage did not check them against the review (its copies could not be fetched), so they
 are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrains from about 1 m/s, and a poured
 stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
-exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
-ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius (Stage 1796:
+every drop, its swing 0.03 at 1.4 m/s and as its speed). Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
 
 **The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
 never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),

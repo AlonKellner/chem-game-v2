@@ -895,6 +895,7 @@ struct Ui::Impl {
 	mutable std::map<std::string, bool> sound_screwed; // (Stage 1011) a vessel shut by a cap the frame before (no pull heard)
 	float sound_opening = 1.0f; // (Stage 978) the experiment's opening view's zoom: where the ears stand at ears_m // (Stage 959) each vessel's pressure (kPa) and gas (mL), the frame before
 	mutable size_t sound_events = static_cast<size_t>(-1);
+	mutable int64_t sound_ticks = -1, sound_mark = -1; // (Stage 1796) the lab's clock the frame before; its drops heard up to
 	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
 	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
 	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its

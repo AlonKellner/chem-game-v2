@@ -59,6 +59,7 @@ sound::Ears Ui::Impl::sound_ears() const {
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
 	if (!lab || shown_scene || paused || sleep_state != Sleep::Awake || view.cols <= 0) { // (Stage 1079: dozing, it glides to silence)
+		sound_mark = paused ? sound_mark : -1; // (Stage 1796) what lands meanwhile is not heard after
 		return out;
 	}
 	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;
@@ -109,7 +110,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 	}
 	// (Stage 725) what lands in a vessel with liquid in it: a stream plunging (its speed at the surface from the speed it
-	// left at and its fall, 1 cm over the brim and down the receiver's column), or drops
+	// left at and its fall, 1 cm over the brim and down the receiver's column); (Stage 1796) heard by its lengths aloft
+	// that land now, from its front's landing to its end's, as they are drawn
 	for (size_t j = 0; j < count; ++j) {
 		const ItemView &v = view.items[j];
 		const int into = v.lands_into;
@@ -119,7 +121,11 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const size_t k = static_cast<size_t>(into);
 		sound::Source &s = each[k];
 		const double under_cm = 1.0 + column_cm[k];
-		const double ml_s = v.pours_ml_s + v.drains_ml_s;
+		double ml_s = 0.0;
+		for (const ItemView::Aloft &a : v.aloft) {
+			const bool lands = !a.drop && !a.solid && a.began_s + ahead_s() >= a.falls_s && (a.open || a.ended_s + ahead_s() < a.falls_s);
+			ml_s += lands && a.began_s > a.ended_s ? a.ml / (a.began_s - a.ended_s) : 0.0;
+		}
 		if (ml_s > 0.0) {
 			// (Stage 956) its speed from its fall alone: a stream's aloft `cm_s` is its rate (m3/s), not a speed (read as one
 			// since Stage 725: some 1e-5 cm/s, so nothing); the lip's own, some 0.3 m/s, is 2 % of the landing's
@@ -127,11 +133,6 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			s.jet_ml_s += ml_s;
 			s.jet_m_s = std::sqrt(left_cm_s * left_cm_s + 2.0 * GRAVITY_CM_S2 * under_cm) * 1e-2;
 			s.jet_fall_m = under_cm * 1e-2;
-			sounds[k] = 1;
-		}
-		if (v.drips_ml_s > 0.0 && v.drop_ml > 0.0) {
-			s.drops_per_s += v.drips_ml_s / v.drop_ml;
-			s.drop_radius_m = chem::portable::cbrt(3.0 * v.drop_ml / (4.0 * PI)) * 1e-2;
 			sounds[k] = 1;
 		}
 	}
@@ -267,6 +268,34 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		return d.strike_pa_s * (g > 0.0 ? g / d.set_down_g : 1.0);
 	};
+	// (Stage 1796; the user, 2026-12-31: "it should be synced to actual drops which fall") each drop that has landed since the last
+	// frame, as the picture lands it: one sound each, of its own size and speed. In liquid deep enough to hold its bubble,
+	// that bubble; on the glass's floor, or a film over it, a soft blow by its momentum. A frame longer than a second: its
+	// last second's
+	const int64_t drawn = view.ticks + static_cast<int64_t>(ahead_s() * TICKS_PER_SECOND);
+	const bool goes_on = sound_mark >= 0 && view.ticks >= sound_ticks; // (else first heard, or the clock gone back: from now)
+	const int64_t heard_to = goes_on ? std::max(sound_mark, drawn - static_cast<int64_t>(TICKS_PER_SECOND)) : drawn;
+	for (const ItemView &v : view.items) {
+		for (const ItemView::Fall &f : v.drop_falls) {
+			// (one that left and landed since the last frame's step, before what that frame drew ahead of it: now)
+			const bool at_once = goes_on && f.left >= sound_ticks && f.at <= sound_mark;
+			const int in = (at_once || (f.at > heard_to && f.at <= drawn)) && f.into != v.id ? index_of(f.into) : -1;
+			if (in < 0 || !(f.ml > 0.0)) {
+				continue;
+			}
+			const ItemView &u = view.items[static_cast<size_t>(in)];
+			const double radius_m = chem::portable::cbrt(3.0 * f.ml / (4.0 * PI)) * 1e-2;
+			if (u.condensed_ml > 0.0 && u.depth_cm * 1e-2 >= 2.0 * d.drop_bubble * radius_m) {
+				const double lab_s = static_cast<double>(std::max<int64_t>(f.at - heard_to, 0)) / TICKS_PER_SECOND;
+				out.drops.push_back(sound::Drop{ u.id, radius_m, f.m_s, lab_s * sound_speed() / std::max(clock_speed(), 1e-9) });
+				sounds[static_cast<size_t>(in)] = 1;
+			} else {
+				strike(in, sound::grain_pa_s(f.ml * (v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0) * 1e-3, f.m_s), d.contact_soft_s, 0.0);
+			}
+		}
+	}
+	sound_mark = goes_on ? std::max(sound_mark, drawn) : drawn;
+	sound_ticks = view.ticks;
 	std::map<std::string, double> landing_now;
 	for (const auto &[who, l] : landings) {
 		if (l.by_hand) {

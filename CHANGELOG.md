@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1796; each drop heard as it lands)
+
+- Every drop is heard once, at the moment it is seen to land, by its own size and speed: a pipette, a burette, a dropper or
+  a vessel's lip. Before, the sound ticked drops of its own at the tip's rate, out of step with the ones drawn, and only six
+  in ten of them. A stream is heard while it lands, not while it leaves (`docs/TDD_1796_DROPS_IN_STEP.md`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
