@@ -138,7 +138,7 @@ TEST_CASE("puzzle 4: a hand that rests 0 to 30 frames at the bar's foot before i
 	}
 }
 
-TEST_CASE("PROBE puzzle 4 rest 0 per frame (Stage 1754, temporary)") {
+TEST_CASE("PROBE puzzle 4 rest 28 per frame (Stage 1754, temporary)") {
 	Hand h;
 	constexpr float kLayers = 1222.0f;
 	float bar_x = 0.0f, bar_y = 0.0f;
@@ -154,11 +154,13 @@ TEST_CASE("PROBE puzzle 4 rest 0 per frame (Stage 1754, temporary)") {
 		}
 	}
 	for (int k = 0; k < 60 * 6; ++k) {
-		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
+		const float t = k < 28 ? 0.0f : std::min(1.0f, static_cast<float>(k - 28) / 30.0f);
 		h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
 		h.ui->frame(1.0 / 60.0);
-		h.ui->draw();
-		if (k % 6 == 0 || (k > 100 && k < 200 && k % 2 == 0)) {
+		if (k % 20 == 0) {
+			h.ui->draw();
+		}
+		if (k % 6 == 0 || (k > 100 && k < 230 && k % 2 == 0)) {
 			double la = -1.0;
 			for (const lab::ItemView &v : h.ui->lab().view().items) { if (v.id == "cup_a") { la = v.liquid_ml; } }
 			std::printf("PROBE k %3d A liquid %.4f mL, A water %.4f g, A chalk %.4f g, B water %.4f g, B chalk %.4f g\n", k, la, grams_in(*h.ui, "cup_a", "water"), grams_in(*h.ui, "cup_a", "calcium_carbonate"), grams_in(*h.ui, "cup_b", "water"), grams_in(*h.ui, "cup_b", "calcium_carbonate"));
