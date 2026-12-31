@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1786.1 (2026-12-31, Stage 1781; every vessel goal's label is seen)
+
+- `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card: over its own vessel's mouth, else its short
+  form (the tab) there or beside it, never over another's mouth, and a balloon wears one. four_clear_cups showed two of five goals with no label; a check (GL1) now holds all
+  80 opening views to it.
+
 ## 0.1786.0 (2026-12-31, Stage 1786; no review before landing, and every changed test line ruled on)
 
 - `docs/TDD_1786_REVIEWED_AFTER_LANDING.md`. The user, 2026-12-31: no stage needs a review before it lands. `make ask` lists each line of main's tests that a stage
