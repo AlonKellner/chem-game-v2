@@ -24,6 +24,10 @@
           "items": {
             "$ref": "#/$defs/play_s_step"
           }
+        },
+        "whole_room": {
+          "description": "(Stage 1769) the farthest zoom out is the room whole, not the level's bounds (Stage 1669): for a play whose records stand at the room's scales",
+          "type": "boolean"
         }
       },
       "required": [

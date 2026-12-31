@@ -1113,7 +1113,7 @@ TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 fr
 			if (gap <= 27) { // (a plain press, which pours all, as on main)
 				CHECK_MESSAGE(prev <= 0.5, "pressed ", gap, " frames after the let-go the beaker is left with ", prev, " mL (a plain press pours all)");
 			} else { // (30 to 50: the hand's way back, which a press at a height does not take up: Fl-3)
-				MESSAGE("pressed " << gap << " frames after the let-go the press poured " << before - prev << " mL (a known fault, Fl-3: printed, not held as right)");
+				CHECK_MESSAGE(before - prev <= 0.5, "pressed ", gap, " frames after the let-go the press poured ", before - prev, " mL (nothing: the known gap, Fl-3)"); // (the Judge, request 2070: held as main held it; it goes when Stage 1754 mends the gap)
 			}
 		}
 	}

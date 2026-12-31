@@ -1630,6 +1630,7 @@ const Object &play() {
 			K("format", STRING).req().words({ "chem-play/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
 			K("steps", ARRAY).req().el(OBJECT).of_(step).d("its steps"),
+			K("whole_room", BOOL).d("(Stage 1769) the farthest zoom out is the room whole, not the level's bounds (Stage 1669): for a play whose records stand at the room's scales"),
 		},
 		.doc = "chem-play/1 (Stage 33): gestures as data, a frame at a time" };
 	return o;

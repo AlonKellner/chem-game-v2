@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1771.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1780.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5421,7 +5421,7 @@ of every ray through its area, and its colour is their average (a box filter).
     before, rounded: pictures carried many times over never drift a pixel from their body), and before a frame's passes each
     pixel the body bends takes the state of the pixel it came from (its estimate, its history, its noise), under a key that is
     no content's. Such a pixel is traced again on its tile's turn exactly as before (its own beam stands no more), so a frame
-    traces no more than it did (a fresh body, below, the one exception); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
+    traces no more than it did (a fresh body and a slipped pixel, below, the exceptions); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
     another body bends now, starts again at once and shows no ghost of it; over the bare wall the wall was shown at once
     already. Said for the frames that stepped the scene before, once; a view's own move carries every pixel its own way
     (Stage 42) and no body's carry is taken with it. **Turned** (Stage 1737, `docs/TDD_1737_WHAT_TURNS.md`): a body that
@@ -5432,7 +5432,14 @@ of every ray through its area, and its colour is their average (a box filter).
     so where a turn moves a place less than half a pixel a frame (near its pivot) the pixel takes its own state and lags: by
     at most half a pixel for each frame it has waited, at most seven (`O42`), about 3.5 pixels, until its tile's turn traces
     it anew (a straight carry, by its body's rounded places, does not lag). What it holds turns with it, a liquid's level too
-    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn. **Fresh**
+    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn.
+    **Slipped** (Stage 1759, `docs/TDD_1759_SLIPPED.md`): a pixel that takes its own state under a turn, the place it takes a
+    quarter of a pixel or more from that pixel's middle once multiplied by the frames its state has waited and one more, those
+    frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood; in a
+    row: the screen's frames one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
+    and a stride of its own, in no other's (`slipped_stride`), CPU and GPU alike: at once while the frame's slipped pixels
+    before it are fewer than `MOVED_A_FRAME` (4096), past it one in 8 (`COLOUR_STRIDE_MOST`) on its tile's turn, as the moved pixel it was, so a frame traces at most
+    4096 of them and an eighth of the rest; its lag stays about under a quarter of a pixel. **Fresh**
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the
     screen's edge, a vessel growing as it is lifted), has its pixels traced afresh that frame, their history begun again,
@@ -9192,10 +9199,12 @@ does not judge the player: it says what is wanted, and whether what is there mee
   (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
-- **A goal's share** (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`). One rule for every limit, no list of puzzles. A term that BEGAN outside what it asks (an `at_most` that starts over its limit) is progress: its way from the start to the limit. A term that began WITHIN what it asks has no way to go: met at the start, held, and when it breaks it reads 0 % (the card and the element tree say "0 %"; the row draws its percent from the way's first 1 %, so none stands there). **A broken upper limit on a solid** (a substance whose phase is solid in the kernel's table) lies there and is not gone yet: it has a way of its own, not 0 (a salt dissolving rises with it; the row is the weakest term's): its way is how much of what came in has gone (`(put - now) / (put - limit)`, `put` the total that came in, every rise of the reading adding to it, kept in the term with the last reading and saved), so the last grains of a dissolving salt read 99 % and a heap that just lies 0 %. The goal's share is its weakest term's way, a whole percent never 100 while the goal is open; a term with no way (a box, a piece of gear) counts 0 or 100. The row tells it as "NN %" to the right of its bar and box (the bar, the box and the word "lost" stand where they did), easing over 0.25 s (SM1). A bench that keeps what its goal's terms read (`card_values` false, or a hidden class of a secret bench) tells no percent. The card is a line a term, "name: at most 8 g, now 10 g", the unit once, the everyday name where data/names.json has one, no phase mark. No limit is told as a fault in words (a goal's red words were put aside: broken limits that are true for a while on a puzzle's only correct route told players they were wrong).
+- **A goal's share** (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`). One rule for every limit, no list of puzzles. A term that BEGAN outside what it asks (an `at_most` that starts over its limit) is progress: its way from the start to the limit. A term that began WITHIN what it asks has no way to go: met at the start, held, and when it breaks it reads 0 % (the card and the element tree say "0 %"; the row draws its percent from the way's first 1 %, so none stands there). **A broken upper limit on a solid** (a substance whose phase is solid in the kernel's table) lies there and is not gone yet: it has a way of its own, not 0 (a salt dissolving rises with it; the row is the weakest term's): its way is how much of what came in has gone (`(put - now) / (put - limit)`, `put` the total that came in, every rise of the reading adding to it, kept in the term with the last reading and saved), so the last grains of a dissolving salt read 99 % and a heap that just lies 0 %. The goal's share is its weakest term's way, a whole percent never 100 while the goal is open; a term with no way (a box, a piece of gear) counts 0 or 100. The row tells it as "NN %" at the right, where "done" and "lost" also stand (Stage 1772: the lower edge is the bar; there is no box), easing over 0.25 s (SM1). A bench that keeps what its goal's terms read (`card_values` false, or a hidden class of a secret bench) tells no percent. The card is a line a term, "name: at most 8 g, now 10 g", the unit once, the everyday name where data/names.json has one, no phase mark. No limit is told as a fault in words (a goal's red words were put aside: broken limits that are true for a while on a puzzle's only correct route told players they were wrong).
 - **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
-  22 px high, 2 apart, one column (24 a column), as wide as its widest label in the screen's font (never under 352 px, 40 of them the room for the percent; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
-  where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's label, each term with its limit, what is there now (none on a secret bench, nor where `card_values` is false; a secret bench's card is the name and the state alone) and its state
+  22 px high, 5 apart (Stage 1772: air between the edges), one column (24 a column, a 27 px pitch), as wide as its widest label in the screen's font (never under 352 px, 40 of them the room for the percent; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a tab-and-edge look (Stage 1772, the user's pick C): a blue tab 40 px wide with the target sign and #n, a white field with the label,
+  the share at the right ("done" met, "lost" lost) and a 4 px lower edge filling with the share (a segment a term where counted); met is a green tab
+  with a tick, lost a red one with a cross, and the pointer on the row or on the goal's label on the bench an orange edge, all eased. The bench's goal label wears
+  the same drawing (its tab 50 px) with its arrow, and lights its row as the row lights it. The pointer on a row, over 0.15 s, brings a card with the goal's label, each term with its limit, what is there now (none on a secret bench, nor where `card_values` is false; a secret bench's card is the name and the state alone) and its state
   and lights the goal's vessel (a goal with an `item`) in orange; a double click on it eases the view to that vessel; a single click opens Storage at the goal's
   slot where it has one. The goals pill is not painted.
 - **The goal strip** (Stage 1513, `docs/TDD_1513_GOAL_STRIP.md`; R-UI-4; the user's q1559: the corner stack, dark
@@ -10942,7 +10951,7 @@ takes one line for what a hand does and answers with what the screen then shows.
 - **It says and takes nothing a player could not see**: a name not on the screen is refused, and the lab's report, its save,
   the tutorial's stored gestures and its checks' conditions are never given.
 - **What changed is the answer to an action**: what the screen said aloud, its notice, and the elements come, changed and
-  gone. A wait ends early when a step passes or a notice comes.
+  gone. A wait ends early when a step passes or a notice comes. (Stage 1764) A card comes after half a second of rest on a thing: `wait 0.6` over a thing, its card.
 - **`report KIND: TEXT`** tells the makers, with the step and the journal's frame it was told at: *stuck* (could not do it)
   apart from *confused* (did not understand it), a *bug*, or a *note*.
 - **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it

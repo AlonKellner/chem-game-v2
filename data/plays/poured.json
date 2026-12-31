@@ -1,5 +1,6 @@
 {
 	"format": "chem-play/1",
+	"whole_room": true,
 	"note": "Stage 1737 (GAME_SPEC §12.3 What moves is shown where it is, O50 for a body that turns): a bottle of orange dichromate turned to pour into a beaker and back upright by hand, the room whole in view (far) and then seen at twice the scale (near); the beaker it pours into, and the bottle beside it, are behind the bottle turning (over another). Each frame is held to the truth of its scene (chem_tool study carry, lab/tear.hpp; the record: bench/carry/poured.json)",
 	"steps": [
 		{"to": "view:whole", "frames": 20, "button": "click"},
