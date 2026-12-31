@@ -277,6 +277,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2026-12-31, Stage 1780; the carried play's graphics-card record held over every kept reading)
+
+- `docs/TDD_1780_CARRIED_HELD_OVER.md`. Main's carry hold broke on set down's worst frame, which reads 14.3 % or 17.1 %
+  from run to run (frame 535). Stage 1765 had lowered that row to 14.53 % because its three readings all fell on 14.3. It
+  is back at 15.65 %, main's value before 1765, and to pour's share over another body is back at 1.78 (from 1.77). The
+  other 22 rows that 1765 lowered hold every kept reading of the same code.
+
 ## 0.1776.0 (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
 
 - `docs/TDD_1776_SECRET_CARD.md`. A vessel's hover card and bar no longer tell, on a secret bench, the species, the grams or the mL its
