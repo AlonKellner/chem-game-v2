@@ -237,25 +237,24 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 		}
 	}
 	std::sort(files.begin(), files.end());
-	REQUIRE(files.size() > 100);
+	REQUIRE(files.size() >= 200); // (Stage 1782: 120 benches and 80 puzzles)
 	const auto made_of = [](const lab::ItemView &v) { return v.kind + "/" + v.glassware + "/" + std::to_string(static_cast<int>(v.nominal_ml)); };
-	int benches = 0, pairs = 0;
+	int mine = 0, benches = 0, pairs = 0;
 	std::set<std::string> kinds;
 	for (size_t f = 0; f < files.size(); ++f) {
 		if (!share.mine(f)) {
 			continue;
 		}
+		++mine;
 		json b = json::parse(pupil::read(files[f].substr(std::string(CHEM_REPO_ROOT).size() + 1)));
-		if (!b.contains("items")) {
-			continue; // (no bench: a list, an order)
-		}
 		b.erase("goals");
 		const std::string bench = b.dump(), name = std::filesystem::path(files[f]).stem().string();
 		CAPTURE(name);
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+		CHECK_MESSAGE(ui != nullptr, why);
 		if (ui == nullptr) {
-			continue; // (a file of another kind)
+			continue;
 		}
 		++benches;
 		struct Pair {
@@ -307,6 +306,7 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 		}
 	}
 	MESSAGE(benches << " benches, " << pairs << " makes of a thing with another on or in it, each both ways about, each button");
-	CHECK(benches > 10);
-	CHECK(pairs > 5);
+	CHECK(benches == mine); // (every file of the part's opened and played: the parts are all the files)
+	CHECK(mine > 0);
+	CHECK(pairs > (share.count == 1 ? 200 : 0));
 }
