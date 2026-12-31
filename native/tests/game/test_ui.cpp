@@ -1649,6 +1649,8 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left
 		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
+		// (Judge, 2026-12-31: a second bound, from the press, named from its parts: the 0.5 s to the pouring place, the lip's 0.1 s to its first drop, the plan's 1.5 s and a frame; `pressed` is 0.5 s after the press)
+		CHECK(0.5 + last_flow <= 0.5 + 0.1 + 1.5 + 1.0 / 60.0 + 1.0e-6);
 		CHECK(last_flow - first > 1.3); // (the pour runs 1.5 s from its first liquid out)
 		CHECK(last_flow - first <= 1.5 + 1.0 / 60.0 + 1.0e-6); // (read from its first liquid out: the lab's clock here starts 4 to 6 frames before the lip's first drop) // (the user, 2026-12-28T19:00:59Z: "the entire pour last 1.5 seconds and not any longer"; 2026-12-30T09:11:03Z: "time and target line strictly enforced": at the plan's last step what is owed to a drop leaves)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
