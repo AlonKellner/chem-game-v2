@@ -2109,7 +2109,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		back_since = 0.0;
 		back_tilt = tilt;
 		back_ml_s = runs_ml_s; // (Stage 1739: from an approach too: a press in the let-go's way back and a release in its first frames lets the rest of what runs die away on the ease again)
-		if (liquid && back_ml_s > 0.0) {
+		if (liquid && back_ml_s > 0.05) { // (STILL_ML_S: the lip's last drops are not a pour)
 			// (Stage 1739, the user: "A, then C") one ease of the tilt to upright, from rest or from a speed already toward upright (a tipping
 			// speed is not carried), what runs weakening with the tilt by the pour law
 			tilt_v = std::min(tilt_v, 0.0);
