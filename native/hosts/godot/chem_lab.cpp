@@ -91,6 +91,7 @@ void ChemLab::_notification(int what) {
 		quit_after_ = true;
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE) {
+		say_asleep(false); // (Stage 1797)
 		looks_.clear(); // (Stage 779: the bold face's shaped texts and the cards' looks were left at exit, never let go)
 		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
 		if (sound_player_ != nullptr) {
@@ -1267,6 +1268,28 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 	}
 }
 
+// (Stage 1797, docs/TDD_1797_ASLEEP_IS_AWAY.md) whether this game sleeps, for the tools of the Mac it is made on (tools/playing.py):
+// a file by its pid in the folder LAB_ASLEEP_DIR names (make run), there while it sleeps. Without the name: nothing
+void ChemLab::say_asleep(bool asleep) {
+	godot::OS *os = godot::OS::get_singleton();
+	const godot::String folder = os->get_environment("LAB_ASLEEP_DIR");
+	if (folder.is_empty()) {
+		return;
+	}
+	const godot::String path = folder.path_join(godot::String::num_int64(os->get_process_id()));
+	if (!asleep) {
+		if (godot::FileAccess::file_exists(path)) {
+			godot::DirAccess::remove_absolute(path);
+		}
+		return;
+	}
+	godot::DirAccess::make_dir_recursive_absolute(folder);
+	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+	if (file.is_valid()) {
+		file->store_line("asleep");
+	}
+}
+
 // (Stage 1079, GAME_SPEC §13.23) the screen asleep: the loop rests (low-processor mode: a frame drawn only where
 // something changed, which nothing does; input still taken at once, within REST_USEC), nothing made. A minimised window
 // puts it to sleep, and shown again wakes it. True while it rests
@@ -1283,6 +1306,7 @@ bool ChemLab::rest() {
 	const bool asleep = cg_ui_asleep(ui_) != 0;
 	if (asleep != resting_) {
 		resting_ = asleep;
+		say_asleep(asleep);
 		godot::OS *os = godot::OS::get_singleton();
 		if (asleep) {
 			low_processor_was_ = os->is_in_low_processor_usage_mode();
