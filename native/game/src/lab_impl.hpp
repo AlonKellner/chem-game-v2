@@ -264,6 +264,7 @@ struct Air {
 	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
 	// liquid they were worked out for (`drop_for`).
 	double owed_m3 = 0.0;
+	double plan_room_m3 = 0.0; // (Stage 1754) with plan_over: what stands over the plan's line, m^3
 	bool plan_over = false; // (Stage 1754) a hand's plan has ended (its command: flow 0 with a line): what is owed to a drop leaves now, not drawn back (not saved)
 	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
 	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
