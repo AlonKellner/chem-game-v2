@@ -2409,7 +2409,7 @@ struct Ui::Impl {
 		// the bell and no switch is left to jump at; only the last two frames take the measured left, to close at the line
 		const double tau = plan_len - (pour_since - plan_t0);
 		const bool last = tau <= 2.0 * dt * (1.0 + 1e-6);
-		const double factor = pour_since - plan_t0 >= 0.5 * plan_len && told_left > 1e-9 ? std::min(std::max(measured / told_left, 0.8), 1.25) : 1.0;
+		const double factor = pour_since - plan_t0 >= 0.5 * plan_len && told_left > 1e-9 ? std::min(std::max(measured / told_left, 0.8), pour_bell((pour_since - plan_t0) / plan_len) > 0.9 ? 1.07 : 1.25) : 1.0;
 		const double left = last || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_left * factor;
 		const double flow = pour_plan_flow(left, pour_since - plan_t0, plan_len, dt); // (one bell, whatever the vessel: pour_plan.hpp)
 		plan_told += flow * dt;

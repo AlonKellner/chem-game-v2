@@ -466,10 +466,11 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	ui->pointer(tx, ty, true);
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
+	constexpr int LET_GO = 70; // [1754 B: let go at frame 70, while it still pours (main's 165 came after the 4 s pour; the plan's is over by then), Judge 2026-12-31, limit unchanged]
 	int detached = 0;
 	int64_t let_go_ticks = 0;
-	for (int f = 0; f < 2000 && !(f > 165 && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
-		if (f == 165) {
+	for (int f = 0; f < 2000 && !(f > LET_GO && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
+		if (f == LET_GO) {
 			let_go_ticks = ui->lab().view().ticks;
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
@@ -492,10 +493,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 					step_front = std::min(step_front, b.foot() - a.foot());
 				}
 			}
-			if (f < 165 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+			if (f < LET_GO && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
 				most_front = std::max(most_front, step_front);
 			}
-			if (f > 165 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+			if (f > LET_GO && b.y > dish.y + 3.0f && step_top < 1e8f) {
 				++detached;
 				most_top = std::max(most_top, step_top);
 			}
