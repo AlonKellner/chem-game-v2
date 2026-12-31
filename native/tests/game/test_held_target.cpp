@@ -42,16 +42,28 @@ void frames(lab::Ui &ui, int n) {
 	}
 }
 
-// the thing ITEM stands on or in, "" where nothing holds it
+// the thing ITEM stands on or in, or has a place of (a rack, a black card, a centrifuge): it goes where that goes. "" where nothing holds it
 std::string holder(const lab::Lab &lab, const std::string &item) {
 	const lab::LabView v = lab.view();
 	for (const lab::ItemView &i : v.items) {
+		if (i.id == item && i.held_by >= 0) {
+			return v.items[static_cast<size_t>(i.held_by)].id;
+		}
 		if (i.id == item) {
 			return i.place == "on" && i.on >= 0 ? v.items[static_cast<size_t>(i.on)].id : i.place == "in" ? i.stands_in : i.inverted && i.pours_into >= 0 ? v.items[static_cast<size_t>(i.pours_into)].id : "";
 		}
 	}
 	return "";
 }
+
+// whether BASE is a burner or a balance with ITEM over it: ITEM stays on the bench when BASE is lifted
+bool stands_over(const lab::Lab &lab, const std::string &item, const std::string &base) {
+	const lab::LabView v = lab.view();
+	return std::any_of(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == base && i.under >= 0 && v.items[static_cast<size_t>(i.under)].id == item; });
+}
+
+// how many presses the helpers below have made (press_at)
+int presses = 0;
 
 // the name of what is in the hand, as the screen's elements say it; "" with none
 std::string in_hand(lab::Ui &ui) {
@@ -64,10 +76,16 @@ std::string in_hand(lab::Ui &ui) {
 }
 
 // ITEM picked up by a click and carried 90 px aside over 20 frames; false where no place of it is its own to a press. (What is in
-// front of it takes a press beside it too: what came is read; not ITEM, put back, and the next place)
-bool lift(lab::Ui &ui, const std::string &item, float &x, float &y) {
+// front of it takes a press beside it too: what came is read; not ITEM, put back, and the next place; CAME: all that came so)
+bool lift(lab::Ui &ui, const std::string &item, float &x, float &y, std::set<std::string> *came = nullptr) {
 	const std::string name = "item:" + item;
-	for (const char *at : { "@0.03,0.5", "@0.97,0.5", "@0.03,0.95", "@0.97,0.95", "@0.03,0.05", "@0.97,0.05", "@0.5,0.95", "@0.5,0.05", "@0.5,0.5" }) {
+	std::vector<std::string> places = { "@0.03,0.5", "@0.97,0.5", "@0.03,0.95", "@0.97,0.95", "@0.03,0.05", "@0.97,0.05", "@0.5,0.95", "@0.5,0.05", "@0.5,0.5" };
+	for (const char *down : { "0.2", "0.35", "0.5", "0.65", "0.8", "0.05", "0.95" }) { // (then all over it: most of it behind another)
+		for (const char *across : { "0.5", "0.35", "0.65", "0.2", "0.8", "0.1", "0.9" }) {
+			places.push_back(std::string("@") + across + "," + down);
+		}
+	}
+	for (const std::string &at : places) {
 		if (!ui.locate(name + at, x, y)) {
 			continue;
 		}
@@ -81,6 +99,9 @@ bool lift(lab::Ui &ui, const std::string &item, float &x, float &y) {
 		}
 		if (in_hand(ui) == name) {
 			return true;
+		}
+		if (came != nullptr) {
+			came->insert(in_hand(ui));
 		}
 		ui.key(lab::Ui::KeyEscape);
 		ui.key(lab::Ui::KeyEscape);
@@ -106,6 +127,7 @@ bool pours(lab::Ui &ui, const std::string &from, const std::string &to) {
 // with FROM in the hand, the pointer carried to (x, y) over 15 frames, rested there half a second, pressed there for a quarter, and 30
 // frames on; whether FROM was held over TO to pour in any of them
 bool press_at(lab::Ui &ui, float &px, float &py, float x, float y, int mods, const std::string &from, const std::string &to) {
+	++presses;
 	const float fx = px, fy = py;
 	for (int k = 1; k <= 15; ++k) {
 		px = fx + (x - fx) * static_cast<float>(k) / 15.0f;
@@ -149,7 +171,10 @@ int press_passenger(const std::string &bench, const std::vector<std::string> &co
 		}
 		frames(*ui, 60);
 		float x = 0.0f, y = 0.0f, px = 0.0f, py = 0.0f;
-		REQUIRE(ui->locate("item:" + passenger, x, y));
+		if (const bool seen = ui->locate("item:" + passenger, x, y); !seen) { // (in a centrifuge: where that stands)
+			REQUIRE_MESSAGE(!lifts, passenger << " is not on the screen");
+			REQUIRE(ui->locate("item:" + on, x, y));
+		}
 		const bool up = lift(*ui, on, px, py);
 		if (lifts) {
 			REQUIRE_MESSAGE(up, on << " is not picked up");
@@ -167,6 +192,9 @@ int press_passenger(const std::string &bench, const std::vector<std::string> &co
 		if (goes) { // (what stays on the bench, a funnel over the flask lifted, may be asked about: the screen only goes on)
 			CHECK_MESSAGE(!asks_about(*ui, on, passenger), "a panel asks what " << on << " in the hand does to " << passenger << ", which goes with it");
 			CHECK_MESSAGE(!poured, on << " pours into " << passenger << ", which goes with it");
+			if (mods == 0 && must_go) {
+				CHECK_MESSAGE(in_hand(*ui).empty(), "still in the hand: " << in_hand(*ui));
+			}
 			if (mods != 0 && !where_drawn && must_go) {
 				CHECK_MESSAGE(ui->message().find("is in the hand with") != std::string::npos, "said: " << ui->message());
 			}
@@ -176,7 +204,8 @@ int press_passenger(const std::string &bench, const std::vector<std::string> &co
 }
 
 // the other way about: the passenger in the hand, its holder pressed (what it asks then is its own affair: it only goes on)
-void press_holder(const std::string &bench, const std::vector<std::string> &commands, const std::string &on, const std::string &passenger, int mods) {
+// Whether each press on the passenger took its holder instead: a beaker set on another's mouth goes with that one
+bool press_holder(const std::string &bench, const std::vector<std::string> &commands, const std::string &on, const std::string &passenger, int mods) {
 	std::unique_ptr<lab::Ui> ui = screen(bench);
 	for (const std::string &c : commands) {
 		std::string why;
@@ -184,9 +213,13 @@ void press_holder(const std::string &bench, const std::vector<std::string> &comm
 	}
 	frames(*ui, 60);
 	float x = 0.0f, y = 0.0f, px = 0.0f, py = 0.0f;
-	if (ui->locate("item:" + on, x, y) && lift(*ui, passenger, px, py)) {
+	std::set<std::string> came;
+	REQUIRE(ui->locate("item:" + on, x, y));
+	if (lift(*ui, passenger, px, py, &came)) {
 		press_at(*ui, px, py, x, y, mods, passenger, on);
+		return false;
 	}
+	return came == std::set<std::string>{ "item:" + on };
 }
 
 std::string cold_back() {
@@ -225,6 +258,18 @@ TEST_CASE("held target: a spirit burner in the hand, the beaker that was over it
 	}
 }
 
+TEST_CASE("held target: a rack or a black card in the hand with its tubes, a tube pressed with either button at a person's pace: nothing is asked, and the left button sets it down (Stage 1782)") {
+	for (const std::string kind : { "rack", "black_card" }) {
+		CAPTURE(kind);
+		const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [30, 14], "contents": {"water": {"g": 5}}},
+			{"id": "holder", "kind": ")" + kind + R"(", "at": [16, 22]}]})";
+		const std::vector<std::string> loaded = { R"({"do": "load", ")" + kind + R"(": "holder", "item": "tube", "place": 3})" };
+		press_passenger(bench, loaded, "holder", "tube", lab::Ui::ModRight, true, true);
+		press_passenger(bench, loaded, "holder", "tube", 0, true, true);
+	}
+}
+
 // (every part looks over every bench; what is dealt among the parts is the makes, each played once, on the first bench that has it)
 // ctest: parts 10
 TEST_CASE("held target: over every shipped bench, each thing that holds others in the hand and each of them pressed, and the other way about, with either button (Stage 1782)") {
@@ -240,7 +285,7 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 	std::sort(files.begin(), files.end());
 	REQUIRE(files.size() >= 200); // (Stage 1782: 120 benches and 80 puzzles)
 	const auto made_of = [](const lab::ItemView &v) { return v.kind + "/" + v.glassware + "/" + std::to_string(static_cast<int>(v.nominal_ml)); };
-	int benches = 0, pairs = 0;
+	int benches = 0, pairs = 0, held_on = 0, held_passenger = 0, inside = 0, clamped = 0, holder_came = 0;
 	std::set<std::string> kinds;
 	for (size_t f = 0; f < files.size(); ++f) {
 		json b = json::parse(pupil::read(files[f].substr(std::string(CHEM_REPO_ROOT).size() + 1)));
@@ -273,6 +318,11 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 			if (const std::string on = holder(ui->lab(), v.items[p].id); !on.empty()) {
 				add(v, p, on, {});
 			}
+			for (const lab::ItemView &base : v.items) {
+				if (stands_over(ui->lab(), v.items[p].id, base.id)) {
+					add(v, p, base.id, {});
+				}
+			}
 		}
 		// what can be stood in, set over, attached to or loaded into another
 		for (size_t p = 0; p < v.items.size(); ++p) {
@@ -285,7 +335,7 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 							 json{ { "do", "weigh" }, { "balance", hi }, { "vessel", pi } }, json{ { "do", "load" }, { v.items[h].kind, hi }, { "item", pi } }, json{ { "do", "invert" }, { "item", pi }, { "over", hi } } }) {
 					const std::string command = c.dump();
 					std::unique_ptr<lab::Lab> tried = ui->lab().copy();
-					if (tried->command(command, why) && holder(*tried, pi) == hi) {
+					if (tried->command(command, why) && (holder(*tried, pi) == hi || stands_over(*tried, pi, hi))) {
 						add(v, p, hi, { command });
 					}
 				}
@@ -295,15 +345,50 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 			CAPTURE(a.on);
 			CAPTURE(a.passenger);
 			++pairs;
+			bool took_holder = true;
+			int with_on = 0, with_passenger = 0; // (presses made with the one in the hand, and with the other)
 			for (const int mods : { 0, static_cast<int>(lab::Ui::ModRight) }) {
 				CAPTURE(mods);
+				const int before = presses;
 				press_passenger(bench, a.commands, a.on, a.passenger, mods, false);
-				press_holder(bench, a.commands, a.on, a.passenger, mods);
+				with_on += presses - before;
+				const int between = presses;
+				took_holder = press_holder(bench, a.commands, a.on, a.passenger, mods) && took_holder;
+				with_passenger += presses - between;
+			}
+			held_on += with_on == 4 ? 1 : 0;
+			held_passenger += with_passenger == 2 ? 1 : 0;
+			if (with_on < 4) {
+				MESSAGE("not lifted: " << a.on << " from " << a.passenger << (a.commands.empty() ? " as shipped" : ", " + a.commands[0]) << " in " << name << " (" << with_on << " of 4 presses)");
+			}
+			std::unique_ptr<lab::Lab> made = ui->lab().copy();
+			for (const std::string &c : a.commands) {
+				REQUIRE_MESSAGE(made->command(c, why), c << ": " << why);
+			}
+			const lab::LabView then = made->view();
+			const auto is = std::find_if(then.items.begin(), then.items.end(), [&](const lab::ItemView &v_of) { return v_of.id == a.passenger; });
+			REQUIRE(is != then.items.end());
+			if (with_passenger == 0) { // (why no hand has it: each read from the lab or from the presses, none by name)
+				inside += is->place == "held" ? 1 : 0; // (in a centrifuge: "unload" alone takes it out)
+				clamped += is->place != "held" && is->clamped ? 1 : 0; // (the puzzle holds it there)
+				holder_came += is->place != "held" && !is->clamped && took_holder ? 1 : 0;
+			}
+			if (with_passenger < 2) {
+				MESSAGE("not lifted: " << a.passenger << " off " << a.on << (a.commands.empty() ? " as shipped" : ", " + a.commands[0]) << " in " << name);
 			}
 		}
 	}
-	MESSAGE(benches << " benches, " << kinds.size() << " makes of a thing with another on or in it, " << pairs << " of them played here: each both ways about, each button");
+	MESSAGE(benches << " benches, " << kinds.size() << " makes of a thing with another on or in it, " << pairs << " of them dealt here: in " << held_on << " what holds the other was in the hand and the other pressed twice with each button, in " << held_passenger << " the other way about");
 	CHECK(benches == static_cast<int>(files.size()));
-	CHECK(kinds.size() >= 250);
-	CHECK(pairs >= (share.count == 1 ? 250 : 1));
+	CHECK(kinds.size() >= 300);
+	const auto held_in = [&](const std::string &kind) { return std::count_if(kinds.begin(), kinds.end(), [&](const std::string &k) { return k.rfind(kind, 0) == 0; }); };
+	CHECK(held_in("balance/") > 0); // (no rack or black card stands on a bench as it opens: their case is above)
+	CHECK(held_in("burner/") > 0);
+	CHECK(held_in("centrifuge/") + held_in("ultracentrifuge/") + held_in("analytical_ultracentrifuge/") == 3);
+	CHECK(held_on == pairs); // (each lifted and pressed, none passed over)
+	CHECK(held_passenger + inside + clamped + holder_came == pairs);
+	CHECK(inside <= 3);
+	CHECK(clamped <= 1);
+	CHECK(holder_came <= 4);
+	CHECK(pairs >= (share.count == 1 ? 300 : 1));
 }

@@ -2300,9 +2300,13 @@ auto Ui::Impl::holder_of(int index) const -> int {
 }
 
 auto Ui::Impl::carried_by(int index, int held) const -> bool {
-	int at = index >= 0 && index < static_cast<int>(view.items.size()) ? holder_of(index) : -1;
+	const auto with = [this](int i) { // (what it stands on or in; or the rack, card or centrifuge one of whose places it has: `move` carries that too)
+		const int by = view.items[static_cast<size_t>(i)].held_by;
+		return by >= 0 && by != i ? by : holder_of(i);
+	};
+	int at = index >= 0 && index < static_cast<int>(view.items.size()) ? with(index) : -1;
 	for (size_t k = 0; at >= 0 && at != held && k < view.items.size(); ++k) { // (no deeper than there are things)
-		at = holder_of(at);
+		at = with(at);
 	}
 	return at >= 0 && at == held;
 }

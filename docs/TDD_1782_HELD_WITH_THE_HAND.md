@@ -13,7 +13,8 @@ right button. The bath was then drawn from the cup, the cup from the bath, for e
 
 ## Behaviour
 
-- `item_at`, on the bench, leaves out with the thing in hand all that stands on or in it, at any depth (`carried_by`). Hover, both buttons,
+- `item_at`, on the bench, leaves out with the thing in hand all that stands on or in it, and what a rack, a black card or a centrifuge holds in
+  its places (`held_by`: the lab's `move` carries those with it), at any depth (`carried_by`). Hover, both buttons,
   the chips, the pour, the drop and a pipette's tip all choose their target there.
 - The right button where such a thing stood says that it is in the hand too, and opens nothing. The left button there puts down what is in
   hand, as on any bare place.
@@ -22,11 +23,14 @@ right button. The bath was then drawn from the cup, the cup from the bath, for e
 ## Tests
 
 `native/tests/game/test_held_target.cpp`: puzzle 22's bath with its cup, each button; its flask with the funnel; a spirit burner and the
-beaker over it. The pointer goes by frames and rests half a second before the press, then 30 frames are played; each place is pressed: where the thing
+beaker over it; a rack and a black card with a tube in them. The pointer goes by frames and rests half a second before the press, then 30 frames are played; each place is pressed: where the thing
 stood and where it is drawn in the hand. The sweep plays the same over every bench of `data/benches` and `data/puzzles`, for what is shipped
-standing on another thing and for all a command can stand, set, attach, weigh, load or turn over there, once for each make of the two, with each
-of the two in hand. 200 benches, 267 makes of two: 9.3 minutes of one core whole; in 10 entries, 1.5 to 1.9 minutes each on the Mac; the makes
-are dealt among them, not the benches (dealt by bench, a make common to many was played in each: near an hour in all).
+standing on another thing and for all a command can stand, set over a burner, attach, weigh, load or turn over there, once for each make of the two, with each
+of the two in hand. 200 benches, 308 makes of two, in 10 entries; each make must be lifted and pressed, both ways about, or the case fails
+(eight makes only with the holder in hand, for a reason the case reads itself: three inside a centrifuge, one clamped by its puzzle, four a beaker
+set on another's mouth, where every press takes the lower one). The sweep plays what stands on
+a bench as it opens, not what is in its cabinet (so no rack or black card: they have their own case);
+the makes are dealt among them, not the benches (dealt by bench, a make common to many was played in each: near an hour in all).
 
 What stays on the bench when its neighbour is lifted is still asked about, as before: a flask lifted from under its funnel, a burner from under
 its beaker (neither goes with the hand; the menu opens on main too, and nothing crashed there).
@@ -40,6 +44,14 @@ passes on base: held target: the ice bath in the hand with the cup in it, the cu
 passes on base: held target: puzzle 22's flask in the hand, the funnel that stood over it pressed with either button: the screen goes on (Stage 1782): the funnel stays on the bench, so main was right to ask; the case holds that the mend does not take that menu away
 
 passes on base: held target: a spirit burner in the hand, the beaker that was over it pressed with either button: the screen goes on (Stage 1782): the beaker stays on the bench, as the funnel does; the case holds that the mend leaves the pair alone
+
+fails on base: held target: a rack or a black card in the hand with its tubes, a tube pressed with either button at a person's pace: nothing is asked, and the left button sets it down (Stage 1782): the right press asks what the holder does to its tube there (no crash)
+
+## The review (2026-12-31, e8527190f)
+
+It blocked the stage, rightly. The rule left out what a rack holds: `carried_by` followed `holder_of` alone. The sweep threw away every pair that
+was loaded, weighed or set over a burner, though this text said it played them, and it counted pairs it had not lifted. All three are mended above.
+Also in this stage: THIRD_PARTY.md's Godot row names the rule by which it cuts a polygon, in `native/game/src/drawable.cpp`, which Stage 1778 added.
 
 ## Why no test had done it
 
