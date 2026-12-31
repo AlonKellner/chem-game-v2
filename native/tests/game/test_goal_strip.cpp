@@ -129,7 +129,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(element(*ui, "goals:grit")->value == "met");
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
-	// the share is DRAWN as the row's lower edge filling up (Stage 1772: 0.6 of its track, within 2 px)...
+	// the share is DRAWN as the row's lower edge filling up (Stage 1772: 0.6 of its track, within 2 px: as a share of what is drawn the tolerance is tighter now, 2/310 against 2/40)...
 	float fill = 0.0f;
 	const float track = 352.0f - 40.0f - 2.0f;
 	for (const lab::DrawCommand &c : ui->draw().commands) {
@@ -674,4 +674,31 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 		lit = lit || (c.type == lab::DrawCommand::Outline && (c.color >> 8) == (0xe8832affu >> 8) && c.h > 21.0f && c.h < 23.0f);
 	}
 	CHECK(lit);
+}
+
+// (Stage 1772, the review's blocker) in the author mode the strip has no rows, and a vessel's goal label stands on the bench all the same: it draws no
+// "#n" (there is none), and its tick and lost share come from the label itself, so a goal met at the opening is a green tab
+TEST_CASE("goal look: in the author mode a goal's label on the bench draws no #n and is green once its goal is met, from the label's own tick (Stage 1772)") {
+	nlohmann::json bench = nlohmann::json::parse(copper_bench());
+	bench["goals"][2]["terms"][0]["compare"] = "above";
+	bench["goals"][2]["terms"][0]["value"] = -100; // the cup is above -100 C from the first: met
+	const nlohmann::json catalogue = { { "format", "chem-experiments/1" }, { "experiments", { { { "id", "copper" }, { "title", "Copper" }, { "bench", bench } } } } };
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(catalogue.dump(), why), why);
+	REQUIRE_MESSAGE(p.ui->author("copper", why), why);
+	REQUIRE(p.ui->authoring());
+	p.frames(90);
+	CHECK(p.ui->elements().size() > 0);
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		CHECK_MESSAGE(e.name.rfind("goals:", 0) != 0, e.name << ": the author mode's strip has no rows");
+	}
+	CHECK(drawn(*p.ui, "the cup warm")); // (the label stands, its words without a number)
+	CHECK_FALSE(drawn(*p.ui, "#0"));
+	CHECK_FALSE(drawn(*p.ui, "#3"));
+	bool green = false;
+	for (const lab::DrawCommand &c : p.ui->draw().commands) {
+		green = green || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f && (c.color >> 8) == (0x1d8a3affu >> 8));
+	}
+	CHECK(green);
 }

@@ -18,7 +18,7 @@ The user's pick (Judge, 2027-01-02 picture `goal_look_C.png`). A goal is drawn b
 | 4 | the card is a square tab-and-edge | `card style` goal chip |
 
 ## Moved tests (readings, not waits)
-Main's `CHECK(chip.edge_radius == chip.radius)` and `CHECK(widest > 352)` stand as on main (the row's outline is drawn with radius 1, as its fill; one made bench more, its label of 40 wide letters, makes the list grow). Two probes read the new geometry more loosely than main read the old and are named for the ruling: `puzzle 2a` lost mark (reads the red share of the 40x22 tab, no longer a separate red cross) and the lost-line probe `c.x < 420` (was 300: the row's words now start 6 px later and the label's tail sits right).
+Main's `CHECK(chip.edge_radius == chip.radius)` and `CHECK(widest > 352)` stand as on main (the row's outline is drawn with radius 1, as its fill; one made bench more, its label of 40 wide letters, makes the list grow). Two probes read the new geometry more loosely than main read the old and are named for the ruling: `puzzle 2a` lost mark (reads the red share of the 40x22 tab, no longer a separate red cross) and the lost-line probe `c.x < 364` (was 300: the row ends at 12 + 352).
 Text starts at 48 px (was 42); the row's width is 48 + text + 64; the fill bar read is the lower edge.
 
 ## Fail-first

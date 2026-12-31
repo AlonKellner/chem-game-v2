@@ -1081,7 +1081,7 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	const auto says = [&](const char *word) {
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 420.0f
+			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 364.0f
 					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
 				return static_cast<float>(c.color & 0xffu) / 255.0f;
 			}
