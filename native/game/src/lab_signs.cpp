@@ -795,27 +795,38 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		ions_total[table.species(SpeciesId{ s }).charge > 0 ? 1 : 0] += hub(s) ? 0.0 : n;
 	}
 	// (Stage 1766) a change of phase no instrument there reads in READ_MINUTES: neither its gas's mass, by the finest balance
-	// that carries the vessel with all it holds, nor its heat over its contents' heat capacity
-	const auto unread = [&](const std::vector<Shown> &kept, const std::optional<double> &watts) {
+	// that carries the vessel with all it holds (none leaves a sealed one), nor its heat over its contents' heat capacity (at
+	// the vessel's own temperature: ice melting at 0 C takes 6010 J/mol, where the table's 25 C has 6947)
+	const auto unread = [&](const std::vector<Shown> &kept, const Group &g) {
 		const std::optional<double> grams = gas_grams(table, kept);
 		const double read_s = ReactionSign::READ_MINUTES * 60.0;
-		if (!grams || !watts) {
+		if (!grams || !g.known) {
 			return false;
 		}
-		if (const int thing = find(v.id); *grams > 0.0 && thing >= 0) {
-			double load_g = 0.0, load_cm3 = 0.0;
-			load_of(thing, load_g, load_cm3);
+		if (*grams > 0.0 && !v.sealed) {
+			double load_g = 0.0, load_cm3 = 0.0; // (its own contents, its glass among them, are the view's already)
+			for (const SubstanceView &row : v.contents) {
+				load_g += row.g;
+			}
+			if (v.holds >= 0) {
+				load_of(v.holds, load_g, load_cm3);
+			}
 			const instruments::Balance *scale = instruments::finest_balance(load_g);
 			if (scale != nullptr && *grams * read_s >= scale->readability_g) {
 				return false;
 			}
+		}
+		double watts = 0.0;
+		for (const auto &[s, d] : g.net) {
+			const SpeciesDef &def = table.species(SpeciesId{ s });
+			watts -= d * (def.hf + def.cp * (v.celsius + 273.15 - chem::T0));
 		}
 		double capacity = 0.0; // J/K, of its cells
 		for (const CellId c : cells) {
 			const chem::Thermal t = chem::thermal_state(table, world().snapshot_cell(c), &world().meta(c));
 			capacity += t.defined ? t.heat_capacity : 0.0;
 		}
-		return std::fabs(*watts) * read_s < instruments::thermometer().resolution * capacity;
+		return std::fabs(watts) * read_s < instruments::thermometer().resolution * capacity;
 	};
 	struct Told {
 		ReactionSign sign;
@@ -935,7 +946,7 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		sign.running = share >= 0.0 && turns >= std::max(ReactionSign::RUNNING_SHARE * has, ReactionSign::LEAST_MOL_MINUTE);
 		// its size: its largest term's change, mol/s (Stage 1531: told only where an instrument there would read it)
-		const bool too_slight = !tell_all && unread(kept, sign.watts);
+		const bool too_slight = !tell_all && unread(kept, g);
 		told.push_back(Told{ std::move(sign), most_told(kept), too_slight });
 	}
 	// (Stage 1531) told where its amount or its heat is a TOLD_SHARE of its vessel's largest, and an instrument would read it;

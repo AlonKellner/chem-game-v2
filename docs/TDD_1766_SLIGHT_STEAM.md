@@ -20,13 +20,18 @@ A sign whose terms are all one formula, none dissolved, only moves mass between 
 where, kept up for ten lab minutes (`READ_MINUTES`), an instrument of `data/instruments.json` would read it:
 
 - the gas it gives off or takes up, by the finest balance that carries the vessel with all it holds (`instruments::finest_balance`):
-  0.1 mg up to 220 g, 10 mg up to 620 g, none above. Melting and freezing move no mass out of a vessel, so no balance reads them;
-- or its heat, by the thermometer (0.1 C, over the heat capacity of the vessel's contents).
+  0.1 mg up to 220 g, 10 mg up to 620 g, none above. Melting and freezing move no mass out of a vessel, nor does steam out of a sealed one, so no balance reads them;
+- or its heat, by the thermometer (0.1 C, over the heat capacity of the vessel with its contents). The heat is that at the vessel's own
+  temperature, from the table's formation enthalpies and heat capacities: ice melting at 0 C takes 6010 J/mol.
 
 Its changes stay in `ItemView::untold` (RS1), and `TOLD_GROWTH` holds as for any sign once too small.
 
 (The first review) The balance was at first always the 0.01 g one, which kept a small cup's drying from being told though the
 analytical balance reads it, and it was asked of melting too.
+
+(The Judge, request 2072) The case that holds the melting to 0.1 C in ten minutes was first left out. Put back, with 6010 J/mol, it failed
+at two of the readings: the rule used the sign's own heat, the table's at 25 C (6947 J/mol for ice), 16 % too much. The sign's panel still
+shows the 25 C heat, as every sign's does.
 
 Not chosen: holding a small sign back for some seconds before it is first told. No share tells the small sign from the main
 one while the main one passes through nought, so every sign would wait, and 1542 already found that a window is a time, not a rule.
@@ -53,6 +58,9 @@ Between its freezing and its melting a bath tells nothing for a few seconds (200
 | 500 g of each, over what any balance carries: the same | a bath full to the brim |
 | 200 g of water at 60 C tells its steam | a warm beaker's steam |
 | water at 15 C: 5 g in a small cup is told, 200 g in the litre beaker not | a small cup's slow drying |
+| every melting or freezing told, in both baths, moves the vessel by 0.1 C or more in ten minutes | the two bath cases |
+| puzzle 26's bath at 3 s, 0.055 C in ten minutes: untold | a melting too slight for the thermometer |
+| 100 g of water at 30 C in a flask: told open, not stoppered (0.4 mg a minute into its own air) | a flask's slow drying |
 | which balance carries 50, 220, 221, 620 and 621 g | the finest balance |
 
 passes on base: sign truth: a warm beaker's steam is told, which the balance reads (Stage 1766): it guards the rule's other side, that steam an instrument reads is still told.

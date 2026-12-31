@@ -11215,7 +11215,8 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
 - **A change of phase an instrument reads (Stage 1766).** A sign of one formula passing between solid, liquid and gas and
   nothing else is told only where, kept up for ten lab minutes (`READ_MINUTES`), an instrument of `data/instruments.json`
   would read it: the gas given off or taken up, by the finest balance that carries the vessel with all it holds (0.1 mg to
-  220 g, 10 mg to 620 g, none above), or the heat, by the thermometer (0.1 C, over its contents' heat capacity). An ice
+  220 g, 10 mg to 620 g, none above; a sealed vessel's mass stays in it), or the heat at the vessel's own temperature, by the
+  thermometer (0.1 C, over its heat capacity). An ice
   bath's steam in a litre beaker, 0.43 mg a minute, is not told, whatever its main process does; a warm beaker's is, and a
   small cup's slow drying. Held by `test_sign_truth.cpp`'s cases.
 - **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`lab::pairing_text`) is
