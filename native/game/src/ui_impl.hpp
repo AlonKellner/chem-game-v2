@@ -4659,6 +4659,7 @@ struct Ui::Impl {
 		std::string words;
 		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
 		std::size_t terms = 0; // counted by this many terms: segments
+		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
 	float goal_lit(const std::string &id) const;

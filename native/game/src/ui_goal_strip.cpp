@@ -33,7 +33,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 
 constexpr uint32_t LOOK_BLUE = 0x1f6ba5ffu, LOOK_GREEN = 0x1d8a3affu, LOOK_RED = 0xc0262cffu, LOOK_ORANGE = 0xe8832aff, LOOK_INK = 0x1e1e1effu, LOOK_TRACK = 0xd9e5f0ffu;
 constexpr uint32_t SIGN_BLUE = 0x8fb8e0ffu;
-constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW_TAB = 40.0f; // the row's words start 42 px in; its bar and box take the last 70 (main's), its percent (Stage 1758) the 40 more
+constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW_TAB = 40.0f; // the words start 48 px in (the tab, 40, and 8); the tail (the percent, "done" or "lost") takes the last 64
 
 } // namespace
 
@@ -389,7 +389,7 @@ auto Ui::Impl::goal_hover_now() const -> std::string {
 		}
 	}
 	for (const HudLabel &l : hud_labels) { // (Stage 1772) the label on the bench lights its row as the row lights it
-		if (!l.goal.empty() && !l.gone && l.alpha > 0.5f && l.rect().has(pointer_screen_x, pointer_screen_y)) {
+		if (!l.goal.empty() && hud_label(l.name) == &l && l.alpha > 0.5f && l.rect().has(pointer_screen_x, pointer_screen_y)) {
 			return l.goal;
 		}
 	}
@@ -451,6 +451,9 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 	const float sz = k.text_size;
 	const uint32_t open_colour = mix(LOOK_BLUE, LOOK_GREEN, k.met);
 	const uint32_t c = mix(open_colour, LOOK_RED, k.lost);
+	if (k.arrow) {
+		polygon({ r.cx() - 8.0f, r.y + r.h, r.cx() + 8.0f, r.y + r.h, r.cx(), r.y + r.h + 8.0f }, faded(c, a));
+	}
 	rect_fill(r, faded(0xffffffffu, a));
 	// the lower edge: its track, and what has been done
 	const Rect track{ r.x + k.tab + 1.0f, r.y + r.h - 5.0f, r.w - k.tab - 2.0f, 4.0f };
@@ -471,7 +474,7 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 		}
 	}
 	rect_fill(Rect{ r.x, r.y, k.tab, r.h }, faded(c, a));
-	outline(r, faded(mix(c, LOOK_ORANGE, k.lit), a), 2.0f);
+	rounded_outline(r, faded(mix(c, LOOK_ORANGE, k.lit), a), 1.0f, 2.0f); // (square, as its fill: both say radius 1)
 	// its sign: the target, giving way to the tick (met) or the cross (lost)
 	const float sx = r.x + 13.0f, sr = r.h * 0.26f;
 	const float target = (1.0f - k.met) * (1.0f - k.lost);
@@ -490,7 +493,9 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 		line(sx - u, mid_y - u, sx + u, mid_y + u, w, 2.4f);
 		line(sx + u, mid_y - u, sx - u, mid_y + u, w, 2.4f);
 	}
-	text(r.x + 24.0f, mid_y + sz * 0.33f, "#" + std::to_string(k.number), faded(0xffffffffu, a), sz - 1.0f);
+	if (k.number > 0) { // (none in author mode, where the strip has no rows)
+		text(r.x + 24.0f, mid_y + sz * 0.33f, "#" + std::to_string(k.number), faded(0xffffffffu, a), sz - 1.0f);
+	}
 	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a), sz);
 	// its tail: the share, or the word that replaces it
 	const auto tail = [&](const std::string &s, float share) {

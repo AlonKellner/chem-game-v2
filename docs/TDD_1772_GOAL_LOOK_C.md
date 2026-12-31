@@ -18,6 +18,7 @@ The user's pick (Judge, 2027-01-02 picture `goal_look_C.png`). A goal is drawn b
 | 4 | the card is a square tab-and-edge | `card style` goal chip |
 
 ## Moved tests (readings, not waits)
+Main's `CHECK(chip.edge_radius == chip.radius)` and `CHECK(widest > 352)` stand as on main (the row's outline is drawn with radius 1, as its fill; one made bench more, its label of 40 wide letters, makes the list grow). Two probes read the new geometry more loosely than main read the old and are named for the ruling: `puzzle 2a` lost mark (reads the red share of the 40x22 tab, no longer a separate red cross) and the lost-line probe `c.x < 420` (was 300: the row's words now start 6 px later and the label's tail sits right).
 Text starts at 48 px (was 42); the row's width is 48 + text + 64; the fill bar read is the lower edge.
 
 ## Fail-first
@@ -29,3 +30,4 @@ fails on base: goal strip: every shipped puzzle's every goal row shows its label
 fails on base: at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)
 passes on base: at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644): it guards that a lost goal's fill stays empty, which look C keeps (the lower edge stays empty); it reads the draw list's text order, not the geometry
 passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): it guards the order of the rows and that a person's goal has no slot, which look C does not touch; main's test, edited only to look for the beaker after the gear
+fails on base: goal look: a met goal's tab is green and says done; the pointer on a row, or on the goal's label on the bench, makes the row's edge orange (Stage 1772)

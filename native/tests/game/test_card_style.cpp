@@ -225,5 +225,6 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 	CHECK(chip.radius < 2.0f); // (a plain rectangle: a card has 2 or more; Stage 1772: the goal's own look, a square tab-and-edge, not an inset)
 	CHECK(chip.shadow == 0);
 	CHECK(chip.edge_colour != 0);
+	CHECK(chip.edge_radius == chip.radius);
 	CHECK(chip.radius != hover.radius); // (its own corners, not the card's)
 }

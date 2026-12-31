@@ -354,12 +354,13 @@ auto Ui::Impl::paint_labels() -> void {
 		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + std::min(h, H) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
 		if (t.ticked && t.sign == labels::Sign::Target && !l.goal.empty()) { // (Stage 1772) the goal's look, and the arrow
-			if (t.shape == labels::Shape::ArrowTag) {
-				polygon({ r.cx() - POINT, y + h, r.cx() + POINT, y + h, r.cx(), y + h + POINT }, faded(0x1f6ba5ffu, l.alpha));
-			}
 			for (const Goal &g : view.goals) {
 				if (g.id == l.goal) {
 					GoalLook k = goal_look_of(g, r, l.alpha, TEXT, GOAL_TAB);
+					k.met = l.tick; // the label's own eased share, which stands where the strip has no chip (author mode)
+					k.lost = l.lost_share;
+					k.number = goal_number(g);
+					k.arrow = t.shape == labels::Shape::ArrowTag;
 					k.words = label_text(t, l.text.substr(l.text.find(' ') == std::string::npos || l.text[0] != '#' ? 0 : l.text.find(' ') + 1));
 					paint_goal_look(k);
 					break;
@@ -499,27 +500,6 @@ auto Ui::Impl::paint_labels() -> void {
 				const uint32_t red = faded(0xc0262cffu, l.alpha * l.tick);
 				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
 				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
-			}
-		}
-		if (t.ticked) {
-			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
-			rect_fill(box, white);
-			outline(box, edge, 2);
-			if (l.tick > 0.0f && l.lost_share < 1.0f) { // (the tick gives way to the cross as the cross comes in)
-				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
-				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
-				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
-			}
-			// (Stage 1644, Screen's answer to q1793) LOST FOR GOOD: the cross a wrong guess draws, in the box a met goal
-			// ticks, so met and lost sit in one slot as they do on a chip -- and the word below, since colour is never
-			// alone. The Target sign is left as it is: the box says the state, the sign says what kind of label it is.
-			// EASED BY ITS OWN SHARE, as the tick is: the gate on the empty hand turns `lost` off at a pick-up and on at
-			// a set-down, and nothing on the bench changes at once (SM1)
-			if (l.lost_share > 0.0f) {
-				const uint32_t red = faded(0xc0262cffu, l.alpha * l.lost_share);
-				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
-				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
-				text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], "lost"), faded(t.ink, l.alpha * l.lost_share), TEXT);
 			}
 		}
 	}
