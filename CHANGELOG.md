@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1793; cool the water first, then add the grains)
+
+- "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
+  water dissolves the grains. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
