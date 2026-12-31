@@ -582,7 +582,7 @@ struct Frames final : OpticsFramesCore {
 				// (Stage 1759) one slipped from its turned body: by the runs the state it takes has waited (the GPU's stamp, which goes
 				// with the state: here the pixel's it came from)
 				const size_t came = static_cast<size_t>(fy / step_) * static_cast<size_t>(w_) + static_cast<size_t>(fx / step_);
-				const bool slipped = f.slip && carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0));
+				const bool slipped = f.slip && (f.slip_every || carry_slipped(real(came < waited_.size() ? static_cast<double>(waited_[came]) : 0.0)));
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;

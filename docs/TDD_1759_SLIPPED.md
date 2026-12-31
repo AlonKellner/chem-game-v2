@@ -265,3 +265,11 @@ The cost, the same rule (six turns, all counted, limits +1.4 % whole and +5 % ne
 A pair swings by up to 12 % either way under that load, eight times the limit, so neither run decides: run 1 fails it,
 run 2 passes it, and the earlier quiet run (above, 3fe2167d55) read +0.40 % and +0.57 %. Since then only 1739's let-go and
 the 506 mark came in, neither of which touches the slipped path. A third run waits for a quiet machine (load under 3).
+
+## tear.10's self-test corrupts the trace (2026-12-31)
+On 1739's let-go the gate failed tear.10: its self-test (a trace at the screen's bound, O42 holding it to the case's 512)
+was no longer fired at. That trace counted the play's own new slips, 913 a frame at most (3,513 before the softer
+let-go), under what O42 allows at 512 (1.5 × (512 + (913 − 512) / 8) + 4 tiles of 64 = 1,099). The self-test now corrupts
+the trace and not the play: `OpticsFrames::slip_every`, the CPU's alone, counts every carried pixel slipped and traces it
+at once, so its count is the carried picture's size (4,755 a frame at most), however softly the body turns. Fired at in
+39 of 39 frames. O42 is unchanged.

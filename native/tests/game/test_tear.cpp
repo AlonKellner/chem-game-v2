@@ -527,6 +527,7 @@ struct Slip {
 	int judged = 0, broke = 0;
 	double worst = 0.0;
 	int64_t carried = 0, slipped = 0, slipped_most = 0, slipped_waiting = 0;
+	int64_t loose_most = 0; // (the most the trace at the screen's bound slipped in a frame)
 	int loose_fired = 0; // (a bound set lower: the frames of a trace that kept the screen's bound which O42 held to the lower)
 	int turned = 0, turning_most = 0;
 	std::string first;
@@ -557,10 +558,11 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 	a.open();
 	const std::unique_ptr<lab::OpticsFrames> with = a.frames(true), without = a.frames(true);
 	without->slip(false);
-	std::unique_ptr<lab::OpticsFrames> loose; // (a bound set lower: the self-test, the screen's bound traced and held to the lower)
+	std::unique_ptr<lab::OpticsFrames> loose; // (a bound set lower: the self-test, a corrupted trace at the screen's bound held to the lower)
 	if (bound > 0.0) {
 		with->slipped_a_frame(bound);
 		loose = a.frames(true);
+		loose->slip_every(true); // (every carried pixel counted slipped: thousands a frame, however softly the body turns)
 	}
 	lab::Tear tear_with(2 * sparse()), tear_without(2 * sparse());
 	for (lab::Tear *t : { &tear_with, &tear_without }) {
@@ -613,6 +615,7 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 					with_slip.carried += with->carried();
 					if (loose) {
 						loose->slipped_a_frame(bound);
+						with_slip.loose_most = std::max(with_slip.loose_most, loose->slipped());
 						with_slip.loose_fired += lab::check_O42(*loose, loose_before[0], loose_before[1], loose_before[2]).find("slipped") != std::string::npos ? 1 : 0;
 					}
 				}
@@ -670,10 +673,13 @@ TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixe
 }
 
 TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: no play reaches 4096, so the bound is set lower for the case (Stage 1759)") {
-	// (the review of d4cc16e08) the most a play's frame slipped is 3,513: the righting at four times the frame, its bound 512
+	// (the review of d4cc16e08) the most a play's frame slipped is 3,513: the righting at four times the frame, its bound 512.
+	// Its self-test corrupts the trace (every carried pixel slipped, the screen's bound), not the play: 1739's softer let-go
+	// slipped 913 at most in a frame, under what O42 allows at 512 (1,099 there), so a trace of the play's own slips went silent
 	Slip with_slip, without_slip;
 	slip_turn("upright far", 4.0, 5, with_slip, without_slip, 512.0);
 	CHECK(with_slip.slipped_most > 2 * 512); // (it goes past the bound)
 	CHECK(with_slip.slipped_waiting > 0); // (and the rest wait, by their own count; O42 held each frame in slip_turn)
-	CHECK(with_slip.loose_fired > 0); // (the self-test: a trace at the screen's bound, held to the lower, is fired at)
+	MESSAGE("the trace at the screen's bound: " << with_slip.loose_most << " slipped in a frame at most, fired at in " << with_slip.loose_fired);
+	CHECK(with_slip.loose_fired > 0); // (the self-test: a corrupted trace at the screen's bound, held to the lower, is fired at)
 }

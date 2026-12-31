@@ -1232,6 +1232,9 @@ public:
 	// (Stage 1759, "What moves is shown where it is": turned) whether a turned body's pixel whose state slipped from its part
 	// (carry_slipped) is traced at once, as the GPU's (off: it waits its tile's turn, the corrupted trace a self-test holds)
 	void slip(bool on) { slip_ = on; }
+	// (Stage 1759) O42's self-test: every carried pixel counted slipped and traced at once (a corrupted trace, its count set by the
+	// carried picture's size and not by how far its body turned)
+	void slip_every(bool on) { slip_every_ = on; }
 	// (Stage 1759) the slipped ones' bound a frame, in pixels (MOVED_A_FRAME; the CPU's alone: a case that goes past it, which
 	// no play reaches, sets it lower, and O42 holds the frame to it)
 	void slipped_a_frame(double pixels) { slipped_a_frame_ = pixels; }
@@ -1301,6 +1304,7 @@ private:
 	bool bare_ = false; // (Stage 578)
 	bool carry_ = false;
 	bool slip_ = true; // (Stage 1759)
+	bool slip_every_ = false; // (Stage 1759: O42's self-test)
 	double slipped_a_frame_ = -1.0; // (Stage 1759: below 0, MOVED_A_FRAME)
 	uint64_t seen_revision_ = 0;
 	bool urgent_interleaved_ = true, urgent_fill_ = true;
