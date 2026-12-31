@@ -148,8 +148,15 @@ Bed bed(double water_g, double chalk_g, double keep_share) {
 	char c[200];
 	std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": 1.0, "flow": 1000, "keep": %.17g})", keep);
 	REQUIRE_MESSAGE(l->command(c, why), why);
-	for (int k = 0; k < 180; ++k) {
+	for (int k = 0; k < 1200; ++k) {
 		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
+		if (k % 100 == 99) {
+			for (const lab::ItemView &x : l->view().items) {
+				if (x.id == "acid") {
+					std::printf("  BEDSTEP keep %.3f k %d solid %.4f liquid %.4f tilt %.3f\n", keep, k, x.solid_ml, x.liquid_ml, x.tilt);
+				}
+			}
+		}
 	}
 	for (const lab::ItemView &x : l->view().items) {
 		if (x.id == "acid") {
