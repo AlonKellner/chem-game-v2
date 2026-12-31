@@ -1872,14 +1872,18 @@ TEST_CASE("ui: a hand's pour re-aimed, the mark moved mid-pour, runs no frame ab
 			b.p.ui->frame(dt);
 			before = std::max(before, b.flow());
 		}
-		const float up = b.foot - 120.0f;
-		double after = 0.0;
-		for (int j = 0; j < 200; ++j) {
+		const float up = b.foot - 60.0f;
+		double after = 0.0, prev = b.flow(), rise = 0.0;
+		for (int j = 0; j < 600; ++j) {
 			b.p.ui->pointer(x, up, true);
 			b.p.ui->frame(dt);
 			after = std::max(after, b.flow());
+			rise = std::max(rise, b.flow() - prev);
+			prev = b.flow();
 		}
+		MESSAGE("largest rise in a frame " << rise << " mL/s");
 		MESSAGE((1.0 / dt) << " fps: " << before << " mL/s before the mark moved, at most " << after << " after");
+		CHECK(rise < 40.0); // [1754 E: no frame leaps up (214 mL/s in one frame on a build that tells the last plan's flow after a move; 11.5 now), user 2026-12-30]
 		CHECK(after <= before * 1.02 + 0.01); // [1754 E: the lab's flow after a moved mark never leaps over the plan's before it (a frame at 218 against 135 was the jerk), user 2026-12-30]
 	}
 }
