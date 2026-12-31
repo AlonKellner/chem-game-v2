@@ -1435,14 +1435,14 @@ void Ui::frame(double seconds) {
 			}
 			const double before = m.tilt;
 			m.hand_frame(seconds / rounds);
-			const bool planned = (m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || (m.plan_t0 >= 0.0 && m.pour_since - m.plan_t0 >= Impl::PLAN_S))); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
+			const bool planned = (m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0)); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
 			if (m.tilt != before || planned) {
 				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
 				if (planned) {
 					pour["flow"] = m.turn_flow;
-					if (m.pour_to > 0.0) {
-						pour["keep"] = m.pour_to; // (the line: no step of the lab takes more than is above it)
-					}
+				}
+				if ((planned || m.hand == Impl::Hand::Waits) && m.pour_to > 0.0) {
+					pour["keep"] = m.pour_to; // (the line: no step of the lab takes more than is above it; Stage 1754: told while it waits too, a wait that leaks takes no more than the line)
 				}
 				if (r == 0) {
 					m.act(pour);
