@@ -1640,8 +1640,8 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(first < 0.12); // (the bell's foot: a 30 mL crucible's first frame out at 0.1 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(most <= 1.08 * peak); // (the plan's top, by hand: all / (0.75 x 1.5 s); what the lab lags is made up a little higher) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(most >= 0.92 * peak); // (the plan wins over the law: 2.18 times it for the 240.9 mL bottle, Stage 1754) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
-		CHECK(most_at > 0.35); // (by hand the top is reached 0.375 s into the plan and held to 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
-		CHECK(most_at < 1.15); // (the bell climbs 0.375 s and falls 0.375 s: its top lies between 0.375 s and 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most_at - first > 0.35); // (by hand the top is reached 0.375 s into the plan and held to 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most_at - first < 1.15); // (from the first liquid out, as the last is: the lab's clock here starts 4 to 6 frames before the lip's first drop; read 1.10 s from it) // (the bell climbs 0.375 s and falls 0.375 s: its top lies between 0.375 s and 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(early < 0.03 * peak); // it starts slow: nothing in the aim // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(steepest < 0.08 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.067 of the top) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(rose_late == 0); // down all the way from its most
