@@ -730,6 +730,7 @@ const Object &command() {
 			K("to", STRING).d("the vessel poured into (none: the one it is held over)"),
 			K("rate", NUMBER).in(0, 1).d("a held pour's tilt (this form when given)"),
 			K("flow", NUMBER).u("mL/s").d("(Stage 1754) with a held pour's tilt: the flow the plan means over the frame, no more than stands over the lip (none: the lip's law)"),
+			K("span", NUMBER).u("s").d("(Stage 1754) with a held pour's flow: the frame it is told for; the plan's last step asks all that is left to the line in it (none: not told)"),
 			K("keep", NUMBER).u("mL").d("(Stage 1754) with a held pour's flow: the line, what is to stay in the vessel; a step of the lab moves no more than is above it (none: no line)"),
 			K("ml", NUMBER).u("mL").d("how much"),
 			K("all", BOOL).d("all its liquid"),

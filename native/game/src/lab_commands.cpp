@@ -3816,7 +3816,7 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	// (Stage 528) A held pour's new tilt changes the lab, whatever else is so: the digest says each vessel's tilt. A hand
 	// gives one at every frame, and the two digests about it were a tenth of a frame
 	const bool tilts = [&] {
-		if (what != "pour" || c.size() != 3u + (c.contains("flow") ? 1u : 0u) + (c.contains("keep") ? 1u : 0u) || !c.contains("from") || !c.contains("rate") || !c.at("from").is_string() || !c.at("rate").is_number()) {
+		if (what != "pour" || c.size() != 3u + (c.contains("flow") ? 1u : 0u) + (c.contains("keep") ? 1u : 0u) + (c.contains("span") ? 1u : 0u) || !c.contains("from") || !c.contains("rate") || !c.at("from").is_string() || !c.at("rate").is_number()) {
 			return false;
 		}
 		const int from = impl_->find(c.at("from").get<std::string>());
