@@ -5265,6 +5265,31 @@
 			"DOI": "10.1007/bf02668403"
 		},
 		{
+			"id": "malitson1965silica",
+			"type": "article-journal",
+			"title": "Interspecimen comparison of the refractive index of fused silica",
+			"author": [
+				{
+					"family": "Malitson"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1965
+					]
+				]
+			},
+			"container-title": "Journal of the Optical Society of America",
+			"DOI": "10.1364/JOSA.55.001205",
+			"custom": {
+				"access": "database",
+				"licence": "facts"
+			},
+			"volume": "55",
+			"page": "1205-1208"
+		},
+		{
 			"id": "malmberg1956dielectric",
 			"type": "article-journal",
 			"title": "Dielectric constant of water from 0 to 100 C",

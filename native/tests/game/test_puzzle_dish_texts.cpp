@@ -16,7 +16,7 @@ TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say 
 	int seen = 0;
 	for (const nlohmann::json &e : catalogue.at("experiments")) {
 		const std::string id = e.at("id").get<std::string>();
-		if (id != "hold_salt" && id != "four_clear_cups" && id != "salt_from_two") {
+		if (id != "salt_from_two") {
 			continue;
 		}
 		++seen;
@@ -28,10 +28,10 @@ TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say 
 		CHECK_MESSAGE(hints.find("dish cool") != std::string::npos, id << "'s hints do not say to let the dish cool");
 		CHECK_MESSAGE(e.at("explain").get<std::string>().find("dish cool") != std::string::npos, id << "'s explanation does not say it");
 	}
-	CHECK(seen == 3);
+	CHECK(seen == 1); // (Stage 1795: 27's and 41's dish is of quartz, and needs no cooling)
 }
 
-TEST_CASE("puzzle dish: the porcelain dish of 27 and 41 stands the full flame boiled dry, and the next cup's cold drops after half a minute, cup after cup; the drops of salt water leave a crust and water none (Stage 1795)") {
+TEST_CASE("puzzle dish: the quartz dish of 27 and 41 stands the full flame boiled dry, and the next cup's cold drops at once, cup after cup; the drops of salt water leave a crust and water none (Stage 1795)") {
 	struct Row {
 		const char *bench;
 		std::vector<std::string> cups;
@@ -64,9 +64,9 @@ TEST_CASE("puzzle dish: the porcelain dish of 27 and 41 stands the full flame bo
 			must({ { "do", "wait_until" }, { "item", "dish" }, { "species", "water" }, { "below_g", 0.01 }, { "timeout", 3000 } });
 			must({ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
 			must({ { "do", "unheat" }, { "burner", "burner" } });
-			must({ { "do", "wait" }, { "seconds", 30 } });
 			CHECK_FALSE(dish().cracked);
 			CHECK_FALSE(dish().burst);
+			CHECK(dish().strain < 0.5); // (never even warned)
 			CHECK((crust() > before + 0.01) == r.salt[i]);
 		}
 	}

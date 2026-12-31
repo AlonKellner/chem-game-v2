@@ -1368,10 +1368,6 @@
 						"burner": "burner"
 					},
 					{
-						"do": "wait",
-						"seconds": 30
-					},
-					{
 						"do": "pour",
 						"from": "cup_1",
 						"to": "jug_salt",
@@ -1410,10 +1406,6 @@
 						"burner": "burner"
 					},
 					{
-						"do": "wait",
-						"seconds": 30
-					},
-					{
 						"do": "pour",
 						"from": "cup_2",
 						"to": "jug_water",
@@ -1452,10 +1444,6 @@
 						"burner": "burner"
 					},
 					{
-						"do": "wait",
-						"seconds": 30
-					},
-					{
 						"do": "pour",
 						"from": "cup_3",
 						"to": "jug_salt",
@@ -1492,10 +1480,6 @@
 					{
 						"do": "unheat",
 						"burner": "burner"
-					},
-					{
-						"do": "wait",
-						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1536,10 +1520,6 @@
 						"burner": "burner"
 					},
 					{
-						"do": "wait",
-						"seconds": 30
-					},
-					{
 						"do": "pour",
 						"from": "cup_5",
 						"to": "jug_salt",
@@ -1576,10 +1556,6 @@
 					{
 						"do": "unheat",
 						"burner": "burner"
-					},
-					{
-						"do": "wait",
-						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -3631,10 +3607,6 @@
 				"burner": "burner"
 			},
 			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
 				"do": "pour",
 				"from": "cup_d",
 				"to": "dish",
@@ -3667,10 +3639,6 @@
 				"burner": "burner"
 			},
 			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
 				"do": "pour",
 				"from": "cup_e",
 				"to": "dish",
@@ -3701,10 +3669,6 @@
 			{
 				"do": "unheat",
 				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 30
 			},
 			{
 				"do": "pour",

@@ -1,10 +1,10 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1795; the small dish boiled dry is porcelain)
+## Unreleased (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
 
-- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is a 30 mL porcelain one, which stands
-  the full flame, and the next cold drops after half a minute; the hints and explanations say so, and that the glass pan is
-  let cool three minutes before the ice.
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
