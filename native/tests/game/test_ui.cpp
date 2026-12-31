@@ -1856,6 +1856,34 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 	}
 }
 
+TEST_CASE("ui: a hand's pour re-aimed, the mark moved mid-pour, runs no frame above what the plan before it ran, the new plan's flow told from the first frame (Stage 1754; Judge, 2026-12-31)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		BarPour b;
+		const float x = b.fx;
+		for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+			b.p.ui->pointer(x, b.fy, true);
+			b.p.ui->frame(dt);
+		}
+		REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
+		double before = 0.0;
+		for (int j = 0; j < 20; ++j) {
+			b.p.ui->pointer(x, b.fy, true);
+			b.p.ui->frame(dt);
+			before = std::max(before, b.flow());
+		}
+		const float up = b.foot - 120.0f;
+		double after = 0.0;
+		for (int j = 0; j < 200; ++j) {
+			b.p.ui->pointer(x, up, true);
+			b.p.ui->frame(dt);
+			after = std::max(after, b.flow());
+		}
+		MESSAGE((1.0 / dt) << " fps: " << before << " mL/s before the mark moved, at most " << after << " after");
+		CHECK(after <= before * 1.02 + 0.01); // [1754 E: the lab's flow after a moved mark never leaps over the plan's before it (a frame at 218 against 135 was the jerk), user 2026-12-30]
+	}
+}
+
 // (Stage 1673; Judge, 2026-12-28) the frames from a let-go on, judged: the let-go's own frames (the frame the cut of the turning speed falls in and the one after,
 // the second difference of an angle reaching two frames back) by a rule with no number in it: the change of the turning speed is no more than LET_GO_SLACK times the turning speed of
 // the frame before the cut (the bottle stops, it is not thrown back; both frames of the cut are held to the speed before it: the second frame's own
@@ -2085,11 +2113,13 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 			CHECK(da >= db - db / 10);
 			// (the frames right after the throw repay what the thrown frame did not run, a frame's worth at most carried, over two frames at most:
 			// up to 1.5 times the twin's and a tenth; from the third frame on, a tenth of the twin's)
-			CHECK(da <= (k < 2 ? db + db / 2 : db) + db / 10);
+			CHECK(da <= db + lab::STEP_TICKS / 4); // [1754 B: a hitch is repaid by one step (1/240 s) at most, the rest dropped; the user: 1x or lower while pouring, Judge 2026-12-31]
 			CHECK(std::abs(thrower.p.item("acid").tilt - twin.p.item("acid").tilt) < 0.1);
 		}
 		// (what the throw frame did not run is repaid, and what it did run is not run again: over the throw frame and the 10 after, a quarter of a lab step at most apart: a tick run twice is a step's worth, less the frames' rounding)
-		CHECK_MESSAGE(std::abs(sum_a - sum_b) <= lab::STEP_TICKS / 4, "thrower ran " << sum_a << " ticks, twin " << sum_b);
+		// [1754 B: a hitch's lost ticks are repaid by one step at most, the rest dropped (the pour is slower, which is allowed): the thrower's total is never over the twin's, and no more than the lost frame and a step under it]
+		CHECK_MESSAGE(sum_a <= sum_b, "thrower ran " << sum_a << " ticks, twin " << sum_b);
+		CHECK_MESSAGE(sum_b - sum_a <= lab::STEP_TICKS, "thrower ran " << sum_a << " ticks, twin " << sum_b);
 	}
 }
 
