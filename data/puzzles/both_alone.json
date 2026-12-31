@@ -184,8 +184,8 @@
 		},
 		{
 			"id": "salt",
-			"name": "5 g of table salt, with no saltpetre",
-			"label": "5 g salt, no saltpetre",
+			"name": "3.5 g of table salt, with no saltpetre",
+			"label": "3.5 g salt, no saltpetre",
 			"slot": 2,
 			"item": "funnel_2",
 			"terms": [
@@ -195,7 +195,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 5
+					"value": 3.5
 				},
 				{
 					"quantity": {

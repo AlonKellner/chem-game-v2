@@ -23,8 +23,8 @@
 			"label": "pink salt, chalk and saltpetre",
 			"contents": {
 				"pink_rock_salt": {
-					"g": 6,
-					"particles": 5280
+					"g": 6.5,
+					"particles": 5720
 				},
 				"calcium_carbonate": {
 					"g": 1,

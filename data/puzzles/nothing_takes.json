@@ -69,8 +69,8 @@
 			"label": "sand",
 			"contents": {
 				"quartz": {
-					"g": 1,
-					"particles": 1000000
+					"g": 1.1,
+					"particles": 1100000
 				}
 			},
 			"labels": [

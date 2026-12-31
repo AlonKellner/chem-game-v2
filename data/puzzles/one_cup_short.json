@@ -145,7 +145,7 @@
 		{
 			"id": "water_in_b",
 			"name": "the water in cup B",
-			"label": "38 g water, no acid, no oil",
+			"label": "36 g water, no acid, no oil",
 			"slot": 2,
 			"item": "cup_b",
 			"terms": [
@@ -155,7 +155,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 38
+					"value": 36
 				},
 				{
 					"quantity": {
@@ -178,7 +178,7 @@
 		{
 			"id": "oil_in_c",
 			"name": "the oil in cup C",
-			"label": "27 g oil, dry, no acid",
+			"label": "26 g oil, dry, no acid",
 			"slot": 3,
 			"item": "cup_c",
 			"terms": [
@@ -188,7 +188,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 27
+					"value": 26
 				},
 				{
 					"quantity": {

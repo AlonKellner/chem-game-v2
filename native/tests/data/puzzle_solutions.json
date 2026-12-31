@@ -2241,181 +2241,306 @@
 				]
 			}
 		},
-		"both_alone": [
-			{
-				"do": "tip",
-				"from": "powder",
-				"to": "cup",
-				"species": "potassium_nitrate",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "powder",
-				"to": "cup",
-				"species": "sodium_chloride",
-				"all": true
-			},
-			{
-				"do": "stir",
-				"vessel": "cup",
-				"on": true
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "cup"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.2
-			},
-			{
-				"do": "wait_until",
-				"item": "cup",
-				"above_c": 65,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 60
-			},
-			{
-				"do": "stand",
-				"item": "cup",
-				"in": "bath"
-			},
-			{
-				"do": "wait",
-				"seconds": 300
-			},
-			{
-				"do": "tip",
-				"from": "saltpetre_grain",
-				"to": "cup",
-				"species": "potassium_nitrate",
-				"all": true
-			},
-			{
-				"do": "wait",
-				"seconds": 900
-			},
-			{
-				"do": "stir",
-				"vessel": "cup",
-				"on": false
-			},
-			{
-				"do": "place",
-				"item": "cup",
-				"at": [
-					7,
-					22
+		"both_alone": {
+			"ways": {
+				"the ice bath": [
+					{
+						"do": "tip",
+						"from": "powder",
+						"to": "cup",
+						"species": "potassium_nitrate",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "powder",
+						"to": "cup",
+						"species": "sodium_chloride",
+						"all": true
+					},
+					{
+						"do": "stir",
+						"vessel": "cup",
+						"on": true
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "cup"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.2
+					},
+					{
+						"do": "wait_until",
+						"item": "cup",
+						"above_c": 65,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "wait",
+						"seconds": 60
+					},
+					{
+						"do": "stand",
+						"item": "cup",
+						"in": "bath"
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "tip",
+						"from": "saltpetre_grain",
+						"to": "cup",
+						"species": "potassium_nitrate",
+						"all": true
+					},
+					{
+						"do": "wait",
+						"seconds": 900
+					},
+					{
+						"do": "stir",
+						"vessel": "cup",
+						"on": false
+					},
+					{
+						"do": "place",
+						"item": "cup",
+						"at": [
+							7,
+							22
+						]
+					},
+					{
+						"do": "attach",
+						"item": "funnel",
+						"to": "flask"
+					},
+					{
+						"do": "pour",
+						"from": "cup",
+						"to": "funnel",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "cup",
+						"to": "funnel",
+						"species": "potassium_nitrate",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "tip",
+						"from": "cup",
+						"to": "funnel",
+						"species": "sodium_chloride",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "detach",
+						"item": "funnel"
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "flask"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.2
+					},
+					{
+						"do": "wait_until",
+						"item": "flask",
+						"species": "water",
+						"below_g": 7,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "attach",
+						"item": "funnel_2",
+						"to": "flask_2"
+					},
+					{
+						"do": "pour",
+						"from": "flask",
+						"to": "funnel_2",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "flask",
+						"to": "funnel_2",
+						"species": "sodium_chloride",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "tip",
+						"from": "flask",
+						"to": "funnel_2",
+						"species": "potassium_nitrate",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					}
+				],
+				"stirred at the room's warmth": [
+					{
+						"do": "tip",
+						"from": "powder",
+						"to": "cup",
+						"species": "potassium_nitrate",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "powder",
+						"to": "cup",
+						"species": "sodium_chloride",
+						"all": true
+					},
+					{
+						"do": "stir",
+						"vessel": "cup",
+						"on": true
+					},
+					{
+						"do": "wait",
+						"seconds": 900
+					},
+					{
+						"do": "stir",
+						"vessel": "cup",
+						"on": false
+					},
+					{
+						"do": "attach",
+						"item": "funnel",
+						"to": "flask"
+					},
+					{
+						"do": "pour",
+						"from": "cup",
+						"to": "funnel",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "cup",
+						"to": "funnel",
+						"species": "potassium_nitrate",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "cup",
+						"to": "funnel",
+						"species": "sodium_chloride",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					},
+					{
+						"do": "detach",
+						"item": "funnel"
+					},
+					{
+						"do": "heat",
+						"burner": "burner",
+						"vessel": "flask"
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0.2
+					},
+					{
+						"do": "wait_until",
+						"item": "flask",
+						"species": "water",
+						"below_g": 7,
+						"timeout": 3000
+					},
+					{
+						"do": "valve",
+						"burner": "burner",
+						"to": 0
+					},
+					{
+						"do": "unheat",
+						"burner": "burner"
+					},
+					{
+						"do": "attach",
+						"item": "funnel_2",
+						"to": "flask_2"
+					},
+					{
+						"do": "pour",
+						"from": "flask",
+						"to": "funnel_2",
+						"all": true
+					},
+					{
+						"do": "tip",
+						"from": "flask",
+						"to": "funnel_2",
+						"species": "sodium_chloride",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "tip",
+						"from": "flask",
+						"to": "funnel_2",
+						"species": "potassium_nitrate",
+						"all": true,
+						"optional": true
+					},
+					{
+						"do": "wait",
+						"seconds": 300
+					}
 				]
-			},
-			{
-				"do": "attach",
-				"item": "funnel",
-				"to": "flask"
-			},
-			{
-				"do": "pour",
-				"from": "cup",
-				"to": "funnel",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "cup",
-				"to": "funnel",
-				"species": "potassium_nitrate",
-				"all": true,
-				"optional": true
-			},
-			{
-				"do": "tip",
-				"from": "cup",
-				"to": "funnel",
-				"species": "sodium_chloride",
-				"all": true,
-				"optional": true
-			},
-			{
-				"do": "wait",
-				"seconds": 300
-			},
-			{
-				"do": "detach",
-				"item": "funnel"
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "flask"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.2
-			},
-			{
-				"do": "wait_until",
-				"item": "flask",
-				"species": "water",
-				"below_g": 7,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "attach",
-				"item": "funnel_2",
-				"to": "flask_2"
-			},
-			{
-				"do": "pour",
-				"from": "flask",
-				"to": "funnel_2",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "flask",
-				"to": "funnel_2",
-				"species": "sodium_chloride",
-				"all": true,
-				"optional": true
-			},
-			{
-				"do": "tip",
-				"from": "flask",
-				"to": "funnel_2",
-				"species": "potassium_nitrate",
-				"all": true,
-				"optional": true
-			},
-			{
-				"do": "wait",
-				"seconds": 300
 			}
-		],
+		},
 		"heavier_for_size": [
 			{
 				"do": "tip",
