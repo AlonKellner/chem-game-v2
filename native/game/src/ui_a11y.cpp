@@ -698,7 +698,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			if (const auto st = tags.of.find(v.id); st != tags.of.end() && st->second.share > 0.0f && glass_of(v) != nullptr) {
 				// (Stage 1792) the title and the readings that stand over the vessel (Stage 1773: the title the card stood above it with)
-				if (const std::string title = vessel_title(v).words(); !title.empty() && e.value.find(title) == std::string::npos) {
+				if (const std::string title = vessel_title(v, true).words(); !title.empty() && e.value.find(title) == std::string::npos) {
 					e.value += (e.value.empty() ? "" : "; ") + title;
 				}
 				if (!st->second.words.empty()) {
