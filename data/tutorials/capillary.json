@@ -68,7 +68,7 @@
 		{
 			"part": "Three tubes",
 			"title": "Water in fine tubes",
-			"text": "Three glass tubes stand in the purple water, with bores of 2, 1 and 0.5 mm: in each a thread of it has climbed over the water around it. Point at each tube and read how high. Write the three heights down: you will be asked for them.",
+			"text": "Three glass tubes stand in the purple water, with bores of 2, 1 and 0.5 mm: in each a thread of it has climbed over the water around it. Right-click each tube and read how high. Write the three heights down: you will be asked for them.",
 			"why": "Water wets clean glass. Its surface meets the wall all round the bore and pulls up along it; the finer the bore, the less water there is to lift for each millimetre of that line.",
 			"checks": [
 				{
@@ -115,7 +115,7 @@
 		},
 		{
 			"title": "What each keeps",
-			"text": "Each tube lets water run out of its mouth, and then holds the rest. The finest takes the longest, some seconds: a bore half as wide lets a sixteenth of the water through. Point at each and read the length of liquid in it.",
+			"text": "Each tube lets water run out of its mouth, and then holds the rest. The finest takes the longest, some seconds: a bore half as wide lets a sixteenth of the water through. Right-click each and read the length of liquid in it.",
 			"why": "What a tube keeps is the height its water stood over the beaker's: that much the pull of its upper surface carries, in the water or out of it.",
 			"checks": [
 				{

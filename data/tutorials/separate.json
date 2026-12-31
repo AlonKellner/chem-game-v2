@@ -319,7 +319,7 @@
 		},
 		{
 			"title": "Until it is dry",
-			"text": "Click 60x on the clock and watch the powder dry: point at the dish, its water falls to nothing.",
+			"text": "Click 60x on the clock and watch the powder dry: right-click the dish, its water falls to nothing.",
 			"why": "Dry is when its mass stops falling. Weighed before, the powder reads high by the water still in it.",
 			"checks": [
 				{
