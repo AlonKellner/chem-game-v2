@@ -3688,9 +3688,9 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 		}
 	}
 	MESSAGE("frames of the green " << greens << ", changing " << changes << ", the blue " << blues << "; drops seen " << drops << ", not blue " << other_drops);
-	CHECK(greens > 60); // the top layer, a second and more
+	CHECK(greens > 27); // the top layer, a third of the plan's 90 frames and more [1754 B: was 60 of a pour of 5 s and more; the pour is 1.5 s, the green 43 frames of 88, the blue 37; user 12-28 19:00:59Z]
 	CHECK(changes >= 3); // the change runs down it
-	CHECK(blues > 60); // then the one under it
+	CHECK(blues > 27); // then the one under it [1754 B: as the green's: 37 frames, never back, no drop not blue; user 12-28 19:00:59Z]
 	CHECK_FALSE(back); // never back to the green
 	CHECK(drops > 0);
 	CHECK(other_drops == 0);

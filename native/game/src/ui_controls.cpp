@@ -2041,7 +2041,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
-		plan_t0 = -1.0;
+		plan_t0 = -1.0; plan_told = -1.0;
 		pour_flow_now = 0.0;
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
@@ -2102,7 +2102,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
-		plan_t0 = -1.0;
+		plan_t0 = -1.0; plan_told = -1.0;
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
@@ -2132,6 +2132,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		wait_since = 0.0;
 		back_ml_s = runs_ml_s;
 		back_tilt = tilt;
+		wait_flow = runs_ml_s; // (Stage 1754: what runs is told on, dying away)
+		wait_v0 = tilt_v; // (the turn it was making goes on, easing out: no stop in a frame)
 	}
 	if (hand == Hand::Waits) {
 		wait_since += lab_seconds;
@@ -2139,16 +2141,20 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// what runs dies away as let go, the vessel staying at its pouring place; then held where nothing runs
 			const double at = std::min(wait_since / BACK_SECONDS, 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
 			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
-			follow(std::min(back_tilt, aim_tilt));
+			follow(std::min(back_tilt + 1.2 * std::max(wait_v0, 0.0) / FOLLOW_RATE * (1.0 - at * at * (3.0 - 2.0 * at)), aim_tilt)); // (Stage 1754: the follower's own acceleration at the move is the pour's, and eases away)
+			if (plan_t0 >= 0.0 || wait_flow >= 0.0) {
+				wait_flow = means; // (Stage 1754: told to the lab, which would else give the law's flow at this tilt, 94 where the plan's was 214: a step in the stream the frame the mark moved)
+			}
 		} else if (lab_seconds > 0.0) {
 			follow(tilt); // (held as it is: it comes to rest there)
+			wait_flow = -1.0;
 		}
 		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
 			// held its second: a segment to it, from what is in it now, its five seconds as a press's were (Stage 174: from the
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
-			plan_t0 = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
+			plan_t0 = -1.0; plan_told = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
 			pour_to = bar_ml;
@@ -2167,8 +2173,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				ramp_tilt = tilt;
 			}
 			ramp_s += lab_seconds;
-			const double e = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
-			if (e >= 1.0) {
+			const double lin = ramp_due ? std::min(ramp_s / RAMP_S, 1.0) : 1.0;
+			const double e = lin * lin * (3.0 - 2.0 * lin); // (Stage 1754: eased at both ends: the aim's slope is 0 where the ramp ends, no kink in the turn there)
+			if (lin >= 1.0) {
 				ramp_due = false;
 			}
 			const double aim = ramp_tilt + (aim_tilt - ramp_tilt) * e;
@@ -2276,7 +2283,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	if (carry_flow < 0.0) {
 		say_poured(held, runs_ml_s); // (the lab's own flow: a later turn's is the flow it means, which a lip's last drops never run)
 	}
-	turn_flow = hand == Hand::Pours && liquid ? pour_flow_now : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
+	if (hand != Hand::Waits) {
+		wait_flow = -1.0;
+	}
+	turn_flow = hand == Hand::Pours && liquid ? pour_flow_now : hand == Hand::Waits && wait_flow >= 0.0 ? wait_flow : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
 	turn_lab_s = lab_seconds;
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));

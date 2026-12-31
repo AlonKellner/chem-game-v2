@@ -2359,7 +2359,7 @@ struct Ui::Impl {
 	double pour_to = 0.0;
 	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
-	double plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0;
+	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
 	double plan_flow(double left_ml, double dt) {
 		if (pour_since < MOVE_SECONDS) {
 			plan_prev = 0.0; // (the aim: the hand's half second to where its liquid first leaves its lip; the plan's 1.5 s begin where it ends)
@@ -2369,8 +2369,19 @@ struct Ui::Impl {
 			plan_t0 = std::max(pour_since, MOVE_SECONDS);
 			plan_prev = 0.0;
 		}
-		const double left = std::max(left_ml - pour_to, 0.0);
+		const double measured = std::max(left_ml - pour_to, 0.0);
+		if (plan_told < 0.0) {
+			plan_left0 = measured; // (what the plan began with; what it has told since is counted below)
+			plan_told = 0.0;
+		}
+		// (Stage 1754, the judge, 12-31: what is told and drawn is the plan's own bell; the lumps of the lab's whole steps stay in the
+		// bookkeeping: the plan's left is what it began with less what it has told, kept to what the lab has, the measured left, only where the two part by
+		// more than a fiftieth of the start's or at the last 0.1 s, so the sum closes at the line)
+		const double told_left = std::max(plan_left0 - plan_told, 0.0);
+		const bool near_end = PLAN_S - (pour_since - plan_t0) < 0.1 + 1e-9;
+		const double left = near_end || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_left;
 		const double flow = pour_plan_flow(left, pour_since - plan_t0, PLAN_S, dt); // (one bell, whatever the vessel: pour_plan.hpp)
+		plan_told += flow * dt;
 		plan_prev = flow;
 		return flow;
 	}
