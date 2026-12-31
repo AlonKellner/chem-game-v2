@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1786; no review before landing, and every changed test line ruled on)
+
+- `docs/TDD_1786_REVIEWED_AFTER_LANDING.md`. The user, 2026-12-31: no stage needs a review before it lands. `make ask` lists each line of main's tests that a stage
+  changes or takes out, and it lands once the Judge has ruled on each. Tooling only: nothing of the lab moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

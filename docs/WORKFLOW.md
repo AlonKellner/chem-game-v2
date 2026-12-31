@@ -259,6 +259,10 @@ repository.
 
 ## The review gate (Stage 1591)
 
+(Stage 1786, `docs/TDD_1786_REVIEWED_AFTER_LANDING.md`; the user, 2026-12-31) No stage needs a review before it lands. `make ask` lists each line of main's tests
+that the stage changes or takes out (`tools/changed_tests.py`, no model), and it lands once the Judge has ruled on each: `make inbox-rule ID= PLACE= RULING=allowed WORDS=`,
+`no_less WHY=`, `stricter WHY=` (made tighter) or `refused WHY=`. What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
+
 (The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
 review of its commit by Opus or Fable. `make review` (committed, its gate passed, the last findings
 answered, in the background; `AGAIN=1` anew; `WITHOUT_GATE='why'`, Stage 1639), `make review-show [SHA=]`,

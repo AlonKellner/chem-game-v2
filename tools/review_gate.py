@@ -11,6 +11,8 @@ stronger models as a strictly enforced gate/requirement, either Opus or Fable").
   review_gate.py finals            # make review-finals: per stage, what the read of the final version found that the rounds had passed (Stage 1734)
   review_gate.py --self-test
 
+(Stage 1786; the user, 2026-12-31) No stage needs one before it lands now: what a stage changes of main's tests is listed (changed_tests.py,
+tools/review/places.json) and ruled on by the Judge, each place, before it lands.
 Who needs a review: tools/review/required.json, the user's file. Who reviews what: tools/review/routing.json. What the reviewer
 is told: tools/review/prompt_vN.md, the highest N. A review goes on from the branch's last one where it may
 (Stage 1619, docs/TDD_1619_GOING_ON.md). All three are read from origin/main, never from the branch reviewed.
@@ -99,11 +101,11 @@ def live():
     return bool(git("ls-tree", "--name-only", MAIN, "--", REQUIRED))
 
 
-def live_since():
-    """When required.json came to main: a sign-off asked before is not held to it."""
-    got = git("log", "--first-parent", "-m", "--diff-filter=A", "--format=%ct", MAIN, "--", REQUIRED).split()
+def live_since(file=REQUIRED):
+    """When FILE (required.json; places.json, Stage 1786) came to main: a sign-off asked before is not held to it."""
+    got = git("log", "--first-parent", "-m", "--diff-filter=A", "--format=%ct", MAIN, "--", file).split()
     if not got:
-        raise Unknown(f"when {REQUIRED} came to main")
+        raise Unknown(f"when {file} came to main")
     return float(got[0])
 
 
@@ -217,6 +219,8 @@ def author(tip, inbox_root, env=None):
 def required(entry, tip, req=None):
     """Why the stage of request ENTRY at TIP needs a review; "" where it does not. Not known: it does."""
     req = req or rules("required.json")
+    if req.get("before_landing") is False:  # (Stage 1786; the user, 2026-12-31: no session's stage, whichever model wrote it)
+        return ""
     trusted = tuple(req["trusted_models"])
     who = entry.get("author") or {}
     if who.get("name") in req["sessions"]:
@@ -425,7 +429,7 @@ def ask_again(numbers, at, commit, why):
 
 
 RULE_EACH = "For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...', or, for a test only moved or reworded, " \
-            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'"
+            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'; or, where it judges more strictly now, RULING=stricter WHY= (the same three)"
 
 
 def ask_ruling(branch, new):
@@ -873,7 +877,62 @@ def unruled(branch, tip):
     return "; ".join(filter(None, (review_rulings.in_the_way(places_at(b, tip)) for b in sorted(names - {""}))))
 
 
-def lock(entry, tip=None, signing=""):
+def places_rules():
+    """(Stage 1786) Main's places.json; None before it came there: nothing is listed then."""
+    return rules("places.json") if git("ls-tree", "--name-only", MAIN, "--", f"{DIR}/places.json") else None
+
+
+def changed_tests_of(tip):
+    """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone."""
+    import changed_tests
+    import review_rulings
+    listed = places_rules()
+    if listed is None:
+        return []
+    diff = git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", git("merge-base", MAIN, tip), tip)
+    out, short = [], lambda lines: lines[:changed_tests.SHOWN] + ([f"(and {len(lines) - changed_tests.SHOWN} more lines)"] if len(lines) > changed_tests.SHOWN else [])
+    for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line))):
+        key = review_rulings.key(p["file"], p["was"], p["now"])  # (of the whole text, however much is kept)
+        out.append({**p, **({"was": short(p["was"]), "now": short(p["now"])} if p.get("record") else {}), "hunk": key, "basis": "main", "listed": True})
+    return out
+
+
+def not_ruled(branch, tip, asking=False):
+    """(Stage 1786) Why the stage of BRANCH at TIP may not land for what it changes of main's tests; "" where the Judge has ruled on each place
+    as it stands. ASKING: only what a ruling could not mend."""
+    import review_rulings
+    now = changed_tests_of(tip)
+    if not now:
+        return ""
+    try:
+        had = {p["hunk"]: p for p in review_rulings.load(branch)}
+    except ValueError as e:
+        raise Unknown(str(e))
+    said = {"new": [], "pending": [], "refused": []}
+    for p in now:
+        ruling = had[p["hunk"]]["ruling"] if p["hunk"] in had else "new"
+        if ruling in said:
+            said[ruling].append(f"{p['file']}:{p['line']}")
+    some = lambda at: ", ".join(at[:4]) + (f" and {len(at) - 4} more" if len(at) > 4 else "")
+    out = [f"{len(said['refused'])} changed places of its tests are refused by the Judge ({some(said['refused'])}): put back what judged"] if said["refused"] else []
+    if said["pending"] and not asking:
+        out.append(f"{len(said['pending'])} changed places of its tests wait for the Judge's ruling ({some(said['pending'])})")
+    if said["new"] and not asking:
+        out.append(f"{len(said['new'])} changed places of its tests are not asked of the Judge ({some(said['new'])}): make ask again")
+    return "; ".join(out)
+
+
+def ask_changed(branch, tip):
+    """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None."""
+    import inbox
+    import review_rulings
+    new = changed_tests_of(tip)
+    return review_rulings.pend(branch, new, lambda put: inbox.ask(
+        f"RULING asked: {branch} changes {len(put)} place{'' if len(put) == 1 else 's'} of what main tests, listed by a program that does not say which way. "
+        "It does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)), question=RULE_EACH, kind="judge", cwd=REPO)) if new else None
+
+
+def lock(entry, tip=None, signing="", asking=False):
     """Why the stage of sign-off request ENTRY may not be signed (SIGNING: by whom, "inbox" or "user") or landed at TIP (its
     asked head); "" where it may. The user's own signature stands over a review; an override of the inbox's says why."""
     try:
@@ -886,7 +945,11 @@ def lock(entry, tip=None, signing=""):
             return f"it changes {REQUIRED}, the user's file: the user alone signs it (make inbox-user)"
         if by_user or float(entry.get("at") or time.time()) < live_since():
             return ""
-        if why := unruled(entry.get("branch") or git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1)), tip):  # (before any override: Stage 1696)
+        branch = entry.get("branch") or git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
+        if places_rules() and float(entry.get("at") or time.time()) >= live_since(f"{DIR}/places.json"):
+            if why := not_ruled(branch, tip, asking):  # (Stage 1786: before any override too)
+                return why
+        if why := "" if asking and places_rules() else unruled(branch, tip):  # (before any override: Stage 1696)
             return why
         needs = required(entry, tip)
         if not needs:
@@ -1379,7 +1442,7 @@ def refuses_ask(cwd_env=None):
         if not live():
             return ""
         tip = full("HEAD")
-        return lock({"kind": "signoff", "head": tip, "at": time.time(), "author": author(tip, inbox.root(), cwd_env)}, signing="inbox")
+        return lock({"kind": "signoff", "head": tip, "at": time.time(), "author": author(tip, inbox.root(), cwd_env)}, signing="inbox", asking=True)
     except Unknown as e:
         return f"the review gate cannot tell: {e}"
 

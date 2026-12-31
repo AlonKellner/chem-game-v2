@@ -930,6 +930,62 @@ def not_yet(t, d, out):
     assert "cannot be read" in R.unanswered(rec)[0] and open(path).read() == "{"
 
 
+BEFORE = json.dumps({"sessions": ["Flow", "Puzzle", "Year1", "Speed"], "trusted_models": ["claude-opus-", "claude-fable-"]})
+
+
+def after_landing(t, here, refused, taken):
+    """(Stage 1786; the user, 2026-12-31) No stage needs a review before it lands; what one changes of main's tests waits for the Judge, each place."""
+    import inbox
+    import review_rulings as W
+    now = {f: open(os.path.join(here, f), encoding="utf-8").read() for f in ("required.json", "places.json")}
+    t.main("whole again", {f"{R.DIR}/routing.json": open(os.path.join(here, "routing.json"), encoding="utf-8").read(), R.REQUIRED: BEFORE})
+    tip = t.branch({"tools/x.py": "after 1\n"})
+    refused(t.ask(), "it has no review")
+    # the user's file: by their own hand alone, whatever stands beside it
+    t.branch({R.REQUIRED: now["required.json"]}, OPUS)
+    refused(t.ask(CHEM), "the user alone signs it")
+    t.main("no review before landing", {f"{R.DIR}/{f}": text for f, text in now.items()})
+    for model, session in ((SONNET, FLOW), (OPUS, CHEM), (None, "nobody")):
+        t.git("checkout", "-q", "main")
+        t.branch({"tools/x.py": f"after {model}\n"}, model)
+        taken(t.ask(session))
+    was = "".join(f"CHECK(p{k} < 0.{k});\n// {k}\n" for k in range(1, 6))
+    t.main("tests", {"native/tests/p.cpp": was, "bench/verify/p.jsonl": "1\n"})
+    t.git("checkout", "-q", "main")
+    t.branch({"native/tests/p.cpp": was.replace("0.1)", "0.9)").replace("0.2)", "0.02)").replace("CHECK(p3 < 0.3);\n", ""), "bench/verify/p.jsonl": "2\n"})
+    branch = f"stage-{t.stage}"
+    refused(t.ask(), "4 changed places of its tests are not asked of the Judge")
+    refused(t.ask(), "not asked of the Judge", review_override="in a hurry, and it is only a limit")
+    assert R.lock(dict(t.ask(), at=t.clock - 1000)) == "", "asked before the list came"
+    assert R.lock(t.ask(), signing="inbox", asking=True) == "", "the sign-off itself may be asked beside them"
+    n = R.ask_changed(branch, "HEAD")
+    assert n and R.ask_changed(branch, "HEAD") is None, "asked once"
+    e = inbox.load(n)
+    assert e["kind"] == "judge" and all(w in e["summary"] for w in ("PLACE 4", "the program:", "CHECK(p1 < 0.9);")), e["summary"]
+    refused(t.ask(), "4 changed places of its tests wait for the Judge's ruling")
+    judge = {"session": "j", "name": W.RULER, "worktree": "/w"}
+    at = {p["was"][0]: p["n"] for p in W.load(branch)}
+    why = "it checked p2 under 0.2, it checks p2 under 0.02 now: ten times tighter, nothing is lost"
+    rule = lambda k, ruling, **how: W.rule(branch, n, at[k], ruling, **{"by": judge, "why": why, **how})
+    for k, ruling, how, word in (("CHECK(p1 < 0.1);", "no_less", {}, "a number or a comparison alone changed"), ("CHECK(p2 < 0.2);", "stricter", {"why": "tighter"}, "stricter says what"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"by": {**judge, "name": "Flow"}}, "the Judge's alone"), ("CHECK(p1 < 0.1);", "allowed", {"words": "as you like it best"}, "not allowed")):
+        try:
+            rule(k, ruling, **how)
+            raise SystemExit(f"ruled {ruling}: {k}")
+        except ValueError as err:
+            assert word in str(err), err
+    rule("CHECK(p2 < 0.2);", "stricter")
+    rule("1", "no_less")
+    rule("CHECK(p3 < 0.3);", "refused")
+    refused(t.ask(), "1 changed places of its tests are refused by the Judge")
+    assert any("place" in line and "0.02" in line for line in W.no_less(0, time.time() + 9)), "a stricter ruling is told to the user"
+    # what was refused put back, and the loosened number too: nothing is in the way; changed once more: asked anew
+    t.put("back", {"native/tests/p.cpp": was.replace("0.2)", "0.02)")})
+    taken(t.ask())
+    t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+
+
 def self_test():
     import inbox
     import kernel_run
@@ -971,7 +1027,9 @@ def self_test():
             t.branch({"tools/x.py": "2\n"})
             old = t.ask()
             assert R.lock(old) == "" and R.brief(old) == ""
-            t.main("the gate", {f"{R.DIR}/{f}": open(os.path.join(here, f), encoding="utf-8").read() for f in os.listdir(here)})
+            # (Stage 1786) the rule as it stood until the user's word of 2026-12-31, whom a review is asked of: what a review must be is held still
+            t.main("the gate", {**{f"{R.DIR}/{f}": open(os.path.join(here, f), encoding="utf-8").read() for f in os.listdir(here) if f != "places.json"},
+                                R.REQUIRED: BEFORE})
             t.git("checkout", "-q", "main")
             assert R.live() and R.lock(dict(old, at=t.clock - 100)) == "", "asked before the gate came"
 
@@ -1130,6 +1188,7 @@ def self_test():
             assert R.clean_env({"CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1", "HOME": "/h", "GIT_DIR": "g"}) == {
                 "HOME": "/h", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
             assert R.model_named("Claude Opus 5.6 <noreply@anthropic.com>") == "claude-opus-5-6" and R.model_named("A Person <a@b>") == ""
+            after_landing(t, here, refused, taken)
         finally:
             R.REPO, R.PROJECTS = was[:2]
             os.environ.pop("CHEM_INBOX") if was[2] is None else os.environ.update(CHEM_INBOX=was[2])
