@@ -144,6 +144,18 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(pill); ++step) {
 			pill.y -= L::STEP_UP;
 		}
+		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
+			for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
+				const Rect o = panel_open(d);
+				if (drawer_shown(d) && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) {
+					return true;
+				}
+			}
+			return false;
+		};
+		if (under_drawer(Rect{ std::min(pill.x, row_rect(pill).x), row_rect(pill).y, std::max(pill.w, row_w), pill.y + pill.h - row_rect(pill).y })) {
+			continue;
+		}
 		if (tw > 0.0f) {
 			placed.push_back(pill);
 			floating_card(pill, share);
