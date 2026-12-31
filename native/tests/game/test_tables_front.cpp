@@ -564,6 +564,10 @@ TEST_CASE("tables front: at 4x, a chosen vessel's card is whole on the screen an
 	CHECK_MESSAGE(cards_whole(4.0f, true) >= 1, "no vessel left its card without room on both sides: the case shows nothing");
 }
 
+TEST_CASE("tables front: at 4x, a chosen vessel's compact card (the layers bar alone, the player's) is whole on the screen and clear of the open panel at every column that shows (Stage 1773)") {
+	cards_whole(4.0f); // (it may leave no vessel without room: it fits beside the panel where the older card did not; the claims in it are the case's)
+}
+
 TEST_CASE("tables front: at a person's pace, a rest on the part of a large vessel that stands in sight beside the open panel opens its card, though its middle is under the panel (Stage 1714)") {
 	bool tried = false;
 	for (int col = 30; col < 50 && !tried; ++col) {

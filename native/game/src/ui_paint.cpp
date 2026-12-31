@@ -1818,12 +1818,18 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_next(); // (Stage 1670) a solved puzzle's way on, over the card's blank tab row where it is pinned open
 	paint_menu();
 	if (tutorial && !menu) {
+		// (Stage 1773, the review) the hover cards stand over a lesson's arrows and frames and under the panels: the guide's commands
+		// are put in before the cards (drawn once, their fades would darken twice); the tables' panel range moves with them
+		const size_t guide_from = list.commands.size();
 		paint_guide();
-		// (Stage 1773) the hover cards stand over a lesson's arrows and frames: their commands moved to the end, once (drawn twice
-		// their fades would darken)
-		if (focus_cards_from < focus_cards_to && focus_cards_to <= list.commands.size()) {
+		const size_t guide_to = list.commands.size();
+		if (focus_cards_from < focus_cards_to && focus_cards_to <= guide_from && guide_from < guide_to) {
 			const auto first = list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_from);
-			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_to), list.commands.end());
+			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(guide_from), list.commands.begin() + static_cast<std::ptrdiff_t>(guide_to));
+			if (static_cast<size_t>(list.panel_first) >= focus_cards_from) {
+				list.panel_first += static_cast<int32_t>(guide_to - guide_from);
+				list.panel_end += static_cast<int32_t>(guide_to - guide_from);
+			}
 		}
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all

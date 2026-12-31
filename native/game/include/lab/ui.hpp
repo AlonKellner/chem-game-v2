@@ -232,9 +232,8 @@ public:
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
 	// (Stage 1773) a vessel's hover card tells its name, reading and rows (the debug panel's "facts"); off as opened, the layers bar
-	// alone. The default of the screens opened after is set apart (the tests of the older cards turn it on for all).
+	// alone.
 	void set_card_facts(bool on);
-	static void set_card_facts_default(bool on);
 	bool infrared() const;
 	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights"; Stage 1222: a dimmer, where it is
 	// set, 0.01 to 1; the room drawn follows it over some 0.25 s)

@@ -52,3 +52,22 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   tables_front, compendium_compounds, dropper); `test_main.cpp` is as on main.
 - The secret test's solved half: a bench with `limits.secret` and a goal met; unsolved, no compound name and the volume "hidden"; solved,
   the title, the volume and the second card's compound ("H2O") stand.
+
+## The review's mend (one mend, one review)
+
+- **A solution's title** names what is dissolved (`made_label`'s unit, "sulfuric acid in water"), never "water"; where `made_label` cannot name one
+  unit the heaviest species, as before. Test: a beaker of 1 M sulfuric acid, title and second card in the element tree.
+- **Tutorials**: the texts that sent a player to read a vessel by pointing (the card told it in main) now say "Right-click" (the details panel
+  opens by the right button and reads the thing): 19 steps in 14 tutorials (boiling, capillary, copper_cycle, copper_ore, demo, dilution,
+  neutralisation, precipitate, rate, seed, separate, solution_heat, vacuum, yield; a balloon's card and a bar's are as before). Their
+  `reading_s` remade: each within 1.0 s of before (the Mac's record; times.json lists them).
+- **The second card** is in the element tree: `slot-card:card` (a region: its title, which layer, how many compounds were not listed) and
+  `slot-card:<n>` (a button: the compound's words, "opens its page"); its press is refused under what is drawn over it (the notebook, the
+  panels, the notices, the debug view) and for the right button, as a knob's.
+- **Draw order** in a lesson: the guide's commands go in before the hover cards (not the cards to the very end), so a card stands over the
+  arrows and under the panels; the tables' panel range moves with them.
+- **A hidden volume** is hidden in the facts' rows too ("liquid: volume hidden", gas without its mL); test over both switches.
+- **Honest tests**: the two-layer case runs with the facts off as well (steady, no flicker, goes once the pointer leaves; only the row texts
+  left out); the 4x case has a compact-card twin.
+- GAME_SPEC §13.1 tells the compact card, the title, the second card, the hiding rule and the facts switch; the unused default switch
+  (`set_card_facts_default`) is gone; the second card lists 8 compounds and says how many are left out.

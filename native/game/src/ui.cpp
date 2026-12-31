@@ -655,19 +655,12 @@ int64_t Ui::views_made() const {
 	return impl_->views_made;
 }
 
-static bool card_facts_default = false; // (Stage 1773)
-
-void Ui::set_card_facts_default(bool on) {
-	card_facts_default = on;
-}
-
 std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why) {
 	return open(bench_json, why, builtin_tables());
 }
 
 std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, const Tables &tables) {
 	auto impl = std::make_unique<Impl>();
-	impl->card_facts = card_facts_default;
 	// (Stage 71) a lab's save (the debug panel's export) opens as it was saved; a bench, at its start
 	const nlohmann::json head = nlohmann::json::parse(bench_json, nullptr, false);
 	const std::string format = head.is_object() ? head.value("format", "") : "";

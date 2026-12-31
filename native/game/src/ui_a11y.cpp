@@ -56,6 +56,12 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (name == "slot-card:card") {
+		return Role::Region; // (Stage 1773, the review) the second card: its title and layer, in words
+	}
+	if (starts(name, "slot-card:")) {
+		return Role::Button; // a compound's row on it: pressed to open its page
+	}
 	if (starts(name, "goals:")) {
 		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
 	}
@@ -216,6 +222,12 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
+		}
+	}
+	if (slot_card.open && !slot_card.words.empty()) { // (Stage 1773, the review) the second card and a row for each of its compounds
+		add("slot-card:card");
+		for (size_t k = 0; k < slot_card.rows.size(); ++k) {
+			add("slot-card:" + std::to_string(k));
 		}
 	}
 	if (next_told()) {
@@ -730,6 +742,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
 				e.value += ". " + strip_goal->lost_says;
 			}
+		} else if (name == "slot-card:card") {
+			e.label = "the layer's card";
+			e.value = slot_card.words;
+		} else if (starts(name, "slot-card:")) {
+			const size_t k = static_cast<size_t>(std::atoi(std::string(name.substr(10)).c_str()));
+			e.label = k < slot_card.row_words.size() ? slot_card.row_words[k] : std::string(name);
+			e.value = "opens its page";
 		} else if (name == "puzzle:next_solved") {
 			e.label = next_label(); // (Stage 1670) what the press does, in words
 			const int after = puzzle_beside(shown_k, 1);

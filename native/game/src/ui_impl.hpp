@@ -1351,6 +1351,8 @@ struct Ui::Impl {
 		Rect at; // where it was drawn last
 		Rect way; // the hull of the slot's column and the card, a slot high: the pointer's way to it
 		std::vector<std::pair<std::string, Rect>> rows; // the species each row links to, where drawn
+		std::string words; // (the review) the title and which layer, as the tree tells the card
+		std::vector<std::string> row_words; // each row's words, as drawn
 		bool open = false;
 	} slot_card;
 	int slot_pend_item = -1, slot_pend_layer = -1;
@@ -2647,7 +2649,7 @@ struct Ui::Impl {
 	}
 	bool bar_ml_hidden = false; // (Stage 1773) set while a bar of a vessel whose volume the bench hides is painted: no mL numbers in its writing
 	std::string vessel_title(const ItemView &v) const; // (Stage 1773) the title above a vessel's hover card
-	std::string contents_title(const std::vector<SubstanceView> &in) const; // (Stage 1773) the heaviest species' everyday name, the list sorted by mass; "" none
+	std::string contents_title(const ItemView &v, const std::vector<SubstanceView> &in) const; // (Stage 1773) the heaviest species' everyday name, the list sorted by mass; "" none
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);

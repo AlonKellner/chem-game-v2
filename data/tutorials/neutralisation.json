@@ -39,7 +39,7 @@
 		},
 		{
 			"title": "It warms",
-			"text": "Point at the beaker: the details panel on the right shows its temperature.",
+			"text": "Right-click the beaker: the details panel on the right shows its temperature.",
 			"why": "Making water out of its ions gives out heat, 55.8 kJ for each mole: the neutralisation is exothermic.",
 			"checks": [{"text": "the beaker above 25 C", "when": {"item": "beaker", "above_c": 25}}]
 		},
