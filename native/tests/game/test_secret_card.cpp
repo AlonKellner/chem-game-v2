@@ -43,7 +43,7 @@ std::vector<std::string> card_of(lab::Ui &ui, const std::string &id, float x, fl
 		return out;
 	}
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text && c.x > nx - 160.0f && c.x < nx + 450.0f && c.y > ny - 60.0f && c.y < ny + 260.0f) {
+		if (c.type == lab::DrawCommand::Text && c.x > nx - 230.0f && c.x < nx + 450.0f && c.y > ny - 60.0f && c.y < ny + 260.0f) {
 			out.push_back(std::string(&d.text[static_cast<size_t>(c.first)]));
 		}
 	}
