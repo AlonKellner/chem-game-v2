@@ -127,6 +127,18 @@ TEST_CASE("hover card: a shake of 6 px at rest does not restart the wait, a stra
 		}
 	}
 	CHECK_MESSAGE((card_at >= 30 && card_at <= 33), "a tremor within 6 px: the card came at frame " << card_at);
+	{ // a stray past 6 px before the rest is out restarts it: the card comes 0.5 s after the stray, not after the first rest
+		std::unique_ptr<lab::Ui> w = demo();
+		w->pointer(x, y, false);
+		frames(*w, 20);
+		w->pointer(x + 12.0f, y + 12.0f, false);
+		int at = -1;
+		for (int f = 1; f <= 60 && at < 0; ++f) {
+			w->frame(1.0 / 60.0);
+			at = card_of(*w, "beaker") ? f : at;
+		}
+		CHECK_MESSAGE((at >= 30 && at <= 33), "a stray of 17 px at 20 frames: the card came " << at << " frames after it");
+	}
 	// the card up, the pointer wanders 20 px inside the vessel: the card is kept (it is the same vessel)
 	ui->pointer(x + 12.0f, y + 12.0f, false);
 	frames(*ui, 10);
@@ -142,4 +154,56 @@ TEST_CASE("hover card: a shake of 6 px at rest does not restart the wait, a stra
 	CHECK(ring_alpha(*ui, jx, jy, 90.0f) > 60);
 	frames(*ui, 30);
 	CHECK(card_of(*ui, "flask"));
+}
+
+TEST_CASE("hover card: from a card's body onto a neighbour it covers: the neighbour is outlined within 7 frames, the first card gone, the neighbour's own after its rest (Stage 1764)") {
+	// (rule 4: where a card covers a neighbour, the neighbour wins the pointer; found on the demo bench: a vessel whose card lies over another's centre)
+	const std::array<const char *, 2> names = { "beaker", "flask" }; // (vessels whose card tells a temperature)
+	bool tried = false;
+	for (const char *a : names) {
+		for (const char *b : names) {
+			if (std::string(a) == b) {
+				continue;
+			}
+			std::unique_ptr<lab::Ui> ui = demo();
+			float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+			if (!reach::locate(*ui, std::string("item:") + a, ax, ay) || !reach::locate(*ui, std::string("item:") + b, bx, by)) {
+				continue;
+			}
+			ui->pointer(ax, ay, false);
+			frames(*ui, 40);
+			if (!card_of(*ui, a)) {
+				continue;
+			}
+			bool covered = false; // b's centre lies under a drawn card's body
+			for (const lab::DrawCommand &c : ui->draw().commands) {
+				covered = covered || (c.type == lab::DrawCommand::Rect && c.w >= 300.0f && c.w <= 900.0f && c.h >= 60.0f && bx > c.x && bx < c.x + c.w && by > c.y && by < c.y + c.h);
+			}
+			if (!covered) {
+				continue;
+			}
+			tried = true;
+			ui->pointer(bx, by, false);
+			int ring_at = -1, back = 0;
+			for (int f = 1; f <= 7; ++f) {
+				ui->frame(1.0 / 60.0);
+				ring_at = ring_at < 0 && ring_alpha(*ui, bx, by, 25.0f) > 60 ? f : ring_at;
+			}
+			CHECK_MESSAGE((ring_at > 0), a << " over " << b << ": the neighbour was not outlined within 7 frames");
+			CHECK_MESSAGE(!card_of(*ui, a), a << "'s card stayed over " << b);
+			int own_at = -1;
+			for (int f = 8; f <= 60; ++f) {
+				ui->frame(1.0 / 60.0);
+				back += card_of(*ui, a) ? 1 : 0;
+				own_at = own_at < 0 && card_of(*ui, b) ? f : own_at;
+			}
+			CHECK_MESSAGE(back == 0, a << "'s card came back " << back << " frames");
+			CHECK_MESSAGE((own_at >= 30 && own_at <= 36), b << "'s own card came at frame " << own_at);
+			break;
+		}
+		if (tried) {
+			break;
+		}
+	}
+	REQUIRE_MESSAGE(tried, "no vessel on the demo bench has a card over a neighbour's centre");
 }

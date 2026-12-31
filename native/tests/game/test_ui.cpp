@@ -418,33 +418,45 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 		}
 	}
 	REQUIRE(standing.size() >= 6);
-	const lab::DrawList &list = p.ui->draw();
-	int crossing = 0;
-	for (size_t k = static_cast<size_t>(list.above); k < list.commands.size(); ++k) {
-		const lab::DrawCommand &c = list.commands[k];
-		if (c.type == lab::DrawCommand::Outline || c.type == lab::DrawCommand::Line) {
-			continue; // a highlight
-		}
-		// nothing is written on the bench while nothing is chosen (a text's box: its baseline, its size above it)
-		const bool text = c.type == lab::DrawCommand::Text;
-		const float cx0 = c.type == lab::DrawCommand::Circle ? c.x - c.w : c.x, cy0 = c.type == lab::DrawCommand::Circle ? c.y - c.w : text ? c.y - c.h : c.y;
-		const float cx1 = c.type == lab::DrawCommand::Circle ? c.x + c.w : text ? c.x + 4.0f : c.x + c.w, cy1 = c.type == lab::DrawCommand::Circle ? c.y + c.w : text ? c.y : c.y + c.h;
-		for (const lab::ItemView &v : standing) {
-			if (v.col < 0) {
-				continue;
+	const auto crossings = [&](const char *own) { // (what is drawn over the pass on what stands: counted, each one a failure)
+		const lab::DrawList &list = p.ui->draw();
+		int crossing = 0;
+		for (size_t k = static_cast<size_t>(list.above); k < list.commands.size(); ++k) {
+			const lab::DrawCommand &c = list.commands[k];
+			if (c.type == lab::DrawCommand::Outline || c.type == lab::DrawCommand::Line) {
+				continue; // a highlight
 			}
-			const float fx = left + static_cast<float>(v.col) * square, fy = top + static_cast<float>(v.row) * square;
-			if (cx0 < fx + static_cast<float>(v.w) * square && cx1 > fx && cy0 < fy + static_cast<float>(v.h) * square && cy1 > fy) {
-				CAPTURE(v.id);
-				CAPTURE(c.type);
-				CAPTURE(c.x);
-				CAPTURE(c.y);
-				CHECK(false);
-				++crossing;
+			// nothing is written on the bench while nothing is chosen (a text's box: its baseline, its size above it)
+			const bool text = c.type == lab::DrawCommand::Text;
+			const float cx0 = c.type == lab::DrawCommand::Circle ? c.x - c.w : c.x, cy0 = c.type == lab::DrawCommand::Circle ? c.y - c.w : text ? c.y - c.h : c.y;
+			const float cx1 = c.type == lab::DrawCommand::Circle ? c.x + c.w : text ? c.x + 4.0f : c.x + c.w, cy1 = c.type == lab::DrawCommand::Circle ? c.y + c.w : text ? c.y : c.y + c.h;
+			for (const lab::ItemView &v : standing) {
+				if (v.col < 0 || v.id == own) { // (the hovered vessel's own ring is drawn on it)
+					continue;
+				}
+				const float fx = left + static_cast<float>(v.col) * square, fy = top + static_cast<float>(v.row) * square;
+				if (cx0 < fx + static_cast<float>(v.w) * square && cx1 > fx && cy0 < fy + static_cast<float>(v.h) * square && cy1 > fy) {
+					CAPTURE(v.id);
+					CAPTURE(c.type);
+					CAPTURE(c.x);
+					CAPTURE(c.y);
+					CHECK(false);
+					++crossing;
+				}
 			}
 		}
+		return crossing;
+	};
+	CHECK(crossings("") == 0);
+	{ // (Stage 1764: the pointer left on a standing vessel: its outline is drawn at once, its ring is on it, and no other thing is crossed before its card's rest)
+		float bx = 0, by = 0;
+		p.at("item:beaker", bx, by);
+		p.ui->pointer(bx, by, false);
+		for (int k = 0; k < 6; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+		CHECK(crossings("beaker") == 0); // (its ring on it, nothing on the others)
 	}
-	CHECK(crossing == 0);
 	// chosen, a part says its name and what it is set to, above it; and each kind of part is its own colour
 	p.click("item:monitor1");
 	p.ui->frame(1.0 / 60.0);

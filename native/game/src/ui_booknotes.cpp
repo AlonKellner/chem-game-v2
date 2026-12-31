@@ -556,7 +556,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// (Stage 1764) the pointer on a burner's card or within reach of one of its knobs (the dials reach out of the card)
 	const auto on_burner_card = [&](const BurnerCard &c, float reach) {
 		const auto near = [&](float kx) { return (x - kx) * (x - kx) + (y - c.knob_y) * (y - c.knob_y) <= reach * reach; };
-		return Rect{ c.card.x - 12.0f, c.card.y - 12.0f, c.card.w + 24.0f, c.card.h + 24.0f }.has(x, y) || near(c.gas_x) || near(c.air_x);
+		return near(c.gas_x) || (view.items[static_cast<size_t>(c.burner)].gas && near(c.air_x)); // (the dials only: the card's body gives way to a neighbour)
 	};
 	int want = hud_hover, layer = -1; // (what the pointer is with now, and the layer it points at there)
 	bool found = false;
@@ -966,6 +966,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 		return false;
 	}
 	BurnerCard c;
+	int card_of = -1; // (the item whose card holds the knob: a vessel over the burner may own it)
 	const std::vector<int> cards = hud_items();
 	if (!std::any_of(cards.begin(), cards.end(), [&](int i) {
 		    BurnerCard k;
@@ -974,6 +975,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 		    }
 		    const bool near = k.card.has(x, y) || chem::portable::hypot(x - k.gas_x, y - k.knob_y) <= KNOB_REACH || chem::portable::hypot(x - k.air_x, y - k.knob_y) <= KNOB_REACH;
 		    c = near ? k : c;
+		    card_of = near ? i : card_of;
 		    return near;
 	    })) {
 		return false;
@@ -989,7 +991,7 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 	valve_drag = c.burner;
 	collar_drag = air && !gas;
 	knob_turning = true;
-	hud_hover = c.burner; // (Stage 1764: a knob pressed is the card's whatever the rest: the card stays while it turns)
+	hud_hover = card_of; // (Stage 1764: a knob pressed is the card's whatever the rest: the card stays while it turns)
 	hud_pending = HUD_NONE;
 	turn_knob(x, y);
 	return true;
