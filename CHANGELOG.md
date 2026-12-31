@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
+
+- `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
+  vessel, cut by the view's edge, could leave a sliver of a pixel's fraction that Godot refuses. Such a sliver is no longer drawn, and
+  every polygon of every frame is held to Godot's own rule (DL1).
+
 ## 0.1780.2 (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
 
 - `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
