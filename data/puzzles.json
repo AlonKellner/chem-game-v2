@@ -1010,9 +1010,9 @@
 			"hints": [
 				"Pour one cup of a pair into the cup beside it, and watch what comes down.",
 				"Three of the solids are white. Which two made it tells you which: open its reaction's sign, and the formula names it.",
-				"Mix each pair, filter each into its own funnel, and hand each funnel in under the solid it holds."
+				"Pour each pair together, in its cup or in a flask, and tip it through a funnel: the liquid goes through, and the solid stays behind in the cup or flask you mixed in. Tip that solid left behind into the funnel after the liquid, so it lies on the paper, then hand each funnel in under the solid it holds."
 			],
-			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, each solid filtered and handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
+			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, in its cup or in a flask, and poured through its funnel, the solid left behind in the cup or flask tipped onto the paper after the liquid, and each funnel handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
 		},
 		{
 			"id": "pure_water",
