@@ -121,3 +121,60 @@ TEST_CASE("plan pour: the natural time of a full vessel by the law alone, for th
 		CHECK(natural > 0.0);
 	}
 }
+
+// (Stage 1754, Judge 2026-12-31) the line holds for the solids as it does for the liquid: a hand with a line gives of a bed what of it
+// stands over the line, none beyond it (0 over for the solids too), and a bed with its line inside it gives the half over it. The
+// figures are of the law at its full tilt with the line told ("keep", mL left in the vessel as the screen's bar counts it)
+namespace {
+struct Bed {
+	double over = 0.0, solid_left = 0.0, liquid_left = 0.0, held_start = 0.0;
+};
+Bed bed(double water_g, double chalk_g, double keep_share) {
+	char text[900];
+	std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+		{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 2000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+		{"id": "acid", "at": [18, 23], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"calcium_carbonate": {"g": %g, "particles": 1000000}%s}}]})", chalk_g,
+		water_g > 0.0 ? (std::string(", \"water\": {\"g\": ") + std::to_string(water_g) + "}").c_str() : "");
+	std::string why;
+	std::unique_ptr<lab::Lab> l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "hold", "item": "acid", "over": "flask"})", why), why);
+	Bed b;
+	for (const lab::ItemView &x : l->view().items) {
+		if (x.id == "acid") {
+			b.held_start = x.held_ml();
+		}
+	}
+	const double keep = b.held_start * keep_share;
+	char c[200];
+	std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": 1.0, "flow": 1000, "keep": %.17g})", keep);
+	REQUIRE_MESSAGE(l->command(c, why), why);
+	for (int k = 0; k < 180; ++k) {
+		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
+	}
+	for (const lab::ItemView &x : l->view().items) {
+		if (x.id == "acid") {
+			b.solid_left = x.solid_ml;
+			b.liquid_left = x.liquid_ml;
+			b.over = x.held_ml() - keep;
+		}
+	}
+	return b;
+}
+} // namespace
+
+TEST_CASE("plan pour: a line holds for the solids too: dry powder, a bed with its line inside it, a slush (Stage 1754)") {
+	const struct { const char *what; double water, chalk, share; } rows[] = { { "dry powder, line at half", 0.0, 30.0, 0.5 }, { "wet bed, line inside the bed", 5.0, 30.0, 0.5 },
+		{ "slush, a little liquid over much solid, line at half", 3.0, 60.0, 0.5 }, { "dry powder, line at the bed's top (all stays)", 0.0, 30.0, 1.0 } };
+	for (const auto &r : rows) {
+		const Bed b = bed(r.water, r.chalk, r.share);
+		CAPTURE(r.what);
+		std::printf("BED %-55s held %.3f mL, left %.3f (solid %.3f liquid %.3f), over the line %+.3f mL\n", r.what, b.held_start, b.solid_left + b.liquid_left, b.solid_left, b.liquid_left, b.over);
+		CHECK(b.over <= 1e-6); // nothing beyond the line
+		if (r.share < 1.0) {
+			CHECK(b.over >= -0.3 - 0.002 * b.held_start); // and what stands over it goes
+		} else {
+			CHECK(b.over >= -1e-6);
+		}
+	}
+}
