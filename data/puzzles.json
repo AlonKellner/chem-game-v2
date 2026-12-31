@@ -258,9 +258,9 @@
 			"hints": [
 				"Try stirring each cup and watch. Does either solid get any smaller?",
 				"Each solid lies in the liquid that will not take it, and the other cup holds the one that would. You have learnt what paper stops and what it lets through.",
-				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir."
+				"Filter each cup into its own flask. Then tip the salt into the water's flask and the chalk into the acid's flask, and stir both flasks."
 			],
-			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
+			"explain": "First: more stirring changes nothing. This strong acid takes no salt, and water takes no chalk. Solved: a funnel over each flask. Pour each cup through its own funnel, and tip any solid left in the cup onto the paper. Now there are two solids and two free liquids. Tip the salt from its paper into the water, and the chalk from its paper into the acid, and stir both. Both go. Paper parts a solid from the wrong liquid, so that you can give it the right one."
 		},
 		{
 			"id": "small_jug",
@@ -434,9 +434,9 @@
 			"hints": [
 				"Stand the tube in the crushed ice and wait. How cold does it get, and is that cold enough?",
 				"Ice holds 0 °C, and water freezes at 0 °C, so nothing draws the last heat out. You have met a colder bath before: what did its label say was in it?",
-				"Tip the table salt into the bowl of ice, stir, and stand the tube in it."
+				"Tip the table salt into the bowl of ice, stir the bowl, and stand the tube in the bowl."
 			],
-			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
+			"explain": "First: stand the tube in the ice. It cools to about 1.6 °C and stays there. Then: ice holds 0 °C, and water freezes at 0 °C, so nothing pulls the last heat out. The cold bath's label said \"ice and salt\". Solved: tip the salt into the ice and stir the bowl. The ice melts down, the bowl goes far below zero, below −20 °C, and the water in the tube freezes. Salt water freezes colder than water. Salt melts ice, and the melting takes heat from everything round it."
 		},
 		{
 			"id": "cold_without_ice",
@@ -465,10 +465,10 @@
 			"tutorial": null,
 			"hints": [
 				"Pour the cup through the funnel and see what stays on the paper. Why were only those few grains still solid?",
-				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do.",
-				"Stand the cup in the ice bath and stir it for about twenty minutes, until some 7 g lie at the bottom. Take it out and pour it through the funnel."
+				"The water is full: it has no room for more saltpetre. You have made room in water before; think what taking room away would do. In still water crystals grow very slowly: what helps is to move the water they grow in.",
+				"Stand the cup in the ice bath and stir the cup, not the bath, for about twenty minutes, until some 7 g lie at the bottom. Take the cup out and pour it through the funnel."
 			],
-			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir. Crystals grow from the grains until about 7 g lie there. Left still, they come far more slowly. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
+			"explain": "First: filter it. The few grains, 0.3 g, stay on the paper; the rest runs through, as dissolved things do. Then: the water is full, and heat made room in it. Take room away, and what has no room left has to come out. Solved: stand the cup in the ice bath and stir the cup. Crystals grow from the grains until about 7 g lie there. Left still they come far more slowly, and stirring the bath instead does not help: it is the water round the crystals that has to move. Take the cup out of the bath and filter. What has no room left comes out. Cold takes room away."
 		},
 		{
 			"id": "first_crystal",
@@ -482,9 +482,9 @@
 			"hints": [
 				"Stand the cup in the ice bath and wait. Does anything come out, and is the cold cup still clear?",
 				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes?",
-				"Cool the cup in the ice bath for five minutes or more, tip in the spoonful of saltpetre and stir. The first goal fills as the crystals come. Once it is met, stir on a while for more to spare, then take the cup out, pour it through the funnel on the flask, and tip in the crystals left in the cup."
+				"Cool the cup in the ice bath for five minutes or more, tip in the spoonful of saltpetre and stir the cup. The first goal fills as the crystals come. Once it is met, stir on a while for more to spare, then take the cup out, pour it through the funnel on the flask, and tip in the crystals left in the cup."
 			],
-			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes, a pinch of table salt and a spoonful of saltpetre. Solved: the salt's pinch, and stir: nothing for a quarter of an hour. The spoonful of saltpetre, and stir: crystals run out from it, and in ten minutes over 4 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes, a pinch of table salt and a spoonful of saltpetre. Solved: the salt's pinch in the cup, and stir the cup: nothing for a quarter of an hour. The spoonful of saltpetre, and stir the cup: crystals run out from it, and in ten minutes over 4 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind: a clear cold cup, stirred a long while with no seed, starts by itself too, but only after some twenty minutes."
 		},
 		{
 			"id": "salt_fire",
@@ -546,9 +546,9 @@
 			"hints": [
 				"Dissolve the powder in the water and boil it dry. What comes back, and is either of them alone?",
 				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
-				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
+				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
-			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -818,9 +818,9 @@
 			"hints": [
 				"Keep the cups clean and test a little of each in a tube. Which one can a crumb of chalk pick out?",
 				"Once a cup has a name it is a tool. What could the one you know do to an unknown so that the chalk answers again? Boiling tells water from what holds a salt. And which salt gives itself back in the cold?",
-				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry, one cup at a time, letting the dish cool between (cold water on a hot dry dish breaks it): no crust is water. Boil a little of each crusting cup down to a third, let it cool, then stir it in the ice bath: crystals mean saltpetre."
+				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry, one cup at a time, letting the dish cool between (cold water on a hot dry dish breaks it): no crust is water. Boil a little of each crusting cup down to a third in a pan, let it cool, then stand the pan in the ice bath and stir the pan: crystals mean saltpetre."
 			],
-			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry, one at a time, letting the dish cool before the next. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third, let it cool, and stir it in the ice: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
+			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry, one at a time, letting the dish cool before the next. Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third in a pan, let it cool, stand the pan in the ice and stir the pan: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
 			"id": "blue_yellow_blue",

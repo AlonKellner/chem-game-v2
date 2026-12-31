@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1791.0 (2026-12-31, Stage 1791; the hints say what to stir)
+
+- "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
+  Five other puzzles' hints and explanations name the vessel to stir. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
 ## 0.1789.2 (2026-12-31, Stage 1787; a vessel's title is its purity share, name and formula)
 
 - `docs/TDD_1787_TITLE_SHARE.md`. The contents title reads "90 % water H2O" (share of all the contents, everyday name, formula small); "100 %" is written only for a vessel with nothing else in it (an invariant over every vessel of every bench and puzzle, with a self-test); a withheld title says "hidden". A tube in a rack or on a black card is drawn with it in a hand.
