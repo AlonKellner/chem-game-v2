@@ -32,7 +32,13 @@ its beaker (neither goes with the hand; the menu opens on main too, and nothing 
 
 fails on base: held target: puzzle 22's ice bath in the hand with the cup in it, the cup pressed with the right button at a person's pace: the screen goes on, and says why nothing is asked (Stage 1782): the test process ends in SIGSEGV in the first frame after the press, from focus_targets with the panel open, the bath in the hand and the cup its target
 
-The left press, the sweep and the others on main: `make fail-first`, below.
+fails on base: held target: over every shipped bench, each thing that holds others in the hand and each of them pressed, and the other way about, with either button (Stage 1782): on main its first failed check is that the menu asks about a thing that goes with the hand (run 52973260611, a process of its own)
+
+passes on base: held target: the ice bath in the hand with the cup in it, the cup pressed: nothing is poured into what goes with the hand (Stage 1782): the left press put the bath down on main too; the case holds that the mend leaves it so, and that no pour into the cup begins
+
+passes on base: held target: puzzle 22's flask in the hand, the funnel that stood over it pressed with either button: the screen goes on (Stage 1782): the funnel stays on the bench, so main was right to ask; the case holds that the mend does not take that menu away
+
+passes on base: held target: a spirit burner in the hand, the beaker that was over it pressed with either button: the screen goes on (Stage 1782): the beaker stays on the bench, as the funnel does; the case holds that the mend leaves the pair alone
 
 ## Why no test had done it
 
