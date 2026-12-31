@@ -2901,7 +2901,7 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Rect area{};
 	if (!impl_->locate_area(what, x, y, &area)) {
-		if (what.rfind("panel:tip", 0) == 0) { std::fprintf(stderr, "DBG no area for %s chips=%d pair=%d,%d drag=%d hovered=%d\n", std::string(what).c_str(), impl_->chips_shown() ? 1 : 0, impl_->pair_from(), impl_->pair_to(), impl_->drag, impl_->hovered); }
+		if (what.rfind("panel:tip", 0) == 0) { std::fprintf(stderr, "DBG no area for %s chips=%d pair=%d,%d drag=%d \n", std::string(what).c_str(), impl_->chips_shown() ? 1 : 0, impl_->pair_from(), impl_->pair_to(), impl_->drag); }
 		return false;
 	}
 	if (impl_->room_name(what)) {
