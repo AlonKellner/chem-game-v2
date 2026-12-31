@@ -279,10 +279,10 @@
 
 ## Unreleased (2026-12-31, Stage 1780; the carried play's graphics-card record held over every kept reading)
 
-- `docs/TDD_1780_CARRIED_HELD_OVER.md`. Main's carry hold broke on set down's worst frame, which reads 14.3 % or 17.1 %
-  from run to run (frame 535). Stage 1765 had lowered that row to 14.53 % because its three readings all fell on 14.3. It
-  is back at 15.65 %, main's value before 1765, and to pour's share over another body is back at 1.78 (from 1.77). The
-  other 22 rows that 1765 lowered hold every kept reading of the same code.
+- `docs/TDD_1780_CARRIED_HELD_OVER.md`. Main's carry hold broke on set down's worst frame (frame 535), which reads 14.3 %
+  or 17.1 % from run to run on the same code. Stage 1765 had lowered that row to 14.53 % because its three readings all fell
+  on the low values. It is back at 15.65 %, main's value before 1765, and so allows the 17.1. The other 23 rows that 1765
+  lowered hold every kept reading of the same code.
 
 ## 0.1776.0 (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
 
