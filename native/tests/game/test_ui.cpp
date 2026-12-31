@@ -1629,7 +1629,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			if (h.lab_s >= 2.1 && out_by_five < 0.0) { // (the aim, the plan's 1.5 s, and a tenth)
 				out_by_five = all - h.liquid;
 			}
-			last_flow = out ? h.lab_s : last_flow;
+			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-6 ? h.lab_s : last_flow; // (the last of it leaving the vessel; what is in the air falls on)
 			left_was = h.liquid;
 		}
 		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within)
@@ -1649,8 +1649,8 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left
 		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
-		CHECK(last_flow > 1.3); // (by hand the plan ends 1.5 s in, its own clock; the lab's step may keep it a little)
-		CHECK(last_flow < 2.2); // (Stage 1754: 1.63 s for the full bottle; 2.09 s for the 30 mL hand-over, whose last drop the lip's film holds up to LIP_HOLDS_S, 1 s, once less than a drop is left: a bound named in the ask) then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(last_flow > 1.3); // (the plan ends 1.5 s in, its own clock)
+		CHECK(last_flow <= 1.5 + 1.0 / 60.0 + 1.0e-6); // (the user, 2026-12-28T19:00:59Z: "the entire pour last 1.5 seconds and not any longer"; 2026-12-30T09:11:03Z: "time and target line strictly enforced": at the plan's last step what is owed to a drop leaves)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
