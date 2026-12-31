@@ -156,8 +156,8 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 					return true;
 				}
 			}
-			for (const auto &[region, at] : a11y_regions()) { // (and the notebook, the reference tab and the editor: a page of the compendium is read through)
-				if ((region == "notebook" || region == "reference tab" || region == "editor") && r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h) {
+			for (const auto &[region, at] : a11y_regions()) { // (and the notebook and the editor: a page of the compendium is read through)
+				if ((region == "notebook" || region == "editor") && r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h) {
 					return true;
 				}
 			}
