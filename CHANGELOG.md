@@ -7,6 +7,8 @@
   (greatest, a full pour: cylinder 14.2, tube 10.8, conical flask 3.5; a half and a tenth within the law). The hand tells the lab the line (`keep`): a step
   moves no more than is above it and what a drop in the making is owed counts as gone, so no pour goes beyond the line (0.008 to 0.072 mL short, in
   every vessel). `HAND_POUR_PACE` is out. Ledger row Fl-4 (puzzle 4 chalk) is held for hands resting 0 to 30 frames at the bar's foot.
+  **Powders still pour the old way:** a vessel with any undissolved solid in it (a powder, a bed under water) is poured by hand as on main, whole
+  (its bell, 2x clock, line and bed handling); the 1.5 s plan is for liquids alone, until the solids stage (2027-01-03 or later).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
