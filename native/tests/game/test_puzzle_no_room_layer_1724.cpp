@@ -76,6 +76,7 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 		}
 	}
 	REQUIRE_MESSAGE(boundary > 0.0f, "a boundary line of the layers' column in cup A's bar");
+	// (known and open, ledger row Fl-4, Stage 1754: a hand that rests about 10 frames at the foot before it aims leaves 0.0207 g of chalk in B, over this limit; 1754's rests case holds 0 to 30 frames; here the hand aims at once)
 	for (int k = 0; k < 60 * 40; ++k) { // (the hand, from the bar's foot, eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
 		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
 		h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
