@@ -658,7 +658,7 @@ TEST_CASE("reference body: the tab covers the room: a burner card's knob and the
 	ui->pointer(x, y, true, lab::Ui::ModShift);
 	ui->pointer(x, y, false, lab::Ui::ModShift);
 	ui->pointer(x, y, false); // (the card's knobs are the hovered vessel's, Stage 1749)
-	for (int k = 0; k < 15; ++k) {
+	for (int k = 0; k < 33; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	float kx = 0.0f, ky = 0.0f;

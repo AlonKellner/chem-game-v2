@@ -798,7 +798,7 @@ func test_a_hovered_vessels_card_is_painted_and_nothing_of_it_is_left_at_exit() 
 	for i in 12: # (the pointer brought over it, as a hand does, a frame a step)
 		_lab.pointer(960.0 + (at.x - 960.0) * i / 11.0, 140.0 + (at.y - 140.0) * i / 11.0, false)
 		await wait_process_frames(1)
-	await wait_seconds(0.5) # (a person's pause on it: the card shows once the pointer has stayed, by the clock, not frames)
+	await wait_seconds(0.7) # (a person's pause on it, past the card's half second of rest: the card shows once the pointer has stayed, by the clock, not frames)
 	await wait_process_frames(2)
 	assert_ne(_lab.locate("card-bar:flask@0.5"), Vector2(-1, -1), "its card painted, its bar on it")
 
