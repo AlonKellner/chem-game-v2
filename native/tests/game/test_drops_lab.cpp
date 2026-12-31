@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <memory>
@@ -378,4 +379,53 @@ TEST_CASE("drops: what stood out over a lip toward its next drop is drawn back b
 	CHECK(std::fabs(item(ui->lab(), "beaker").condensed_ml - in_beaker) < 1.0e-4);
 	CHECK(std::fabs(item(ui->lab(), "acid").condensed_ml - in_acid) < 1.0e-4);
 	CHECK_FALSE(ui->lab().failed());
+}
+
+namespace {
+// what leaves a tip still: a stream or drops it says it gives, or a length aloft that is leaving
+bool leaves_still(const lab::ItemView &v) {
+	bool open = v.drains_ml_s > 0.0 || v.drips_ml_s > 0.0;
+	for (const lab::ItemView::Aloft &a : v.aloft) {
+		open = open || a.open;
+	}
+	return open;
+}
+} // namespace
+
+TEST_CASE("drops: a tip run empty has no stream: nothing leaves a drained pipette or burette, nothing hangs aloft of it, and nothing is heard (Stage 1794)") {
+	struct Row {
+		const char *bench, *tip;
+		std::vector<std::string> steps;
+		double seconds;
+	};
+	const Row rows[] = {
+		{ "data/puzzles/hold_salt.json", "pipette", { R"({"do": "fill", "item": "pipette", "from": "cup_1"})", R"({"do": "attach", "item": "pipette", "to": "cup_2"})" }, 10.0 },
+		{ "data/benches/titration.json", "burette", { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "pour", "from": "base", "to": "burette", "ml": 5})", R"({"do": "attach", "item": "burette", "to": "flask"})", R"({"do": "cap", "item": "burette", "to": 1})" }, 60.0 },
+	};
+	for (const Row &r : rows) {
+		CAPTURE(r.tip);
+		auto ui = open(r.bench);
+		for (const std::string &s : r.steps) {
+			must(*ui, s);
+		}
+		bool ran = false;
+		float loudest = 0.0f, last = 0.0f; // (of what the game plays, all along and in its last second)
+		std::vector<float> out(1600);
+		for (int i = 0; i < static_cast<int>(r.seconds * 60.0); ++i) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, 48000);
+			for (const float f : out) {
+				loudest = std::max(loudest, std::fabs(f));
+				last = i >= static_cast<int>((r.seconds - 1.0) * 60.0) ? std::max(last, std::fabs(f)) : 0.0f;
+			}
+			ran = ran || leaves_still(item(ui->lab(), r.tip));
+		}
+		const lab::ItemView v = item(ui->lab(), r.tip);
+		CHECK(ran); // (it ran, while it had something in it)
+		MESSAGE(r.tip << ": " << v.condensed_ml << " mL left, drains " << v.drains_ml_s << " mL/s, drips " << v.drips_ml_s << " mL/s, " << v.aloft.size() << " aloft");
+		CHECK_FALSE(leaves_still(v));
+		CHECK(v.aloft.empty());
+		CHECK(loudest > 0.0f);
+		CHECK(last == 0.0f);
+	}
 }

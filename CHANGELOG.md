@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1794; an empty tip has no stream)
+
+- A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip
+  than is in it. Before, its flow came from its height of liquid alone, and an empty one ran on, heard, with nothing in it.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
