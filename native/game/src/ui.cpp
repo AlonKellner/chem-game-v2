@@ -1432,6 +1432,7 @@ void Ui::frame(double seconds) {
 				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
 				if (planned) {
 					pour["flow"] = m.turn_flow;
+					pour["span"] = seconds / rounds; // (the frame the flow is for: the plan's last step asks all that is left in it)
 					if (m.pour_to > 0.0) {
 						pour["keep"] = m.pour_to; // (the line: no step of the lab takes more than is above it)
 					}

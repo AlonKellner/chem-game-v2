@@ -87,7 +87,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
 	x.plan_ml_s = x.plan_keep_m3 = -1.0;
-	x.plan_ended = false;
+	x.plan_ended = false; x.plan_span_s = 0.0;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -113,7 +113,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
 	x.plan_ml_s = x.plan_keep_m3 = -1.0;
-	x.plan_ended = false;
+	x.plan_ended = false; x.plan_span_s = 0.0;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -3488,7 +3488,8 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
 	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
-	if (x.plan_ml_s >= 0.0 && liquid_m3(x) < 3e-7 && x.id == "acid") { std::printf("PLANDIAG tick %lld plan_ml_s %.4f ended %d liquid_mL %.5f owed_mL %.5f\n", static_cast<long long>(world().ticks()), x.plan_ml_s, x.plan_ended ? 1 : 0, liquid_m3(x) * 1e6, x.owed_m3 * 1e6); } // (temporary)
+	// (Stage 1754) the plan's last step is the one that asks for all that is left to the line: what the law leaves of it (a lip's film) goes in it too
+	x.plan_over = x.plan_over || (x.plan_ml_s > 0.0 && x.plan_room_m3 > 0.0 && x.plan_ml_s * 1e-6 * x.plan_span_s >= x.plan_room_m3 * (1.0 - 1e-4) && x.plan_keep_m3 >= 0.0);
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }
 
