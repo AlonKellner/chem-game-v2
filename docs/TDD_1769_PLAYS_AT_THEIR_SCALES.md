@@ -20,12 +20,12 @@ O50's `carried_gpu` record failed.
 - Proof, GPU: `make carry-gpu` on this branch holds `bench/carry/carried_gpu.json` unchanged (7 marks, torn 4.2 % in the mean); no record
   made again, no limit moved.
 
-fails on base (the key is not in the schema; the play is not read): play whole_room: a carry play's marks stand at the room's scales (Stage 1769)
+fails on base (the key is not in the schema; the play is not read): play whole_room: the carry plays' marks stand at the scales their zooms make from the room whole; without the field they stand elsewhere, at a person's pace (Stage 1769)
 
 ## The other zooming plays
 
 38 plays have "zoom"; 4 carry the field. The table of the rest (each one's final scale with the level's bounds and with the room whole,
-`LAB_PLAYS_TABLE=1 lab_tests -tc="play whole_room*"`) is made on the runners and follows this stage in its own commit; those that differ,
+a throwaway case run on the runners, not kept: it would pass on base) is made on the runners and follows this stage in its own commit; those that differ,
 and the long tier's carry_record, carry_record_over and carry_record_poured, are named there, not mended quietly.
 
 No digest moves.
