@@ -207,3 +207,19 @@ TEST_CASE("hover card: from a card's body onto a neighbour it covers: the neighb
 	}
 	REQUIRE_MESSAGE(tried, "no vessel on the demo bench has a card over a neighbour's centre");
 }
+
+TEST_CASE("hover card: a card is left with the pointer still moving over the empty bench: it goes within 0.2 s of leaving, not while the hand moves (Stage 1764)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 40);
+	REQUIRE(card_of(*ui, "beaker"));
+	int gone_at = -1;
+	for (int f = 1; f <= 40 && gone_at < 0; ++f) { // (off the vessel, up into the empty air, 10 px a frame)
+		ui->pointer(x + 10.0f * static_cast<float>(f % 2), 60.0f + 10.0f * static_cast<float>(f), false);
+		ui->frame(1.0 / 60.0);
+		gone_at = card_of(*ui, "beaker") ? gone_at : f;
+	}
+	CHECK_MESSAGE((gone_at > 0 && gone_at <= 20), "the card went at frame " << gone_at << " of a hand moving off");
+}
