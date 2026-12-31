@@ -46,7 +46,7 @@ nlohmann::json stir(bool on) {
 }
 // the cup poured on the paper, its solid tipped after: the road's end
 void filter(lab::Lab &l) {
-	run(l, nlohmann::json{ { "do", "place" }, { "item", "cup" }, { "at", { 6, 23 } } });
+	run(l, nlohmann::json{ { "do", "place" }, { "item", "cup" }, { "at", { 5, 22 } } });
 	run(l, nlohmann::json{ { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
 	run(l, nlohmann::json{ { "do", "pour" }, { "from", "cup" }, { "to", "funnel" }, { "all", true } });
 	if (grams_in(l, "cup", "potassium_nitrate") > 0.0) {

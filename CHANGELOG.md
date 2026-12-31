@@ -281,6 +281,24 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1789.1 (2026-12-31, Stage 1783; "Where a crystal starts" forgives, and a goal may read the whole level)
+
+- `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`. Twice the water and saltpetre, a bigger bath and ten times the seed: over 4 g come where
+  3 g are asked and 2 g must reach the paper. Its first goal is the solid saltpetre of the whole level, filling as the crystals come
+  (GAME_SPEC §13.5 "A goal of the level"); its second the funnel's, its mass and its share at once. A cup that stands in a bath now has its stir button: there was no way to
+  stir it there on the screen, and this puzzle and "Cooling for a change" ask for it. No record moves.
+
+## 0.1789.0 (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
+
+- `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.
+  A stage not asked 8 hours after its first gate is cut (`docs/SESSIONS.md`). Tooling only: nothing of the lab moves.
+
+## 0.1788.1 (2026-12-31, Stage 1785; no puzzle's grams are won by a hair)
+
+- `docs/TDD_1785_GRAM_MARGINS.md`. A goal that asks for at least so many grams leaves its written solution at least 8 % to
+  spare (PZ2): 22 puzzles have a little more of the stuff on the bench, or ask a little less with a true label. "Wait
+  before you pour" stood at 0.1 % and has 11 %. No record moves.
+
 ## 0.1788.0 (2026-12-31, Stage 1788; what landed is reviewed after main's full tests, and repairs come first)
 
 - `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every

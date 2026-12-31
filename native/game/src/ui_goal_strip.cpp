@@ -38,7 +38,13 @@ constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW
 } // namespace
 
 auto Ui::Impl::goal_plain(const Goal &g) const -> bool {
-	return g.shown == "box" || (g.item.empty() && g.slot <= 0) || (view.secret && !g.item.empty() && goal_counted(g, g.item));
+	const bool level = goal_of_level(g); // (Stage 1783: it has a way, as a vessel's)
+	return g.shown == "box" || (g.item.empty() && g.slot <= 0 && !level) || (view.secret && (level || !g.item.empty()) && goal_counted(g, g.item));
+}
+
+// (Stage 1783, GAME_SPEC §13.5 "A goal of the level") a goal of what every vessel holds together
+auto Ui::Impl::goal_of_level(const Goal &g) const -> bool {
+	return of_level(table_of(view.table), g);
 }
 
 // the goals it shows: the bench's game goals handed in to a slot (no item: a vessel's own goal is on its label), in order
@@ -188,9 +194,10 @@ auto Ui::Impl::held_in_slot(int slot) const -> std::string {
 // a goal's way as the strip shows it, 0 to 1: its progress (the lab's); its terms met of all, counted; a box's, 0 or 1
 auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 	const std::string held = goal_held(g);
+	const bool there = !held.empty() || goal_of_level(g);
 	met_terms = 0;
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> now = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+		const std::optional<double> now = !there ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 		met_terms += now && meets(t.comparison, *now, std::nullopt) ? 1 : 0;
 	}
 	if (g.met) {
@@ -621,7 +628,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 						limit += " and " + shown(t.quantity, c.b);
 					}
 					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
-					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+					if (const std::optional<double> v = (held.empty() && !goal_of_level(g)) || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
 					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
