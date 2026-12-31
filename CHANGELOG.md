@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1768; a funnel on a flask wears its labels)
+
+- `docs/TDD_1768_FUNNEL_LABELS.md`. A vessel on a mouth (a filter funnel on a flask) shows its labels, the goal's among them, as one on
+  the bench; before, none showed in any filtering puzzle. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
