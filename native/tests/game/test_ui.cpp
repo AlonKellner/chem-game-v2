@@ -1431,7 +1431,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 // how fast its middle moves (pixels a second), from the scene's lie of its body; and what runs.
 struct HandFrame {
 	bool down = false;
-	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0;
+	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0, law = 0.0;
 	bool aloft = false;
 };
 HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_ticks) {
@@ -1442,6 +1442,7 @@ HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_t
 	h.tilt = v.tilt;
 	h.flow = v.pours_ml_s + v.drips_ml_s;
 	h.liquid = v.liquid_ml;
+	h.law = p.ui->lab().pour_plan_ran(id).law_ml_s; // (a trace, Stage 1754)
 	h.aloft = !v.aloft.empty();
 	const lab::OpticsScene &scene = p.ui->optics();
 	const int body = body_of(scene, id);
@@ -1590,7 +1591,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		{ // (a trace, Stage 1754: the first frames' flow)
 			std::string trace;
 			for (size_t k = 0; k < frames.size() && k < 130; ++k) {
-				trace += std::to_string(static_cast<int>(frames[k].flow)) + (frames[k].angle > 0.0 ? "@" + std::to_string(static_cast<int>(frames[k].angle)) : std::string()) + " ";
+				trace += std::to_string(static_cast<int>(frames[k].flow)) + "/" + std::to_string(static_cast<int>(frames[k].law)) + "/" + std::to_string(static_cast<int>(frames[k].liquid)) + "/" + std::to_string(static_cast<int>(frames[k].tilt * 100.0)) + " ";
 			}
 			MESSAGE("TRACE " << trace);
 		}
