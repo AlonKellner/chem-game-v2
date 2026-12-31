@@ -6,6 +6,9 @@
   held to O50 and a record of its own (`bench/carry/poured_near.json`, ctest `carry_record_poured_near`), as the far marks
   are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but three, each known wrong by
   the user's word at its own share: 732 and 733 (tipping to pour, 22.22 and 21.43 %) and 854 (the turn from rest, 47.37 %).
+  A record that names its O50 frames holds their count, known ones counted (the close-up's 3, the slip's gain since 1759's
+  four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
+  quarter pixel (`lab::optics_carry_slipped`).
 
 ## Unreleased (2026-12-30, Stage 1759; what turns slowly is not left behind)
 

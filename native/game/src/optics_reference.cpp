@@ -213,6 +213,15 @@ double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double
 	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
+bool optics_carry_slipped(double slip, double waited, double turning) {
+	shader::carry_slip = static_cast<decltype(shader::carry_slip)>(slip);
+	shader::carry_turning = static_cast<decltype(shader::carry_turning)>(turning);
+	const bool out = shader::carry_slipped(static_cast<decltype(shader::carry_slip)>(waited));
+	shader::carry_slip = 0;
+	shader::carry_turning = 1;
+	return out;
+}
+
 void optics_coat(const std::vector<float> &block, double x, double y, double fine, double out[4]) {
 	OpticsScene alone; // (the block is all coat_seen reads)
 	alone.images = block;

@@ -840,6 +840,10 @@ void optics_leave_out(OpticsScene &scene, const std::vector<std::array<float, 4>
 // `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the
 // same across.
 double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm = 0.0);
+// (Stage 1765, GAME_SPEC §12.3 "What moves is shown where it is": turned) whether a carried pixel has slipped from its turned
+// body, by the pass's own source (carry_slipped): `slip` pixels from the middle of the pixel whose state it takes, after
+// `waited` stepped runs, its body turning `turning` scenes in a row
+bool optics_carry_slipped(double slip, double waited, double turning);
 // (Stage 441, GAME_SPEC §11 "Drawn as drops") what a coat's texture (lab/coat.hpp's block, placed on the screen) is at a
 // point of the screen, by the pass's own source (coat_seen): out = the share it covers, what it stops, and how it turns a
 // ray (across, down; radians); each place's edge `fine` pixels wide

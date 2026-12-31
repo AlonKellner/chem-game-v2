@@ -47,3 +47,28 @@ them before the user; the user's word, 2026-12-30 22:49:37Z: "Yes to A: the clos
 The three known frames are at exactly the shares the user took, and no other close-up frame breaks O50. Shown failing
 first: the same run checked with no record ("no record"), and with main's `KNOWN_WRONG` (tilt near: O50 does not hold in
 2 frames; upright near: in 1).
+
+## After 1759's train (2026-12-31)
+
+1759's train failed on tear.9 once 1739's let-go made its four-times starts tear 0 frames both ways; the Judge set it to
+hold the slip's own promise instead. So the slip's visible gain, fewer torn frames, is held nowhere on the CPU at those
+starts, and this record holds it: the Judge told the user it would (frames over 20 % no more than the 3 read with the
+slip, where main broke more before the fix).
+
+- `tools/carry_record.py`: a record that names its O50 frames (`o50_frames`) holds their count, known ones counted: a
+  known row lets its frames be, but no more of them. The close-up record names 3 (`all`: 732, 733, 854; tilt near 2,
+  upright near 1), so a fourth frame over 20 % fails even where a known row's frames would let it be. Poured's far record
+  names its own (3) and is held the same. Its self-test: a third tilt near frame let be by `tilt_near_732` fails; fewer
+  passes. Records that name none are held by O50 alone, as before.
+- `tear: a carried pixel is marked slipped from a quarter pixel behind ... (Stage 1765)` (test_tear.cpp): the slip's rule
+  by the pass's own source (`lab::optics_carry_slipped`, the shader's `carry_slipped`), each figure worked by hand just
+  under and just past the quarter: a slip of 0.24 in its first frame is not marked, 0.26 is; 0.13 waited one frame is
+  (0.26), not waited is not; its body turned once, what it waited before counts nothing (0.13), twice 0.18, three times
+  0.27; a neighbour's state (slip 0) never. 1759's final review asked for it (tear.9 reads `CARRY_SLIP_MOST`'s text,
+  which holds the number, not the rule).
+- 1759's reviews' words mended here (left to this stage by the Judge's word): tear.9's comment says the close righting
+  is also left out for O42 (a pixel waits 18 frames at four times the frame, 9 at the play's pace, as many with the slip
+  as without: main's, to be studied by 2027-01-05), limits "no righting tears" to the four-times start and names frame
+  854; tear.10's name, `optics_scene.hpp`'s `slipped_a_frame` and TDD_1759 say the far righting does not reach 4096 and
+  the close-up does (8,630 slipped in a frame; 14,864 marked at frame 854). No known_wrongs row for the O42 wait: a row
+  is the user's word on a test's limit, and the close righting runs in no test.
