@@ -65,7 +65,7 @@ Ran plan(const V &v, double number, double share) {
 		REQUIRE_MESSAGE(l->command(c, why), why);
 		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
 		{ const double law = l->pour_plan_ran("acid").law_ml_s; if (flow > 0.0 && law > 1e-9 && flow / law > 1.05) { r.over_s += dt; } }
-		if (std::string(v.kind) == "conical_flask" && share < 0.2 && k * dt < number + 0.4 && k * dt > number - 0.3) { std::printf("  DIAG t %.3f plan flow %.4f mL/s ran %.4f tilt %.4f left %.5f poured %.5f over-line %.5f ticks %d\n", t, flow, l->pour_plan_ran("acid").ml / dt, tilt, left, all - liquid_of(*l, "acid"), all - liquid_of(*l, "acid") - r.asked, static_cast<int>(l->view().ticks)); }
+		if (std::string(v.kind) == "beaker" && share > 0.9 && k * dt > number - 0.1 && k * dt < number + 0.6) { std::printf("  DIAG t %.3f flow %.5f left %.6f over %+.7f owed %.6f\n", t, flow, left, (all - liquid_of(*l, "acid")) - r.asked, l->pour_plan_ran("acid").owed_ml); }
 		if (r.ended < 0.0 && left - flow * dt <= 1e-6 && t > 0.0) { r.ended = t + dt; }
 	}
 	const lab::Lab::PlanRan ran = l->pour_plan_ran("acid");
