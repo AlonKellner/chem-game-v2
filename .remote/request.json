@@ -1,0 +1,22 @@
+{
+ "branch": "stage-1778",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "B=$(find . -name lab_tests -type f -perm -u+x | head -1); LAB_SPARSE=3 timeout 2400 $B -s -sf=\"*{item}\" > $OUT/all.txt 2>&1; X=$?; grep -aE \"MESSAGE|DL1|refused|turned pieces|pieces cut|ERROR|test cases\" $OUT/all.txt | cut -c1-600 | head -60; exit $X",
+ "items": [
+  "test_drawable.cpp",
+  "test_hover_outline.cpp",
+  "test_flat.cpp",
+  "test_pour.cpp"
+ ],
+ "kind": "cmd",
+ "made": 1798716640,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "version": 1,
+ "what": "B=$(find . -name lab_tests -type f -perm -u+x | head -1); LAB_SPARSE=3 timeout 2400 $B -s -sf=\"*{item}\" > $OUT/all.txt 2",
+ "worktree": "watch_bis2"
+}
