@@ -1978,6 +1978,12 @@ void ChemLab::optics_frame() {
 	if (ui_ == nullptr || cg_ui_optics(ui_, &optics) != CG_OK) {
 		return;
 	}
+	if (static const bool view_print = std::getenv("LAB_VIEW_PRINT") != nullptr; view_print) { // (Stage 1669, a look's aid: the view each frame, as the pass takes it)
+		static int frame_no = 0;
+		std::printf("view %4d: dt %.4f scene (%.3f %.1f %.1f) now (%.3f %.1f %.1f) moving %d room (%.0f %.0f %.0f %.0f)\n", frame_no++, frame_seconds_, optics.view[0], optics.view[1], optics.view[2],
+			optics.view_now[0], optics.view_now[1], optics.view_now[2], optics.view_moving, optics.room[0], optics.room[1], optics.room[2], optics.room[3]);
+		std::fflush(stdout);
+	}
 	const uint64_t composed = godot::Time::get_singleton()->get_ticks_usec();
 	scene_ms_ = static_cast<double>(composed - began) / 1000.0;
 	compute_.upload(optics);

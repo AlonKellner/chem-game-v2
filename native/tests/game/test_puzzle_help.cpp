@@ -522,11 +522,14 @@ TEST_CASE("puzzle help: at a person's pace: after a cup is taken up and put down
 	const std::string first = p.act("move " + c + " in 0.5");
 	INFO("cup C, nothing chosen: " << first);
 	REQUIRE(first.find("\"cup C\"") != std::string::npos); // (Stage 1247 on main: the cups wear typed labels, "cup C" its told label, no longer "wants the oil")
-	p.act("move " + middle("item:cup_a") + " in 0.5");
+	const std::string a_before = middle("item:cup_a");
+	p.act("move " + a_before + " in 0.5");
 	p.act("click"); // taken up,
-	p.act("move " + middle("square:20,18") + " in 0.5");
+	p.act("move " + middle("square:24,25") + " in 0.5"); // (a free square the closer opening view shows, Stage 1669: 20,18 lies outside it)
 	p.act("click"); // and put down: chosen
 	p.act("wait 0.5");
+	CHECK_FALSE(p.ui().hand_busy()); // (Stage 1669: nothing in the hand, so the click put it down and did not begin a pour into cup B)
+	CHECK(middle("item:cup_a") != a_before); // (and cup A stands on the new square, right and below where it was: 24,25 is clear of cups A, B and C)
 	const std::string again = p.act("move " + c + " in 0.5");
 	INFO("cup C, cup A chosen: " << again);
 	CHECK(again.find("\"cup C\"") != std::string::npos);

@@ -160,6 +160,8 @@ public:
 	void zoom(float x, float y, float factor);
 	void pan(float dx, float dy);
 	void reset_view();
+	// (Stage 1769) the farthest zoom out is the room whole, not the level's bounds (Stage 1669): a play's own ("whole_room"), where its records were made at the room's scales; nothing else sets it
+	void set_whole_room(bool on);
 	void whole_view();
 	View view() const;
 	// Whether the view is moving (Stage 42; GAME_SPEC §12.3): it changed within the last VIEW_QUIET_MS of the screen's
@@ -282,6 +284,10 @@ public:
 	std::vector<FallingDrop> falling_drops() const;
 	// What the optical pass shows now (GAME_SPEC §12).
 	const OpticsScene &optics();
+	// (Stage 1749) the most cells a focus ring's mask was made on so far: a test holds it to the view's size at any zoom
+	std::size_t focus_mask_cells() const;
+	std::size_t focus_rings_made() const; // (rings built so far: a count a test holds)
+	float joined_level_most() const; // (the joined line's own level, the highest of any: a test holds its way in and out)
 	// (Stage 621) What the optical pass would show at the view now: optics() while the view rests; while it moves the scene
 	// made at the view as it is, which optics() is not (a study's truth for the frames of a view's move: O50). The scene
 	// the host carries stays as optics() made it.

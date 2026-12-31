@@ -3,6 +3,7 @@
 // NaHCO3(aq) + HCl(aq)"), two or three changes summed with the moment's ratios as coefficients ("73 CO2(g) + ... 86
 // HCO3-"), spectators borrowed to write a formula. Played on the benches of the puzzles that were reported, then over
 // every puzzle's first lab seconds.
+#include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 #include "pupil.hpp"
@@ -702,4 +703,189 @@ TEST_CASE("sign truth: the spellings are made by a table's serial, not by where 
 	CHECK(lab::spelt_as_table(*second, "HCH3COO") == "CH3COOH");
 	CHECK(lab::spelling_builds() == before + 2);
 	second->~SpeciesTable();
+}
+
+namespace {
+
+// puzzle 24's ice bath with other contents, alone read
+std::unique_ptr<lab::Lab> bath_of(double celsius, const nlohmann::json &contents) {
+	nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/cold_back.json"));
+	for (nlohmann::json &x : bench.at("items")) {
+		if (x.at("id") == "bath") {
+			x["celsius"] = celsius;
+			x["contents"] = contents;
+		}
+	}
+	std::string why;
+	auto l = lab::Lab::open(bench.dump(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_checking(false);
+	return l;
+}
+
+// what a melting or a freezing of `mol_s` moves the vessel with all it holds by in ten lab minutes, C
+double melting_moves_c(const lab::Lab &l, const std::string &id, double mol_s) {
+	const double capacity = l.debug(id).heat_capacity;
+	REQUIRE(capacity > 0.0);
+	return std::fabs(mol_s) * 6010.0 * 600.0 / capacity;
+}
+constexpr double READ_C = 0.099; // the thermometer's 0.1 C, a hundredth less for 6010 J/mol and the capacity being round
+
+bool melts_or_freezes(const lab::ReactionSign &s) {
+	return s.equation == "H2O(s) -> H2O(l)" || s.equation == "H2O(l) -> H2O(s)";
+}
+
+nlohmann::json ice_and_water(double g) {
+	return { { "ice", { { "g", g }, { "particles", 4000 } } }, { "water", { { "g", g } } } };
+}
+
+} // namespace
+
+TEST_CASE("sign truth: an ice bath that starts at 0 C tells its freezing and melting and never its steam, at every second from 1 to 20 (Stage 1766)") {
+	// before the stage "H2O(g) -> H2O(l)", 0.017 W, was told for 9 s while the freezing turned to melting: 0.43 mg a lab minute at
+	// 200 g of each, 0.77 at 350 g, which neither the balance nor the thermometer reads
+	for (const double g : { 200.0, 350.0 }) {
+		auto l = bath_of(0.0, ice_and_water(g));
+		bool melted = false;
+		for (int t = 1; t <= 20; ++t) {
+			wait(*l, 1.0);
+			const lab::LabView view = l->view();
+			const lab::ItemView &v = item(view, "bath");
+			MESSAGE(g << " g, t=" << t << said(v));
+			CHECK_MESSAGE(lab::check_RS1(v).empty(), lab::check_RS1(v));
+			for (const lab::ReactionSign &s : v.reactions) {
+				CHECK_MESSAGE(!has(s.equation, "H2O(g)"), g << " g, t=" << t << ": " << s.equation);
+				const double moves_c = melting_moves_c(*l, "bath", s.rate_mol_s); // (beside the check: a REQUIRE inside its message locks doctest)
+				CHECK_MESSAGE((!melts_or_freezes(s) || moves_c >= READ_C), "t=" << t << ": " << s.equation << ", " << moves_c << " C in ten minutes");
+				melted = melted || s.equation == "H2O(s) -> H2O(l)";
+			}
+		}
+		CHECK_MESSAGE(melted, g << " g: its melting is told");
+	}
+}
+
+TEST_CASE("sign truth: a warm beaker's steam is told, which the balance reads (Stage 1766)") {
+	auto l = bath_of(60.0, { { "water", { { "g", 200.0 } } } });
+	wait(*l, 5.0);
+	const lab::LabView view = l->view();
+	const lab::ItemView &v = item(view, "bath");
+	MESSAGE(said(v));
+	CHECK(std::any_of(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &s) { return s.equation == "H2O(l) -> H2O(g)"; }));
+}
+
+TEST_CASE("sign truth: the finest balance that carries a load: 0.1 mg to 220 g, 10 mg to 620 g, none over it (Stage 1766)") {
+	for (const auto &[load_g, readability_g] : { std::pair{ 50.0, 0.0001 }, std::pair{ 220.0, 0.0001 }, std::pair{ 221.0, 0.01 }, std::pair{ 620.0, 0.01 } }) {
+		CAPTURE(load_g);
+		REQUIRE(lab::instruments::finest_balance(load_g) != nullptr);
+		CHECK(lab::instruments::finest_balance(load_g)->readability_g == readability_g);
+	}
+	CHECK(lab::instruments::finest_balance(621.0) == nullptr);
+}
+
+TEST_CASE("sign truth: a small cup's slow drying is told, which the analytical balance reads, and as slow a one of a litre beaker's is not (Stage 1766)") {
+	// water at 15 C, 5 g in a 20 g cup (0.17 mg a lab minute) and 200 g in the litre beaker (0.52)
+	for (const bool small : { true, false }) {
+		CAPTURE(small);
+		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/cold_back.json"));
+		for (nlohmann::json &x : bench.at("items")) {
+			if (x.at("id") == "bath") {
+				x["celsius"] = 15.0;
+				x["contents"] = { { "water", { { "g", small ? 5.0 : 200.0 } } } };
+				if (small) {
+					x["volume_ml"] = 50;
+					x["wall_g"] = 20;
+				}
+			}
+		}
+		std::string why;
+		auto l = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		l->set_checking(false);
+		wait(*l, 5.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "bath");
+		double load_g = 0.0;
+		for (const lab::SubstanceView &row : v.contents) {
+			load_g += row.g;
+		}
+		MESSAGE(load_g << " g" << said(v));
+		CHECK((load_g < 220.0) == small);
+		double told_g = -1.0; // in ten lab minutes
+		for (const lab::ReactionSign &s : v.reactions) {
+			CHECK_MESSAGE((small || !has(s.equation, "H2O(g)")), s.equation);
+			told_g = s.equation == "H2O(l) -> H2O(g)" ? s.rate_mol_s * 18.015 * 600.0 : told_g;
+		}
+		CHECK((told_g >= 0.0) == small);
+		CHECK(told_g < 0.01); // (the top-loading balance reads neither)
+	}
+}
+
+TEST_CASE("sign truth: a bath full to the brim, over what any balance carries, tells its melting and never its steam (Stage 1766)") {
+	auto l = bath_of(0.0, ice_and_water(500.0)); // 1.23 kg with its beaker: 3 mg of steam a lab minute, 0.02 C in ten
+	bool melted = false;
+	for (int t = 1; t <= 20; ++t) {
+		wait(*l, 1.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "bath");
+		MESSAGE("t=" << t << said(v));
+		CHECK_MESSAGE(lab::check_RS1(v).empty(), lab::check_RS1(v));
+		for (const lab::ReactionSign &s : v.reactions) {
+			CHECK_MESSAGE(!has(s.equation, "H2O(g)"), "t=" << t << ": " << s.equation);
+			const double moves_c = melting_moves_c(*l, "bath", s.rate_mol_s); // (beside the check: a REQUIRE inside its message locks doctest)
+			CHECK_MESSAGE((!melts_or_freezes(s) || moves_c >= READ_C), "t=" << t << ": " << s.equation << ", " << moves_c << " C in ten minutes");
+			melted = melted || s.equation == "H2O(s) -> H2O(l)";
+		}
+	}
+	CHECK(melted);
+}
+
+TEST_CASE("sign truth: a melting too slight for the thermometer is not told: puzzle 26's ice bath as its freezing turns to melting (Stage 1766)") {
+	auto l = puzzle("salt_fire");
+	const int32_t ice = l->view().table->find("ice").index;
+	int slight = 0, told = 0;
+	for (int t = 1; t <= 20; ++t) {
+		wait(*l, 1.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "bath");
+		for (const lab::ReactionSign &s : v.reactions) {
+			if (melts_or_freezes(s)) {
+				++told;
+				CHECK_MESSAGE(melting_moves_c(*l, "bath", s.rate_mol_s) >= READ_C, "t=" << t << ": " << s.equation);
+			}
+		}
+		for (const lab::ReactionSign::Change &c : v.untold) {
+			if (c.species == ice && c.mol_s != 0.0) {
+				++slight;
+				MESSAGE("t=" << t << ": untold, " << c.mol_s << " mol/s, " << melting_moves_c(*l, "bath", c.mol_s) << " C in ten minutes");
+			}
+		}
+	}
+	CHECK(slight >= 1);
+	CHECK(told >= 10);
+}
+
+TEST_CASE("sign truth: a flask's slow drying is told open and not stoppered, where no mass leaves it (Stage 1766)") {
+	nlohmann::json bench = nlohmann::json::parse(pupil::read("data/benches/pressure.json"));
+	for (nlohmann::json &x : bench.at("items")) {
+		if (x.at("id") == "flask") {
+			x["celsius"] = 30.0; // (stoppered, 0.4 mg a lab minute goes into its own air at 5 s; 0.02 C in ten)
+			x["wall_g"] = 80; // (with 100 g of water, what the 0.1 mg balance carries)
+		}
+	}
+	for (const bool stoppered : { false, true }) {
+		CAPTURE(stoppered);
+		std::string why;
+		auto l = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		l->set_checking(false);
+		if (stoppered) {
+			REQUIRE_MESSAGE(l->command(R"({"do": "attach", "item": "stopper", "to": "flask"})", why), why);
+		}
+		wait(*l, 5.0);
+		const lab::LabView view = l->view();
+		const lab::ItemView &v = item(view, "flask");
+		MESSAGE(said(v));
+		CHECK(v.sealed == stoppered);
+		CHECK(std::any_of(v.reactions.begin(), v.reactions.end(), [](const lab::ReactionSign &s) { return has(s.equation, "H2O(g)"); }) != stoppered);
+	}
 }

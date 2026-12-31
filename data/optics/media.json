@@ -36,7 +36,7 @@
 		"potassium_hydrogen_phthalate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"silver_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"barium_sulfate": {"kind": "reflect", "base": 0.85, "bands": []},
-		"quartz": {"kind": "reflect", "base": 0.85, "bands": []},
+		"quartz": {"kind": "reflect", "table": "quartz_sand.csv"},
 		"kaolinite": {"kind": "reflect", "base": 0.85, "bands": []},
 		"sulfur": {"kind": "reflect", "base": 0.85, "bands": [{"centre_nm": 430, "width_nm": 60, "peak": -0.8}]},
 		"barium_carbonate": {"kind": "reflect", "base": 0.85, "bands": []},

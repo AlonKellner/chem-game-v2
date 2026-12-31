@@ -100,7 +100,7 @@ std::string TextPlayer::help() {
 		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
 		   "type TEXT               into the field you clicked\n"
 		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo\n"
-		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
+		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes (over a thing: wait 0.6, its card)\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n"
 		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5; a plunger its mL: drag plunger:co2 to plunger:co2@65.\n"
@@ -422,7 +422,7 @@ std::string TextPlayer::act(std::string_view line) {
 		done = point(rest, x, y, why) || (reach(rest, false) && point(rest, x, y, why)); // (Stage 1230: off a panel a hover opened, as a click goes)
 		if (done) {
 			move(x, y, false);
-			frames(20);
+			frames(36); // (Stage 1764: a hover rests past the card's half second)
 		}
 	} else if (verb == "wheel") {
 		const size_t a = rest.find(' ');

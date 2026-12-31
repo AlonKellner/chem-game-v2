@@ -335,6 +335,27 @@ TEST_CASE("measured: malachite reflects as the USGS library's GDS801, through th
 	CHECK(peak + 380 <= 530);
 }
 
+TEST_CASE("measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)") {
+	// splib07a Record 13249, 'Sand GrndIsle1 no oil', absolute reflectance, each the channel at its wavelength (transcribed
+	// here apart from data/optics)
+	const struct {
+		int nm;
+		double reflectance;
+	} rows[] = { { 380, 0.13065 }, { 450, 0.18100 }, { 520, 0.22277 }, { 600, 0.26449 }, { 650, 0.27070 }, { 700, 0.27774 }, { 780, 0.29489 } };
+	const optics::Spectrum &s = optics::spectrum(builtin::quartz);
+	REQUIRE(optics::kind(builtin::quartz) == optics::Kind::Reflect);
+	for (const auto &row : rows) {
+		CAPTURE(row.nm);
+		CHECK(near(s[static_cast<size_t>(row.nm - 380)], row.reflectance, 1e-5));
+	}
+	// tan: it rises from the blue to the red (its blue taken in, as an iron(III) stain's is), never past a third
+	for (size_t i = 10; i < s.size(); i += 10) {
+		CHECK(s[i] >= s[i - 10] - 0.005);
+	}
+	CHECK(s[400] - s[0] > 0.15);
+	CHECK(s[400] < 0.34);
+}
+
 // ---- the long-wave infrared, 8-14 um (GAME_SPEC §12.1, Stage 46): each value at its source's own conditions
 
 namespace {

@@ -223,6 +223,7 @@ constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
 // it is painted over the card, as a floating card is
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
+constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -1211,13 +1212,24 @@ struct Ui::Impl {
 	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
 	double screen_ms() const { return clock * 1000.0; }
 	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
-	void set_view(const View &v);
+	void set_view(const View &v, bool keep_owed = false); // (Stage 1669: a view set by a hand drops what is owed)
+	ViewOwed view_owed; // (Stage 1669) what the view still owes: a zoom out's pull onto the grid, the way to "fit"
+	void view_owed_pay(); // paid by the screen's clock, a frame at a time
 	// (Stage 290, the user's word) what is placed in the room (every item on the bench, on, under or in another, a
 	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
 	std::optional<Rect> placed_bounds() const;
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
-	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
+	// EMPTY_SCALE; Home's and Ctrl/Cmd+0's (Stage 1669: no wider than the level's grid shows; the top bar's "fit" is fit_view's)
 	View default_view() const;
+	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
+	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
+	View fit_view() const;
+	std::optional<Rect> fit_box() const; // (what a fit takes in: what is placed, and the squares a lesson's step asks the hand to reach)
+	View opening_view() const; // (Stage 1669, the user, 2026-12-29) a puzzle's opening: the fit, in the room the screen's panels leave; Home's too
+	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
+	// and what is placed past it; the farthest zoom out shows no more than this, whole
+	ViewRoom view_limit() const;
+	bool whole_room = false; // (Stage 1769) a play's "whole_room": no level bounds to the farthest view
 	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
 	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
 		to_layout(x, y);
@@ -1319,7 +1331,14 @@ struct Ui::Impl {
 	// (Stage 779, inbox request 673) what the pointer is with now, when that is not what the card shows: since when, and
 	// the layer it points at there; it is shown once the pointer has stayed with it HOVER_SWITCH_S
 	static constexpr int HUD_NONE = -2;
-	static constexpr double HOVER_SWITCH_S = 0.2;
+	static constexpr double HOVER_SWITCH_S = 0.2; // (Stage 1764: now only the grace on leaving a thing for nothing, so a card is reached across a gap)
+	// (Stage 1764, the user 12-30: "outlines come and go quickly, but hover cards require some stability") a card shows once the pointer
+	// has RESTED CARD_REST_S on one thing: the wait restarts when the thing changes or the pointer strays more than CARD_STRAY_PX
+	// (screen pixels, at any zoom) from where it came to rest; the outline is not held to this (outline_over)
+	static constexpr double CARD_REST_S = 0.5;
+	static constexpr float CARD_STRAY_PX = 6.0f;
+	float hud_rest_x = 0.0f, hud_rest_y = 0.0f; // where the pointer came to rest (the pending thing's wait)
+	int outline_over = -1; // (Stage 1764) the thing the pointer is over NOW (or whose card it is on): the hover outline's, no wait
 	int hud_pending = HUD_NONE, hud_pending_layer = -1;
 	double hud_pending_since = 0.0;
 	void hud_hover_settle();
@@ -1956,7 +1975,7 @@ struct Ui::Impl {
 		double all = 0.0; // all it held at its last step, its solids too, mL
 		double seen = 0.0; // the screen's clock as its last step was noted
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
-		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0, bed_ml = 0.0, to_bed_ml = 0.0; }; // (ml: what its layer gained; under nought: lost; bed_ml: Stage 1753, the solids it held before it came; to_bed_ml: as it came, the bed it eases toward)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 		// (Stage 716, GAME_SPEC §13.4 What it brings, where it lands) its drops' plumes: each drop that landed (the lab's
 		// count of what has landed grown while it dripped), the lab's second it landed at, its run (lab/drop_plume.hpp's
@@ -2034,6 +2053,7 @@ struct Ui::Impl {
 			double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0; // (and its surface's shape on the glass, as it was)
 			bool seen = true; // (Stage 1147) its own move seen; else kept only with a tip of the same solids at the same moment seen
 			bool held_over = false; // (Stage 1147) its vessel held over another by a command as the tip began: its grains' stream on that layer
+			bool with_liquid = false; // (Stage 1753) it brought or took liquid enough to change the wet share of the bed it found by a 128th, or its step eased an amount of liquid in or out
 		}; // (block: it went as one piece: drawn one as it goes) // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
 		std::vector<Heaped> heaped;
 		// (Stage 758, SM1; the user, 2026-12-22: "as the liquid collects at the bottom of the other side, the layer gets
@@ -2084,6 +2104,7 @@ struct Ui::Impl {
 	// (Stage 720, as Stage 764's) the seconds an ease has run: the lab's steps drawn since it was seen, at the clock's speed
 	// then (the same whether the steps ran on a thread or not), the screen's clock while no step has; never back
 	double eased_s(const Flowing::Eased &e) const;
+	double heap_yet(const Flowing::Heaped &h) const; // (Stage 720) the share of a tip's heap yet to come (or go), as its grains fall
 	double held_left(const Flowing &f) const; // (Stage 1710)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
@@ -2287,6 +2308,12 @@ struct Ui::Impl {
 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a screen second squared: 13 is
+	// about 1550 deg/s^2, the 100 deg upright in about 0.5 s, and the way to the hand 24 (the user, 2026-12-29T20:38:42Z: "half a second even"; the limits on the
+	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
+	static constexpr double LETGO_TURN_ACCEL = 13.0;
+	static constexpr double LETGO_HAND_ACCEL = 24.0;
+	static constexpr double POUR_AGAIN_SECONDS = 0.72; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2307,7 +2334,8 @@ struct Ui::Impl {
 	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
-	void begin_move(Hand goal, double rate);
+	void begin_move(Hand goal, double rate, bool soft = false);
+	bool soft_move = false, soft_skip = false, go_hand = false; // (Stage 1739: the move in hand is the let-go's ease)
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
 	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
 	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
@@ -2398,8 +2426,28 @@ struct Ui::Impl {
 	static constexpr float POUR_VEIL = 0.25f, VEIL_EASE_S = 0.25f; // (Stage 1685) a running pour's bars' share of their alpha, and the ease to it
 	bool pour_layers = false; // (Stage 1685) the pointer on the layers' side of a pour's centre line: kept until it is SIDE_PLAY_PX past the line the other way (`side_follow`)
 	static constexpr float SIDE_PLAY_PX = 5.0f; // (more than a hand's 3 px of shake)
-	float bar_veil = 1.0f;
+	// (Stage 1757, the user, 2026-12-29: "the bar nearest the cursor at full opacity, the other three at 50 %") each of a pour's four bars' veil:
+	// [0 the pouring vessel's pair, 1 the target's][0 its mL column, 1 its layers' column], eased to `veil_goals()` on the screen's clock
+	float bar_veil[2][2] = { { 1.0f, 1.0f }, { 1.0f, 1.0f } };
 	double bar_veil_at = 0.0;
+	// (Stage 1757) a bar's going at the let-go: the last frame's pair of pour bars (their commands, polygon points and words) stands over `bars_gone_level`
+	// 1 to 0 on the screen's clock, no frame changing it by more than 5 % (SM1): where the bars once vanished in a frame
+	struct GhostCmd {
+		DrawCommand c;
+		std::string text;
+		std::vector<float> points;
+	};
+	std::vector<GhostCmd> bars_gone;
+	float bars_gone_level = 0.0f;
+	double bars_gone_at = 0.0;
+	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
+	std::string bars_gone_from, bars_gone_into;
+	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
+	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
+	void bars_gone_follow(size_t from);
+	bool pour_target = false; // (Stage 1757) the pointer nearer the target's pair: the press line's side, kept until it is SIDE_PLAY_PX past it the other way (`side_follow`)
+	float solid_lift = 1.0f; // (Stage 1757) the target's line and words, pressed again while the last pair goes: from the ghost's level to whole, on the veil's step
+	static constexpr float NEAR_VEIL = 0.5f; // (Stage 1757) the bars not nearest the pointer, while nothing runs
 	static constexpr float BAR_STACK_GAP = 14.0f; // (Stage 1685) the margin each pair keeps from the press
 	void bar_stack(float &left, float &y) const;
 	std::optional<Bar> pour_bar() const;
@@ -2507,6 +2555,7 @@ struct Ui::Impl {
 	std::vector<double> scale_edges(const Bar&, bool* bed = nullptr, bool* air = nullptr) const;
 	float layers_y_of(const Bar&, double ml) const; // (the height on the layers' column of a volume, by the pointer's scale)
 	bool pointer_on_layers(const Bar &bar) const;
+	void faint_follow(); // (Stage 1757) before the press: the faint pair's nearest column
 	bool side_follow(); // (Stage 1685) the pour's side from the pointer's x: kept with SIDE_PLAY_PX of play either way; true if it changed
 	double layers_ml_at(const Bar &bar, float y, bool lock = true) const;
 	double layers_share(const Bar &bar, double ml, size_t &slot, int &kind) const;
@@ -2525,17 +2574,40 @@ struct Ui::Impl {
 		double from = 0.0, shown = 0.0, since = 0.0, seen = -1.0e9;
 	};
 	std::map<int, BarCross> bar_cross;
-	// the veil's goal, POUR_VEIL while the poured vessel's stream runs (as say_poured counts it), whole otherwise: the paint eases to it, bars_easing asks it
-	float veil_goal() const {
+	// (Stage 1757) each bar's veil goal: POUR_VEIL for all four while the poured vessel's stream runs (as say_poured counts it); else the bar nearest
+	// the pointer (its pair by the press line, its column by the centre line, both kept with play) whole and the other three NEAR_VEIL; a tap's fill, whole
+	void veil_goals(float (&g)[2][2]) const {
 		const ItemView *poured = drag >= 0 && static_cast<size_t>(drag) < view.items.size() ? &view.items[static_cast<size_t>(drag)] : nullptr;
 		const bool runs = poured != nullptr && poured->pours_ml_s + poured->drips_ml_s + poured->pours_solid_ml_s / contents::PACKING > 0.05;
-		return pour_bar() && tap_fill < 0 && hand == Hand::Pours && runs ? POUR_VEIL : 1.0f;
+		const bool pair = tap_fill < 0 && pour_bar(), faint = !pair && faint_bars();
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				if (!pair && !faint) {
+					g[p][c] = bar_veil[p][c]; // (no pair of the pour's stands: a bar going, a tap's fill: kept as it was, never brightened to go)
+				} else if (pair && hand == Hand::Pours && runs) {
+					g[p][c] = POUR_VEIL;
+				} else {
+					g[p][c] = p == (pour_target && into_bar() ? 1 : 0) && c == (pour_layers ? 1 : 0) ? 1.0f : NEAR_VEIL; // (no pair of the target's drawn: the pouring vessel's stands nearest)
+				}
+			}
+		}
 	}
 	// (Stage 1685, the review of 1678) a bar's ease still running on the screen's clock (one painted within the last half second): at_rest
 	// says so, or a frame kept short on a slow bench would crawl the ease over seconds
 	bool bars_easing() const {
-		if (bar_veil != veil_goal() && a11y_clock - bar_veil_at <= 0.5) {
+		float goals[2][2];
+		veil_goals(goals);
+		bool veiling = false;
+		for (int p = 0; p < 2; ++p) {
+			for (int c = 0; c < 2; ++c) {
+				veiling = veiling || bar_veil[p][c] != goals[p][c];
+			}
+		}
+		if (veiling && a11y_clock - bar_veil_at <= 0.5) {
 			return true; // (Stage 1685: the veil still easing)
+		}
+		if (bars_gone_level > 0.0f && !bars_gone.empty() && a11y_clock - bars_gone_at <= 0.5) {
+			return true; // (Stage 1757: the bars going at the let-go)
 		}
 		if (faint_level != (faint_bars() ? 1.0f : 0.0f) && a11y_clock - faint_at <= 0.5) {
 			return true; // (Stage 1745: the faint pair easing in)
@@ -3142,12 +3214,33 @@ struct Ui::Impl {
 	struct FocusRing {
 		std::vector<std::array<float, 4>> white, dark;
 	};
-	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f;
-	FocusRing focus_ring(const std::vector<int> &parts, float width) const;
-	std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
-	std::string focus_ring_key(const std::vector<int> &parts, float width) const;
-	std::vector<int> focus_now, focus_before; // the chosen, as last painted, and before that (fading out)
-	double focus_changed_at = -1.0e9;
+	static constexpr float FOCUS_GAP = 2.0f, FOCUS_WIDTH = 4.0f, JOINED_WIDTH = 1.5f, FOCUS_EDGE = 1.0f, FOCUS_FADE_S = 0.15f; // (Stage 1764: two thirds of the way at 0.1 s, plainly visible)
+		std::size_t focus_rings_made = 0; // (rings built so far: held by a test)
+		static constexpr double FOCUS_BUILD_CELLS = 120000.0; // (a hovered or held vessel's ring is built on at most this many cells: 2 ms on the Mac that measured it, a whole first frame of 1.7 ms at 98 thousand and 2.3 ms at 132 thousand; a dearer one eases away; the chosen one is main's)
+		std::size_t focus_cells(int item, float width) const; // the cells a build of this vessel's ring would hold (FOCUS_BUILD_CELLS)
+		mutable std::size_t focus_mask_cells = 0; // (the largest mask a ring was made on, in cells: held by a test)
+		static constexpr float FOCUS_RELATIVE_CELLS = 2.5e6f; // (a ring made once, past the view, only up to this many cells; else made where drawn, cut to the view)
+		std::map<std::string, FocusRing> focus_rings; // by its parts and where each is drawn (focus_ring_key)
+	struct FocusPart {
+		Rect at; // (screen pixels, upright)
+		float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f; // (turned about its lip, screen pixels)
+		bool flipped = false;
+	};
+		std::vector<int> focus_parts_in_sight(const std::vector<int> &all, std::vector<FocusPart> &placed, float width) const;
+	FocusPart focus_part(int j) const;
+	// (the parts' places taken once, `placed` beside `parts`; relative: not cut to the view, to be drawn moved and turned)
+	FocusRing focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative) const;
+	std::string focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width) const;
+	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
+	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
+	std::map<int, float> focus_level;
+	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
+	double focus_at = -1.0e9;
+	static constexpr float HOVER_LEVEL = 0.55f;
+	int outlined_item() const; // (Stage 1764) hovered_item() with the pointer's thing at once: the hover outline's
+	int keys_item() const; // (Stage 1764) the vessel the keys are on and shown
+	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
+	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
 	// held from its vessel's mouth (ax, ay) by (dx, dy), its middle and its foot, which ease as the labels are placed anew
 	struct ChipRing {
@@ -3206,7 +3299,10 @@ struct Ui::Impl {
 	std::string held_words(const std::vector<SubstanceView> &contents, bool grams) const; // as the readout tells contents
 	static std::vector<std::string> held_lines(const std::vector<SubstanceView> &contents);
 	std::vector<int> focus_chosen() const; // the chosen that are outlined: not what is in hand, nor what the panel pours
-	void focus_follow(); // the chosen as they are now, and when they changed
+	void joined_targets(std::map<int, float> &want) const; // the chosen vessels whose joined line is asked for
+	void focus_follow(double seconds); // each outline a step toward its level, a frame's seconds
+	bool focus_moving() const; // one still on its way (at_rest)
+	bool catching_up = false; // (Stage 1749) the frames of meanwhile made again as one: their seconds were given to the outlines when they came
 	void paint_focus_outline();
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0, MOVING_EVERY_S = 10.0; // (Stage 922: a part that never holds, told as it reads this often)
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
@@ -4232,12 +4328,12 @@ struct Ui::Impl {
 	void paint_gear(int k);
 	bool gear_press(float x, float y);
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
-	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
+	// zoomed (Stage 42: the top bar's), "fit" (Stage 1669: the view fit closer, fit_view) where the view is not it
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != default_view(); }
+	bool fit_button_shown() const { const View f = fit_view(); return std::fabs(vw.scale - f.scale) > 0.001f || std::fabs(vw.x - f.x) > 0.01f || std::fabs(vw.y - f.y) > 0.01f; } // (Stage 1669: whenever the view is not the fit already)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
@@ -4484,13 +4580,14 @@ struct Ui::Impl {
 	const Goal *goal_of(int k) const;
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
-	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
-	static constexpr float GOAL_CHIP_W = 312.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 5 px between (Stage 1772), one column (the design: ten goals, about 270 px)
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
+		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4530,6 +4627,7 @@ struct Ui::Impl {
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
+	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;
 	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
@@ -4537,6 +4635,11 @@ struct Ui::Impl {
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
 	float goal_way(const Goal &g, int &met_terms) const;
 	std::string goal_state(const Goal &g, bool with_loss = true) const;
+	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
+	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
+	std::optional<int> goal_share(const Goal &g) const;
+	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
+	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};
@@ -4550,6 +4653,19 @@ struct Ui::Impl {
 	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
+	// (Stage 1772) the goal's one drawing: the checklist's row and the bench's label
+	struct GoalLook {
+		Rect r;
+		int number = 0;
+		std::string words;
+		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
+		std::size_t terms = 0; // counted by this many terms: segments
+		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
+	};
+	void paint_goal_look(const GoalLook &k);
+	float goal_lit(const std::string &id) const;
+	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
+	bool goal_has_row(const Goal &g) const; // (Stage 1772) a chip of the checklist stands for it: its shares are the one look's; with none (author mode) the label's own
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);

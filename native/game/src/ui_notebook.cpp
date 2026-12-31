@@ -7,7 +7,16 @@
 
 namespace lab {
 
-auto Ui::Impl::set_view(const View &v) -> void {
+auto Ui::Impl::view_owed_pay() -> void {
+	if (view_owed.any()) {
+		set_view(view_pay(vw, view_owed, screen_ms(), VIEW_ROOM), true);
+	}
+}
+
+auto Ui::Impl::set_view(const View &v, bool keep_owed) -> void {
+	if (!keep_owed) {
+		view_owed = ViewOwed{};
+	}
 	if (v != vw) {
 		vw = v;
 		if (frames_made > 0) {
@@ -65,6 +74,104 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 	return clip_to_view(box) ? std::optional<Rect>(box) : std::nullopt;
 }
 
+auto Ui::Impl::view_limit() const -> ViewRoom {
+	if (view.cols <= 0 || view.rows <= 0 || whole_room) {
+		return ViewRoom{}; // (no bench yet: no bounds; Stage 1769: a play at the room's scales)
+	}
+	float l = BENCH.x, t = BENCH.y, r = BENCH.x + static_cast<float>(view.cols) * square(), b = BENCH.y + static_cast<float>(view.rows) * square() + BENCH_SHOWN;
+	if (const std::optional<Rect> placed = placed_bounds()) {
+		l = std::min(l, placed->x);
+		t = std::min(t, placed->y);
+		r = std::max(r, placed->x + placed->w);
+		b = std::max(b, placed->y + placed->h);
+	}
+	// (the room's own layout is all there is to show: no bound past it, so a view kept within the room, as a resume's, is the same)
+	l = std::max(l, VIEW_ROOM.x);
+	t = std::max(t, VIEW_ROOM.y);
+	r = std::min(r, VIEW_ROOM.x + VIEW_ROOM.w);
+	b = std::min(b, VIEW_ROOM.y + VIEW_ROOM.h);
+	return ViewRoom{ l, t, r - l, b - t };
+}
+
+// what a fit takes in: what is placed, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
+auto Ui::Impl::fit_box() const -> std::optional<Rect> {
+	const std::optional<Rect> placed = placed_bounds();
+	if (!placed) {
+		return std::nullopt;
+	}
+	float l = placed->x, t = placed->y, r = placed->x + placed->w, b = placed->y + placed->h;
+	if (tutorial && running()) {
+		const float sq = square();
+		for (const TutorialGesture &g : tutorial->step_gestures()) {
+			for (const std::string &name : { g.what, g.to }) {
+				int col = 0, row = 0;
+				if (std::sscanf(name.c_str(), "square:%d,%d", &col, &row) == 2 && col >= 0 && row >= 0) {
+					l = std::min(l, BENCH.x + static_cast<float>(col) * sq);
+					t = std::min(t, BENCH.y + static_cast<float>(row) * sq);
+					r = std::max(r, BENCH.x + static_cast<float>(col + 1) * sq);
+					b = std::max(b, BENCH.y + static_cast<float>(row + 1) * sq);
+				}
+			}
+		}
+	}
+	return Rect{ l, t, r - l, b - t };
+}
+
+auto Ui::Impl::fit_view() const -> View {
+	const std::optional<Rect> box = fit_box();
+	if (!box) {
+		return default_view();
+	}
+	return view_fit(VIEW_ROOM, ViewRoom{ box->x, box->y, box->w, box->h }, FIT_CLOSE, FIT_MOST, view_limit());
+}
+
+// (Stage 1669, the user, 2026-12-29: "puzzles open with unreasonably far zoomed out scales") a puzzle's opening view is the fit itself, in the room the
+// screen's own panels leave: between the booknotes' columns, and right of the goal strip where the fit would stand under it; never wider than the grid
+auto Ui::Impl::opening_view() const -> View {
+	const std::optional<Rect> box = fit_box();
+	const bool game = std::any_of(view.goals.begin(), view.goals.end(), [](const Goal &g) { return g.game; });
+	if (!box || !game) {
+		return default_view();
+	}
+	const ViewRoom limit = view_limit();
+	const auto fit_in = [&](const ViewRoom &room) {
+		const float w = box->w * (1.0f + 2.0f * FIT_CLOSE), h = box->h * (1.0f + 2.0f * FIT_CLOSE);
+		float scale = FIT_MOST;
+		if (w > 0.0f) {
+			scale = std::min(scale, room.w / w);
+		}
+		if (h > 0.0f) {
+			scale = std::min(scale, room.h / h);
+		}
+		scale = std::max(scale, view_least(VIEW_ROOM, limit)); // (never wider than the grid, whatever the panels take)
+		View v;
+		v.scale = std::clamp(scale, view_least(VIEW_ROOM, limit), VIEW_MOST);
+		// the box's middle at the room's middle (the room's place on the screen: its left edge from VIEW_ROOM's)
+		v.x = box->x + box->w / 2.0f - (room.x + room.w / 2.0f - VIEW_ROOM.x) / v.scale;
+		v.y = box->y + box->h / 2.0f - (room.y + room.h / 2.0f - VIEW_ROOM.y) / v.scale;
+		return view_within(v, VIEW_ROOM, limit);
+	};
+	// (a solved puzzle's "next" button stands in the top strip: the labels over the highest vessel stay clear of it, NX1 of Stage 1670)
+	const float top = NEXT_SOLVED.y + NEXT_SOLVED.h + NEXT_LABEL_CLEAR;
+	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y + top, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h - top };
+	View v = fit_in(between);
+	const std::vector<const Goal *> goals = strip_goals();
+	if (!goals.empty()) {
+		// the strip stands top left, a column of GOAL_CHIPS_A_COLUMN chips, the next column beside it
+		const std::size_t rows = std::min<std::size_t>(goals.size(), GOAL_CHIPS_A_COLUMN), columns = (goals.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN;
+		const float sl = goal_strip_shown_x, st = goal_strip_shown_y;
+		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+		// the box on the screen under this view
+		const float bl = VIEW_ROOM.x + (box->x - v.x) * v.scale, bt = VIEW_ROOM.y + (box->y - v.y) * v.scale;
+		const float br = bl + box->w * v.scale, bb = bt + box->h * v.scale;
+		if (bl < sr && br > sl && bt < sb && bb > st) {
+			const float left = std::max(between.x, sr + 12.0f);
+			v = fit_in(ViewRoom{ left, between.y, between.x + between.w - left, between.h });
+		}
+	}
+	return v;
+}
+
 auto Ui::Impl::default_view() const -> View {
 	const std::optional<Rect> placed = placed_bounds();
 	// nothing placed: the bench's middle at EMPTY_SCALE (Stage 679: the room all of the screen, its middle the bench's no
@@ -90,6 +197,11 @@ auto Ui::Impl::default_view() const -> View {
 	if (want < v.y) {
 		v.y = want; // (what is placed only goes down the screen, onto the bench at its foot)
 		v = view_within(v, VIEW_ROOM);
+	}
+	// (Stage 1669, the user, play note 4, 2026-12-27: "The farthest zoom should at most fit the entire grid on screen") one
+	// floor for every way to a view: a bench whose placing is wide opens no wider than the grid shows
+	if (const ViewRoom limit = view_limit(); view_limited(limit) && v.scale < view_least(VIEW_ROOM, limit)) {
+		v = view_within(View{ view_least(VIEW_ROOM, limit), 0.0f, 0.0f }, VIEW_ROOM, limit);
 	}
 	return v;
 }

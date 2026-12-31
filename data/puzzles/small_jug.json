@@ -1,0 +1,116 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 9 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): clean sand, from a small jug. 20 g of sand wet with 7 g of strong salt water (0.038 mol, 2.2 g of salt) in a 30 mL porcelain crucible, which has room for 15 mL more; 75 g of water; a beaker for what is poured off. The sand keeps 7.5 mL whatever is poured: in five parts the water leaves 0.4 % of the salt, in two 2.2 %, all at once, over the brim, 3.9 %. The walk-through's tap is a jug here: left running, a tap rinses the sand clean by itself in 20 s.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "crucible",
+			"volume_ml": 30,
+			"wall": "porcelain",
+			"wall_g": 22,
+			"at": [
+				16,
+				23
+			],
+			"label": "wet, salty sand",
+			"labels": [
+				{
+					"type": "given",
+					"text": "wet, salty sand"
+				}
+			],
+			"contents": {
+				"quartz": {
+					"g": 20,
+					"particles": 2000000
+				},
+				"water": {
+					"g": 7
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.038
+				}
+			}
+		},
+		{
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 75
+				}
+			}
+		},
+		{
+			"id": "waste",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				24,
+				22
+			],
+			"label": "waste"
+		}
+	],
+	"goals": [
+		{
+			"id": "sand",
+			"name": "the sand, with less than 1 % of its salt left on it",
+			"label": "sand, 1 % of its salt",
+			"slot": 1,
+			"item": "dish",
+			"terms": [
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 15
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.0135
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}

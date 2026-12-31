@@ -105,6 +105,7 @@ public:
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
 	// (Stage 311) `seconds`: the frame's, as the screen is about to be given it (what a person step's frames pay)
 	bool next(Ui &ui, double seconds = 1.0 / 60.0);
+	bool whole_room() const { return whole_room_; } // (Stage 1769) the play holds the room whole as its farthest view: a journal cannot say so, so chem_tool record refuses it
 	bool over() const { return at_ >= steps_.size(); }
 	// the mark of the frame last given ("" for none, or when the play is over)
 	const std::string &mark() const { return mark_; }
@@ -146,6 +147,8 @@ private:
 	int presses_ = 0; // (Stage 262) of the step's "until" or "arrows_to"
 	int waited_ = 0; // (Stage 187) frames given for the view's rest before the step's first
 	std::vector<Step> steps_;
+	bool whole_room_ = false; // (Stage 1769) the play's "whole_room": its views as before the level's bounds (Stage 1669)
+	bool begun_ = false;
 	size_t at_ = 0;
 	int frame_ = 0; // of the step
 	float x_ = 960.0f, y_ = 20.0f; // the pointer
