@@ -54,6 +54,11 @@ def worse(run, record, play=""):
 				lines += past
 			if now > was + max(share * was, least):
 				lines.append("carry %s: %s %s, %s recorded: WORSE" % (mark, key, fmt(now), fmt(was)))
+		# (Stage 1765, the Judge's word to the user) the frames O50 does not hold in, known ones counted, no more than recorded:
+		# a known row lets its frames be, but no more of them (the close-up's 3 with 1759's slip, where main broke more), where
+		# the record tells its frames (a record of none known holds them by O50 alone, above)
+		if "o50_frames" in record[mark] and int(run[mark].get("o50", 0)) > int(record[mark].get("o50", 0)):
+			lines.append("carry %s: O50 does not hold in %d frames, known ones counted, %d recorded: WORSE" % (mark, int(run[mark].get("o50", 0)), int(record[mark]["o50"])))
 	return lines
 
 
@@ -77,6 +82,15 @@ KNOWN_WRONG = {
 	# with the slip than without, off its truth by more than the eye's least; O50 lets the frame be (8 pixels or fewer), the worst
 	# share (100 %) is the whole mark's: that frame alone taken out of it, at most 1 changed pixel, every other frame held to 36 %
 	"upright_far_506": {"id": "carry_upright_far_506_worst", "mark": "upright_far", "marks": ("upright_far", "all"), "plays": ("poured",), "frames": (506, 506), "clause": "worst", "changed_most": 1, "rest_most": 36.0},
+	# (Stage 1765, the user's 2026-12-30 21:24Z: "the close-up frame 854 as they are") poured's upright near, frame 854: the second
+	# frame of the bottle's turn from rest, the whole body marked slipped and so traced on the long stride while 21 of its 27
+	# lagging pixels lie along one edge (row 867), two frames behind; the share clause alone, at most the share measured
+	"upright_near_854": {"id": "carry_upright_near_854_o50", "mark": "upright_near", "plays": ("poured",), "frames": (854, 854), "clause": "share", "most": 47.37},
+	# (Stage 1765, the user's 2026-12-30 22:49Z: "the close-up frames 732 at 22.2 % and 733 at 21.4 % as they are") poured's tilt
+	# near, frames 732 and 733: the bottle tipping to pour, its draining surface lagging (main: 20.41 % and 20.95 %); the share
+	# clause alone, each at most the share measured
+	"tilt_near_732": {"id": "carry_tilt_near_732_o50", "mark": "tilt_near", "plays": ("poured",), "frames": (732, 732), "clause": "share", "most": 22.22},
+	"tilt_near_733": {"id": "carry_tilt_near_733_o50", "mark": "tilt_near", "plays": ("poured",), "frames": (733, 733), "clause": "share", "most": 21.43},
 }
 
 
@@ -210,6 +224,11 @@ def self_test():
 	assert not verdict(few(506, 1, 37.0), far)[0] # the others' worst past 36, within the slack
 	assert not verdict(few(506, 1, 36.0, play="poured_gpu"), far)[0] # a play the row does not name
 	assert not verdict(few(506, 1, 36.0, "held_far"), dict(far, marks=dict(far["marks"], held_far=dict(row, share_worst=36.0))))[0] # another mark
+	# (Stage 1765) the close-up's known frames, no more of them than recorded: a fourth let be by a known row's frame still fails
+	near = {"format": "chem-carry/1", "play": "poured", "step": 6, "marks": {"tilt_near": dict(row, share_worst=22.22, o50=2, o50_frames=[[732, "share", 22.22], [733, "share", 21.43]])}}
+	assert verdict(near, near)[0] # as recorded: both frames known
+	assert not verdict(dict(near, marks={"tilt_near": dict(near["marks"]["tilt_near"], o50=3, o50_frames=[[732, "share", 22.22], [732, "share", 20.5], [733, "share", 21.43]])}), near)[0] # a third, let be, still more than recorded
+	assert verdict(dict(near, marks={"tilt_near": dict(near["marks"]["tilt_near"], o50=1, o50_frames=[[732, "share", 22.22]])}), near)[0] # fewer is no failure
 	with tempfile.TemporaryDirectory() as d:
 		path, out = os.path.join(d, "carry", "p.json"), os.path.join(d, "run.json")
 		json.dump(run, open(out, "w"))

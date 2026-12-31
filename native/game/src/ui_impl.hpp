@@ -2477,6 +2477,7 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
+	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
