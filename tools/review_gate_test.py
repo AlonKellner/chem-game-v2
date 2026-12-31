@@ -930,6 +930,84 @@ def not_yet(t, d, out):
     assert "cannot be read" in R.unanswered(rec)[0] and open(path).read() == "{"
 
 
+BEFORE = json.dumps({"sessions": ["Flow", "Puzzle", "Year1", "Speed"], "trusted_models": ["claude-opus-", "claude-fable-"]})
+
+
+def after_landing(t, here, refused, taken):
+    """(Stage 1786; the user, 2026-12-31) No stage needs a review before it lands; what one changes of main's tests waits for the Judge, each place."""
+    import inbox
+    import review_rulings as W
+    now = {f: open(os.path.join(here, f), encoding="utf-8").read() for f in ("required.json", "places.json")}
+    t.main("whole again", {f"{R.DIR}/routing.json": open(os.path.join(here, "routing.json"), encoding="utf-8").read(), R.REQUIRED: BEFORE})
+    tip = t.branch({"tools/x.py": "after 1\n"})
+    refused(t.ask(), "it has no review")
+    # the user's file: by their own hand alone, whatever stands beside it
+    t.branch({R.REQUIRED: now["required.json"]}, OPUS)
+    refused(t.ask(CHEM), "the user alone signs it")
+    t.main("no review before landing", {f"{R.DIR}/{f}": text for f, text in now.items()})
+    for model, session in ((SONNET, FLOW), (OPUS, CHEM), (None, "nobody")):
+        t.git("checkout", "-q", "main")
+        t.branch({"tools/x.py": f"after {model}\n"}, model)
+        taken(t.ask(session))
+    was = "".join(f"CHECK(p{k} < 0.{k});\n// {k}\n" for k in range(1, 6))
+    t.main("tests", {"native/tests/p.cpp": was, "bench/verify/p.jsonl": "1\n"})
+    t.git("checkout", "-q", "main")
+    t.branch({"native/tests/p.cpp": was.replace("0.1)", "0.9)").replace("0.2)", "0.02)").replace("CHECK(p3 < 0.3);\n", ""), "bench/verify/p.jsonl": "2\n"})
+    branch = f"stage-{t.stage}"
+    refused(t.ask(), "4 changed places of its tests are not asked of the Judge")
+    refused(t.ask(), "not asked of the Judge", review_override="in a hurry, and it is only a limit")
+    assert R.lock(dict(t.ask(), at=t.clock - 1000)) == "", "asked before the list came"
+    assert R.lock(t.ask(), signing="inbox", asking=True) == "", "the sign-off itself may be asked beside them"
+    n = R.ask_changed(branch, "HEAD")
+    assert n and R.ask_changed(branch, "HEAD") is None, "asked once"
+    e = inbox.load(n)
+    assert e["kind"] == "judge" and all(w in e["summary"] for w in ("PLACE 4", "the program:", "CHECK(p1 < 0.9);")), e["summary"]
+    refused(t.ask(), "4 changed places of its tests wait for the Judge's ruling")
+    judge = {"session": "j", "name": W.RULER, "worktree": "/w"}
+    at = {p["was"][0]: p["n"] for p in W.load(branch)}
+    why = "it checked p2 under 0.2, it checks p2 under 0.02 now: a p2 between them fails now and passed before"
+    rule = lambda k, ruling, **how: W.rule(branch, n, at[k], ruling, **{"by": judge, "why": why, **how})
+    for k, ruling, how, word in (("CHECK(p1 < 0.1);", "no_less", {}, "a number or a comparison alone changed"), ("CHECK(p2 < 0.2);", "stricter", {"why": "tighter"}, "stricter says what"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"why": "it is ten times tighter than it was, so that much more fails now than did"}, "has not both figures"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"why": "it was held under 0.2 and it is held under 0.02 now, ten times tighter"}, "what would fail now"),
+                                 ("CHECK(p1 < 0.1);", "stricter", {"why": "it was held under 0.1 and it is held under 0.9 now, and more would fail"}, "a limit made wider"),
+                                 ("CHECK(p3 < 0.3);", "stricter", {}, "no line has a number alone changed"), ("1", "stricter", {}, "a record is not a line that judges"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"by": {**judge, "name": "Flow"}}, "the Judge's alone"), ("CHECK(p1 < 0.1);", "allowed", {"words": "as you like it best"}, "not allowed")):
+        try:
+            rule(k, ruling, **how)
+            raise SystemExit(f"ruled {ruling}: {k}")
+        except ValueError as err:
+            assert word in str(err), err
+    rule("CHECK(p2 < 0.2);", "stricter")
+    rule("1", "no_less", why="the record was made again: the reading moved within its resolution, all else is as it was")
+    rule("CHECK(p3 < 0.3);", "refused")
+    refused(t.ask(), "1 changed places of its tests are refused by the Judge")
+    assert any("0.02" in line for line in W.no_less(0, time.time() + 9, "stricter")) and not any("0.02" in line for line in W.no_less(0, time.time() + 9)), "a list of its own"
+    w = "2 before and 3 now, 0.2 before and 0.02 now, 100 and 5: more would fail"
+    for stood, stands, word in ((["CHECK(a < 0.2);", "CHECK(b);"], ["CHECK(a < 0.02);"], "checks taken out"), (["CHECK(a >= 3);"], ["CHECK(a >= 2);"], "a limit made wider"),
+                           (["for (int k = 0; k < 100; ++k)"], ["for (int k = 0; k < 5; ++k)"], "fewer turns"), (["CHECK(a < 0.2);", "CHECK(b > 3);"], ["CHECK(a < 0.02);", "CHECK(b > 2);"], "a limit made wider"),
+                           (["CHECK(a < 3);"], ["CHECK(a <= 2);"], "no line has"), (["CHECK(a >= 2);"], ["CHECK(a >= 3);"], ""), (["CHECK(a > -2);"], ["CHECK(a > -3);"], "a limit made wider"),
+                           (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
+        got = W.not_stricter(stood, stands, w)
+        assert (word in got) if word else got == "", (stood, stands, got)
+    # a known wrong put in: the user's alone
+    kept = open(W.path(branch)).read()
+    k = W.pend(branch, [{"file": W.KNOWN, "line": 1, "was": [], "now": ["{x}"], "hunk": W.key(W.KNOWN, [], ["{x}"]), "basis": "main", "record": True, "why": "a record"}], lambda put: 9999)
+    for ruling in ("no_less", "stricter"):
+        try:
+            W.rule(branch, k, max(p["n"] for p in W.load(branch)), ruling, why=why, by=judge)
+            raise SystemExit(f"a known wrong ruled {ruling}")
+        except ValueError as err:
+            assert "the user's alone to accept" in str(err), err
+    with open(W.path(branch), "w") as f:
+        f.write(kept)
+    # what was refused put back, and the loosened number too: nothing is in the way; changed once more: asked anew
+    t.put("back", {"native/tests/p.cpp": was.replace("0.2)", "0.02)")})
+    taken(t.ask())
+    t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+
+
 def self_test():
     import inbox
     import kernel_run
@@ -971,7 +1049,9 @@ def self_test():
             t.branch({"tools/x.py": "2\n"})
             old = t.ask()
             assert R.lock(old) == "" and R.brief(old) == ""
-            t.main("the gate", {f"{R.DIR}/{f}": open(os.path.join(here, f), encoding="utf-8").read() for f in os.listdir(here)})
+            # (Stage 1786) the rule as it stood until the user's word of 2026-12-31, whom a review is asked of: what a review must be is held still
+            t.main("the gate", {**{f"{R.DIR}/{f}": open(os.path.join(here, f), encoding="utf-8").read() for f in os.listdir(here) if f != "places.json"},
+                                R.REQUIRED: BEFORE})
             t.git("checkout", "-q", "main")
             assert R.live() and R.lock(dict(old, at=t.clock - 100)) == "", "asked before the gate came"
 
@@ -1130,6 +1210,7 @@ def self_test():
             assert R.clean_env({"CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1", "HOME": "/h", "GIT_DIR": "g"}) == {
                 "HOME": "/h", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
             assert R.model_named("Claude Opus 5.6 <noreply@anthropic.com>") == "claude-opus-5-6" and R.model_named("A Person <a@b>") == ""
+            after_landing(t, here, refused, taken)
         finally:
             R.REPO, R.PROJECTS = was[:2]
             os.environ.pop("CHEM_INBOX") if was[2] is None else os.environ.update(CHEM_INBOX=was[2])

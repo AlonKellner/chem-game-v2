@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1780.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1786.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8231,10 +8231,14 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
-  a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
-  level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
-  solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
-  upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
+  a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
+  layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
+  the vessel (the heaviest thing's everyday name; a solution by what is dissolved, "... in water"; none where the bench
+  hides the contents, nor for an empty vessel); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
+  holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
+  counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
+  holds, each layer's volume, temperature and species by mass; inbox request 587) are the debug panel's **facts** switch,
+  off as opened. **A non-vessel's card** (a balloon, a burner, a balance, a mark) keeps its own. **A gas burner**
   hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
   pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
   "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
@@ -8489,6 +8493,10 @@ on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, cou
 go. Never refused: where it may not do what is hoped (more than the vessel holds), its chip is outlined and says why. The
 right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
 tree names each chip `panel:<name>`, so every player reaches what the rule gives.
+
+**What goes with the hand is never its target** (Stage 1782; the user's play, 2026-12-31). What stands on or in the thing in hand, or has a place of it (a rack's
+tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
+Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
 
 | Gesture | Command |
 |---|---|
