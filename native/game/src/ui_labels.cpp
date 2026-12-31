@@ -14,7 +14,7 @@ namespace lab {
 namespace {
 
 constexpr double PI = 3.14159265358979323846;
-constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f;
+constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
 constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
 constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
@@ -44,6 +44,9 @@ float width_of(const labels::Type &t, const std::string &s) {
 	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
 	if (t.shape == labels::Shape::Disc) {
 		return std::max(H + 2.0f, text + 2.0f * PAD);
+	}
+	if (t.ticked && t.sign == labels::Sign::Target) { // (Stage 1772) a goal's look: its tab (the sign and #n), the words, the share
+		return GOAL_TAB + 9.0f + text + PAD + GOAL_TAIL;
 	}
 	return SIGN + text + PAD + (t.ticked ? TICK : 0.0f);
 }
@@ -127,9 +130,6 @@ auto Ui::Impl::follow_labels() -> void {
 						const bool lost = g.lost && lost_shown();
 						w.labels.back().lost = lost;
 						w.labels.back().lost_says = g.lost_says;
-						if (lost) {
-							w.labels.back().h += SECOND;
-						}
 					}
 				}
 			}
@@ -353,6 +353,20 @@ auto Ui::Impl::paint_labels() -> void {
 		// which is what the row is for -- it is the whole card that is taller, not the row
 		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + std::min(h, H) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
+		if (t.ticked && t.sign == labels::Sign::Target && !l.goal.empty()) { // (Stage 1772) the goal's look, and the arrow
+			if (t.shape == labels::Shape::ArrowTag) {
+				polygon({ r.cx() - POINT, y + h, r.cx() + POINT, y + h, r.cx(), y + h + POINT }, faded(0x1f6ba5ffu, l.alpha));
+			}
+			for (const Goal &g : view.goals) {
+				if (g.id == l.goal) {
+					GoalLook k = goal_look_of(g, r, l.alpha, TEXT, GOAL_TAB);
+					k.words = label_text(t, l.text.substr(l.text.find(' ') == std::string::npos || l.text[0] != '#' ? 0 : l.text.find(' ') + 1));
+					paint_goal_look(k);
+					break;
+				}
+			}
+			continue;
+		}
 		// its outline and what fills it
 		switch (t.shape) {
 		case labels::Shape::Card:

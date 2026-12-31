@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1772; goal look C: one tab-and-edge drawing for the checklist and the bench label)
+
+- `docs/TDD_1772_GOAL_LOOK_C.md`. A goal's row and its bench label are one drawing: a blue tab with the target sign and #n, a white field, the percent at the right, the lower edge filling up; met is a green tab with a tick and "done", lost red with a cross, hovered an orange edge. The label's second line "lost" is gone.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

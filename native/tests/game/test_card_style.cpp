@@ -152,7 +152,7 @@ TEST_CASE("card style: at a person's pace, a vessel's hover card and a word's na
 	CHECK(hover.edge_radius == named.edge_radius);
 }
 
-TEST_CASE("card style: at a person's pace, a burner's knob card is the hover card's look, and a goal's chip is a rounded inset with its own edge and no shadow (Stage 1652; the review's minor, Stage 1658)") {
+TEST_CASE("card style: at a person's pace, a burner's knob card is the hover card's look, and a goal's chip is a square tab-and-edge with its own edge and no shadow (Stage 1652; the review's minor, Stage 1658)") {
 	// the demo bench (as test_booknotes reads it): the beaker's hover card, then the burner's, the pointer eased on and at rest
 	Look hover, knob;
 	{
@@ -222,9 +222,8 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 	}
 	const Look chip = look_at(*ui, 12.0f, 76.0f, 352.0f, 22.0f);
 	REQUIRE(chip.found);
-	CHECK(chip.radius > 0.0f);
+	CHECK(chip.radius < 2.0f); // (a plain rectangle: a card has 2 or more; Stage 1772: the goal's own look, a square tab-and-edge, not an inset)
 	CHECK(chip.shadow == 0);
 	CHECK(chip.edge_colour != 0);
-	CHECK(chip.edge_radius == chip.radius);
-	CHECK(chip.radius != hover.radius); // (the inset's own corners, not the card's)
+	CHECK(chip.radius != hover.radius); // (its own corners, not the card's)
 }

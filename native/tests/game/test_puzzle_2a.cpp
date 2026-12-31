@@ -880,15 +880,12 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 		float red = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			// (Stage 1722) the row's own box, 14 px square, where a met goal's tick box stands: BAD, its alpha the lost share
-			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 13.0f || c.w > 15.0f || c.h < 13.0f || c.h > 15.0f) {
+			// (Stage 1772) the row's tab, 40 x 22, blue open and red lost, the colour mixed by the lost share: how red it is, 0 to 1
+			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 39.0f || c.w > 41.0f || c.h < 21.0f || c.h > 23.0f) {
 				continue;
 			}
-			const float r = static_cast<float>((c.color >> 24) & 0xffu), g = static_cast<float>((c.color >> 16) & 0xffu);
-			if (r <= g) {
-				continue; // the green tick of a met goal, not the red cross of a lost one
-			}
-			red = std::max(red, static_cast<float>(c.color & 0xffu) / 255.0f);
+			const float r = static_cast<float>((c.color >> 24) & 0xffu);
+			red = std::max(red, std::clamp((r - 0x1f) / static_cast<float>(0xc0 - 0x1f), 0.0f, 1.0f));
 		}
 		if (was_red >= 0.0f && std::fabs(red - was_red) > 0.12f) {
 			++jumps;
@@ -1084,7 +1081,7 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	const auto says = [&](const char *word) {
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f
+			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 420.0f
 					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
 				return static_cast<float>(c.color & 0xffu) / 255.0f;
 			}
@@ -1203,7 +1200,7 @@ std::string readable(lab::Ui &ui) {
 TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
-	const size_t gear = all.find("gloves, coat, goggles on"), beaker = all.find("| empty beaker on A, bars full"); // (Stage 1722: the row's label)
+	const size_t gear = all.find("gloves, coat, goggles on"), beaker = gear == std::string::npos ? gear : all.find("| empty beaker on A, bars full", gear); // (Stage 1722: the row's label; Stage 1772: the bench's own label of it is drawn first, so the row's is the one after the gear's)
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));

@@ -4652,6 +4652,17 @@ struct Ui::Impl {
 	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
+	// (Stage 1772) the goal's one drawing: the checklist's row and the bench's label
+	struct GoalLook {
+		Rect r;
+		int number = 0;
+		std::string words;
+		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
+		std::size_t terms = 0; // counted by this many terms: segments
+	};
+	void paint_goal_look(const GoalLook &k);
+	float goal_lit(const std::string &id) const;
+	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);

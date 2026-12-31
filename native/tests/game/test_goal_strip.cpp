@@ -119,7 +119,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	REQUIRE(ui->locate("goals:grit", gx, gy));
 	CHECK(gx == doctest::Approx(x));
 	CHECK(gy == doctest::Approx(y + 24.0f)); // (2 px apart)
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f));
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, 76.0f + 16.0f));
 	CHECK(drawn(*ui, "#1"));
 	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
 	hand_in(*ui, "dish", 1);
@@ -129,14 +129,15 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(element(*ui, "goals:grit")->value == "met");
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
-	// the share is DRAWN, as the row's own bar once eased (0.6 of its 40 px, within 2 px)...
+	// the share is DRAWN as the row's lower edge filling up (Stage 1772: 0.6 of its track, within 2 px)...
 	float fill = 0.0f;
+	const float track = 352.0f - 40.0f - 2.0f;
 	for (const lab::DrawCommand &c : ui->draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && c.h > 3.5f && c.h < 4.5f && c.x > 12.0f + 312.0f - 70.0f && c.x < 12.0f + 312.0f && c.y > 76.0f && c.y < 76.0f + 22.0f && (c.color & 0xffu) > 0x80u && c.w < 39.0f) {
+		if (c.type == lab::DrawCommand::Rect && c.h > 3.5f && c.h < 4.5f && c.x > 12.0f + 40.0f && c.x < 12.0f + 44.0f && c.y > 76.0f + 15.0f && c.y < 76.0f + 22.0f && (c.color & 0xffu) > 0x80u && c.w < track - 1.0f) {
 			fill = std::max(fill, c.w);
 		}
 	}
-	CHECK_MESSAGE(std::fabs(fill - 0.6f * 40.0f) < 2.0f, "the red row's bar fill is " << fill << " px of 40, 24 was drawn for 60 %");
+	CHECK_MESSAGE(std::fabs(fill - 0.6f * track) < 2.0f, "the red row's lower edge fill is " << fill << " px of " << track);
 	// ...and in its hover card once the pointer rests on the row and the card stands
 	ui->pointer(x, y, false);
 	frames(*ui, 30);
@@ -162,7 +163,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float sx = 0.0f, sy = 0.0f;
 	CHECK(ui->locate("slot:1", sx, sy)); // Storage open at the copper's slot
 	frames(*ui, 30);
-	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f)); // the chip faded out under Storage (its slot shows it)
+	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, 76.0f + 16.0f)); // the chip faded out under Storage (its slot shows it)
 }
 
 TEST_CASE("goal strip: a box tells open, not met or met, and nothing between: the sand's goal with the copper's dish handed in reads not met, its bar empty (Stage 1513)") {
@@ -201,7 +202,7 @@ TEST_CASE("goal strip: with a shadow lab standing the strip stands under its swi
 	REQUIRE(ui->locate("goals:red", cx, cy));
 	CHECK(cy - 11.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
 	CHECK(ui->name_at(bx, by) == "shadow:both");
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, cy - 11.0f + 16.0f));
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, cy - 11.0f + 16.0f));
 	CHECK(ui->side_screen(0) == nullptr);
 	float px = 960.0f, py = 540.0f;
 	for (int f = 1; f <= 24; ++f) {
@@ -450,17 +451,17 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			// its box: the widest Rect command that starts 42 px left of its words and is as tall as a row
 			float box_w = 0.0f;
 			for (const lab::DrawCommand &c : d.commands) {
-				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 42.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
+				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 48.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
 					box_w = std::max(box_w, c.w);
 				}
 			}
-			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 110.0f; // (Stage 1758: the tail is 110, the bar from w - 102)
+			const float need = 48.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 64.0f; // (Stage 1772: the tab and gap 48, the share and its gap 64)
 			CHECK_MESSAGE(box_w + 0.5f >= need, path << ": " << words << " needs " << need << " px, its row is " << box_w);
 			widest = std::max(widest, static_cast<int>(need));
 		}
 	}
 	CHECK(rows > 100);
-	CHECK(widest > 352); // some label is wider than the new row: the list grew to it (Stage 1758: 352, was 312)
+	CHECK(widest > 280); // (Stage 1772: the tab and share take 112 px, not 152, so the widest label needs 302 px: the list is 352 at its least, and the test is that it holds every label)
 }
 
 TEST_CASE("goal strip: the hover card tells the label, each term with its limit, and what is there now; a secret bench's card keeps name and state (Stage 1722)") {
@@ -587,4 +588,32 @@ TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least
 		}
 	}
 	CHECK(mark);
+}
+
+// (Stage 1772, the user's pick "C") the checklist's row and the bench's label of one goal are ONE drawing: a blue tab (the
+// row's 40 px, the label's 50) with the target sign and #n, a white field, and the lower edge a track that fills up
+TEST_CASE("goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up (Stage 1772)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 90);
+	const lab::DrawList &d = ui->draw();
+	const auto count = [&](float w, float h, uint32_t colour) {
+		int n = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			n += c.type == lab::DrawCommand::Rect && std::fabs(c.w - w) < 0.6f && std::fabs(c.h - h) < 0.6f && (c.color >> 8) == (colour >> 8) ? 1 : 0;
+		}
+		return n;
+	};
+	CHECK(count(40.0f, 22.0f, 0x1f6ba5ffu) == 4); // the checklist's four rows' tabs
+	CHECK(count(50.0f, 30.0f, 0x1f6ba5ffu) >= 2); // the labels on the bench: the beaker's and the hot water's
+	CHECK(count(300.0f, 4.0f, 0xd9e5f0ffu) == 0); // (the tracks are the field's width less the tab, never the old bar's 40)
+	int tracks = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		tracks += c.type == lab::DrawCommand::Rect && std::fabs(c.h - 4.0f) < 0.1f && (c.color >> 8) == 0xd9e5f0u && c.w > 200.0f ? 1 : 0;
+	}
+	CHECK(tracks >= 6); // a track under each row and each label
+	for (const lab::DrawCommand &c : d.commands) { // and none of the old second line or tick box on a goal's label
+		CHECK_FALSE((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 16.0f) < 0.1f && std::fabs(c.h - 16.0f) < 0.1f && c.y > 400.0f && c.color == 0xffffffffu));
+	}
 }
