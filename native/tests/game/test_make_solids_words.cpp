@@ -17,10 +17,10 @@ TEST_CASE("puzzle texts: make_solids says to tip the solid left in the flask int
 		}
 		++seen;
 		const std::string last = e.at("hints").back().get<std::string>();
-		CHECK_MESSAGE(last.find("solid left in the flask") != std::string::npos, "the last hint does not name the solid left in the flask: " << last);
+		CHECK_MESSAGE(last.find("solid left behind") != std::string::npos, "the last hint does not name the solid left behind: " << last);
 		CHECK_MESSAGE(last.find("into the funnel after the liquid") != std::string::npos, "nor say to tip it into the funnel after the liquid: " << last);
 		const std::string explain = e.at("explain").get<std::string>();
-		CHECK_MESSAGE(explain.find("solid left in the flask tipped onto the paper after the liquid") != std::string::npos, explain);
+		CHECK_MESSAGE(explain.find("solid left behind in the cup or flask tipped onto the paper after the liquid") != std::string::npos, explain);
 	}
 	CHECK(seen == 1);
 }
