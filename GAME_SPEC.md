@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1762.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1763.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9196,7 +9196,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
   them, their case and the spaces round them aside, 0 where not or where there is none. A goal's slot says `is labelled
-  "acid"` (the first word), and with a vessel in it, the label it has now.
+  "acid"` (the first word), and with a vessel in it, the label it has now. (Stage 1760) On a secret bench that would be
+  the answer: a goal with such a term tells its name and its state alone, none of its terms, in its slot and on its
+  label's ring (puzzle 63a).
 - **A colour by name** (Stage 1223, `docs/TDD_1223_COLOUR_BY_NAME.md`; puzzle system 2, the puzzles' "colour by
   name"). A quantity `"colour"` whose measure is one of ISCC-NBS's 29 names, as the readout spells them (Stage 273:
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
@@ -10072,7 +10074,7 @@ be edited): a level edited is another challenge (T-COM-1).
   goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
   then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
   (Stage 1362, Playtest's finding) Every puzzle that asks the player to tell things apart is secret: 18, 27, 37, 38,
-  41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
+  41, 44, 45, 50 (Stage 1761), 52 and 63a (Stage 1760; `data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
   (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
@@ -10085,7 +10087,8 @@ be edited): a level edited is another challenge (T-COM-1).
   screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
   (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
   "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
-  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (`"instruments": {"ph": false}`): no pH is read or told on them; nor on 50 (Stage 1761), where a meter would tell a
+  strong acid from a weak one and the rust is to.
   (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two

@@ -50,7 +50,7 @@ std::string details_by_hand(lab::Ui &ui, const std::string &item) {
 
 } // namespace
 
-TEST_CASE("puzzle meter: at a person's pace: in 37, 38 and 41 a cup's details read its pH by the meter; in 44 and 45 no pH is read or told (Stage 1419)") {
+TEST_CASE("puzzle meter: at a person's pace: in 37, 38 and 41 a cup's details read its pH by the meter; in 44, 45 and 50 no pH is read or told (Stage 1419, Stage 1761)") {
 	const std::regex meter("pH meter [0-9]+\\.[0-9]+"), any_ph("pH (meter )?-?[0-9]");
 	for (const char *puzzle : { "acid_or_water", "acid_water_base", "four_clear_cups" }) {
 		CAPTURE(puzzle);
@@ -60,10 +60,10 @@ TEST_CASE("puzzle meter: at a person's pace: in 37, 38 and 41 a cup's details re
 		CHECK_MESSAGE(std::regex_search(rows, meter), rows);
 		CHECK(ui->lab().view().secret); // (still secret: what it holds is not told)
 	}
-	for (const char *puzzle : { "two_dyes", "one_dye_a_little_base" }) {
+	for (const char *puzzle : { "two_dyes", "one_dye_a_little_base", "rust_tells" }) {
 		CAPTURE(puzzle);
 		auto ui = open_puzzle(puzzle);
-		const std::string cup = std::string(puzzle) == "two_dyes" ? "c3" : "cup_2"; // (an acid cup)
+		const std::string cup = std::string(puzzle) == "two_dyes" ? "c3" : "cup_2"; // (an acid cup; 50's are all acid, and a meter would tell strong from weak)
 		const std::string rows = details_by_hand(*ui, cup);
 		CHECK_MESSAGE(!std::regex_search(rows, any_ph), rows);
 		CHECK(ui->lab().view().limits.withholds("ph"));

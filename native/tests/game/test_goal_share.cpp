@@ -424,11 +424,15 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	const std::regex unit_twice(R"(\((g|mol|mL|C|kPa|%|nm)\))");
 	std::string table = "| puzzle | goal | secret | term | kind | starts | limit | the row's value at the start (the element tree's; the row draws no percent below 1 %) | halfway through the right play, by the term's kind (WORKED OUT from the kind, not played) |\n|---|---|---|---|---|---|---|---|---|\n";
 	int goals = 0, cards = 0, secret_goals = 0;
-	std::set<std::string> secret_files;
+	std::set<std::string> secret_files, secret_declared;
 	for (const nlohmann::json &p : all["experiments"]) {
 		const std::string path = p["bench"];
 		std::string why;
-		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/" + path), why);
+		const nlohmann::json file = nlohmann::json::parse(pupil::read("data/" + path));
+		if (const auto limits = file.find("limits"); limits != file.end() && limits->contains("secret") && limits->at("secret") != false) {
+			secret_declared.insert(path);
+		}
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(file.dump(), why);
 		REQUIRE_MESSAGE(ui != nullptr, path << ": " << why);
 		frames(*ui, 40);
 		const lab::LabView v = ui->lab().view();
@@ -485,7 +489,8 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 	}
 	CHECK(goals > 80);
 	CHECK(secret_goals >= 12);
-	CHECK(secret_files.size() == 12); // (the twelve secret benches the stage was told of)
+	CHECK(secret_files == secret_declared); // (every bench whose own file says it is secret, and no other)
+	CHECK(secret_files.size() >= 13); // (twelve at Stage 1758; 63a at Stage 1760)
 	CHECK(cards >= goals * 9 / 10);
 	if (const char *to = std::getenv("CHEM_GOAL_TABLE")) {
 		std::ofstream(to) << table;

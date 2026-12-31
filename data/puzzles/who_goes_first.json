@@ -1,0 +1,251 @@
+{
+	"format": "chem-bench/2",
+	"tools": [
+		"reference:metals"
+	],
+	"note": "Puzzle 63a (Stage 1760; PUZZLE_WALKTHROUGHS.md, iteration 4, the user's round 3 on 64): who goes first. 0.5 g of black copper powder (copper oxide, 6.3 mmol) mixed with 0.5 g of iron dust (9.0 mmol); 0.1 g of each alone; two cups of 20 mmol of hydrochloric acid in 20 g of water and a third of 60 mmol in 60 g, all at 70 C: the third holds twice what the black and the iron can take. Alone, each goes; together, the iron puts the copper back out as red metal. Secret: the label is the player's own answer, and a goal's words would give it.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"items": [
+		{
+			"id": "black",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "black copper powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "black copper powder"
+				}
+			],
+			"contents": {
+				"copper_oxide": {
+					"g": 0.1,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "grey",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				23
+			],
+			"label": "iron dust",
+			"labels": [
+				{
+					"type": "given",
+					"text": "iron dust"
+				}
+			],
+			"contents": {
+				"iron": {
+					"g": 0.1,
+					"particles": 5000000
+				}
+			}
+		},
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				23
+			],
+			"label": "black copper powder and iron dust",
+			"labels": [
+				{
+					"type": "given",
+					"text": "black copper powder and iron dust"
+				}
+			],
+			"contents": {
+				"copper_oxide": {
+					"g": 0.5,
+					"particles": 5000000
+				},
+				"iron": {
+					"g": 0.5,
+					"particles": 25000000
+				}
+			}
+		},
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"celsius": 70,
+			"label": "warm acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "warm acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				26,
+				23
+			],
+			"celsius": 70,
+			"label": "warm acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "warm acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.02
+				}
+			}
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				29,
+				22
+			],
+			"celsius": 70,
+			"label": "warm acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "warm acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 60
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.06
+				}
+			}
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				15
+			],
+			"label": "funnel with paper"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				34,
+				22
+			],
+			"label": "flask"
+		}
+	],
+	"goals": [
+		{
+			"id": "left",
+			"name": "what is left of the mixed powders, on the paper, its name on the funnel's label",
+			"label": "what is left, named",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.14
+				},
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "labelled",
+						"measure": "copper|cu|copper metal|copper powder|copper dust|red copper|metallic copper"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		}
+	]
+}

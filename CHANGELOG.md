@@ -281,6 +281,24 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1763.2 (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
+
+- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
+  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
+  vinegar, where chalk cannot). Data only. No record moves.
+
+## 0.1763.1 (2026-12-30, Stage 1760; three puzzles of the metals)
+
+- **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
+  walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). No record moves.
+- On a secret bench a goal that asks for a name no longer says that name, nor its other terms, in its Storage slot and on its label's ring.
+
+## 0.1763.0 (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
 ## 0.1762.0 (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
 
 - **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
