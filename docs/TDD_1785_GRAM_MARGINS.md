@@ -45,6 +45,8 @@ Neither way alone solves it (`test_puzzles_1353.cpp`, Stage 1785's case). Boiled
 salt: clean from 17.5 to 15.5, so the salt's goal could be met so at 5 g too (5.1 g at 16.5). But what is left never gives 8 g of clean saltpetre: 1.2 to 7.0 g
 of it come, with 0.3 to 3.6 g of salt. Cooled alone, 14.3 g of saltpetre and no salt. **Found, and as it was before this stage:** the powder stirred in
 the water at the room's warmth, what stays filtered off (11.9 g of saltpetre, clean) and the rest boiled down to 7 g (6.1 g of salt) wins without the ice bath, at 5 g as at 3.5.
+The Judge, 2026-12-31: a fair second way, to be left. It uses what the puzzle is about (little saltpetre and much salt dissolve in the cold) and still needs both
+separations. It is written in as the puzzle's second solution ("stirred at the room's warmth"), so that no later stage closes it by accident.
 
 **Left out, by name** (`EXACT` in the test):
 - `lighter`: nothing poured away is the lesson; a looser weight of water would let some be.

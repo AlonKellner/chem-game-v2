@@ -676,6 +676,8 @@ no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
 crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
+**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
+what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 ### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
