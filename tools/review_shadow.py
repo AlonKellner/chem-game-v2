@@ -9,7 +9,7 @@ day's audit says of each whether it was right.
     review_shadow.py show       # how far it is, and each stage's findings
     review_shadow.py --self-test
 
-At 20 read the audit is asked for its answer: 6 or more stages with a confirmed blocker, recommended to the user for required.json (his
+At 17 read (20 until Stage 1788) the audit is asked for its answer: 6 or more stages with a confirmed blocker, recommended to the user for required.json (his
 file); 2 or fewer, dropped.
 """
 import fcntl
@@ -26,7 +26,7 @@ import review_audit as A  # noqa: E402
 import review_gate as G  # noqa: E402
 
 START = 1798369200          # 2026-12-27 11:00 UTC: the order's hour; a landing before it is not one of the twenty
-STAGES, MOST_USD = 20, 35.0  # (the decision's own) none is begun past either
+STAGES, MOST_USD = 17, 35.0  # (the decision's own; Stage 1788: ended at 17, not 20: every stage is read after its land now, by review_landed.py) none is begun past either
 AT_ONCE = 3
 ROUTE = "full"
 GAME = ("native/core/", "native/game/", "native/capi/", "native/hosts/", "native/tables/", "native/datagen/", "engines/", "data/")
