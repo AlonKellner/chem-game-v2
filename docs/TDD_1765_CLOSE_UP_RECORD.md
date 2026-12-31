@@ -74,3 +74,13 @@ slip, where main broke more before the fix).
   is the user's word on a test's limit, and the close righting runs in no test.
 
 passes on base: tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: the far righting at four times the frame does not reach 4096 (the close-up does), so the bound is set lower for the case (Stage 1759): Stage 1759's own case, on main since its land; this stage only rewords its name (the far righting does not reach 4096, the close-up does), as 1759's final review asked. It judges nothing new.
+
+## The carry hold's upright mark (the Judge, 2026-12-31)
+
+`bench/carry/carried_gpu.json`'s upright mark held its jump share to 7.0 (Stage 1737, 12-29) where main read 4.5
+(Watch, c68a1c4be, one reading), so a rise back to 7 would have passed. Read on this tree (1759 in, the Mac's graphics
+card, no game open; `make carry-gpu`): 4.48, so that figure is made again at 4.48; no other figure of the record moves.
+The same reading held the record (7 marks, torn 3.41 % in the mean) and showed the slip's gain on the card as well:
+upright torn 3.43 % in the mean (recorded 14.85), its worst 12.5 % (50.0), O50 broken in no frame (24); pour 4.5 % (8.62),
+O50 in none (13); one frame in all breaks O50 (308, across, recorded). Those figures are left as recorded: one reading,
+and the Judge asked for the upright jump share alone.

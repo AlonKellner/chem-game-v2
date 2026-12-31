@@ -140,7 +140,7 @@
 			"rest_frames": 5,
 			"rest_share": 0.0,
 			"rest_over_share": 0.0,
-			"jump_share": 7.0,
+			"jump_share": 4.48,
 			"jump_share_worst": 12.26,
 			"over_jump_share": 4.54
 		},
