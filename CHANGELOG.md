@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1771; a known failure said again by hand holds)
+
+- `docs/TDD_1771_SAID_AGAIN_BY_HAND.md`. Tooling alone. A test that main has failed for over 24 hours and that a person says again by hand
+  (`train.py known`) is forgiven for that word's own 24 hours, in the trees main fails it in; main's own record had hidden the word. The
+  conductor's own word renews nothing.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

@@ -3055,6 +3055,7 @@ def versioned(scratch, n):
 # owed). LAND_KNOWN=0: every failure the train's.
 LAND_KNOWN = os.environ.get("LAND_KNOWN", "1")
 KNOWN_MOST_H = float(os.environ.get("LAND_KNOWN_MOST_H", "24"))
+CONDUCTOR = "the conductor"  # who says what a train's search found (main_fails_told)
 
 
 def main_known(main_tip=None, known=None):
@@ -3067,21 +3068,21 @@ def main_known(main_tip=None, known=None):
         log(f"main's known failures not had ({e})")
         return None
     got = dict(got)
+    past = lambda info: time.time() - (utc_s(info.get("since_at")) or time.time()) > KNOWN_MOST_H * 3600
     for e, info in known_by_hand().items():  # (Stage 932) said by hand: main's until main's own run passes it
         if e in got:
+            # (Stage 1771) main's own record past its hours hid a word said again since: a person's word's hours count, in main's own
+            # trees; the conductor's never (it would put off the mend each day by itself)
+            if past(got[e]) and not past(info) and not info["by_hand"].startswith(CONDUCTOR + ":"):
+                got[e] = {**got[e], "since_at": info["since_at"], "by_hand": info["by_hand"]}
             continue
         if not known and hand_passed(e, info.get("seen", ""), main_tip):
             known_hand_said(e, None)
             log(f"main's known failure said by hand, {e}: main's own verification passed it since: dropped")
             continue
         got[e] = info
-    now = time.time()
     for info in got.values():
-        try:
-            at = time.mktime(time.strptime(info.get("since_at", ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
-        except ValueError:
-            at = now
-        info["expired"] = now - at > KNOWN_MOST_H * 3600
+        info["expired"] = past(info)
     if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
         import alarms
         alarms.note_known(got, main_tip, until=utc_s(ci.NEWEST_JUDGED))
@@ -4222,7 +4223,7 @@ def main_fails_told(main_tip, entries, logf, path=None, known=None):
     for e in sorted(set(entries) & set(failed_named(logf))):
         try:
             known_hand_said(e, f"main {main_tip[:9]} alone fails it, tried by a train's search ({logf})", known,
-                            seen=main_tip, who="the conductor")
+                            seen=main_tip, who=CONDUCTOR)
             log(f"{e}: main's known failure from now on: main {main_tip[:9]} alone fails it (at most {KNOWN_MOST_H:g} h)")
         except OSError as err:
             log(f"{e}: not kept as main's known ({err})")
@@ -9129,6 +9130,26 @@ def self_test_932():
         globals()["known_by_hand"] = lambda path=None: old
         try:
             assert forgiven(["lab_tests.freezing_lab.4"], True, main_known("m", known=lambda sha: {})) is None, "expired"
+        finally:
+            globals()["known_by_hand"] = saved
+        # (Stage 1771) main's own record of it past its hours: the hand's word said since counts, in main's own trees, for its own hours
+        e, day = "lab_tests.freezing_lab.4", lambda h: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600))
+        own = lambda h: lambda sha: {e: {"since": "9" * 40, "since_at": day(h), "tree": "core", "trees": ["core"]},
+                                     "lab_tests.other.1": {"since": "9" * 40, "since_at": day(h), "tree": "core"}}
+        read = lambda own_h, hand_h: main_known("m", known=own(own_h)) if hand_h is None else (
+            globals().__setitem__("known_by_hand", lambda path=None: {e: dict(got[e], since_at=day(hand_h))}) or main_known("m", known=own(own_h)))
+        try:
+            globals()["known_by_hand"] = lambda path=None: {}
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 1, None)) is None, "past its hours, no hand"
+            k = read(KNOWN_MOST_H + 1, 1)
+            assert "said by hand: Watch" in (forgiven({"core": [e]}, True, k) or ""), "said again by hand: holds past main's own hours"
+            assert k[e]["since"] == "9" * 40, "main's first failing commit is kept"
+            assert forgiven({"asan": [e]}, True, k) is None, "main's own trees alone"
+            assert forgiven({"core": [e, "lab_tests.other.1"]}, True, k) is None, "that entry alone"
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 9, KNOWN_MOST_H + 1)) is None, "the hand's own hours over too"
+            assert "by_hand" not in read(2, 1)[e], "main's own record, within its hours, stands as it is"
+            got[e]["by_hand"] = f"{CONDUCTOR}: main alone fails it"
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 1, 1)) is None, "the conductor's own word renews nothing: a person's alone"
         finally:
             globals()["known_by_hand"] = saved
         assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}
