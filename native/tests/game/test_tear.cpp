@@ -673,7 +673,7 @@ TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixe
 }
 
 TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: no play reaches 4096, so the bound is set lower for the case (Stage 1759)") {
-	// (the review of d4cc16e08) the most a play's frame slipped is 3,513: the righting at four times the frame, its bound 512.
+	// (the review of d4cc16e08, before 1739's let-go was merged) the most a play's frame slipped was 3,513: the righting at four times the frame, its bound 512 (it still goes past twice the bound: below).
 	// Its self-test corrupts the trace (every carried pixel slipped, the screen's bound), not the play: 1739's softer let-go
 	// slipped 913 at most in a frame, under what O42 allows at 512 (1,099 there), so a trace of the play's own slips went silent
 	Slip with_slip, without_slip;

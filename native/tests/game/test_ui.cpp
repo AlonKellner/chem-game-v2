@@ -4338,8 +4338,6 @@ TEST_CASE("ui: after a let-go the bottle comes upright in one ease: every frame 
 	}
 }
 
-// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
-// frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 // (Stage 1739; the inbox, q2030) a let-go where the pour has just ended at its mark (the bottle already turning up, nothing running) and one as the bar's wait dies away:
 // turning and moving held to main's own reading in the same case (below): no stop for a frame and then the old speed back
 TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739)") {
@@ -4374,7 +4372,7 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 			}
 			double turn = 0.0, move = 0.0;
 			long worst_k = 0;
-			for (size_t k = let_go + 2; k < fr.size(); ++k) {
+			for (size_t k = let_go; k < fr.size(); ++k) { // (from the let-go itself: its first frame's stop and the next one's old speed are the fault judged; two frames held at the mark seed it)
 				const HandFrame &a = fr[k - 2], &c = fr[k - 1], &d = fr[k];
 				turn = std::max(turn, std::fabs((d.angle - c.angle) - (c.angle - a.angle)) * 60.0);
 				const double m = std::hypot((d.x - c.x) - (c.x - a.x), (d.y - c.y) - (c.y - a.y)) * 60.0;
@@ -4398,6 +4396,8 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 	}
 }
 
+// (Stage 1739; Judge, 2026-12-29: the user was told that a press again "pours on at once") a press again over the same cup, 12, 20 and 30
+// frames after a let-go (the way back is 33 frames; the 45 and 60 of the first draft are dropped: the bottle is in hand), pours again within 45 frames (0.75 s; main's own took 30 to 34): it does not wait for the hand's way back
 TEST_CASE("ui: a press again over the same cup after a let-go pours on at once, not after the hand's way back (Stage 1739)") {
 	for (const int after : { 12, 20, 30 }) { // (a press after the way back's 33 frames is no press again: the bottle is in the hand)
 		CAPTURE(after);
