@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1795; the small dish boiled dry is porcelain)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is a 30 mL porcelain one, which stands
+  the full flame, and the next cold drops after half a minute; the hints and explanations say so, and that the glass pan is
+  let cool three minutes before the ice.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

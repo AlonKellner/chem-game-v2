@@ -1349,7 +1349,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1369,7 +1369,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1391,7 +1391,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1411,7 +1411,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1433,7 +1433,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1453,7 +1453,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1475,7 +1475,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1495,7 +1495,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1517,7 +1517,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1537,7 +1537,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -1559,7 +1559,7 @@
 					{
 						"do": "valve",
 						"burner": "burner",
-						"to": 0.1
+						"to": 1
 					},
 					{
 						"do": "wait_until",
@@ -1579,7 +1579,7 @@
 					},
 					{
 						"do": "wait",
-						"seconds": 60
+						"seconds": 30
 					},
 					{
 						"do": "pour",
@@ -3612,7 +3612,7 @@
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.1
+				"to": 1
 			},
 			{
 				"do": "wait_until",
@@ -3632,7 +3632,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 60
+				"seconds": 30
 			},
 			{
 				"do": "pour",
@@ -3648,7 +3648,7 @@
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.1
+				"to": 1
 			},
 			{
 				"do": "wait_until",
@@ -3668,7 +3668,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 60
+				"seconds": 30
 			},
 			{
 				"do": "pour",
@@ -3684,7 +3684,7 @@
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.1
+				"to": 1
 			},
 			{
 				"do": "wait_until",
@@ -3704,7 +3704,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 60
+				"seconds": 30
 			},
 			{
 				"do": "pour",
@@ -3740,7 +3740,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 600
+				"seconds": 180
 			},
 			{
 				"do": "stand",
@@ -3803,7 +3803,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 600
+				"seconds": 180
 			},
 			{
 				"do": "stand",

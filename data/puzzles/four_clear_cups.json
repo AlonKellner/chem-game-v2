@@ -228,28 +228,28 @@
 		{
 			"id": "pan_1",
 			"kind": "vessel",
-			"glassware": "crucible",
-			"volume_ml": 30,
-			"wall": "porcelain",
-			"wall_g": 22,
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
 			"at": [
 				22,
 				23
 			],
-			"label": "porcelain pan"
+			"label": "pan"
 		},
 		{
 			"id": "pan_2",
 			"kind": "vessel",
-			"glassware": "crucible",
-			"volume_ml": 30,
-			"wall": "porcelain",
-			"wall_g": 22,
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
 			"at": [
 				25,
 				23
 			],
-			"label": "porcelain pan"
+			"label": "pan"
 		},
 		{
 			"id": "bath",
