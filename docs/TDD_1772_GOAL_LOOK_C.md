@@ -38,6 +38,7 @@ fails on base: goal strip: every shipped puzzle's every goal row shows its label
 fails on base: at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)
 passes on base: at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644): it guards that a lost goal's fill stays empty, which look C keeps (the lower edge stays empty); it reads the draw list's text order, not the geometry
 passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): it guards the order of the rows and that a person's goal has no slot, which look C does not touch; main's test, edited only to look for the beaker after the gear
+passes on base: at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644): it guards that the chip's word and the corner's reason fade, never jump, which look C keeps; the stage moves only where it reads (the chip's by its column, x under 364, as main read it; a bench label's own "lost" newly held to its ease, 0.14 a frame), so on main without the stage's tail it passes, and with the tail unmended it failed (puzzle_2a.12 on a42a42d7c, the gate's run 52914261800)
 fails on base: goal look: a met goal's tab is green and says done; the pointer on a row, or on the goal's label on the bench, makes the row's edge orange (Stage 1772)
 
 ## Left over from 1764
