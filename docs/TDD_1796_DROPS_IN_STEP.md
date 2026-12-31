@@ -11,7 +11,7 @@ ten of them heard. The lab has each drop: when it left, how long it falls, how m
   `ItemView::drop_falls` is those and the ones still aloft: when each left and lands on the clock, its volume, its speed (its
   fall's, with its lip's), its vessel.
 - `Impl::sound_scene` keeps the clock it has heard drops up to, and gives the mixer each that lands between there and what the
-  picture draws. An undo starts it again from now. A pause leaves it.
+  picture draws, with that frame (several of one frame as far apart as they landed). An undo starts it again from now. A pause leaves it.
 - The mixer rings one bubble a drop: half the drop's radius, a swing of 0.03 of it at 1.4 m/s and as the speed (the energy as
   the fall's). 0.03 is the root mean square of the random swing every bubble had. The rate, its random share and
   `Source::drops_per_s` are gone.

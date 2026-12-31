@@ -294,6 +294,12 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			}
 		}
 	}
+	// (heard with the frame that shows it down, not a frame after; several of one frame as far apart as they landed)
+	const auto first = std::min_element(out.drops.begin(), out.drops.end(), [](const sound::Drop &a, const sound::Drop &b) { return a.in_s < b.in_s; });
+	const double first_s = first == out.drops.end() ? 0.0 : first->in_s;
+	for (sound::Drop &p : out.drops) {
+		p.in_s -= first_s;
+	}
 	sound_mark = goes_on ? std::max(sound_mark, drawn) : drawn;
 	sound_ticks = view.ticks;
 	std::map<std::string, double> landing_now;
