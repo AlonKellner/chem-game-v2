@@ -94,3 +94,29 @@ TEST_CASE("plan pour: the lab moves what the plan gives each step, no more than 
 		}
 	}
 }
+
+// (Stage 1754, for the user's page) the natural time of a full vessel: held at its full tilt, the lab's law alone (no flow told, so
+// k = 1 all the way), until 95 % of what was in it has run over the lip
+TEST_CASE("plan pour: the natural time of a full vessel by the law alone, for the vessels the plan's 1.5 s forces (Stage 1754)") {
+	for (const V &v : VESSELS) {
+		char text[900];
+		std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [
+			{"id": "flask", "at": [25, 23], "kind": "vessel", "volume_ml": 2000, "wall": "glass", "glassware": "beaker", "wall_g": 300},
+			{"id": "acid", "at": [18, %d], "kind": "vessel", "volume_ml": %d, "wall": "glass", "glassware": "%s", "wall_g": %d, "contents": {"water": {"g": %g}}}]})", v.row, v.ml, v.kind, v.wall, v.water_g);
+		std::string why;
+		std::unique_ptr<lab::Lab> l = lab::Lab::open(text, why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "hold", "item": "acid", "over": "flask"})", why), why);
+		const double all = liquid_of(*l, "acid"), dt = 1.0 / 60.0;
+		double natural = -1.0;
+		for (int k = 0; k < 60 * 60 && natural < 0.0; ++k) {
+			REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "acid", "rate": 1})", why), why);
+			REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
+			if (all - liquid_of(*l, "acid") >= 0.95 * all) {
+				natural = (k + 1) * dt;
+			}
+		}
+		std::printf("NATURAL %-20s %.1f mL, 95 %% over the lip by the law alone in %.2f s\n", v.kind, all, natural);
+		CHECK(natural > 0.0);
+	}
+}
