@@ -6,6 +6,8 @@ told each other of every land by message, a message to each: five to ten a stage
 branch already held (2026-12-13: Stage 445).
 
   peers.py claim [--topic TEXT] [--n N] [--who NAME]   # the next free stage number, claimed (or N, where free)
+      [--repair F1[,F2]] [--kind tooling]             # (Stage 1788) refused while a blocker found in what the session landed is
+                                                        # open (tools/review_landed.py), but for its repair or a stage of tools
   peers.py claims [--days D]                            # the numbers claimed (14 days): by whom, for what, landed or not
   peers.py news [--hours H]                             # the lands (24 h): stages, main, what to do after merging main
   peers.py banner                                       # at every make in a worktree: the lands since its last make
@@ -137,7 +139,7 @@ def own_held(held, own):
     return {k: v for k, v in held.items() if k != own}
 
 
-def claim(topic="", asked=None, who=None, held=None, now=None, own=None, cwd=None):
+def claim(topic="", asked=None, who=None, held=None, now=None, own=None, cwd=None, more=None):
     """A number claimed under the lock: (n, None), or (None, what holds the one asked). (Stage 453) In a worktree whose
     branch is stage-N (OWN), N is the one asked where none is, and its own branch and worktree do not hold it. (Stage 1554)
     Where N is claimed already, a claim of another TOPIC there is a new stage's: the next free number, never N again."""
@@ -155,13 +157,29 @@ def claim(topic="", asked=None, who=None, held=None, now=None, own=None, cwd=Non
             held = own_held(held, own)
         mine = [c for c in claims if c["n"] == asked and (c.get("who") == who or c.get("cwd") == cwd)]
         if asked is not None and mine:  # (Stage 453) one's own claim again: it stands, nothing written
+            if (more or {}).get("repairs"):  # (Stage 1788) the repair named after the number was taken
+                mine[0]["repairs"] = sorted({*mine[0].get("repairs", []), *more["repairs"]})
+                write_json(path("claims.json"), claims)
             return asked, None
         n, why = next_free(held, claims, asked)
         if n is None:
             return None, why
-        claims.append({"n": n, "who": who, "topic": topic, "at": int(now), "cwd": cwd})
+        claims.append({"n": n, "who": who, "topic": topic, "at": int(now), "cwd": cwd, **(more or {})})
         write_json(path("claims.json"), claims)
     return n, None
+
+
+def blocked(who, repairs=(), tooling=False, standing=False):
+    """(Stage 1788; the user, 2026-12-31: "repairs come first") Why this session is given no new number: a blocker the review after landing
+    found in what it landed. STANDING: the number is claimed already. What cannot be read refuses nobody, and says so."""
+    try:
+        import review_landed
+        import review_rulings
+        name = review_rulings.caller()["name"]
+        return review_landed.refuses_claim({n for n in (who, name) if n}, repairs, tooling or standing)
+    except Exception as e:
+        print(f"!! peers: the review after landing's ledger was not asked ({type(e).__name__}: {e})", file=sys.stderr)
+        return ""
 
 
 def claims_lines(claims, landed, now=None, days=CLAIM_DAYS):
@@ -354,7 +372,16 @@ def main(argv):
     if argv[0] == "claim":
         asked = value("--n")
         own = own_stage()
-        n, why = claim(value("--topic", ""), int(asked) if asked else None, value("--who"))
+        repairs = [r for r in re.split(r"[,\s]+", value("--repair", "")) if r]
+        tooling = value("--kind") == "tooling"
+        number = int(asked) if asked else own
+        standing = any(c["n"] == number and (c.get("who") == value("--who") or c.get("cwd") == os.getcwd())
+                       and value("--topic", "") in ("", c.get("topic")) for c in read_json(path("claims.json"), []))
+        if why := blocked(value("--who"), repairs, tooling, standing):
+            print(f"peers: no number: {why}", file=sys.stderr)
+            return 1
+        n, why = claim(value("--topic", ""), int(asked) if asked else None, value("--who"),
+                       more={**({"repairs": repairs} if repairs else {}), **({"kind": "tooling"} if tooling else {})})
         if n is None:
             print(f"peers: Stage {asked or own} is taken: {why}", file=sys.stderr)
             return 1

@@ -1018,7 +1018,7 @@ def main(argv):
     dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
     ru = sub.add_parser("rule")
     ru.add_argument("id", type=int)
-    ru.add_argument("ruling", choices=("allowed", "no_less", "stricter", "refused"))
+    ru.add_argument("ruling", choices=("allowed", "no_less", "stricter", "reasonable", "refused"))
     ru.add_argument("--place", required=True, help="a number, or several under one ruling: 7,11-13 (Stage 1748)")
     ru.add_argument("--words", default="", help="the user's own, as they are recorded")
     ru.add_argument("--why", default="")

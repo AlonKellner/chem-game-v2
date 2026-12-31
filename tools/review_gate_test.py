@@ -933,6 +933,38 @@ def not_yet(t, d, out):
 BEFORE = json.dumps({"sessions": ["Flow", "Puzzle", "Year1", "Speed"], "trusted_models": ["claude-opus-", "claude-fable-"]})
 
 
+def looser(W, t, judge):
+    """(Stage 1788; the user, 2026-12-31) A test made looser by the Judge's own word where that is plain, and what stays the user's."""
+    files = {"native/tests/q.cpp": ['TEST_CASE("ui: a hint fades (Stage 9)") {', "\tCHECK(ms < 200);", "}", 'TEST_CASE("measured: salt dissolves (Stage 3)") {', "\tCHECK(g < 2);", "}",
+                                    "constexpr double kSlack = 2;", 'TEST_CASE("lab: whole (Stage 4)") {', "\tCHECK(x < 2);", "}", 'TEST_CASE("lab: named by the spec (Stage 5)") {', "\tCHECK(x < 2);", "}"],
+             "native/tests/ui.cpp": ['TEST_CASE("ui: a hint fades (Stage 9)") {', "\tCHECK(ms < 200);", "}"], "GAME_SPEC.md": ["the catalogue: `lab: named by", "  the spec`"]}
+    text_of = lambda file: files.get(file, [])
+    spoken = "\n".join(files["GAME_SPEC.md"])
+    p = lambda line, file="native/tests/q.cpp", was=("CHECK(ms < 100);",), now=("CHECK(ms < 200);",), **more: {"file": file, "line": line, "was": list(was), "now": list(now), **more}
+    for place, word in ((p(2), ""), (p(5), "measured: salt"), (p(7), "measured: salt"), (p(9), ""), (p(12), "named by the spec"), (p(2, record=True), "a record"), (p(1, W.KNOWN), "a known wrong"),
+                        (p(2, "native/tests/test_invariants.cpp"), "to their word"), (p(2, "native/core/src/smooth_law.cpp"), "to their word"), (p(2, now=("CHECK(ms < 200);", "* doctest::may_fail()")), "aside"),
+                        (p(2, was=('TEST_CASE("sweeps: heat (Stage 1)") {',), now=()), "sweeps: heat"), (p(2, was=("REQUIRE(check_C1(t).empty());",)), "check_C1"), (p(2, "native/tests/none.cpp"), "cannot be told")):
+        got = W.users_own(place, text_of, spoken)
+        assert (word in got) if word else got == "", (place, got)
+    assert "cannot be told" in W.users_own(p(2), text_of, ""), "judged with no document to go by"
+    # at one stage of its own: refused with half a reason and from another hand, then kept in its own list
+    branch, places = "stage-99999", [p(2, "native/tests/ui.cpp", hunk="h1", basis="main", why="listed"), p(5, hunk="h2", basis="main", why="listed")]
+    W.pend(branch, places, lambda put: 9998)
+    whole = "it was held under 100 ms and is held under 200 ms now: a hint that fades in 150 ms no longer fails, which nobody can see, as the step before it takes 500"
+    rule = lambda n, why=whole, by=judge: W.rule(branch, 9998, n, "reasonable", why=why, text_of=text_of, by=by)
+    for n, how, word in ((1, {"why": "nobody can see it"}, "says what it checked"), (1, {"why": whole.replace("100 ms", "a tenth")}, "both figures"), (1, {"why": whole.replace("fails", "matters")}, "no longer fails"),
+                         (1, {"why": "100 to 200: one of 150 no longer fails, and it is quite plain that it is so"}, "100 letters"), (1, {"by": {**judge, "name": "Flow"}}, "the Judge's alone"), (2, {}, "the user's own to allow")):
+        try:
+            rule(n, **how)
+            raise SystemExit(f"ruled reasonable: {how}")
+        except ValueError as err:
+            assert word in str(err), (word, err)
+    rule(1)
+    (row,) = W.no_less(0, time.time() + 9, "reasonable")
+    assert "ms < 100" in row and "ms < 200" in row and "why it is plain: it was held" in row and not [r for r in W.no_less(0, time.time() + 9) if branch in r], row
+    os.remove(W.path(branch))
+
+
 def after_landing(t, here, refused, taken):
     """(Stage 1786; the user, 2026-12-31) No stage needs a review before it lands; what one changes of main's tests waits for the Judge, each place."""
     import inbox
@@ -1001,6 +1033,7 @@ def after_landing(t, here, refused, taken):
             assert "the user's alone to accept" in str(err), err
     with open(W.path(branch), "w") as f:
         f.write(kept)
+    looser(W, t, judge)
     # what was refused put back, and the loosened number too: nothing is in the way; changed once more: asked anew
     t.put("back", {"native/tests/p.cpp": was.replace("0.2)", "0.02)")})
     taken(t.ask())

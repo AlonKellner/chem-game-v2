@@ -429,7 +429,8 @@ def ask_again(numbers, at, commit, why):
 
 
 RULE_EACH = "For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...', or, for a test only moved or reworded, " \
-            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'; or, where it judges more strictly now, RULING=stricter WHY= (the same three)"
+            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'; or, where it judges more strictly now, RULING=stricter WHY= (the same three); or, " \
+            "where it is looser and that is plainly reasonable, RULING=reasonable WHY='the old, the new, what no longer fails, why that is plain'"
 
 
 def ask_ruling(branch, new):
@@ -438,7 +439,7 @@ def ask_ruling(branch, new):
     import review_rulings
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch}, {len(put)} place{'' if len(put) == 1 else 's'} that judge{'s' if len(put) == 1 else ''} less strictly than before. "
-        "Allowed by the user's own recorded word alone (or no_less, where it only moved or was reworded); the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
+        "Allowed by the user's own recorded word alone (or no_less, where it only moved or was reworded; or reasonable, where that is plain); the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
         question=RULE_EACH, kind="judge", cwd=REPO))
 
 
