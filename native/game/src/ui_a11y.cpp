@@ -1543,6 +1543,11 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		kb_pressing = false;
 		kb_still_px = note_px; // (Stage 1712) the keys put it there: its rest on a handle opens no panel (the focus opens what it should)
 		kb_still_py = note_py;
+		if (const int ki = keys_item(); ki >= 0) { // (Stage 1764: a key put the pointer there: the thing's card needs no rest, and stays as the pointer moves on it)
+			hud_hover = ki;
+			outline_over = ki;
+			hud_pending = HUD_NONE;
+		}
 	}
 	// what is said: an element's label, role, value and state; a square's place, and what stands on it
 	if (square) {

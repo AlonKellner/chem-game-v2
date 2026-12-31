@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1771.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1771.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8206,7 +8206,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
-- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card (but for the straight sweep along the shelf, where a pointer moving straight along it sees an outline at 1 of 7 stops: the card of the vessel the pointer just left holds the hover, Stage 779, for the follow-up stage "a card must not take the hover"); a hovered, held, pour-target or stirred vessel's ring fades from full at 36 thousand cells (0.3 of the limit, so a held 250 mL beaker is below full at 4x) to none at 120 thousand cells (about 2 ms on the dev Mac), its level easing to 0 and back (a vessel seen very close has no outline on hover; a chosen one's ring is as it was before); a chosen vessel is outlined in full at any zoom, and so is a held (a pour's tilted source too, its ring turned with the glass), pour-target or stirred one where its ring is not dear.
+- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card (Stage 1764, the user 2026-12-30: the outline at once, the card after a rest: the pointer on a thing outlines it within 0.1 s, so a sweep along the shelf outlines every vessel it crosses and shows no card; the card comes after 0.5 s with the pointer on the same thing and within 6 screen px of where it came to rest, and a stray past 6 px or another thing restarts the wait; the old card goes that frame; a key that puts the pointer on a thing shows its card at once, and a card left for the empty bench stays 0.2 s; where a card covers a neighbour, the neighbour under the pointer wins, but for the card's bar and a burner's dials, which are reached through it); a hovered, held, pour-target or stirred vessel's ring fades from full at 36 thousand cells (0.3 of the limit, so a held 250 mL beaker is below full at 4x) to none at 120 thousand cells (about 2 ms on the dev Mac), its level easing to 0 and back (a vessel seen very close has no outline on hover; a chosen one's ring is as it was before); a chosen vessel is outlined in full at any zoom, and so is a held (a pour's tilted source too, its ring turned with the glass), pour-target or stirred one where its ring is not dear.
 - **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
   complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
   elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
@@ -10960,6 +10960,7 @@ finish this way what the named way finishes has met something a player who does 
   not that nothing did (a meter's lead is drawn and in no element); a place is said to be the thing's middle.
 - **No internal name is told or taken.** What has no label is told as "(no name)"; what is painted and in no element is
   not told.
+- **A card needs a rest** (Stage 1764): the pointer on a thing outlines it at once, and its card comes after 0.5 s of the hand still on it, so `move` onto a thing, then `wait 0.6`, tells the card; `move` alone ends 4 frames after arriving and tells none.
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
   the distance and the size of what it goes to. The same lines are the same frames, and the journal replays (D9).
 

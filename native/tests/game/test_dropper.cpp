@@ -357,7 +357,8 @@ TEST_CASE("dropper: at a person's pace: a dropper in hand over a cup, the right 
 
 TEST_CASE("dropper: at a person's pace: standing at its mark by instruments, its readout gives its spread \"(+-0.10)\" and no class (Stage 1664)") {
 	Held h = held_over_cup(0.992, false); // (1.000 mL of water: at its mark within an eye's 0.002), standing
-	const std::string told = h.hand->act("move " + h.middle("item:pipette"));
+	h.hand->act("move " + h.middle("item:pipette"));
+	const std::string told = h.hand->act("wait 0.6"); // (the card comes after the half second's rest, Stage 1764)
 	MESSAGE("told over the dropper: " << told);
 	CHECK(told.find("at its mark") != std::string::npos);
 	CHECK(told.find("(+-0.10)") != std::string::npos);

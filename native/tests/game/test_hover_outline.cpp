@@ -271,7 +271,7 @@ TEST_CASE("hover outline: a chosen vessel keeps its full outline with the pointe
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha == 255);
 	CHECK_FALSE(card_of(*ui, "beaker"));
 	walk(*ui, px, py, x, y);
-	frames(*ui, 20);
+	frames(*ui, 33); // (a rest past the card's half second, Stage 1764)
 	CHECK(card_of(*ui, "beaker"));
 	CHECK(ring_near(*ui, x, y, 90.0f).alpha == 255);
 }
