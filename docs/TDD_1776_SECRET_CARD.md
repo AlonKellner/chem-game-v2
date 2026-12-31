@@ -24,4 +24,4 @@ passes on base: secret card: the same vessel on a bench that keeps nothing tells
 
 ## Not covered
 The hand plays of `rust_tells`, `heavier_water`, `same_room`, `full_or_not` (`play.py --hand`, `screen`, `here`) told no species and no kept mL on the card.
-The faint bar's hiding (a vessel carried over another) has no case of its own; it is by the same flag, and the hand plays did not carry a vessel.
+Case 5 (`carried over another vessel`) holds the faint bar: no whole `N mL` entry; it failed once with the faint mend taken out by hand (the CHECK on the faint words), then the mend was put back. The aim (button held on the pair) is checked only for species: its "N mL left" and "N mL after" are the player's setting, but they give the volumes by themselves (the left of a pour of all, the target's total); told to the Judge, not built round.

@@ -2,6 +2,7 @@
 // rust_tells, heavier_water, same_room, full_or_not on main 66c13e0c2): where a vessel's contents, mass or volume are kept,
 // the card's level rows (its liquid, its layers, its solids, its mass) and its bar say nothing of them, until the bench is solved.
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reach.hpp"
@@ -202,4 +203,62 @@ TEST_CASE("secret card: once the bench is solved, the card tells its species and
 	const std::string after = all_of();
 	CHECK_MESSAGE(contains(after, R"(liquid [0-9.]+ mL, [0-9.]+ g)"), after); // (its rows and its bar's mL, back)
 	CHECK_MESSAGE(contains(after, R"((^| )[0-9.]+ mL \|)"), after); // (a whole entry: the bar's own mL, not "max 50 mL" nor the row's)
+}
+
+// (the review's major, the Judge 12-31) a vessel carried over another with no press: the faint pair stands; then the button held for the aim
+TEST_CASE("secret card: carried over another vessel, the faint bars and the aim write no mL of what is in the vessels (Stage 1776)") {
+	std::string why;
+	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [{"hides": ["contents", "volume"]}]}, "items": [
+		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}}},
+		{"id": "other", "at": [8, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 10}}}]})";
+	const auto words_of = [](lab::Ui &ui) {
+		std::vector<std::string> out;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				out.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+			}
+		}
+		return out;
+	};
+	const auto run = [&](bool hold) {
+		auto ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup", "frames": 20, "button": "click"}, {"to": "item:other", "frames": 60}, {"frames": 90}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+			ui->draw();
+		}
+		if (hold) {
+			float pl = 0, pt = 0, pr = 0, pb = 0;
+			REQUIRE(ui->locate("panel:pair:tl", pl, pt));
+			REQUIRE(ui->locate("panel:pair:br", pr, pb));
+			ui->pointer((pl + pr) / 2.0f, (pt + pb) / 2.0f, true); // (the button held on the pair: the pour's aim)
+			for (int k = 0; k < 30; ++k) {
+				ui->frame(1.0 / 60.0);
+				(void)ui->optics();
+				ui->draw();
+			}
+		}
+		const std::vector<std::string> w = words_of(*ui);
+		std::string all;
+		for (const std::string &t : w) {
+			all += t + " | ";
+		}
+		return all;
+	};
+	const std::string faint = run(false);
+	REQUIRE_MESSAGE(faint.find("max 50 mL") != std::string::npos, "the faint pair stands (its bar's max is written): ", faint);
+	CHECK_MESSAGE(!contains(faint, R"((^| \| )[0-9.]+ mL \|)"), faint); // (a whole entry "N mL": "max 50 mL" is the glass's own)
+	const std::string aim = run(true);
+	// (the aim's own line, "N mL left" / "N mL after", is the player's setting; what is IN the vessels is not written)
+	// (it shows "19 mL left" and "10 mL after": the pour's remaining and the target's total, which give the volumes away by themselves: told to the Judge, not built round)
+	CHECK_MESSAGE(!contains(aim, R"(\(aq\)|\(l\))"), aim);
 }
