@@ -41,7 +41,7 @@
 		{
 			"part": "Watch",
 			"title": "A shower of crystals",
-			"text": "Point at the right beaker and watch its crystals: their number, their mass.",
+			"text": "Right-click the right beaker and watch its crystals in the details panel on the right: their number, their mass.",
 			"why": "The stirrer knocks the seed about, and tiny fragments chip off it. Each is a crystal of its own and grows, and is chipped in turn: secondary nucleation. The more crystals there are, the faster the solution's excess goes onto them.",
 			"checks": [{"text": "0.3 g of crystals in the right beaker", "when": {"item": "stirred", "species": "copper_sulfate_pentahydrate", "above_g": 0.3}}]
 		},
@@ -53,7 +53,7 @@
 		},
 		{
 			"title": "The still seed",
-			"text": "Now point at the left beaker.",
+			"text": "Now right-click the left beaker.",
 			"why": "Its seed has only grown, by a few milligrams: one crystal, and the solution around it is still supersaturated. Left long enough it would grow into a large single crystal, which is how crystals are grown for show: a seed hung in a still, slightly supersaturated solution.",
 			"checks": [{"text": "the left beaker's seed still under 50 mg", "when": {"item": "still", "species": "copper_sulfate_pentahydrate", "below_g": 0.05}}]
 		}
@@ -79,7 +79,7 @@
 			"tolerance": 0.02,
 			"relative": true,
 			"predict": true,
-			"why": "Point at the stirred beaker and read its crystals. What came out is what water cannot hold at 20 C: 0.0656 mol of copper sulfate in 50 g of water is 1.06 times its solubility, and each unit that comes out takes five waters with it, so about 1.04 g comes out onto the 10 mg seed."
+			"why": "Right-click the stirred beaker and read its crystals. What came out is what water cannot hold at 20 C: 0.0656 mol of copper sulfate in 50 g of water is 1.06 times its solubility, and each unit that comes out takes five waters with it, so about 1.04 g comes out onto the 10 mg seed."
 		}
 	]
 }

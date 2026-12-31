@@ -96,6 +96,7 @@ TEST_CASE("secret card: over every secret bench, a vessel's card tells nothing o
 		auto ui = lab::Ui::open(text, why);
 		REQUIRE_MESSAGE(ui != nullptr, f.path().string() << ": " << why);
 		ui->frame(1.0 / 60.0);
+		ui->set_card_facts(true); // (Stage 1773) the rows are the facts switch\'s
 		ui->whole_view();
 		ui->frame(1.0 / 60.0);
 		const lab::LabView view = ui->lab().view();
@@ -134,6 +135,7 @@ TEST_CASE("secret card: the same vessel on a bench that keeps nothing tells its 
 			"contents": {"water": {"g": 20}, "sodium_chloride": {"g": 10}}}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60.0);
+	ui->set_card_facts(true); // (Stage 1773) the rows are the facts switch\'s
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	float x = 0.0f, y = 0.0f;
@@ -154,6 +156,7 @@ TEST_CASE("secret card: a bench keeping volume: the bar writes no mL of a bed or
 		"goals": [{"id": "wet", "name": "hand it in", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60.0);
+	ui->set_card_facts(true); // (Stage 1773) the rows are the facts switch\'s
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	float x = 0.0f, y = 0.0f;
@@ -178,6 +181,7 @@ TEST_CASE("secret card: once the bench is solved, the card tells its species and
 		"goals": [{"id": "wet", "name": "hand it in", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60.0);
+	ui->set_card_facts(true); // (Stage 1773) the rows are the facts switch\'s
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	float x = 0.0f, y = 0.0f;
@@ -227,6 +231,7 @@ TEST_CASE("secret card: carried over another vessel, the faint bars write no mL 
 		auto ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->frame(1.0 / 60.0);
+		ui->set_card_facts(true); // (Stage 1773) the rows are the facts switch\'s
 		ui->whole_view();
 		ui->frame(1.0 / 60.0);
 		lab::Play play;

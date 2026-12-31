@@ -565,6 +565,81 @@ TEST_CASE("conditions: purity and a balloon's fill are quantities, and any quant
 	refused(R"({"quantity": {"what": "water"}, "compare": "above", "value": 1})", "names no \"item\"");
 }
 
+namespace {
+
+// (Stage 1773, the review) the guide's frame stands over everything painted after it: no fill over the outline it draws last
+bool guide_on_top(lab::Ui &ui, int &frames) {
+	const lab::DrawList &d = ui.draw();
+	long last = -1;
+	frames = 0;
+	for (size_t i = 0; i < d.commands.size(); ++i) {
+		const lab::DrawCommand &c = d.commands[i];
+		if (c.type == lab::DrawCommand::Outline && c.width == 3.0f && (c.color & 0xffffff00u) == 0xffc83c00u) {
+			last = static_cast<long>(i);
+			++frames;
+		}
+	}
+	for (size_t i = static_cast<size_t>(last + 1); last >= 0 && i < d.commands.size(); ++i) {
+		const lab::DrawCommand &c = d.commands[i];
+		const lab::DrawCommand &g = d.commands[static_cast<size_t>(last)];
+		if (c.type == lab::DrawCommand::Rect && c.w > 0.0f && c.x < g.x + g.w && c.x + c.w > g.x && c.y < g.y + g.h && c.y + c.h > g.y && (c.color & 0xff) > 0) {
+			return false;
+		}
+	}
+	return last >= 0;
+}
+
+// a pointer walked to a vessel, as a person's, until its card stands
+void walk_to_card(lab::Ui &ui, const std::string &item) {
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(ui.locate(item, tx, ty));
+	for (int k = 1; k <= 120; ++k) {
+		const float s = static_cast<float>(std::min(k, 40)) / 40.0f;
+		ui.pointer(960.0f + (tx - 960.0f) * s, 300.0f + (ty - 300.0f) * s, false);
+		ui.frame(1.0 / 60.0);
+		ui.draw();
+	}
+}
+
+} // namespace
+
+TEST_CASE("tutorial: with the notebook open, a vessel's card stands under the guide's frame on its page (Stage 1773)") {
+	Pupil p("data/benches/prepare.json", "data/tutorials/prepare.json");
+	const std::vector<lab::TutorialGesture> gestures(p.ui->tutorial()->gestures());
+	REQUIRE(!gestures.empty());
+	p.play(gestures.front()); // the notebook opened; the guide goes on to a tab of its page
+	for (int k = 0; k < 60; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	walk_to_card(*p.ui, "item:flask");
+	float cx = 0.0f, cy = 0.0f;
+	CHECK_MESSAGE(p.ui->locate("card-bar:flask@0.1", cx, cy), "no card stands for the flask");
+	int frames = 0;
+	CHECK_MESSAGE(guide_on_top(*p.ui, frames), "a fill is painted over the guide's frame (frames: " << frames << ")");
+}
+
+TEST_CASE("tutorial: with a part's editor open, a vessel's card stands under the guide's frame on its button (Stage 1773)") {
+	Pupil p;
+	const auto editing = [&] {
+		float x = 0, y = 0;
+		return p.ui->locate("edit:set", x, y);
+	};
+	while (p.tutorial().title != "Watch the flask's water") {
+		REQUIRE(p.tutorial().state == TutorialView::Running);
+		const int step = p.tutorial().step;
+		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
+			p.play(g);
+		}
+		p.watch([&] { return p.tutorial().step != step; }, 3600);
+	}
+	REQUIRE(editing());
+	walk_to_card(*p.ui, "item:flask");
+	float cx = 0.0f, cy = 0.0f;
+	CHECK_MESSAGE(p.ui->locate("card-bar:flask@0.1", cx, cy), "no card stands for the flask");
+	int frames = 0;
+	CHECK_MESSAGE(guide_on_top(*p.ui, frames), "a fill is painted over the guide's frame (frames: " << frames << ")");
+}
+
 TEST_CASE("tutorial: in the part editor only the step's own settings are taken, and a wrong one cannot be set (Stage 13)") {
 	Pupil p;
 	// played as the tutorial asks, up to the step titled `title`
