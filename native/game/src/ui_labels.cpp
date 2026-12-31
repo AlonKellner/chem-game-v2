@@ -96,7 +96,7 @@ auto Ui::Impl::follow_labels() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
-		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under")) || !visible(i) || hidden(i)) {
+		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, {} };
