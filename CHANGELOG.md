@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1770; puzzle 4's aim, from the press)
+## Unreleased (2026-12-31, Stage 1770; puzzle 4's aim, from the bar's foot)
 
 - Test only: the hand that aims cup A's bar at the line above the chalk starts at the bar's foot and finds the line by the bar's box; from the foot 0.0032 g of chalk reaches B (limit 0.02 g). No behaviour moves. `docs/TDD_1770_PUZZLE_4_AIM_FROM_THE_PRESS.md`.
 

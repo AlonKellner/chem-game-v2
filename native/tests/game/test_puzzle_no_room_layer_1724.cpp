@@ -76,7 +76,7 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 		}
 	}
 	REQUIRE_MESSAGE(boundary > 0.0f, "a boundary line of the layers' column in cup A's bar");
-	for (int k = 0; k < 60 * 40; ++k) { // (the hand, from the press at the bar's foot, eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
+	for (int k = 0; k < 60 * 40; ++k) { // (the hand, from the bar's foot, eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
 		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
 		h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
 		h.ui->frame(1.0 / 60.0);
@@ -97,36 +97,4 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 	h.ui->frame(1.0 / 60.0);
 	CHECK(met(*h.ui, "chalk_gone"));
 	CHECK_MESSAGE(met(*h.ui, "water_kept"), "B holds ", grams_in(*h.ui, "cup_b", "water"), " g of water and ", dragged, " g of chalk");
-}
-
-TEST_CASE("puzzle 4: a hand that rests at the bar's foot before it aims at the line (probe, Stage 1770)") {
-	for (const int rest : {0, 10, 20, 30}) {
-		Hand h;
-		constexpr float kLayers = 1222.0f;
-		float bar_x = 0.0f, bar_y = 0.0f;
-		REQUIRE(h.ui->locate("pourbar", bar_x, bar_y));
-		const float foot = bar_y + 150.0f;
-		float boundary = -1.0f;
-		for (const lab::DrawCommand &c : h.ui->draw().commands) {
-			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
-				const float y = c.y + 0.5f;
-				if (y < foot - 3.0f && y > foot - 300.0f && y > boundary) {
-					boundary = y;
-				}
-			}
-		}
-		REQUIRE(boundary > 0.0f);
-		for (int k = 0; k < 60 * 40; ++k) {
-			const int m = std::max(0, k - rest);
-			const float t = std::min(1.0f, static_cast<float>(m) / 30.0f);
-			h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
-			h.ui->frame(1.0 / 60.0);
-			h.ui->draw();
-		}
-		h.ui->pointer(kLayers, boundary, false);
-		for (int k = 0; k < 60; ++k) {
-			h.ui->frame(1.0 / 60.0);
-		}
-		MESSAGE("REST " << rest << " chalk in B " << grams_in(*h.ui, "cup_b", "calcium_carbonate") << " g, chalk in A " << grams_in(*h.ui, "cup_a", "calcium_carbonate") << " g, water in B " << grams_in(*h.ui, "cup_b", "water") << " g");
-	}
 }
