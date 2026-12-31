@@ -3488,8 +3488,8 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
 	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
-	// (Stage 1754) the plan's last step is the one that asks for all that is left to the line: what the law leaves of it (a lip's film) goes in it too
-	x.plan_over = x.plan_over || (x.plan_ml_s > 0.0 && x.plan_room_m3 > 0.0 && x.plan_ml_s * 1e-6 * x.plan_span_s >= x.plan_room_m3 * (1.0 - 1e-4));
+	// (Stage 1754) the plan's last step is the one that asks for all that is left to the line (the hand's `left` less what is owed): what the law leaves of it (a lip's film) goes in it too
+	x.plan_over = x.plan_over || (x.plan_ml_s > 0.0 && x.plan_room_m3 > 0.0 && x.plan_ml_s * 1e-6 * x.plan_span_s >= (x.plan_room_m3 - x.owed_m3) * (1.0 - 1e-4));
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }
 
@@ -3674,7 +3674,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 	} else if (o.edge && overdue && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		drop_leaves(x.drop_m3 * x.drop_share); // (Stage 265) nothing more comes to a coat's foot: what hangs there leaves in its time
-	} else if (lip && x.owed_m3 > 0.0 && x.plan_over && std::printf("PLANDIAG over drop %g waits %d aloft %zu\n", x.drop_m3, waits ? 1 : 0, x.aloft.size()) >= 0 && x.drop_m3 > 0.0 && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+	} else if (lip && x.owed_m3 > 0.0 && x.plan_over && x.drop_m3 > 0.0 && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		// (Stage 1754, the user: "the entire pour last 1.5 seconds and not any longer") a hand's plan is over: the drop in the making
 		// leaves in this step, what it is (under one drop, already counted under the line), not held to LIP_HOLDS_S or drawn back
 		x.owed_m3 = std::min(x.owed_m3, x.plan_room_m3); // (never beyond the line)
