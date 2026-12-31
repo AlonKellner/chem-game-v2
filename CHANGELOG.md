@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1775; two gesture scripts rest on the burner before its knob)
+
+- `docs/TDD_1775_GESTURES_REST.md`. Fix forward of Stage 1764: `burner_air_knob` and `burner_gas_knob` wait 0.6 s on the burner, as a person must for its card. Tooling alone.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

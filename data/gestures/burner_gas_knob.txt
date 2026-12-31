@@ -1,5 +1,6 @@
 given {"do": "heat", "burner": "burner", "vessel": "beaker"}
 move <item:burner>
+wait 0.6
 move <knob:gas:burner@0>
 press
 move <knob:gas:burner@0.2>
