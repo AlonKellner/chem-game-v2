@@ -56,9 +56,13 @@ usage is off, so 100 % stops every session).
    before its ask: `make kernel-check` in the background, on the final commit (a branch's gate leaves out the entries over 10 s,
    and Stage 1393 broke puzzle 40 in one). `make ask` names the run; the inbox is warned where there is none that passed.
    (Stage 1786, the user, 2026-12-31) No stage needs a review before it lands, whichever model wrote it. What it changes or takes out of main's tests is listed by
-   `make ask` and ruled on by the Judge, each place, before it lands. `make fail-first` and the gate stay. (Stage 1789) A gate red only by tests known to fail
+   `make ask` and ruled on by the Judge, each place, before it lands. `make fail-first` and the gate stay. (Stage 1788, the user, 2026-12-31) The Judge may rule a test made
+   looser `reasonable` where that is plain; never a record, a known wrong, a skip, a test of measured data or of an invariant: those stay the user's own words. What landed is
+   read after, once main's full run and verify-main have reported (`make review-landed SHOW=1`: what is open), and **repairs come first**: while a blocker found in what a session
+   landed is open, `make claim` gives it a number for the repair alone (`REPAIR=F12`), or for a stage of tools (`KIND=tooling`). A finding that is no fault: say why to Watch.
+   (Stage 1789) A gate red only by tests known to fail
    on main has passed, for `make remote-check` as for the ask and the land: it names them, and they are not yours to mend. (The Judge, 2026-12-31) A stage
-   not asked 8 hours after its first gate is cut: what works is asked and lands, the rest is a stage of its own; the Judge says where to cut. Until that day:
+   not asked 8 hours after its first gate is cut: what works is asked and lands, the rest is a stage of its own; the Judge says where to cut. Until 1786:
    (Stage 1591, the user, 2026-12-26) A stage of Flow's, Puzzle's, Year1's or Speed's, or with a commit of a model other than
    Opus or Fable, needs a review that passes before it is asked: `make fail-first` (Stage 1697, beside the
    gate) and `make review` in the background on the final commit (some minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
