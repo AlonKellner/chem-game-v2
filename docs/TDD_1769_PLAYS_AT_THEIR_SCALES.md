@@ -27,6 +27,8 @@ fails on base (the key is not in the schema; the play is not read): play whole_r
 - The flag is the play's own: `Play::next` clears it when the play is over (the case below holds a person to the level's bounds after it), and `chem_tool record`
   refuses a play with it (a journal holds a zoom as point and factor, not the limit it was clamped by).
 
+Run on this branch (the runners, `make remote`, ctest): carry_record (429 s), carry_record_over (640 s) and carry_record_poured (92 s) pass; on the Mac `make carry-gpu` holds carried_gpu. Not run: carried_over_gpu and carried_opaque_gpu, and the table of the other zooming plays' marks (left, named in the ask).
+
 ## The other zooming plays
 
 38 plays have "zoom"; 4 carry the field. The table of the rest (each one's final scale with the level's bounds and with the room whole,

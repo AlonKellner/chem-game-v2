@@ -104,11 +104,14 @@ TEST_CASE("play whole_room: the room held whole is the play's own: when the play
 			}
 			CHECK_FALSE(play.next(*ui, FRAME_S)); // (over: the flag is cleared at its end)
 		}
+		ui->zoom(600.0f, 400.0f, 4.0f); // (in first: from the room whole a zoom out has nowhere to go, so the bound it stops at is only seen from a closer view)
 		for (int i = 0; i < 90; ++i) {
 			ui->zoom(600.0f, 400.0f, 0.9f);
 			ui->frame(FRAME_S);
 		}
 		return ui->view().scale;
 	};
-	CHECK(farthest(true) == doctest::Approx(farthest(false)).epsilon(0.001));
+	const float fresh = farthest(false);
+	CHECK_MESSAGE(fresh > 1.001f, "the level's bounds stop a zoom out short of the room whole: ", fresh); // (else the case could not tell)
+	CHECK(farthest(true) == doctest::Approx(fresh).epsilon(0.001));
 }
