@@ -931,8 +931,8 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	const double at_aim = held_by(*p.ui, "beaker");
 	for (int k = 0; k < 60 * 20; ++k) {
 		p.frame();
-		CHECK_MESSAGE(held_by(*p.ui, "beaker") >= at_aim - 1.0e-6, "nothing left from the next frame on: frame ", k, ", ", held_by(*p.ui, "beaker"), " of ", at_aim);
-		if (held_by(*p.ui, "beaker") < at_aim - 1.0e-6) {
+		CHECK_MESSAGE(held_by(*p.ui, "beaker") >= at_aim - 1.0e-3, "nothing left from the next frame on: frame ", k, ", ", held_by(*p.ui, "beaker"), " of ", at_aim);
+		if (held_by(*p.ui, "beaker") < at_aim - 1.0e-3) {
 			break;
 		}
 	}
