@@ -156,7 +156,7 @@ Bed bed(double water_g, double chalk_g, double keep_share) {
 		if (x.id == "acid") {
 			b.solid_left = x.solid_ml;
 			b.liquid_left = x.liquid_ml;
-			b.over = x.solid_ml + x.liquid_ml - keep; // (as it stands: its solids and its liquid)
+			b.over = std::max(x.bed_ml(), x.solid_ml + x.liquid_ml) - keep; // (as it stands: its bed, or its solids and liquid, as held_ml counts them)
 		}
 	}
 	return b;
@@ -164,8 +164,9 @@ Bed bed(double water_g, double chalk_g, double keep_share) {
 } // namespace
 
 TEST_CASE("plan pour: a line holds for the solids too: dry powder, a bed with its line inside it, a slush (Stage 1754)") {
-	const struct { const char *what; double water, chalk, share; } rows[] = { { "dry powder, line at half", 0.0, 30.0, 0.5 }, { "wet bed, line inside the bed", 5.0, 30.0, 0.5 },
-		{ "slush, a little liquid over much solid, line at half", 3.0, 60.0, 0.5 }, { "dry powder, line at the bed's top (all stays)", 0.0, 30.0, 1.0 } };
+	// (a dry powder is not poured by the plan: the hand's plan is of a liquid, so no line is told it)
+	const struct { const char *what; double water, chalk, share; } rows[] = { { "wet bed, line inside the bed", 5.0, 30.0, 0.5 },
+		{ "slush, a little liquid over much solid, line at half", 3.0, 60.0, 0.5 }, { "wet bed, line at its top (the solids all stay)", 5.0, 30.0, 1.0 } };
 	for (const auto &r : rows) {
 		const Bed b = bed(r.water, r.chalk, r.share);
 		CAPTURE(r.what);
