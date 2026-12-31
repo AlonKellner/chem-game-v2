@@ -40,6 +40,9 @@ WORKFLOWS = ("main.yml", "verify-main.yml")
 REPORTED = ("success", "failure", "timed_out")
 RULERS = ("Watch", "Judge")
 OFF = '"before_landing": false'
+# (the user, 2026-12-31T17:41:56Z: "show first, prove after, for everything that's looked at"; the inbox's SHOW_FIRST.md, 6) what alone holds a look stage's session
+NEVER_PUT_OFF = ("a crash", "a lost save", "a secret given away", "a puzzle that cannot be solved")
+NOT_A_LOOK = re.compile(r"^(native/core/|tools/|data/sources\.json)")
 # (the Judge, 2026-12-31, fixed before the first read) what the trial is held to on 2027-01-09
 BEFORE_PER_PCT, BEFORE_REPAIRS = 1.62, (7, 83)
 OLD_DAYS, OLD_MOST, RED_MOST_H, REPAIR_H = 2, 10, 12, 48
@@ -104,6 +107,13 @@ def owner_of(n, asks):
     """The session that asked for stage N's sign-off, by name; "Watch", who finds its owner, where that is not known."""
     e = next((e for e in reversed(asks) if e.get("stage") == n and e.get("kind") == "signoff" and (e.get("author") or {}).get("name")), None)
     return e["author"]["name"] if e else "Watch"
+
+
+def is_look(x, asks):
+    """Whether the landing X was asked as a look stage (its SUMMARY begins `LOOK:`) and is one: nothing of the kernel, the gates' tools or the sourced data in it."""
+    e = next((e for e in reversed(asks) if e.get("stage") == x["n"] and e.get("kind") == "signoff"), None)
+    return bool(e) and str(e.get("summary") or "").lstrip().startswith("LOOK:") and not any(
+        NOT_A_LOOK.match(f) for f in G.git("diff", "--name-only", "--no-renames", f"{x['sha']}^1", x["sha"]).splitlines())
 
 
 def groups(lands, asks, routing):
@@ -174,7 +184,7 @@ def refuses_claim(names, repairs=(), tooling=False, found=None):
 
 def told(f):
     fate = (f"; refuted: {f['refuted']}" if "refuted" in f else f"; mended by Stage {f['mended_by']}" if "mended_at" in f else "")
-    return f"{f['id']} {f['severity']}, Stage {f['stage']}, {f['owner']}'s, {f['file']}:{f['line']}: {f['text']}{fate}"
+    return f"{f['id']} {f['severity']}{' of a look (holds nobody)' if f.get('look') else ''}, Stage {f['stage']}, {f['owner']}'s, {f['file']}:{f['line']}: {f['text']}{fate}"
 
 
 def add(rows):
@@ -200,7 +210,8 @@ def schema():
     out = copy.deepcopy(G.SCHEMA)
     item = out["properties"]["findings"]["items"]
     item["properties"]["stage"] = {"type": "integer"}
-    item["required"] = [*item["required"], "stage"]
+    item["properties"]["never_put_off"] = {"type": "string", "enum": ["", *NEVER_PUT_OFF]}
+    item["required"] = [*item["required"], "stage", "never_put_off"]
     return out
 
 
@@ -211,6 +222,7 @@ def message(lands, who, tip, tree, routing, asks, mends):
            "after them. Read them as you would one stage before its landing, and also for what they do to each other. Report only what still stands in this directory, with the file "
            "and line it has here, and give each finding the number of its stage in `stage`. \"blocker\" now means: to be mended before the session builds anything new. "
            "At most ten findings a stage.",
+           f"In each finding `never_put_off` says which of these it is, if any: {', '.join(NEVER_PUT_OFF)}; else \"\".",
            "Each line of a test that these stages changed or took out was listed by a program and ruled on by the Judge before the landing, so `judged` is an empty list. "
            "That program does not see a new line that makes an old check always true, a helper outside the tests' folders that judges less, or a tolerance in a data file. Look for those: such a one is a blocker."]
     diffs, ids = [], set()
@@ -224,6 +236,9 @@ def message(lands, who, tip, tree, routing, asks, mends):
         part = [f"# Stage {x['n']}, landed as {sha}: {x['subject']}", "Files changed:\n" + G.git("diff", "--stat=160", "--no-renames", base, sha)]
         if papers:
             part.append("Its own account of itself: " + ", ".join(papers) + ". Hold it to the code; do not take its word.")
+        if is_look(x, asks):
+            part.append("This is a look stage: shown first, proved after, by the user's word. That it lacks new tests, a design document or exactness is meant. "
+                        f"Its blockers are {', '.join(NEVER_PUT_OFF)}, and nothing else.")
         for f in mends.get(x["n"], []):
             part.append(f"It says it mends this finding of an earlier review. If it does not, that is a blocker of Stage {x['n']}: {f['file']}:{f['line']}: {f['text']}")
         out.append("\n\n".join([*part, *([given] if given else [])]))
@@ -262,10 +277,12 @@ def read_one(who, lands, tip, routing, texts, asks, mends, ask):
         row["cost_usd"], said = got.get("total_cost_usd") or 0, got.get("structured_output")
         if got.get("is_error") or not isinstance(said, dict) or route["model"] not in (got.get("modelUsage") or {}):
             return {**row, "failed": str(got.get("subtype") or "no answer")[:300]}, []
-        found = []
+        found, looks = [], {x["n"] for x in lands if is_look(x, asks)}
         for f in said["findings"]:
             f = S.by_the_users_word(f, ids)
             n = f["stage"] if f["stage"] in row["stages"] else row["stages"][-1]
+            if n in looks:  # (what is never put off holds its session whatever the reviewer called it; the rest is kept, and holds nobody)
+                f = {**f, "severity": "blocker"} if f.get("never_put_off") else {**f, "look": True, "severity": "major" if f["severity"] == "blocker" else f["severity"]}
             found.append({**f, "at": time.time(), "stage": n, "owner": who, "tip": tip})
         return {**row, "summary": said["summary"]}, found
     except (G.Unknown, OSError, subprocess.TimeoutExpired) as e:
@@ -310,7 +327,7 @@ def run(ask=ask_model, say=tell, runs_of=ask_github, now=None):
                 A.keep(READS, {**row, "findings": [f["id"] for f in found]})
                 if "failed" in row and unread(since, tip, A.lines(at(READS)))[1] != given_up:
                     say("Watch", f"the review after landing gave no answer {TRIES} times for Stage {', '.join(map(str, row['stages']))}: {row['failed']}. They stay unread")
-                if grave := [f for f in found if f["severity"] != "minor"]:
+                if grave := [f for f in found if f["severity"] != "minor" and not f.get("look")]:
                     grave.sort(key=lambda f: G.SEVERITIES.index(f["severity"]))
                     say(who, f"the review after landing of {who}'s stages found {', '.join(f['id'] + ' ' + f['severity'] for f in grave)} (make review-landed SHOW=1): "
                         + "; ".join(f"{f['file']}:{f['line']} {f['text'][:200]}" for f in grave))
@@ -359,7 +376,7 @@ def figures(now, since, lands, found, notes, per_pct=""):
     named = {int(r[1]): [int(h) for h in re.findall(r"\(\+(\d+)h\)", r[3])] for r in (r.split("\t") for r in A.R.fixes(lands, A.head_of, {}).splitlines()[1:])}
     whole = [x for x in game if now - x["at"] >= REPAIR_H * 3600]
     needed = [x for x in whole if any(h <= REPAIR_H for h in named.get(x["n"], []))]
-    grave = [f for f in found if f["severity"] != "minor"]
+    grave = [f for f in found if f["severity"] != "minor" and not f.get("look")]
     old = [f for f in grave if is_open(f) and now - f["at"] > OLD_DAYS * 86400]
     soon = [f for f in grave if "mended_at" in f and f["mended_at"] - f["at"] <= REPAIR_H * 3600]
     red, saves = sum(n["hours"] for n in notes if n["note"] == "red"), [n for n in notes if n["note"] == "save"]

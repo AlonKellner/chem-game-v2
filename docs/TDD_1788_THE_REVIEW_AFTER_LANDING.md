@@ -29,6 +29,11 @@ and of their word on request 2129, 17:20:12Z:
 told by its name (`measured:`, `reference body:`, `invariants:`, `sweeps:`, `smooth:`, `carry:`, `pace:`, `golden:`, `digest:`), by its file, by a `check_ID` in its lines, or by its being named in
 GAME_SPEC.md or docs/DATA_SOURCES.md; and any place whose test cannot be told. A line outside every test case counts as each of the file's.
 
+**A look stage** (the user, 2026-12-31T17:41:56Z: "show first, prove after, for everything that's looked at, until January 5"; the inbox's
+`SHOW_FIRST.md`): its ask's SUMMARY begins `LOOK:`. It is read as any other, but only a crash, a lost save, a secret given away or a puzzle that cannot
+be solved holds its session. The rest is kept in the ledger, marked, told to nobody and left out of the stops. One that touches `native/core`, `tools/`
+or `data/sources.json` is no look stage, whatever its ask says.
+
 ## The first read: Stage 1786
 
 Tried on 2026-12-31 on the one stage landed so far, with a scratch ledger: 161 s, $1.57, three blockers, five majors and a minor. Each was held against the code before it was mended:

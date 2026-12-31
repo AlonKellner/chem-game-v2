@@ -52,14 +52,15 @@ def tested(d, repo, box):
     write("tools/review/prompt_v1.md", "review well\n")
     g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "base")
 
-    def land(n, subject, who, files=None):
+    def land(n, subject, who, files=None, summary=""):
         g("checkout", "-qb", f"stage-{n}")
+        os.makedirs(os.path.join(repo, "native", "core"), exist_ok=True)
         for name, text in (files or {f"native/game/{n}.cpp": f"{n}\n"}).items():
             write(name, text)
         g("add", "-A"); g("commit", "-qm", f"Stage {n}: x")
         g("checkout", "-q", "main"); g("merge", "-q", "--no-ff", "-m", f"Merge Stage {n}: {subject}", f"stage-{n}")
         with open(os.path.join(box, "requests", f"{n}.json"), "w") as f:
-            json.dump({"id": n, "at": clock[0], "stage": n, "kind": "signoff", "status": "signed", "why": "ok", "summary": f"what {n} does", "author": {"session": "s", "name": who, "models": {OPUS: 1}}}, f)
+            json.dump({"id": n, "at": clock[0], "stage": n, "kind": "signoff", "status": "signed", "why": "ok", "summary": summary or f"what {n} does", "author": {"session": "s", "name": who, "models": {OPUS: 1}}}, f)
         return g("rev-parse", "HEAD")
     asked, told, plan = [], [], []
 
@@ -158,8 +159,23 @@ def tested(d, repo, box):
         assert by("s-watch", "mended", "F3", "8")[0] == 0 and L.ledger()["F3"]["mended_by"] == 8
     finally:
         peers.taken_in_repo, peers.own_stage = held, landed_there
+    # a look stage (SHOW_FIRST.md): a crash holds its session, called minor or not; any other blocker is kept and holds nobody, nor is it told; one
+    # that touches the kernel is none, whatever its ask says
+    clock[0] = time.time() + 120
+    nine = land(9, "a bigger label", "Screen", summary="LOOK: a bigger label")
+    ten = land(10, "a bigger boil", "Puzzle", {"native/core/boil.cpp": "10\n"}, summary="LOOK: a bigger boil")
+    for w in L.WORKFLOWS:
+        ended(w, ten)
+    before, off_look = len(told), lambda severity, n, what="": {**finding(severity, n), "never_put_off": what}
+    plan += [[off_look("blocker", 9), off_look("minor", 9, "a crash")], [off_look("blocker", 10)]]
+    go(now + 40 * H)
+    new = [f for f in L.ledger().values() if f["stage"] in (9, 10)]
+    assert [(f["stage"], f["severity"], bool(f.get("look"))) for f in new] == [(9, "major", True), (9, "blocker", False), (10, "blocker", False)], new
+    assert ["This is a look stage" in a[2] for a in asked[-2:]] == [True, False] and "a look (holds nobody)" in L.told(new[0]), asked[-2:]
+    assert [w for w, _ in told[before:]] == ["Screen", "Puzzle"] and new[0]["id"] not in told[before][1], told[before:]
+    assert [f["id"] for f in L.open_blockers(["Screen"])] == [new[1]["id"]] and L.is_look({"n": 9, "sha": nine}, A.requests())
     # the audit's word on a block is by the stage that landed it
-    assert [(b["branch"], b["sha"]) for b in L.blocks()] == [("stage-3", three), ("stage-8", eight)] and "outcome" not in L.blocks()[0]
+    assert [(b["branch"], b["sha"]) for b in L.blocks()] == [("stage-3", three), ("stage-8", eight), ("stage-9", nine), ("stage-10", ten)] and "outcome" not in L.blocks()[0]
     A.keep("outcomes.jsonl", {"sha": three, "outcome": "confirmed", "why": "read"})
     assert L.blocks()[0]["outcome"] == "confirmed"
     # the trial's figures, and each stop
@@ -170,7 +186,7 @@ def tested(d, repo, box):
     head, A.head_of = A.head_of, lambda x: x["subject"]
     try:
         figure = lambda found, notes=(): [(value, stop) for _, value, _, stop in L.figures(base + 101 * H, base, lands, found, notes, "2.0")]
-        rows = figure([f(1), f(1, mended_at=base + 9 * H), f(60), f(1, "minor"), f(1, refuted="x")])
+        rows = figure([f(1), f(1, mended_at=base + 9 * H), f(60), f(1, "minor"), f(1, refuted="x"), f(1, look=True)])
         assert rows == [("2.0", False), ("1 of 1", False), ("1 of 4", False), ("1", False), ("0", False), ("0", False)], rows
         assert not figure([f(1)] * 10)[3][1] and figure([f(1)] * 11)[3] == ("11", True)
         assert not figure([], [{"note": "red", "hours": 12}])[4][1] and figure([], [{"note": "red", "hours": 12}, {"note": "red", "hours": 0.5}])[4] == ("12.5", True)
