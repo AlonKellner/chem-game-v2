@@ -1600,8 +1600,9 @@ void Ui::frame(double seconds) {
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
-		m.lab_kept = asked > 0.0 && static_cast<double>(done) < asked - 1.5 ? static_cast<double>(done) / asked : 1.0; // (Stage 1754) what the lab ran of what was asked: a hand's plan counts that
-		m.owed = std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0));
+		const double rest = m.owed - static_cast<double>(done), kept_cap = std::max(asked, 1.0);
+		m.lab_kept = asked > 0.0 && rest > kept_cap + 1.5 ? std::max(1.0 - (rest - kept_cap) / asked, 0.0) : 1.0; // (Stage 1754) what the lab dropped of the time it was asked (what a whole step overran is carried, not lost): a hand's plan counts what it ran
+		m.owed = std::min(rest, kept_cap);
 		if (stopped) {
 			m.owed = std::min(m.owed, 0.0); // (stopped by an alarm: the frame's rest is not owed)
 		}

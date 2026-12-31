@@ -3815,7 +3815,7 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		Item turned = item;
 		turned.runs = true;
 		int asked = 0; // (Stage 1754: tilts asked, each a table of the vessel's volumes: at most MOST_ASKED a frame)
-		constexpr int MOST_ASKED = 5; // (two asks a frame, and the pour's four steps own: sixteen)
+		const int MOST_ASKED = near >= 0.0 ? 5 : 1 << 20; // (a hand's frames pass their last tilt as `near`: a first ask has none and is not capped; two asks a frame, and the pour's four steps own: sixteen)
 		const auto runs_at = [&](double tilt) {
 			++asked;
 			turned.tilt = tilt;
