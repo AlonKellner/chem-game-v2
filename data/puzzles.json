@@ -218,7 +218,7 @@
 			"id": "wait_pour",
 			"title": "Wait before you pour",
 			"number": 6,
-			"summary": "All of the chalk, with no salt left in it.",
+			"summary": "All of the chalk, with under 0.3 g of salt left in it.",
 			"kind": "R",
 			"section": "wait",
 			"bench": "puzzles/wait_pour.json",
@@ -226,9 +226,9 @@
 			"hints": [
 				"Put the water on the pile and stir until the salt is gone. Pour off at once, and watch what goes over with the water.",
 				"The salt needed stirring to dissolve. The chalk never dissolved: left alone, where does it go?",
-				"Stir until the salt is gone, then stop. Wait a minute or two while the chalk sinks, then pour gently into the empty cup, stopping before the last drops."
+				"Stir until the salt is gone, which takes over a minute (the clock can run faster), then stop. Wait while the chalk sinks, then pour gently into the empty cup, stopping before the last drops."
 			],
-			"explain": "First: water in, stir until the salt is gone, and pour off at once. The chalk is still stirred up, and 0.98 g of it goes over with the water. Then: pouring is the only tool, so what can change is when you pour, and how far. Solved: water from the jug onto the pile, stir until the salt is gone, then stop. Wait while the chalk sinks. Pour gently into the empty cup and stop before the last drops: nearly all the water leaves, and the chalk stays. Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait."
+			"explain": "First: water in, stir until the salt is gone, and pour off at once. The chalk is still stirred up, and nearly all of it goes over with the water. Then: pouring is the only tool, so what can change is when you pour, and how far. Solved: water from the jug onto the pile, stir until the salt is gone, then stop. The coarse salt takes over a minute; left unstirred, half an hour. Wait while the chalk sinks. Pour gently into the empty cup and stop before the last drops: nearly all the water leaves, and the chalk stays. Water can part two solids. What dissolves leaves with the water. What sinks stays, if you wait."
 		},
 		{
 			"id": "cloud",
@@ -264,7 +264,7 @@
 		},
 		{
 			"id": "small_jug",
-			"title": "Clean sand, from a small jug",
+			"title": "Rinse, and rinse again",
 			"number": 9,
 			"summary": "The sand, with less than 1 % of its salt left on it.",
 			"kind": "R",
@@ -1010,9 +1010,9 @@
 			"hints": [
 				"Pour one cup of a pair into the cup beside it, and watch what comes down.",
 				"Three of the solids are white. Which two made it tells you which: open its reaction's sign, and the formula names it.",
-				"Mix each pair, filter each into its own funnel, and hand each funnel in under the solid it holds."
+				"Pour each pair together, in its cup or in a flask, and tip it through a funnel: the liquid goes through, and the solid stays behind in the cup or flask you mixed in. Tip that solid left behind into the funnel after the liquid, so it lies on the paper, then hand each funnel in under the solid it holds."
 			],
-			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, each solid filtered and handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
+			"explain": "First: pour one cup of a pair into its neighbour, and a solid comes down at once. Then: which goal is it? Its colour, and its reaction's sign opened: the formula says what it is. Washing soda and calcium water make chalk; baryta water and sulfuric acid make barium white; caustic soda makes blue flakes from the blue water, rust from the brown and zinc white from the zinc. Solved: each pair mixed, in its cup or in a flask, and poured through its funnel, the solid left behind in the cup or flask tipped onto the paper after the liquid, and each funnel handed in to its goal. Two clear waters can make a solid, and which solid depends on which two."
 		},
 		{
 			"id": "pure_water",

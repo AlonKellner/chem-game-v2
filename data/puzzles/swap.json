@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 8 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): the swap. 3 g of table salt lying in 40 mL of strong acid (0.48 mol of hydrochloric acid: it takes no salt), 1 g of chalk lying in 40 mL of water, two funnels with paper, each over its flask (R11 n2, swap).",
+	"note": "Puzzle 8 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): the swap. 3.15 g of table salt lying in 40 mL of strong acid (0.48 mol of hydrochloric acid: it takes no salt), 1.05 g of chalk lying in 40 mL of water (Stage 1779, the user, 2026-12-31: 5 % more of each than the goals ask), two funnels with paper, each over its flask (R11 n2, swap).",
 	"grid": [
 		56,
 		30
@@ -29,7 +29,7 @@
 					"mol": 0.48
 				},
 				"sodium_chloride": {
-					"g": 3,
+					"g": 3.15,
 					"particles": 1000000
 				}
 			},
@@ -61,7 +61,7 @@
 					"g": 40
 				},
 				"calcium_carbonate": {
-					"g": 1,
+					"g": 1.05,
 					"particles": 1000000
 				}
 			},
