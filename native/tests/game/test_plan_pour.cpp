@@ -2,6 +2,7 @@
 // lip, and the tilt is the one the law needs for it
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/pour_plan.hpp"
 
 #include <doctest/doctest.h>
 
@@ -50,22 +51,11 @@ Ran plan(const V &v, double number, double share) {
 	r.asked = all * share;
 	const double dt = 1.0 / 60.0;
 	double tilt = l->pour_starts("acid");
-	const double top = 1.5 * r.asked / number; // a bell's peak, mL/s
-	const double rise = top / (0.25 * number); // the flow climbs to it in a quarter of the number
 	double flow = 0.0;
 	for (int k = 0; k < static_cast<int>((number + 3.0) / dt); ++k) {
 		const double t = k * dt;
 		const double left = r.asked - (all - liquid_of(*l, "acid"));
-		const double tau = number - t;
-		const double peak = top; // the plan is one bell whatever the vessel: the law does not shape it (the Judge, 2026-12-31)
-		if (left <= 1e-9) {
-			flow = 0.0;
-		} else if (tau <= dt) {
-			flow = left / dt;
-		} else {
-			flow = std::min({ flow + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
-			flow = std::max(flow, std::min(left / tau, 2.0 * left / tau)); // strict: never less than what the line needs
-		}
+		flow = lab::pour_plan_flow(left, t, number, dt);
 		{ static double prev_flow; if (k == 0) { prev_flow = 0.0; } r.jump = std::max(r.jump, std::fabs(flow - prev_flow)); prev_flow = flow; }
 		const double want = l->pour_tilt("acid", flow, tilt);
 		tilt = want >= 0.0 ? std::max(want, l->pour_starts("acid")) : 1.0;

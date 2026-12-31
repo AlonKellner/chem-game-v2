@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/bar_monotone.hpp"
+#include "lab/pour_plan.hpp"
 #include "lab/pour_range.hpp"
 #include "lab/right_panel.hpp"
 
@@ -2358,19 +2359,8 @@ struct Ui::Impl {
 			plan_t0 = std::max(pour_since, MOVE_SECONDS);
 			plan_prev = 0.0;
 		}
-		const double left = std::max(left_ml - pour_to, 0.0), asked = std::max(pour_ml - pour_to, 0.0);
-		const double tau = PLAN_S - (pour_since - plan_t0), top = 1.5 * asked / PLAN_S, rise = top / (0.25 * PLAN_S);
-		double flow = 0.0;
-		if (left <= 1e-9 || dt <= 0.0) {
-			flow = left <= 1e-9 ? 0.0 : plan_prev;
-		} else if (tau <= dt) {
-			flow = left / dt;
-		} else {
-			const double peak = top; // (one bell whatever the vessel: the law does not shape it; what it allows less than the bell asks is the plan's factor over the stream, the Judge, 2026-12-31)
-			flow = std::min({ plan_prev + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
-			flow = std::max(flow, std::min({ left / tau, 2.0 * left / tau, plan_prev + rise * dt })); // (what meets the line, but never a step: it climbs no faster than the bell)
-			flow = std::min(flow, left / dt); // (never more than is left in the frame: the line is held at any flow, at a layer's boundary too)
-		}
+		const double left = std::max(left_ml - pour_to, 0.0);
+		const double flow = pour_plan_flow(left, pour_since - plan_t0, PLAN_S, dt); // (one bell, whatever the vessel: pour_plan.hpp)
 		plan_prev = flow;
 		return flow;
 	}
