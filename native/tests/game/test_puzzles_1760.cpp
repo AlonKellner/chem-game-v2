@@ -334,10 +334,13 @@ TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and o
 		ui->frame(1.0 / 60.0);
 	}
 	// every line painted and every element's words, with each of the three rested on and chosen, its details open
-	bool details = false;
+	std::set<std::string> details; // whose details were read, this time round
+	bool sign = false; // the cup's reaction sign was among them
 	const auto lines = [&]() {
 		std::set<std::string> out;
-		const auto take = [&]() {
+		details.clear();
+		sign = false;
+		const auto take = [&](const std::string &chosen) {
 			std::istringstream painted(ui->draw().text);
 			for (std::string line; std::getline(painted, line);) {
 				out.insert(line);
@@ -346,10 +349,13 @@ TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and o
 				if (e.name.rfind("suppl", 0) != 0) { // (the cabinet's own list of what it offers)
 					out.insert(e.name + " | " + e.label + " | " + e.value);
 				}
-				details = details || (e.name == "readout:rows" && !e.value.empty());
+				sign = sign || e.name.rfind("sign:cup_3:", 0) == 0;
+				if (e.name == "readout:rows" && !e.value.empty() && !chosen.empty()) {
+					details.insert(chosen);
+				}
 			}
 		};
-		take();
+		take("");
 		for (const char *id : { "cup_3", "funnel", "flask" }) {
 			float x = 0, y = 0;
 			REQUIRE_MESSAGE(ui->locate(std::string("item:") + id, x, y), id);
@@ -357,7 +363,7 @@ TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and o
 				ui->pointer(x, y, false);
 				ui->frame(1.0 / 60.0);
 			}
-			take();
+			take("");
 			for (const bool down : { false, true, false }) {
 				ui->pointer(x, y, down, lab::Ui::ModRight);
 				ui->frame(1.0 / 60.0);
@@ -365,16 +371,19 @@ TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and o
 			for (int k = 0; k < 20; ++k) {
 				ui->frame(1.0 / 60.0);
 			}
-			take();
+			take(id);
 			ui->key(lab::Ui::KeyEscape);
 			ui->frame(1.0 / 60.0);
 		}
 		return out;
 	};
+	const std::set<std::string> each = { "cup_3", "funnel", "flask" };
 	const std::set<std::string> before = lines();
-	CHECK(details);
+	CHECK(details == each);
 	const auto held_to = [&](const std::string &when) {
-		for (std::string line : lines()) {
+		const std::set<std::string> now = lines();
+		CHECK_MESSAGE(details == each, when);
+		for (std::string line : now) {
 			if (before.count(line) > 0) {
 				continue;
 			}
@@ -390,8 +399,9 @@ TEST_CASE("puzzles: 63a, who goes first: once the red is there, in the cup and o
 	lab::Lab &l = ui->lab();
 	tip(l, "dish", "cup_3");
 	stir(l, "cup_3", true);
-	wait_s(l, 60); // (the reaction going: its signs, if any, are up)
+	wait_s(l, 60); // (the reaction going: its sign is up)
 	held_to("the copper coming out");
+	CHECK(sign);
 	wait_s(l, 840);
 	REQUIRE(grams_in(l, "cup_3", "copper") > 0.14);
 	held_to("the red in the cup");

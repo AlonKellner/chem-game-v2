@@ -357,6 +357,22 @@ std::string molecular_of(const SpeciesTable &table, const std::vector<Shown> &ke
 	return side_text(sides[0], true) + " -> " + side_text(sides[1], true);
 }
 
+// (Stage 1766) one substance passing between solid, liquid and gas and nothing else: the gas it gives off or takes up, g/s
+// (nought between solid and liquid: no balance reads that); none for a reaction or anything dissolved (a trace of an ion or a
+// dye is seen by its colour or a meter)
+std::optional<double> gas_grams(const SpeciesTable &table, const std::vector<Shown> &kept) {
+	double gas = 0.0;
+	for (const Shown &t : kept) {
+		if (t.formula != kept.front().formula || t.phase == Phase::Aqueous || t.species.empty()) {
+			return std::nullopt;
+		}
+		if (t.phase == Phase::Gas) {
+			gas = std::max(gas, std::fabs(t.mol_s) * static_cast<double>(table.molar_mass_ug(SpeciesId{ t.species.front() })) * 1e-6);
+		}
+	}
+	return kept.empty() ? std::nullopt : std::optional<double>(gas);
+}
+
 // a sign's size: its largest shown term's change, mol/s
 double most_told(const std::vector<Shown> &kept) {
 	double most = 0.0;
@@ -778,7 +794,46 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 	for (const auto &[s, n] : ions_held) {
 		ions_total[table.species(SpeciesId{ s }).charge > 0 ? 1 : 0] += hub(s) ? 0.0 : n;
 	}
-	std::vector<std::pair<ReactionSign, double>> told;
+	// (Stage 1766) a change of phase no instrument there reads in READ_MINUTES: neither its gas's mass, by the finest balance
+	// that carries the vessel with all it holds (none leaves a sealed one), nor its heat over its contents' heat capacity (at
+	// the vessel's own temperature: ice melting at 0 C takes 6010 J/mol, where the table's 25 C has 6947)
+	const auto unread = [&](const std::vector<Shown> &kept, const Group &g) {
+		const std::optional<double> grams = gas_grams(table, kept);
+		const double read_s = ReactionSign::READ_MINUTES * 60.0;
+		if (!grams || !g.known) {
+			return false;
+		}
+		if (*grams > 0.0 && !v.sealed) {
+			double load_g = 0.0, load_cm3 = 0.0; // (its own contents, its glass among them, are the view's already)
+			for (const SubstanceView &row : v.contents) {
+				load_g += row.g;
+			}
+			if (v.holds >= 0) {
+				load_of(v.holds, load_g, load_cm3);
+			}
+			const instruments::Balance *scale = instruments::finest_balance(load_g);
+			if (scale != nullptr && *grams * read_s >= scale->readability_g) {
+				return false;
+			}
+		}
+		double watts = 0.0;
+		for (const auto &[s, d] : g.net) {
+			const SpeciesDef &def = table.species(SpeciesId{ s });
+			watts -= d * (def.hf + def.cp * (v.celsius + 273.15 - chem::T0));
+		}
+		double capacity = 0.0; // J/K, of its cells
+		for (const CellId c : cells) {
+			const chem::Thermal t = chem::thermal_state(table, world().snapshot_cell(c), &world().meta(c));
+			capacity += t.defined ? t.heat_capacity : 0.0;
+		}
+		return std::fabs(watts) * read_s < instruments::thermometer().resolution * capacity;
+	};
+	struct Told {
+		ReactionSign sign;
+		double size = 0.0; // its largest term's change, mol/s
+		bool unread = false;
+	};
+	std::vector<Told> told;
 	for (Group &g : groups) {
 		ReactionSign sign;
 		for (const auto &[s, d] : g.net) {
@@ -891,23 +946,24 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		sign.running = share >= 0.0 && turns >= std::max(ReactionSign::RUNNING_SHARE * has, ReactionSign::LEAST_MOL_MINUTE);
 		// its size: its largest term's change, mol/s (Stage 1531: told only where an instrument there would read it)
-		told.emplace_back(std::move(sign), most_told(kept));
+		const bool too_slight = !tell_all && unread(kept, g);
+		told.push_back(Told{ std::move(sign), most_told(kept), too_slight });
 	}
 	// (Stage 1531) told where its amount or its heat is a TOLD_SHARE of its vessel's largest, and an instrument would read it;
 	// (Stage 1542) one judged too small keeps its amount and is told again only after it has grown by TOLD_GROWTH
 	double largest_of_all = 0.0, largest_watts = 0.0;
-	for (const auto &[sign, size] : told) {
+	for (const auto &[sign, size, slight] : told) {
 		largest_of_all = std::max(largest_of_all, size);
 		largest_watts = std::max(largest_watts, sign.watts ? std::fabs(*sign.watts) : 0.0);
 	}
-	for (auto &[sign, size] : told) {
+	for (auto &[sign, size, slight] : told) {
 		std::string key = std::to_string(cells.empty() ? -1 : cells.front().index) + "|";
 		for (const std::string &r : sign.reactions) {
 			key += r + " ";
 		}
 		const bool small_amount = size < ReactionSign::TOLD_SHARE * largest_of_all;
 		const bool small_heat = !sign.watts || std::fabs(*sign.watts) < ReactionSign::TOLD_SHARE * largest_watts;
-		bool too_small = size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || (small_amount && small_heat);
+		bool too_small = slight || size * 60.0 < ReactionSign::LEAST_MOL_MINUTE || (small_amount && small_heat);
 		const auto before = sign_untold.find(key);
 		if (!tell_all && !too_small && before != sign_untold.end() && size < ReactionSign::TOLD_GROWTH * before->second) {
 			too_small = true; // (it was too small a moment ago: not told for as much as it has moved since)

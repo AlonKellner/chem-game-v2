@@ -277,6 +277,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1768.1 (2026-12-30, Stage 1766; a change of phase no instrument reads is not told)
+
+- `docs/TDD_1766_SLIGHT_STEAM.md`, GAME_SPEC §13.24. An ice bath that starts at 0 C told its steam condensing for nine
+  seconds while its freezing turned to melting. A substance only changing its phase is now told where the finest
+  balance that carries the vessel, or the thermometer, would read it within ten lab minutes. No record moves.
+- The tutorial "separate" says at its pour that the liquid is poured off the powder, as it is.
+- The loose balloon of puzzles 20 and 35 lies where its flask stands, no more half under the bottom bar.
+
 ## 0.1768.0 (2026-12-31, Stage 1768; a funnel on a flask wears its labels)
 
 - `docs/TDD_1768_FUNNEL_LABELS.md`. A vessel on a mouth (a filter funnel on a flask) shows its labels, the goal's among them, as one on
