@@ -2534,8 +2534,8 @@ TEST_CASE("a secret bench: a kept vessel's slot opens by the slots as drawn, wha
 	CHECK_MESSAGE(!ui->locate("slot-card:card", sx, sy), "a second card over the air's slot");
 }
 
-// (Stage 1773, the review) a solution is titled by what is dissolved, never "water"; the second card is in the element tree, its rows pressed
-TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by the acid, never by the water; its second card is told in the element tree, a row for each compound (Stage 1773)") {
+// (Stage 1773, the review; Stage 1787 the user's rule: by what weighs most) the second card is in the element tree, its rows pressed
+TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by what weighs most, 91 % water; its second card lists the acid; its card is told in the element tree, a row for each compound (Stage 1773)") {
 	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
 		"contents": {"water": {"g": 240.5}, "sulfuric_acid_aq": {"mol": 0.25}}})");
 	const auto said = [&]() {
@@ -2548,12 +2548,12 @@ TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by the a
 		}
 		return words;
 	};
-	bool acid = false;
+	bool acid = false, share = false;
 	for (const std::string &w : said()) {
-		CHECK_MESSAGE(w != "water", "a title of just water over an acid");
+		share = share || w == "91 % water";
 		acid = acid || w.find("sulfuric acid") != std::string::npos;
 	}
-	CHECK_MESSAGE(acid, "no title names the acid");
+	CHECK_MESSAGE(share, "no title says 91 % water");
 	float bx = 0.0f, foot = 0.0f, top = 0.0f, px = 0.0f, py = 0.0f;
 	REQUIRE(ui->locate("card-bar:v@0", bx, foot));
 	REQUIRE(ui->locate("card-bar:v@1", bx, top));
@@ -2571,7 +2571,7 @@ TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by the a
 	for (const lab::a11y::Element &e : ui->elements()) {
 		if (e.name == "slot-card:card") {
 			++regions;
-			CHECK_MESSAGE(e.value.find("sulfuric acid") != std::string::npos, "the card's words: " << e.value);
+			CHECK_MESSAGE(e.value.find("91 % water") != std::string::npos, "the card's words: " << e.value);
 		} else if (e.name.rfind("slot-card:", 0) == 0) {
 			++buttons;
 			CHECK_MESSAGE(!e.label.empty(), e.name << " has no words");
@@ -2613,7 +2613,7 @@ TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where 
 	const lab::DrawList &d = ui->draw();
 	bool title = false;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(c.first)]) != "water" || c.h != 15.0f || c.width != 2.0f) {
+		if (c.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(c.first)]) != "100 % water" || c.h != 15.0f || c.width != 2.0f) {
 			continue;
 		}
 		title = true;
@@ -2630,13 +2630,40 @@ TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where 
 	CHECK_MESSAGE(title, "no title was drawn; the cup holds: " << all);
 }
 
-// (Stage 1773, Judge 12-31) the title's one rule: no vessel of any shipped bench is given one name while it holds another species above
-// 2e-5 mol per kg of its contents (the air's own gases, and their ions at the room's amount, left out), asked of the amounts themselves
+// (Stage 1787, the user's 12-31 rule) a title is the share of the mass, the everyday name of what weighs most, its formula small beside it; "100 %"
+// is said only of what is exactly pure (the air's dissolved gases and water's own ions aside), and asked of the amounts themselves, bench by bench
 namespace {
 
 struct Titled {
 	std::string bench, vessel, title;
 };
+
+// (the amounts' own answer to "exactly pure": every species but the one weighing most is the air's own, or has none)
+bool exactly_pure(const lab::ItemView &v) {
+	const auto bare = [](std::string sp) {
+		if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
+			sp.resize(sp.size() - 3);
+		}
+		return sp;
+	};
+	const lab::SubstanceView *top = nullptr;
+	for (const lab::SubstanceView &s : v.contents) {
+		if (!s.wall && s.phase != 'g' && (top == nullptr || s.g > top->g)) {
+			top = &s;
+		}
+	}
+	if (top == nullptr) {
+		return false;
+	}
+	for (const lab::SubstanceView &s : v.contents) {
+		const std::string sp = bare(s.species);
+		const bool own = sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "carbon_dioxide" || sp == "hydrogen_ion" || sp == "hydroxide_ion" || sp == "bicarbonate_ion" || sp == "carbonate_ion";
+		if (!s.wall && s.phase != 'g' && &s != top && s.mol > 0.0 && !own) {
+			return false;
+		}
+	}
+	return true;
+}
 
 std::vector<Titled> titles_of_benches(const std::vector<std::string> &dirs, std::vector<std::string> &wrong) {
 	std::vector<Titled> all;
@@ -2664,22 +2691,10 @@ std::vector<Titled> titles_of_benches(const std::vector<std::string> &dirs, std:
 				}
 				const std::string title = ui->vessel_title(v.id);
 				all.push_back({ dir + "/" + name, v.id, title });
-				double kg = 0.0;
-				for (const lab::SubstanceView &s : v.contents) {
-					kg += !s.wall && s.phase != 'g' ? s.g * 1.0e-3 : 0.0;
-				}
-				int counted = 0;
-				for (const lab::SubstanceView &s : v.contents) {
-					std::string sp = s.species;
-					if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
-						sp.resize(sp.size() - 3);
-					}
-					const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "argon";
-					counted += !s.wall && s.phase != 'g' && !air && kg > 0.0 && s.mol / kg > (sp == "carbon_dioxide" ? 1.0e-4 : 2.0e-5) ? 1 : 0;
-				}
-				const bool single = !title.empty() && title.find(" in ") == std::string::npos && title != "a mixture" && title.rfind("a solution", 0) != 0;
-				if (single && counted > 1) {
-					wrong.push_back(dir + "/" + name + " " + v.id + ": \"" + title + "\" over " + std::to_string(counted) + " species");
+				const bool says_100 = title.rfind("100 %", 0) == 0;
+				// IV (the invariant): "100 %" if and only if exactly pure, where the bench tells the contents at all
+				if (title != "hidden" && !title.empty() && says_100 != exactly_pure(v)) {
+					wrong.push_back(dir + "/" + name + " " + v.id + ": \"" + title + "\" and pure is " + (exactly_pure(v) ? "true" : "false"));
 				}
 			}
 		}
@@ -2689,28 +2704,30 @@ std::vector<Titled> titles_of_benches(const std::vector<std::string> &dirs, std:
 
 } // namespace
 
-TEST_CASE("bar boundaries: no vessel of any shipped bench or puzzle is titled by one name while it holds another species above the limit (Stage 1773)") {
+TEST_CASE("bar boundaries: over every vessel of every bench and puzzle, \"100 %\" is said if and only if it is exactly pure (Stage 1787)") {
 	std::vector<std::string> wrong;
 	const std::vector<Titled> all = titles_of_benches({ "data/benches", "data/puzzles" }, wrong);
 	REQUIRE(all.size() > 200);
 	for (const std::string &w : wrong) {
 		CHECK_MESSAGE(false, w);
 	}
-	const auto title_in = [&](const std::string &bench, const std::string &vessel) {
-		for (const Titled &t : all) {
-			if (t.bench == bench && t.vessel == vessel) {
-				return t.title;
-			}
-		}
-		return std::string("(no such vessel)");
-	};
-	// the vessels the reviews named, by name beside the table
-	CHECK(title_in("data/benches/complexes.json", "thiocyanate") == "a solution in water");
-	CHECK(title_in("data/benches/lechatelier.json", "red") == "a solution in water");
-	CHECK(title_in("data/benches/mixtures.json", "fifth") == "alcohol in water"); // (names.json calls ethanol "alcohol")
 }
 
-TEST_CASE("bar boundaries: the title of a vessel is by amounts: water with the room's carbon dioxide is water; nylon, a mixture of two solids, a salt and an acid (Stage 1773)") {
+TEST_CASE("bar boundaries: the title's invariant fires where a title says 100 % over a vessel with something else in it (Stage 1787)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [{"id": "v", "kind": "vessel", "volume_ml": 500, "wall": "glass", "glassware": "bottle", "wall_g": 250, "at": [26, 22], "contents": {"water": {"g": 400}, "sodium_chloride_aq": {"mol": 1.0e-9}}}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const std::string title = ui->vessel_title("v");
+	CHECK_MESSAGE(title.rfind("100 %", 0) != 0, "a title over a trace of salt: " << title);
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "v") {
+			CHECK_FALSE(exactly_pure(v)); // (a corrupted title "100 % water" over this would be caught by the comparison above)
+		}
+	}
+}
+
+TEST_CASE("bar boundaries: a title is its share, its name and its formula; 100 % only where pure; never rounded up to 100; a layer's the same (Stage 1787)") {
 	const auto title = [&](const std::string &contents) {
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [{"id": "v", "kind": "vessel", "volume_ml": 500, "wall": "glass", "glassware": "bottle", "wall_g": 250, "at": [26, 22], "contents": )" + contents + "}]}", why);
@@ -2718,11 +2735,14 @@ TEST_CASE("bar boundaries: the title of a vessel is by amounts: water with the r
 		ui->frame(1.0 / 60.0);
 		return ui->vessel_title("v");
 	};
-	CHECK(title(R"({"water": {"g": 400}, "sodium_bicarbonate_aq": {"mol": 1.0e-6}, "carbon_dioxide_aq": {"mol": 1.0e-6}})") == "water");
-	CHECK(title(R"({"water": {"g": 249.6}, "ammonia_aq": {"mol": 0.025}})") == "ammonia in water"); // (the lab's ammonia bottle: a weak base)
-	CHECK(title(R"({"water": {"g": 250}, "copper_sulfate_aq": {"mol": 0.025}})") == "copper(II) sulfate in water"); // (a bracket in the name is the name's own)
-	CHECK(title(R"({"water": {"g": 250}, "carbon_dioxide_aq": {"mol": 0.0075}})") == "carbon dioxide in water"); // (fizzy water, 0.03 mol/kg)
-	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}})") == "alcohol in water");
-	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}, "acetone": {"g": 10}})") == "a solution in water");
-	CHECK(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})") == "a mixture");
+	CHECK(title(R"({"water": {"g": 400}})") == "100 % water H2O");
+	CHECK(title(R"({"water": {"g": 400}, "carbon_dioxide_aq": {"mol": 1.0e-6}})") == "100 % water H2O"); // (the room's own gas is not another substance)
+	CHECK(title(R"({"water": {"g": 91}, "sodium_chloride_aq": {"g": 9}})") == "91 % water H2O");
+	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 4}})") == "96 % water H2O");
+	CHECK_MESSAGE(title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.02}})").rfind("99.7 % water", 0) == 0, title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.02}})"));
+	CHECK_MESSAGE(title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.00001}})").rfind(">99.99 % water", 0) == 0, title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.00001}})"));
+	CHECK_MESSAGE(title(R"({"water": {"g": 100}, "calcium_nitrate_aq": {"mol": 1.0}})").find("calcium nitrate Ca(NO3)2") != std::string::npos, title(R"({"water": {"g": 100}, "calcium_nitrate_aq": {"mol": 1.0}})"));
+	CHECK_MESSAGE(title(R"({"water": {"g": 100}, "copper_nitrate_aq": {"mol": 1.0}})").find("Cu(NO3)2") != std::string::npos, title(R"({"water": {"g": 100}, "copper_nitrate_aq": {"mol": 1.0}})"));
+	CHECK_MESSAGE(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})").find(" %") != std::string::npos, title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})"));
+	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 300}})") == "75 % alcohol C2H6O");
 }

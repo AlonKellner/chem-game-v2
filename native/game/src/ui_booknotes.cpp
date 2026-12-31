@@ -771,101 +771,150 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 	return true; // (on the card, between its rows: taken, so nothing under it is pressed)
 }
 
-// (Stage 1773) a layer's (or a vessel's) contents title, by contents_title's one rule (by amounts); "" where nothing is in it
-// (Stage 1773) the title a vessel's hover card has above it, as painted and as the tree tells it: "" where none, or the bench hides the contents
-std::string Ui::Impl::vessel_title(const ItemView &v) const {
-	if (view.secret && view.limits.hides(v.id, "contents")) {
-		return std::string();
+// (Stage 1787) a contents title (a vessel's, a layer's): "" where nothing is in it, "hidden" where the bench withholds the contents
+Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v) const {
+	if (view.instruments || (view.secret && view.limits.hides(v.id, "contents"))) {
+		return Title{ std::string(), "hidden", std::string() };
 	}
 	std::vector<SubstanceView> in;
-	for (const SubstanceView &s : view.instruments ? std::vector<SubstanceView>{} : v.contents) {
-		if (!s.wall && s.phase != 'g') { // (the title's rule is by amount, 2e-5 mol/kg: no cut of traces by mass here)
+	for (const SubstanceView &s : v.contents) {
+		if (!s.wall && s.phase != 'g') { // (a solid under the water is part of the vessel's whole)
 			in.push_back(s);
 		}
 	}
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
-	return contents_title(v, in);
+	return contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
 }
 
-std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in) const {
-	if (in.empty()) {
-		return std::string();
+std::string Ui::Impl::share_words(double share) {
+	const double pct = share * 100.0;
+	char buf[32];
+	if (pct >= 99.999) {
+		return ">99.99 %"; // (never 100: that is said only of what is exactly pure)
 	}
-	// (Stage 1773, Judge 12-31) one rule, no lists of vessels: what counts is every species of ANY phase that is not the air's own gas
-	// and stands above 2e-5 mol per kg of the contents (the room's CO2 and its ions, ~2.5e-6, fall under by amount, not by name).
-	// One counts: its name. Water and one more: "X in water" (a salt's ions together are the one salt, where made_label knows it).
-	// Anything else: "a solution in water" where water is the most, else "a mixture". Never one name for a mixture.
-	constexpr double LIMIT_MOL_PER_KG = 2.0e-5;
-	double total_g = 0.0;
-	for (const SubstanceView &s : in) {
-		total_g += s.g;
+	if (pct >= 99.99) {
+		std::snprintf(buf, sizeof buf, "%.2f %%", std::floor(pct * 100.0) / 100.0);
+	} else if (pct >= 99.0) {
+		std::snprintf(buf, sizeof buf, "%.1f %%", std::floor(pct * 10.0) / 10.0);
+	} else {
+		std::snprintf(buf, sizeof buf, "%.0f %%", std::min(std::round(pct), 98.0));
 	}
+	return buf;
+}
+
+Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden) const {
+	// (Stage 1787, the user's 12-31 rule) one rule for a vessel and a layer: the species with the most mass, its share of the mass of
+	// everything in (a solid too), its everyday name, its formula small beside it. "100 %" is said only where nothing else is in it at all
+	// but the air's dissolved gases and the water's own ions; anything else, however little, is under: 99.9 %, 99.99 %, >99.99 %.
 	const auto bare = [](std::string sp) { // (the air's gases dissolved are named "oxygen_aq" and so on)
 		if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
 			sp.resize(sp.size() - 3);
 		}
 		return sp;
 	};
+	// (what the room's air puts in water, and water's own ions: not another substance)
+	const auto air_own = [&](const std::string &sp) {
+		return sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "carbon_dioxide" || sp == "hydrogen_ion" || sp == "hydroxide_ion" || sp == "bicarbonate_ion" || sp == "carbonate_ion";
+	};
+	// the entries that weigh: each undissolved species on its own, water on its own, and what is dissolved in it (a salt's ions together)
+	// as the one unit made_label names, where it does; else each species of it alone
+	struct Entry {
+		double g = 0.0;
+		std::string name, formula;
+		const SubstanceView *one = nullptr;
+	};
+	std::vector<Entry> entries;
+	std::vector<SubstanceView> dissolved;
+	bool pure = true;
+	const SubstanceView *biggest = nullptr;
+	for (const SubstanceView &s : in) {
+		if (s.mol <= 0.0 && s.g <= 0.0) {
+			continue;
+		}
+		biggest = biggest == nullptr || s.g > biggest->g ? &s : biggest;
+		if (s.phase == 'a' && bare(s.species) != "water" && !air_own(bare(s.species))) {
+			dissolved.push_back(s);
+		} else if (!(air_own(bare(s.species)))) {
+			entries.push_back(Entry{ s.g, std::string(), s.formula, &s });
+		}
+	}
 	const auto name_of = [&](const std::string &species) {
 		cards::Content of;
 		return cards::content_of("name:" + bare(species), lab_table(), of) ? of.label : bare(species);
 	};
-	std::vector<SubstanceView> counted;
-	for (const SubstanceView &s : in) {
-		const std::string sp = bare(s.species);
-		// (the air's own gases stand dissolved at their saturation: nitrogen, oxygen, argon never count; carbon dioxide, ~1.4e-5 mol/kg
-		// saturated in room air, counts from 1e-4: fizzy water is "carbon dioxide in water")
-		const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "argon";
-		const double limit = sp == "carbon_dioxide" ? 1.0e-4 : LIMIT_MOL_PER_KG;
-		if (!air && total_g > 0.0 && s.mol / (total_g * 1.0e-3) > limit) {
-			counted.push_back(s);
-		}
+	for (Entry &e : entries) {
+		e.name = name_of(e.one->species);
 	}
-	if (counted.empty()) { // (only the air's gases and traces: what there is the most of)
-		return name_of(in.front().species);
-	}
-	if (counted.size() == 1) {
-		return name_of(counted.front().species);
-	}
-	const auto water_at = std::find_if(counted.begin(), counted.end(), [&](const SubstanceView &s) { return bare(s.species) == "water"; });
-	if (water_at == counted.end()) {
-		return "a mixture";
-	}
-	const bool others_dissolved = std::all_of(counted.begin(), counted.end(), [&](const SubstanceView &s) { return &s == &*water_at || s.phase == 'a'; });
-	if (others_dissolved) { // (made_label's unit: "copper(II) sulfate in water (0.1 M)" without its strength)
-		ItemView t = v;
+	if (!dissolved.empty()) {
+		bool grouped = false;
+		ItemView t = v; // (its kind and table: made_label asks both)
 		t.label.clear();
-		t.contents = counted;
-		const std::string made = made_label(t);
-		// (made_label writes "everyday (scientific, FORMULA) in water" or "scientific (FORMULA) in water": the name is what stands before the
-		// last " (" of the part before " in water"; a bracket inside a name, copper(II), is not preceded by a space)
-		if (const size_t at_in = made.rfind(" in water"); at_in != std::string::npos && at_in + 9 == made.size()) {
-			const std::string unit = made.substr(0, at_in);
-			const size_t open = unit.rfind(" (");
-			return (open != std::string::npos && unit.back() == ')' ? unit.substr(0, open) : unit) + " in water";
-		}
-		if (!made.empty()) {
-			return made;
-		}
-	}
-	if (others_dissolved) { // (a weak acid or base: its own ions stand beside it, 80 % or more of what is dissolved is the one species)
-		double dissolved = 0.0;
-		const SubstanceView *main = nullptr;
-		for (const SubstanceView &s : counted) {
-			if (&s != &*water_at) {
-				dissolved += s.mol;
-				main = main == nullptr || s.mol > main->mol ? &s : main;
+		t.contents = dissolved;
+		for (const SubstanceView &s : in) { // (made_label names "X in water": the water stands in it)
+			if (bare(s.species) == "water") {
+				t.contents.push_back(s);
 			}
 		}
-		if (main != nullptr && main->mol >= 0.8 * dissolved) {
-			return name_of(main->species) + " in water";
+		const std::string made = made_label(t);
+		const size_t at_in = made.rfind(" in water");
+		const size_t open = made.rfind(" (", at_in);
+		if (at_in != std::string::npos && at_in + 9 == made.size() && open != std::string::npos && made[at_in - 1] == ')') {
+			std::string inside = made.substr(open + 2, at_in - open - 3);
+			if (const size_t comma = inside.rfind(", "); comma != std::string::npos) {
+				inside = inside.substr(comma + 2);
+			}
+			double g = 0.0;
+			for (const SubstanceView &d : dissolved) {
+				g += d.g;
+			}
+			entries.push_back(Entry{ g, made.substr(0, open), inside, nullptr });
+			grouped = true;
+		}
+		if (!grouped) {
+			for (const SubstanceView &d : dissolved) {
+				entries.push_back(Entry{ d.g, name_of(d.species), d.formula, &d });
+			}
 		}
 	}
-	if (counted.size() == 2) {
-		return name_of((&*water_at == &counted.front() ? counted.back() : counted.front()).species) + " in water";
+	const Entry *top = nullptr;
+	for (const Entry &e : entries) {
+		top = top == nullptr || e.g > top->g ? &e : top;
 	}
-	const bool water_most = std::all_of(counted.begin(), counted.end(), [&](const SubstanceView &s) { return s.g <= water_at->g; });
-	return water_most ? "a solution in water" : "a mixture";
+	if (top == nullptr) { // (only the air's own: what weighs most of it)
+		if (biggest == nullptr) {
+			return Title{};
+		}
+		return Title{ strength_hidden ? std::string("? %") : std::string("100 %"), name_of(biggest->species), biggest->formula };
+	}
+	for (const Entry &e : entries) {
+		pure = pure && (&e == top);
+	}
+	double total_g = 0.0; // (what weighs: not the air's gases dissolved, nor water's own ions, which "pure" lets stand)
+	for (const Entry &e : entries) {
+		total_g += e.g;
+	}
+	Title t;
+	t.name = top->name;
+	t.formula = top->formula;
+	t.share = strength_hidden ? std::string("? %") : pure ? std::string("100 %") : share_words(top->g / total_g);
+	return t;
+}
+
+float Ui::Impl::title_width(const Title &t, float size) const {
+	float w = static_cast<float>(lab::typeset::width(t.share.empty() ? t.name : t.share + " " + t.name, size, lab::typeset::Face::Bold));
+	if (!t.formula.empty()) {
+		w += 4.0f + static_cast<float>(lab::typeset::width(t.formula, size * 0.72f, lab::typeset::Face::Regular));
+	}
+	return w;
+}
+
+void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t colour, float size) {
+	const std::string lead = t.share.empty() ? t.name : t.share + " " + t.name;
+	bold(x, baseline, lead, colour, size);
+	if (!t.formula.empty()) { // (small, and low: the formula as a subscript beside the name)
+		const float w = static_cast<float>(lab::typeset::width(lead, size, lab::typeset::Face::Bold));
+		text(x + w + 4.0f, baseline + size * 0.22f, t.formula, DIM, size * 0.72f);
+	}
 }
 
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
@@ -899,8 +948,10 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 		in.clear();
 	}
 	const std::string which = hidden ? std::string() : one ? std::string() : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
-	const std::string named = hidden ? std::string("hidden") : contents_title(v, in);
-	const std::string title = !named.empty() ? named : one ? std::string("its liquid") : which;
+	// (Stage 1787) a layer's title is its own, by the one rule; the instruments' bench withholds it too, as "hidden"
+	const bool withheld = hidden || view.instruments;
+	const Title named = withheld ? Title{ std::string(), "hidden", std::string() } : contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
+	const Title title = !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : which, std::string() };
 	const std::string sub = !named.empty() && !which.empty() ? which : std::string();
 	constexpr size_t MOST_ROWS = 8;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
@@ -915,7 +966,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	}
 	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
-	float widest = wide(title, 15.0f, lab::typeset::Face::Bold);
+	float widest = title_width(title, 15.0f);
 	widest = std::max(widest, wide(sub, 13.0f, lab::typeset::Face::Regular));
 	for (const auto &r : rows) {
 		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
@@ -929,7 +980,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float x = right ? first.x + first.w + 4.0f : std::max(48.0f, first.x - 4.0f - w);
 	const float y = std::clamp(slot_card.slot_y - h / 2.0f, 72.0f, 1064.0f - h);
 	slot_card.at = Rect{ x, y, w, h };
-	slot_card.words = title + (sub.empty() ? std::string() : "; " + sub) + (in.size() > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string());
+	slot_card.words = title.words() + (sub.empty() ? std::string() : "; " + sub) + (in.size() > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string());
 	const float col_l = bar.left + BAR_W, col_r = bar.left + BAR_FULL + 6.0f;
 	const float way_l = std::min(col_l, x), way_r = std::max(col_r, x + w), reach = 14.0f;
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
@@ -942,7 +993,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 		}
 		return r.size() < t.size() ? r + "." : r;
 	};
-	bold(x + PAD, y + PAD + 17.0f, fit(title, 15.0f, lab::typeset::Face::Bold), INK, 15);
+	paint_title(x + PAD, y + PAD + 17.0f, title, INK, 15.0f);
 	float ty = y + PAD + ROW_H;
 	if (!sub.empty()) {
 		text(x + PAD, y + PAD + ROW_H + 9.0f, fit(sub, 13.0f, lab::typeset::Face::Regular), DIM, 13);
@@ -1156,11 +1207,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar_hides_mL = false;
 			hud_bars.emplace_back(i, bar);
 			paint_slot_card(i, Rect{ x, y, w, h });
-			if (bar_only && !(view.secret && view.limits.hides(v.id, "contents"))) {
+			if (bar_only) {
 				// (Stage 1773) the contents title stands above the vessel while its card shows; no standing label (it goes with the card)
-				const std::string name = vessel_title(v);
+				const Title name = vessel_title(v);
 				if (!name.empty()) {
-					const float tw = static_cast<float>(lab::typeset::width(name, 15.0f, lab::typeset::Face::Bold)), pw = tw + 20.0f;
+					const float tw = title_width(name, 15.0f), pw = tw + 20.0f;
 					Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
 					// (Judge, the user's 12-27 word) where the title's place meets a drawn label's rectangle, it stands directly above that label
 					// (the label's x), by the label's own alpha so it eases in and out with the label (no jump); again for the next one up
@@ -1180,7 +1231,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 						pill.y += (std::max(lr.y - pill.h - 4.0f, 8.0f) - pill.y) * hit->alpha;
 					}
 					floating_card(pill);
-					bold(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15);
+					paint_title(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15.0f);
 				}
 			}
 		}

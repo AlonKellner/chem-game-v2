@@ -213,3 +213,32 @@ TEST_CASE("black card: the free lab's supplies hold it (Stage 1026)") {
 	}
 	CHECK(held);
 }
+
+TEST_CASE("black card: a tube on it is drawn with it while a hand carries it (Stage 1787)") {
+	auto ui = open(on_card());
+	must(*ui, R"({"do": "load", "black_card": "holder", "item": "tube", "place": 3})");
+	frames(*ui, 30);
+	float cx = 0, cy = 0, tx = 0, ty = 0, tx2 = 0, ty2 = 0;
+	REQUIRE(reach::locate(*ui, "item:holder", cx, cy));
+	REQUIRE(reach::locate(*ui, "item:tube", tx, ty));
+	const Body was = body(ui->optics(), lab::optics_body(ui->optics(), "tube"));
+	ui->pointer(cx, cy, false);
+	ui->frame(1.0 / 30.0);
+	ui->pointer(cx, cy, true);
+	ui->frame(1.0 / 30.0);
+	ui->pointer(cx, cy, false); // (a click takes it up, as for the tube)
+	ui->frame(1.0 / 30.0);
+	for (int k = 1; k <= 12; ++k) {
+		ui->pointer(cx + 8.0f * static_cast<float>(k), cy - 6.0f * static_cast<float>(k), false);
+		ui->frame(1.0 / 30.0);
+	}
+	float hx = 0, hy = 0;
+	REQUIRE(reach::locate(*ui, "item:holder", hx, hy));
+	REQUIRE(reach::locate(*ui, "item:tube", tx2, ty2));
+	INFO("card from " << cx << "," << cy << " to " << hx << "," << hy << "; tube from " << tx << "," << ty << " to " << tx2 << "," << ty2);
+	const Body now = body(ui->optics(), lab::optics_body(ui->optics(), "tube"));
+	INFO("tube body " << was.x << "," << was.y << " to " << now.x << "," << now.y);
+	CHECK(std::abs(now.x - was.x) + std::abs(now.y - was.y) > 0.5);
+	(void)tx2; (void)ty2; (void)hx; (void)hy;
+	// // it went with the card, not left standing
+}

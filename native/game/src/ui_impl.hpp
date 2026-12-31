@@ -2652,8 +2652,18 @@ struct Ui::Impl {
 		}
 		return false;
 	}
-	std::string vessel_title(const ItemView &v) const; // (Stage 1773) the title above a vessel's hover card
-	std::string contents_title(const ItemView &v, const std::vector<SubstanceView> &in) const; // (Stage 1773) one rule by amounts (2e-5 mol/kg): one species its name, water and one more "X in water", else a solution or a mixture; "" none
+	// (Stage 1787, the user's 12-31 rule) a contents title: its share of the mass, the everyday name of what weighs most, its formula small
+	// and low beside it: "90 % water" with H2O; "hidden" where the bench withholds the contents; "? %" where only the strength is withheld
+	struct Title {
+		std::string share, name, formula;
+		std::string words() const { return (share.empty() ? std::string() : share + " ") + name + (formula.empty() ? std::string() : " " + formula); }
+		bool empty() const { return share.empty() && name.empty(); }
+	};
+	Title vessel_title(const ItemView &v) const; // the title above a vessel's hover card
+	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false) const; // by the share of the mass (GAME_SPEC 13.1)
+	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
+	float title_width(const Title &t, float size) const;
+	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);

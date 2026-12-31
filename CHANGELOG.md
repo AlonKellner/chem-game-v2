@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1787; a vessel's title is its purity share, name and formula)
+
+- `docs/TDD_1787_TITLE_SHARE.md`. The contents title reads "90 % water H2O" (share of all the contents, everyday name, formula small); "100 %" is written only for a vessel with nothing else in it (an invariant over every vessel of every bench and puzzle, with a self-test); a withheld title says "hidden". A tube in a rack or on a black card is drawn with it in a hand.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

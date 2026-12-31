@@ -2295,7 +2295,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 
 auto Ui::Impl::holder_of(int index) const -> int {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : v.place == "bench" && v.held_by >= 0 && v.held_by < static_cast<int>(view.items.size()) ? v.held_by : -1; // (Stage 1787: a tube in a rack goes with the rack in a hand)
 	return on == index ? -1 : on;
 }
 
