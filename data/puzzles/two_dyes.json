@@ -402,7 +402,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 42
+					"value": 40
 				},
 				{
 					"quantity": {

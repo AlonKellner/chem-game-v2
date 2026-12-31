@@ -3282,6 +3282,8 @@ struct Ui::Impl {
 		bool met = false, gone = false; // gone: no longer worn, fading where it was
 		float w = 0.0f, h = 0.0f, dx = 0.0f, dy = 0.0f, ax = 0.0f, ay = 0.0f, alpha = 0.0f, tick = 0.0f;
 		bool ringed = false; // the pair's ring of chips lies over it
+		float full_w = 0.0f; // (Stage 1781) a goal's label whole; `shortened`: only its tab stands (the number and the sign), where the whole has no place over its own mouth
+		bool shortened = false;
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
@@ -3301,6 +3303,7 @@ struct Ui::Impl {
 	void follow_labels();
 	void paint_labels();
 	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
+	std::vector<Rect> label_keep_clear() const; // (Stage 1781) what placing keeps a label clear of: the checklist, the help card, the drawers
 	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
 	// (Stage 1246) a focused label's ring of actions: the label's name, the chip pressed to be read ("counts",
 	// "progress"), how far it has faded in; a closed one fades out where it was
@@ -4693,6 +4696,7 @@ struct Ui::Impl {
 		std::string words;
 		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
 		std::size_t terms = 0; // counted by this many terms: segments
+		float words_alpha = 1.0f; // (Stage 1781) the share of the words shown while a label widens from its tab or narrows to it
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);

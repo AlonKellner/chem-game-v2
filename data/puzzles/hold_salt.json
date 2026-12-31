@@ -247,7 +247,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 80
+					"value": 75
 				},
 				{
 					"quantity": {
@@ -271,7 +271,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 65
+					"value": 62
 				},
 				{
 					"quantity": {

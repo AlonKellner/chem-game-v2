@@ -570,9 +570,17 @@ def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time
     return gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say)
 
 
+def judged_as_landed(sha):
+    """(Stage 1789) What make ask, make review and the land make of SHA's gate: (verdict, its failures)."""
+    import train
+    verdict, _, _, note = train.own_gate(sha)
+    return verdict, note
+
+
 def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, say, whose="the branch's gate",
-                 now=time.time):
+                 now=time.time, judged=None):
     """(Stage 417) SHA's commit gate waited for (MOST seconds), said with its failures: 0 passed, 1 failed, 3 offline.
+    (Stage 1789) One that failed on main's own known failures alone passed, as it does for make ask and the land (JUDGED); they are named.
     (Stage 1516) A "none" while waited for is believed only after NONE_GRACE_S of it."""
     end, none_since = now() + most, None
     while not no_wait and now() < end and (state in ("queued", "running")
@@ -594,6 +602,10 @@ def gate_outcome(sha, head, state, url, no_wait, result, failures, sleep, most, 
                 say(f"remote: {w}")
         except (ci.Offline, OSError, ValueError, KeyError) as e:
             say(f"remote: its failures not read ({e})")
+        verdict, note = (judged or judged_as_landed)(sha)
+        if verdict == "main":
+            say(f"remote: PASSED but for main's own known failures ({note}): not this branch's to mend; make ask and the land take it as passed")
+            return 0
         return 1
     if state == "ok":  # (Stage 1458) what it left out is said, and kept by run (ci.run_failures)
         try:
@@ -1678,6 +1690,20 @@ def self_test_417():
     assert stage_state("s", runs=lambda s_: w("completed", "failure"), check=lambda s_: ("failed", "v")) == ("failed", "v")
 
 
+def self_test_1789():
+    """(Stage 1789) A gate red by main's known failures alone passed, and names them; one failure beside them, or none known, failed."""
+    def outcome(verdict):
+        said = []
+        rc = gate_outcome("h", "h", "failed", "u", False, None, lambda url: {"entries": {"lab": ["lab_tests.rekey.2"]}, "why": []}, None, 1, said.append,
+                          judged=lambda sha: (verdict, "lab_tests.rekey.2"))
+        return rc, said[-1]
+    rc, last = outcome("main")
+    assert rc == 0 and "PASSED but for main's own known failures (lab_tests.rekey.2)" in last, last
+    for verdict in ("failed", "records", None):
+        rc, last = outcome(verdict)
+        assert rc == 1 and "PASSED" not in last, (verdict, last)
+
+
 def self_test_723():
     """(Stage 723) The commit gate away: HEAD's where clean, a snapshot's where edited; asked on the branch where its
     pushed tip is that commit, else on a gate/ ref pushed, waited for and deleted; the branch never pushed."""
@@ -1925,9 +1951,11 @@ def self_test():
         def refused():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
+    globals()["judged_as_landed"] = lambda sha: ("failed", "")  # (Stage 1789: no made-up commit asked of GitHub)
     self_test_417()
     self_test_1481()
     self_test_1113()
+    self_test_1789()
     self_test_723()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):

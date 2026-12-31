@@ -933,6 +933,38 @@ def not_yet(t, d, out):
 BEFORE = json.dumps({"sessions": ["Flow", "Puzzle", "Year1", "Speed"], "trusted_models": ["claude-opus-", "claude-fable-"]})
 
 
+def looser(W, t, judge):
+    """(Stage 1788; the user, 2026-12-31) A test made looser by the Judge's own word where that is plain, and what stays the user's."""
+    files = {"native/tests/q.cpp": ['TEST_CASE("ui: a hint fades (Stage 9)") {', "\tCHECK(ms < 200);", "}", 'TEST_CASE("measured: salt dissolves (Stage 3)") {', "\tCHECK(g < 2);", "}",
+                                    "constexpr double kSlack = 2;", 'TEST_CASE("lab: whole (Stage 4)") {', "\tCHECK(x < 2);", "}", 'TEST_CASE("lab: named by the spec (Stage 5)") {', "\tCHECK(x < 2);", "}"],
+             "native/tests/ui.cpp": ['TEST_CASE("ui: a hint fades (Stage 9)") {', "\tCHECK(ms < 200);", "}"], "GAME_SPEC.md": ["the catalogue: `lab: named by", "  the spec`"]}
+    text_of = lambda file: files.get(file, [])
+    spoken = "\n".join(files["GAME_SPEC.md"])
+    p = lambda line, file="native/tests/q.cpp", was=("CHECK(ms < 100);",), now=("CHECK(ms < 200);",), **more: {"file": file, "line": line, "was": list(was), "now": list(now), **more}
+    for place, word in ((p(2), ""), (p(5), "measured: salt"), (p(7), "measured: salt"), (p(9), ""), (p(12), "named by the spec"), (p(2, record=True), "a record"), (p(1, W.KNOWN), "a known wrong"),
+                        (p(2, "native/tests/test_invariants.cpp"), "to their word"), (p(2, "native/core/src/smooth_law.cpp"), "to their word"), (p(2, now=("CHECK(ms < 200);", "* doctest::may_fail()")), "aside"),
+                        (p(2, was=('TEST_CASE("sweeps: heat (Stage 1)") {',), now=()), "sweeps: heat"), (p(2, was=("REQUIRE(check_C1(t).empty());",)), "check_C1"), (p(2, "native/tests/none.cpp"), "cannot be told")):
+        got = W.users_own(place, text_of, spoken)
+        assert (word in got) if word else got == "", (place, got)
+    assert "cannot be told" in W.users_own(p(2), text_of, ""), "judged with no document to go by"
+    # at one stage of its own: refused with half a reason and from another hand, then kept in its own list
+    branch, places = "stage-99999", [p(2, "native/tests/ui.cpp", hunk="h1", basis="main", why="listed"), p(5, hunk="h2", basis="main", why="listed")]
+    W.pend(branch, places, lambda put: 9998)
+    whole = "it was held under 100 ms and is held under 200 ms now: a hint that fades in 150 ms no longer fails, which nobody can see, as the step before it takes 500"
+    rule = lambda n, why=whole, by=judge: W.rule(branch, 9998, n, "reasonable", why=why, text_of=text_of, by=by)
+    for n, how, word in ((1, {"why": "nobody can see it"}, "says what it checked"), (1, {"why": whole.replace("100 ms", "a tenth")}, "both figures"), (1, {"why": whole.replace("fails", "matters")}, "no longer fails"),
+                         (1, {"why": "100 to 200: one of 150 no longer fails, and it is quite plain that it is so"}, "100 letters"), (1, {"by": {**judge, "name": "Flow"}}, "the Judge's alone"), (2, {}, "the user's own to allow")):
+        try:
+            rule(n, **how)
+            raise SystemExit(f"ruled reasonable: {how}")
+        except ValueError as err:
+            assert word in str(err), (word, err)
+    rule(1)
+    (row,) = W.no_less(0, time.time() + 9, "reasonable")
+    assert "ms < 100" in row and "ms < 200" in row and "why it is plain: it was held" in row and not [r for r in W.no_less(0, time.time() + 9) if branch in r], row
+    os.remove(W.path(branch))
+
+
 def after_landing(t, here, refused, taken):
     """(Stage 1786; the user, 2026-12-31) No stage needs a review before it lands; what one changes of main's tests waits for the Judge, each place."""
     import inbox
@@ -987,6 +1019,9 @@ def after_landing(t, here, refused, taken):
     for stood, stands, word in ((["CHECK(a < 0.2);", "CHECK(b);"], ["CHECK(a < 0.02);"], "checks taken out"), (["CHECK(a >= 3);"], ["CHECK(a >= 2);"], "a limit made wider"),
                            (["for (int k = 0; k < 100; ++k)"], ["for (int k = 0; k < 5; ++k)"], "fewer turns"), (["CHECK(a < 0.2);", "CHECK(b > 3);"], ["CHECK(a < 0.02);", "CHECK(b > 2);"], "a limit made wider"),
                            (["CHECK(a < 3);"], ["CHECK(a <= 2);"], "no line has"), (["CHECK(a >= 2);"], ["CHECK(a >= 3);"], ""), (["CHECK(a > -2);"], ["CHECK(a > -3);"], "a limit made wider"),
+                           (["CHECK(a == Approx(b).epsilon(0.02));"], ["CHECK(a == Approx(b).epsilon(0.2));"], "a limit made wider"), (["CHECK(a == Approx(b).epsilon(0.2));"], ["CHECK(a == Approx(b).epsilon(0.02));"], ""),
+                           (["CHECK(2 > a);"], ["CHECK(3 > a);"], "a limit made wider"), (["CHECK(3 < a);"], ["CHECK(2 < a);"], "a limit made wider"), (["CHECK(2 < a);"], ["CHECK(3 < a);"], ""),
+                           (["const double tolerance = 0.02;"], ["const double tolerance = 0.2;"], "a limit made wider"),
                            (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
         got = W.not_stricter(stood, stands, w)
         assert (word in got) if word else got == "", (stood, stands, got)
@@ -1001,11 +1036,74 @@ def after_landing(t, here, refused, taken):
             assert "the user's alone to accept" in str(err), err
     with open(W.path(branch), "w") as f:
         f.write(kept)
+    looser(W, t, judge)
     # what was refused put back, and the loosened number too: nothing is in the way; changed once more: asked anew
     t.put("back", {"native/tests/p.cpp": was.replace("0.2)", "0.02)")})
     taken(t.ask())
     t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
     refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    alike(t, refused, taken, judge)
+    in_hunks(t, refused, taken, judge)
+
+
+def alike(t, refused, taken, judge):
+    """(Stage 1788) Two changes alike are two places, in one case or in two; a refused one may be asked again; a pattern of the list taken out."""
+    import review_rulings as W
+    case = lambda name: f'TEST_CASE("{name}") {{\n\tx();\n\tCHECK(same(1));\n\ty();\n\tCHECK(same(1));\n}}\n'
+    whole = case("a") + case("b")
+    t.main("two alike", {"native/tests/r.cpp": whole})
+    t.git("checkout", "-q", "main")
+    cut = whole.replace("\ty();\n\tCHECK(same(1));\n", "\ty();\n", 1)
+    t.branch({"native/tests/r.cpp": cut})
+    branch = f"stage-{t.stage}"
+    n = R.ask_changed(branch, "HEAD")
+    why = "it checked same(1) twice in the case, it checks it once now and the call between them changes nothing"
+    W.rule(branch, n, 1, "refused", why=why, by=judge)
+    refused(t.ask(), "refused by the Judge")
+    W.save(branch, [{**p, "ruled_at": 1.0} for p in W.load(branch)])  # (the bench's commits are of an earlier day)
+    t.put("the mend", {"tools/mended.py": "x = 1\n"})
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert R.ask_again([1], "tools/mended.py:1", "HEAD", "the check stands in tools/mended.py now, on its first line") == 0
+    refused(t.ask(), "wait for the Judge's ruling")
+    # ruled on, as one asked before its key had its case; then the same line out of the other case: another place
+    old = W.load(branch)
+    W.save(branch, [{k: v for k, v in {**p, "ruling": "allowed", "hunk": p["text"]}.items() if k != "text"} for p in old])
+    taken(t.ask())
+    assert R.ask_changed(branch, "HEAD") is None, "asked again of what was ruled on under its old key"
+    t.put("two", {"native/tests/r.cpp": whole.replace("\ty();\n\tCHECK(same(1));\n", "\ty();\n")})
+    refused(t.ask(), "not asked of the Judge")
+    W.save(branch, [{**p, "ruling": "allowed"} for p in old])
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    t.put("the other alone", {"native/tests/r.cpp": case("a") + cut[:len(cut) - len(case("b"))].replace('"a"', '"b"')})
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    t.git("checkout", "-q", "main")
+    rules = json.loads(open(os.path.join(R.REPO, R.DIR, "places.json"), encoding="utf-8").read())
+    t.branch({f"{R.DIR}/places.json": json.dumps({**rules, "tests": rules["tests"][1:], "more": ["x"]})})
+    refused(t.ask(), "takes native/tests/* out of")
+    t.git("checkout", "-q", "main")
+    t.branch({f"{R.DIR}/places.json": "{"})
+    refused(t.ask(), "takes every pattern out of")
+
+
+def in_hunks(t, refused, taken, judge):
+    """(Stage 1789; request 2131) A record file changed in several hunks is one place: asked, ruled on, signed. The older rulings' check read
+    git's hunks and took the same ruling for one of a text changed since."""
+    import review_rulings as W
+    row = lambda k, most: f'  "p{k}": {{\n    "at_most": {most}\n  }}'
+    name, whole = "native/tests/data/solved.json", lambda most: "{\n" + ",\n".join(row(k, most(k)) for k in range(9)) + "\n}\n"
+    t.git("checkout", "-q", "main")
+    t.main("a record", {name: whole(lambda k: 5)})
+    t.git("checkout", "-q", "main")
+    t.branch({name: whole(lambda k: 5 if k % 4 else 6)})
+    branch = f"stage-{t.stage}"
+    assert len([h for h in t.git("diff", "-U0", "main", "HEAD", "--", name).splitlines() if h.startswith("@@")]) == 3
+    n = R.ask_changed(branch, "HEAD")
+    assert [p["file"] for p in W.load(branch)] == [name], W.load(branch)
+    refused(t.ask(), "wait for the Judge's ruling")
+    W.rule(branch, n, 1, "no_less", why="before: nine rows; now: the same nine, three of them for another recipe; each is still held to its own", by=judge)
+    taken(t.ask())
+    t.put("a fourth hunk", {name: whole(lambda k: 5 if k % 2 else 6)})
+    refused(t.ask(), "not asked of the Judge")
 
 
 def self_test():

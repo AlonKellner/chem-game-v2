@@ -503,11 +503,11 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 	if (k.number > 0) { // (none in author mode, where the strip has no rows)
 		text(r.x + 24.0f, mid_y + sz * 0.33f, "#" + std::to_string(k.number), faded(0xffffffffu, a), sz - 1.0f);
 	}
-	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a), sz);
+	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a * k.words_alpha), sz);
 	// its tail: the share, or the word that replaces it
 	const auto tail = [&](const std::string &s, float share) {
 		if (share > 0.0f) {
-			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share), sz - 1.0f);
+			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share * k.words_alpha), sz - 1.0f);
 		}
 	};
 	tail("done", k.met);

@@ -222,7 +222,7 @@ is named here, and comes back in 35.
 **Run:** all three ways, on the engine (Flow's Stage 1281, 2026-12-24). Acid into the full cup A sinks and pushes 10 g of the solution over (a tenth of its calcium):
 the chalk goes, B is empty. Acid into B and A's water after it: 90 g of acid water in B with 0.74 g of chloride, and the chalk still in A.
 A's water poured off into B: 69.99 g of clean water there, then the acid on the chalk: gone. The goal's terms: A's chalk at most 0.02 g and
-its calcium at least 0.0085 mol (Stage 1667: 85 % of the chalk's 0.00999 mol, just under the worst real spill, 89 %: the chalk is dissolved there, not carried off, and half of it tipped out undissolved is no win; it was 0.0098, and the acid poured into the full cup, the road above, loses 11 % of its calcium over the rim and so failed a goal that said "the chalk gone" when the chalk was gone); B's water at least 69 g (the pour-off keeps 69.99 of 70; a hand may lose a few drops), its chloride at
+its calcium at least 0.0085 mol (Stage 1667: 85 % of the chalk's 0.00999 mol, just under the worst real spill, 89 %: the chalk is dissolved there, not carried off, and half of it tipped out undissolved is no win; it was 0.0098, and the acid poured into the full cup, the road above, loses 11 % of its calcium over the rim and so failed a goal that said "the chalk gone" when the chalk was gone); B's water at least 64 g (69 before Stage 1785) (the pour-off keeps 69.99 of 70; a hand may lose a few drops), its chloride at
 most 0.0005 mol and its chalk at most 0.02 g (Stage 1667: else chalk carried over with the water goes unseen). If the player stirs first, the chalk must settle before the pour off; that is puzzle 6's lesson, and 4 does not need the
 stir.
 
@@ -231,7 +231,7 @@ falls back to a gentle one, turbulence that does not move the surface, like a we
 
 ### 5. What nothing takes (I)
 **Asked:** dissolve everything on the tray that will dissolve, and hand in what will not. *Bench: a dish each of table salt, chalk and sand,
-1 g each; water; acid.*
+1 g each (sand 1.1 g since Stage 1785); water; acid.*
 **First:** so far everything has gone into something. Sand into water: nothing. Sand into acid: nothing, not even a bubble.
 **Solved:** salt into water, chalk into acid, and all of the sand handed in.
 *Some solids go into nothing on the bench. Sand is one.*
@@ -243,7 +243,7 @@ falls back to a gentle one, turbulence that does not move the surface, like a we
 ## Wait, or stop it on the paper
 
 ### 6. Wait before you pour (R) (the user's)
-**Asked:** all of the chalk, with under 0.3 g of salt left in it. *Bench: 9 g of coarse salt and 1 g of chalk as one pile in a cup, a jug of
+**Asked:** all of the chalk, with under 0.3 g of salt left in it. *Bench: 9 g of coarse salt and 1.1 g of chalk as one pile in a cup, a jug of
 water, an empty cup. No paper.*
 **First:** water in, stir until the salt is gone, and pour off. The chalk is still stirred up and nearly all of it goes over with the water.
 **Then:** the salt needed the stirring. The chalk needs the opposite. Pouring is the only tool, so what else can change? When they pour, and how
@@ -297,12 +297,12 @@ with a jug of 75 mL and not the tap (its title until Stage 1779: "Clean sand, fr
 crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
 
 ### 10. The wrong one kept (R)
-**Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3 g of table salt, 0.2 g of iodine), water, oil, a funnel,
+**Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3.2 g of table salt, 0.2 g of iodine), water, oil, a funnel,
 a flask.*
 **First:** water and paper, as in 6 and 7. The salt goes through, and the dark iodine stays: the wrong one was kept.
 **Then:** the separating was right and the liquid was wrong. They need a liquid that takes the iodine and leaves the salt. Nobody has asked the
 oil.
-**Solved:** the second jar into the oil, and stir. The oil turns purple, and the salt lies white under it. Filter: all 3 g of salt stay on the
+**Solved:** the second jar into the oil, and stir. The oil turns purple, and the salt lies white under it. Filter: all 3.2 g of salt stay on the
 paper.
 *Choose the liquid that takes away what you do not want.*
 
@@ -353,7 +353,7 @@ filter. The saltpetre has gone through, and the pink crystals lie whole on the p
 within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full salt water. Only written: its colour on the screen.
 
 ### 14. Keep the pink (T)
-**Asked:** the pink salt, solid. *Bench: 6 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder; thin acid; white table salt; a
+**Asked:** the pink salt, solid. *Bench: 6.5 g of pink rock salt, 1 g of chalk and 1 g of saltpetre in one powder; thin acid; white table salt; a
 funnel, a flask.*
 **First:** the acid, for the chalk. It takes all three.
 **Solved:** stir white salt into the acid until some is left over, and filter. The powder in: the full acid takes the chalk and the saltpetre and
@@ -534,12 +534,12 @@ Built (Flow's Stage 1471): the bench's setup sets the burner under the salt cup,
 saltpetre.
 
 ### 23. While it is warm (R) (before 28, the user's C)
-**Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2 g of sand mixed; 20 mL of water; a burner; a funnel with
+**Asked:** the sand, clean, with no saltpetre on it. *Bench: 14 g of saltpetre and 2.1 g of sand mixed; 20 mL of water; a burner; a funnel with
 paper; a flask.*
 **First:** water and stir: about 4 g of saltpetre go and the cup cools to 12 °C; 9.6 g stay with the sand. Filter: 9.5 g of saltpetre
 crystals lie on the paper among the sand.
 **Then:** the water has no room for all of it, and there is no more water. 21 made room another way.
-**Solved:** heat until the saltpetre is gone (by about 71 °C), and filter at once, while it is hot. The sand stays on the paper, clean: 2.0 g. The water in the flask
+**Solved:** heat until the saltpetre is gone (by about 71 °C), and filter at once, while it is hot. The sand stays on the paper, clean: 2.1 g. The water in the flask
 grows crystals as it cools; that does not matter here.
 *What heat has dissolved stays dissolved only while it is hot. Filter before it cools.*
 
@@ -657,7 +657,7 @@ full ones are those it lies in.
 cups' tags tick, the others' cross with what they held.
 
 ### 28. Two ways back (T)
-**Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench:
+**Asked:** 22 g of saltpetre and 10 g of table salt in one powder. Hand in 8 g or more of saltpetre and 3.5 g or more of salt, each pure. *Bench:
 40 mL of water, a burner, the cold bath, a grain of saltpetre, two funnels, two flasks.*
 **First:** dissolve it and boil it dry. Both come back, mixed.
 **Solved:**
@@ -678,6 +678,8 @@ no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
 crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
+**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
+what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 ### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
@@ -725,12 +727,12 @@ pH is new here. The acid has shown "pH 1" since puzzle 1. From 32 the number mov
 ## A base undoes acid
 
 ### 32. Acid for the chalk (I)
-**Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1 g of chalk as one pile, 30 mL of hydrochloric acid, a
+**Asked:** all of the chalk, with no salt left in it. *Bench: 3 g of table salt and 1.1 g of chalk as one pile, 30 mL of hydrochloric acid, a
 small bottle of 5 mL of caustic soda, an empty cup.*
 **First:** the way of 6, but the only big liquid is acid. It takes the salt, and eats every grain of the chalk with it.
 **Then:** the acid is the trouble. The small bottle is a liquid too, but far too little for 3 g of salt. What does it do to the acid?
 **Solved:** the caustic soda into the acid. The cup's heat icon rises, 31 °C, and its pH climbs from 1 to 7. A crumb of chalk dropped in lies
-unharmed: it is only salt water now. Onto the pile, stir, wait, pour off as in 6: 1.00 g of chalk.
+unharmed: it is only salt water now. Onto the pile, stir, wait, pour off as in 6: 1.10 g of chalk.
 *A base undoes an acid. Where they meet, they grow warm.*
 
 **Run:** both (`a22`).
@@ -1135,13 +1137,13 @@ cup will take. A strong acid turns a weak one's salt back into the weak acid.
 ## Two clear waters make a solid
 
 ### 55. Clean chalk out of dirty chalk (R)
-**Asked:** at least 0.9 g of chalk with no sand in it. *Bench: 1 g of chalk with 1 g of sand mixed in; 50 mL of thin acid; washing soda
+**Asked:** at least 0.9 g of chalk with no sand in it. *Bench: 1.1 g of chalk with 1 g of sand mixed in; 50 mL of thin acid; washing soda
 dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.*
 **First:** acid takes the chalk and the sand stays; the clear water is poured off into the beaker (4, 7). Now the chalk is in the water. Cool it: nothing. Boil it down: a syrup,
 no chalk.
 **Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
-**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 0.93 g of chalk, no sand.
+**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 1.03 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
 **Run:** both (`a24`, barium sulfate in sand's place; Flow's Stage 1309, 2026-12-25, with real quartz for the sand, one funnel).
@@ -1177,12 +1179,12 @@ down, and puts each solid in its goal. Barium white is one of them, made from ba
 purpose. 58 becomes its harder twin: the pairs are not given, and the player deduces them.
 
 ### 57. Everything back (T)
-**Asked:** 3 g of table salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
+**Asked:** 3 g of table salt, 1.1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar,
 strong acid, washing soda in water, a burner, three funnels, three flasks.*
 **First:** strong acid early: it takes chalk and rust together, and the soda then brings both down as one mud: 0.95 g of chalk and 0.50 g
 of rust on one paper.
 **Solved:** water and filter (the salt goes through; keep it). The rest into vinegar: the chalk goes, the rust stays. Filter: 0.50 g of rust.
-Washing soda into the vinegar water, enough of it: white. Filter: 1.00 g of chalk. Boil the first flask dry: 3.00 g of salt.
+Washing soda into the vinegar water, enough of it: white. Filter: 1.05 g of chalk. Boil the first flask dry: 3.00 g of salt.
 *Uses 6, 7, 26, 51 and 55. Each solid leaves by a different door.*
 
 Enough soda is 0.03 mol: less brings down only 0.69 g, as the vinegar left over takes some back.
@@ -1265,13 +1267,13 @@ salt takes the side of its stronger parent.
 ## Which metals acid takes
 
 ### 62. The copper out of a grey dust (R)
-**Asked:** the copper, clean. *Bench: 0.5 g of iron dust and 0.5 g of copper dust, mixed (fine, 30 µm); water; 50 mL of hydrochloric acid
+**Asked:** the copper, clean. *Bench: 0.5 g of iron dust and 0.55 g of copper dust, mixed (fine, 30 µm); water; 50 mL of hydrochloric acid
 (1 M); a burner; a funnel, a flask.*
 **First:** water and paper: both stay. Waiting: both sink.
 **Then:** acid ate chalk and rust. Does it eat metal? In the cold acid a few grey grains fizz, slowly: after an hour most of the iron is still
 there. Heat sped up dissolving before (21).
 **Solved:** acid in, and the burner under it until it boils, then off. The grey grains fizz, hydrogen, and are gone within two minutes, the
-water turning pale green. The red ones lie untouched. Filter: 0.50 g of copper, no iron.
+water turning pale green. The red ones lie untouched. Filter: 0.55 g of copper, no iron.
 *Acid eats some metals and gives off hydrogen; heat makes it quicker. Copper it leaves alone.*
 
 **Run:** both (Chem, 2026-12-24, on stage 1135's build: iron 0.017 g left at 6.5 min, 0.001 g at 16.5 min, copper 0.500 g throughout; cold, 0.47 g
@@ -1456,7 +1458,7 @@ aluminium row says its white dissolves only above pH 10.
 white.
 
 ### 75. Not that one (R) (the user's 53)
-**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid; caustic soda; a
+**Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.32 g of magnesium and 0.3 g of aluminium, mixed, two portions; acid; caustic soda; a
 burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
 **First:** acid, as in 62. The magnesium is gone and the aluminium lies there: the wrong one was kept.
 **Then:** as with the iodine (10), the liquid was wrong. The chart says aluminium's white dissolves in strong base (69), and magnesium's label
@@ -1585,7 +1587,7 @@ caustic soda, acid, ammonia, the first dye, two funnels, three flasks; no burner
 No burner: boiling after step 4 turns the blue black (as in 72). The hood and gear of the first draft wait for the safety track.
 
 **Run:** both, in one go. Only written: the dye as the signal in step 2. Built and run (Flow's Stage 1321, 2026-12-25): all the soda,
-0.32 g of rust and 0.29 g of blue on the paper; acid 9 mL then 1 mL at a time, 0.21 g of white (goal at least 0.19); all the ammonia,
+0.32 g of rust and 0.29 g of blue on the paper; acid 9 mL then 1 mL at a time, 0.21 g of white (goal at least 0.18 since Stage 1785); all the ammonia,
 0.32 g of brown, the copper deep blue; strong soda, 0.29 g of blue at once. With care (25 mL of soda), 0.32 g of brown and 0.22 g of
 white together, no blue yet. All three handed in: met.
 
