@@ -788,7 +788,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	for (const auto &r : rows) {
 		widest = std::max(widest, r.second.size());
 	}
-	const float w = std::clamp(2.0f * PAD + 7.4f * static_cast<float>(std::min<size_t>(widest, 36)), 170.0f, 320.0f);
+	const float w = std::clamp(2.0f * PAD + 8.4f * static_cast<float>(std::min<size_t>(widest, 36)), 170.0f, 340.0f);
 	const float h = 2.0f * PAD + ROW_H + ROW_H * static_cast<float>(rows.size());
 	const float room = card_room(1880.0f);
 	const bool right = first.x + first.w + 4.0f + w <= room;
@@ -800,7 +800,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
 	slot_card.way = Rect{ way_l, way_t, way_r - way_l, way_b - way_t }; // (the box about the slot and the card: a hand crosses it on any line)
 	floating_card(slot_card.at);
-	const size_t most = static_cast<size_t>((w - 2.0f * PAD) / 7.4f);
+	const size_t most = static_cast<size_t>((w - 2.0f * PAD) / 8.4f);
 	const auto fit = [](const std::string &t, size_t n) { return t.size() > n ? t.substr(0, n - 1) + "." : t; };
 	bold(x + PAD, y + PAD + 17.0f, fit(title, most), INK, 15);
 	float ty = y + PAD + ROW_H;
@@ -994,10 +994,12 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
-		text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
-		bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
-		text(x + left, y + 90.0f, fit(under, most), DIM, 15);
-		if (!rest.empty()) {
+		if (!bar_only) {
+			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
+			bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
+			text(x + left, y + 90.0f, fit(under, most), DIM, 15);
+		}
+		if (!rest.empty() && !bar_only) {
 			const float top = y + 104.0f;
 			rect_fill(Rect{ x + left, top, 3.0f, 22.0f * static_cast<float>(rest.size()) + 4.0f }, GOOD);
 			float ty = top + 17.0f;

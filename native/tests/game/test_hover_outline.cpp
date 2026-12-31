@@ -1192,7 +1192,7 @@ TEST_CASE("hover outline: a vessel's card holds its layers bar alone: no name, r
 			if (c.type == lab::DrawCommand::Text) {
 				const std::string t(&d.text[static_cast<size_t>(c.first)]);
 				mL = mL || t.find(" mL") != std::string::npos;
-				name = name || t == "beaker";
+				name = name || t.rfind("beaker", 0) == 0;
 			}
 		}
 		CHECK_MESSAGE(name == facts, "facts " << facts << ": the card's name line " << name);
