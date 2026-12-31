@@ -6,6 +6,7 @@
   seconds while its freezing turned to melting. A substance only changing its phase is now told where the finest
   balance that carries the vessel, or the thermometer, would read it within ten lab minutes. No record moves.
 - The tutorial "separate" says at its pour that the liquid is poured off the powder, as it is.
+- The loose balloon of puzzles 20 and 35 lies where its flask stands, no more half under the bottom bar.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

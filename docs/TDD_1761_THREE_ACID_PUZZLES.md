@@ -32,6 +32,12 @@ cup, and every other sharing out of the four cups; its cups tell no pH (`test_pu
 Stage 1758's sweep counted twelve secret benches; 50 is one more. The file is Stage 1760's as it stands there, which holds the set found to the benches
 whose own files say `secret`; the two stages have the same text of it.
 
+## The dates of the puzzles not built
+
+`docs/roadmap/puzzles_written.json`: seventeen written puzzles not built were due on 2027-01-05. This stage moved 31, 42 and the
+eleven mysteries to 01-12, and 49, 53, 62a and 70 to 01-19: heating glassware comes on 01-05, and the rest wait on work after it
+(settled by the Judge, request 2059).
+
 ## Not covered
 
 Nobody has played them by hand yet.
