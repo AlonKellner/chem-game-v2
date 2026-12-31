@@ -65,7 +65,7 @@ void probe(const char *name, const char *species, const char *contents) {
 TEST_CASE("probe: 1 g of a dry powder from a 50 mL beaker, the line at the foot, one press (Stage 1754, temporary)") {
 	probe("1 g dry salt", "sodium_chloride", R"("sodium_chloride": {"g": 1, "particles": 1000000})");
 	probe("1 g dry chalk", "calcium_carbonate", R"("calcium_carbonate": {"g": 1, "particles": 1000000})");
-	probe("1 g dry sand", "sand", R"("sand": {"g": 1, "particles": 1000000})");
+	probe("1 g dry sand", "quartz", R"("quartz": {"g": 1, "particles": 1000000})");
 	probe("1 g chalk under 40 mL water", "calcium_carbonate", R"("water": {"g": 40}, "calcium_carbonate": {"g": 1, "particles": 1000000})");
 	probe("3 g salt, a little water", "sodium_chloride", R"("water": {"g": 2}, "sodium_chloride": {"g": 3, "particles": 1000000})");
 	probe("a heap of 45 g chalk", "calcium_carbonate", R"("calcium_carbonate": {"g": 45, "particles": 1000000})");
