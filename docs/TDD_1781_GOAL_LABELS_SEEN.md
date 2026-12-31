@@ -29,7 +29,7 @@ pointer at 641, now on the moved label, lights its row, as it should.
 
 ## Fail-first
 fails on base: the opening-view case (four_clear_cups: soda, saltpetre not told, water under the checklist; empty_flask, balloon_full: no label)
-passes on base: the self-test: it feeds the checker corrupted element lists and reads the checker, not the game
+passes on base: goal look: the pointer over a goal's label that an open panel covers lights no row: it holds a pointer over a covered label lights no row, true before and after; only where it looks changed
 
 ## Not covered (owed, the next parts of goallabels)
 - A tail to the wrong vessel (the elements carry no tail: needs the label's anchor in the tree).
