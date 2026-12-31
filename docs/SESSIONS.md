@@ -55,6 +55,8 @@ usage is off, so 100 % stops every session).
    (Stage 1599, the user, 2026-12-26) A stage that changes `native/core` runs every puzzle's and experiment's test on the runners
    before its ask: `make kernel-check` in the background, on the final commit (a branch's gate leaves out the entries over 10 s,
    and Stage 1393 broke puzzle 40 in one). `make ask` names the run; the inbox is warned where there is none that passed.
+   (Stage 1786, the user, 2026-12-31) No stage needs a review before it lands, whichever model wrote it. What it changes or takes out of main's tests is listed by
+   `make ask` and ruled on by the Judge, each place, before it lands. `make fail-first` and the gate stay. Until that day:
    (Stage 1591, the user, 2026-12-26) A stage of Flow's, Puzzle's, Year1's or Speed's, or with a commit of a model other than
    Opus or Fable, needs a review that passes before it is asked: `make fail-first` (Stage 1697, beside the
    gate) and `make review` in the background on the final commit (some minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each

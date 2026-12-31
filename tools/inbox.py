@@ -1018,7 +1018,7 @@ def main(argv):
     dd.add_argument("--review-override", default="", help="(Stage 1591) signed without the review it needs: why")
     ru = sub.add_parser("rule")
     ru.add_argument("id", type=int)
-    ru.add_argument("ruling", choices=("allowed", "no_less", "refused"))
+    ru.add_argument("ruling", choices=("allowed", "no_less", "stricter", "refused"))
     ru.add_argument("--place", required=True, help="a number, or several under one ruling: 7,11-13 (Stage 1748)")
     ru.add_argument("--words", default="", help="the user's own, as they are recorded")
     ru.add_argument("--why", default="")
@@ -1042,6 +1042,13 @@ def main(argv):
             by = []
             lacks = ask_complete.missing(os.getcwd(), by)
             import review_gate
+            try:  # (Stage 1786) what it changes of main's tests, put to the Judge before the sign-off is asked
+                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD")
+            except (review_gate.Unknown, OSError, ValueError) as e:
+                print(f"!! ask: what it changes of main's tests cannot be listed: {e}\ninbox: not asked", file=sys.stderr)
+                return 1
+            if put:
+                print(f"inbox: what the stage changes of main's tests is before the Judge: request {put}; it lands once each place is ruled on")
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
