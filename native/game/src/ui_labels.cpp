@@ -251,6 +251,15 @@ auto Ui::Impl::follow_labels() -> void {
 			bodies.push_back({ mv.id, on_screen(seen(i)) });
 		}
 	}
+	// (Stage 1790) the places of the bench's controls (a balance, a burner, a stand...: whatever is not a vessel): a label
+	// under a foot leaves them free, found from their own rectangles, so that a press on one is never on a label
+	std::vector<Rect> controls;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &mv = view.items[static_cast<size_t>(i)];
+		if (mv.kind != "vessel" && mv.kind != "balloon" && (mv.place == "bench" || mv.place == "under") && visible(i) && !hidden(i) && i != drag) {
+			controls.push_back(on_screen(seen(i)));
+		}
+	}
 	for (size_t k = 0; k < vessels.size(); ++k) {
 		Worn &v = vessels[k];
 		// its goal labels in full, or in their short form (the number and the sign, a tab wide): the words stay in the checklist and
@@ -297,6 +306,11 @@ auto Ui::Impl::follow_labels() -> void {
 					for (const Rect &o : fixed) {
 						if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
 							return false; // on the checklist, a card, a drawer
+						}
+					}
+					for (const Rect &o : controls) {
+						if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
+							return false; // on a control's place
 						}
 					}
 					for (const Rect &o : placed) {
