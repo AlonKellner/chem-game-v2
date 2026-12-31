@@ -689,7 +689,16 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 	if (bar_it != hud_bars.end()) {
 		const Bar &bar = bar_it->second;
 		const auto held = slot_layers.find(hud_hover);
-		if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
+		const ItemView &hv = view.items[static_cast<size_t>(hud_hover)];
+		const bool kept = view.secret && view.limits.hides(hv.id, "contents");
+		const float fill = bar.capacity > 0.0 ? static_cast<float>(std::clamp(hv.held_ml() / bar.capacity, 0.0, 1.0)) : 0.0f;
+		if (kept) {
+			// (Judge, the user's 12-27 word) a vessel whose contents the bench keeps: its filled part is one slot (layer 0), whose card says "hidden" and no more
+			if (fill > 0.0f && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.foot - fill * bar.px && y <= bar.foot) {
+				layer = 0;
+				slot_y = bar.foot - 0.5f * fill * bar.px;
+			}
+		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
 			const float slot_px = bar.px / static_cast<float>(held->second.size());
 			const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
 			layer = held->second[static_cast<size_t>(s)];
@@ -794,7 +803,11 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		// (the review) what is dissolved beyond water and the air's own gases, by what it is and not by a share of the mass (a 0.1 M
 		// weak acid, a mixture): a solution; pure water holding only the air's gases stays named by its water
 		for (const SubstanceView &s : in) {
-			if (s.phase == 'a' && s.species != "water" && s.species != "nitrogen" && s.species != "oxygen" && s.species != "carbon_dioxide" && s.species != "argon") {
+			std::string sp = s.species; // (the air's gases dissolved are named "oxygen_aq" and so on: still the air's)
+			if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
+				sp.resize(sp.size() - 3);
+			}
+			if (s.phase == 'a' && sp != "water" && sp != "nitrogen" && sp != "oxygen" && sp != "carbon_dioxide" && sp != "argon") {
 				return "a solution in water";
 			}
 		}
@@ -828,13 +841,13 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	}
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
 	// (Stage 1773, Judge's look 5 and HIDDEN) the layer's contents title first, then which layer it is, smaller; where the bench hides this
-	// vessel's contents (a secret bench's rules, Limits::hides): no compound, no title and no link, the words "contents: hidden"
+	// vessel's contents (a secret bench's rules, Limits::hides): no compound, no title and no link, the one word "hidden"
 	const bool hidden = view.secret && view.limits.hides(v.id, "contents");
 	if (hidden) {
 		in.clear();
 	}
-	const std::string which = one ? std::string() : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
-	const std::string named = hidden ? std::string("contents: hidden") : contents_title(v, in);
+	const std::string which = hidden ? std::string() : one ? std::string() : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
+	const std::string named = hidden ? std::string("hidden") : contents_title(v, in);
 	const std::string title = !named.empty() ? named : one ? std::string("its liquid") : which;
 	const std::string sub = !named.empty() && !which.empty() ? which : std::string();
 	constexpr size_t MOST_ROWS = 8;
@@ -1096,7 +1109,24 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				const std::string name = vessel_title(v);
 				if (!name.empty()) {
 					const float tw = static_cast<float>(lab::typeset::width(name, 15.0f, lab::typeset::Face::Bold)), pw = tw + 20.0f;
-					const Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
+					Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
+					// (Judge, the user's 12-27 word) where the title's place meets a drawn label's rectangle, it stands directly above that label
+					// (the label's x), by the label's own alpha so it eases in and out with the label (no jump); again for the next one up
+					for (int pass = 0; pass < 6; ++pass) {
+						const HudLabel *hit = nullptr;
+						for (const HudLabel &l : hud_labels) {
+							const Rect lr = l.rect();
+							if (l.alpha > 0.0f && !label_covered(lr) && lr.x < pill.x + pill.w && pill.x < lr.x + lr.w && lr.y < pill.y + pill.h && pill.y < lr.y + lr.h && (hit == nullptr || lr.y < hit->rect().y)) {
+								hit = &l;
+							}
+						}
+						if (hit == nullptr) {
+							break;
+						}
+						const Rect lr = hit->rect();
+						pill.x += (std::clamp(lr.x, 8.0f, 1880.0f - pw) - pill.x) * hit->alpha;
+						pill.y += (std::max(lr.y - pill.h - 4.0f, 8.0f) - pill.y) * hit->alpha;
+					}
 					floating_card(pill);
 					bold(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15);
 				}

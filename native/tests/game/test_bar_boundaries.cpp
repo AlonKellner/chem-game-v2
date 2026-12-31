@@ -2433,6 +2433,11 @@ TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, a
 		return said;
 	};
 	const std::string before = look();
+	// (Judge, the user's 12-27 word) a vessel whose contents are kept has a slot over its filled part: the second card stands, says "hidden" and
+	// nothing else (no count of layers)
+	CHECK_MESSAGE(before.find("[second card]") != std::string::npos, "unsolved: " << before);
+	CHECK_MESSAGE(before.find("hidden") != std::string::npos, "unsolved: " << before);
+	CHECK_MESSAGE(before.find("layer ") == std::string::npos, "unsolved: " << before);
 	CHECK_MESSAGE(before.find("H2O") == std::string::npos, "unsolved: " << before);
 	CHECK_MESSAGE(before.find("water") == std::string::npos, "unsolved: " << before);
 	for (int k = 0; k < 2000 && !ui->lab().view().solved; ++k) {
@@ -2521,4 +2526,53 @@ TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by the a
 	}
 	CHECK(regions == 1);
 	CHECK_MESSAGE(buttons >= 1, "no compound row in the tree");
+}
+
+// (Stage 1773, Judge, the user's 12-27 word) the title above a vessel never stands under a drawn label: where its place meets a label's
+// rectangle (a goal's label stands just there, over the vessel), it stands directly above that label
+TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where it would meet it (Stage 1773)") {
+	nlohmann::json cup = { { "id", "cup" }, { "at", { 20, 12 } }, { "kind", "vessel" }, { "volume_ml", 250 }, { "wall", "glass" }, { "glassware", "beaker" }, { "wall_g", 80 },
+		{ "contents", { { "water", { { "g", 100 } } } } } };
+	nlohmann::json goal = { { "id", "g" }, { "name", "keep it wet" }, { "slot", 1 }, { "item", "cup" }, { "for_s", 20 },
+		{ "terms", { { { "quantity", { { "what", "water" }, { "measure", "g" } } }, { "compare", "at_least" }, { "value", 1 } } } } };
+	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "room", { { "celsius", 20 } } }, { "items", nlohmann::json::array({ cup }) },
+		{ "goals", nlohmann::json::array({ goal }) } };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("item:cup", x, y));
+	float px = 5.0f, py = 5.0f;
+	for (int k = 1; k <= 120; ++k) {
+		const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
+		ui->pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	std::vector<lab::a11y::Element> labels;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.rfind("label:", 0) == 0 && e.w > 0.0f) {
+			labels.push_back(e);
+		}
+	}
+	REQUIRE_MESSAGE(!labels.empty(), "the goal's label is not told");
+	const lab::DrawList &d = ui->draw();
+	bool title = false;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(c.first)]) != "water" || c.h != 15.0f || c.width != 2.0f) {
+			continue;
+		}
+		title = true;
+		for (const lab::a11y::Element &l : labels) {
+			const bool under = c.x + 4.0f >= l.x && c.x + 4.0f <= l.x + l.w && c.y - 8.0f >= l.y && c.y - 8.0f <= l.y + l.h;
+			CHECK_MESSAGE(!under, "the title stands under the label " << l.name << " at " << l.x << "," << l.y << " (title at " << c.x << "," << c.y << ")");
+		}
+	}
+	std::string all;
+	const lab::LabView seen_view = ui->lab().view();
+	for (const lab::SubstanceView &c : seen_view.items[0].contents) {
+		all += c.species + " " + std::to_string(c.g) + " " + c.phase + "; ";
+	}
+	CHECK_MESSAGE(title, "no title was drawn; the cup holds: " << all);
 }

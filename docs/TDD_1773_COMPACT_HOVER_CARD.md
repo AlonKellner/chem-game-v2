@@ -75,3 +75,9 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   now reads the press's own buttons (`m.mods` set before the call); the facts' rows print no mL of a hidden volume (liquid, solids, layer);
   the guide is rotated under the cards only while no notebook is open (a frame round the notebook's parts stays over it, as on main);
   "N more not listed" is drawn as the card's last line.
+
+## Judge's two (2026-12-31)
+
+- The title above a vessel stands directly above a drawn label (a goal's) it would meet, at that label's x, eased by the label's own alpha: no jump (case "the vessel's title stands above a goal's label").
+- A vessel whose contents the bench keeps has one slot over its filled part: the second card stays under the pointer and says "hidden" and nothing else, no count of layers (the secret bench case).
+- Found by the first: pure water was titled "a solution in water" (its dissolved oxygen, `oxygen_aq`); the air's gases dissolved are the air's still.
