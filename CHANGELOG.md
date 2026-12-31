@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
+
+- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar has no card behind it: the volume at each boundary and the brim's "max" are tags over
+  the liquid, each layer's contents title stands right of its slot (slots evenly spaced). A standing title's step up and its tags giving way are
+  eased, a vessel in the hand eases its tags out, the trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %.
+  Left as they were: the mark numbers left of the mL column, a pour bar's target words (and so the pour bars' look).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

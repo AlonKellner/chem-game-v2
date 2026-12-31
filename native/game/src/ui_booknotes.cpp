@@ -1264,8 +1264,10 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const bool kept_here = lab_view.secret && lab_view.limits.hides(v.id, "contents"); // (a kept vessel's slot outlines no layer: which it is stays hidden)
 			const int lit = kept_here ? -1 : slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
 			bar_hides_mL = ml_hidden;
+			bar_tagged = bar_only;
 			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
 			bar_hides_mL = false;
+			bar_tagged = false;
 			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
 				const std::vector<int> &held_by = slot_layers[i];
 				const float slot_h = bar.px / static_cast<float>(std::max<size_t>(held_by.size(), 1));

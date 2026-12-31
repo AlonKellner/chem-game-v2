@@ -1008,7 +1008,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 779, inbox request 587, the user: "I like the pouring bar better ... make it look more aligned with the look of the
 	// rest of the mockup") its outline the mockup's soft white, two pixels, its corners rounded as the cards' are; see-through
 	// where it is empty, as the user asked of it (2026-12-09)
-	const uint32_t frame_colour = frame == GUIDE ? rgba(230, 232, 235) : frame;
+	const uint32_t frame_colour = bar_tagged ? rgba(70, 76, 84, 235) : frame == GUIDE ? rgba(230, 232, 235) : frame; // (Stage 1798: no card behind the hover bar: its outline dark)
 	rounded_outline(Rect{ left, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f); // (first: what follows is the bar's own)
 	rounded_outline(Rect{ rx, top, BAR_W, bar.px }, frame_colour, 6.0f, 2.0f);
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it; (Stage 475, GAME_SPEC §13
@@ -1382,9 +1382,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// pointer's side
 	for (const Note &n : notes) {
 		const size_t note_from = solid_from();
-		if (n.y != ty) {
+		if (n.y != ty || bar_tagged) {
 			const float tw = static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
-			const Rect box{ left + BAR_W / 2.0f - tw / 2.0f, n.y - 10.0f, tw, 20.0f };
+			const Rect box{ left + 2.0f, n.y - 10.0f, tw, 20.0f }; // (from the column's left edge, over the liquid: the marks' numbers stay clear)
 			inset_box(box);
 			bold(box.x + 6.0f, n.y + 5.0f, n.says, n.colour == DIM ? DIM : INK, 12);
 			continue;
