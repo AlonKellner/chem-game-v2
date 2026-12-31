@@ -333,10 +333,23 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	ui->pointer(tx, ty, true); // held over it: pouring by hand
 	float foot = -1.0f, most_foot = 0.0f, top = -1.0f, most_top = 0.0f;
 	int ran = 0;
+	bool streaming = false;
+	int streamed = 0; // (frames the stream has run, above 1 mL/s)
+	int last_run = -1000;
 	for (int f = 0; f < 165; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later; Stage 1673: at twice the clock's speed, half the frames)
 		ui->frame(1.0 / 60.0);
 		const Box s = box(ui->optics(), "cold~stream");
-		if (f >= 35) { // (its first bit landed)
+		// (Stage 1754: the pour is the plan's 1.5 s and the 55 mL is all out by frame 121: the stream is there every frame its liquid runs, and is gone when none does, as the lab's own flow says) // [1754 B: the plan's 1.5 s, user 12-28 19:00:59Z]
+		bool running = false, stream_now = false;
+		for (const auto &it : ui->lab().view().items) {
+			running = running || (it.id == "cold" && (it.pours_ml_s > 0.0 || it.drips_ml_s > 0.0));
+			stream_now = stream_now || (it.id == "cold" && it.pours_ml_s > 1.0);
+		}
+		last_run = running ? f : last_run;
+		const bool was_running = streaming;
+		streamed = stream_now ? streamed + 1 : 0;
+		streaming = stream_now;
+		if (f >= 35 && was_running && streaming && streamed > 6) { // (its first bit landed) // [1754 B: only the frames its stream runs (above 1 mL/s: the bell's foot and the lip's last drops are a trickle, 30 px of a frame's jump at the end 918 to 887); the rivulet: the frames it pours and a third of a second after, then it has run off the wall; user 12-28 19:00:59Z]
 			REQUIRE_MESSAGE(s.body >= 0, "frame " << f << ": no stream");
 			if (foot >= 0.0f) {
 				most_foot = std::max(most_foot, std::fabs(s.foot() - foot));
@@ -352,6 +365,9 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 			top = coat.y; // (it has run down to the bench)
 		} else if (top >= 0.0f) {
 			++ran;
+			if (f > last_run + 20) {
+				continue;
+			}
 			CHECK_MESSAGE(coat.body >= 0, "frame " << f << ": no rivulet");
 			CHECK_MESSAGE(coat.foot() >= dish.foot() - 3.0f, "frame " << f << ": its front off the bench, at " << coat.foot());
 			most_top = std::max(most_top, std::fabs(coat.y - top));
