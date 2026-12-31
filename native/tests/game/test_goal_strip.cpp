@@ -704,16 +704,23 @@ TEST_CASE("goal look: the pointer over a goal's label that an open panel covers 
 	REQUIRE(ui->press("booknote:supplies")); // (the cabinet, at the left)
 	frames(*ui, 90);
 	const std::vector<std::pair<float, float>> after = tabs(*ui);
+	lab::a11y::Element cabinet; // (Stage 1781) a label no longer waits under the panel: it stands aside, clear of it; what was under it is where the old label was
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.group == "cabinet") {
+			cabinet = e;
+		}
+	}
+	REQUIRE(cabinet.w > 0.0f);
 	int covered = 0;
 	for (const auto &[bx, by] : before) {
 		bool still = false;
 		for (const auto &[ax, ay] : after) {
 			still = still || (std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f);
 		}
-		if (still) {
+		if (still || bx > cabinet.x + cabinet.w) {
 			continue;
 		}
-		++covered; // (a label the panel covers: its tab is gone)
+		++covered; // (the panel lies over where a label stood: the pointer there lights no row)
 		ui->pointer(bx, by, false);
 		frames(*ui, 30);
 		CHECK_MESSAGE(!row_lit(*ui), "the pointer at " << bx << "," << by << " on the panel over a label lit a row");

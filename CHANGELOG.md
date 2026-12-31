@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1781; every vessel goal's label is seen)
+
+- `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card, aside with a slanting leader
+  before it is given up, and a balloon wears one. four_clear_cups showed two of five goals with no label; a check (GL1) now holds all
+  80 opening views to it.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
