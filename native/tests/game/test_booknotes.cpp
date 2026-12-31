@@ -674,7 +674,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	CHECK(all.find("(aq)") == std::string::npos);
 	// the pointer on its liquid (low in it): what is in that liquid, the acid's ions with it, and nothing of the air's
 	ui->pointer(x, y + 30.0f, false);
-	for (int k = 0; k < 15; ++k) { // (the same vessel, its card already up: the text comes at once, a quarter second is enough)
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	const std::string liquid = card_now();
