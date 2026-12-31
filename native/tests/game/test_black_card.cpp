@@ -214,7 +214,7 @@ TEST_CASE("black card: the free lab's supplies hold it (Stage 1026)") {
 	CHECK(held);
 }
 
-TEST_CASE("black card: a tube on it is drawn with it while a hand carries it (Stage 1787)") {
+TEST_CASE("black card: a tube on it is drawn with it while a hand carries it, at a person's pace (Stage 1787)") {
 	auto ui = open(on_card());
 	must(*ui, R"({"do": "load", "black_card": "holder", "item": "tube", "place": 3})");
 	frames(*ui, 30);
