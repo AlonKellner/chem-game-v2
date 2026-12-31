@@ -107,7 +107,7 @@
 		{
 			"id": "rust",
 			"name": "all of the iron on the paper, as rust",
-			"label": "0.3 g rust, no copper",
+			"label": "0.29 g rust, no copper",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -117,7 +117,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.3
+					"value": 0.29
 				},
 				{
 					"quantity": {

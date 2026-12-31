@@ -24,8 +24,8 @@
 			"label": "grey metal powder",
 			"contents": {
 				"magnesium": {
-					"g": 0.3,
-					"particles": 3000
+					"g": 0.32,
+					"particles": 3200
 				},
 				"aluminium": {
 					"g": 0.3,
@@ -47,8 +47,8 @@
 			"label": "grey metal powder",
 			"contents": {
 				"magnesium": {
-					"g": 0.3,
-					"particles": 3000
+					"g": 0.32,
+					"particles": 3200
 				},
 				"aluminium": {
 					"g": 0.3,

@@ -28,8 +28,8 @@
 					"particles": 1000000
 				},
 				"quartz": {
-					"g": 2,
-					"particles": 100000
+					"g": 2.1,
+					"particles": 105000
 				}
 			}
 		},

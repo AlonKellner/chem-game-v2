@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1785; no puzzle's grams are won by a hair)
+
+- `docs/TDD_1785_GRAM_MARGINS.md`. A goal that asks for at least so many grams leaves its written solution at least 8 % to
+  spare (PZ2): 22 puzzles have a little more of the stuff on the bench, or ask a little less with a true label. "Wait
+  before you pour" stood at 0.1 % and has 11 %. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
