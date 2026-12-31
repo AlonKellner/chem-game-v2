@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1771.2 (2026-12-31, Stage 1770; puzzle 4's aim, from the bar's foot)
+
+- Test only: the hand that aims cup A's bar at the line above the chalk starts at the bar's foot and finds the line by the bar's box; from the foot 0.0032 g of chalk reaches B (limit 0.02 g). No behaviour moves. `docs/TDD_1770_PUZZLE_4_AIM_FROM_THE_PRESS.md`.
+
 ## 0.1771.1 (2026-12-31, Stage 1764; the outline at once, the card after a rest)
 
 - The ring on the thing under the pointer comes that frame; its card comes after 0.5 s of rest (a stray over 6 px begins the wait again); another thing under the pointer drops the old card that frame, and a neighbour under a card wins the pointer except on the card's bar and knobs. A key that puts the pointer on a thing shows its card at once. Tests that waited 0.2 s for a card now wait 0.5 s (`docs/TDD_1764_HOVER_CARD.md`).
