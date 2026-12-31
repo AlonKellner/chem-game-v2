@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1754; a hand's pour is one smooth bell, 1.5 s, never beyond the line)
+
+- `docs/TDD_1754_THE_POURS_BELL.md`. A hand's pour takes 1.5 s of the lab's clock after the 0.5 s aim, whatever the vessel holds (the user, 2026-12-30:
+  "Yes to way 2 for pouring, at 1.5 seconds"), as one smooth bell (`lab/pour_plan.hpp`) where the plan's flow wins over the lip's law by a factor k
+  (greatest, a full pour: cylinder 14.2, tube 10.8, conical flask 3.5; a half and a tenth within the law). The hand tells the lab the line (`keep`): a step
+  moves no more than is above it and what a drop in the making is owed counts as gone, so no pour goes beyond the line (0.008 to 0.072 mL short, in
+  every vessel). `HAND_POUR_PACE` is out. Ledger row Fl-4 (puzzle 4 chalk) is held for hands resting 0 to 30 frames at the bar's foot.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
