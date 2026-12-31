@@ -26,15 +26,20 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 
 - Cards of things other than vessels, over the 80 puzzles' opening benches: balloon (2 of 2 have one), burner (23 of 23), balance
   and mark (none). Each keeps its card as it was; only the vessel's changes.
-- Texts that send a player to a card's reading: 5, all tutorials: neutralisation ("Point at the beaker: the readout shows its
-  temperature."), demo ("Point at the flask and watch its temperature climb"), solution_heat ("point at the beaker to read its temperature"),
-  dilution ("the readout shows its pH"), seed ("Point at the right beaker ... their mass"). With the card holding the bar alone these
-  texts have no reading to point at (the temperature, pH and mass are in the tables and the debug facts). No test added: a text's
-  meaning is not a thing a test can hold; the five are listed for the user.
+- Texts that send a player to a card's reading: 5, all tutorials. Their texts now point to the details panel on the right (where the
+  temperature, pH and mass stand from now on): neutralisation, demo, solution_heat (temperature), dilution (pH), seed (crystals, their
+  number and mass). Each tutorial's reading time grew a little, and `data/times.json` was made again for the five (reading_s, before
+  to after: demo 912.5 to 916.0, dilution 127.5 to 129.5, neutralisation 175.0 to 177.0, seed 183.5 to 187.0, solution_heat 261.0 to 264.5;
+  demo's screen_s 257.9 to 260.0, the rest unmoved). Each walked once to its end with facts off: owed, see the ask.
 - Cards that cover another item's centre, over every vessel of the 80 benches: old card 439 of 527, new card 432 of 527. The new card
   is narrower but the benches stand close: more than a few remain, so, as Judge's rule says, the proposal is brought and nothing is
   built here (a card placed where it covers nothing, or the neighbours' hover rule, is its own stage).
-- Draw order: the hover cards are painted over the lesson arrows and frames (Judge's rule); no change was needed.
+- Draw order: the hover cards were painted under a lesson's guide; their commands are now moved after it, once (not drawn twice: fades would
+  darken). `test_hover_outline.cpp` holds it: the card's last text after the guide's last frame, and as many bars' words as without a lesson.
+- A top bar's words "eyes" and "hands" overran their pill and ran into the next gear (on main too): `PERSON_BAR` 128 to 108, a test measures
+  the words with the text metrics.
+- The element tree: the title stood above a hovered vessel was told by no element (`a11y_gaps` fizz found it); the vessel's element now tells it
+  (`vessel_title`, shared with the painter).
 
 ## Tests
 
@@ -42,6 +47,8 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   with `limits.secret`, facts off and on: no compound of a hidden vessel on either card, the title or the elements; the vessel's
   own label written by the puzzle excepted); the second card's words keep one margin at both sides over every puzzle's vessels.
 - `test_hover_outline.cpp`: the card holds its layers bar alone, facts off; its name and rows, facts on.
-- `test_main.cpp`: the debug facts are ON for all the older tests (they read a vessel's card by its name and rows): their lines are
-  unchanged, and they now test the old card; the tests of the bar-only card turn it off for their own screens.
-- Not done: the solved half of the secret test (a solved puzzle names what the second card holds); `view.secret` is false then.
+- The older tests keep the player's default (facts off). The 21 cases that read a vessel's rows switch the facts on in their own first lines
+  (hovercard, hover_outline's pointer cases read the card by its layers bar instead, card_style, card_hand, booknotes, bar_boundaries,
+  tables_front, compendium_compounds, dropper); `test_main.cpp` is as on main.
+- The secret test's solved half: a bench with `limits.secret` and a goal met; unsolved, no compound name and the volume "hidden"; solved,
+  the title, the volume and the second card's compound ("H2O") stand.
