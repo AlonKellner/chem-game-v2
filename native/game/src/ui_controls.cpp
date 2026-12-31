@@ -293,7 +293,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
 		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || view.items[static_cast<size_t>(i)].kind == "mark" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
-				!visible(i) || (place == "in") != in_front) {
+				!visible(i) || (place == "in") != in_front || (on_bench && except >= 0 && carried_by(i, except))) { // (Stage 1782: what is on or in the thing held goes with it)
 			continue;
 		}
 		if (!opened.empty() && view.items[static_cast<size_t>(i)].place != "circuit" && circuit_panel().has(x, y)) {
@@ -2304,6 +2304,18 @@ auto Ui::Impl::holder_of(int index) const -> int {
 	return on == index ? -1 : on;
 }
 
+auto Ui::Impl::carried_by(int index, int held) const -> bool {
+	const auto with = [this](int i) { // (what it stands on or in; or the rack, card or centrifuge one of whose places it has: `move` carries that too)
+		const int by = view.items[static_cast<size_t>(i)].held_by;
+		return by >= 0 && by != i ? by : holder_of(i);
+	};
+	int at = index >= 0 && index < static_cast<int>(view.items.size()) ? with(index) : -1;
+	for (size_t k = 0; at >= 0 && at != held && k < view.items.size(); ++k) { // (no deeper than there are things)
+		at = with(at);
+	}
+	return at >= 0 && at == held;
+}
+
 auto Ui::Impl::hand_has(int index) const -> bool {
 	if (index == drag) {
 		return (moved || carrying) && lifted; // (Stage 557: once it has risen clear of where it stood)
@@ -2354,7 +2366,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
 		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
 		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
-		if (hand_held && to >= 0 && to < supply_base && to != index) {
+		if (hand_held && to >= 0 && to < supply_base && to != index && !carried_by(to, index)) { // (Stage 1782: what goes with the hand is drawn from it, never it from that)
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
 			const float over = seen(to).y - 4.0f - r.h;
 			const double u = std::clamp((clock - held_since) / HAND_S, 0.0, 1.0);

@@ -225,6 +225,11 @@ public:
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
+	// (Stage 1773) a vessel's hover card tells its name, reading and rows (the debug panel's "facts"); off as opened, the layers bar
+	// alone.
+	void set_card_facts(bool on);
+	// (Stage 1773) the contents title a vessel's hover card stands above it with ("" none: no such vessel, empty, or the bench keeps its contents)
+	std::string vessel_title(std::string_view id) const;
 	bool infrared() const;
 	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights"; Stage 1222: a dimmer, where it is
 	// set, 0.01 to 1; the room drawn follows it over some 0.25 s)
@@ -797,6 +802,7 @@ public:
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
+	const DrawList &drawn_list(); // (Stage 1778: draw()'s, before DL1 reads it)
 	std::unique_ptr<Impl> impl_;
 };
 

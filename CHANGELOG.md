@@ -285,6 +285,23 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1782.0 (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
+
+- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
+  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now;
+  a rack's own tubes neither.
+
+## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
+
+- `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
+  vessel, cut by the view's edge, could leave a sliver of a pixel's fraction that Godot refuses. Such a sliver is no longer drawn, and
+  every polygon of every frame is held to Godot's own rule (DL1).
+
+## 0.1780.2 (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
+
+- `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
+  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. "Clean sand, from a small jug" is now "Rinse, and rinse again". No record moves.
+
 ## 0.1780.1 (2026-12-31, Stage 1777; make_solids says the solid stays in the flask)
 
 - `docs/TDD_1777_MAKE_SOLIDS_WORDS.md`. The last hint and the explanation of puzzle 55a say that a pair poured through a funnel leaves its solid in the flask, to be tipped into the funnel after the liquid. Words only; no digest moves.
@@ -337,6 +354,7 @@
 
 ## 0.1771.3 (2026-12-31, Stage 1769; carry plays at the room's scales)
 
+- `docs/TDD_1773_COMPACT_HOVER_CARD.md`. A vessel's hover card holds its layers bar alone, with its mL; its name, reading and rows come back with the debug panel's "facts" switch (off as opened). The contents title stands above the vessel on the hover. A slot of the layers' column rested on 0.2 s opens a second card: the layer's contents title, then which layer, then its compounds, each a link to its page; one even margin about the writing, its width the real font's. Where a bench hides a vessel's contents the cards name none (the second card says "hidden"); where it hides the volume the bar says "hidden". Not done here: the reaction signs' badges and the card (Judge's own row), the cards that cover a neighbour (432 of 527 vessels' cards over the 80 benches; a proposal for the user). Nineteen steps in 14 tutorials now send the player to the details panel by a right-click (their times in data/times.json made again). The hover cards stand over a lesson's guide, drawn once. The top bar's words "eyes" and "hands" end inside their pill. A hovered vessel's element tells its title. The review's mend: a solution is titled by what is dissolved, not "water"; 19 tutorial steps in 14 tutorials say "Right-click" where a card used to read the vessel (their reading_s remade, each within 1 s); the second card is in the element tree and takes no press under a panel; a hidden volume is hidden in the facts' rows; the guide goes in before the hover cards; GAME_SPEC §13.1 told.
 - `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do. Run on the runners on this branch's tip: the long tier's carry_record, carry_record_over and carry_record_poured pass; on the Mac, carried_gpu holds (7 marks, torn 4.2 % in the mean). Not run: carried_over_gpu and carried_opaque_gpu, and the other zooming plays' marks (a table is left). The flag is cleared when its play is over, and `chem_tool record` refuses a play with it. The player's view is unchanged. No record moves.
 
 ## 0.1771.2 (2026-12-31, Stage 1770; puzzle 4's aim, from the bar's foot)

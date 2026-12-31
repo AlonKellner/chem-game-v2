@@ -1,4 +1,5 @@
 // signals' drags, typing, the ring, slides, drawing's primitives (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/drawable.hpp"
 #include "ui_kinds.hpp"
 
 namespace lab {
@@ -667,7 +668,7 @@ auto Ui::Impl::polygon(const float *xy, size_t count, uint32_t color) -> void {
 			}
 			pts = std::move(out);
 		}
-		if (pts.size() < 6) {
+		if (!cut_is_drawn(pts.data(), static_cast<int>(pts.size() / 2))) { // (Stage 1778: nothing of it in the view, or a sliver)
 			return;
 		}
 	}

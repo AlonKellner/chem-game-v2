@@ -123,7 +123,7 @@
 		},
 		{
 			"title": "They climb",
-			"text": "Click 10x on the clock. Point at the beaker: the readout says how far the bubbles get. Watch the cloud of them low in the water.",
+			"text": "Click 10x on the clock. Right-click the beaker: the readout says how far the bubbles get. Watch the cloud of them low in the water.",
 			"why": "A bubble of steam in water cooler than its own boiling point gives its heat to the water and shrinks: in cold water it is gone a fraction of a millimetre up, in water a kelvin under the boil after a centimetre or two. The heat it carried warms the water all the same.",
 			"checks": [
 				{

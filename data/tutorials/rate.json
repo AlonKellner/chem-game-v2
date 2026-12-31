@@ -69,7 +69,7 @@
 		},
 		{
 			"title": "Until the warm oxide is gone",
-			"text": "Wait, and point at each beaker to read how much copper oxide is left in it.",
+			"text": "Wait, and right-click each beaker to read how much copper oxide is left in it.",
 			"why": "A reaction goes only as fast as its particles meet with energy enough. At 60 C far more of them have it: about thirty times as many as at 20 C, for this reaction. Stirring brings fresh acid to the grains, but here the acid already reaches them faster than they can use it: the grains' surface sets the pace, so stirring changes nearly nothing.",
 			"checks": [{"text": "less than 10 mg of copper oxide left in the right beaker", "when": {"item": "hot", "species": "copper_oxide", "below_g": 0.01}}]
 		}

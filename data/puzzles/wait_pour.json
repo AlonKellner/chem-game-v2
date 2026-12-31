@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 6 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): wait before you pour. 3 g of table salt and 1 g of chalk as one pile in a cup, a jug of 40 mL of water, an empty cup, no paper: stir the salt away, then wait for the chalk to sink and pour off gently (R11 a23, B).",
+	"note": "Puzzle 6 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): wait before you pour. 9 g of coarse salt (3000 grains of 3 mg) and 1 g of chalk as one pile in a cup, a jug of 45 mL of water, an empty cup, no paper: stir the salt away, which takes over a minute (Stage 1779, the user, 2026-12-31: 3 g of fine salt was gone in seconds, unstirred too), then wait for the chalk to sink and pour off gently (R11 a23, B). The last drops may keep 5 mmol of sodium, 0.292 g of salt, and 0.005 g may lie there solid: under the 0.3 g the goal names.",
 	"grid": [
 		56,
 		30
@@ -20,11 +20,11 @@
 				22,
 				22
 			],
-			"label": "salt and chalk",
+			"label": "coarse salt and chalk",
 			"contents": {
 				"sodium_chloride": {
-					"g": 3,
-					"particles": 1000000
+					"g": 9,
+					"particles": 3000
 				},
 				"calcium_carbonate": {
 					"g": 1,
@@ -34,7 +34,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "salt and chalk"
+					"text": "coarse salt and chalk"
 				}
 			]
 		},
@@ -52,7 +52,7 @@
 			"label": "water",
 			"contents": {
 				"water": {
-					"g": 40
+					"g": 45
 				}
 			},
 			"labels": [
@@ -79,8 +79,8 @@
 	"goals": [
 		{
 			"id": "chalk_clean",
-			"name": "all the chalk, with no salt left in it",
-			"label": "1 g chalk, no salt",
+			"name": "all the chalk, with under 0.3 g of salt left in it",
+			"label": "1 g chalk, under 0.3 g salt",
 			"slot": 1,
 			"item": "pile",
 			"terms": [
@@ -98,7 +98,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.02
+					"value": 0.005
 				},
 				{
 					"quantity": {
@@ -106,7 +106,7 @@
 						"measure": "mol"
 					},
 					"compare": "at_most",
-					"value": 0.002
+					"value": 0.005
 				}
 			]
 		}

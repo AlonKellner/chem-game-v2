@@ -1545,6 +1545,7 @@ TEST_CASE("compounds: at a person's pace, with a state chip held, species met in
 
 TEST_CASE("compounds: at a person's pace, a second vessel that adds a row, handled a few frames into the first one's ease: the swap goes on, no row jumps (SM1) (Stage 1613, review)") {
 	Hand hand("data/benches/demo.json"); // (the demo bench: the jar's malachite, then the acid's water and sulfuric acid: each a row of its own; both left of the notebook)
+	hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	hand.remember({ "ethanol" });
 	hand.open_compounds();
 	Trace t;

@@ -1346,6 +1346,26 @@ struct Ui::Impl {
 	int hud_pending = HUD_NONE, hud_pending_layer = -1;
 	double hud_pending_since = 0.0;
 	void hud_hover_settle();
+	// (Stage 1773, S3) the second card: a bar's layers' column, rested on SLOT_REST_S, opens beside that slot a card of the layer's title and its
+	// compounds, each a link to its page; it stays while the pointer is on it or on its way from the slot; a neighbour does not take the pointer from it
+	static constexpr double SLOT_REST_S = 0.2;
+	struct SlotCard {
+		int item = -1, layer = -1;
+		float slot_y = 0.0f; // the slot's centre on the screen
+		Rect at; // where it was drawn last
+		Rect way; // the hull of the slot's column and the card, a slot high: the pointer's way to it
+		std::vector<std::pair<std::string, Rect>> rows; // the species each row links to, where drawn
+		std::string words; // (the review) the title and which layer, as the tree tells the card
+		std::vector<std::string> row_words; // each row's words, as drawn
+		bool open = false;
+	} slot_card;
+	int slot_pend_item = -1, slot_pend_layer = -1;
+	float slot_pend_y = 0.0f, slot_rest_x = 0.0f, slot_rest_y = 0.0f;
+	double slot_pend_since = 0.0;
+	void slot_card_follow(float x, float y);
+	void slot_card_settle();
+	bool slot_card_press(float x, float y);
+	void paint_slot_card(int i, const Rect &first);
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
@@ -1356,6 +1376,7 @@ struct Ui::Impl {
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
 	DrawList shown_list;
+	bool drawable_told = false; // (Stage 1778, §18 DL1) this screen has told of a polygon its host cannot draw
 	// (Stage 1254, §13.26) names and their cards: each name painted (its hover run's box; `level` 0 a panel's text, in its
 	// space, 1 a card's, on the screen), and the cards open or fading, a word's (level 0) and a nested one over it (1)
 	struct NameSpot {
@@ -2442,6 +2463,7 @@ struct Ui::Impl {
 	};
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
 	// is the hand's shake, not a new aim (the liquid already poured cannot come back); further, the aim comes up to BAR_LAG_PX behind the pointer, without a step; one that stands inside it BAR_DWELL_S is meant
@@ -2661,6 +2683,8 @@ struct Ui::Impl {
 		}
 		return false;
 	}
+	std::string vessel_title(const ItemView &v) const; // (Stage 1773) the title above a vessel's hover card
+	std::string contents_title(const ItemView &v, const std::vector<SubstanceView> &in) const; // (Stage 1773) one rule by amounts (2e-5 mol/kg): one species its name, water and one more "X in water", else a solution or a mixture; "" none
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
@@ -3481,6 +3505,7 @@ struct Ui::Impl {
 	// the debug panel (§13.6): open, its first line shown, and a save for the host to write
 	bool debug_open = false;
 	bool debug_shown() const; // (Stage 679) open, and no panel of the left open over it
+	bool card_facts = false; // (Stage 1773) the debug "facts" switch: a vessel's card tells its name, reading and rows again (off: its layers bar alone)
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
@@ -3798,9 +3823,9 @@ struct Ui::Impl {
 	void lights_let_go();
 	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
-	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
-	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
-	static constexpr int DEBUG_BUTTON_COUNT = 6;
+	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : k == 6 ? Rect{ DEBUG.x + 270, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
+	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared", "facts" };
+	static constexpr int DEBUG_BUTTON_COUNT = 7;
 	bool debug_press(float x, float y);
 	// exactly one step, the clock paused; under a tutorial only while it lets the clock run
 	void step_once();
@@ -4348,7 +4373,7 @@ struct Ui::Impl {
 	};
 	static constexpr GearPair GEAR[4] = { { "goggles", "eyes", "eyes", "your eyes' health" }, { "lab_coat", "body", "body", "your body's health" },
 		{ "gloves", "hands", "hands", "your hands' health" }, { "gas_mask", "lungs", "lungs", "your lungs' health" } };
-	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 128;
+	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 108; // (Stage 1773: 108, not 128: the word "hands" (39 px at 13) ended past the pill and "eyes" ran into the next gear)
 	static constexpr Rect SAFETY_PILL{ CLOCK_PILL.x - 12 - (16 + 2 * PERSON_CELL + 8), 10, 16 + 2 * PERSON_CELL + 8, 52 };
 	static constexpr Rect ROOM_PILL{ SAFETY_PILL.x - 12 - 186, 10, 186, 52 };
 	static Rect safety_rect() { return Rect{ SAFETY_PILL.x + 12, SAFETY_PILL.y, SAFETY_PILL.w - 20, 52 }; }
@@ -4521,6 +4546,9 @@ struct Ui::Impl {
 	// (Stage 557) what an item stands on, in or over, and goes with: -1 for none; whether a hand has it, by itself, with the
 	// selection or by what it stands on
 	int holder_of(int index) const;
+	// (Stage 1782, GAME_SPEC §13) whether it stands on or in HELD, or has a place of it (a rack), at any depth: picked up with it, and so never what HELD is held over,
+	// asked about, poured into or put down on
+	bool carried_by(int index, int held) const;
 	bool hand_has(int index) const;
 	static Rect goes_with(const Rect &r, const Rect &from, const Rect &to); // `r`, as what it stands on goes from one place to another
 	// letting go of a selection of several, carried by one of them

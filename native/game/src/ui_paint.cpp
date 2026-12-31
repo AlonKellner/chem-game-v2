@@ -508,6 +508,7 @@ auto Ui::Impl::paint_reagent(const Rect &box, uint32_t rgb, bool solid) -> void 
 // scene and reads the wall, ui_compose.cpp's room_now; the screen's own paint goes on from it)
 auto Ui::Impl::paint_under() -> void {
 	list.commands.clear();
+	focus_cards_from = focus_cards_to = 0;
 	list.points.clear();
 	list.text.clear();
 	list.images.clear();
@@ -1370,9 +1371,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
-	told.held = v.held_ml() * bar.scale;
+	told.held = bar_hides_mL ? 0.0 : v.held_ml() * bar.scale;
 	told.bounds.clear();
-	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+	for (size_t k = 0; !bar_hides_mL && k + 1 < bounds.size(); ++k) {
 		told.bounds.push_back(bounds[k] * bar.scale);
 	}
 	for (const Note &n : notes) {
@@ -1819,7 +1820,19 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_next(); // (Stage 1670) a solved puzzle's way on, over the card's blank tab row where it is pinned open
 	paint_menu();
 	if (tutorial && !menu) {
+		// (Stage 1773, the review) the hover cards stand over a lesson's arrows and frames and under the panels: the guide's commands
+		// are put in before the cards (drawn once, their fades would darken twice); the tables' panel range moves with them
+		const size_t guide_from = list.commands.size();
 		paint_guide();
+		const size_t guide_to = list.commands.size();
+		if (!notebook_open && draft.edit == Draft::None && focus_cards_from < focus_cards_to && focus_cards_to <= guide_from && guide_from < guide_to) { // (a frame round a part of the notebook or of an open editor stays over its panel, as on main)
+			const auto first = list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_from);
+			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(guide_from), list.commands.begin() + static_cast<std::ptrdiff_t>(guide_to));
+			if (static_cast<size_t>(list.panel_first) >= focus_cards_from) {
+				list.panel_first += static_cast<int32_t>(guide_to - guide_from);
+				list.panel_end += static_cast<int32_t>(guide_to - guide_from);
+			}
+		}
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that

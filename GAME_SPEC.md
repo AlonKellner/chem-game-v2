@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1780.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1782.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8233,10 +8233,14 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
-  a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
-  level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
-  solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
-  upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
+  a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
+  layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
+  the vessel (the heaviest thing's everyday name; a solution by what is dissolved, "... in water"; none where the bench
+  hides the contents, nor for an empty vessel); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
+  holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
+  counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
+  holds, each layer's volume, temperature and species by mass; inbox request 587) are the debug panel's **facts** switch,
+  off as opened. **A non-vessel's card** (a balloon, a burner, a balance, a mark) keeps its own. **A gas burner**
   hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
   pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
   "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
@@ -8491,6 +8495,10 @@ on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, cou
 go. Never refused: where it may not do what is hoped (more than the vessel holds), its chip is outlined and says why. The
 right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
 tree names each chip `panel:<name>`, so every player reaches what the rule gives.
+
+**What goes with the hand is never its target** (Stage 1782; the user's play, 2026-12-31). What stands on or in the thing in hand, or has a place of it (a rack's
+tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
+Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
 
 | Gesture | Command |
 |---|---|
@@ -12385,6 +12393,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | BM1 | As the pointer goes one way, no line of the pair it drives goes the other (Stage 1709; §13; `lab::check_BM1`, `lab/bar_monotone.hpp`; the user, 2026-12-28: "full monotonicity guaranteed"): frame by frame, by the drawn lines, the pouring pair's lines go the pointer's way from the press and the target pair's, by conservation, the opposite. **What is claimed:** the target (`bar_target`) is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, counted from the crossing frame, when it glides to the pointer's (`CROSS_EASE_S`, Stage 1678's ease, unchanged) and BM1 does not judge it. The liquid's own motion (a pour, a surface rising) is told apart and not counted; held by the person-paced sweeps `bar target monotone: ...` (1, 0.5 and 0.25 px a frame, both sides, at least 90 % of the frames judged in those without crossings; for those with crossings the share judged is printed), and by a crossing 40 px above the foot followed by a 100 px climb at 2 px a frame, whose lines are the target's from 0.25 s on. **Self-test:** fires on a line turned back, on a target line going up, and passes over the frames of a crossing's glide; holds a steady sweep | 1e-4 px | 1709 |
+| DL1 | Every polygon drawn can be cut into triangles (Stage 1778; §13.1; `lab::check_DL1`, `lab/drawable.hpp`; the user's play, 2026-12-31: "Invalid polygon data, triangulation failed"): each polygon of each list `Ui::draw` gives its host is cut by Godot 4.7's own rule (`core/math/triangulate.cpp`, its float arithmetic, whose rounding is what refuses a sliver), so the host draws all of it. A piece the view's edge cuts off a polygon is drawn from an eighth of a px² a corner up (`cut_is_drawn`; the most the rounding can be off by); under it nothing is given to the host. Read in every frame drawn: in lab_tests a fault fails the case that drew it (`test_main.cpp`), in the game the first of a screen is told in the log with its colour and points. **Self-test:** fires on a polygon that crosses itself, on two points and on a sliver at (1501, 1040) which is cut well at the origin; passes over whole ones, turned either way, with a corner turned in, or flat | exact | 1778 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | RB1 | The compendium's body in a rectangle stays in it (Stage 1649; §13.33; `refbody::check_RB1`, `refbody::check_RB1_names`, `test_reference_body.cpp`): no command it draws (a rectangle, an outline, a line, a disc, a polygon's points, a text at its size and width) and no name it is found at (`compendium:`, `ptable:`, `page:`: the tree's rectangles) is outside the rectangle it was given, in a tall narrow one, a small one and the least that shows; held on the list, a page, the table and an element's page. **Self-test:** fires on a command moved out of the rectangle, a text enlarged past its right edge and a name found elsewhere (`reference body: RB1 fires ...`) | exact | 1649 |
 | PV1 | A page's preview shows exactly the page's head (Stage 1691; §13.28; `check_PV1`, `test_compendium_preview.cpp`): each text it draws is a text the page draws in the same face, none is of the page's body (its calculators, sources, reactions seen, source markers, headings), and each command is within its card. **Self-test:** fires on a body text, a text the page does not draw and a command outside the card (`preview: PV1 fires ...`) | exact | 1691 |

@@ -56,7 +56,7 @@
 		},
 		{
 			"title": "Wait for the malachite to break down",
-			"text": "Watch the green powder turn black and the balloon grow. Point at the flask to read what is in it.",
+			"text": "Watch the green powder turn black and the balloon grow. Right-click the flask to read what is in it.",
 			"why": "Cu2CO3(OH)2 -> 2 CuO + CO2 + H2O, fast from about 300 C. The balloon takes the flask's hot air first, then the carbon dioxide and the steam.",
 			"checks": [{"text": "less than 5 mg of malachite left", "when": {"item": "flask", "species": "malachite", "below_g": 0.005}}]
 		},
@@ -115,7 +115,7 @@
 		},
 		{
 			"title": "Nearly boiling",
-			"text": "Point at the flask and watch its temperature climb past 95 C.",
+			"text": "Right-click the flask and watch its temperature in the details panel on the right climb past 95 C.",
 			"why": "Even turned low, a Bunsen gives the flask some two hundred watts: it warms fast.",
 			"checks": [{"text": "the flask at 95 C or more", "when": {"item": "flask", "above_c": 95}}]
 		},
@@ -257,7 +257,7 @@
 		},
 		{
 			"title": "Let the crystals grow",
-			"text": "Wait about two hours of the lab's time (at 600x, twelve seconds). Point at the flask: the readout counts the crystals.",
+			"text": "Wait about two hours of the lab's time (at 600x, twelve seconds). Right-click the flask: the readout counts the crystals.",
 			"why": "New crystals start rarely, so they are few, and the salt comes out onto them only as fast as it diffuses to them through the still solution: they grow large, and slowly.",
 			"checks": [{"text": "more than 8.9 g of crystals", "when": {"item": "flask", "species": "copper_sulfate_pentahydrate", "above_g": 8.9}}]
 		},
