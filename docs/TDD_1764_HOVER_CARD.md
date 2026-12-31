@@ -14,9 +14,9 @@ The Judge's four points (approved) are the rules below. The wait was main's 0.2 
 ## Parts
 | part | what | test |
 |---|---|---|
-| 1 | outline within 7 frames; card at 30..33 frames, not before | `hovercard: the outline is at once...` |
-| 2 | a straight sweep along jar, flask, beaker, waste: each outlined, no card | `hovercard: a sweep...` |
-| 3 | a 3 px tremor keeps the rest; a 12 px wander restarts it; to the flask: the beaker's card gone that frame, the flask's after 0.5 s | `hovercard: a rest, a shake, a move to the neighbour` |
+| 1 | outline within 7 frames; card at 30..33 frames, not before | `hover card: the outline stands within 0.1 s...` |
+| 2 | a straight sweep along jar, flask, beaker, waste: each outlined, no card | `hover card: a straight sweep along the shelf...` |
+| 3 | a 3 px tremor keeps the rest; a 12 px wander restarts it; to the flask: the beaker's card gone that frame, the flask's after 0.5 s | `hover card: a shake of 6 px at rest...` |
 | 4 | the card steady, shown every frame to its going, neighbours under it won't flicker it | `card hand: a vessel of two layers hovered...` (its path goes round the neighbour under the card) |
 
 ## Main's waits that moved (for the inbox's ruling: a changed waiting time is the user's words, not a no_less)
@@ -33,9 +33,16 @@ The Judge's four points (approved) are the rules below. The wait was main's 0.2 
 | `ui.4` (Stage 22, nothing of the lab over the optical pass) | the pointer left where it was | moved off the bench: a ring is drawn at once now | no lab ring over the optical pass |
 
 ## Fail-first
-fails on base: the three `hovercard` cases (the outline waits 0.2 s, the card is at once at 0.2 s).
-passes on base: none of the new cases.
-Main's tests changed above pass on base with their old waits and fail on this branch until patched (they are the table's rows).
+fails on base: hover card: the outline stands within 0.1 s of the pointer coming onto a vessel, its card not before 0.5 s of rest; hover card: a straight sweep along the shelf outlines each vessel as it passes and shows no card; hover card: a shake of 6 px at rest does not restart the wait, a stray past it does
+passes on base: balloon: after step 15 of the demo lesson, with the balloon handed in and the burner's card up, a pointer move compares no balloon shape (Stage 1647) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: booknotes: the focus card's readings are its own vessel's, told at its level; the pointer on its liquid tells what is in it, never the air over it (Stage 779) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: booknotes: the pointer over a thing shows its card with nothing chosen, kept while over the card, gone away from both; a hovered burner's knobs turn (Stage 779) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: booknotes: the pointer down a card's bar tells each layer's own, top then bottom, and the card at its level off them (Stage 779) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: hover outline: a chosen vessel keeps its full outline with the pointer gone, and no card; the pointer back on it brings the card (Stage 1749) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: puzzle next: on a zoomed view a vessel carried over its place is dropped where the pointer is, not at the raw screen point (Stage 1670) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: reference body: the tab covers the room: a burner card's knob and the tree's items under it are not the room's (Stage 1649) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
+passes on base: ui: nothing of the lab is drawn over the optical pass: on the bench only names, outlines and highlights cross what stands there (Stage 22) (main's test with a longer wait or a pointer moved off: it passes on main as it does here; it guards what it did, the wait only longer)
 
 ## Open (named, not built)
 Rule 4 asked that a card be placed so it covers no neighbour where there is room. Not built: the bench's cards (about 570 px wide) cover a neighbour on the tightest shipped benches whichever side they stand; the controls exception above is what keeps them reachable. The Judge to say whether a placement stage is wanted.
