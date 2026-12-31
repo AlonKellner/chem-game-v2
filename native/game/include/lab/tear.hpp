@@ -149,6 +149,10 @@ private:
 		double share_sum = 0.0, share_worst = 0.0;
 		int64_t ghost_worst = 0, hole_worst = 0, lagging_worst = 0, off_worst = 0;
 		int worst_frame = -1; // the play's frame of the worst share
+		// (Stage 1759) the worst frame's changed pixels, and the worst share of the other frames (a worst frame of `few` changed
+		// pixels, which O50 lets be, is told with them: a known-wrong row may take that one frame out of the worst)
+		int64_t worst_changed = 0;
+		double share_next = 0.0;
 		int64_t clean_sum = 0, cleans = 0; // the frames from a move's last frame until under a hundredth is torn, and how many moves ended
 		int clean_most = 0;
 		int64_t o50 = 0; // the judged frames O50 does not hold in

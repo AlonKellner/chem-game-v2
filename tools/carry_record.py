@@ -37,8 +37,9 @@ def record_path(play):
 	return os.path.join(ROOT, "bench", "carry", play + ".json")
 
 
-def worse(run, record):
-	"""The rows of `run` (mark -> row) above the record's, as lines; and the recorded marks it lacks."""
+def worse(run, record, play=""):
+	"""The rows of `run` (mark -> row) above the record's, as lines; and the recorded marks it lacks. (Stage 1759) A mark's worst
+	share is its worst but a known-wrong row's frame of few pixels (worst_of), in the plays the row names."""
 	lines = []
 	for mark in sorted(record):
 		if mark not in run:
@@ -48,6 +49,9 @@ def worse(run, record):
 			if key not in record[mark]:
 				continue # (a row recorded before the key was measured)
 			was, now = float(record[mark].get(key, 0)), float(run[mark].get(key, 0))
+			if key == "share_worst":
+				now, past = worst_of(mark, run[mark], play)
+				lines += past
 			if now > was + max(share * was, least):
 				lines.append("carry %s: %s %s, %s recorded: WORSE" % (mark, key, fmt(now), fmt(was)))
 	return lines
@@ -69,6 +73,10 @@ KNOWN_WRONG = {
 	# frame its own row at the share measured (CPU: the study at step 6; GPU: four runs, the worst), the share clause alone,
 	# until the rendering guard; main fails each of them as well, by as much or more (docs/TDD_1737_WHAT_TURNS.md)
 	"held_far_457": {"id": "carry_held_far_457_o50", "mark": "held_far", "plays": ("poured",), "frames": (457, 457), "clause": "share", "most": 24.72},
+	# (Stage 1759, the user's 2026-12-30 21:24Z) poured's upright far, frame 506: one judged pixel (of 1 changed), traced 3 frames later
+	# with the slip than without, off its truth by more than the eye's least; O50 lets the frame be (8 pixels or fewer), the worst
+	# share (100 %) is the whole mark's: that frame alone taken out of it, at most 1 changed pixel, every other frame held to 36 %
+	"upright_far_506": {"id": "carry_upright_far_506_worst", "mark": "upright_far", "marks": ("upright_far", "all"), "plays": ("poured",), "frames": (506, 506), "clause": "worst", "changed_most": 1, "rest_most": 36.0},
 }
 
 
@@ -80,6 +88,22 @@ def let_be(mark, row, play):
 	if not rows or not isinstance(frames, list) or len(frames) != int(row.get("o50", 0)):
 		return 0
 	return sum(1 for f in frames if any(kw["frames"][0] <= int(f[0]) <= kw["frames"][1] and f[1] == kw["clause"] and float(f[2]) <= kw["most"] for kw in rows))
+
+
+def worst_of(mark, row, play):
+	"""(Stage 1759) A mark's worst share, and the lines of its known-wrong "worst" row's limit broken. Such a row takes one frame
+	out of the worst (its frame, the run's few_worst: that frame's changed pixels at most changed_most, the worst share the
+	run has), and holds the worst of the mark's other frames to rest_most; a run that does not tell few_worst, another
+	frame, more pixels: the worst as measured."""
+	worst = float(row.get("share_worst", 0))
+	few = row.get("few_worst")
+	if not isinstance(few, list) or len(few) != 4 or float(few[2]) != worst:
+		return worst, []
+	for kw in KNOWN_WRONG.values():
+		if kw.get("clause") == "worst" and mark in kw["marks"] and play in kw["plays"] and int(few[0]) == kw["frames"][0] and int(few[1]) <= kw["changed_most"]:
+			rest = float(few[3])
+			return rest, (["carry %s: share_worst %s on its frames but %d, %s at most (%s): WORSE" % (mark, fmt(rest), kw["frames"][0], fmt(kw["rest_most"]), kw["id"])] if rest > kw["rest_most"] else [])
+	return worst, []
 
 
 def held(run, play=""):
@@ -100,7 +124,7 @@ def still(marks, what):
 
 
 def verdict(run, record):
-	lines = held(run["marks"], run.get("play", "")) + still(run["marks"], "measured") + (still(record["marks"], "recorded") if record else []) + (worse(run["marks"], record["marks"]) if record else ["carry: no record (make carry-record)"])
+	lines = held(run["marks"], run.get("play", "")) + still(run["marks"], "measured") + (still(record["marks"], "recorded") if record else []) + (worse(run["marks"], record["marks"], run.get("play", "")) if record else ["carry: no record (make carry-record)"])
 	if record and int(record.get("step", 0)) != int(run.get("step", 0)):
 		lines.append("carry: measured on every %s-th pixel, recorded on every %s-th" % (run.get("step"), record.get("step")))
 	ok = not lines
@@ -116,7 +140,9 @@ def load(path):
 def save(path, run):
 	os.makedirs(os.path.dirname(path), exist_ok=True)
 	with open(path, "w") as f:
-		json.dump({"note": NOTE, "format": run["format"], "play": run["play"], "step": run["step"], "marks": run["marks"]}, f, indent="\t")
+		# (Stage 1759) a known-wrong row's frame kept out of the worst written as well: the record holds every other frame
+		marks = {mark: dict(row, share_worst=worst_of(mark, row, run["play"])[0]) if "share_worst" in row else row for mark, row in run["marks"].items()}
+		json.dump({"note": NOTE, "format": run["format"], "play": run["play"], "step": run["step"], "marks": marks}, f, indent="\t")
 		f.write("\n")
 
 
@@ -173,6 +199,17 @@ def self_test():
 	assert verdict(over, record)[0] and verdict(over, json.loads(json.dumps(over)))[0]
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, over_share=34.0, over_share_worst=60.0))), over)[0]
 	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, over_share=30.0, over_share_worst=70.0))), over)[0]
+	# (Stage 1759) the worst row: poured's upright far, frame 506, one pixel, out of the worst; every other frame held to 36
+	far = {"format": "chem-carry/1", "play": "poured", "step": 4, "marks": {"upright_far": dict(row, share_worst=36.0), "all": dict(row, share_worst=36.0)}}
+	few = lambda frame, changed, rest, mark="upright_far", play="poured", worst=100.0: dict(far, play=play, marks=dict(far["marks"], **{mark: dict(row, share_worst=worst, few_worst=[frame, changed, worst, rest])}))
+	assert not verdict(dict(far, marks=dict(far["marks"], upright_far=dict(row, share_worst=100.0))), far)[0] # the worst at 100, not told
+	assert verdict(few(506, 1, 36.0), far)[0] and verdict(few(506, 1, 20.0, "all"), far)[0] # frame 506 alone, one pixel (and all's)
+	assert not verdict(few(506, 2, 36.0), far)[0] # a second pixel in 506
+	assert not verdict(few(507, 1, 36.0), far)[0] # 100 % in 507
+	assert not verdict(few(506, 1, 100.0), far)[0] # ... beside 506's: the others' worst past 36
+	assert not verdict(few(506, 1, 37.0), far)[0] # the others' worst past 36, within the slack
+	assert not verdict(few(506, 1, 36.0, play="poured_gpu"), far)[0] # a play the row does not name
+	assert not verdict(few(506, 1, 36.0, "held_far"), dict(far, marks=dict(far["marks"], held_far=dict(row, share_worst=36.0))))[0] # another mark
 	with tempfile.TemporaryDirectory() as d:
 		path, out = os.path.join(d, "carry", "p.json"), os.path.join(d, "run.json")
 		json.dump(run, open(out, "w"))
@@ -219,7 +256,7 @@ def main(argv):
 			print("\n".join(empty))
 			print("carry record: not written: a mark in which nothing moved (its play no longer reaches the body?)")
 			return 1
-		lines = worse(run["marks"], record["marks"]) if record else []
+		lines = worse(run["marks"], record["marks"], run.get("play", "")) if record else []
 		if lines and os.environ.get("APPROVED") != "1":
 			print("\n".join(lines))
 			print("carry record: not written: a row is worse than what stands (APPROVED=1 after the user's approval)")
