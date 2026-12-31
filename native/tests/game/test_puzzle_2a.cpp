@@ -608,7 +608,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	REQUIRE_MESSAGE(shown_ui != nullptr, why);
 	lab::Ui &ui = *shown_ui;
 	// what is drawn of the two things this stage puts on the screen, 0 to 1: the chip's word and the corner's reason
-	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f;
+	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f, was_label = 0.0f;
 	// (found in review) AND THE CHIP'S STATE WORD, the one the loss fades OUT. Watching "lost" alone held `with_loss`
 	// and nothing else: the chip's `1 - c.lost` factor fades the word `goal_state(g, false)`, which reads "open" on
 	// this bench, so no reading of "lost" could ever catch it. I had claimed in the comment here, in the TDD's table
@@ -616,7 +616,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	// counterfactual runs I kept, none holds the line I quoted. The claim was mine and it was unchecked.
 	int jumps = 0;
 	const auto look = [&](const char *phase) {
-		float word = 0.0f, reason = 0.0f;
+		float word = 0.0f, reason = 0.0f, label = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type != lab::DrawCommand::Text) {
@@ -632,6 +632,9 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			if (s == "lost" && of_chip) {
 				word = std::max(word, a);
 			}
+			if (s == "lost" && !of_chip) { // (Stage 1772) a bench label's own word, outside the strip: held to its own ease
+				label = std::max(label, a);
+			}
 			if (s.find("omething reached") != std::string::npos) {
 				reason = std::max(reason, a);
 			}
@@ -644,6 +647,12 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
+		// (Stage 1772) a label's word eases at dt / FOCUS_FADE_S = 0.1333 a frame (the step is the ease's, not a reading's: limit 0.14), and from nothing its first frame is one step at most
+		if (std::fabs(label - was_label) > 0.14f) {
+			++jumps;
+			MESSAGE("JUMP (" << std::string(phase) << "): a label's word \"lost\" went " << was_label << " to " << label << " in one frame");
+		}
+		was_label = label;
 		was_word = word;
 		was_reason = reason;
 		most_word = std::max(most_word, word);
