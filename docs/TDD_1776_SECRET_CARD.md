@@ -4,13 +4,13 @@ Judge played `rust_tells`, `heavier_water`, `same_room` and `full_or_not` by han
 
 ## Rule (GAME_SPEC §13.10 secret)
 On a secret bench, for a vessel whose bench keeps:
-- contents: the card's level rows (layer species with grams, liquid/solids/gas/mass rows) are left out whole; `told_of`'s own lines are what is told;
+- contents: the layer's species and the solids, gas, gram and mass rows are left out; `told_of`'s own lines (its weight, its colour) are told at every level; the liquid's mL stays unless volume is kept;
 - mass: no gram in any level row, and no "mass" row;
-- volume: no mL in any level row (a layer's temperature stays), and the bar writes no mL of what is in the vessel (the glass's own marks stay).
+- volume: no mL in any level row (a layer's temperature stays), and the bar writes no mL of what is in the vessel, neither its target's nor its beds' and layers' (the glass's own marks and its "max" stay).
 After the bench is solved, all as before.
 
 ## Tests
-`test_secret_card.cpp`: over every puzzle bench with "secret", each vessel whose bench keeps something, the pointer resting at five heights on it: no species `(aq|l|s|g)`, no level row, no gram beyond `told_of`'s "g in it", no mL beyond its marks' reading, outside the bench's own label of the vessel. And a bench that keeps nothing still tells its species.
+`test_secret_card.cpp`: over every puzzle bench with "secret", each vessel whose bench keeps something, the pointer resting at five heights on it: no species `(aq|l|s|g)`, no level row, no gram beyond `told_of`'s "g in it", no mL beyond its marks' reading, outside the bench's own label of the vessel; the bar's words are read too. A bench keeping contents and volume with a bed under the liquid: no mL in the bar, and "g in it" told. And a bench that keeps nothing still tells its species.
 `secret*` and `booknotes*` pass (the walk-throughs relied on none of the rows).
 
 ## Fail-first

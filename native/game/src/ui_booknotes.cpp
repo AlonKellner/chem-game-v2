@@ -756,16 +756,16 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			// (Stage 1776) what a secret bench keeps of this vessel (contents, mass, volume) the level rows do not tell, until it is solved
 			const auto keeps = [&](const char *what) { return lab_view.secret && lab_view.limits.hides(v.id, what); };
 			const bool kc = keeps("contents"), km = keeps("mass"), kv = keeps("volume");
-			const bool measured = view.instruments || kc;
+			const bool measured = view.instruments;
 			if (hud_layer_of == i && hud_layer >= 0) {
 				const bool one = v.layers.size() <= 1;
 				const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::min<int>(hud_layer, static_cast<int>(v.layers.size()) - 1))] : nullptr;
 				level.push_back(Told{ one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(hud_layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (hud_layer == 0 ? ", the top" : hud_layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : ""), INK, 15, false });
 				if (l != nullptr && !measured) {
-					level.push_back(Told{ (kv ? std::string() : text_of("%.1f mL, ", l->solution_ml())) + text_of("%.1f C", l->celsius) + (l->solid_ml > 0.0 && !kv ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
+					level.push_back(Told{ (kv ? std::string() : text_of("%.1f mL, ", l->solution_ml())) + text_of("%.1f C", l->celsius) + (l->solid_ml > 0.0 && !kv && !kc ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
 				}
 				std::vector<SubstanceView> in;
-				if (!measured) {
+				if (!measured && !kc) { // (what it holds, by species, is what a bench keeps under "contents")
 					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
 						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
 							in.push_back(c);
@@ -781,20 +781,20 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				for (const SubstanceView &c : v.contents) {
 					(c.phase == 'g' ? gas_g : c.phase == 's' ? solid_g : liquid_g) += c.wall ? 0.0 : c.g;
 				}
-				if (v.liquid_ml > 0.0) {
-					level.push_back(Told{ (kv ? std::string("liquid") : text_of("liquid %.1f mL", v.liquid_ml)) + (km ? std::string() : text_of(kv ? " %.2f g" : ", %.2f g", liquid_g)) + (v.layers.size() > 1 ? text_of(" in %.0f layers", static_cast<double>(v.layers.size())) : std::string()), INK, 15, false });
+				if (v.liquid_ml > 0.0 && !(kc && kv)) {
+					level.push_back(Told{ (kv ? std::string("liquid") : text_of("liquid %.1f mL", v.liquid_ml)) + (km || kc ? std::string() : text_of(kv ? " %.2f g" : ", %.2f g", liquid_g)) + (v.layers.size() > 1 ? text_of(" in %.0f layers", static_cast<double>(v.layers.size())) : std::string()), INK, 15, false });
 				}
-				if (solid_g > 0.0) {
+				if (solid_g > 0.0 && !kc) {
 					level.push_back(Told{ (kv ? std::string("solids") : text_of("solids %.2f mL", v.solid_ml)) + (km ? std::string() : text_of(kv ? " %.3f g" : ", %.3f g", solid_g)), DIM, 15, false });
 				}
-				level.push_back(Told{ (kv ? std::string("gas") : text_of("gas %.1f mL", v.gas_ml)) + (km ? std::string() : text_of(kv ? " %.4f g" : ", %.4f g", gas_g)), DIM, 15, false });
-				if (!km) level.push_back(Told{ text_of("mass %.2f g", liquid_g + solid_g + gas_g) + (v.liquid_ml > 0.0 ? std::string(": point at a layer for what is in it") : std::string()), DIM, 15, false });
+				if (!kc) level.push_back(Told{ (kv ? std::string("gas") : text_of("gas %.1f mL", v.gas_ml)) + (km ? std::string() : text_of(kv ? " %.4f g" : ", %.4f g", gas_g)), DIM, 15, false });
+				if (!km && !kc) level.push_back(Told{ text_of("mass %.2f g", liquid_g + solid_g + gas_g) + (v.liquid_ml > 0.0 ? std::string(": point at a layer for what is in it") : std::string()), DIM, 15, false });
 			}
 			rest.clear();
 			for (const Told &t : level) {
 				rest.push_back(&t);
 			}
-			if (hud_layer_of != i || hud_layer < 0) {
+			if (hud_layer_of != i || hud_layer < 0 || kc) { // (kept: told_of's own lines, its weight and its colour, at every level)
 				rest.insert(rest.end(), kept.begin(), kept.end());
 			}
 		}
@@ -844,7 +844,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const auto c = card_colours.find(v.id);
 			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
 			const double held = v.held_ml();
+			bar_hides_mL = lab_view.secret && lab_view.limits.hides(v.id, "volume");
 			paint_bar(bar, std::min(held, bar.capacity), (lab_view.secret && lab_view.limits.hides(v.id, "volume") ? std::string() : text_of("%.0f mL", held * bar.scale)), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, hud_layer_of == i ? hud_layer : -1);
+			bar_hides_mL = false;
 			hud_bars.emplace_back(i, bar);
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };

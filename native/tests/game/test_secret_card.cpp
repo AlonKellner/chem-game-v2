@@ -28,15 +28,23 @@ std::vector<std::string> card_of(lab::Ui &ui, const std::string &id, float x, fl
 	}
 	std::vector<std::string> out;
 	const lab::DrawList &d = ui.draw();
-	bool in = false;
+	// the card's words: its name's line on, and its bar's (painted before the name, on its left: the words near the name)
+	float nx = 0.0f, ny = 0.0f;
+	bool found = false;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type != lab::DrawCommand::Text) {
-			continue;
+		if (c.type == lab::DrawCommand::Text && std::string(&d.text[static_cast<size_t>(c.first)]) == id) {
+			nx = c.x;
+			ny = c.y;
+			found = true;
+			break;
 		}
-		const std::string t(&d.text[static_cast<size_t>(c.first)]);
-		in = in || t == id;
-		if (in) {
-			out.push_back(t);
+	}
+	if (!found) {
+		return out;
+	}
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.x > nx - 160.0f && c.x < nx + 450.0f && c.y > ny - 60.0f && c.y < ny + 260.0f) {
+			out.push_back(std::string(&d.text[static_cast<size_t>(c.first)]));
 		}
 	}
 	return out;
@@ -61,10 +69,10 @@ std::string faults(const std::vector<std::string> &card, const std::string &labe
 		if (mass && contains(t, R"([0-9] g\b)") && t.find("g in it") == std::string::npos) {
 			bad += "[weight: " + t + "]";
 		}
-		if (volume && contains(t, R"([0-9] mL)") && t.find("marks") == std::string::npos && t.find("mark:") == std::string::npos && t.find("its mark") == std::string::npos) {
+		if (volume && contains(t, R"([0-9] mL)") && t.find("marks") == std::string::npos && !contains(t, R"(^max [0-9.]+ mL$)") && t.find("mark:") == std::string::npos && t.find("its mark") == std::string::npos) {
 			bad += "[volume: " + t + "]";
 		}
-		if (contents && (contains(t, R"(^liquid [0-9])") || contains(t, R"(^solids [0-9])") || contains(t, R"(^gas [0-9])") || contains(t, R"(^mass [0-9])"))) {
+		if (contents && (contains(t, R"(^liquid [0-9].* g)") || contains(t, R"(^solids)") || contains(t, R"(^gas [0-9])") || contains(t, R"(^mass [0-9])"))) {
 			bad += "[level row: " + t + "]";
 		}
 	}
@@ -103,10 +111,13 @@ TEST_CASE("secret card: over every secret bench, a vessel's card tells nothing o
 			}
 			float x = 0.0f, y = 0.0f;
 			if (!reach::locate(*ui, "item:" + v.id, x, y)) {
-				continue;
+				FAIL(f.path().filename().string() << " " << v.id << ": not on the screen");
 			}
 			for (const float dy : { -30.0f, -15.0f, 0.0f, 15.0f, 30.0f }) {
 				const std::vector<std::string> card = card_of(*ui, v.id, x, y + dy);
+				if (dy == 0.0f) {
+					REQUIRE_MESSAGE(!card.empty(), f.path().filename().string() << " " << v.id << ": no card came");
+				}
 				++vessels;
 				CHECK_MESSAGE(faults(card, v.label, c, m, vol).empty(), f.path().filename().string() << " " << v.id << " dy " << dy << ": " << faults(card, v.label, c, m, vol));
 			}
@@ -132,4 +143,26 @@ TEST_CASE("secret card: the same vessel on a bench that keeps nothing tells its 
 		all += t + " | ";
 	}
 	CHECK_MESSAGE(contains(all, R"(H2O\(l\))"), all);
+}
+
+TEST_CASE("secret card: a bench keeping volume: the bar writes no mL of a bed or a layer, the card tells its weight still (Stage 1776)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [{"hides": ["contents", "volume"]}]}, "items": [
+		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}, "sodium_chloride": {"g": 10}}}],
+		"goals": [{"id": "wet", "name": "hand it in", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:cup", x, y));
+	const std::vector<std::string> card = card_of(*ui, "cup", x, y);
+	REQUIRE(!card.empty());
+	std::string all;
+	for (const std::string &t : card) {
+		all += t + " | ";
+	}
+	CHECK_MESSAGE(faults(card, "", true, false, true).empty(), all);
+	CHECK_MESSAGE(contains(all, R"(g in it)"), all); // (told_of's own line)
 }

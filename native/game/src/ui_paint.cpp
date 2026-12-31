@@ -1364,7 +1364,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (g->nominal_ml > 0.0) {
 		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
 	}
-	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
