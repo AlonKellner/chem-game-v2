@@ -61,7 +61,7 @@ bool met(lab::Ui &ui, const char *id) {
 TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10)") {
 	Hand h;
 	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
-	// (Stage 1770: found by cup A's own bar, its box (the "pourbar" is its centre, 300 px tall: the press stood at its foot): the line above the foot's)
+	// (Stage 1770: found by cup A's own bar, its box (the "pourbar" is its centre, 300 px tall: the hand starts at its foot): the line above the foot's)
 	constexpr float kLayers = 1222.0f;
 	float bar_x = 0.0f, bar_y = 0.0f;
 	REQUIRE(h.ui->locate("pourbar", bar_x, bar_y));
