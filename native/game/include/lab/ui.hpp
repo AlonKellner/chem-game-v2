@@ -808,6 +808,7 @@ public:
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
+	const DrawList &drawn_list(); // (Stage 1778: draw()'s, before DL1 reads it)
 	std::unique_ptr<Impl> impl_;
 };
 

@@ -1375,6 +1375,7 @@ struct Ui::Impl {
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
 	DrawList shown_list;
+	bool drawable_told = false; // (Stage 1778, §18 DL1) this screen has told of a polygon its host cannot draw
 	// (Stage 1254, §13.26) names and their cards: each name painted (its hover run's box; `level` 0 a panel's text, in its
 	// space, 1 a card's, on the screen), and the cards open or fading, a word's (level 0) and a nested one over it (1)
 	struct NameSpot {
