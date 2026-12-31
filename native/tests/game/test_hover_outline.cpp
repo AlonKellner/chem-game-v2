@@ -1200,3 +1200,28 @@ TEST_CASE("hover outline: a vessel's card holds its layers bar alone: no name, r
 		CHECK_MESSAGE(mL, "the bar's mL stands in both");
 	}
 }
+
+TEST_CASE("hover outline: the hover card is painted over a lesson's guide, after its arrows and frames (Stage 1773)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	std::string why;
+	ui->set_card_facts(false);
+	REQUIRE_MESSAGE(ui->tutor(R"({"format": "chem-tutorial/1", "steps": [{"title": "t", "text": "t", "checks": [{"text": "c", "when": {"item": "burner", "under": "beaker"}}],
+		"play": [{"drag": ["item:beaker", "item:flask"]}]}]})", why), why);
+	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	walk(*ui, px, py, x, y);
+	frames(*ui, 40);
+	const lab::DrawList &d = ui->draw();
+	long last_guide = -1, last_card = -1;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Outline && (c.color & 0xffffff00u) == 0xffc83c00u) {
+			last_guide = static_cast<long>(k);
+		}
+		if (c.type == lab::DrawCommand::Text && std::string(&d.text[static_cast<size_t>(c.first)]).find(" mL") != std::string::npos) {
+			last_card = static_cast<long>(k);
+		}
+	}
+	REQUIRE_MESSAGE(last_guide >= 0, "the lesson's frame is drawn");
+	CHECK_MESSAGE(last_card > last_guide, "the card's mL at " << last_card << " after the guide's last frame at " << last_guide);
+}

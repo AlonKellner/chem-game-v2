@@ -893,9 +893,11 @@ auto Ui::Impl::paint_focus_card() -> void {
 	slot_card_settle();
 	hud_cards.clear();
 	hud_bars.clear();
+	focus_cards_from = list.commands.size();
 	for (const int i : hud_items()) {
 		paint_item_card(i);
 	}
+	focus_cards_to = list.commands.size();
 }
 
 auto Ui::Impl::paint_item_card(int i) -> void {
