@@ -2847,7 +2847,7 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			CHECK(ix == doctest::Approx(px));
 			CHECK(std::fabs(px - b.fx) < 40.0f);
 			// still as it pours
-			b.frames(150, b.fx, b.fy);
+			b.frames(80, b.fx, b.fy); // [1754 B: 80 frames, not 150: the pour is 1.5 s, its stream runs from the 31st frame to the 118th; user 12-30 10:48:26Z]
 			REQUIRE(b.flow() > 0.0);
 			float qx = 0, qy = 0, jx = 0, jy = 0;
 			REQUIRE(reach::locate(*b.p.ui, "pourbar", qx, qy));
@@ -2964,7 +2964,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	// to all of it, between the bars: the warning again, and the pour runs
 	b.frames(2, b.fx, into.foot - 331.0f); // (just over the pouring pair's foot: 28 px over the target pair's top)
 	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
-	b.frames(150, b.fx, into.foot - 331.0f);
+	b.frames(80, b.fx, into.foot - 331.0f); // [1754 B: 80 frames, not 150: the pour is 1.5 s; user 12-30 10:48:26Z]
 	CHECK(b.flow() > 0.0);
 	CHECK_FALSE(b.p.ui->lab().failed());
 }
