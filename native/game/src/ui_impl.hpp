@@ -3445,6 +3445,7 @@ struct Ui::Impl {
 	// the debug panel (§13.6): open, its first line shown, and a save for the host to write
 	bool debug_open = false;
 	bool debug_shown() const; // (Stage 679) open, and no panel of the left open over it
+	bool card_facts = false; // (Stage 1773) the debug "facts" switch: a vessel's card tells its name, reading and rows again (off: its layers bar alone)
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
@@ -3762,9 +3763,9 @@ struct Ui::Impl {
 	void lights_let_go();
 	void lights_ease(double seconds);
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
-	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
-	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
-	static constexpr int DEBUG_BUTTON_COUNT = 6;
+	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : k == 6 ? Rect{ DEBUG.x + 270, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
+	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared", "facts" };
+	static constexpr int DEBUG_BUTTON_COUNT = 7;
 	bool debug_press(float x, float y);
 	// exactly one step, the clock paused; under a tutorial only while it lets the clock run
 	void step_once();

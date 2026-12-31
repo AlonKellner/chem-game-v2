@@ -812,7 +812,8 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// (Stage 779, inbox request 673, the user: "the details change height and content as the cursor moves onto them") a
 		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
 		// (its bar with it) as what it tells changes
-		const float w = g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const bool bar_only = g != nullptr && !card_facts; // (Stage 1773) the layers bar alone: no name, reading or rows
+		const float w = bar_only ? left - 16.0f + 22.0f : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
 		// or the room's right (the tables' panel's, open), whichever hides the less of the thing: the card is always whole

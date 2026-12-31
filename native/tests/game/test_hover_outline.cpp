@@ -1177,3 +1177,26 @@ TEST_CASE("hover outline: a chosen vessel seen very close and given up fades by 
 		CHECK_MESSAGE(was == 0, "it stands at " << was << " at 8x");
 	}
 }
+
+TEST_CASE("hover outline: a vessel's card holds its layers bar alone: no name, reading or rows, until the debug facts switch brings them (Stage 1773)") {
+	for (const bool facts : { false, true }) {
+		std::unique_ptr<lab::Ui> ui = demo();
+		ui->set_card_facts(facts);
+		float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		walk(*ui, px, py, x, y);
+		frames(*ui, 40);
+		const lab::DrawList &d = ui->draw();
+		bool mL = false, name = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(&d.text[static_cast<size_t>(c.first)]);
+				mL = mL || t.find(" mL") != std::string::npos;
+				name = name || t == "beaker";
+			}
+		}
+		CHECK_MESSAGE(name == facts, "facts " << facts << ": the card's name line " << name);
+		CHECK_MESSAGE(card_of(*ui, "beaker") == facts, "facts " << facts);
+		CHECK_MESSAGE(mL, "the bar's mL stands in both");
+	}
+}
