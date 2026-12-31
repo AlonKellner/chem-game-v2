@@ -1326,7 +1326,7 @@ void Ui::frame(double seconds) {
 	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
 	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
 	// so that the warning of a budget's hold-back does not flash at every pour
-	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? 1.0;
 	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
 		m.achieved *= pace / m.achieved_for;
 	}
@@ -1404,11 +1404,11 @@ void Ui::frame(double seconds) {
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
-		// (Stage 1673; the user, 2026-12-27, play note 8) at twice the clock a frame holds HAND_POUR_PACE turns of the hand, each
+		// (Stage 1673; the user, 2026-12-27, play note 8) a frame holds one turn of the hand, each
 		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
 		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
 		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
-		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
+		const int rounds = 1;
 		m.mid_rounds = rounds;
 		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
 		m.carry_ml = 0.0;

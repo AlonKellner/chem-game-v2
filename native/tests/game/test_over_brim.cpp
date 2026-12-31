@@ -786,7 +786,7 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		ui->pointer(tx, ty, true);
 		std::vector<float> top, flow, first; // (the drawn top, the hand's flow, the lab's own first length's section: after each frame's steps)
-		double scene_s = 0.0; // (4.5 s of the lab's clock as the hand's pour runs it, as many frames as its length and the clock's speed make of them; Stage 1673: the hand's pour is HAND_POUR_PACE times as quick, its screen seconds that much fewer)
+		double scene_s = 0.0; // (4.5 s of the lab's clock as the hand's pour runs it, as many frames as its length and the clock's speed make of them)
 		for (int f = 0; scene_s < 4.5; ++f) {
 			const double seconds = plan.uneven ? (f % 3 == 0 ? 1.4 : 0.8) / 144.0 : 1.0 / 60.0;
 			scene_s += seconds * plan.clock;

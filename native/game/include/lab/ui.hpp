@@ -32,12 +32,6 @@
 // The screen is 1920 x 1080: the cabinet on the left, the bench in the middle,
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
-
-// (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
-// bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
-	inline constexpr double HAND_POUR_PACE = 1.0;
-
-
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
 // it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
 inline constexpr double BOOKNOTE_REST_S = 0.15;
@@ -272,7 +266,7 @@ public:
 	// held it back); 0 while paused
 	double achieved() const;
 	// (Stage 1673) what the steps of the last frame took of the budget (ms), and the frames made so far (a hand's
-	// pour frame is one, its HAND_POUR_PACE rounds one batch): both for tests
+	// pour frame is one): both for tests
 	double budget_used_ms() const;
 	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself

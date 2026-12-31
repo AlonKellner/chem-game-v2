@@ -2291,8 +2291,8 @@ struct Ui::Impl {
 	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
-	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
-	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	static constexpr double POUR_PACE = 1.0; // (Stage 1754: the pace is gone, one turn of the hand a frame; kept as the factor 1 of the screen's waits)
+	// (Stage 1673) a frame of a hand's pour is one turn of the hand, then the lab's steps, in ONE batch: the turns after
 	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
 	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
 	struct Mid {

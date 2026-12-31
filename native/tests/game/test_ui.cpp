@@ -2314,7 +2314,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		for (const double left : { 100.0, 25.0 }) {
 			for (const int base : { 1, 3, 6, 12 }) {
-				const int gone = static_cast<int>(std::lround(base * 2.0 / lab::HAND_POUR_PACE));
+				const int gone = base * 2;
 				BarPour b;
 				const float x = b.fx;
 				std::vector<HandFrame> frames;
@@ -3110,7 +3110,7 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const lab::ItemView there = p.item("acid");
 		CHECK(there.head_cm > 0.0); // at its lip
 		CHECK(frames.back().angle == doctest::Approx(frames[frames.size() - 2].angle).epsilon(1.0e-3)); // and come to rest there
-		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
+		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed).epsilon(0.05)); // the lab's clock at its own speed meanwhile
 		p.ui->pointer(fx, fy, false); // let go before anything has run: straight back
 		for (int k = 0; k < 31; ++k) {
 			p.ui->frame(1.0 / 60.0);
@@ -3704,8 +3704,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	// (Stage 1673: a frame of a hand's pour holds HAND_POUR_PACE frames of the lab, so the frames of the lab time a frame held at 45 and 60 a second are
-	// 1/90 and 1/120 s of the screen's: this case as it stands on main; the real 45 and 60 are the next case's)
+	// (Stage 1754: the pace is gone, a frame of a hand's pour is one frame of the lab: 1/90 and 1/120 s are the lab's own steps here, as on main)
 	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0 }) {
 		CAPTURE(seconds);
 		LayeredPour pour;
@@ -3786,7 +3785,7 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 	// the law is seen to be tight: a synthetic free fall (a front at g t^2 / 2, every lab step of a frame, 14 frames) passes it, and the same with a front
 	// 1.4 cm forward (Stage 353's fault) breaks it, at both rates; REQUIREd to have been judged (the real falls show 3 or 4 fronts each at 45)
 	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
-		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		const double lab_dt = seconds;
 		std::vector<double> free_fall;
 		for (int k = 0; k < 14; ++k) {
 			free_fall.push_back(0.5 * 981.0 * (k * lab_dt) * (k * lab_dt));
@@ -3800,7 +3799,7 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 	}
 	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
 		CAPTURE(seconds);
-		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		const double lab_dt = seconds;
 		int total_fronts = 0, checked = 0;
 		for (const double phase : { 0.0, 0.25, 0.5, 0.75 }) {
 			CAPTURE(phase);
