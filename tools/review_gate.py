@@ -926,6 +926,8 @@ def ask_changed(branch, tip):
     """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None."""
     import inbox
     import review_rulings
+    if not live():
+        return None
     new = changed_tests_of(tip)
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch} changes {len(put)} place{'' if len(put) == 1 else 's'} of what main tests, listed by a program that does not say which way. "
@@ -1432,7 +1434,7 @@ def judged(branch, entry, tip=None):
 def off_for_tests():
     """The self-tests of the tools that ask the lock (their stages and commits are made up): it asks nothing in this process.
     review_gate_test.py asks the real one through each of them."""
-    globals().update(lock=lambda *a, **k: "", brief=lambda e: "", keep_left=lambda e: [], refuses_ask=lambda *a: "")
+    globals().update(lock=lambda *a, **k: "", brief=lambda e: "", keep_left=lambda e: [], refuses_ask=lambda *a: "", ask_changed=lambda *a: None)
 
 
 def refuses_ask(cwd_env=None):
