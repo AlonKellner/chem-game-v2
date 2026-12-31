@@ -1072,6 +1072,7 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_cards.clear();
 	hud_bars.clear();
 	focus_cards_from = list.commands.size();
+	paint_vessel_tags(); // (Stage 1792) the title and readings stand over every vessel, hovered or not
 	for (const int i : hud_items()) {
 		paint_item_card(i);
 	}
@@ -1218,33 +1219,6 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar_hides_mL = false;
 			hud_bars.emplace_back(i, bar);
 			paint_slot_card(i, Rect{ x, y, w, h });
-			if (bar_only) {
-				// (Stage 1773) the contents title stands above the vessel while its card shows; no standing label (it goes with the card)
-				const Title name = vessel_title(v);
-				if (!name.empty()) {
-					const float tw = title_width(name, 15.0f), pw = tw + 20.0f;
-					Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
-					// (Judge, the user's 12-27 word) where the title's place meets a drawn label's rectangle, it stands directly above that label
-					// (the label's x), by the label's own alpha so it eases in and out with the label (no jump); again for the next one up
-					for (int pass = 0; pass < 6; ++pass) {
-						const HudLabel *hit = nullptr;
-						for (const HudLabel &l : hud_labels) {
-							const Rect lr = l.rect();
-							if (l.alpha > 0.0f && !label_covered(lr) && lr.x < pill.x + pill.w && pill.x < lr.x + lr.w && lr.y < pill.y + pill.h && pill.y < lr.y + lr.h && (hit == nullptr || lr.y < hit->rect().y)) {
-								hit = &l;
-							}
-						}
-						if (hit == nullptr) {
-							break;
-						}
-						const Rect lr = hit->rect();
-						pill.x += (std::clamp(lr.x, 8.0f, 1880.0f - pw) - pill.x) * hit->alpha;
-						pill.y += (std::max(lr.y - pill.h - 4.0f, 8.0f) - pill.y) * hit->alpha;
-					}
-					floating_card(pill);
-					paint_title(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15.0f);
-				}
-			}
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);

@@ -1,0 +1,43 @@
+// (Stage 1792, GAME_SPEC §13.1; the user, 2026-12-31: "tags and the vessel title ... present even without a hover for all vessels on
+// screen (by default), like some kind of fancy labels") The standing tags over a vessel: its readings (volume, temperature, pH,
+// mass; each a value, a unit and an up or down trend), the contents title under them. This header holds the whole of its state
+// (`Tags`, one struct that ui_impl.hpp only holds) and its look values (`TagLook`, one table).
+#pragma once
+
+#include <map>
+#include <string>
+
+namespace lab {
+
+// every look value of the standing tags, in one place (times in seconds, lengths in pixels of the 1920 x 1080 screen)
+struct TagLook {
+	static constexpr float TAG_W = 52.0f, TAG_H = 34.0f, TAG_GAP = 4.0f; // a tag's box, the gap between two
+	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
+	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
+	static constexpr float VALUE_SIZE = 14.0f, UNIT_SIZE = 10.5f;
+	static constexpr double FADE_S = 0.25; // a vessel's tags ease in and out over this (SM1: nothing changes at once)
+	static constexpr double TREND_S = 2.0; // a trend arrow stays this long after the last change it saw
+	static constexpr double SAMPLE_S = 0.5; // a reading is compared with the one this long ago
+	static constexpr float STEP_UP = 30.0f; // a title that meets another stands this much higher
+	static constexpr int STEPS_MOST = 3;
+	static constexpr float RISE = 2.0f; // a trend chevron's half-width
+	// a change smaller than this is no trend: volume mL, temperature C, pH, mass g
+	static constexpr double EPS_ML = 0.05, EPS_C = 0.2, EPS_PH = 0.02, EPS_G = 0.01;
+};
+
+struct Tags {
+	struct Reading {
+		double now = 0.0, before = 0.0, at = -1.0e9, moved = -1.0e9;
+		int dir = 0; // the trend: 1 up, -1 down, 0 none
+		bool seen = false;
+	};
+	struct One {
+		Reading ml, c, ph, g;
+		float share = 0.0f; // how much of its tags is shown, 0 to 1
+		double seen = -1.0e9; // the screen's clock as it was last wanted
+	};
+	std::map<std::string, One> of; // by the vessel's id
+	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)
+};
+
+} // namespace lab

@@ -1,0 +1,145 @@
+// (Stage 1792, GAME_SPEC §13.1) The standing tags over every vessel at rest: see ui_tags.hpp.
+#include "lab/names.hpp"
+#include "lab/text_metrics.hpp"
+#include "ui_impl.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace lab {
+
+namespace {
+using L = TagLook;
+
+uint32_t weak(uint32_t colour, float share) {
+	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
+}
+
+// a reading's trend: compared with the one SAMPLE_S ago; kept TREND_S after the last change
+void trend_of(Tags::Reading &r, double value, double eps, double clock) {
+	if (!r.seen) {
+		r.seen = true;
+		r.now = r.before = value;
+		r.at = clock;
+		return;
+	}
+	if (clock - r.at >= L::SAMPLE_S) {
+		const double d = value - r.before;
+		if (std::fabs(d) > eps) {
+			r.dir = d > 0.0 ? 1 : -1;
+			r.moved = clock;
+		}
+		r.before = value;
+		r.at = clock;
+	}
+	if (clock - r.moved > L::TREND_S) {
+		r.dir = 0;
+	}
+	r.now = value;
+}
+
+struct Tag {
+	std::string value, unit;
+	int dir = 0;
+};
+} // namespace
+
+auto Ui::Impl::paint_vessel_tags() -> void {
+	std::vector<Rect> placed; // the screen's titles and tag rows drawn so far this frame, and the labels (a title stands clear of a drawn label)
+	for (const HudLabel &l : hud_labels) {
+		if (l.alpha > 0.0f && !label_covered(l.rect())) {
+			placed.push_back(l.rect());
+		}
+	}
+	const int hovered = hovered_item();
+	for (size_t k = 0; k < view.items.size(); ++k) {
+		const int i = static_cast<int>(k);
+		const ItemView &v = view.items[k];
+		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "outbox" || v.place == "trash" || drag == i) {
+			continue;
+		}
+		const bool rack = v.held_by >= 0; // (a tube in a rack: its title only)
+		Tags::One &t = tags.of[v.id];
+		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 0.0 || !v.contents.empty());
+		const float goal = wanted ? 1.0f : 0.0f;
+		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
+		t.seen = a11y_clock;
+		t.share += (goal - t.share) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
+		if (!wanted && t.share < 0.01f) {
+			t.share = 0.0f;
+			continue;
+		}
+		const bool hides_all = view.instruments || (view.secret && view.limits.hides(v.id, "contents"));
+		const bool hides_ml = view.secret && view.limits.hides(v.id, "volume");
+		const bool hides_g = view.secret && view.limits.hides(v.id, "mass");
+		const double scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+		double mass = 0.0;
+		for (const SubstanceView &s : v.contents) {
+			mass += s.wall || s.phase == 'g' ? 0.0 : s.g;
+		}
+		trend_of(t.ml, v.held_ml() * scale, L::EPS_ML, a11y_clock);
+		trend_of(t.c, v.celsius, L::EPS_C, a11y_clock);
+		trend_of(t.ph, v.ph.value_or(0.0), L::EPS_PH, a11y_clock);
+		trend_of(t.g, mass, L::EPS_G, a11y_clock);
+		std::vector<Tag> tags_of;
+		if (!rack && !hides_all) {
+			if (!hides_ml) {
+				tags_of.push_back(Tag{ text_of(t.ml.now < 10.0 ? "%.1f" : "%.0f", t.ml.now), "mL", t.ml.dir });
+			}
+			tags_of.push_back(Tag{ text_of("%.0f", t.c.now), "\xC2\xB0""C", t.c.dir });
+			if (v.ph) {
+				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
+			}
+			if (!hides_g) {
+				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir });
+			}
+		}
+		const Rect e = on_screen(drawn(i));
+		if (label_covered(e)) {
+			continue;
+		}
+		const Title name = vessel_title(v);
+		const float share = t.share;
+		const float tw = name.empty() ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;
+		const float row_w = tags_of.empty() ? 0.0f : static_cast<float>(tags_of.size()) * L::TAG_W + static_cast<float>(tags_of.size() - 1) * L::TAG_GAP;
+		Rect pill{ std::clamp(e.cx() - tw / 2.0f, 8.0f, 1880.0f - tw), std::max(e.y - L::ABOVE - L::TITLE_H, 72.0f), tw, L::TITLE_H };
+		const auto meets = [&](const Rect &r) {
+			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
+		};
+		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), p.y - L::TAG_H - L::TAG_GAP, row_w, L::TAG_H }; };
+		// crowded: the tags give way first, then the title steps up (it is never left out)
+		bool with_tags = !tags_of.empty();
+		if (with_tags && meets(row_rect(pill)) ) {
+			with_tags = false;
+		}
+		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(pill); ++step) {
+			pill.y -= L::STEP_UP;
+		}
+		if (tw > 0.0f) {
+			placed.push_back(pill);
+			floating_card(pill, share);
+			paint_title(pill.x + L::TITLE_PAD, pill.y + 19.0f, name, weak(INK, share), L::TITLE_SIZE);
+		}
+		if (with_tags && tw > 0.0f) {
+			const Rect row = row_rect(pill);
+			placed.push_back(row);
+			float x = row.x;
+			for (const Tag &g : tags_of) {
+				const Rect box{ x, row.y, L::TAG_W, L::TAG_H };
+				inset_box(box, share);
+				bold(box.x + 6.0f, box.y + 15.0f, g.value, weak(INK, share), L::VALUE_SIZE);
+				text(box.x + 6.0f, box.y + 28.0f, g.unit, weak(DIM, share), L::UNIT_SIZE);
+				if (g.dir != 0) { // (the trend: a chevron up or down at the box's right)
+					const float cx = box.x + L::TAG_W - 11.0f, cy = box.y + L::TAG_H / 2.0f, d = g.dir > 0 ? -1.0f : 1.0f;
+					const uint32_t colour = weak(g.dir > 0 ? GOOD : WARN, share);
+					line(cx - 4.0f, cy - d * L::RISE, cx, cy + d * L::RISE, colour, 2.0f);
+					line(cx, cy + d * L::RISE, cx + 4.0f, cy - d * L::RISE, colour, 2.0f);
+				}
+				x += L::TAG_W + L::TAG_GAP;
+			}
+		}
+	}
+}
+
+} // namespace lab

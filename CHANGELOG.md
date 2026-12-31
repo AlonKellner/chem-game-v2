@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1792; tags and a title stand over every vessel)
+
+- Over every vessel with something in it, at rest: its readings (volume, temperature, pH, mass, each with an up or down trend) as small tags, and the contents title under them (a rack tube: the title only). Crowded: the tags give way, then the title steps up. Look stage (SHOW_FIRST.md): rough, hover bars next.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

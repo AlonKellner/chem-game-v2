@@ -88,6 +88,8 @@
 #include <tuple>
 #include <utility>
 
+#include "ui_tags.hpp"
+
 namespace lab {
 
 // (Stage 779) a reagent's own colour as the optics give it (ui_paint.cpp): its liquid through 2 cm, or its solids
@@ -2662,6 +2664,8 @@ struct Ui::Impl {
 	Title vessel_title(const ItemView &v) const; // the title above a vessel's hover card
 	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false) const; // by the share of the mass (GAME_SPEC 13.1)
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
+	Tags tags; // (Stage 1792) the standing tags' whole state
+	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
