@@ -808,8 +808,9 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
     spent = answers(now - CARD_H * 3600) if spent is None else spent
     done = blocks(rows, asks, spent)
     c = card(now, rows=rows, asks=asks, spent=spent, done=done)
+    import review_landed
     import review_shadow
-    done, shadow = done + review_shadow.blocks(), review_shadow.line()
+    done, shadow = done + review_shadow.blocks() + review_landed.blocks(), f"{review_shadow.line()}\n{review_landed.line(now)}"
     last = next((a["said"] for a in reversed(before) if a.get("said")), {})
     wanted = [x for x in landings(now - 14 * 86400) if x["n"] in last.get("look_at", []) and x["at"] < now - SAMPLE_H * 3600]
     order = sample(wanted + landings(now - SAMPLE_H * 3600), rows, asks, seed, {s for a in before for s in a.get("stages", [])}, last.get("look_at", []))

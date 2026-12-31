@@ -1,6 +1,8 @@
 {
- "_": "Which changes to what main tests are listed for the Judge before a stage lands (Stage 1786, tools/changed_tests.py). The user's rule stands behind it: no test judges less without their recorded word. A pattern added here is the inbox's to add; one taken out the user's.",
- "tests": ["native/tests/*", "engines/godot/tests/*", "tools/*_test.py"],
+ "_": "Which changes to what main tests are listed for the Judge before a stage lands (Stage 1786, tools/changed_tests.py). The user's rule stands behind it: no test judges less without their recorded word; from 2026-12-31 also: \"the Judge may approve test becoming looser if they think it is obviously reasonable and does not require my attention. Otherwise, approval required.\" (Stage 1788: the ruling `reasonable`, never of a record, a known wrong, a skip, measured data or an invariant). A pattern added here is the inbox's to add; one taken out the user's.",
+ "tests": ["native/tests/*", "engines/godot/tests/*", "tools/*_test.py", "tools/test_*", "tools/smell/tests/*", "native/cmake/*_test.cmake"],
+ "ctest": ["native/CMakeLists.txt"],
+ "guards": ["tools/changed_tests.py", "tools/review/places.json", "tools/review_rulings.py"],
  "records": ["bench/*", "data/pace.json", "data/times.json", "data/shares.json", "data/smooth.json", "native/tests/*.json", "native/tests/*.jsonl", "native/tests/data/*"],
  "always": ["native/tests/known_wrongs.json"]
 }
