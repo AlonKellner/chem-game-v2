@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
+
+- A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip
+  than is in it. Before, its flow came from its height of liquid alone, and an empty one ran on, heard, with nothing in it.
+
 ## 0.1793.0 (2026-12-31, Stage 1793; cool the water first, then add the grains)
 
 - "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
