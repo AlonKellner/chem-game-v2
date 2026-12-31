@@ -37,3 +37,27 @@ The pour takes 1.5 s of the lab's clock after the 0.5 s aim, with the clock at 1
 ## Not done in this stage
 - Fl-3 (a press 30 to 50 frames after a let-go does nothing at a height): ledger row stays, 2027-01-08.
 - Stills of a full cylinder at the bell's peak beside a full beaker's: for the ask.
+
+## Passes on base (Stage 1754, `make fail-first`, run 53053908781 on main 49142f6a5)
+
+passes on base: bar target by side: at a person's pace, a second pour of the same vessel reads the layers it then has, not those of the first (Stage 1678): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: bar target by side: at a person's pace, a second pour of the same vessel, the pointer parked 0.7 s under the bar's foot, has the target at empty: once the aim moves above what is still in, nothing leaves from the next frame on (Stage 1754): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: puddles: a beaker standing a square over the floor and filled past its brim by hand: what runs down its outside falls from its foot to the plate, and lies there in a pancake as thick all along as its puddle (Stage 265): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: a hand's pour re-aimed, the mark moved mid-pour, runs no frame above what the plan before it ran, the new plan's flow told from the first frame (Stage 1754; Judge, 2026-12-31): a new case for the plan's own rule (no frame above what the plan before it ran); main's flow keeps it too, as it has no plan to run above: the case stands as the plan's guard against a later change
+
+passes on base: ui: a hand's pour pressed anew after it was let go, in mid-pour and near its end, after the same lab time: the turn's and the move's speed from the let-go to the press are held to the way back's limits (Stage 1673): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: the target bar stands beside what is poured into, its top at its top, on its side away from the bottle; the pour bar on the bottle's far side, its foot at the pivot; their heights apart, from either side, the room seen closer or not; both still as it pours (Stage 381): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, "N mL over the brim"; driven under its brim, none; the pour is not refused (Stage 381): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: a layered vessel poured by hand: its stream is the layer at its lip, the top one's colour first, then the one under it, the change running down the stream from the lip; its last drops the last layer's (Stage 208): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
+
+passes on base: ui: a bed of oxide under water, poured by hand to its mark and held ten seconds after the stop: nothing more leaves it, liquid or solid (Stage 1754): a new case; what it says is true on main too (nothing leaves after the stop there), and it does not feel the hold rule (the same figures without it): it stands as a plain check, and the hold rule is held by puzzle 4's rests case (Stage 1754, ledger Fl-4), which fails on main for rests of 10 to 14 frames (0.0207 to 0.0273 g)
+
+passes on base: ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
