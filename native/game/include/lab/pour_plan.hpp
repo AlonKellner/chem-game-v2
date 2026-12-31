@@ -22,8 +22,9 @@ inline double pour_plan_flow(double left_ml, double elapsed, double plan_s, doub
 		return 0.0;
 	}
 	const double tau = plan_s - elapsed;
+	constexpr double SHORT = 1e-6; // (the last step takes what is left to the line and no more: a remainder stays short, never over: the user's rule)
 	if (tau <= dt) {
-		return left_ml / dt; // (the last step: what is left)
+		return left_ml * (1.0 - SHORT) / dt;
 	}
 	constexpr int SLICES = 96;
 	const double u0 = std::max(elapsed / plan_s, 0.0), width = (1.0 - u0) / SLICES;
@@ -32,10 +33,10 @@ inline double pour_plan_flow(double left_ml, double elapsed, double plan_s, doub
 		area += pour_bell(u0 + (i + 0.5) * width) * width * plan_s;
 	}
 	if (area <= 1e-12) {
-		return left_ml / dt;
+		return left_ml * (1.0 - SHORT) / dt;
 	}
 	const double now = pour_bell(u0 + 0.5 * dt / plan_s);
-	return std::min(left_ml * now / area, left_ml / dt);
+	return std::min(left_ml * now / area, left_ml * (1.0 - SHORT) / dt);
 }
 
 } // namespace lab

@@ -2353,11 +2353,10 @@ struct Ui::Impl {
 	// (Stage 345, GAME_SPEC §13, To a mark) a segment of a pour leaves `pour_to` mL in it (0: all of it out, as a pour
 	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
 	double pour_to = 0.0;
-	// the flow the plan means this turn, mL per lab second (Stage 1754): the climb of a bell (a quarter of the plan), never more than the law lets out at
-	// full tilt (`law_max`, 0 or less: unknown yet), never so little that the line is not met at the plan's end (twice what is left over the time left
-	// is the most the descent can take), and at the end all that is left; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
+	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
+	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0;
-	double plan_flow(double left_ml, double dt, double /*law_max*/) {
+	double plan_flow(double left_ml, double dt) {
 		if (pour_since < MOVE_SECONDS) {
 			plan_prev = 0.0; // (the aim: the hand's half second to where its liquid first leaves its lip; the plan's 1.5 s begin where it ends)
 			return 0.0;
