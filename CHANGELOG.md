@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
+
+- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
+  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

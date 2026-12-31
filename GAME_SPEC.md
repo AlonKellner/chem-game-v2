@@ -8490,6 +8490,10 @@ go. Never refused: where it may not do what is hoped (more than the vessel holds
 right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
 tree names each chip `panel:<name>`, so every player reaches what the rule gives.
 
+**What goes with the hand is never its target** (Stage 1782; the user's play, 2026-12-31). What stands on or in the thing in hand, at any depth, is
+picked up with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
+Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says that it is in the hand too.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |

@@ -49,6 +49,7 @@
 		{"id": "balloon_on", "since": 27, "at": "fizz", "does": "put a balloon on a vessel's mouth", "marks": ["click item", "do attach"]},
 		{"id": "balloon_off", "since": 27, "at": "fizz", "does": "take a balloon off a vessel's mouth", "marks": ["do detach"]},
 		{"id": "drop_a_drop", "since": 1664, "at": "full_or_not", "does": "let one drop go from a dropper (or a marked pipette: one law) held over a vessel: the right button pins its chips, a press of \"let a drop go\" lets one drop go, as often as it is pressed", "marks": ["right item", "click panel", "do drop"]},
+		{"id": "right_on_its_own", "since": 1782, "at": "thermometer", "does": "right-click, a vessel in hand, where what stands in it stood: it is in the hand too, and nothing is asked", "marks": ["right item"]},
 		{"id": "pour_menu", "since": 738, "at": "separating_funnel", "does": "right-click a vessel with another in hand and pour an amount from the menu", "marks": ["right item", "click panel", "do pour"]},
 		{"id": "pour_menu_amount", "since": 50, "at": "separating_funnel", "does": "type how much to pour in the pour menu, and Enter", "marks": ["right item", "key text", "do pour"]},
 		{"id": "pour_menu_slider", "since": 27, "at": "separating_funnel", "does": "set how much to pour on the menu's slider", "marks": ["drag panel", "do pour"]},

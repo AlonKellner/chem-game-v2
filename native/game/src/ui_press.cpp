@@ -831,6 +831,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		if (!(mods & Ui::ModRight)) {
 			putting_down = true;
+		} else if (const int its = target < 0 ? item_at(x, y, -1, true) : -1; its >= 0 && carried_by(its, drag)) {
+			// (Stage 1782) where what is on or in it stood: it is in the hand with it, and there is nothing to ask
+			message = "\"" + id(its) + "\" is in the hand with \"" + id(drag) + "\": put \"" + id(drag) + "\" down first";
 		}
 		return;
 	}
