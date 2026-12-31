@@ -791,6 +791,13 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		if (!made.empty()) {
 			return made;
 		}
+		double dissolved_g = 0.0; // (several things dissolved, or one made_label has no unit for: a solution, unless it is a trace in pure water)
+		for (const SubstanceView &s : in) {
+			dissolved_g += s.phase == 'a' && s.species != in.front().species ? s.g : 0.0;
+		}
+		if (dissolved_g >= 0.01 * in.front().g) {
+			return "a solution in water";
+		}
 	}
 	cards::Content of;
 	return cards::content_of("name:" + in.front().species, lab_table(), of) ? of.label : in.front().species;
