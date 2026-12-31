@@ -1606,6 +1606,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 				rose_late += h.lab_s > 0.9 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: its top at 0.38 s, held, and its descent from about 0.9 s to the end at 1.5 s)
 				fell_early += h.lab_s > 0.1 && h.lab_s < 0.35 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.38 s into the plan)
 			}
+			MESSAGE("TRACE t=" << h.lab_s << " flow=" << h.flow << " liquid=" << h.liquid);
 			flow_was = h.flow;
 			early = h.lab_s <= 0.03 ? std::max(early, h.flow) : early; // (the plan's first frames: a bell's foot)
 			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) {
@@ -2042,6 +2043,9 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 				thrower.p.ui->pointer(thrower.fx, thrower.fy, true);
 				thrower.p.ui->frame(1.0 / 60.0);
 			} catch (const std::exception &) {
+			}
+			if (skip == 0 && k >= THROW_FRAME - 6) {
+				MESSAGE("TRACE twin frame " << k << ": " << twin.p.ui->lab().view().ticks - tb0 << " ticks, " << fake_b << " ms of its clock in all, budget used " << twin.p.ui->budget_used_ms() << " ms");
 			}
 			if (k == THROW_FRAME) {
 				sum_a = thrower.p.ui->lab().view().ticks - ta0;
