@@ -840,6 +840,10 @@ void optics_leave_out(OpticsScene &scene, const std::vector<std::array<float, 4>
 // `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the
 // same across.
 double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm = 0.0);
+// (Stage 1765, GAME_SPEC §12.3 "What moves is shown where it is": turned) whether a carried pixel has slipped from its turned
+// body, by the pass's own source (carry_slipped): `slip` pixels from the middle of the pixel whose state it takes, after
+// `waited` stepped runs, its body turning `turning` scenes in a row
+bool optics_carry_slipped(double slip, double waited, double turning);
 // (Stage 441, GAME_SPEC §11 "Drawn as drops") what a coat's texture (lab/coat.hpp's block, placed on the screen) is at a
 // point of the screen, by the pass's own source (coat_seen): out = the share it covers, what it stops, and how it turns a
 // ray (across, down; radians); each place's edge `fine` pixels wide
@@ -1236,7 +1240,8 @@ public:
 	// carried picture's size and not by how far its body turned)
 	void slip_every(bool on) { slip_every_ = on; }
 	// (Stage 1759) the slipped ones' bound a frame, in pixels (MOVED_A_FRAME; the CPU's alone: a case that goes past it, which
-	// no play reaches, sets it lower, and O42 holds the frame to it)
+	// the far righting at four times the frame does not reach, sets it lower, and O42 holds the frame to it; the close-up
+	// reaches it, 8,630 slipped in a frame, and 14,864 marked at poured's frame 854: docs/TDD_1759_SLIPPED.md)
 	void slipped_a_frame(double pixels) { slipped_a_frame_ = pixels; }
 	double slipped_a_frame() const;
 	// (Stage 583) the over-another class's turns pixel by pixel, and its fill (off: a study's comparison)

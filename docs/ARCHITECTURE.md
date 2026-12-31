@@ -2189,6 +2189,7 @@ header. The clauses stage by stage follow, a section a layer.
   in the tests with its id, owner and the user's word (ctest `known_wrongs`); `tools/errors.py` kind `known_wrong`
 - (Stage 1597, `docs/TDD_1597_ACROSS_KNOWN_WRONG.md`) `tools/carry_record.py`'s `KNOWN_WRONG`: a mark's O50 frames let be by the user's word, scoped by frames, clause and share (`TearMarks::Mark::o50_frames`, the record's `o50_frames`); `tools/known_wrongs.py` reads a tool's rows (`TOOL_SITES`).
 - (Stage 1737, `docs/TDD_1737_WHAT_TURNS.md`) `tools/carry_record.py`: O50 holds a turning body's frames as any move's (the turned let-off gone); `KNOWN_WRONG` rows may name their `mark` (their key otherwise), so a mark holds a row a frame, each at its own most (`let_be`); `bench/carry/poured.json` (ctest `carry_record_poured`: `data/plays/poured.json`'s tilt far, held far, upright far)
+- (Stage 1765, `docs/TDD_1765_CLOSE_UP_RECORD.md`) `bench/carry/poured_near.json` (ctest `carry_record_poured_near`: poured's tilt near, held near, upright near, a record of their own); `make carry-check MARKS= RECORD=`. A record naming its O50 frames holds their count, known ones counted; `lab::optics_carry_slipped` (`optics_scene.hpp`): the pass's `carry_slipped`, for the slip rule's case.
 - (Stage 1508, `docs/TDD_1508_TESTS_THAT_COULD_NOT_FAIL.md`) `plume.hpp`'s `check_heat` over slices given at their heights,
   so its self-test can hand it a wrong one
 - (Stage 1497, `docs/TDD_1497_A_LIST_THAT_IS_GONE.md`) `tools/check_doc_tests.py` `gone`: a doc or folder of its lists not
