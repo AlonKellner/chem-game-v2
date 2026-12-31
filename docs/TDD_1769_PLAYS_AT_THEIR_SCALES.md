@@ -28,6 +28,8 @@ fails on base (the key is not in the schema; the play is not read): play whole_r
   A person's pointer at that line pours the water and leaves the chalk (500 of 500 assertions); at y 530 0.0207 g came over, so the aim
   is a narrow one in the new view as it was before.
 
+passes on base: puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10): a mend of the test alone: it failed on main as it stood (its fixed pixels, since 1669's fit), and it reads the line off the drawn bar now, so it passes on main's code as it did before 1669; the stage's behaviour is the whole_room case above
+
 ## The other zooming plays
 
 38 plays have "zoom"; 4 carry the field. The table of the rest (each one's final scale with the level's bounds and with the room whole,
