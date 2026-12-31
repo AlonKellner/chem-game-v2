@@ -785,7 +785,9 @@ Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v, bool hint) const {
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
 	int others = 0;
 	Title t = contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"), &others);
-	if (hint && others > 0) {
+	// (Stage 1798, the Judge) over 99.9 % the "+N" is no hint worth its room: hover still tells it
+	const bool nearly_pure = !t.share.empty() && (t.share[0] == '>' || std::atof(t.share.c_str()) >= 99.9);
+	if (hint && others > 0 && !nearly_pure) {
 		t.more = "+" + std::to_string(others);
 	}
 	return t;
@@ -942,6 +944,24 @@ void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t col
 		const float form_w = t.formula.empty() ? 0.0f : 4.0f + static_cast<float>(lab::typeset::width(t.formula, size * 0.72f, lab::typeset::Face::Regular));
 		bold(x + lead_w + form_w + 5.0f, baseline - size * 0.18f, t.more, GUIDE, size * 0.72f);
 	}
+}
+
+auto Ui::Impl::layer_title_of(const ItemView &v, int layer) const -> Title {
+	const bool one = v.layers.size() <= 1;
+	const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::clamp<int>(layer, 0, static_cast<int>(v.layers.size()) - 1))] : nullptr;
+	const bool hidden = view.secret && view.limits.hides(v.id, "contents");
+	if (hidden || view.instruments) {
+		return Title{ std::string(), "hidden", std::string(), std::string() };
+	}
+	std::vector<SubstanceView> in;
+	for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
+		if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
+			in.push_back(c);
+		}
+	}
+	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+	const Title named = contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
+	return !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(layer + 1)), std::string(), std::string() };
 }
 
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
@@ -1194,8 +1214,19 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// (Stage 1773, Judge's look 1) the bar alone: one even margin about what is drawn (its writing's real width on the left, the
 		// pair's right edge, its top and its foot); the writing is as the bar sets it (13 px, 0.58 of its size a character)
 		const float write_room = g != nullptr ? BAR_LABELS + 0.58f * 13.0f * static_cast<float>(std::max(text_of("max %g mL", g->nominal_ml).size(), text_of("%.0f mL", v.held_ml() * (v.print_scale > 0.0 ? v.print_scale : 1.0)).size())) + 4.0f : 0.0f;
-		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? write_room : BAR_WRITE;
-		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + bar_pad : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		// (Stage 1798, the user, 2026-12-31) the bar alone has no card behind it: its tags stand over its liquid, each layer's title right of its slot
+		constexpr float TITLES_GAP = 8.0f, TITLES_MOST = 240.0f;
+		float titles_w = 0.0f;
+		std::vector<Title> layer_titles;
+		if (bar_only && g != nullptr) {
+			for (size_t k = 0; k < std::max<size_t>(v.layers.size(), 1); ++k) {
+				layer_titles.push_back(layer_title_of(v, static_cast<int>(k)));
+				titles_w = std::max(titles_w, std::min(TITLES_MOST, title_width(layer_titles.back(), 15.0f) + 20.0f));
+			}
+		}
+		(void)write_room;
+		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? 36.0f : BAR_WRITE;
+		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + TITLES_GAP + titles_w + bar_pad : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const float h = bar_only ? h_old - 40.0f + 2.0f * CARD_PAD : h_old; // (the bar's own height: its 40 px of the old margins made 2 x CARD_PAD)
 		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
@@ -1208,7 +1239,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const float x = at.x, y = at.y;
 		const bool on_right = x + 0.5f * w >= e.cx();
 		line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
-		floating_card(Rect{ x, y, w, h });
+		if (!bar_only) {
+			floating_card(Rect{ x, y, w, h });
+		}
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
@@ -1233,6 +1266,19 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar_hides_mL = ml_hidden;
 			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
 			bar_hides_mL = false;
+			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
+				const std::vector<int> &held_by = slot_layers[i];
+				const float slot_h = bar.px / static_cast<float>(std::max<size_t>(held_by.size(), 1));
+				for (size_t s = 0; s < held_by.size(); ++s) {
+					if (held_by[s] < 0 || static_cast<size_t>(held_by[s]) >= layer_titles.size()) {
+						continue;
+					}
+					const Title &t = layer_titles[static_cast<size_t>(held_by[s])];
+					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
+					floating_card(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 13.0f, tw, 26.0f });
+					paint_title(bar.left + BAR_FULL + TITLES_GAP + 10.0f, cy + 5.5f, t, INK, 15.0f);
+				}
+			}
 			hud_bars.emplace_back(i, bar);
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}

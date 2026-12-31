@@ -2667,6 +2667,7 @@ struct Ui::Impl {
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
+	Title layer_title_of(const ItemView &v, int layer) const; // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)

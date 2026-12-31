@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
+#include "lab/text_metrics.hpp"
 
 #include <set>
 
@@ -1365,7 +1366,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	note(ty, says, line == BAD ? BAD : BAR_WRITING); // (its line says whether it waits)
 	// (the user, 2026-12-09) its capacity as it is printed on it (250 on a 250 mL beaker), where its print has it
 	if (g->nominal_ml > 0.0) {
-		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
+		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), DIM);
 	}
 	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
@@ -1376,20 +1377,25 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (size_t k = 0; !bar_hides_mL && k + 1 < bounds.size(); ++k) {
 		told.bounds.push_back(bounds[k] * bar.scale);
 	}
+	// (Stage 1798, the user, 2026-12-31: "mL and max as tags inside the liquid ... no words on the left") the volumes at each boundary and the
+	// brim's print are tags over the mL column at their height (the screen's tag look); the target's own words stay by its line, on the
+	// pointer's side
 	for (const Note &n : notes) {
 		const size_t note_from = solid_from();
 		if (n.y != ty) {
-			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers)
+			const float tw = static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
+			const Rect box{ left + BAR_W / 2.0f - tw / 2.0f, n.y - 10.0f, tw, 20.0f };
+			inset_box(box);
+			bold(box.x + 6.0f, n.y + 5.0f, n.says, n.colour == DIM ? DIM : INK, 12);
+			continue;
 		}
 		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
-		if (n.y == ty && driven) { // (Stage 1685) the target's words stand on the pointer's side, eased across as the line is
+		if (driven) { // (Stage 1685) the target's words stand on the pointer's side, eased across as the line is
 			wx += (rx + BAR_W + 8.0f + (rails != nullptr || faint_paint ? RAIL_PAD : 0.0f) - wx) * side_f; // (Stage 1736: out past the layers' rail and its drops)
 			wy += (layer_y(target_ml) - ty) * side_f;
 		}
 		edged_text(wx, wy + 5, n.says, n.colour, 13);
-		if (n.y == ty) {
-			solid_to(note_from); // (the target's own words stay whole)
-		}
+		solid_to(note_from); // (the target's own words stay whole)
 	}
 	// (the user, 2026-12-09: "The extra markers can hide the base markers") its own marks last, over all of the above
 	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
