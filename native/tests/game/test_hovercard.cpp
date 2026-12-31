@@ -27,20 +27,11 @@ int ring_alpha(lab::Ui &ui, float cx, float cy, float reach) { // the strongest 
 	return out;
 }
 
-bool card_of(lab::Ui &ui, const std::string &name) { // its card's name line, then a reading in degrees
-	const lab::DrawList &d = ui.draw();
-	std::vector<std::string> t;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text) {
-			t.emplace_back(&d.text[static_cast<size_t>(c.first)]);
-		}
-	}
-	for (size_t k = 0; k + 1 < t.size(); ++k) {
-		if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
-			return true;
-		}
-	}
-	return false;
+// (Stage 1773) the card is up when its layers bar is: read on the card itself, whatever rows it tells
+bool card_of(lab::Ui &ui, const std::string &name) {
+	ui.draw();
+	float x = 0.0f, y = 0.0f;
+	return ui.locate("card-bar:" + name + "@0", x, y);
 }
 
 void frames(lab::Ui &ui, int n) {
@@ -53,7 +44,6 @@ std::unique_ptr<lab::Ui> demo() {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	frames(*ui, 5);
 	return ui;

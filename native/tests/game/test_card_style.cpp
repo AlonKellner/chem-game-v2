@@ -34,7 +34,6 @@ struct Person {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
 		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:)" + experiment + R"(", "button": "click"}, {"to": [960, 140], "frames": 120}]})", play, why), why);
@@ -92,6 +91,7 @@ TEST_CASE("card style: at a person's pace, a vessel's hover card and a word's na
 	Look hover;
 	{
 		Person p("layers");
+		p.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		float vx = 0.0f, vy = 0.0f;
 		REQUIRE_MESSAGE(p.ui->locate("item:beaker", vx, vy), "the beaker on the layers bench");
 		p.reach(vx, vy, 0.7, 0.8);

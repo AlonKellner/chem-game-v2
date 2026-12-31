@@ -25,7 +25,6 @@ void open_bench(Hand &hand, const json &items, float zoom = 1.0f, float at_x = 1
 	std::string why;
 	hand.ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(hand.ui != nullptr, why);
-	hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	hand.ui->whole_view();
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
@@ -486,7 +485,7 @@ namespace {
 
 // a row of vessels on the bench seen at ZOOM, each that shows chosen in turn and the panel opened: its card whole on the screen and clear of the panel. How many
 // stood with no room for the card on either side
-int cards_whole(float zoom) {
+int cards_whole(float zoom, bool facts = false) {
 	int no_room = 0;
 	json row = json::array();
 	for (int col = 2; col < 54; col += 3) { // (side by side, clear of each other)
@@ -495,6 +494,7 @@ int cards_whole(float zoom) {
 	int cards = 0;
 	Hand hand;
 	open_bench(hand, row, zoom, 960.0f, 851.0f); // (about the vessels' own height)
+	hand.ui->set_card_facts(facts);
 	// (places are held here, not the motion: a tenth of a second a frame)
 	const auto rest_at = [&](float x, float y, bool down, int frames) {
 		hand.ui->pointer(x, y, down);
@@ -561,7 +561,7 @@ TEST_CASE("tables front: at 2x, a chosen vessel's card is whole on the screen an
 }
 
 TEST_CASE("tables front: at 4x, a chosen vessel's card is whole on the screen and clear of the open panel at every column that shows (Stage 1714)") {
-	CHECK_MESSAGE(cards_whole(4.0f) >= 1, "no vessel left its card without room on both sides: the case shows nothing");
+	CHECK_MESSAGE(cards_whole(4.0f, true) >= 1, "no vessel left its card without room on both sides: the case shows nothing");
 }
 
 TEST_CASE("tables front: at a person's pace, a rest on the part of a large vessel that stands in sight beside the open panel opens its card, though its middle is under the panel (Stage 1714)") {
@@ -662,7 +662,6 @@ TEST_CASE("tables front: a pair's two halves side by side: every frame of the pa
 		std::string why;
 		hand.ui = lab::Ui::open(b.dump(), why);
 		REQUIRE_MESSAGE(hand.ui != nullptr, why);
-		hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		hand.remember(progress_of(many(), {}));
 		hand.ui->frame(1.0 / 60.0);
 		REQUIRE(hand.ui->side_screen(0) != nullptr);
@@ -775,6 +774,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 TEST_CASE("tables front: a chosen vessel's card that changes its side as the panel opens and shuts slides there, no frame's jump (SM1) (Stage 1714)") {
 	Hand hand;
 	open_bench(hand, json::array({ vessel("chosen", 36, 16, 20) }));
+	hand.ui->set_card_facts(true); // (Stage 1773: the older card, wide enough to change its side; the player's compact card fits beside the panel)
 	float x = 0.0f, y = 0.0f, left = 0.0f, right = 0.0f;
 	REQUIRE(hand.seen("item:chosen", x, y));
 	hand.glide(x, y, 0.4);

@@ -149,11 +149,11 @@ TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a cont
 
 namespace {
 
-std::unique_ptr<lab::Ui> bench_hovered(const std::string &items) {
+std::unique_ptr<lab::Ui> bench_hovered(const std::string &items, bool facts = false) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [)" + items + "]}", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
+	ui->set_card_facts(facts);
 	ui->whole_view();
 	float x = 960.0f, y = 140.0f, tx = 0.0f, ty = 0.0f;
 	REQUIRE(ui->locate("item:v", tx, ty));
@@ -336,7 +336,7 @@ struct Told2 {
 
 Told2 told_from_both_columns(const std::string &contents) {
 	Told2 r;
-	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "contents": )" + contents + "}");
+	std::unique_ptr<lab::Ui> ui = bench_hovered(R"({"id": "v", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22], "contents": )" + contents + "}", true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	const Marks ml = marks_of(*ui, 0), by = marks_of(*ui, 1);
 	REQUIRE(!ml.fills.empty());
 	REQUIRE(!by.fills.empty());

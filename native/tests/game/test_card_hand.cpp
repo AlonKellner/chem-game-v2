@@ -66,6 +66,24 @@ struct Card {
 Card card_of(lab::Ui &ui, const std::string &id) {
 	const lab::DrawList &d = ui.draw();
 	Card out;
+	// (Stage 1773) the card as the player has it: found by its layers bar, whatever words it tells
+	if (float bx = 0.0f, by = 0.0f; ui.locate("card-bar:" + id + "@0", bx, by)) {
+		const lab::DrawCommand *card = nullptr;
+		for (const lab::DrawCommand &c : d.commands) {
+			const bool about = c.type == lab::DrawCommand::Rect && c.width >= 2.0f && c.w >= 60.0f && bx >= c.x && bx <= c.x + c.w && by >= c.y && by <= c.y + c.h;
+			card = about && (card == nullptr || c.w * c.h < card->w * card->h) ? &c : card;
+		}
+		if (card != nullptr) {
+			out.shown = true;
+			out.x = card->x, out.y = card->y, out.w = card->w, out.h = card->h;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text && c.x >= out.x && c.x <= out.x + out.w && c.y >= out.y && c.y <= out.y + out.h) {
+					out.lines.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+				}
+			}
+			return out;
+		}
+	}
 	for (const lab::DrawCommand &t : d.commands) {
 		if (t.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(t.first)]) != id) {
 			continue;
@@ -125,7 +143,6 @@ struct Hand {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why); // (the game's first bench, as the host opens it)
 		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		// (the catalogue, read as the host reads it)
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		// (an experiment chosen from the menu, as a person opens it; none: the game's first bench, as it opens)
