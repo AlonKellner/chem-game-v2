@@ -687,10 +687,15 @@ void slip_turn(const std::string &mark, double faster, int quick, Slip &with_sli
 TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixel a frame, takes its picture with it: a carried pixel whose state slipped from its part, over no more frames than its body has turned in a row, is traced at once: without the slip such pixels wait past the frame, with it none does within the bound, and with it the righting and the pour's tilt tear in no frame, at worst no more than without (Stage 1759)") {
 	// The slip's own promise, which no play has to be lucky for (the Judge, 2026-12-31): without it, the carried pixels it
 	// marks (a quarter pixel or more behind their part) wait past the frame; with it, none waits while the frame's count is
-	// within the bound. Since Stage 1739's let-go no righting tears with or without the slip, far or close (close, on a
-	// runner: 0 frames each, 11.9 % and 12.4 % at worst), so the tears are checks of no harm: none with the slip, its worst no more than without. The close righting is left
-	// out for its time (1016 s on a runner); the TDD has its readings. Before 1739 the far righting failed O50 in four of
-	// its first 40 frames without the slip (31.5 % at worst), in one with it
+	// within the bound. Since Stage 1739's let-go no righting started at four times the frame tears, with or without the
+	// slip, far or close (close, on a runner: 0 frames each, 11.9 % and 12.4 % at worst), so the tears are checks of no
+	// harm: none with the slip, its worst no more than without. At the play's own pace the close righting does tear: frame
+	// 854, 47.4 % with the slip on or off (known, the user's word: carry_upright_near_854_o50; bench/carry/poured_near.json).
+	// The close righting is left out here for its time (1016 s on a runner) and because it fails O42 both ways, which
+	// slip_turn checks: a pixel waits 18 frames at four times the frame and 9 at the play's pace, where O42 allows seven
+	// (it fires at eight, the longest stride), as many with the slip as without, so main's (docs/TDD_1759_SLIPPED.md, to be studied by 2027-01-05:
+	// interleaved_turn's strides do not nest). Before 1739 the far righting failed O50 in four of its first 40 frames
+	// without the slip (31.5 % at worst), in one with it
 	for (const auto &[mark, quick] : { std::pair<const char *, int>{ "upright far", 5 }, { "tilt far", 4 } }) {
 		Slip with_slip, without_slip;
 		slip_turn(mark, 4.0, quick, with_slip, without_slip);
@@ -709,7 +714,7 @@ TEST_CASE("tear: a bottle turned from rest at once, much of it under half a pixe
 	CHECK(std::stod(src.substr(at + key.size())) == 0.25);
 }
 
-TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: no play reaches 4096, so the bound is set lower for the case (Stage 1759)") {
+TEST_CASE("tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: the far righting at four times the frame does not reach 4096 (the close-up does), so the bound is set lower for the case (Stage 1759)") {
 	// (the review of d4cc16e08, before 1739's let-go was merged) the most a play's frame slipped was 3,513: the righting at four times the frame, its bound 512 (it still goes past twice the bound: below).
 	// Its self-test corrupts the trace (every carried pixel slipped, the screen's bound), not the play: 1739's softer let-go
 	// slipped 913 at most in a frame, under what O42 allows at 512 (1,099 there), so a trace of the play's own slips went silent

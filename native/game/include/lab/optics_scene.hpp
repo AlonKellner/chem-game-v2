@@ -1236,7 +1236,8 @@ public:
 	// carried picture's size and not by how far its body turned)
 	void slip_every(bool on) { slip_every_ = on; }
 	// (Stage 1759) the slipped ones' bound a frame, in pixels (MOVED_A_FRAME; the CPU's alone: a case that goes past it, which
-	// no play reaches, sets it lower, and O42 holds the frame to it)
+	// the far righting at four times the frame does not reach, sets it lower, and O42 holds the frame to it; the close-up
+	// reaches it, 8,630 slipped in a frame, and 14,864 marked at poured's frame 854: docs/TDD_1759_SLIPPED.md)
 	void slipped_a_frame(double pixels) { slipped_a_frame_ = pixels; }
 	double slipped_a_frame() const;
 	// (Stage 583) the over-another class's turns pixel by pixel, and its fill (off: a study's comparison)

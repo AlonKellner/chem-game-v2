@@ -115,7 +115,7 @@ the Judge asked; the quick start had none.
   1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
   (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
   and the next frame 3; after a frame whose scene stood unmade, 1 (without the mend: 6, 7 and so on). `tear: past their bound a frame, ... (Stage 1759)` (test_tear.cpp): the righting with
-  the slipped ones' bound set to 512 (`OpticsFrames::slipped_a_frame`; no play reaches 4096, at most 3,735 here): over 1024
+  the slipped ones' bound set to 512 (`OpticsFrames::slipped_a_frame`; the far righting does not reach 4096, at most 3,735 here; the close righting does, 8,630 slipped in a frame, and 14,864 marked at poured's frame 854): over 1024
   slipped in a frame, some waiting by their own count, O42 holds on every frame, and a frames object held to the bound only
   at its check finds O42's slipped clause firing. In play, the count after a pause starts at one (`turned_carries`, each
   judged scene).
