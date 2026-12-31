@@ -1649,8 +1649,8 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left
 		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
-		CHECK(last_flow > 1.3); // (by hand the plan ends 1.5 s in; the lab's step may keep it a little)
-		CHECK(last_flow < 1.8); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(last_flow > 1.9); // (by hand the aim's 0.5 s and the plan's 1.5 s: it ends 2.0 s in; the drops in the air a little after)
+		CHECK(last_flow < 2.2); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
