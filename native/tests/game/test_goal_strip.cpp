@@ -118,8 +118,8 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float gx = 0.0f, gy = 0.0f;
 	REQUIRE(ui->locate("goals:grit", gx, gy));
 	CHECK(gx == doctest::Approx(x));
-	CHECK(gy == doctest::Approx(y + 24.0f)); // (2 px apart)
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f));
+	CHECK(gy == doctest::Approx(y + 27.0f)); // (5 px apart, Stage 1772)
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, 76.0f + 16.0f));
 	CHECK(drawn(*ui, "#1"));
 	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
 	hand_in(*ui, "dish", 1);
@@ -129,14 +129,15 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(element(*ui, "goals:grit")->value == "met");
 	frames(*ui, 60);
 	CHECK(element(*ui, "goals:red")->value == "60 %");
-	// the share is DRAWN, as the row's own bar once eased (0.6 of its 40 px, within 2 px)...
+	// the share is DRAWN as the row's lower edge filling up (Stage 1772: 0.6 of its track, within 2 px: as a share of what is drawn the tolerance is tighter now, 2/310 against 2/40)...
 	float fill = 0.0f;
+	const float track = 352.0f - 40.0f - 2.0f;
 	for (const lab::DrawCommand &c : ui->draw().commands) {
-		if (c.type == lab::DrawCommand::Rect && c.h > 3.5f && c.h < 4.5f && c.x > 12.0f + 312.0f - 70.0f && c.x < 12.0f + 312.0f && c.y > 76.0f && c.y < 76.0f + 22.0f && (c.color & 0xffu) > 0x80u && c.w < 39.0f) {
+		if (c.type == lab::DrawCommand::Rect && c.h > 3.5f && c.h < 4.5f && c.x > 12.0f + 40.0f && c.x < 12.0f + 44.0f && c.y > 76.0f + 15.0f && c.y < 76.0f + 22.0f && (c.color & 0xffu) > 0x80u && c.w < track - 1.0f) {
 			fill = std::max(fill, c.w);
 		}
 	}
-	CHECK_MESSAGE(std::fabs(fill - 0.6f * 40.0f) < 2.0f, "the red row's bar fill is " << fill << " px of 40, 24 was drawn for 60 %");
+	CHECK_MESSAGE(std::fabs(fill - 0.6f * track) < 2.0f, "the red row's lower edge fill is " << fill << " px of " << track);
 	// ...and in its hover card once the pointer rests on the row and the card stands
 	ui->pointer(x, y, false);
 	frames(*ui, 30);
@@ -162,7 +163,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float sx = 0.0f, sy = 0.0f;
 	CHECK(ui->locate("slot:1", sx, sy)); // Storage open at the copper's slot
 	frames(*ui, 30);
-	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, 76.0f + 16.0f)); // the chip faded out under Storage (its slot shows it)
+	CHECK_FALSE(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, 76.0f + 16.0f)); // the chip faded out under Storage (its slot shows it)
 }
 
 TEST_CASE("goal strip: a box tells open, not met or met, and nothing between: the sand's goal with the copper's dish handed in reads not met, its bar empty (Stage 1513)") {
@@ -201,7 +202,7 @@ TEST_CASE("goal strip: with a shadow lab standing the strip stands under its swi
 	REQUIRE(ui->locate("goals:red", cx, cy));
 	CHECK(cy - 11.0f >= by + 14.0f + 8.0f); // the first chip's top under the switch's row, 8 px apart
 	CHECK(ui->name_at(bx, by) == "shadow:both");
-	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 42.0f, cy - 11.0f + 16.0f));
+	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, cy - 11.0f + 16.0f));
 	CHECK(ui->side_screen(0) == nullptr);
 	float px = 960.0f, py = 540.0f;
 	for (int f = 1; f <= 24; ++f) {
@@ -413,10 +414,19 @@ TEST_CASE("goal strip: a shipped puzzle's row element tells the goal's name and 
 TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label whole, inside its box, none ending in \"...\" (Stage 1722)") {
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	int rows = 0, widest = 0;
+	std::vector<std::pair<std::string, std::string>> benches; // (path, bench text)
 	for (const nlohmann::json &p : all["experiments"]) {
 		const std::string path = p["bench"];
+		benches.emplace_back(path, pupil::read("data/" + path));
+	}
+	{ // (Stage 1772, the Judge) one bench made more, its goal's label about 400 px: no puzzle needs the list to grow now, and the growth is still tested
+		nlohmann::json made = nlohmann::json::parse(copper_bench());
+		made["goals"][0]["label"] = "MMMMMMMMMMWWWWWWWWWWMMMMMMMMMMWWWWWWWWWW";
+		benches.emplace_back("(made: a long label)", made.dump());
+	}
+	for (const auto &[path, bench_text] : benches) {
 		std::string why;
-		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/" + path), why);
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench_text, why);
 		REQUIRE_MESSAGE(ui != nullptr, path << ": " << why);
 		frames(*ui, 40);
 		const lab::DrawList &d = ui->draw();
@@ -426,7 +436,7 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			}
 			// the row's words: the label of the bench's goal (else its name), as the element's name carries them after the goal's name
 			std::string words;
-			const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + path));
+			const nlohmann::json bench = nlohmann::json::parse(bench_text);
 			for (const nlohmann::json &g : bench["goals"]) {
 				if (("goals:" + g["id"].get<std::string>()) == e.name) {
 					words = g.value("label", g.value("name", std::string()));
@@ -447,14 +457,14 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			if (text_x < 0.0f) {
 				continue;
 			}
-			// its box: the widest Rect command that starts 42 px left of its words and is as tall as a row
+			// its box: the widest Rect command that starts 48 px left of its words and is as tall as a row
 			float box_w = 0.0f;
 			for (const lab::DrawCommand &c : d.commands) {
-				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 42.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
+				if (c.type == lab::DrawCommand::Rect && std::abs(c.x - (text_x - 48.0f)) < 1.5f && c.h >= 21.0f && c.h <= 23.0f) {
 					box_w = std::max(box_w, c.w);
 				}
 			}
-			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 110.0f; // (Stage 1758: the tail is 110, the bar from w - 102)
+			const float need = 48.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 64.0f; // (Stage 1772: the tab and gap 48, the share and its gap 64)
 			CHECK_MESSAGE(box_w + 0.5f >= need, path << ": " << words << " needs " << need << " px, its row is " << box_w);
 			widest = std::max(widest, static_cast<int>(need));
 		}
@@ -587,4 +597,155 @@ TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least
 		}
 	}
 	CHECK(mark);
+}
+
+// (Stage 1772, the user's pick "C") the checklist's row and the bench's label of one goal are ONE drawing: a blue tab (the
+// row's 40 px, the label's 50) with the target sign and #n, a white field, and the lower edge a track that fills up
+TEST_CASE("goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up (Stage 1772)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 90);
+	const lab::DrawList &d = ui->draw();
+	const auto count = [&](float w, float h, uint32_t colour) {
+		int n = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			n += c.type == lab::DrawCommand::Rect && std::fabs(c.w - w) < 0.6f && std::fabs(c.h - h) < 0.6f && (c.color >> 8) == (colour >> 8) ? 1 : 0;
+		}
+		return n;
+	};
+	CHECK(count(40.0f, 22.0f, 0x1f6ba5ffu) == 4); // the checklist's four rows' tabs
+	CHECK(count(50.0f, 30.0f, 0x1f6ba5ffu) >= 2); // the labels on the bench: the beaker's and the hot water's
+	int tracks = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		tracks += c.type == lab::DrawCommand::Rect && std::fabs(c.h - 4.0f) < 0.1f && (c.color >> 8) == 0xd9e5f0u && c.w > 200.0f ? 1 : 0;
+	}
+	CHECK(tracks >= 6); // a track under each row (310 px) and each label
+	for (const lab::DrawCommand &c : d.commands) { // and none of the old second line or tick box on a goal's label
+		CHECK_FALSE((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 16.0f) < 0.1f && std::fabs(c.h - 16.0f) < 0.1f && c.y > 400.0f && c.color == 0xffffffffu));
+	}
+}
+
+// (Stage 1772, rules 2 and 3 of the TDD) met: a green tab and "done"; the pointer on a row: its edge goes orange; on the bench's label of a goal: the row's
+TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a row, or on the goal's label on the bench, makes the row's edge orange (Stage 1772)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 30);
+	const auto has = [&](lab::DrawCommand::Type type, uint32_t colour) {
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == type && (c.color >> 8) == (colour >> 8) && (c.color & 0xffu) == 0xffu) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK_FALSE(has(lab::DrawCommand::Rect, 0x1d8a3affu)); // nothing met: no green tab
+	hand_in(*ui, "dish", 1);
+	hand_in(*ui, "sand", 2); // (the sand's goal is the one met)
+	frames(*ui, 90);
+	CHECK(has(lab::DrawCommand::Rect, 0x1d8a3affu)); // the sand's goal met: its tab green (the dish's stands at 60 %)
+	CHECK(drawn(*ui, "done"));
+	CHECK_FALSE(has(lab::DrawCommand::Outline, 0xe8832affu)); // nothing lit
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("goals:red", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 30);
+	CHECK(has(lab::DrawCommand::Outline, 0xe8832affu)); // the row under the pointer: an orange edge
+	ui->pointer(900.0f, 900.0f, false);
+	frames(*ui, 60);
+	CHECK_FALSE(has(lab::DrawCommand::Outline, 0xe8832affu));
+	// the bench's label of a goal lights its row: carry_safely's labels are goals
+	std::unique_ptr<lab::Ui> carry = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(carry != nullptr, why);
+	frames(*carry, 90);
+	float lx = 0.0f, ly = 0.0f;
+	for (const lab::DrawCommand &c : carry->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f) {
+			lx = c.x + c.w + 20.0f;
+			ly = c.y + c.h / 2.0f;
+		}
+	}
+	REQUIRE(lx > 0.0f);
+	carry->pointer(lx, ly, false);
+	frames(*carry, 30);
+	bool lit = false;
+	for (const lab::DrawCommand &c : carry->draw().commands) {
+		lit = lit || (c.type == lab::DrawCommand::Outline && (c.color >> 8) == (0xe8832affu >> 8) && c.h > 21.0f && c.h < 23.0f);
+	}
+	CHECK(lit);
+}
+
+// (Stage 1772, the review's major) a label under an open panel is not painted and lights no row: the pointer on the panel over it is the panel's
+TEST_CASE("goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 90);
+	const auto tabs = [&](lab::Ui &u) { // the labels' tabs (30 px high)
+		std::vector<std::pair<float, float>> at;
+		for (const lab::DrawCommand &c : u.draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f) {
+				at.push_back({ c.x + c.w / 2.0f, c.y + c.h / 2.0f });
+			}
+		}
+		return at;
+	};
+	const auto row_lit = [&](lab::Ui &u) {
+		for (const lab::DrawCommand &c : u.draw().commands) {
+			if (c.type == lab::DrawCommand::Outline && (c.color >> 8) == (0xe8832affu >> 8) && c.h > 21.0f && c.h < 23.0f) {
+				return true;
+			}
+		}
+		return false;
+	};
+	const std::vector<std::pair<float, float>> before = tabs(*ui);
+	REQUIRE(!before.empty());
+	REQUIRE(ui->press("booknote:supplies")); // (the cabinet, at the left)
+	frames(*ui, 90);
+	const std::vector<std::pair<float, float>> after = tabs(*ui);
+	int covered = 0;
+	for (const auto &[bx, by] : before) {
+		bool still = false;
+		for (const auto &[ax, ay] : after) {
+			still = still || (std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f);
+		}
+		if (still) {
+			continue;
+		}
+		++covered; // (a label the panel covers: its tab is gone)
+		ui->pointer(bx, by, false);
+		frames(*ui, 30);
+		CHECK_MESSAGE(!row_lit(*ui), "the pointer at " << bx << "," << by << " on the panel over a label lit a row");
+		ui->pointer(900.0f, 900.0f, false);
+		frames(*ui, 30);
+	}
+	CHECK_MESSAGE(covered > 0, "no label stood under the panel: the case did not reach what it holds");
+}
+
+// (Stage 1772, the review's blocker) in the author mode the strip has no rows, and a vessel's goal label stands on the bench all the same: it draws no
+// "#n" (there is none), and its tick and lost share come from the label itself, so a goal met at the opening is a green tab
+TEST_CASE("goal look: in the author mode a goal's label on the bench draws no #n and is green once its goal is met, from the label's own tick (Stage 1772)") {
+	nlohmann::json bench = nlohmann::json::parse(copper_bench());
+	bench["goals"][2]["terms"][0]["compare"] = "above";
+	bench["goals"][2]["terms"][0]["value"] = -100; // the cup is above -100 C from the first: met
+	const nlohmann::json catalogue = { { "format", "chem-experiments/1" }, { "experiments", { { { "id", "copper" }, { "title", "Copper" }, { "bench", bench } } } } };
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(catalogue.dump(), why), why);
+	REQUIRE_MESSAGE(p.ui->author("copper", why), why);
+	REQUIRE(p.ui->authoring());
+	p.frames(90);
+	CHECK(p.ui->elements().size() > 0);
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		CHECK_MESSAGE(e.name.rfind("goals:", 0) != 0, e.name << ": the author mode's strip has no rows");
+	}
+	CHECK(drawn(*p.ui, "the cup warm")); // (the label stands, its words without a number)
+	CHECK_FALSE(drawn(*p.ui, "#0"));
+	CHECK_FALSE(drawn(*p.ui, "#3"));
+	bool green = false;
+	for (const lab::DrawCommand &c : p.ui->draw().commands) {
+		green = green || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f && (c.color >> 8) == (0x1d8a3affu >> 8));
+	}
+	CHECK(green);
 }

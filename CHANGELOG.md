@@ -10,18 +10,6 @@
   four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
   quarter pixel (`lab::optics_carry_slipped`).
 
-## Unreleased (2026-12-30, Stage 1759; what turns slowly is not left behind)
-
-- `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their
-  own pixel's state, no longer keep their old picture until their tile's turn: once one has slipped a quarter of a pixel
-  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row, a pause in the hand starting the count again), it is
-  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that on its tile's turn. On
-  Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
-  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
-  with the slip off); on 1739's present tip none. On main's own righting played
-  four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
-  `OpticsFrames::slip(false)` turns it off for a test's comparison.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -302,6 +290,26 @@
 ## Unreleased (2026-12-29, Stage 1739; the let-go's way back is one ease upright)
 
 - `docs/TDD_1739_THE_LETGO_EASE.md`. After a let-go while liquid runs the bottle turns upright in one ease at a held acceleration (13, the 100 degrees in about 0.5 s; main stopped it and turned it back after), and the way to the hand begins beside the turn as soon as nothing leaves the lip, on its own held acceleration (25): the whole way 0.55 s, 33 frames at 60 a second and 25 at 45 (main's 0.80 s, 47 / 35), every frame between the let-go and the end moving; a press inside the ease takes the same acceleration, a press again over the same cup pours again within 45 frames (the ease takes it when it can reach the pouring place in 0.72 s, else an ordinary press). The user's word (2026-12-29T20:38:42Z): "I'm fine with a less smooth path ... half a second even", so the way back's turning is held to 60 a frame at 60 and 95 at 45, its middle's moving to 135 / 86 / 69 and 216 / 138 / 112 (main's own at the slow, middle and full aim) in place of 10; every other move keeps 10 (a press again and a tap read no more than a tenth over a plain one's). The stream after a let-go runs 3 frames and more (main 15). What leaves the bottle stays within 1.17 / 10.4 / 20.6 mL at both rates (0.27 / 3.9 / 8.7 at 60, 0.39 / 5.2 / 11.3 at 45). The way back never tips further, never passes upright and its turn's share never rises (a shape check). Puzzle 1's oil window: the same in grams as main's, 0.017 s of the pour against main's 0.033 s at 60 fps. Two frames of the upright far tear case (508, 32 of 138, and 509, 50 of 241) are held to their own share as a known wrong until Stage 1759 lands (the user, 2026-12-30T12:47:41Z; `known_wrongs.json`).
+
+## 0.1775.2 (2026-12-30, Stage 1759; what turns slowly is not left behind)
+
+- `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their
+  own pixel's state, no longer keep their old picture until their tile's turn: once one has slipped a quarter of a pixel
+  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row, a pause in the hand starting the count again), it is
+  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that on its tile's turn. On
+  Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
+  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
+  with the slip off); on 1739's present tip none. On main's own righting played
+  four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
+  `OpticsFrames::slip(false)` turns it off for a test's comparison.
+
+## 0.1775.1 (2026-12-31, Stage 1772; goal look C: one tab-and-edge drawing for the checklist and the bench label)
+
+- `docs/TDD_1772_GOAL_LOOK_C.md`. A goal's row and its bench label are one drawing: a blue tab with the target sign and #n, a white field, the percent at the right, the lower edge filling up; met is a green tab with a tick and "done", lost red with a cross, hovered an orange edge. The label's second line "lost" is gone.
+
+## 0.1775.0 (2026-12-31, Stage 1775; two gesture scripts rest on the burner before its knob)
+
+- `docs/TDD_1775_GESTURES_REST.md`. Fix forward of Stage 1764: `burner_air_knob` and `burner_gas_knob` wait 0.6 s on the burner, as a person must for its card. Tooling alone.
 
 ## 0.1771.3 (2026-12-31, Stage 1769; carry plays at the room's scales)
 

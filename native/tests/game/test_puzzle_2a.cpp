@@ -608,7 +608,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	REQUIRE_MESSAGE(shown_ui != nullptr, why);
 	lab::Ui &ui = *shown_ui;
 	// what is drawn of the two things this stage puts on the screen, 0 to 1: the chip's word and the corner's reason
-	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f;
+	float was_word = -1.0f, was_reason = -1.0f, most_word = 0.0f, most_reason = 0.0f, was_label = 0.0f;
 	// (found in review) AND THE CHIP'S STATE WORD, the one the loss fades OUT. Watching "lost" alone held `with_loss`
 	// and nothing else: the chip's `1 - c.lost` factor fades the word `goal_state(g, false)`, which reads "open" on
 	// this bench, so no reading of "lost" could ever catch it. I had claimed in the comment here, in the TDD's table
@@ -616,7 +616,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 	// counterfactual runs I kept, none holds the line I quoted. The claim was mine and it was unchecked.
 	int jumps = 0;
 	const auto look = [&](const char *phase) {
-		float word = 0.0f, reason = 0.0f;
+		float word = 0.0f, reason = 0.0f, label = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type != lab::DrawCommand::Text) {
@@ -631,6 +631,9 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			if (s == "lost" && of_chip) {
 				word = std::max(word, a);
 			}
+			if (s == "lost" && !of_chip) { // (Stage 1772) a bench label's own word, outside the strip: held to its own ease
+				label = std::max(label, a);
+			}
 			if (s.find("omething reached") != std::string::npos) {
 				reason = std::max(reason, a);
 			}
@@ -643,6 +646,12 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
+		// (Stage 1772) a label's word takes its row's shares (Stage 1772), eased at dt / 0.25 = 0.067 a frame; the limit 0.14 holds the old own ease (dt / 0.15 = 0.111) as well, and from nothing its first frame is one step at most
+		if (std::fabs(label - was_label) > 0.14f) {
+			++jumps;
+			MESSAGE("JUMP (" << std::string(phase) << "): a label's word \"lost\" went " << was_label << " to " << label << " in one frame");
+		}
+		was_label = label;
 		was_word = word;
 		was_reason = reason;
 		most_word = std::max(most_word, word);
@@ -880,15 +889,12 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 		float red = 0.0f;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			// (Stage 1722) the row's own box, 14 px square, where a met goal's tick box stands: BAD, its alpha the lost share
-			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 13.0f || c.w > 15.0f || c.h < 13.0f || c.h > 15.0f) {
+			// (Stage 1772) the row's tab, 40 x 22, blue open and red lost, the colour mixed by the lost share: how red it is, 0 to 1
+			if (c.type != lab::DrawCommand::Rect || c.x > 340.0f || c.y < 70.0f || c.y > 200.0f || c.w < 39.0f || c.w > 41.0f || c.h < 21.0f || c.h > 23.0f) {
 				continue;
 			}
-			const float r = static_cast<float>((c.color >> 24) & 0xffu), g = static_cast<float>((c.color >> 16) & 0xffu);
-			if (r <= g) {
-				continue; // the green tick of a met goal, not the red cross of a lost one
-			}
-			red = std::max(red, static_cast<float>(c.color & 0xffu) / 255.0f);
+			const float r = static_cast<float>((c.color >> 24) & 0xffu);
+			red = std::max(red, std::clamp((r - 0x1f) / static_cast<float>(0xc0 - 0x1f), 0.0f, 1.0f));
 		}
 		if (was_red >= 0.0f && std::fabs(red - was_red) > 0.12f) {
 			++jumps;
@@ -1084,7 +1090,7 @@ TEST_CASE("at a person's pace: a lost goal's bar stays empty while its bars heal
 	const auto says = [&](const char *word) {
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 300.0f
+			if (c.type == lab::DrawCommand::Text && c.y < 400.0f && c.x < 364.0f
 					&& std::string(d.text.data() + c.first, static_cast<size_t>(c.count)) == word) {
 				return static_cast<float>(c.color & 0xffu) / 255.0f;
 			}
@@ -1203,7 +1209,7 @@ std::string readable(lab::Ui &ui) {
 TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
-	const size_t gear = all.find("gloves, coat, goggles on"), beaker = all.find("| empty beaker on A, bars full"); // (Stage 1722: the row's label)
+	const size_t gear = all.find("gloves, coat, goggles on"), beaker = gear == std::string::npos ? gear : all.find("| empty beaker on A, bars full", gear); // (Stage 1722: the row's label; Stage 1772: the bench's own label of it is drawn first, so the row's is the one after the gear's)
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
