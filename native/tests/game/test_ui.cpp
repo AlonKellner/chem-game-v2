@@ -1433,6 +1433,7 @@ struct HandFrame {
 	bool down = false;
 	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0;
 	bool aloft = false;
+	double law = 0.0, over = 0.0;
 };
 HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_ticks) {
 	HandFrame h;
@@ -1443,6 +1444,8 @@ HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_t
 	h.flow = v.pours_ml_s + v.drips_ml_s;
 	h.liquid = v.liquid_ml;
 	h.aloft = !v.aloft.empty();
+	h.law = p.ui->lab().pour_plan_ran(id).law_ml_s;
+	h.over = p.ui->lab().pour_plan_ran(id).over_ml_s;
 	const lab::OpticsScene &scene = p.ui->optics();
 	const int body = body_of(scene, id);
 	if (body >= 0) {
@@ -1606,7 +1609,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 				rose_late += h.lab_s > 0.9 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: its top at 0.38 s, held, and its descent from about 0.9 s to the end at 1.5 s)
 				fell_early += h.lab_s > 0.1 && h.lab_s < 0.35 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.38 s into the plan)
 			}
-			MESSAGE("TRACE t=" << h.lab_s << " flow=" << h.flow << " liquid=" << h.liquid);
+			MESSAGE("TRACE t=" << h.lab_s << " flow=" << h.flow << " liquid=" << h.liquid << " tilt=" << h.tilt << " law=" << h.law << " over=" << h.over);
 			flow_was = h.flow;
 			early = h.lab_s <= 0.03 ? std::max(early, h.flow) : early; // (the plan's first frames: a bell's foot)
 			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) {
