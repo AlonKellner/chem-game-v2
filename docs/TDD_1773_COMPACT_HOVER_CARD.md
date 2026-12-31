@@ -89,3 +89,6 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 - A kept vessel's slot opens by the drawn slots (`slot_layers`) and outlines no layer.
 - The guide's frame stays over a panel (notebook or part editor); one case each (test_tutorial.cpp).
 - The hidden-volume case rests on the middle, the liquid and the bar.
+
+passes on base: tutorial: with the notebook open, a vessel's card stands under the guide's frame on its page (Stage 1773): main has no such card under the pointer (it had the old rows), so the guide stood on top; the case holds that the new card does not cover the frame (a guard, not a fix).
+passes on base: tutorial: with a part's editor open, a vessel's card stands under the guide's frame on its button (Stage 1773): the same guard for the part editor, where main's guide also stood on top; the stage's new card must not take it.
