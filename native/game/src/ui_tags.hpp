@@ -12,10 +12,11 @@ namespace lab {
 
 // every look value of the standing tags, in one place (times in seconds, lengths in pixels of the 1920 x 1080 screen)
 struct TagLook {
-	static constexpr float TAG_W = 52.0f, TAG_H = 34.0f, TAG_GAP = 4.0f; // a tag's box, the gap between two
+	static constexpr float TAG_H = 31.0f, TAG_GAP = 2.0f, TAG_PAD = 5.0f; // a tag's box (as wide as its value, or its unit and the trend beside it), the gap between two
+	static constexpr float ROW_LEAST = 60.0f; // a row is no narrower than this (one tag), and no wider than its vessel
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
-	static constexpr float VALUE_SIZE = 14.0f, UNIT_SIZE = 10.5f;
+	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
 	static constexpr double FADE_S = 0.25; // a vessel's tags ease in and out over this (SM1: nothing changes at once)
 	static constexpr double TREND_S = 2.0; // a trend arrow stays this long after the last change it saw
 	static constexpr double SAMPLE_S = 0.5; // a reading is compared with the one this long ago

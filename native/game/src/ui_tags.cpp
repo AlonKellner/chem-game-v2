@@ -76,9 +76,13 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			t.share = 0.0f;
 			continue;
 		}
-		const bool hides_all = view.instruments || (view.secret && view.limits.hides(v.id, "contents"));
-		const bool hides_ml = view.secret && view.limits.hides(v.id, "volume");
-		const bool hides_g = view.secret && view.limits.hides(v.id, "mass");
+		// (Stage 1792) at rest a tag tells only what the hover card tells of that same vessel: nothing an instrument would give
+		const auto keeps = [&](const char *what) { return view.secret && view.limits.hides(v.id, what); };
+		const bool hides_all = view.instruments;
+		const bool hides_ml = keeps("volume");
+		const bool hides_g = keeps("mass");
+		const bool hides_c = view.limits.withholds("celsius");
+		const bool hides_ph = keeps("ph") || view.limits.withholds("ph");
 		const double scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 		double mass = 0.0;
 		for (const SubstanceView &s : v.contents) {
@@ -88,28 +92,45 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		trend_of(t.c, v.celsius, L::EPS_C, a11y_clock);
 		trend_of(t.ph, v.ph.value_or(0.0), L::EPS_PH, a11y_clock);
 		trend_of(t.g, mass, L::EPS_G, a11y_clock);
-		std::vector<Tag> tags_of;
+		std::vector<Tag> tags_of; // (from the left: mL, g, \xC2\xB0C, pH; the right ones give way first)
 		if (!rack && !hides_all) {
 			if (!hides_ml) {
 				tags_of.push_back(Tag{ text_of(t.ml.now < 10.0 ? "%.1f" : "%.0f", t.ml.now), "mL", t.ml.dir });
 			}
-			tags_of.push_back(Tag{ text_of("%.0f", t.c.now), "\xC2\xB0""C", t.c.dir });
-			if (v.ph) {
-				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
-			}
 			if (!hides_g) {
 				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir });
 			}
+			if (!hides_c) {
+				tags_of.push_back(Tag{ text_of("%.0f", t.c.now), "\xC2\xB0""C", t.c.dir });
+			}
+			if (v.ph && !hides_ph) {
+				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
+			}
+		}
+		const Rect e = on_screen(drawn(i));
+		const auto tag_w = [&](const Tag &g) {
+			const float vw = static_cast<float>(lab::typeset::width(g.value, L::VALUE_SIZE, lab::typeset::Face::Bold));
+			const float uw = static_cast<float>(lab::typeset::width(g.unit, L::UNIT_SIZE, lab::typeset::Face::Regular));
+			return std::max(vw, uw) + 2.0f * L::TAG_PAD + (g.dir != 0 ? 9.0f : 0.0f);
+		};
+		const auto row_of = [&](size_t n) {
+			float w = 0.0f;
+			for (size_t k = 0; k < n; ++k) {
+				w += tag_w(tags_of[k]) + (k > 0 ? L::TAG_GAP : 0.0f);
+			}
+			return w;
+		}; // (no wider than the vessel where that goes: the right ones give way; one stays)
+		while (tags_of.size() > 1 && row_of(tags_of.size()) > e.w) {
+			tags_of.pop_back();
 		}
 		t.words.clear();
 		for (const Tag &g : tags_of) {
 			t.words += (t.words.empty() ? "" : ", ") + g.value + " " + g.unit + (g.dir > 0 ? " rising" : g.dir < 0 ? " falling" : "");
 		}
-		const Rect e = on_screen(drawn(i));
-		const Title name = vessel_title(v);
+		const Title name = vessel_title(v, true);
 		const float share = t.share;
 		const float tw = name.empty() ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;
-		const float row_w = tags_of.empty() ? 0.0f : static_cast<float>(tags_of.size()) * L::TAG_W + static_cast<float>(tags_of.size() - 1) * L::TAG_GAP;
+		const float row_w = tags_of.empty() ? 0.0f : row_of(tags_of.size());
 		Rect pill{ std::clamp(e.cx() - tw / 2.0f, 8.0f, 1880.0f - tw), std::max(e.y - L::ABOVE - L::TITLE_H, 72.0f), tw, L::TITLE_H };
 		const auto meets = [&](const Rect &r) {
 			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
@@ -133,17 +154,18 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			placed.push_back(row);
 			float x = row.x;
 			for (const Tag &g : tags_of) {
-				const Rect box{ x, row.y, L::TAG_W, L::TAG_H };
+				const float bw = tag_w(g);
+				const Rect box{ x, row.y, bw, L::TAG_H };
 				inset_box(box, share);
-				bold(box.x + 6.0f, box.y + 15.0f, g.value, weak(INK, share), L::VALUE_SIZE);
-				text(box.x + 6.0f, box.y + 28.0f, g.unit, weak(DIM, share), L::UNIT_SIZE);
+				bold(box.x + L::TAG_PAD, box.y + 14.0f, g.value, weak(INK, share), L::VALUE_SIZE);
+				text(box.x + L::TAG_PAD, box.y + 26.0f, g.unit, weak(DIM, share), L::UNIT_SIZE);
 				if (g.dir != 0) { // (the trend: a chevron up or down at the box's right)
-					const float cx = box.x + L::TAG_W - 11.0f, cy = box.y + L::TAG_H / 2.0f, d = g.dir > 0 ? -1.0f : 1.0f;
+					const float cx = box.x + bw - 8.0f, cy = box.y + L::TAG_H / 2.0f, d = g.dir > 0 ? -1.0f : 1.0f;
 					const uint32_t colour = weak(g.dir > 0 ? GOOD : WARN, share);
 					line(cx - 4.0f, cy - d * L::RISE, cx, cy + d * L::RISE, colour, 2.0f);
 					line(cx, cy + d * L::RISE, cx + 4.0f, cy - d * L::RISE, colour, 2.0f);
 				}
-				x += L::TAG_W + L::TAG_GAP;
+				x += bw + L::TAG_GAP;
 			}
 		}
 	}
