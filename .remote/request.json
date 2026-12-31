@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1754",
+ "kind": "check",
+ "lsf": "test_dry_pour_probe_1754.cpp",
+ "made": 1798719377,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_dry_pour_probe_1754.cpp",
+ "worktree": "flow-pour"
+}
