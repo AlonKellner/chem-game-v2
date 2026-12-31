@@ -4100,6 +4100,97 @@
 				"seconds": 10
 			}
 		],
+		"ten_times": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "glass",
+				"ml": 10
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 90
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			}
+		],
+		"ten_thousand_times": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "cup_1",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup_1",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_1",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "cup",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			}
+		],
 		"green": [
 			{
 				"do": "pour",
@@ -4226,6 +4317,92 @@
 			{
 				"do": "wait",
 				"seconds": 30
+			}
+		],
+		"rust_tells": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t1",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t2",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t3",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t4",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t4",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "jug_strong",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "jug_vinegar",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "jug_vinegar",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "jug_strong",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
 			}
 		],
 		"rust_clean": [
