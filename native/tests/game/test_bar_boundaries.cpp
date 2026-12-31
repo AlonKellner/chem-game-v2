@@ -2674,8 +2674,8 @@ std::vector<Titled> titles_of_benches(const std::vector<std::string> &dirs, std:
 					if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
 						sp.resize(sp.size() - 3);
 					}
-					const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "carbon_dioxide" || sp == "argon";
-					counted += !s.wall && s.phase != 'g' && !air && kg > 0.0 && s.mol / kg > 2.0e-5 ? 1 : 0;
+					const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "argon";
+					counted += !s.wall && s.phase != 'g' && !air && kg > 0.0 && s.mol / kg > (sp == "carbon_dioxide" ? 1.0e-4 : 2.0e-5) ? 1 : 0;
 				}
 				const bool single = !title.empty() && title.find(" in ") == std::string::npos && title != "a mixture" && title.rfind("a solution", 0) != 0;
 				if (single && counted > 1) {
@@ -2720,6 +2720,8 @@ TEST_CASE("bar boundaries: the title of a vessel is by amounts: water with the r
 	};
 	CHECK(title(R"({"water": {"g": 400}, "sodium_bicarbonate_aq": {"mol": 1.0e-6}, "carbon_dioxide_aq": {"mol": 1.0e-6}})") == "water");
 	CHECK(title(R"({"water": {"g": 249.6}, "ammonia_aq": {"mol": 0.025}})") == "ammonia in water"); // (the lab's ammonia bottle: a weak base)
+	CHECK(title(R"({"water": {"g": 250}, "copper_sulfate_aq": {"mol": 0.025}})") == "copper(II) sulfate in water"); // (a bracket in the name is the name's own)
+	CHECK(title(R"({"water": {"g": 250}, "carbon_dioxide_aq": {"mol": 0.0075}})") == "carbon dioxide in water"); // (fizzy water, 0.03 mol/kg)
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}})") == "alcohol in water");
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}, "acetone": {"g": 10}})") == "a solution in water");
 	CHECK(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})") == "a mixture");

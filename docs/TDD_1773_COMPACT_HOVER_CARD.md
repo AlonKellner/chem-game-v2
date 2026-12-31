@@ -92,3 +92,8 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 
 passes on base: tutorial: with the notebook open, a vessel's card stands under the guide's frame on its page (Stage 1773): main has no such card under the pointer (it had the old rows), so the guide stood on top; the case holds that the new card does not cover the frame (a guard, not a fix).
 passes on base: tutorial: with a part's editor open, a vessel's card stands under the guide's frame on its button (Stage 1773): the same guard for the part editor, where main's guide also stood on top; the stage's new card must not take it.
+
+## After the final review (b19a335c2)
+
+Mended without a fifth review: the title cut a name's own bracket ("copper(II) sulfate sulfate (CuSO4) in water"): now the name is what stands before the formula's last " (" (a case reads "copper(II) sulfate in water"); carbon dioxide counts from 1e-4 mol/kg (fizzy water is "carbon dioxide in water"; the room's saturation, ~1.4e-5, does not); two comments said right.
+Owed to style2, said in the ask: "X in water" is for water and one more at any amounts (96 % ethanol reads "alcohol in water"); the Stage 1764 neighbour-under-the-card case is run with the facts on only; the guide under cards is moved under the clock pill's fill too (the review's draw-order finding); a dissolved Ca(OH)2 is "a solution in water" (its ions are not one retired unit).

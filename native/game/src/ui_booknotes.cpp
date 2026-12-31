@@ -771,8 +771,7 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 	return true; // (on the card, between its rows: taken, so nothing under it is pressed)
 }
 
-// (Stage 1773) a layer's (or a vessel's) contents title: what most of it is, by its everyday name ("water", "copper(II) sulfate"), the
-// species given by mass, the heaviest first; the wall and traces are not counted by the caller. "" where nothing is in it (the rule is in contents_title)
+// (Stage 1773) a layer's (or a vessel's) contents title, by contents_title's one rule (by amounts); "" where nothing is in it
 // (Stage 1773) the title a vessel's hover card has above it, as painted and as the tree tells it: "" where none, or the bench hides the contents
 std::string Ui::Impl::vessel_title(const ItemView &v) const {
 	if (view.secret && view.limits.hides(v.id, "contents")) {
@@ -814,8 +813,11 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 	std::vector<SubstanceView> counted;
 	for (const SubstanceView &s : in) {
 		const std::string sp = bare(s.species);
-		const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "carbon_dioxide" || sp == "argon";
-		if (!air && total_g > 0.0 && s.mol / (total_g * 1.0e-3) > LIMIT_MOL_PER_KG) {
+		// (the air's own gases stand dissolved at their saturation: nitrogen, oxygen, argon never count; carbon dioxide, ~1.4e-5 mol/kg
+		// saturated in room air, counts from 1e-4: fizzy water is "carbon dioxide in water")
+		const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "argon";
+		const double limit = sp == "carbon_dioxide" ? 1.0e-4 : LIMIT_MOL_PER_KG;
+		if (!air && total_g > 0.0 && s.mol / (total_g * 1.0e-3) > limit) {
 			counted.push_back(s);
 		}
 	}
@@ -835,8 +837,12 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		t.label.clear();
 		t.contents = counted;
 		const std::string made = made_label(t);
-		if (const size_t open = made.find(" ("), close = made.find(')'); open != std::string::npos && close != std::string::npos) {
-			return made.substr(0, open) + made.substr(close + 1);
+		// (made_label writes "everyday (scientific, FORMULA) in water" or "scientific (FORMULA) in water": the name is what stands before the
+		// last " (" of the part before " in water"; a bracket inside a name, copper(II), is not preceded by a space)
+		if (const size_t at_in = made.rfind(" in water"); at_in != std::string::npos && at_in + 9 == made.size()) {
+			const std::string unit = made.substr(0, at_in);
+			const size_t open = unit.rfind(" (");
+			return (open != std::string::npos && unit.back() == ')' ? unit.substr(0, open) : unit) + " in water";
 		}
 		if (!made.empty()) {
 			return made;
