@@ -2041,7 +2041,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
-		plan_t0 = -1.0; plan_told = -1.0;
+		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		pour_flow_now = 0.0;
 		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
@@ -2103,7 +2103,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
-		plan_t0 = -1.0; plan_told = -1.0;
+		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		legacy_pour = false;
 		bar_on = false;
 		back_since = 0.0;
@@ -2156,7 +2156,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
-			plan_t0 = -1.0; plan_told = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
+			plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
 			pour_to = bar_ml;
@@ -2170,7 +2170,16 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			pour_flow_now = plan_flow(legacy_pour ? held : held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
-			const double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			if (pour_to > 0.0 && pour_flow_now <= 0.0 && pour_since > MOVE_SECONDS && held <= pour_to && want >= 0.0) {
+				// (Stage 1754, Judge 2026-12-31) the pour has stopped at its line: the hand holds the tilt at which nothing leaves, neither liquid nor
+				// solid, a hair under where the lip first lets any go (the least tilt that gave no flow lies a hair over it): what creeps over afterwards breaks the line like a pour that runs on
+				if (hold_tilt < 0.0) {
+					const double starts = seen().pour_starts(v->id);
+					hold_tilt = starts > 0.0 ? std::max(starts - HOLD_BELOW, 0.0) : want;
+				}
+				want = std::min(want, hold_tilt);
+			}
 			aim_tilt = want >= 0.0 ? want : 1.0; // (a flow past what 150 degrees gives: the full tilt, the rest the lab's to move over)
 			if (ramp_s <= 0.0) {
 				ramp_tilt = tilt;

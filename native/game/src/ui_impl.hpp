@@ -2337,6 +2337,7 @@ struct Ui::Impl {
 	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
+	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
 	static constexpr double POUR_AGAIN_SECONDS = 0.68; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
@@ -2382,6 +2383,7 @@ struct Ui::Impl {
 	double pour_to = 0.0;
 	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
+	double hold_tilt = -1.0; // (Stage 1754, Judge 2026-12-31: once a plan has run its length, the tilt below which nothing leaves, liquid or solid: the hand holds there, eased to it from the stop's tilt)
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
 	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
 	bool legacy_pour = false;

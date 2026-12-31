@@ -4087,6 +4087,27 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 	CHECK_FALSE(s.p.ui->lab().failed());
 }
 
+// [1754 B: new, Judge 2026-12-31] a vessel with a solid under its liquid, poured by hand to its line and held 10 s more: nothing leaves after the stop,
+// neither liquid nor solid (the line is kept after the pour as in it: neverover's half that was missing)
+TEST_CASE("ui: a bed of oxide under water, poured by hand to its mark and held ten seconds after the stop: nothing more leaves it, liquid or solid (Stage 1754)") {
+	SolidPour s("muddy");
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
+	s.frames(30, s.fx, y);
+	s.frames(480, s.fx, y);
+	const lab::ItemView stopped = s.p.item("muddy");
+	const double empty_oxide = s.grams("empty", "copper_oxide");
+	REQUIRE(stopped.pours_ml_s == doctest::Approx(0.0).epsilon(1e-9));
+	const double water_over = s.grams("empty", "water");
+	s.frames(600, s.fx, y);
+	const lab::ItemView held = s.p.item("muddy");
+	CHECK(s.grams("empty", "water") == doctest::Approx(water_over).epsilon(1e-5)); // (what the open beaker loses to the air is not what leaves its lip: its liquid over the lip is the target's own)
+	CHECK(held.held_ml() == doctest::Approx(stopped.held_ml()).epsilon(1e-4));
+	CHECK(s.grams("empty", "copper_oxide") == doctest::Approx(empty_oxide).epsilon(1e-9));
+	CHECK(held.pours_ml_s == doctest::Approx(0.0).epsilon(1e-9));
+	CHECK(held.pours_solid_ml_s == doctest::Approx(0.0).epsilon(1e-9));
+}
+
 TEST_CASE("ui: water over a bed of oxide poured by hand to a target in its bed: first all the water runs, then the bed, until what is left is the target (Stage 475)") {
 	SolidPour s("muddy");
 	const lab::ItemView muddy = s.p.item("muddy");
