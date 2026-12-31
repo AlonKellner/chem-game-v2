@@ -14,7 +14,7 @@ namespace lab {
 namespace {
 
 constexpr double PI = 3.14159265358979323846;
-constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f;
+constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
 constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
 constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
@@ -44,6 +44,9 @@ float width_of(const labels::Type &t, const std::string &s) {
 	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
 	if (t.shape == labels::Shape::Disc) {
 		return std::max(H + 2.0f, text + 2.0f * PAD);
+	}
+	if (t.ticked && t.sign == labels::Sign::Target) { // (Stage 1772) a goal's look: its tab (the sign and #n), the words, the share
+		return GOAL_TAB + 9.0f + text + PAD + GOAL_TAIL;
 	}
 	return SIGN + text + PAD + (t.ticked ? TICK : 0.0f);
 }
@@ -126,10 +129,16 @@ auto Ui::Impl::follow_labels() -> void {
 						// is empty, or the player reads a verdict with no reason beside it on the vessel still in their hand
 						const bool lost = g.lost && lost_shown();
 						w.labels.back().lost = lost;
-						w.labels.back().lost_says = g.lost_says;
-						if (lost) {
-							w.labels.back().h += SECOND;
+						// (Stage 1772) the tail's 52 px only while it has something to say (a share over 0, done, lost); the width eases to it (SM1, below)
+						// where the goal has a row, its eased shares say how much of the tail is wanted (one look, one pace); with none (author mode) the goal's own state does
+						if (goal_has_row(g)) {
+							const GoalLook row = goal_look_of(g, Rect{}, 1.0f, TEXT, GOAL_TAB);
+							const float wanted = std::min(1.0f, row.met + row.lost + row.share); // a sum: as a percent's share falls and "done" rises at one rate it stays 1, the width never dips (the review's major)
+							w.labels.back().w -= GOAL_TAIL * (1.0f - std::min(1.0f, wanted));
+						} else if (!g.met && !lost && chip_share_to(g) <= 0.0f) {
+							w.labels.back().w -= GOAL_TAIL;
 						}
+						w.labels.back().lost_says = g.lost_says;
 					}
 				}
 			}
@@ -353,6 +362,23 @@ auto Ui::Impl::paint_labels() -> void {
 		// which is what the row is for -- it is the whole card that is taller, not the row
 		const float x = r.x, y = r.y, w = r.w, h = r.h, cy = y + std::min(h, H) / 2;
 		const float sx0 = x + SIGN / 2; // the sign's middle
+		if (t.ticked && t.sign == labels::Sign::Target && !l.goal.empty()) { // (Stage 1772) the goal's look, and the arrow
+			for (const Goal &g : view.goals) {
+				if (g.id == l.goal) {
+					GoalLook k = goal_look_of(g, r, l.alpha, TEXT, GOAL_TAB);
+					if (!goal_has_row(g)) { // the label's own eased share stands where the strip has no chip (author mode); with a row, the row's (Stage 1772: one look, one pace)
+						k.met = l.tick;
+						k.lost = l.lost_share;
+					}
+					k.number = goal_number(g);
+					k.arrow = t.shape == labels::Shape::ArrowTag;
+					k.words = label_text(t, l.text.substr(l.text.find(' ') == std::string::npos || l.text[0] != '#' ? 0 : l.text.find(' ') + 1));
+					paint_goal_look(k);
+					break;
+				}
+			}
+			continue;
+		}
 		// its outline and what fills it
 		switch (t.shape) {
 		case labels::Shape::Card:
@@ -485,27 +511,6 @@ auto Ui::Impl::paint_labels() -> void {
 				const uint32_t red = faded(0xc0262cffu, l.alpha * l.tick);
 				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
 				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
-			}
-		}
-		if (t.ticked) {
-			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
-			rect_fill(box, white);
-			outline(box, edge, 2);
-			if (l.tick > 0.0f && l.lost_share < 1.0f) { // (the tick gives way to the cross as the cross comes in)
-				const uint32_t green = faded(0x1a8a3affu, l.alpha * l.tick);
-				line(box.x + 3, box.y + 8, box.x + 7, box.y + 13, green, 3);
-				line(box.x + 7, box.y + 13, box.x + 15, box.y + 2, green, 3);
-			}
-			// (Stage 1644, Screen's answer to q1793) LOST FOR GOOD: the cross a wrong guess draws, in the box a met goal
-			// ticks, so met and lost sit in one slot as they do on a chip -- and the word below, since colour is never
-			// alone. The Target sign is left as it is: the box says the state, the sign says what kind of label it is.
-			// EASED BY ITS OWN SHARE, as the tick is: the gate on the empty hand turns `lost` off at a pick-up and on at
-			// a set-down, and nothing on the bench changes at once (SM1)
-			if (l.lost_share > 0.0f) {
-				const uint32_t red = faded(0xc0262cffu, l.alpha * l.lost_share);
-				line(box.x + 3, box.y + 3, box.x + 13, box.y + 13, red, 3);
-				line(box.x + 13, box.y + 3, box.x + 3, box.y + 13, red, 3);
-				text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], "lost"), faded(t.ink, l.alpha * l.lost_share), TEXT);
 			}
 		}
 	}

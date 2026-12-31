@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1775.1 (2026-12-31, Stage 1772; goal look C: one tab-and-edge drawing for the checklist and the bench label)
+
+- `docs/TDD_1772_GOAL_LOOK_C.md`. A goal's row and its bench label are one drawing: a blue tab with the target sign and #n, a white field, the percent at the right, the lower edge filling up; met is a green tab with a tick and "done", lost red with a cross, hovered an orange edge. The label's second line "lost" is gone.
+
 ## 0.1775.0 (2026-12-31, Stage 1775; two gesture scripts rest on the burner before its knob)
 
 - `docs/TDD_1775_GESTURES_REST.md`. Fix forward of Stage 1764: `burner_air_knob` and `burner_gas_knob` wait 0.6 s on the burner, as a person must for its card. Tooling alone.

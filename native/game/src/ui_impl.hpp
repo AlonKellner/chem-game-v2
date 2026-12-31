@@ -4580,8 +4580,8 @@ struct Ui::Impl {
 	const Goal *goal_of(int k) const;
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
-	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 2 px between, one column (the design: ten goals, 244 px)
-	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 2.0f;
+	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 5 px between (Stage 1772), one column (the design: ten goals, about 270 px)
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
@@ -4653,6 +4653,19 @@ struct Ui::Impl {
 	bool held_back_moving() const { return held_back_alpha > 0.0f || !lab_view.held_back.empty() || !held_back_shown.empty() || !held_back_next.empty() || (!message.empty() && message.stamp > message_stamp_seen); }
 	bool goal_strip_on() const;
 	bool goal_strip_told() const;
+	// (Stage 1772) the goal's one drawing: the checklist's row and the bench's label
+	struct GoalLook {
+		Rect r;
+		int number = 0;
+		std::string words;
+		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
+		std::size_t terms = 0; // counted by this many terms: segments
+		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
+	};
+	void paint_goal_look(const GoalLook &k);
+	float goal_lit(const std::string &id) const;
+	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
+	bool goal_has_row(const Goal &g) const; // (Stage 1772) a chip of the checklist stands for it: its shares are the one look's; with none (author mode) the label's own
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
 	void open_goal_slot(int slot);
