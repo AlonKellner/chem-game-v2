@@ -72,3 +72,5 @@ slip, where main broke more before the fix).
   854; tear.10's name, `optics_scene.hpp`'s `slipped_a_frame` and TDD_1759 say the far righting does not reach 4096 and
   the close-up does (8,630 slipped in a frame; 14,864 marked at frame 854). No known_wrongs row for the O42 wait: a row
   is the user's word on a test's limit, and the close righting runs in no test.
+
+passes on base: tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: the far righting at four times the frame does not reach 4096 (the close-up does), so the bound is set lower for the case (Stage 1759): Stage 1759's own case, on main since its land; this stage only rewords its name (the far righting does not reach 4096, the close-up does), as 1759's final review asked. It judges nothing new.
