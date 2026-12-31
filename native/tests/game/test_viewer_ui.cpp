@@ -293,6 +293,7 @@ TEST_CASE("viewer: the viewer is bodies of the pass: its case, its screen, its h
 	Hand h;
 	set_up(h);
 	h.ui->key(lab::Ui::KeyEscape);
+	h.ui->set_standing_tags(false); // (Stage 1792: a vessel's tags stand over the bench by default and may lie over this square: the look is meant to change)
 	h.frame();
 	const lab::OpticsScene &scene = h.ui->optics();
 	namespace L = lab::optics_layout;

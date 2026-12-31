@@ -46,6 +46,12 @@ struct Tag {
 } // namespace
 
 auto Ui::Impl::paint_vessel_tags() -> void {
+	tags.from = list.commands.size();
+	struct Close {
+		Tags &t;
+		DrawList &l;
+		~Close() { t.to = l.commands.size(); }
+	} close{ tags, list };
 	std::vector<Rect> placed; // the screen's titles and tag rows drawn so far this frame, and the labels (a title stands clear of a drawn label)
 	for (const HudLabel &l : hud_labels) {
 		if (l.alpha > 0.0f && !label_covered(l.rect())) {
@@ -95,10 +101,11 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir });
 			}
 		}
-		const Rect e = on_screen(drawn(i));
-		if (label_covered(e)) {
-			continue;
+		t.words.clear();
+		for (const Tag &g : tags_of) {
+			t.words += (t.words.empty() ? "" : ", ") + g.value + " " + g.unit + (g.dir > 0 ? " rising" : g.dir < 0 ? " falling" : "");
 		}
+		const Rect e = on_screen(drawn(i));
 		const Title name = vessel_title(v);
 		const float share = t.share;
 		const float tw = name.empty() ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;

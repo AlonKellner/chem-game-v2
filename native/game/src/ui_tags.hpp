@@ -4,6 +4,7 @@
 // (`Tags`, one struct that ui_impl.hpp only holds) and its look values (`TagLook`, one table).
 #pragma once
 
+#include <cstddef>
 #include <map>
 #include <string>
 
@@ -34,9 +35,11 @@ struct Tags {
 	struct One {
 		Reading ml, c, ph, g;
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
+		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};
 	std::map<std::string, One> of; // by the vessel's id
+	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)
 };
 

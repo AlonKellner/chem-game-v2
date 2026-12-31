@@ -544,7 +544,11 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	// the text drawn within a rectangle (a button's label; Text's anchor its baseline's start)
 	const auto drawn_in = [&](const Rect &r) {
 		std::string s;
-		for (const DrawCommand &c : drawn.commands) {
+		for (size_t k = 0; k < drawn.commands.size(); ++k) {
+			const DrawCommand &c = drawn.commands[k];
+			if (k >= tags.from && k < tags.to) {
+				continue; // (Stage 1792: the standing tags are told as their own words, never as a name of what they stand over)
+			}
 			if (c.type != DrawCommand::Text || !(c.x >= r.x - 1 && c.x <= r.x + r.w && c.y - 0.3f * c.h >= r.y - 1 && c.y - 0.3f * c.h <= r.y + r.h + 1)) {
 				continue;
 			}
@@ -692,10 +696,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
-			if (i == hud_hover && !card_facts && glass_of(v) != nullptr) {
-				// (Stage 1773) the title the card stands above its vessel with, the layers bar's card having no row to tell it
+			if (const auto st = tags.of.find(v.id); st != tags.of.end() && st->second.share > 0.0f && glass_of(v) != nullptr) {
+				// (Stage 1792) the title and the readings that stand over the vessel (Stage 1773: the title the card stood above it with)
 				if (const std::string title = vessel_title(v).words(); !title.empty() && e.value.find(title) == std::string::npos) {
 					e.value += (e.value.empty() ? "" : "; ") + title;
+				}
+				if (!st->second.words.empty()) {
+					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
 			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {

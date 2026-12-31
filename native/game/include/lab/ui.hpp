@@ -696,6 +696,8 @@ public:
 	// document that is not one.
 	std::string settings() const;
 	bool set_settings(std::string_view settings_json, std::string &why);
+	// (Stage 1792) the standing tags and titles over every vessel at rest (default on); off: over the hovered one alone
+	void set_standing_tags(bool on);
 	bool take_settings_changed();
 	std::string player() const;
 	std::vector<std::string> export_formats() const;
