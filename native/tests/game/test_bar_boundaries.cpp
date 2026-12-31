@@ -2279,3 +2279,90 @@ TEST_CASE("secret benches: no compound of a vessel that hides its contents is dr
 	}
 	CHECK_MESSAGE(vessels > 0, "no secret vessel was reached: the test checked nothing");
 }
+
+// (Stage 1773, Judge's look 3) the second card's words sit inside it with the same margin at the right as at the left: over every puzzle's
+// opening bench, every vessel hovered and its slots rested on, each line of the card's text, measured by the real font's advances
+// (lab/text_metrics.hpp), lies between the card's left edge + CARD_PAD and its right edge - CARD_PAD
+TEST_CASE("the second card's words keep the card's one margin at both sides, over every puzzle's vessels (Stage 1773)") {
+	constexpr float PAD = 14.0f, SLACK = 1.0f;
+	size_t cards = 0, lines = 0, opened = 0, vessels = 0, barred = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto ui = lab::Ui::open(text.str(), why);
+		if (ui == nullptr) {
+			continue;
+		}
+		auto lab_ = lab::Lab::open(text.str(), why);
+		if (lab_ == nullptr) {
+			continue;
+		}
+		ui->set_card_facts(false);
+		ui->whole_view();
+		const lab::LabView lv = lab_->view();
+		for (const lab::ItemView &iv : lv.items) {
+			float vx = 0.0f, vy = 0.0f;
+			if (iv.kind != "vessel" || iv.place != "bench" || !ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			++vessels;
+			float hx = 5.0f, hy = 5.0f; // (the hand: it walks from where it was, as a person's does, never jumps)
+			const auto rest = [&](float x, float y, int n) {
+				const float fx = hx, fy = hy;
+				for (int k = 1; k <= 30; ++k) {
+					hx = fx + (x - fx) * static_cast<float>(k) / 30.0f;
+					hy = fy + (y - fy) * static_cast<float>(k) / 30.0f;
+					ui->pointer(hx, hy, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+				for (int k = 0; k < n; ++k) {
+					ui->pointer(x, y, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+			};
+			rest(vx, vy, 40);
+			float bx = 0.0f, foot = 0.0f, top = 0.0f;
+			if (!ui->locate("card-bar:" + iv.id + "@0", bx, foot) || !ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
+				continue;
+			}
+			++barred;
+			for (const float at : { 0.15f, 0.5f, 0.85f }) {
+				rest(bx + 36.0f, foot - at * (foot - top), 30);
+				float cx = 0.0f, cy = 0.0f;
+				if (!ui->locate("slot-card:card", cx, cy)) {
+					continue;
+				}
+				++opened;
+				const lab::DrawList &d = ui->draw();
+				int card = -1; // (the card's own rounded outline: the largest outline about its middle, under 600 px)
+				for (int c = 0; c < static_cast<int>(d.commands.size()); ++c) {
+					const lab::DrawCommand &k = d.commands[static_cast<size_t>(c)];
+					if (k.type == lab::DrawCommand::Outline && k.w < 600.0f && k.x <= cx && cx <= k.x + k.w && k.y <= cy && cy <= k.y + k.h && (card < 0 || k.w * k.h > d.commands[static_cast<size_t>(card)].w * d.commands[static_cast<size_t>(card)].h)) {
+						card = c;
+					}
+				}
+				if (card < 0) {
+					continue;
+				}
+				const lab::DrawCommand &box = d.commands[static_cast<size_t>(card)];
+				++cards;
+				for (size_t c = static_cast<size_t>(card) + 1; c < d.commands.size(); ++c) {
+					const lab::DrawCommand &k = d.commands[c];
+					if (k.type != lab::DrawCommand::Text || k.x < box.x || k.x > box.x + box.w || k.y < box.y || k.y > box.y + box.h) {
+						continue;
+					}
+					const double w = lab::typeset::width(d.text.c_str() + k.first, k.h, (k.width == 2.0f || k.width == 4.0f) ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
+					++lines;
+					CHECK_MESSAGE(k.x >= box.x + PAD - SLACK, f.path().filename().string() << ": " << iv.id << " writes \"" << (d.text.c_str() + k.first) << "\" closer to the card's left edge than " << PAD);
+					CHECK_MESSAGE(k.x + w <= box.x + box.w - PAD + SLACK, f.path().filename().string() << ": " << iv.id << " writes \"" << (d.text.c_str() + k.first) << "\" closer to the card's right edge than " << PAD << " (" << (box.x + box.w - k.x - w) << ")");
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(cards > 0, "no second card was reached: the test checked nothing (vessels " << vessels << ", with a bar " << barred << ", opened " << opened << ")");
+	CHECK_MESSAGE(lines > 0, "no line of a second card was measured");
+}
