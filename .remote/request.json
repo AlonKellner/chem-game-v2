@@ -1,0 +1,12 @@
+{
+ "branch": "probe-1754-drymain",
+ "kind": "check",
+ "lsf": "test_dry_pour_probe_1754.cpp",
+ "made": 1798719391,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_dry_pour_probe_1754.cpp",
+ "worktree": "flow-drymain"
+}
