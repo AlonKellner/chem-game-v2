@@ -50,7 +50,7 @@ void pour(const Row &row) {
 		const lab::LabView v = ui->lab().view();
 		const lab::ItemView *it = lab::item_of(v, "cup");
 		REQUIRE(it != nullptr);
-		if (it->pours_ml_s + it->drips_ml_s > 0.0) { // (liquid out of it: the clock is the screen's, 1x: a frame is 1/60 s and a step)
+		if (it->pours_ml_s > 0.0) { // (liquid out of it: the clock is the screen's, 1x: a frame is 1/60 s and a step)
 			++liquid_frames;
 			fast_liquid_frames += v.ticks - before > 1000000 + 250000 ? 1 : 0;
 		}

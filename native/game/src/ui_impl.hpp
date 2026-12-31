@@ -4305,7 +4305,7 @@ struct Ui::Impl {
 		}
 		// (no liquid at all in it, or the plan over and none of it leaving any more: while liquid flows the clock is 1x, the user's rule of 2026-12-30)
 		const bool plan_over = hand == Hand::Pours && plan_t0 >= 0.0 && pour_since - plan_t0 >= PLAN_S;
-		const bool leaving = it.pours_ml_s + it.drips_ml_s > 0.0 || !it.aloft.empty();
+		const bool leaving = it.pours_ml_s > 0.0; // (the liquid's pour: a bed's own drips and the drops aloft are its tail)
 		return it.liquid_ml <= 0.0 || (plan_over && !leaving) ? 2.0 : 1.0;
 	}
 	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
