@@ -60,6 +60,10 @@ void scales(const Quantity &q, double out[3]);
 std::vector<std::string> goal_quantities(const chem::SpeciesTable &table);
 // a known quantity name (one of the five, or a species of the table) and measure
 bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why);
+// (Stage 1783, GAME_SPEC §13.5 "A goal of the level") a quantity of no item: a substance's grams in every vessel out of
+// the cabinet and the trash; and a goal of such terms, that names no item and no slot
+bool of_level(const chem::SpeciesTable &table, const Quantity &q);
+bool of_level(const chem::SpeciesTable &table, const Goal &g);
 
 const char *op_name(Comparison::Op op); // "above", "below", "at least", ...
 bool op_of(std::string_view name, Comparison::Op &op); // "above", "below", "at_least", "at_most", "reaches", "between", "outside"

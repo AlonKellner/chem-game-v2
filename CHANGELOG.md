@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1783; "Where a crystal starts" forgives, and a goal may read the whole level)
+
+- `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`. Twice the water and saltpetre, a bigger bath and ten times the seed: over 4 g come where
+  3 g are asked and 2 g must reach the paper. Its first goal is the solid saltpetre of the whole level, filling as the crystals come
+  (GAME_SPEC §13.5 "A goal of the level"); its second the funnel's, its mass and its share at once. A cup that stands in a bath now has its stir button: there was no way to
+  stir it there on the screen, and this puzzle and "Cooling for a change" ask for it. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

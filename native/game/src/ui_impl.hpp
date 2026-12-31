@@ -4632,6 +4632,7 @@ struct Ui::Impl {
 	float goal_strip_y() const; // (Stage 1574)
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
+	bool goal_of_level(const Goal &g) const; // (Stage 1783) of what every vessel holds together
 	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;

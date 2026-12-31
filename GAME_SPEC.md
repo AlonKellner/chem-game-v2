@@ -8512,7 +8512,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | drag a Bunsen's second slider, "air"; click its "with gas" (Stage 523) | `collar`; `collar` `to` null, or to where its valve stands |
 | click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
 | carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
-| click a vessel's stir button | `stir` |
+| click a vessel's stir button (on the bench, or, Stage 1783, standing in a bath) | `stir` |
 | with a stoppered or capped vessel in hand, move it quickly up and down; or, with it in hand or chosen, press S (Stage 560) | `shake`, at the hand's own speed and strokes a second, while it lasts; S: a second of a steady one, up to ten (§13 Shaken by hand) |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
@@ -9188,6 +9188,10 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal of the level** (Stage 1783, `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`). A game goal that names no `"slot"` and no `"item"`, and whose
+  terms are substances in `"g"`, reads what every vessel holds together, wherever it is moved (the cabinet's and the trash's not counted):
+  crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A term of
+  another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
